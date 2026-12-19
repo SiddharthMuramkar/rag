@@ -11,6 +11,7 @@
  */
 
 import {
+  advanceOneStep,
   assertCleanDiagnostics,
   assessmentIdFromUrl,
   attachPageDiagnostics,
@@ -31,7 +32,6 @@ import {
   type PageDiagnostics,
 } from "./fixtures";
 import { ACCOUNT_MENU_LABEL } from "./helpers/chrome";
-import { isLessonTurn, passCurrentCheck } from "./support/lessonFlow";
 
 const LESSONS = orderedLessons();
 const [LESSON_1, LESSON_2] = LESSONS;
@@ -124,26 +124,34 @@ test.describe("golden learner journey", () => {
   });
 
   test("interacting with a visual widget and finishing lesson 2 leaves the tested lesson up next", async () => {
-    // Advance from step 1 to step 2 where StatementExplorer mounts in the visual stage.
-    await passCurrentCheck(page, LESSON_2.sessionId);
-    const nextStep = page.getByTestId("continue-button").filter({ visible: true });
-    await expect(nextStep).toBeEnabled();
-    const advanceTurn = page.waitForResponse(isLessonTurn(LESSON_2.sessionId));
-    await nextStep.click();
-    expect((await advanceTurn).ok()).toBe(true);
+    // Advance from step 1 to step 2 where Statement Sorter (v2) or StatementExplorer (v1) mounts.
+    await advanceOneStep(page, LESSON_2.sessionId);
 
     const visual = page.getByTestId("visual-pane").filter({ visible: true });
     await expect(visual.getByTestId("visual-empty")).toHaveCount(0);
     await expect(visual.getByTestId("stage-maximize-toggle")).toBeVisible();
 
-    const statementTabs = visual.getByRole("tablist", { name: "Financial statement" });
-    await expect(statementTabs).toBeVisible();
-    const inactiveTab = statementTabs.locator('button[role="tab"][aria-selected="false"]').first();
-    await expect(inactiveTab).toBeVisible();
-    const tabName = (await inactiveTab.innerText()).replace(/\s+/g, " ").trim();
-    const targetTab = statementTabs.getByRole("tab", { name: tabName, exact: true });
-    await targetTab.click();
-    await expect(targetTab).toHaveAttribute("aria-selected", "true");
+    const sorterBoard = visual.getByRole("region", { name: "Classification board" });
+    if ((await sorterBoard.count()) > 0) {
+      await expect(sorterBoard).toBeVisible();
+      const firstAssign = sorterBoard.getByRole("button", { name: /Assign .* to Income Statement/i }).first();
+      await firstAssign.click();
+      await expect(firstAssign).toHaveAttribute("aria-pressed", "true");
+      await expect(sorterBoard).toContainText("1 of 6 sorted");
+
+      const nflxRadio = visual.getByRole("radio", { name: "NFLX", exact: true });
+      await nflxRadio.click();
+      await expect(nflxRadio).toHaveAttribute("aria-checked", "true");
+    } else {
+      const statementTabs = visual.getByRole("tablist", { name: "Financial statement" });
+      await expect(statementTabs).toBeVisible();
+      const inactiveTab = statementTabs.locator('button[role="tab"][aria-selected="false"]').first();
+      await expect(inactiveTab).toBeVisible();
+      const tabName = (await inactiveTab.innerText()).replace(/\s+/g, " ").trim();
+      const targetTab = statementTabs.getByRole("tab", { name: tabName, exact: true });
+      await targetTab.click();
+      await expect(targetTab).toHaveAttribute("aria-selected", "true");
+    }
 
     // Finish step 2 and any remaining steps in lesson 2.
     await passEveryStep(page, LESSON_2.sessionId);
@@ -186,20 +194,29 @@ test.describe("golden learner journey", () => {
     await expect(result.getByRole("heading", { name: "Not yet. Review these, then try again" })).toBeVisible();
     await expect(result.getByRole("heading", { name: "You passed" })).toHaveCount(0);
 
-    const reviewLinks = result.getByRole("list", { name: "What to review next" }).getByRole("link");
-    await expect(reviewLinks.first()).toBeVisible();
-    const hrefs = await reviewLinks.evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
-    const stepHrefs = hrefs.filter((href) => href.includes("?beat="));
-    expect(stepHrefs.length, `review links point at lesson steps: ${hrefs.join(", ")}`).toBeGreaterThan(0);
+    const reviewList = result.getByRole("list", { name: "What to review next" });
+    await expect(reviewList).toBeVisible();
+    const tutorReviewButtons = reviewList.getByRole("button", { name: /Review with Tutor/i });
+    if ((await tutorReviewButtons.count()) > 0) {
+      await expect(tutorReviewButtons.first()).toBeVisible();
+      await expect(tutorReviewButtons.first()).toBeEnabled();
+      expect(await reviewList.innerText(), "review handoffs must not leak internal ids").not.toMatch(RAW_ID_RE);
+    } else {
+      const reviewLinks = reviewList.getByRole("link");
+      await expect(reviewLinks.first()).toBeVisible();
+      const hrefs = await reviewLinks.evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
+      const stepHrefs = hrefs.filter((href) => href.includes("?beat="));
+      expect(stepHrefs.length, `review links point at lesson steps: ${hrefs.join(", ")}`).toBeGreaterThan(0);
 
-    const lessonState = await fetchLessonState(page.request, TEST_LESSON.sessionId);
-    const beatIds = new Set(lessonState.lesson.beats.map((beat) => beat.beat_id));
-    for (const href of stepHrefs) {
-      const url = new URL(href, URLS.signedIn);
-      expect(url.pathname, "review link opens the tested lesson").toBe(lessonPath(TEST_LESSON.sessionId));
-      expect(beatIds.has(url.searchParams.get("beat") ?? ""), `${href} names a real step`).toBe(true);
+      const lessonState = await fetchLessonState(page.request, TEST_LESSON.sessionId);
+      const beatIds = new Set(lessonState.lesson.beats.map((beat) => beat.beat_id));
+      for (const href of stepHrefs) {
+        const url = new URL(href, URLS.signedIn);
+        expect(url.pathname, "review link opens the tested lesson").toBe(lessonPath(TEST_LESSON.sessionId));
+        expect(beatIds.has(url.searchParams.get("beat") ?? ""), `${href} names a real step`).toBe(true);
+      }
+      await expect(result.getByRole("link", { name: "Review this step" }).first()).toBeVisible();
     }
-    await expect(result.getByRole("link", { name: "Review this step" }).first()).toBeVisible();
     const skills = result.getByRole("region", { name: "Skills checked" });
     await expect(skills.getByRole("heading", { name: "Skills checked", level: 3 })).toBeVisible();
     await expect(skills.getByRole("listitem").first()).toContainText(/^\s*✗\s*Not yet: \S/);

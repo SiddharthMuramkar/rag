@@ -62,8 +62,8 @@ export interface VisualCheckpointController {
   ) => TurnVisualContext | null;
   /** Mark the current live surface's inputs as delivered to the Tutor. */
   commitTurnBaseline: (snapshot?: VisualSurfaceSnapshot | null) => void;
-  /** Immediately persist any unsaved visual checkpoint. */
-  flushCheckpoint: () => void;
+  /** Immediately persist any unsaved visual checkpoint and resolve when persisted. */
+  flushCheckpoint: () => Promise<void>;
 }
 
 interface PendingCheckpoint {
@@ -117,6 +117,7 @@ export function useVisualCheckpoint({
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingCheckpointRef = useRef<PendingCheckpoint | null>(null);
+  const inFlightCheckpointRef = useRef<Promise<void> | null>(null);
   const hydratedRef = useRef(false);
   const activeSurfaceRef = useRef<VisualSurfaceSnapshot | null>(liveSurface);
   const historyRef = useRef<VisualSurfaceSnapshot[]>(history);
@@ -134,40 +135,57 @@ export function useVisualCheckpoint({
     activeRungRef.current = activeRung;
   }, [activeRung]);
 
+  const trackInFlight = useCallback((promise: Promise<unknown>): Promise<void> => {
+    const settled = promise.then(
+      () => undefined,
+      () => undefined,
+    );
+    inFlightCheckpointRef.current = settled;
+    void settled.finally(() => {
+      if (inFlightCheckpointRef.current === settled) {
+        inFlightCheckpointRef.current = null;
+      }
+    });
+    return settled;
+  }, []);
+
   const sendKeepaliveCheckpoint = useCallback(
-    (payload: PendingCheckpoint) => {
+    (payload: PendingCheckpoint): Promise<void> => {
       const body: LessonVisualStateSaveRequest = {
         snapshot: payload.snapshot,
         active_rung: payload.activeRung,
         history: payload.history,
       };
       try {
-        void Promise.resolve(
-          fetch(`/api/bff${visualStatePath(sessionId)}`, {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify(body),
-            keepalive: true,
-          }),
-        ).catch(() => {
-          // Ignore network errors during unload/hide flush.
-        });
+        return trackInFlight(
+          Promise.resolve(
+            fetch(`/api/bff${visualStatePath(sessionId)}`, {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify(body),
+              keepalive: true,
+            }),
+          ),
+        );
       } catch {
         // Ignore synchronous errors during unload/hide flush.
+        return Promise.resolve();
       }
     },
-    [sessionId],
+    [sessionId, trackInFlight],
   );
 
-  const flushCheckpoint = useCallback(() => {
+  const flushCheckpoint = useCallback((): Promise<void> => {
     if (timerRef.current !== null) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
     const pending = pendingCheckpointRef.current;
-    if (!pending) return;
+    if (!pending) {
+      return inFlightCheckpointRef.current ?? Promise.resolve();
+    }
     pendingCheckpointRef.current = null;
-    sendKeepaliveCheckpoint(pending);
+    return sendKeepaliveCheckpoint(pending);
   }, [sendKeepaliveCheckpoint]);
 
   // Reload persisted visual state on mount without invoking the LLM when inline progress is empty.
@@ -208,11 +226,11 @@ export function useVisualCheckpoint({
 
     const onVisibilityChange = () => {
       if (document.visibilityState === "hidden") {
-        flushCheckpoint();
+        void flushCheckpoint();
       }
     };
     const onPageHide = () => {
-      flushCheckpoint();
+      void flushCheckpoint();
     };
 
     document.addEventListener("visibilitychange", onVisibilityChange);
@@ -220,7 +238,7 @@ export function useVisualCheckpoint({
     return () => {
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("pagehide", onPageHide);
-      flushCheckpoint();
+      void flushCheckpoint();
     };
   }, [enabled, flushCheckpoint]);
 
@@ -251,12 +269,12 @@ export function useVisualCheckpoint({
           active_rung: latest.activeRung,
           history: latest.history,
         };
-        void bffPost<LessonVisualStateResponse>(visualStatePath(sessionId), body).catch(() => {
-          // Background checkpoint failure never blocks 60 fps local interaction.
-        });
+        void trackInFlight(
+          bffPost<LessonVisualStateResponse>(visualStatePath(sessionId), body),
+        );
       }, checkpointDelayMs);
     },
-    [checkpointDelayMs, enabled, sessionId],
+    [checkpointDelayMs, enabled, sessionId, trackInFlight],
   );
 
   const activeSurface = pendingSurface ?? liveSurface;

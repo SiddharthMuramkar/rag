@@ -29,6 +29,7 @@ import {
   resolveTargetBeatForConcept,
   resolveTargetRung,
   type V2LessonTurnPayload,
+  type V2LessonTurnRequest,
 } from "./ladderControls";
 import { formatVisualActionMessage, type TurnVisualContext } from "./visualState";
 
@@ -42,7 +43,7 @@ export interface UseLessonSessionOptions {
     explicitAction?: VisualAction,
     overrideSnapshot?: VisualSurfaceSnapshot | null,
   ) => TurnVisualContext | null;
-  flushVisualCheckpoint?: () => void;
+  flushVisualCheckpoint?: () => Promise<void> | void;
   onTurnVisualContextSent?: () => void;
 }
 
@@ -276,9 +277,11 @@ export function useLessonSession(
             (next.progress.active_rung !== targetRung || Boolean(initialConceptId))
           ) {
             jumpedInitialRef.current = v2JumpKey;
-            const body: LessonTurnRequest = {
+            const trimmedConcept = initialConceptId?.trim() || null;
+            const body: V2LessonTurnRequest = {
               action: "jump_beat",
               rung: targetRung,
+              ...(trimmedConcept ? { concept_id: trimmedConcept } : {}),
               viewport: detectViewport(),
             };
             try {
@@ -419,12 +422,11 @@ export function useLessonSession(
         v2Enabled && !payload.visual_context && payload.action !== "jump_beat"
           ? optionsRef.current?.getTurnVisualContext?.() ?? null
           : payload.visual_context ?? null;
-      if (v2Enabled && attachedVisualContext) {
-        optionsRef.current?.flushVisualCheckpoint?.();
-      }
       const body = buildLessonTurnPayload(
         v2Enabled,
-        payload,
+        attachedVisualContext
+          ? { ...payload, visual_context: attachedVisualContext }
+          : payload,
         detectViewport(),
         clientTurnId,
       );
@@ -434,6 +436,12 @@ export function useLessonSession(
         let receivedFinal = false;
         let streamError: BffError | null = null;
         try {
+          if (v2Enabled && attachedVisualContext) {
+            await Promise.resolve(
+              optionsRef.current?.flushVisualCheckpoint?.(),
+            ).catch(() => undefined);
+            if (epochRef.current !== epoch || controller.signal.aborted) return;
+          }
           await bffPostStream(lessonPath(sessionId, "turn/stream"), body, {
             signal: controller.signal,
             onEvent: (event, data) => {

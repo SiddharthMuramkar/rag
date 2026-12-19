@@ -52,9 +52,9 @@ describe("stepStatus", () => {
 });
 
 describe("StepPopover", () => {
-  it("shows a 'Step 3 of 4' pill that opens the list of step titles", () => {
+  it("shows a 'Step 3 of 4' pill without duplicate badge text and opens the list of step titles", () => {
     const { pill } = setup();
-    expect(pill).toHaveTextContent(stepOf(3, 4));
+    expect(pill.textContent?.trim()).toBe(stepOf(3, 4));
     expect(pill).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(pill);
     expect(pill).toHaveAttribute("aria-expanded", "true");
@@ -155,7 +155,7 @@ describe("StepPopover", () => {
     );
 
     const pill = screen.getByTestId("step-pill");
-    expect(pill).toHaveTextContent(stepOf(1, 3));
+    expect(pill.textContent?.trim()).toBe(stepOf(1, 3));
     fireEvent.click(pill);
 
     // Every rung is clickable — learner can jump ahead to step 3 directly.
