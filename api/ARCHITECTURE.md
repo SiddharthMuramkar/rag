@@ -25,6 +25,13 @@
   - `POST /api/lesson/{session_id}/complete` — marks an exercise-only (`has_test=False`) session complete and returns updated state + `next_session_id`.
 - `api/lesson_visual_state.py` (`/api/lesson`):
   - `GET /api/lesson/{lesson_id}/visual-state`, `POST /api/lesson/{lesson_id}/visual-state` — local-first, zero-LLM checkpoint persistence & reload for active A2UI Visual surfaces in `lesson_progress.visual_state_json`.
+- `api/labs.py` (`/api/labs`):
+  - `GET /api/labs` — active Anchor Company, Core-8 onboarding cards (4 starters + all 8), and client-safe Lab availability (Trap Cards stripped).
+  - `POST /api/labs/anchor` — select or switch the Learner's persistent Anchor Company (switching resets active Phase 1 state and persists a neutral `baseline_snapshot`).
+  - `GET /api/labs/briefs` — chronological persisted `DecisionBrief` history (including neutral `baseline_snapshot` records).
+  - `POST /api/labs/{lab_id}/skip` — records a neutral `baseline_snapshot` when skipping optional Labs (rejected on Class-end gates).
+  - `POST /api/labs/{lab_id}/start`, `POST /api/labs/{lab_id}/checkpoint`, `POST /api/labs/{lab_id}/commit` — Phase 1 workspace start/resume (with validated A2UI `visual_surface`), checkpoint save / **Revise Brief** reopen, and draft commitment into Phase 2 defense.
+  - `POST /api/labs/{lab_id}/turn/stream` — 7-frame SSE streaming endpoint for Phase 1 Socratic hints (`tutor`, zero Trap Cards) and Phase 2 *Defend Your Call* (`tutor_deep`, server-only active-pair Trap Cards, `[ERR]` misconception gating, `[OP]` stress question, completed `DecisionBrief` save).
 - `api/assessment.py` (`/api/assessment` — isolated, zero `agent`/`retrieval` imports):
   - `POST /api/assessment/create` — sample and freeze a fresh Assessment from `item_pool` (or resume `in_progress`).
   - `GET /api/assessment/session/{session_id}` — list past and active attempts for one Session.
@@ -68,6 +75,7 @@
 | WorkOS BFF HMAC signature verification or maintainer allowlist | `api/identity.py` |
 | Curriculum overview or Concept Drawer payloads | `api/curriculum.py` (then run `uv run python scripts/generate_ts_types.py`) |
 | Lesson start, turn, or progress checkpoint endpoints | `api/lesson.py` (then run `scripts/generate_ts_types.py`) |
+| Real-World Lab catalog, Anchor picker, Phase 1/2 HTTP/SSE endpoints, or Decision Brief history | `api/labs.py` or `labs/` (then run `scripts/generate_ts_types.py`) |
 | Isolated assessment endpoints or view payloads | `api/assessment.py` or `assessment/views.py` (then run `scripts/generate_ts_types.py`) |
 | Mastery overview, decay queue, or Concept ledger payloads | `api/mastery.py` or `mastery/views.py` (then run `scripts/generate_ts_types.py`) |
 | Widget catalog, mount validation, or event endpoints | `api/widgets.py` (then run `scripts/generate_ts_types.py`) |

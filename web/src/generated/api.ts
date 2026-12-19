@@ -1,11 +1,23 @@
 // AUTO-GENERATED from Python Pydantic models via scripts/generate_ts_types.py.
 // Do not edit by hand — run `uv run python scripts/generate_ts_types.py` instead.
 
-import type { ChoiceOption, ClassificationItem, Concept, ConceptBreakdown, Distractor, Hit, InterpretationItem, ItemGrade, Lesson, LessonProgress, Mastery, MasteryEvidence, ModelCallRecord, ModelTaskItem, Module, MultipleChoiceItem, NumericItem, Query, RemediationPath, RetrievalCallRecord, RubricCriterion, Session, Track, TutorTurn, Widget, WidgetEvent, WidgetMount } from "./domain";
+import type { AnchorCompanySelection, ChoiceOption, ClassificationItem, Concept, ConceptBreakdown, DecisionBrief, Distractor, EvidencePill, Hit, InterpretationItem, ItemGrade, LabClientView, LabSessionState, Lesson, LessonProgress, Mastery, MasteryEvidence, ModelCallRecord, ModelTaskItem, Module, MultipleChoiceItem, NumericItem, Paragraph, Query, RemediationPath, RetrievalCallRecord, RubricCriterion, Session, Track, TutorTurn, Widget, WidgetEvent, WidgetMount } from "./domain";
 
 import type { CreateSurface, DataModelEntry, DeleteSurface, UpdateComponents, UpdateDataModel, VisualSurfaceSnapshot } from "./visuals";
 
 export type FinanceOperation = "simple_pnl" | "revenue_stress" | "income_statement" | "balance_sheet" | "cash_flow_statement" | "rd_capitalization" | "lease_capitalization" | "accounting_ratios" | "lab1_1_cash_check" | "lab1_2_stress_test" | "lab1_2_screen" | "present_value" | "future_value" | "price_bond" | "clean_risk_free_rate" | "cost_of_equity" | "wacc" | "cash_flow_waterfall" | "fcff_valuation" | "fcff_tornado" | "multiples";
+
+export type CompanyArchetype = "mature_cash_cow" | "rd_heavy_growth" | "inventory_lease_heavy" | "cyclical_transition";
+
+export type LabStatementKind = "income_statement" | "balance_sheet" | "cash_flow";
+
+export type LabMetricTone = "positive" | "caution" | "danger" | "neutral";
+
+export type LabTurnRole = "learner" | "tutor";
+
+export type LabCallSiteTag = "tutor" | "tutor_deep";
+
+export type LabBlockerStatus = "active" | "resolved";
 
 /** One Session card with linear progression unlock state and saved resume progress. */
 export interface SessionOverview {
@@ -548,6 +560,188 @@ export interface FinanceComputeResponse {
   result: Record<string, unknown>;
   computed_entries: DataModelEntry[];
   unit_scale: string | null;
+}
+
+/** Client-safe Core-8 company summary shown in the Anchor Company onboarding picker and Lab header. */
+export interface CompanyCardView {
+  ticker: string;
+  name: string;
+  archetype: "mature_cash_cow" | "rd_heavy_growth" | "inventory_lease_heavy" | "cyclical_transition";
+  sector: string;
+  is_starter: boolean;
+  starter_order: number | null;
+  complexity_note: string | null;
+  fiscal_year_label: string;
+  filing_date: string;
+  accession_number: string;
+  edgar_url: string;
+  units_note: string;
+  contrast_peer_1_1: string;
+  contrast_peer_1_2: string;
+}
+
+/** One structured, taggable SEC Form 10-K filing row displayed across Anchor Company and contrast peer. */
+export interface LabFilingLine {
+  line_id: string;
+  statement: "income_statement" | "balance_sheet" | "cash_flow";
+  label: string;
+  anchor_value: number;
+  peer_value: number;
+  formatted_anchor: string;
+  formatted_peer: string;
+  computed_path: string;
+  taggable: boolean;
+  required_tag: boolean;
+  filing_ref: string | null;
+}
+
+/** One deterministic /computed/* metric paired across Anchor Company and contrast peer. */
+export interface LabComputedMetric {
+  path: string;
+  label: string;
+  value: number | null;
+  formatted_value: string;
+  peer_value: number | null;
+  peer_formatted_value: string | null;
+  tone: "positive" | "caution" | "danger" | "neutral";
+}
+
+/** One plain-English choice in the brief neighborhood-clinic tie-back check inside Lab 1.1. */
+export interface ClinicTiebackOption {
+  option_id: string;
+  label: string;
+}
+
+/** Learner inputs across the four deterministic Phase 1 steps (Investigate & Commit). */
+export interface LabPhase1Inputs {
+  step: 1 | 2 | 3 | 4;
+  tagged_line_ids: string[];
+  user_headline_fcf: number | null;
+  user_payout_exceeds_fcf: boolean | null;
+  user_cash_reconciled_total: number | null;
+  clinic_tieback_choice: string | null;
+  primary_call: string | null;
+  selected_evidence_paths: string[];
+  falsifier: string;
+}
+
+/** Deterministic verification outcome for a single Phase 1 check. */
+export interface LabStepCheckItem {
+  check_id: string;
+  step: 1 | 2 | 3 | 4;
+  label: string;
+  passed: boolean;
+  expected_hint: string;
+  concept_id: string;
+  remediation_session_id: string;
+}
+
+/** Deterministic verification summary across all four Phase 1 steps. */
+export interface LabPhase1Verification {
+  all_passed: boolean;
+  step1_passed: boolean;
+  step2_passed: boolean;
+  step3_passed: boolean;
+  step4_passed: boolean;
+  checks: LabStepCheckItem[];
+  mismatches: LabStepCheckItem[];
+}
+
+/** One persisted Tutor or Learner turn in the Real-World Lab right pane. */
+export interface LabConversationTurn {
+  turn_id: string;
+  role: "learner" | "tutor";
+  phase: "investigate" | "defend" | "complete";
+  paragraphs: Paragraph[];
+  created_at: string;
+  call_site: "tutor" | "tutor_deep" | null;
+}
+
+/** Client-safe Phase 2 conceptual blocker linking directly back to the relevant Class 1 Lesson. */
+export interface LabRemediationNotice {
+  concept_id: string;
+  concept_label: string;
+  remediation_session_id: string;
+  lesson_href: string;
+  summary: string;
+  status: "active" | "resolved";
+}
+
+/** Complete client-safe Real-World Lab workspace snapshot (guaranteed never to contain Trap Cards). */
+export interface LabWorkspaceView {
+  lab: LabClientView;
+  anchor: CompanyCardView;
+  peer: CompanyCardView;
+  session: LabSessionState;
+  filing_lines: LabFilingLine[];
+  computed_metrics: LabComputedMetric[];
+  available_evidence_pills: EvidencePill[];
+  verdict_options: string[];
+  clinic_tieback_prompt: string;
+  clinic_tieback_options: ClinicTiebackOption[];
+  required_tag_line_ids: string[];
+  phase1_inputs: LabPhase1Inputs;
+  phase1_verification: LabPhase1Verification;
+  turns: LabConversationTurn[];
+  active_blockers: LabRemediationNotice[];
+  stress_questions_asked: number;
+  ready_to_save_brief: boolean;
+  saved_brief: DecisionBrief | null;
+  can_revise_brief: boolean;
+  next_lesson_session_id: string | null;
+  visual_surface: VisualSurfaceSnapshot | null;
+}
+
+/** One Real-World Lab availability card returned by GET /api/labs. */
+export interface LabCatalogItem {
+  lab: LabClientView;
+  unlocked: boolean;
+  offered: boolean;
+  completed: boolean;
+  skipped: boolean;
+  status: "not_started" | "in_progress" | "revision_required" | "completed";
+  locked_reason: string | null;
+  latest_brief_id: string | null;
+  next_lesson_session_id: string | null;
+}
+
+/** Curated Core-8 Anchor Company picker data and Lab availability list returned by GET /api/labs. */
+export interface LabListResponse {
+  anchor: AnchorCompanySelection | null;
+  starter_companies: CompanyCardView[];
+  all_companies: CompanyCardView[];
+  labs: LabCatalogItem[];
+}
+
+/** Select or switch the Learner's persistent Anchor Company. */
+export interface AnchorSelectRequest {
+  ticker: string;
+}
+
+/** Optional request payload when skipping an optional Real-World Lab to record a neutral baseline. */
+export interface LabSkipRequest {
+  ticker?: string | null;
+}
+
+/** Persist Phase 1 step inputs or reopen Phase 1 from Phase 2 ('Revise Brief'). */
+export interface LabCheckpointRequest {
+  inputs?: LabPhase1Inputs | null;
+  reopen_phase1?: boolean;
+}
+
+/** Lock Phase 1 verdict, 2-3 evidence pills, and falsifier into draft_brief to enter Phase 2. */
+export interface LabCommitRequest {
+  inputs?: LabPhase1Inputs | null;
+}
+
+/** Submit a Phase 1 optional hint question or Phase 2 defense response over SSE. */
+export interface LabTurnStreamRequest {
+  message?: string;
+}
+
+/** Chronological persisted Decision Briefs (including neutral baseline snapshots). */
+export interface LabBriefListResponse {
+  briefs: DecisionBrief[];
 }
 
 /** Read-only summary of one lesson from the previous course catalog. */

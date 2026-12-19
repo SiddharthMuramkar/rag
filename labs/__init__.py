@@ -1,5 +1,11 @@
-"""Isolated Real-World Lab runtime ports, Core-8 filing library loader, and syllabus firewall facade."""
+"""Isolated Real-World Lab runtime engine, Core-8 filing library, Trap Card firewall, and SSE streaming."""
 
+from labs.errors import (
+    AnchorRequiredError,
+    InvalidLabInputError,
+    LabLockedError,
+    UnknownLabError,
+)
 from labs.filing_models import (
     AnnualBalanceSheet,
     AnnualCashFlow,
@@ -39,27 +45,87 @@ from labs.library_models import (
     LabSpecEntry,
     RealWorldLabLibrary,
 )
-from labs.ports import LabRepositoryPort, LabRuntimeDeps
+from labs.models import (
+    ClinicTiebackOption,
+    CompanyCardView,
+    LabCatalogItem,
+    LabComputedMetric,
+    LabConversationTurn,
+    LabFilingLine,
+    LabListResponse,
+    LabPhase1Inputs,
+    LabPhase1Verification,
+    LabRemediationNotice,
+    LabStepCheckItem,
+    LabWorkspaceData,
+    LabWorkspaceView,
+)
+from labs.offline_model import LabModelPortAdapter
+from labs.phase1 import (
+    LAB1_1_ID,
+    LAB1_1_NEXT_SESSION_ID,
+    LAB1_1_VERDICT_OPTIONS,
+    build_lab1_1_workspace_data,
+    verify_lab1_1_phase1,
+)
+from labs.ports import (
+    LabMasteryRecallPort,
+    LabMisconceptionPort,
+    LabProgressionPort,
+    LabRepositoryPort,
+    LabRuntimeDeps,
+)
+from labs.service import PreparedLabTurn, RealWorldLabService
+from labs.stream import stream_lab_turn_sse
+from labs.visual_surface import build_lab1_1_visual_surface
 
 __all__ = [
     "DEFAULT_LAB_LIBRARY_PATH",
+    "LAB1_1_ID",
+    "LAB1_1_NEXT_SESSION_ID",
+    "LAB1_1_VERDICT_OPTIONS",
+    "AnchorRequiredError",
     "AnnualBalanceSheet",
     "AnnualCashFlow",
     "AnnualIncomeStatement",
     "BaselineSnapshot",
+    "ClinicTiebackOption",
     "CompanyArchetype",
+    "CompanyCardView",
     "Core8CompanyEntry",
     "FilingMetadata",
     "FilingTrapSpec",
+    "InvalidLabInputError",
+    "LabCatalogItem",
+    "LabComputedMetric",
+    "LabConversationTurn",
+    "LabFilingLine",
+    "LabListResponse",
+    "LabLockedError",
+    "LabMasteryRecallPort",
+    "LabMisconceptionPort",
+    "LabModelPortAdapter",
+    "LabPhase1Inputs",
+    "LabPhase1Verification",
+    "LabProgressionPort",
+    "LabRemediationNotice",
     "LabRepositoryPort",
     "LabRuntimeDeps",
     "LabSpecEntry",
+    "LabStepCheckItem",
+    "LabWorkspaceData",
+    "LabWorkspaceView",
     "LeaseSchedule",
     "MonthlyReturnsSeries",
+    "PreparedLabTurn",
     "RdHistory",
     "RealWorldLabLibrary",
+    "RealWorldLabService",
     "RevenueShockSplit",
+    "UnknownLabError",
     "assert_not_lab_filing_source",
+    "build_lab1_1_visual_surface",
+    "build_lab1_1_workspace_data",
     "build_lab_guide_query",
     "filter_allowed_concepts",
     "get_baseline_snapshot",
@@ -72,7 +138,9 @@ __all__ = [
     "list_starter_companies",
     "load_real_world_lab_library",
     "select_phase2_trap_cards",
+    "stream_lab_turn_sse",
     "strip_trap_cards_for_client",
     "verify_company_lab1_1",
     "verify_company_lab1_2",
+    "verify_lab1_1_phase1",
 ]

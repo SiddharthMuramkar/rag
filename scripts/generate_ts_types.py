@@ -71,6 +71,14 @@ from api.finance import (  # noqa: E402
     FinanceComputeRequest,
     FinanceComputeResponse,
 )
+from api.labs import (  # noqa: E402
+    AnchorSelectRequest,
+    LabBriefListResponse,
+    LabCheckpointRequest,
+    LabCommitRequest,
+    LabSkipRequest,
+    LabTurnStreamRequest,
+)
 from api.lesson import (  # noqa: E402
     LessonProgressSaveRequest,
     LessonProgressSaveResponse,
@@ -210,6 +218,26 @@ from core.domain.visuals import (  # noqa: E402
     VisualPrimitiveName,
     VisualStage,
     VisualSurfaceSnapshot,
+)
+from labs.filing_models import CompanyArchetype  # noqa: E402
+from labs.models import (  # noqa: E402
+    ClinicTiebackOption,
+    CompanyCardView,
+    LabBlockerStatus,
+    LabCallSiteTag,
+    LabCatalogItem,
+    LabComputedMetric,
+    LabConversationTurn,
+    LabFilingLine,
+    LabListResponse,
+    LabMetricTone,
+    LabPhase1Inputs,
+    LabPhase1Verification,
+    LabRemediationNotice,
+    LabStatementKind,
+    LabStepCheckItem,
+    LabTurnRole,
+    LabWorkspaceView,
 )
 from mastery.views import (  # noqa: E402
     ConceptEdgeInfo,
@@ -380,7 +408,15 @@ VISUAL_UNIONS: tuple[tuple[str, str], ...] = (
     ("DataModelValue", "VisualScalar | VisualScalar[]"),
 )
 
-API_UNIONS: tuple[tuple[str, str], ...] = (("FinanceOperation", _literal_union(FinanceOperation)),)
+API_UNIONS: tuple[tuple[str, str], ...] = (
+    ("FinanceOperation", _literal_union(FinanceOperation)),
+    ("CompanyArchetype", _literal_union(CompanyArchetype)),
+    ("LabStatementKind", _literal_union(LabStatementKind)),
+    ("LabMetricTone", _literal_union(LabMetricTone)),
+    ("LabTurnRole", _literal_union(LabTurnRole)),
+    ("LabCallSiteTag", _literal_union(LabCallSiteTag)),
+    ("LabBlockerStatus", _literal_union(LabBlockerStatus)),
+)
 
 API_MODELS: tuple[type[BaseModel], ...] = (
     SessionOverview,
@@ -440,6 +476,24 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     WidgetEventListResponse,
     FinanceComputeRequest,
     FinanceComputeResponse,
+    CompanyCardView,
+    LabFilingLine,
+    LabComputedMetric,
+    ClinicTiebackOption,
+    LabPhase1Inputs,
+    LabStepCheckItem,
+    LabPhase1Verification,
+    LabConversationTurn,
+    LabRemediationNotice,
+    LabWorkspaceView,
+    LabCatalogItem,
+    LabListResponse,
+    AnchorSelectRequest,
+    LabSkipRequest,
+    LabCheckpointRequest,
+    LabCommitRequest,
+    LabTurnStreamRequest,
+    LabBriefListResponse,
     LegacyLesson,
     LegacyAttempt,
     LegacyHistory,
