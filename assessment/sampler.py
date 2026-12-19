@@ -9,6 +9,7 @@ from uuid import uuid4
 from assessment.ports import EmptyItemPoolError
 from core.domain import (
     Assessment,
+    AssessmentItemRole,
     ConceptId,
     Item,
     ItemId,
@@ -178,8 +179,11 @@ def sample_assessment(
     _ensure_fresh_combination(chosen_by_obj, ranked_by_obj, prior_sets)
 
     frozen_items: list[Item] = []
+    item_roles: dict[ItemId, AssessmentItemRole] = {}
     for obj in ordered_objectives:
-        frozen_items.extend(chosen_by_obj[obj.objective_id])
+        for item in chosen_by_obj[obj.objective_id]:
+            frozen_items.append(item)
+            item_roles[item.item_id] = "current_lesson"
 
     interleaved = _pick_interleaved_review_items(
         due_concept_ids=due_concept_ids,
@@ -188,13 +192,16 @@ def sample_assessment(
         seen_counts=seen_counts,
         max_items=1,
     )
-    frozen_items.extend(interleaved)
+    for item in interleaved:
+        frozen_items.append(item)
+        item_roles[item.item_id] = "interleaved_review"
 
     return Assessment(
         assessment_id=f"asmt.{uuid4().hex[:16]}",
         user_id=user_id,
         session_id=session.session_id,
         items=frozen_items,
+        item_roles=item_roles,
         created_at=datetime.now(UTC),
         frozen=True,
     )

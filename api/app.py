@@ -32,8 +32,10 @@ from persistence.assessment_repo import AssessmentRepository
 from persistence.cli import resolve_database_dsn, sync_seed_if_needed
 from persistence.db import Database
 from persistence.entitlement_repo import EntitlementRepository
+from persistence.lab_repo import LabRepository
 from persistence.mastery_repo import MasteryRepository
 from persistence.migrator import apply_migrations
+from persistence.misconception_repo import MisconceptionRepository
 from retrieval.adapters.factory import build_adapters
 from retrieval.ports import PUBLIC_RETRIEVAL_ERROR_MESSAGE, RetrievalBackendError
 from retrieval.service import RetrievalService
@@ -88,6 +90,8 @@ def create_app(
     mastery_repo = MasteryRepository(db)
     mastery_service = MasteryService(catalog=catalog, repo=mastery_repo)
     entitlement_repo = EntitlementRepository(db)
+    misconception_repo = MisconceptionRepository(db)
+    lab_repo = LabRepository(db)
 
     active_model_port: ModelPort = model_port or PydanticAIModelAdapter(db=db)
     if production and not allow_offline_prod and isinstance(active_model_port, PydanticAIModelAdapter):
@@ -132,6 +136,8 @@ def create_app(
     app.state.mastery_repo = mastery_repo
     app.state.mastery_service = mastery_service
     app.state.entitlement_repo = entitlement_repo
+    app.state.misconception_repo = misconception_repo
+    app.state.lab_repo = lab_repo
     app.state.entitlement_offers = {}
     app.state.assessment_repo = assessment_repo
     app.state.assessment_runtime = assessment_runtime

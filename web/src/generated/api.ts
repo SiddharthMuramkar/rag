@@ -379,6 +379,7 @@ export interface ConceptMasteryStatus {
   last_seen: string | null;
   decay_due_at: string | null;
   evidence_count: number;
+  review_stage: number;
   is_frontier: boolean;
   is_locked: boolean;
   unmet_prerequisite_ids: string[];
