@@ -168,6 +168,9 @@ class PineconeVectorStore:
             return
 
 
+_MAX_RERANK_DOCUMENTS = 100
+
+
 class PineconeReranker:
     """RerankerPort backed by Pinecone hosted inference rerank models."""
 
@@ -192,27 +195,29 @@ class PineconeReranker:
         return f"pinecone:{self._model}"
 
     def rerank(self, query: str, candidates: Sequence[Hit], top_k: int) -> list[Hit]:
-        if not candidates:
+        if not candidates or top_k <= 0 or not query.strip():
             return []
         docs = [{"id": hit.chunk.chunk_id, "text": hit.chunk.text} for hit in candidates]
         by_id = {hit.chunk.chunk_id: hit.chunk for hit in candidates}
-        result = self._client.inference.rerank(
-            model=self._model,
-            query=query,
-            documents=docs,
-            top_n=min(top_k, len(docs)),
-            return_documents=False,
-            parameters={"truncate": "END"},
-        )
-        rows = result.get("data", []) if isinstance(result, dict) else getattr(result, "data", [])
         reranked: list[Hit] = []
-        for row in rows:
-            idx = row.get("index") if isinstance(row, dict) else getattr(row, "index", None)
-            score = row.get("score", 0.0) if isinstance(row, dict) else getattr(row, "score", 0.0)
-            if idx is None or not (0 <= int(idx) < len(docs)):
-                continue
-            chunk = by_id[docs[int(idx)]["id"]]
-            reranked.append(Hit(chunk=chunk, score=round(float(score), 6), stage="rerank"))
+        for start in range(0, len(docs), _MAX_RERANK_DOCUMENTS):
+            batch = docs[start : start + _MAX_RERANK_DOCUMENTS]
+            result = self._client.inference.rerank(
+                model=self._model,
+                query=query,
+                documents=batch,
+                top_n=min(top_k, len(batch)),
+                return_documents=False,
+                parameters={"truncate": "END"},
+            )
+            rows = result.get("data", []) if isinstance(result, dict) else getattr(result, "data", [])
+            for row in rows:
+                idx = row.get("index") if isinstance(row, dict) else getattr(row, "index", None)
+                score = row.get("score", 0.0) if isinstance(row, dict) else getattr(row, "score", 0.0)
+                if idx is None or not (0 <= int(idx) < len(batch)):
+                    continue
+                chunk = by_id[batch[int(idx)]["id"]]
+                reranked.append(Hit(chunk=chunk, score=round(float(score), 6), stage="rerank"))
         reranked.sort(key=lambda item: (-item.score, item.chunk.chunk_id))
         return reranked[:top_k]
 

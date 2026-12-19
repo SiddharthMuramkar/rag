@@ -5,7 +5,7 @@ import math
 from datetime import UTC, datetime
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from persistence.db import Connection, Database
 
@@ -64,6 +64,10 @@ _FINISHED_STATUSES = frozenset({"ready_for_exam", "passed", "needs_remediation"}
 
 
 class LegacyLesson(BaseModel):
+    """Read-only summary of one lesson from the previous course catalog."""
+
+    model_config = ConfigDict(extra="forbid")
+
     lesson_id: str
     title: str
     started: bool
@@ -75,6 +79,10 @@ class LegacyLesson(BaseModel):
 
 
 class LegacyAttempt(BaseModel):
+    """Read-only assessment attempt recorded in the previous course version."""
+
+    model_config = ConfigDict(extra="forbid")
+
     lesson_id: str
     title: str
     assessment_id: str
@@ -85,6 +93,10 @@ class LegacyAttempt(BaseModel):
 
 
 class LegacyHistory(BaseModel):
+    """Paginated response returned by GET /api/course/history for a signed-in learner."""
+
+    model_config = ConfigDict(extra="forbid")
+
     lessons: list[LegacyLesson]
     attempts: list[LegacyAttempt]
     next_offset: int | None

@@ -10,6 +10,7 @@ import { z } from "zod";
 import { useDiversifiedAuth } from "@/components/auth/authContext";
 import { ErrorBanner } from "@/components/workspace/ErrorBanner";
 import { HISTORY_COPY } from "@/copy/progress";
+import type { LegacyHistory } from "@/generated/api";
 import { bffErrorMessage, bffGet, isBffError } from "@/lib/bff";
 import { PROGRESS_HREF } from "@/lib/curriculum/courseCatalog";
 import { HistoryAttempts, HistoryLessons } from "./HistoryLists";
@@ -37,7 +38,7 @@ const historySchema = z.object({
     passed: z.boolean().nullable(),
   })),
   next_offset: z.number().int().nonnegative().nullable(),
-});
+}) satisfies z.ZodType<LegacyHistory>;
 
 export type History = z.infer<typeof historySchema>;
 

@@ -94,7 +94,7 @@
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t3_lec_11_interest_rates.s01"
+      "chunk.t3_lec_11_interest_rates.s01_p03"
     ],
     "notes": "TIPS guarantees a real return and adds realized inflation on top."
   },
@@ -743,7 +743,10 @@
     "k": 5,
     "expected_chunk_ids": [
       "chunk.t3_lec_10_inflation.s01",
-      "chunk.t3_lec_11_interest_rates.s01",
+      "chunk.t3_lec_10_inflation.s01_p07",
+      "chunk.t3_lec_10_inflation.s01_p08",
+      "chunk.t3_lec_11_interest_rates.s01_p03",
+      "chunk.t3_lec_11_interest_rates.s01_p04",
       "chunk.t3_slide_session10.p11"
     ],
     "notes": "Track 3 beginner: inflation erodes nominal returns into real purchasing power."

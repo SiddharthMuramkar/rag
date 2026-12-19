@@ -3,7 +3,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Request
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from core.dag import ConceptGraph
 from core.domain import (
@@ -63,6 +63,14 @@ class DevRetrievalSearchRequest(BaseModel):
     k: Annotated[int, Field(ge=1, le=50)] = 5
     source_kinds: list[SourceKind] | None = None
     min_score: Annotated[float, Field(ge=0.0, le=1.0)] | None = None
+
+    @field_validator("text")
+    @classmethod
+    def validate_text_non_blank(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Search text must contain at least one non-whitespace character")
+        return stripped
 
 
 class DevRetrievalSearchResponse(BaseModel):

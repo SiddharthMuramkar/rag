@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from core.domain.ids import ChunkId, ConceptId, ModuleId, SessionId, SlugId, TrackId
 
@@ -53,6 +53,14 @@ class Query(BaseModel):
     max_difficulty: Annotated[int, Field(ge=1, le=5)] | None = None
     k: Annotated[int, Field(ge=1, le=50)] = 5
     source_kinds: list[SourceKind] | None = None
+
+    @field_validator("text")
+    @classmethod
+    def validate_text_non_blank(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Query text must contain at least one non-whitespace character")
+        return stripped
 
     @model_validator(mode="after")
     def validate_filter_present(self) -> "Query":

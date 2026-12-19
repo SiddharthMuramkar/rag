@@ -16,7 +16,6 @@ import re
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +24,7 @@ from fastapi.testclient import TestClient
 from agent.check_grader import grade_check_answer
 from agent.service import LessonState
 from api.app import create_app
-from core.domain import CheckQuestion, Concept
+from core.domain import CheckQuestion, Concept, Query
 from persistence.progression import set_unlock_all
 
 SESSION_PREVIEW = "session.1_00_preview"
@@ -374,7 +373,7 @@ def run_live_journeys(
             try:
                 with TestClient(app, headers=_make_headers(signing_key, "live-j4")) as c:
                     _start_session(c, SESSION_OVERVIEW, budget, lat)
-                    s1 = _post_turn(c, SESSION_OVERVIEW, {"action": "still_confused", "message": ""}, budget, lat)
+                    s1 = _post_turn(c, SESSION_OVERVIEW, {"action": "confused", "message": ""}, budget, lat)
                     text = _turn_text(s1)
                     words = len(text.split())
                     choices = (s1.turns[-1].tutor_turn.check.choices if s1.turns[-1].tutor_turn.check else None) or []
@@ -415,9 +414,10 @@ def run_live_journeys(
             lat = []
             try:
                 hits_ok = 0
+                all_tracks = [t.track_id for t in app.state.tracks]
                 for q in REVIEW_BEGINNER_QUESTIONS:
                     t0 = time.perf_counter()
-                    trace = app.state.retrieval.search_with_trace(q, top_k=5)
+                    trace = app.state.retrieval.search_with_trace(Query(text=q, tracks=all_tracks, k=5))
                     lat.append(max(0, int((time.perf_counter() - t0) * 1000)))
                     if trace.hits and trace.hits[0].score > 0:
                         hits_ok += 1
@@ -437,17 +437,25 @@ def run_live_journeys(
             try:
                 with TestClient(app, headers=_make_headers(signing_key, "live-j7")) as c:
                     s0 = _start_session(c, SESSION_OVERVIEW, budget, lat)
-                    c.post(
-                        f"/api/lesson/{SESSION_OVERVIEW}/widget-events",
+                    ev_res = c.post(
+                        "/api/widgets/events",
                         json={
-                            "event_id": "wevt.livej7",
-                            "widget": "StatementExplorer",
+                            "session_id": SESSION_OVERVIEW,
                             "beat_id": s0.progress.current_beat_id,
-                            "event_type": "row_selected",
-                            "payload": {"row": "Net Income", "amount": 924745, "unit": "thousands"},
-                            "recorded_at": datetime.now(UTC).isoformat(),
+                            "widget": "StatementExplorer",
+                            "control": "row_select",
+                            "old_value": None,
+                            "new_value": "net_income",
+                            "output_snapshot": {
+                                "company_id": "coca_cola",
+                                "statement_id": "income_statement",
+                                "selected_row_key": "net_income",
+                                "linked_targets": [],
+                            },
                         },
                     )
+                    if ev_res.status_code != 201:
+                        raise RuntimeError(f"widget event failed ({ev_res.status_code}): {ev_res.text[:240]}")
                     s1 = _post_turn(
                         c, SESSION_OVERVIEW, {"action": "message", "message": "What did I just click?"}, budget, lat
                     )

@@ -42,7 +42,7 @@ class RetrievalService:
         reranker: RerankerPort,
         db: Database | None = None,
         relevance_floor: float | None = None,
-        recall_multiplier: int = 4,
+        recall_multiplier: int = 6,
         llm_rewriter: Callable[[str], str | None] | None = None,
     ) -> None:
         self._embeddings = embeddings

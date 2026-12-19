@@ -108,30 +108,39 @@ def _segment_slides_or_posts(doc: AcquiredDocument) -> list[RawSegment]:
     return segments
 
 
+_MAX_LECTURE_SEGMENT_CHARS = 1600
+
+
+def _split_word_windows(text: str) -> list[str]:
+    """Split punctuation-sparse or run-on transcript prose into bounded discourse/word windows."""
+    words = text.split()
+    if not words:
+        return []
+    units: list[str] = []
+    buf: list[str] = []
+    for word in words:
+        buf.append(word)
+        joined = " ".join(buf)
+        if len(joined) >= 1050 and _DISCOURSE_RE.search(" ".join(buf[-5:])):
+            units.append(joined)
+            buf = []
+        elif len(joined) >= 1350:
+            units.append(joined)
+            buf = []
+    if buf:
+        tail = " ".join(buf)
+        if units and len(tail) < 250 and len(units[-1]) + 1 + len(tail) <= _MAX_LECTURE_SEGMENT_CHARS:
+            units[-1] = f"{units[-1]} {tail}"
+        else:
+            units.append(tail)
+    return units
+
+
 def _split_transcript_units(text: str) -> list[str]:
     sentences = [s.strip() for s in _SENTENCE_SPLIT_RE.split(text.strip()) if s.strip()]
     if len(sentences) <= 1:
         # Auto-generated transcripts often omit periods; split on discourse markers or word windows.
-        words = text.split()
-        if not words:
-            return []
-        units: list[str] = []
-        buf: list[str] = []
-        for word in words:
-            buf.append(word)
-            joined = " ".join(buf)
-            if len(joined) >= 1050 and _DISCOURSE_RE.search(" ".join(buf[-5:])):
-                units.append(joined)
-                buf = []
-            elif len(joined) >= 1350:
-                units.append(joined)
-                buf = []
-        if buf:
-            if units and len(" ".join(buf)) < 250:
-                units[-1] = f"{units[-1]} {' '.join(buf)}"
-            else:
-                units.append(" ".join(buf))
-        return units
+        return _split_word_windows(text)
 
     chunks: list[str] = []
     current: list[str] = []
@@ -158,15 +167,22 @@ def _segment_lecture(doc: AcquiredDocument) -> list[RawSegment]:
     units = _split_transcript_units(doc.raw_text)
     if not units:
         return []
-    total_chars = max(1, sum(len(u) for u in units))
+    expanded: list[tuple[str, str]] = []
+    for idx, unit in enumerate(units, start=1):
+        parts = _split_word_windows(unit) if len(unit) > _MAX_LECTURE_SEGMENT_CHARS else [unit]
+        for sub_idx, part in enumerate(parts, start=1):
+            suffix = f"s{idx:02d}" if sub_idx == 1 else f"s{idx:02d}_p{sub_idx:02d}"
+            expanded.append((suffix, part))
+
+    total_chars = max(1, sum(len(part) for _, part in expanded))
     duration = doc.duration_seconds or max(60, int(total_chars / 15))
     cursor = 0
     segments: list[RawSegment] = []
 
-    for idx, unit in enumerate(units, start=1):
-        explicit_ts = _TIMESTAMP_LINE_RE.findall(unit)
+    for suffix, part in expanded:
+        explicit_ts = _TIMESTAMP_LINE_RE.findall(part)
         start_sec = int(duration * (cursor / total_chars))
-        cursor += len(unit)
+        cursor += len(part)
         end_sec = int(duration * (cursor / total_chars))
         if explicit_ts:
             window = f"{explicit_ts[0]}-{explicit_ts[-1]}"
@@ -175,7 +191,7 @@ def _segment_lecture(doc: AcquiredDocument) -> list[RawSegment]:
         yt = f" · https://youtu.be/{doc.video_id}?t={start_sec}" if doc.video_id else ""
         segments.append(
             RawSegment(
-                chunk_id=_make_chunk_id(doc.source_id, f"s{idx:02d}"),
+                chunk_id=_make_chunk_id(doc.source_id, suffix),
                 source_id=doc.source_id,
                 source_kind="lecture",
                 track_id=doc.track_id,
@@ -184,7 +200,7 @@ def _segment_lecture(doc: AcquiredDocument) -> list[RawSegment]:
                 default_concept_ids=list(doc.default_concept_ids),
                 title=doc.title,
                 locator=f"{doc.title} · {window}{yt}",
-                text=unit,
+                text=part,
             )
         )
     return segments
