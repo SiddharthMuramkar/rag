@@ -134,6 +134,7 @@ export function VisualRenderer({
   }>({ base: derivedState, state: derivedState });
 
   const state = override.base === derivedState ? override.state : derivedState;
+  const isAssessment = state.mode === "assessment";
 
   const handleComputedEntries = useCallback(
     (entries: DataModelEntry[]) => {
@@ -147,8 +148,8 @@ export function VisualRenderer({
 
   const { recompute, computeError } = useVisualMathSync({
     surfaceId: state.surfaceId,
-    localCalculator,
-    remoteCompute,
+    localCalculator: interactive ? localCalculator : undefined,
+    remoteCompute: interactive && !isAssessment ? remoteCompute : undefined,
     onComputedEntries: handleComputedEntries,
   });
 
@@ -168,7 +169,7 @@ export function VisualRenderer({
 
   const handleEmitAction = useCallback(
     (componentId: string, actionName: string) => {
-      if (!interactive) return;
+      if (!interactive || isAssessment) return;
       const result = buildVisualAction(state, {
         componentId,
         actionName,
@@ -178,7 +179,7 @@ export function VisualRenderer({
         onAction?.(result.action, surfaceStateToSnapshot(state));
       }
     },
-    [interactive, onAction, state],
+    [interactive, isAssessment, onAction, state],
   );
 
   if (state.errors.length > 0) {
@@ -191,8 +192,18 @@ export function VisualRenderer({
     );
   }
 
-  if (state.deleted || !state.rootId || !state.surfaceId) {
+  if (state.deleted || !state.surfaceId) {
     return null;
+  }
+  if (!state.rootId) {
+    if (state.components.size === 0) return null;
+    return (
+      <VisualErrorCard
+        code="COMPOSITION_ERROR"
+        surfaceId={state.surfaceId}
+        details={["Surface root is missing or not a VisualStage."]}
+      />
+    );
   }
 
   const rootComponent = state.components.get(state.rootId);

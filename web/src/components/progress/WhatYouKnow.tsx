@@ -39,7 +39,7 @@ function Totals({ counts }: { counts: readonly LevelCount[] }) {
 function ClassGroup({ group }: { group: ClassIdeas }) {
   return (
     <details open={group.started} className="lg-glass-tile group overflow-hidden rounded-[16px]">
-      <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 text-[17px] font-semibold text-[var(--ink)] [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 text-[17px] font-semibold text-[var(--ink)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--blue)] [&::-webkit-details-marker]:hidden">
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           <span>{classLabel(group.number)}</span>
           <span aria-hidden="true">·</span>

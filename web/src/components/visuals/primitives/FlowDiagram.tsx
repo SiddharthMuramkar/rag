@@ -41,9 +41,10 @@ export function FlowDiagram({ component, ctx }: FlowDiagramProps) {
 
   return (
     <figure
+      aria-label="Causal flow diagram"
       data-visual-primitive="FlowDiagram"
       data-visual-id={component.id}
-      className="space-y-3 rounded-[16px] border border-[var(--rule)] bg-[var(--pane)] p-4"
+      className="min-w-0 space-y-3 rounded-[16px] border border-[var(--rule)] bg-[var(--pane)] p-4"
     >
       <div className="flex flex-col items-stretch gap-2 @md:flex-row @md:items-center">
         {component.nodes.map((node, index) => {
@@ -60,12 +61,12 @@ export function FlowDiagram({ component, ctx }: FlowDiagramProps) {
               >
                 <div
                   data-course-content
-                  className="text-[13px] font-semibold leading-[1.35] text-[var(--ink)]"
+                  className="min-w-0 break-words text-[13px] font-semibold leading-[1.35] text-[var(--ink)]"
                 >
                   <PlainText text={node.label} />
                 </div>
                 {node.value ? (
-                  <div className="font-mono text-[15px] font-semibold tabular-nums text-[var(--ink-2)]">
+                  <div className="break-all font-mono text-[15px] font-semibold tabular-nums text-[var(--ink-2)]">
                     {formatVisualValue(val)}
                   </div>
                 ) : null}
@@ -76,7 +77,7 @@ export function FlowDiagram({ component, ctx }: FlowDiagramProps) {
                   {nextEdge?.label ? (
                     <span
                       data-course-content
-                      className="max-w-[110px] text-center text-[11px] font-medium leading-[1.25] text-[var(--ink-2)]"
+                      className="max-w-[110px] break-words text-center text-[11px] font-medium leading-[1.25] text-[var(--ink-2)]"
                     >
                       <PlainText text={nextEdge.label} />
                     </span>
@@ -124,7 +125,7 @@ export function FlowDiagram({ component, ctx }: FlowDiagramProps) {
             <li
               key={`${edge.fromLabel}-${edge.toLabel}-${idx}`}
               data-course-content
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1"
+              className="inline-flex max-w-full flex-wrap items-center gap-1.5 break-words rounded-full border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1"
             >
               <PlainText text={edge.fromLabel} />
               <span aria-hidden="true" className="text-[var(--fin-equity)]">

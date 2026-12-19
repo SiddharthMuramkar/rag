@@ -60,32 +60,32 @@ export function MetricStrip({ component, ctx }: MetricStripProps) {
         return (
           <div
             key={`${item.label}-${idx}`}
-            className="fin-metric-tile flex flex-col justify-between gap-1.5 rounded-[14px] border p-3.5"
+            className="fin-metric-tile flex min-w-0 flex-col justify-between gap-1.5 rounded-[14px] border p-3.5"
             style={{
               backgroundColor: tokens.bg,
               borderColor: tokens.border,
             }}
           >
-            <div className="flex items-center gap-1.5 text-[12px] font-medium text-[var(--ink-2)]">
+            <div className="flex min-w-0 items-center gap-1.5 text-[12px] font-medium text-[var(--ink-2)]">
               <span
                 aria-hidden="true"
                 className="h-2 w-2 shrink-0 rounded-full"
                 style={{ backgroundColor: tokens.accent }}
               />
-              <span data-course-content className="min-w-0">
+              <span data-course-content className="min-w-0 break-words">
                 <PlainText text={item.label} />
               </span>
             </div>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
               <span
-                className="font-mono text-[20px] font-semibold leading-tight tabular-nums"
+                className="break-all font-mono text-[20px] font-semibold leading-tight tabular-nums"
                 style={{ color: tokens.ink }}
               >
                 {formatVisualValue(value, item.unit)}
               </span>
               {deltaText ? (
                 <span
-                  className="font-mono text-[12px] font-medium tabular-nums"
+                  className="break-all font-mono text-[12px] font-medium tabular-nums"
                   style={{ color: deltaColor }}
                 >
                   {deltaText}

@@ -149,25 +149,25 @@ export function WidgetsGallery() {
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--paper)] text-[var(--ink)]">
       <header className="lg-glass-bar sticky top-0 z-40 h-[56px] w-full">
-        <div className="mx-auto flex h-full w-full max-w-[1160px] items-center justify-between gap-4 px-5">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="inline-flex items-center">
+        <div className="mx-auto flex h-full w-full max-w-[1160px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <Link href="/" className="inline-flex shrink-0 items-center">
               <DiversifiedLogo compact />
             </Link>
-            <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--muted)]">
+            <span className="hidden truncate font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--muted)] sm:inline">
               /dev/widgets
             </span>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             <Link
               href="/"
-              className="rounded-full border border-[var(--rule)] px-3 py-1 text-[12px] text-[var(--ink-2)] hover:bg-[var(--pane)]"
+              className="hidden rounded-full border border-[var(--rule)] px-3 py-1 text-[12px] text-[var(--ink-2)] hover:bg-[var(--pane)] sm:inline-flex"
             >
               Curriculum
             </Link>
             <Link
               href="/dev/retrieval"
-              className="rounded-full border border-[var(--rule)] px-3 py-1 font-mono text-[11.5px] text-[var(--ink-2)] hover:border-[var(--blue)] hover:text-[var(--blue)]"
+              className="hidden rounded-full border border-[var(--rule)] px-3 py-1 font-mono text-[11.5px] text-[var(--ink-2)] hover:border-[var(--blue)] hover:text-[var(--blue)] md:inline-flex"
             >
               /dev/retrieval
             </Link>
@@ -180,7 +180,7 @@ export function WidgetsGallery() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto flex w-full max-w-[1160px] flex-1 flex-col gap-10 px-5 py-8 outline-none"
+        className="mx-auto flex w-full min-w-0 max-w-[1160px] flex-1 flex-col gap-10 px-3 py-8 outline-none sm:px-5"
       >
         <section className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--rule)] pb-6">
           <div className="max-w-[740px] space-y-2">

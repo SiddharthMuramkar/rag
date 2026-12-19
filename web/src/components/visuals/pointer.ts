@@ -118,6 +118,9 @@ export function asFiniteNumber(value: DataModelValue | undefined): number | null
 }
 
 function formatNumberCore(value: number, maxFractionDigits: number, minFractionDigits = 0): string {
+  if (Math.abs(value) >= 1e15) {
+    return value.toExponential(2);
+  }
   return new Intl.NumberFormat("en-US", {
     minimumFractionDigits: minFractionDigits,
     maximumFractionDigits: maxFractionDigits,

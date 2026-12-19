@@ -127,7 +127,7 @@ function GroupedSvg({
                     fontSize="10"
                     fill="var(--muted)"
                   >
-                    {match.formatted}
+                    {truncateSvgLabel(match.formatted, 14)}
                   </text>
                 </g>
               );
@@ -231,7 +231,7 @@ function WaterfallSvg({
               fontSize="10"
               fill="var(--muted)"
             >
-              {step.point.formatted}
+              {truncateSvgLabel(step.point.formatted, 14)}
             </text>
             <text
               x={round2(cx)}
@@ -319,7 +319,7 @@ function DivergingSvg({
               fontSize="10.5"
               fill="var(--muted)"
             >
-              {pt.formatted}
+              {truncateSvgLabel(pt.formatted, 14)}
             </text>
           </g>
         );
@@ -399,7 +399,7 @@ function TimelineSvg({
               fontSize="10"
               fill="var(--muted)"
             >
-              {pt.formatted}
+              {truncateSvgLabel(pt.formatted, 14)}
             </text>
             <text
               x={cx}
@@ -505,7 +505,7 @@ function LineCurveSvg({
                     fontSize="10"
                     fill="var(--muted)"
                   >
-                    {pt.formatted}
+                    {truncateSvgLabel(pt.formatted, 14)}
                   </text>
                 </g>
               );
@@ -573,13 +573,13 @@ export function ChartSeries({ component, ctx }: ChartSeriesProps) {
   return (
     <section
       aria-label={chartTitle}
-      className="rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] p-4 space-y-3"
+      className="min-w-0 rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] p-4 space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         {component.title ? (
           <h4
             data-course-content="true"
-            className="text-[14px] font-medium text-[var(--ink)]"
+            className="min-w-0 break-words text-[14px] font-medium text-[var(--ink)]"
           >
             <PlainText text={component.title} />
           </h4>
@@ -612,7 +612,7 @@ export function ChartSeries({ component, ctx }: ChartSeriesProps) {
         aria-label={chartTitle}
         viewBox={`0 0 ${SVG_W} ${viewHeight}`}
         preserveAspectRatio="xMidYMid meet"
-        className="w-full h-auto overflow-visible"
+        className="w-full h-auto overflow-hidden"
       >
         <title>{chartTitle}</title>
         {component.chart_mode === "grouped" ? (
@@ -668,7 +668,7 @@ export function ChartSeries({ component, ctx }: ChartSeriesProps) {
               aria-pressed={isSelected}
               aria-label={chipLabel}
               onClick={() => handleToggleSelect(pt.index)}
-              className="inline-flex min-h-[26px] items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11.5px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fin-equity)]"
+              className="inline-flex min-h-[26px] max-w-full flex-wrap items-center gap-1.5 break-words rounded-full border px-2.5 py-0.5 text-left text-[11.5px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fin-equity)]"
               style={{
                 backgroundColor: isSelected
                   ? "var(--fin-equity-bg)"
@@ -679,8 +679,8 @@ export function ChartSeries({ component, ctx }: ChartSeriesProps) {
                 color: isSelected ? "var(--fin-equity-ink)" : "var(--ink-2)",
               }}
             >
-              <span data-course-content="true">
-                <PlainText text={pt.label} />
+              <span data-course-content="true" className="min-w-0 break-words">
+                <PlainText text={pt.label} interactive={false} />
               </span>
               <span className="font-medium tabular-nums text-[var(--ink)]">
                 {pt.formatted}
@@ -693,7 +693,7 @@ export function ChartSeries({ component, ctx }: ChartSeriesProps) {
       {selectedPoint ? (
         <p
           aria-live="polite"
-          className="text-[12.5px] text-[var(--ink-2)]"
+          className="min-w-0 break-words text-[12.5px] text-[var(--ink-2)]"
         >
           <span data-course-content="true" className="font-medium text-[var(--ink)]">
             <PlainText text={selectedPoint.label} />

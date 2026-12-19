@@ -27,13 +27,14 @@ interface BalanceSegment {
 }
 
 function buildRightSegments(
-  items: ReadonlyArray<{ num: number | null; sign: "+" | "-"; color: string; label: string }>,
-  maxTotal: number,
+  items: ReadonlyArray<{ norm: number; sign: "+" | "-"; color: string; label: string }>,
+  maxNorm: number,
 ): BalanceSegment[] {
   const segments: BalanceSegment[] = [];
   let offset = 0;
   for (const item of items) {
-    const width = (Math.abs(item.num ?? 0) / maxTotal) * 100;
+    const rawWidth = maxNorm > 0 ? (item.norm / maxNorm) * 100 : 0;
+    const width = Number.isFinite(rawWidth) ? Math.max(0, Math.min(100 - offset, rawWidth)) : 0;
     segments.push({
       x: offset,
       width,
@@ -68,59 +69,70 @@ export function EquationBar({ component, ctx }: EquationBarProps) {
   const isBalanced = typeof balancedRaw === "boolean" ? balancedRaw : null;
 
   const leftAbs = Math.abs(leftNum ?? 0);
-  const rightAbsTotal = rightItems.reduce((sum, item) => sum + Math.abs(item.num ?? 0), 0);
-  const maxTotal = Math.max(leftAbs, rightAbsTotal, 1);
-  const leftWidthPct = (leftAbs / maxTotal) * 100;
+  const maxSingle = Math.max(
+    leftAbs,
+    ...rightItems.map((item) => Math.abs(item.num ?? 0)),
+    1,
+  );
+  const leftNorm = leftAbs / maxSingle;
+  const normalizedRight = rightItems.map((item) => ({
+    ...item,
+    norm: Math.abs(item.num ?? 0) / maxSingle,
+  }));
+  const rightNormTotal = normalizedRight.reduce((sum, item) => sum + item.norm, 0);
+  const maxNorm = Math.max(leftNorm, rightNormTotal, 1e-12);
+  const leftWidthPct =
+    leftAbs === 0 && rightNormTotal === 0 ? 0 : Math.min(100, (leftNorm / maxNorm) * 100);
 
-  const rightSegments = buildRightSegments(rightItems, maxTotal);
+  const rightSegments = buildRightSegments(normalizedRight, maxNorm);
 
   return (
     <div
       data-visual-primitive="EquationBar"
       data-visual-id={component.id}
-      className="space-y-3 rounded-[16px] border border-[var(--rule)] bg-[var(--pane)] p-4"
+      className="min-w-0 space-y-3 rounded-[16px] border border-[var(--rule)] bg-[var(--pane)] p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="rounded-[12px] border border-[var(--fin-equity-border)] bg-[var(--fin-equity-bg)] px-3 py-2">
-            <div data-course-content className="text-[11.5px] font-medium text-[var(--ink-2)]">
+        <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+          <div className="min-w-0 max-w-full rounded-[12px] border border-[var(--fin-equity-border)] bg-[var(--fin-equity-bg)] px-3 py-2">
+            <div data-course-content className="break-words text-[11.5px] font-medium text-[var(--ink-2)]">
               <PlainText text={component.left_label} />
             </div>
-            <div className="font-mono text-[18px] font-semibold tabular-nums text-[var(--fin-equity-ink)]">
+            <div className="break-all font-mono text-[18px] font-semibold tabular-nums text-[var(--fin-equity-ink)]">
               {formatVisualValue(leftRaw)}
             </div>
           </div>
 
           <span
             aria-hidden="true"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--paper)] font-mono text-[16px] font-bold text-[var(--ink)]"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--paper)] font-mono text-[16px] font-bold text-[var(--ink)]"
           >
             {OPERATOR_GLYPH[component.operator]}
           </span>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             {rightItems.map((term, idx) => (
-              <div key={`${term.label}-${idx}`} className="flex items-center gap-2">
+              <div key={`${term.label}-${idx}`} className="flex min-w-0 max-w-full items-center gap-2">
                 {idx > 0 || term.sign === "-" ? (
                   <span
                     aria-hidden="true"
-                    className="font-mono text-[15px] font-semibold text-[var(--ink-2)]"
+                    className="shrink-0 font-mono text-[15px] font-semibold text-[var(--ink-2)]"
                   >
                     {term.sign === "-" ? "−" : "+"}
                   </span>
                 ) : null}
-                <div className="rounded-[12px] border border-[var(--line)] bg-[var(--paper)] px-3 py-2">
+                <div className="min-w-0 max-w-full rounded-[12px] border border-[var(--line)] bg-[var(--paper)] px-3 py-2">
                   <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-[var(--ink-2)]">
                     <span
                       aria-hidden="true"
                       className="h-2 w-2 shrink-0 rounded-full"
                       style={{ backgroundColor: term.sign === "-" ? "var(--fin-risk)" : term.color }}
                     />
-                    <span data-course-content>
+                    <span data-course-content className="min-w-0 break-words">
                       <PlainText text={term.label} />
                     </span>
                   </div>
-                  <div className="font-mono text-[17px] font-semibold tabular-nums text-[var(--ink)]">
+                  <div className="break-all font-mono text-[17px] font-semibold tabular-nums text-[var(--ink)]">
                     {formatVisualValue(term.raw)}
                   </div>
                 </div>

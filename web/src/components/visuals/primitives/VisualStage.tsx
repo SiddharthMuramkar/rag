@@ -31,22 +31,22 @@ export function VisualStage({ component, interactive, children }: VisualStagePro
       data-visual-mode={component.mode}
       data-interactive={interactive ? "true" : "false"}
       style={style}
-      className="fin-widget-card @container rounded-[18px] border border-[var(--line)] bg-[var(--paper)] p-5 shadow-[var(--fin-card-shadow)]"
+      className="fin-widget-card @container min-w-0 rounded-[18px] border border-[var(--line)] bg-[var(--paper)] p-5 shadow-[var(--fin-card-shadow)]"
     >
       <header data-course-content className="space-y-1.5 border-b border-[var(--rule)] pb-3.5">
         <h3
           id={titleId}
-          className="font-display text-[19px] font-semibold tracking-[-0.02em] text-[var(--ink)]"
+          className="break-words font-display text-[19px] font-semibold tracking-[-0.02em] text-[var(--ink)]"
         >
           <PlainText text={component.title} />
         </h3>
         {component.subtitle ? (
-          <p className="text-[13.5px] leading-[1.55] text-[var(--ink-2)]">
+          <p className="break-words text-[13.5px] leading-[1.55] text-[var(--ink-2)]">
             <PlainText text={component.subtitle} />
           </p>
         ) : null}
       </header>
-      <div className="mt-4 space-y-4">{children}</div>
+      <div className="mt-4 min-w-0 space-y-4">{children}</div>
     </section>
   );
 }

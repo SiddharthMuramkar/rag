@@ -349,7 +349,7 @@ export const SORTER_AND_DECISION_SNAPSHOT: VisualSurfaceSnapshot = {
       component: "VisualStage",
       id: "stage-lab",
       title: "Cash Flow Classification & Expansion Call",
-      subtitle: "Classify line items first, then commit to an evidence-backed decision",
+      subtitle: "Classify line items first, then commit to a decision backed by the numbers",
       mode: "lab",
       children: ["sorter-demo", "decision-demo"],
     },

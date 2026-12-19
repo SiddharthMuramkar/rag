@@ -57,7 +57,11 @@ export function applyVisualEnvelope(
   const envelope = parsed.data;
 
   switch (envelope.kind) {
-    case "createSurface":
+    case "createSurface": {
+      const catalogErrors =
+        envelope.catalog_id !== VISUAL_CATALOG_ID
+          ? [`surface catalog_id "${envelope.catalog_id}" must match "${VISUAL_CATALOG_ID}"`]
+          : [];
       return {
         surfaceId: envelope.surface_id,
         catalogId: envelope.catalog_id,
@@ -68,8 +72,9 @@ export function applyVisualEnvelope(
         dataModel: new Map(),
         dirtyInputs: new Set(),
         deleted: false,
-        errors: [],
+        errors: catalogErrors,
       };
+    }
 
     case "deleteSurface":
       if (state.surfaceId !== null && state.surfaceId !== envelope.surface_id) {
@@ -84,6 +89,15 @@ export function applyVisualEnvelope(
     case "updateComponents": {
       if (state.surfaceId !== null && state.surfaceId !== envelope.surface_id) {
         return state;
+      }
+      if (state.catalogId !== VISUAL_CATALOG_ID) {
+        return {
+          ...state,
+          errors:
+            state.errors.length > 0
+              ? state.errors
+              : [`surface catalog_id "${state.catalogId}" must match "${VISUAL_CATALOG_ID}"`],
+        };
       }
       const nextComponents = new Map(state.components);
       for (const comp of envelope.components) {
@@ -133,7 +147,7 @@ export function applyVisualEnvelope(
         surfaceId: state.surfaceId ?? envelope.surface_id,
         dataModel: nextData,
         deleted: false,
-        errors: [],
+        errors: state.errors,
       };
     }
   }
@@ -256,6 +270,9 @@ export function buildVisualAction(
 ): { ok: true; action: VisualAction } | { ok: false; errors: string[] } {
   if (!state.surfaceId) {
     return { ok: false, errors: ["Cannot emit visual action before surface is initialized."] };
+  }
+  if (state.mode === "assessment") {
+    return { ok: false, errors: ["Interactive visual actions are disabled in assessment mode."] };
   }
   const changedInputs: DataModelEntry[] = [];
   for (const path of state.dirtyInputs) {
