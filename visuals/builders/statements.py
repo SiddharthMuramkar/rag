@@ -45,23 +45,28 @@ def _compute_company_statements(
         revenue=rev,
         cogs=cogs,
         sga=base.sga,
+        rd=base.rd,
         interest_expense=base.interest_expense,
+        non_operating_income=base.non_operating_income,
         tax_rate=base.tax_rate,
     )
     bs_res = compute_balance_sheet(
         cash=base.cash,
+        short_term_investments=base.short_term_investments,
         accounts_receivable=base.accounts_receivable,
         inventory=base.inventory,
         other_current_assets=base.other_current_assets,
         ppe_net=base.ppe_net,
         intangibles=base.intangibles,
         goodwill=base.goodwill,
+        other_noncurrent_assets=base.other_noncurrent_assets,
         accounts_payable=base.accounts_payable,
         deferred_revenue=base.deferred_revenue,
         short_term_debt=base.short_term_debt,
         other_current_liabilities=base.other_current_liabilities,
         long_term_debt=base.long_term_debt,
         other_long_term_liabilities=base.other_long_term_liabilities,
+        mezzanine_equity=base.mezzanine_equity,
     )
     cf_res = compute_cash_flow_statement(
         net_income=is_res.net_income,
@@ -69,6 +74,7 @@ def _compute_company_statements(
         amortization=base.amortization,
         stock_based_comp=base.stock_based_comp,
         delta_ncwc=base.delta_ncwc,
+        other_operating_cash=base.other_operating_cash,
         capex=base.capex,
         debt_issued=base.debt_issued,
         equity_issued=base.equity_issued,
@@ -122,12 +128,33 @@ def build_three_statements(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
         DataModelEntry(path="/computed/net_income", value=p_is.net_income),
         DataModelEntry(path="/computed/operating_cash_flow", value=p_cf.operating_cash_flow),
         DataModelEntry(path="/computed/free_cash_flow", value=p_cf.free_cash_flow),
-        DataModelEntry(path="/computed/cash", value=p_bs.cash),
+        DataModelEntry(path="/computed/cash", value=p_bs.cash_and_short_term_investments),
         DataModelEntry(path="/computed/total_assets", value=p_bs.total_assets),
         DataModelEntry(path="/computed/total_liabilities", value=p_bs.total_liabilities),
+        DataModelEntry(path="/computed/mezzanine_equity", value=p_bs.mezzanine_equity),
         DataModelEntry(path="/computed/book_equity", value=p_bs.book_equity),
         DataModelEntry(path="/computed/bs_balanced", value=p_bs.balances),
     ]
+
+    peer_has_mezz = False
+    if has_peer:
+        peer = STATEMENT_BASELINES[compare_with]
+        peer_is, peer_bs, peer_cf = _compute_company_statements(peer, 0.0)
+        peer_has_mezz = peer_bs.mezzanine_equity != 0.0
+        columns.append(f"{peer.ticker} ({peer.filing_label.split()[0]})")
+        data_entries.extend(
+            [
+                DataModelEntry(path="/computed/peer_revenue", value=peer_is.revenue),
+                DataModelEntry(path="/computed/peer_operating_income", value=peer_is.operating_income),
+                DataModelEntry(path="/computed/peer_net_income", value=peer_is.net_income),
+                DataModelEntry(path="/computed/peer_operating_cash_flow", value=peer_cf.operating_cash_flow),
+                DataModelEntry(path="/computed/peer_free_cash_flow", value=peer_cf.free_cash_flow),
+                DataModelEntry(path="/computed/peer_cash", value=peer_bs.cash_and_short_term_investments),
+                DataModelEntry(path="/computed/peer_total_assets", value=peer_bs.total_assets),
+                DataModelEntry(path="/computed/peer_mezzanine_equity", value=peer_bs.mezzanine_equity),
+                DataModelEntry(path="/computed/peer_book_equity", value=peer_bs.book_equity),
+            ]
+        )
 
     row_defs = [
         ("row.revenue", "IS · Net Revenue", "/computed/revenue", "/computed/peer_revenue"),
@@ -137,25 +164,17 @@ def build_three_statements(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
         ("row.fcf", "CF · Free Cash Flow", "/computed/free_cash_flow", "/computed/peer_free_cash_flow"),
         ("row.cash", "BS · Cash & Short-Term Inv.", "/computed/cash", "/computed/peer_cash"),
         ("row.total_assets", "BS · Total Assets", "/computed/total_assets", "/computed/peer_total_assets"),
-        ("row.book_equity", "BS · Book Equity", "/computed/book_equity", "/computed/peer_book_equity"),
     ]
-
-    if has_peer:
-        peer = STATEMENT_BASELINES[compare_with]
-        peer_is, peer_bs, peer_cf = _compute_company_statements(peer, 0.0)
-        columns.append(f"{peer.ticker} ({peer.filing_label.split()[0]})")
-        data_entries.extend(
-            [
-                DataModelEntry(path="/computed/peer_revenue", value=peer_is.revenue),
-                DataModelEntry(path="/computed/peer_operating_income", value=peer_is.operating_income),
-                DataModelEntry(path="/computed/peer_net_income", value=peer_is.net_income),
-                DataModelEntry(path="/computed/peer_operating_cash_flow", value=peer_cf.operating_cash_flow),
-                DataModelEntry(path="/computed/peer_free_cash_flow", value=peer_cf.free_cash_flow),
-                DataModelEntry(path="/computed/peer_cash", value=peer_bs.cash),
-                DataModelEntry(path="/computed/peer_total_assets", value=peer_bs.total_assets),
-                DataModelEntry(path="/computed/peer_book_equity", value=peer_bs.book_equity),
-            ]
+    if p_bs.mezzanine_equity != 0.0 or peer_has_mezz:
+        row_defs.append(
+            (
+                "row.mezzanine",
+                "BS · Mezzanine Preferred",
+                "/computed/mezzanine_equity",
+                "/computed/peer_mezzanine_equity",
+            )
         )
+    row_defs.append(("row.book_equity", "BS · Book Equity", "/computed/book_equity", "/computed/peer_book_equity"))
 
     rows = [
         TableRowSpec(
@@ -241,6 +260,11 @@ def build_three_statements(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
                 operator="=",
                 right_terms=[
                     EquationTerm(label="Total Liabilities", value=computed_ref("/computed/total_liabilities")),
+                    *(
+                        [EquationTerm(label="Mezzanine Preferred", value=computed_ref("/computed/mezzanine_equity"))]
+                        if p_bs.mezzanine_equity != 0.0
+                        else []
+                    ),
                     EquationTerm(label="Book Equity", value=computed_ref("/computed/book_equity")),
                 ],
                 balanced=computed_ref("/computed/bs_balanced"),

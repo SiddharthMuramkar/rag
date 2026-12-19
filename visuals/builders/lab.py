@@ -26,9 +26,19 @@ from visuals.macros import macro
 from visuals.pointers import computed_ref, input_ref
 from visuals.validator import VisualValidationError
 
+_LAB_ALIASES: dict[str, str] = {
+    "lab.1_1": "lab.1_1",
+    "lab_1_1": "lab.1_1",
+    "lab.1_2": "lab.1_2",
+    "lab_1_2": "lab.1_2",
+}
 _LAB_TITLES: dict[str, str] = {
-    "lab_1_1": "Lab 1.1 · Real-Filing Cash Quality & Earning Power",
-    "lab_1_2": "Lab 1.2 · Economic Cleanup & Downside Resilience",
+    "lab.1_1": "Lab 1.1 · Real-Filing Cash Quality & Earning Power",
+    "lab.1_2": "Lab 1.2 · Economic Cleanup & Downside Resilience",
+}
+_LAB_SHORT_LABELS: dict[str, str] = {
+    "lab.1_1": "Lab 1.1",
+    "lab.1_2": "Lab 1.2",
 }
 _PRESET_DEFAULTS: dict[str, tuple[float, float]] = {
     "Base Filing": (0.0, 0.0),
@@ -49,11 +59,14 @@ _TABLE_ROWS: tuple[tuple[str, str, str], ...] = (
     ("row.fcf_ex_sbc", "FCF ex-SBC", "/computed/fcf_ex_sbc"),
     ("row.net_debt", "Net Debt incl. Leases", "/computed/net_debt_leases"),
 )
-_WATERFALL_POINTS: tuple[tuple[str, str], ...] = (
-    ("Net Income", "/computed/net_income"),
-    ("OCF", "/computed/ocf"),
-    ("FCF", "/computed/fcf"),
-    ("FCF ex-SBC", "/computed/fcf_ex_sbc"),
+_WATERFALL_POINTS: tuple[tuple[str, str, str], ...] = (
+    ("Net Income", "/computed/net_income", "total"),
+    ("Non-Cash & WC", "/computed/ni_to_ocf_bridge", "delta"),
+    ("OCF", "/computed/ocf", "subtotal"),
+    ("CapEx", "/computed/capex_outflow", "delta"),
+    ("FCF", "/computed/fcf", "subtotal"),
+    ("SBC", "/computed/sbc_deduction", "delta"),
+    ("FCF ex-SBC", "/computed/fcf_ex_sbc", "total"),
 )
 
 
@@ -69,7 +82,7 @@ _WATERFALL_POINTS: tuple[tuple[str, str], ...] = (
         "concept.accounting_ratios",
     ),
     default_params={
-        "lab_id": "lab_1_1",
+        "lab_id": "lab.1_1",
         "company": "COST",
         "scenario_preset": "Base Filing",
         "revenue_shock_pct": None,
@@ -82,9 +95,10 @@ _WATERFALL_POINTS: tuple[tuple[str, str], ...] = (
 )
 def build_lab_workspace(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
     """Build the Class 1 Real-World Lab A2UI v1.0 VisualSurfaceSnapshot (mode='lab')."""
-    lab_id = str(params["lab_id"])
-    if lab_id not in _LAB_TITLES:
-        raise VisualValidationError([f"lab_workspace unsupported lab_id {lab_id!r}"])
+    raw_lab_id = str(params["lab_id"])
+    lab_id = _LAB_ALIASES.get(raw_lab_id)
+    if lab_id is None:
+        raise VisualValidationError([f"lab_workspace unsupported lab_id {raw_lab_id!r}"])
     company = str(params["company"]).upper()
     if company not in LAB_COMPANIES:
         raise VisualValidationError([f"lab_workspace unsupported company {company!r}"])
@@ -119,6 +133,12 @@ def build_lab_workspace(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
         post_asc842=post_asc842,
     )
     lab_title = _LAB_TITLES[lab_id]
+    lab_short = _LAB_SHORT_LABELS[lab_id]
+    waterfall_deltas: dict[str, float] = {
+        "ni_to_ocf_bridge": round(float(diag["ocf"]) - float(diag["net_income"]), 2),
+        "capex_outflow": round(float(diag["fcf"]) - float(diag["ocf"]), 2),
+        "sbc_deduction": round(float(diag["fcf_ex_sbc"]) - float(diag["fcf"]), 2),
+    }
 
     return VisualSurfaceSnapshot(
         surface_id=f"surf.{lab_id}_{company.lower()}",
@@ -169,7 +189,9 @@ def build_lab_workspace(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
                 id="chart_lab",
                 title="Earnings -> OCF -> FCF -> FCF ex-SBC Bridge ($M)",
                 chart_mode="waterfall",
-                points=[ChartPointSpec(label=lbl, value=computed_ref(p)) for lbl, p in _WATERFALL_POINTS],
+                points=[
+                    ChartPointSpec(label=lbl, value=computed_ref(p), series=kind) for lbl, p, kind in _WATERFALL_POINTS
+                ],
             ),
             ControlGroup(
                 id="ctrl_lab",
@@ -219,7 +241,7 @@ def build_lab_workspace(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
             ),
             DecisionPrompt(
                 id="decision_lab",
-                prompt=f"Commit your {lab_id.replace('_', ' ').upper()} verdict for {base.ticker} and name one metric that would falsify it:",
+                prompt=f"Commit your {lab_short} verdict for {base.ticker} and name one metric that would falsify it:",
                 verdict_options=list(_VERDICT_OPTIONS),
                 verdict_binding=input_ref("/inputs/verdict"),
                 evidence_paths=[
@@ -241,5 +263,6 @@ def build_lab_workspace(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
             DataModelEntry(path="/inputs/verdict", value=verdict),
             DataModelEntry(path="/inputs/falsifier", value=falsifier),
             *[DataModelEntry(path=f"/computed/{k}", value=v) for k, v in diag.items()],
+            *[DataModelEntry(path=f"/computed/{k}", value=v) for k, v in waterfall_deltas.items()],
         ],
     )

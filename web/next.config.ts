@@ -5,7 +5,6 @@ import type { NextConfig } from "next";
 // - "/widgets" redirects permanently to "/how-it-works".
 // - Legacy "/learn/:course" slugs redirect to "/learn?course=:course" so the
 //   Course Journey view expands and scrolls to that course.
-// - "/map" -> "/progress" lives in src/proxy.ts.
 const LEGACY_COURSE_SLUGS =
   "accounting|statistics|foundations-of-finance|corporate-finance|valuation|investment-philosophies|corporate-life-cycle";
 

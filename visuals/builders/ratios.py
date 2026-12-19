@@ -86,7 +86,7 @@ def _get_ratio_profile(ticker: str) -> _RatioProfile:
             bs_r.book_equity,
             bs_r.total_debt,
             b.cash,
-            0.0,
+            b.short_term_investments,
         )
     if ticker == "CMG":
         c = LAB_COMPANIES["CMG"]
