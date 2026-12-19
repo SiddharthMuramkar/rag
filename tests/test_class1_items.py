@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from api.app import create_app
 from assessment.item_bank import load_seed_items
+from assessment.sampler import sample_assessment
 from core.domain import Chunk, InterpretationItem, Item, MultipleChoiceItem
 from core.loader import load_curriculum
 from persistence import cli as persistence_cli
@@ -492,3 +493,41 @@ def test_class1_assessment_items_do_not_leak_into_lessons_or_datasets() -> None:
         assert postclass_sentinel not in track1_sessions, (
             f"Postclass exhibit figure {postclass_sentinel!r} leaked into track_1_accounting.json"
         )
+
+
+def test_class1_sampler_serves_form_a_then_disjoint_form_b_across_all_10_lessons() -> None:
+    """#100 + #101 integration: Attempt 1 samples 5 Form A Damodaran items; Attempt 2 samples 5 disjoint Form B items."""
+    catalog = load_curriculum()
+    pool = load_seed_items(catalog)
+
+    for session_id in TESTED_CLASS1_SESSIONS:
+        session = catalog.get_session(session_id)
+        objectives = catalog.get_objectives(session_id)
+
+        attempt_1 = sample_assessment(
+            user_id="learner-ab-check",
+            session=session,
+            objectives=objectives,
+            pool_items=pool,
+            mastery={},
+            previous_item_sets=(),
+        )
+        ids_1 = frozenset(it.item_id for it in attempt_1.items)
+        assert len(attempt_1.items) == 5, f"{session_id} Attempt 1 expected 5 Form A items, got {len(attempt_1.items)}"
+        assert all(it.form_group == "A" and it.provenance == "damodaran" and it.exhibit_ready for it in attempt_1.items)
+
+        attempt_2 = sample_assessment(
+            user_id="learner-ab-check",
+            session=session,
+            objectives=objectives,
+            pool_items=pool,
+            mastery={},
+            previous_item_sets=[ids_1],
+        )
+        ids_2 = frozenset(it.item_id for it in attempt_2.items)
+        assert len(attempt_2.items) == 5, f"{session_id} Attempt 2 expected 5 Form B items, got {len(attempt_2.items)}"
+        assert all(
+            it.form_group == "B" and it.provenance == "diversified_authored" and it.exhibit_ready
+            for it in attempt_2.items
+        )
+        assert ids_1.isdisjoint(ids_2), f"{session_id} Attempt 1 & 2 overlapped: {ids_1 & ids_2}"
