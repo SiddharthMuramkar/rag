@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { FinanceComputeRequest } from "@/generated/api";
 import type { DataModelEntry, DataModelValue } from "@/generated/visuals";
+import { flattenComputedEntries, inputsRecordToParams } from "./financeSync";
 import { isComputedPath } from "./pointer";
 import { extractInputsRecord } from "./reducer";
 
@@ -12,22 +14,35 @@ export type LocalVisualCalculator = (
 ) => DataModelEntry[] | null;
 
 export interface RemoteComputeConfig {
-  /** Named backend calculator or macro calculation identifier. */
-  calculator: string;
+  /** Authoritative backend operation name matching `FinanceComputeRequest.operation`. */
+  operation?: FinanceComputeRequest["operation"];
+  /** Alias for operation name when resolving custom local registry calculators. */
+  calculator?: string;
+  /** Static non-slider parameters merged underneath `/inputs/*` values in `params`. */
+  baseParams?: Record<string, unknown>;
+  /** Optional unit scale forwarded in `FinanceComputeRequest.unit_scale`. */
+  unitScale?: string | null;
   /** Override endpoint (defaults to BFF proxy for POST /api/finance/compute). */
   endpoint?: string;
   /** Debounce window in milliseconds before firing the RPC (default 150 ms). */
   debounceMs?: number;
-  /** Optional static metadata forwarded alongside inputs. */
+  /** Optional static metadata forwarded alongside params (legacy alias for `baseParams`). */
   extraParams?: Record<string, unknown>;
-  /** Optional adapter shaping inputs before posting to /api/finance/compute. */
+  /** Optional transformer applied to merged `params` before posting. */
+  mapParams?: (
+    params: Record<string, unknown>,
+    inputs: Readonly<Record<string, DataModelValue>>,
+  ) => Record<string, unknown>;
+  /** Optional full request-body adapter overriding the default `FinanceComputeRequest` shape. */
   mapRequestBody?: (payload: {
+    operation: string;
     calculator: string;
     surface_id: string | null;
     inputs: Record<string, DataModelValue>;
-    extraParams?: Record<string, unknown>;
+    params: Record<string, unknown>;
+    unit_scale: string | null;
   }) => unknown;
-  /** Optional adapter normalizing a custom backend payload into /computed/* DataModelEntry[]. */
+  /** Optional adapter normalizing a custom backend payload into `/computed/*` DataModelEntry[]. */
   mapResponse?: (payload: unknown) => DataModelEntry[];
 }
 
@@ -50,7 +65,7 @@ export const DEFAULT_COMPUTE_DEBOUNCE_MS = 150;
 
 const LOCAL_CALCULATOR_REGISTRY = new Map<string, LocalVisualCalculator>();
 
-/** Register a parity-tested local TypeScript calculator keyed by calculator or surface name. */
+/** Register a parity-tested local TypeScript calculator keyed by operation or surface name. */
 export function registerLocalVisualCalculator(
   key: string,
   calculator: LocalVisualCalculator,
@@ -68,43 +83,39 @@ export function clearLocalVisualCalculators(): void {
   LOCAL_CALCULATOR_REGISTRY.clear();
 }
 
+function filterComputedEntries(raw: unknown): DataModelEntry[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (entry): entry is DataModelEntry =>
+      Boolean(entry) &&
+      typeof entry === "object" &&
+      typeof (entry as DataModelEntry).path === "string" &&
+      isComputedPath((entry as DataModelEntry).path),
+  );
+}
+
 function normalizeServerEntries(payload: unknown): DataModelEntry[] {
   if (!payload || typeof payload !== "object") return [];
   const record = payload as Record<string, unknown>;
 
-  if (Array.isArray(record.entries)) {
-    return record.entries.filter(
-      (entry): entry is DataModelEntry =>
-        Boolean(entry) &&
-        typeof entry === "object" &&
-        typeof (entry as DataModelEntry).path === "string" &&
-        isComputedPath((entry as DataModelEntry).path),
-    );
+  // 1. Authoritative FinanceComputeResponse.computed_entries (#89)
+  if (Array.isArray(record.computed_entries)) {
+    return filterComputedEntries(record.computed_entries);
   }
 
+  // 2. Alternate array envelope `{ entries: DataModelEntry[] }`
+  if (Array.isArray(record.entries)) {
+    return filterComputedEntries(record.entries);
+  }
+
+  // 3. Flat or nested result object `{ computed | outputs | result }`
   const flatSource =
     (record.computed && typeof record.computed === "object" ? record.computed : null) ??
-    (record.outputs && typeof record.outputs === "object" ? record.outputs : null);
+    (record.outputs && typeof record.outputs === "object" ? record.outputs : null) ??
+    (record.result && typeof record.result === "object" ? record.result : null);
 
   if (flatSource) {
-    return Object.entries(flatSource as Record<string, unknown>)
-      .map(([key, value]): DataModelEntry | null => {
-        const path = key.startsWith("/computed/")
-          ? key
-          : `/computed/${key.replace(/^\/+/, "")}`;
-        if (!isComputedPath(path)) return null;
-        if (
-          value === null ||
-          typeof value === "string" ||
-          typeof value === "number" ||
-          typeof value === "boolean" ||
-          Array.isArray(value)
-        ) {
-          return { path, value: value as DataModelValue };
-        }
-        return null;
-      })
-      .filter((entry): entry is DataModelEntry => entry !== null);
+    return flattenComputedEntries(flatSource as Record<string, unknown>, "/computed");
   }
 
   return [];
@@ -114,6 +125,12 @@ async function readComputeError(response: Response): Promise<string> {
   try {
     const body = (await response.json()) as { detail?: unknown; message?: unknown };
     if (typeof body.detail === "string" && body.detail.trim()) return body.detail;
+    if (Array.isArray(body.detail) && body.detail.length > 0) {
+      const first = body.detail[0] as { msg?: unknown };
+      if (typeof first?.msg === "string" && first.msg.trim()) {
+        return first.msg;
+      }
+    }
     if (typeof body.message === "string" && body.message.trim()) return body.message;
   } catch {
     // Fall back to HTTP status.
@@ -124,8 +141,9 @@ async function readComputeError(response: Response): Promise<string> {
 /**
  * Dual-mode math sync hook for A2UI Visual surfaces:
  * 1. Runs parity-tested local TypeScript calculators synchronously (0 ms, 60 fps, zero network calls).
- * 2. Falls back to debounced (~150 ms) non-LLM POST /api/bff/api/finance/compute RPC with
- *    AbortController cancellation, sequence gating, and React 19 <Activity> hide/unmount cleanup.
+ * 2. Falls back to debounced (~150 ms) non-LLM `POST /api/bff/api/finance/compute` RPC matching
+ *    `FinanceComputeRequest` / `FinanceComputeResponse`, with `AbortController` cancellation,
+ *    sequence gating, and React 19 `<Activity mode="hidden">` cleanup.
  */
 export function useVisualMathSync({
   surfaceId,
@@ -170,13 +188,12 @@ export function useVisualMathSync({
   const recompute = useCallback(
     (nextDataModel: ReadonlyMap<string, DataModelValue>): DataModelEntry[] | null => {
       const inputs = extractInputsRecord(nextDataModel);
+      const opKey = remoteCompute?.operation ?? remoteCompute?.calculator;
 
       // 1. Local-first synchronous path (60 fps, zero network calls)
       const resolvedLocal =
         localCalculator ??
-        (remoteCompute?.calculator
-          ? LOCAL_CALCULATOR_REGISTRY.get(remoteCompute.calculator)
-          : undefined) ??
+        (opKey ? LOCAL_CALCULATOR_REGISTRY.get(opKey) : undefined) ??
         (surfaceId ? LOCAL_CALCULATOR_REGISTRY.get(surfaceId) : undefined);
 
       if (resolvedLocal) {
@@ -191,7 +208,7 @@ export function useVisualMathSync({
       }
 
       // 2. Debounced non-LLM server RPC fallback
-      if (!remoteCompute) return null;
+      if (!remoteCompute || !opKey) return null;
 
       cancelPending();
       const seq = ++seqRef.current;
@@ -206,18 +223,28 @@ export function useVisualMathSync({
         const controller = new AbortController();
         abortRef.current = controller;
 
+        const mergedBase =
+          remoteCompute.baseParams || remoteCompute.extraParams
+            ? { ...(remoteCompute.extraParams ?? {}), ...(remoteCompute.baseParams ?? {}) }
+            : undefined;
+        const baseMergedParams = inputsRecordToParams(inputs, mergedBase);
+        const params = remoteCompute.mapParams
+          ? remoteCompute.mapParams(baseMergedParams, inputs)
+          : baseMergedParams;
+
         const bodyPayload = remoteCompute.mapRequestBody
           ? remoteCompute.mapRequestBody({
-              calculator: remoteCompute.calculator,
+              operation: opKey,
+              calculator: opKey,
               surface_id: surfaceId,
               inputs,
-              extraParams: remoteCompute.extraParams,
+              params,
+              unit_scale: remoteCompute.unitScale ?? null,
             })
           : {
-              calculator: remoteCompute.calculator,
-              surface_id: surfaceId,
-              inputs,
-              ...(remoteCompute.extraParams ?? {}),
+              operation: opKey,
+              params,
+              ...(remoteCompute.unitScale ? { unit_scale: remoteCompute.unitScale } : {}),
             };
 
         void (async () => {

@@ -50,4 +50,13 @@ export {
   type UseVisualMathSyncOptions,
   type UseVisualMathSyncResult,
 } from "./useVisualMathSync";
+export {
+  flattenComputedEntries,
+  inputsRecordToParams,
+  createClass1LocalCalculator,
+  createFinanceOperationSync,
+  type FinanceOperationName,
+  type Class1LocalCalculatorOptions,
+  type FinanceOperationSyncOptions,
+} from "./financeSync";
 export type { PrimitiveRenderContext } from "./types";

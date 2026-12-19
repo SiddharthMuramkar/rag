@@ -51,7 +51,10 @@ describe("useVisualMathSync (local-first 60fps + debounced /api/finance/compute 
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
         JSON.stringify({
-          entries: [{ path: "/computed/adjusted_ebit", value: 340 }],
+          operation: "revenue_stress",
+          result: { stressed_ebit: 340 },
+          computed_entries: [{ path: "/computed/stressed_ebit", value: 340 }],
+          unit_scale: null,
         }),
         { status: 200, headers: { "content-type": "application/json" } },
       ),
@@ -60,7 +63,11 @@ describe("useVisualMathSync (local-first 60fps + debounced /api/finance/compute 
     const { result } = renderHook(() =>
       useVisualMathSync({
         surfaceId: "surf.lab_1_2",
-        remoteCompute: { calculator: "revenue_stress", debounceMs: 150 },
+        remoteCompute: {
+          operation: "revenue_stress",
+          baseParams: { revenue: 1000, variable_costs: 400, fixed_costs: 200 },
+          debounceMs: 150,
+        },
         onComputedEntries: onComputed,
       }),
     );
@@ -85,12 +92,11 @@ describe("useVisualMathSync (local-first 60fps + debounced /api/finance/compute 
     const [url, init] = fetchSpy.mock.calls[0];
     expect(url).toBe("/api/bff/api/finance/compute");
     expect(init?.method).toBe("POST");
-    expect(JSON.parse(String(init?.body))).toMatchObject({
-      calculator: "revenue_stress",
-      surface_id: "surf.lab_1_2",
-      inputs: { "/inputs/shock_pct": -20 },
+    expect(JSON.parse(String(init?.body))).toEqual({
+      operation: "revenue_stress",
+      params: { revenue: 1000, variable_costs: 400, fixed_costs: 200, shock_pct: -20 },
     });
-    expect(onComputed).toHaveBeenCalledWith([{ path: "/computed/adjusted_ebit", value: 340 }]);
+    expect(onComputed).toHaveBeenCalledWith([{ path: "/computed/stressed_ebit", value: 340 }]);
   });
 
   it("supports flat computed object responses and cancels in-flight RPCs cleanly on unmount", async () => {

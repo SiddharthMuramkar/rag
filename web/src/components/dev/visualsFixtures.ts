@@ -1,8 +1,9 @@
 import { VISUAL_CATALOG_ID } from "@/components/visuals/catalog";
 import type { LocalVisualCalculator } from "@/components/visuals/useVisualMathSync";
 import type { ChartMode, DataModelEntry, VisualSurfaceSnapshot } from "@/generated/visuals";
+import { computeSimplePnl } from "@/lib/finance/class1Math";
 
-/** Local synchronous clinic calculator demonstrating 60fps 0-network math sync before #89 mirrors land. */
+/** Local synchronous clinic calculator powered by #89's parity-tested `computeSimplePnl` mirror. */
 export const computeClinicDemo: LocalVisualCalculator = (inputs) => {
   const visits =
     typeof inputs["/inputs/monthly_visits"] === "number"
@@ -17,23 +18,24 @@ export const computeClinicDemo: LocalVisualCalculator = (inputs) => {
       ? inputs["/inputs/collection_terms"]
       : "Immediate";
 
-  const revenue = visits * pricePerVisit;
-  const variableCost = visits * variablePerVisit;
-  const operatingProfit = revenue - fixedRent - variableCost;
+  const pnl = computeSimplePnl({
+    revenue: visits * pricePerVisit,
+    variable_costs: visits * variablePerVisit,
+    fixed_costs: fixedRent,
+    units_sold: visits,
+  });
   const collectionFactor = mode === "30-day credit" ? 0.82 : mode === "60-day credit" ? 0.65 : 1;
-  const operatingCash = Math.round(operatingProfit * collectionFactor);
-  const operatingMarginPct =
-    revenue > 0 ? Math.round((operatingProfit / revenue) * 1000) / 10 : 0;
+  const operatingCash = Math.round(pnl.operating_profit * collectionFactor);
 
   const baseAssets = 420_000 + (leaseOnBalanceSheet ? 120_000 : 0);
   const baseLiabilities = 160_000 + (leaseOnBalanceSheet ? 120_000 : 0);
   const equity = baseAssets - baseLiabilities;
 
   const entries: DataModelEntry[] = [
-    { path: "/computed/revenue", value: revenue },
-    { path: "/computed/operating_profit", value: operatingProfit },
+    { path: "/computed/revenue", value: pnl.revenue },
+    { path: "/computed/operating_profit", value: pnl.operating_profit },
     { path: "/computed/operating_cash", value: operatingCash },
-    { path: "/computed/operating_margin_pct", value: operatingMarginPct },
+    { path: "/computed/operating_margin_pct", value: pnl.operating_margin_pct ?? 0 },
     { path: "/computed/total_assets", value: baseAssets },
     { path: "/computed/total_liabilities", value: baseLiabilities },
     { path: "/computed/owner_equity", value: equity },
