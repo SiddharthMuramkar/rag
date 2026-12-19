@@ -26,7 +26,7 @@ CONTENT_DIR = REPO_ROOT / "content"
 FIXTURE = REPO_ROOT / "tests" / "fixtures" / "curriculum_fingerprint.json"
 
 WORDING_KEYS = frozenset({"text", "title", "prompt", "artifact_excerpt", "summary"})
-EXPECTED_COUNTS = {"tracks": 7, "sessions": 163, "tests": 136, "beats": 489}
+EXPECTED_COUNTS = {"tracks": 7, "sessions": 163, "tests": 136, "steps": 489, "beats": 471, "rungs": 18}
 
 # Fields that decide whether an answer is right, per item type.
 _ANSWER_KEY_FIELDS: dict[str, tuple[str, ...]] = {
@@ -84,6 +84,33 @@ def _beat_fingerprint(beat: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _rung_fingerprint(rung: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "rung": rung["rung"],
+        "concept_ids": rung["concept_ids"],
+        "starter_macro": rung.get("starter_macro"),
+        "source_refs_sha": _sha(rung.get("source_refs", [])),
+    }
+
+
+def _goal_fingerprint(goal: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "goal_id": goal["goal_id"],
+        "objective_id": goal["objective_id"],
+        "concept_id": goal["concept_id"],
+    }
+
+
+def _practice_fingerprint(practice: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "practice_id": practice["practice_id"],
+        "concept_id": practice["concept_id"],
+        "choices": practice.get("choices"),
+        "correct_choice": practice.get("correct_choice"),
+        "expected_idea_sha": _sha(practice["expected_idea"]),
+    }
+
+
 def _session_fingerprint(bundle: dict[str, Any]) -> dict[str, Any]:
     session = bundle["session"]
     lesson = bundle["lesson"]
@@ -111,7 +138,11 @@ def _session_fingerprint(bundle: dict[str, Any]) -> dict[str, Any]:
         "lesson": {
             "lesson_id": lesson["lesson_id"],
             "session_id": lesson["session_id"],
-            "beats": [_beat_fingerprint(b) for b in lesson["beats"]],
+            "pedagogy_version": lesson.get("pedagogy_version", "v1_beats"),
+            "beats": [_beat_fingerprint(b) for b in lesson.get("beats", [])],
+            "rungs": [_rung_fingerprint(r) for r in lesson.get("rungs", [])],
+            "learning_goals": [_goal_fingerprint(g) for g in lesson.get("learning_goals", [])],
+            "optional_practice": [_practice_fingerprint(p) for p in lesson.get("optional_practice", [])],
         },
     }
 
@@ -151,13 +182,18 @@ def compute_fingerprint(content_dir: Path = CONTENT_DIR) -> dict[str, Any]:
         items.extend(_item_fingerprint(item) for item in _load(path)["items"])
     corpus_sources = _load(content_dir / "curriculum" / "corpus_sources.json")
     return {
-        "version": 1,
+        "version": 2,
         "counts": {
             "tracks": len(tracks),
             "modules": len(modules),
             "sessions": len(sessions),
             "tests": sum(1 for s in sessions if s["has_test"]),
+            "steps": sum(len(s["lesson"]["beats"]) + len(s["lesson"]["rungs"]) for s in sessions),
             "beats": sum(len(s["lesson"]["beats"]) for s in sessions),
+            "rungs": sum(len(s["lesson"]["rungs"]) for s in sessions),
+            "v2_lessons": sum(1 for s in sessions if s["lesson"]["pedagogy_version"] == "v2_ladder"),
+            "learning_goals": sum(len(s["lesson"]["learning_goals"]) for s in sessions),
+            "optional_practice": sum(len(s["lesson"]["optional_practice"]) for s in sessions),
             "widget_mounts": sum(len(b["widgets"]) for s in sessions for b in s["lesson"]["beats"]),
             "checks": sum(1 for s in sessions for b in s["lesson"]["beats"] if b["check"] is not None),
             "items": len(items),
@@ -212,6 +248,7 @@ def test_loaded_catalog_agrees_with_fingerprint() -> None:
     recorded = _load(FIXTURE)
     assert [s.session_id for s in catalog.sessions] == [s["session_id"] for s in recorded["sessions"]]
     assert sum(len(lesson.beats) for lesson in catalog.lessons_by_session.values()) == recorded["counts"]["beats"]
+    assert sum(len(lesson.rungs) for lesson in catalog.lessons_by_session.values()) == recorded["counts"]["rungs"]
     items = load_seed_items(catalog, CONTENT_DIR / "items")
     assert sorted(i.item_id for i in items) == sorted(i["item_id"] for i in recorded["items"])
 

@@ -18,11 +18,13 @@ def _validate_item_against_catalog(
     item: Item,
     *,
     objective_to_beats: dict[ObjectiveId, set[BeatId]],
+    v2_objectives: set[ObjectiveId],
     known_concepts: set[ConceptId],
 ) -> None:
     if item.objective_id not in objective_to_beats:
         raise ValueError(f"Item {item.item_id!r} references unknown objective_id {item.objective_id!r}")
     valid_beats = objective_to_beats[item.objective_id]
+    enforce_beats = item.objective_id not in v2_objectives
 
     for cid in item.concept_ids:
         if cid not in known_concepts:
@@ -34,7 +36,7 @@ def _validate_item_against_catalog(
                 raise ValueError(
                     f"Item {item.item_id!r} distractor {d.option_id!r} unknown concept {d.remediation_concept_id!r}"
                 )
-            if d.remediation_beat_id and d.remediation_beat_id not in valid_beats:
+            if enforce_beats and d.remediation_beat_id and d.remediation_beat_id not in valid_beats:
                 raise ValueError(
                     f"Item {item.item_id!r} distractor {d.option_id!r} unknown beat {d.remediation_beat_id!r}"
                 )
@@ -44,7 +46,7 @@ def _validate_item_against_catalog(
                 f"Item {item.item_id!r} references unknown remediation_concept_id {item.remediation_concept_id!r}"
             )
         beat_id = getattr(item, "remediation_beat_id", None)
-        if beat_id and beat_id not in valid_beats:
+        if enforce_beats and beat_id and beat_id not in valid_beats:
             raise ValueError(f"Item {item.item_id!r} references unknown remediation_beat_id {beat_id!r}")
 
 
@@ -59,11 +61,14 @@ def load_seed_items(
 
     known_concepts = {c.concept_id for c in catalog.concept_graph.all_concepts()}
     objective_to_beats: dict[ObjectiveId, set[BeatId]] = {}
+    v2_objectives: set[ObjectiveId] = set()
     for session in catalog.sessions:
         lesson = catalog.get_lesson(session.session_id)
         beat_ids = {b.beat_id for b in lesson.beats}
         for obj in catalog.get_objectives(session.session_id):
             objective_to_beats[obj.objective_id] = beat_ids
+            if lesson.pedagogy_version == "v2_ladder":
+                v2_objectives.add(obj.objective_id)
 
     seen_ids: set[ItemId] = set()
     loaded: list[Item] = []
@@ -77,6 +82,7 @@ def load_seed_items(
             _validate_item_against_catalog(
                 item,
                 objective_to_beats=objective_to_beats,
+                v2_objectives=v2_objectives,
                 known_concepts=known_concepts,
             )
             seen_ids.add(item.item_id)

@@ -9,6 +9,7 @@ from pathlib import Path
 from assessment.item_bank import load_seed_items
 from core.loader import load_curriculum
 from retrieval.pipeline.sources import CORE_SOURCES
+from visuals.macros import get_macro
 from widgets.registry import list_widget_specs, validate_mount
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -41,20 +42,35 @@ def test_all_seven_damodaran_classes_have_exact_session_and_test_counts() -> Non
 
 
 def test_all_16_widgets_mounted_and_valid_across_curriculum() -> None:
-    """Every registered widget is mounted on at least one session beat and every mount validates against its schema."""
+    """Every v1_beats widget mount and every v2_ladder starter @macro validates cleanly across the curriculum."""
     catalog = load_curriculum()
     expected_widgets = {spec.name for spec in list_widget_specs()}
     assert len(expected_widgets) == 16
 
     mounted_widgets: set[str] = set()
+    mounted_macros: set[str] = set()
+    v2_lessons = 0
     for lesson in catalog.lessons_by_session.values():
-        assert len(lesson.beats) == 3
-        for beat in lesson.beats:
-            for mount in beat.widgets:
-                validate_mount(mount)
-                mounted_widgets.add(mount.widget)
+        if lesson.pedagogy_version == "v2_ladder":
+            v2_lessons += 1
+            assert lesson.beats == []
+            assert [r.rung for r in lesson.rungs] == [1, 2, 3]
+            for rung in lesson.rungs:
+                if rung.starter_macro is not None:
+                    spec = get_macro(rung.starter_macro)
+                    assert spec.mode == "lesson"
+                    mounted_macros.add(rung.starter_macro)
+        else:
+            assert len(lesson.beats) == 3
+            for beat in lesson.beats:
+                for mount in beat.widgets:
+                    validate_mount(mount)
+                    mounted_widgets.add(mount.widget)
 
-    assert mounted_widgets == expected_widgets
+    # StatementSorter was Class 1 only and migrated to the A2UI statement_sorter @macro on v2_ladder lessons.
+    assert v2_lessons >= 6
+    assert mounted_widgets == expected_widgets - {"StatementSorter"}
+    assert {"clinic_scenario", "three_statements", "accrual_vs_cash", "statement_sorter"}.issubset(mounted_macros)
 
 
 def test_damodaran_item_pool_and_corpus_sources_coverage_and_isolation() -> None:

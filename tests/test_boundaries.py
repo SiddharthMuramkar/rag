@@ -417,22 +417,35 @@ def test_tutor_prompt_lives_in_versioned_file() -> None:
 
 
 def test_curriculum_beat_widget_mounts_validate_against_registry() -> None:
-    """Every WidgetMount authored in content/sessions/ must pass server-side registry validation (§6.4)."""
+    """Every v1 WidgetMount and v2 starter @macro authored in content/sessions/ must validate against its registry (§6.4)."""
     from core.loader import load_curriculum
+    from visuals.macros import get_macro
     from widgets.registry import validate_mount
 
     catalog = load_curriculum()
     assert len(catalog.sessions) >= 12
     mount_count = 0
     mounted_names: set[str] = set()
+    macro_count = 0
+    mounted_macros: set[str] = set()
     for lesson in catalog.lessons_by_session.values():
-        for beat in lesson.beats:
-            for mount in beat.widgets:
-                validate_mount(mount)
-                mounted_names.add(mount.widget)
-                mount_count += 1
-    assert mount_count >= 16
-    assert len(mounted_names) == 16
+        if lesson.pedagogy_version == "v2_ladder":
+            for rung in lesson.rungs:
+                if rung.starter_macro is not None:
+                    spec = get_macro(rung.starter_macro)
+                    assert spec.mode == "lesson", f"Non-lesson macro {rung.starter_macro!r} on {lesson.lesson_id}"
+                    mounted_macros.add(rung.starter_macro)
+                    macro_count += 1
+        else:
+            for beat in lesson.beats:
+                for mount in beat.widgets:
+                    validate_mount(mount)
+                    mounted_names.add(mount.widget)
+                    mount_count += 1
+    assert mount_count >= 15
+    assert len(mounted_names) == 15
+    assert macro_count >= 18
+    assert "statement_sorter" in mounted_macros
 
 
 def test_generated_typescript_types_match_pydantic_models() -> None:
