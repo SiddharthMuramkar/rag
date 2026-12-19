@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from typing import Any
 
@@ -83,15 +84,25 @@ def build_accounting_cleanup(params: Mapping[str, Any]) -> VisualSurfaceSnapshot
     base = CLEANUP_BASELINES[company]
 
     raw_life = params["amort_life"]
-    if isinstance(raw_life, bool) or not isinstance(raw_life, (int, float)) or int(raw_life) < 1:
-        raise VisualValidationError(["accounting_cleanup amort_life must be a positive integer"])
+    if (
+        isinstance(raw_life, bool)
+        or not isinstance(raw_life, (int, float))
+        or not math.isfinite(float(raw_life))
+        or not (1 <= int(raw_life) <= 50)
+    ):
+        raise VisualValidationError(["accounting_cleanup amort_life must be an integer between 1 and 50"])
     amort_life = int(raw_life)
 
     raw_kd = params["cost_of_debt_pct"]
     if raw_kd is None:
         cost_of_debt_pct = base.default_cost_of_debt_pct
-    elif isinstance(raw_kd, bool) or not isinstance(raw_kd, (int, float)) or float(raw_kd) <= 0:
-        raise VisualValidationError(["accounting_cleanup cost_of_debt_pct must be > 0"])
+    elif (
+        isinstance(raw_kd, bool)
+        or not isinstance(raw_kd, (int, float))
+        or not math.isfinite(float(raw_kd))
+        or not (0.0 < float(raw_kd) <= 1000.0)
+    ):
+        raise VisualValidationError(["accounting_cleanup cost_of_debt_pct must be finite and in (0, 1000]"])
     else:
         cost_of_debt_pct = float(raw_kd)
     post_asc842 = bool(params["post_asc842"])

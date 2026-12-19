@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from typing import Any
 
@@ -50,8 +51,8 @@ def _as_non_neg_float(params: Mapping[str, Any], key: str) -> float:
     if isinstance(raw, bool) or not isinstance(raw, (int, float)):
         raise VisualValidationError([f"clinic_scenario param {key!r} must be numeric"])
     val = float(raw)
-    if val < 0:
-        raise VisualValidationError([f"clinic_scenario param {key!r} must be >= 0"])
+    if not math.isfinite(val) or val < 0 or val > 1e15:
+        raise VisualValidationError([f"clinic_scenario param {key!r} must be finite and in [0, 1e15]"])
     return val
 
 

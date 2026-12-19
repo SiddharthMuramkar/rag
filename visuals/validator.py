@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -234,6 +235,14 @@ def validate_surface_components(
     return root
 
 
+def _has_non_finite(value: Any) -> bool:
+    if isinstance(value, float):
+        return not math.isfinite(value)
+    if isinstance(value, list):
+        return any(isinstance(item, float) and not math.isfinite(item) for item in value)
+    return False
+
+
 def validate_snapshot(
     snapshot: VisualSurfaceSnapshot,
     *,
@@ -254,6 +263,8 @@ def validate_snapshot(
             issues.append(str(err))
         if entry.path in present_paths:
             issues.append(f"duplicate data_model path {entry.path!r}")
+        if _has_non_finite(entry.value):
+            issues.append(f"data_model path {entry.path!r} contains non-finite numeric value")
         present_paths.add(entry.path)
 
     if require_bound_paths:

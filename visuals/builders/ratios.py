@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -201,10 +202,20 @@ def build_ratio_stress(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
     company = str(params["company"]).upper()
     profile = _get_ratio_profile(company)
     raw_shock, raw_bump = params["revenue_shock_pct"], params["interest_rate_bump_bps"]
-    if isinstance(raw_shock, bool) or not isinstance(raw_shock, (int, float)):
-        raise VisualValidationError(["ratio_stress revenue_shock_pct must be numeric"])
-    if isinstance(raw_bump, bool) or not isinstance(raw_bump, (int, float)) or float(raw_bump) < 0:
-        raise VisualValidationError(["ratio_stress interest_rate_bump_bps must be >= 0"])
+    if (
+        isinstance(raw_shock, bool)
+        or not isinstance(raw_shock, (int, float))
+        or not math.isfinite(float(raw_shock))
+        or not (-100.0 <= float(raw_shock) <= 100.0)
+    ):
+        raise VisualValidationError(["ratio_stress revenue_shock_pct must be finite and in [-100, 100]"])
+    if (
+        isinstance(raw_bump, bool)
+        or not isinstance(raw_bump, (int, float))
+        or not math.isfinite(float(raw_bump))
+        or not (0.0 <= float(raw_bump) <= 10000.0)
+    ):
+        raise VisualValidationError(["ratio_stress interest_rate_bump_bps must be finite and in [0, 10000]"])
     shock_pct, bump_bps = float(raw_shock), float(raw_bump)
 
     base, stressed, stress = _compute_stressed_ratios(

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from typing import Any
 
@@ -118,8 +119,13 @@ def build_lab_workspace(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
         raise VisualValidationError(["lab_workspace revenue_shock_pct must be between -30.0 and 0.0"])
 
     raw_life = params["rd_amort_life"]
-    if isinstance(raw_life, bool) or not isinstance(raw_life, (int, float)) or int(raw_life) < 1:
-        raise VisualValidationError(["lab_workspace rd_amort_life must be a positive integer"])
+    if (
+        isinstance(raw_life, bool)
+        or not isinstance(raw_life, (int, float))
+        or not math.isfinite(float(raw_life))
+        or not (1 <= int(raw_life) <= 50)
+    ):
+        raise VisualValidationError(["lab_workspace rd_amort_life must be an integer between 1 and 50"])
     rd_amort_life = int(raw_life)
     post_asc842 = bool(params["post_asc842"])
     verdict, falsifier = str(params["verdict"]), str(params["falsifier"])
