@@ -121,7 +121,7 @@ class TutorLessonService:
         ):
             latest_prog = get_lesson_progress(self._db, user_id=user_id, session_id=prepared.session.session_id)
             return self._build_state(user_id, prepared.session, prepared.lesson, latest_prog or prepared.plan.progress)
-        finalize_turn_persistence(
+        entry = finalize_turn_persistence(
             self._db,
             catalog=self._catalog,
             mastery_repo=self._mastery_repo,
@@ -134,6 +134,9 @@ class TutorLessonService:
             execution=execution,
             client_turn_id=cid,
         )
+        if entry is None:
+            latest_prog = get_lesson_progress(self._db, user_id=user_id, session_id=prepared.session.session_id)
+            return self._build_state(user_id, prepared.session, prepared.lesson, latest_prog or prepared.plan.progress)
         return self._build_state(user_id, prepared.session, prepared.lesson, prepared.plan.progress)
 
     def _execute_prepared(self, user_id: UserId, prepared: PreparedTurn) -> LessonState:

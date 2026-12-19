@@ -96,10 +96,17 @@ def _extract_unit_scale(mapping: Mapping[str, Any] | None) -> str | None:
     return None
 
 
-def _extract_preset_id(mapping: Mapping[str, Any] | None) -> str | None:
+def _extract_explicit_preset_id(mapping: Mapping[str, Any] | None) -> str | None:
     if not isinstance(mapping, Mapping):
         return None
-    raw = mapping.get("preset_id") or mapping.get("active_preset_id")
+    raw = mapping.get("preset_id")
+    return raw.strip() if isinstance(raw, str) and raw.strip() else None
+
+
+def _extract_default_preset_id(mapping: Mapping[str, Any] | None) -> str | None:
+    if not isinstance(mapping, Mapping):
+        return None
+    raw = mapping.get("active_preset_id")
     return raw.strip() if isinstance(raw, str) and raw.strip() else None
 
 
@@ -132,6 +139,14 @@ def _fixture_unit_metadata(widget: str) -> tuple[str | None, dict[str, str]]:
     return _extract_unit_scale(props), preset_scales
 
 
+def _resolve_preset_scale(widget: str, preset_id: str, matching_mounts: Sequence[WidgetMount]) -> str | None:
+    for mount in matching_mounts:
+        if (preset_scale := _preset_unit_from_props(mount.props, preset_id)) is not None:
+            return preset_scale
+    _, fixture_presets = _fixture_unit_metadata(widget)
+    return fixture_presets.get(preset_id)
+
+
 def resolve_widget_unit_scale(
     widget: str,
     *,
@@ -143,18 +158,18 @@ def resolve_widget_unit_scale(
     """Resolve the active monetary unit scale for a widget snapshot, preset, or mount."""
     if (direct := _extract_unit_scale(payload) or _extract_unit_scale(widget_state)) is not None:
         return direct
-    active_preset = preset_id or _extract_preset_id(payload) or _extract_preset_id(widget_state)
     matching_mounts = [m for m in mounts if m.widget == widget]
-    if active_preset:
-        for mount in matching_mounts:
-            if (preset_scale := _preset_unit_from_props(mount.props, active_preset)) is not None:
-                return preset_scale
-        _, fixture_presets = _fixture_unit_metadata(widget)
-        if active_preset in fixture_presets:
-            return fixture_presets[active_preset]
+    explicit_preset = preset_id or _extract_explicit_preset_id(payload) or _extract_explicit_preset_id(widget_state)
+    if explicit_preset:
+        if (preset_scale := _resolve_preset_scale(widget, explicit_preset, matching_mounts)) is not None:
+            return preset_scale
     for mount in matching_mounts:
         if (mount_scale := _extract_unit_scale(mount.props)) is not None:
             return mount_scale
+    default_preset = _extract_default_preset_id(payload) or _extract_default_preset_id(widget_state)
+    if default_preset:
+        if (preset_scale := _resolve_preset_scale(widget, default_preset, matching_mounts)) is not None:
+            return preset_scale
     fixture_default, _ = _fixture_unit_metadata(widget)
     return fixture_default or "dollars"
 

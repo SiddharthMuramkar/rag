@@ -8,7 +8,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from agent.adapters.pydantic_ai_adapter import PydanticAIModelAdapter
-from agent.ports import ModelExecutionError, ModelPort
+from agent.ports import PUBLIC_MODEL_ERROR_MESSAGE, ModelExecutionError, ModelPort
 from agent.service import TutorLessonService
 from api.assessment import router as assessment_router
 from api.curriculum import router as curriculum_router
@@ -20,6 +20,7 @@ from api.history import router as history_router
 from api.identity import require_maintainer, resolve_user_id
 from api.lesson import router as lesson_router
 from api.mastery import router as mastery_router
+from api.telemetry import configure_telemetry
 from api.widgets import router as widgets_router
 from assessment.adapters.rubric_grader import ModelRubricGrader
 from assessment.generator import ItemPoolGenerator
@@ -33,6 +34,7 @@ from persistence.entitlement_repo import EntitlementRepository
 from persistence.mastery_repo import MasteryRepository
 from persistence.migrator import apply_migrations
 from retrieval.adapters.factory import build_adapters
+from retrieval.ports import PUBLIC_RETRIEVAL_ERROR_MESSAGE, RetrievalBackendError
 from retrieval.service import RetrievalService
 
 
@@ -120,6 +122,7 @@ def create_app(
         version="0.1.0",
         description="Finance tutor grounded in Prof. Aswath Damodaran's curriculum.",
     )
+    app.state.telemetry_enabled = configure_telemetry(app)
     app.state.db = db
     app.state.catalog = catalog
     app.state.tracks = catalog.tracks
@@ -157,7 +160,19 @@ def create_app(
                 "detail": {
                     "error": "model_execution_failed",
                     "call_id": exc.call_record.call_id,
-                    "message": str(exc),
+                    "message": PUBLIC_MODEL_ERROR_MESSAGE,
+                }
+            },
+        )
+
+    @app.exception_handler(RetrievalBackendError)
+    async def handle_retrieval_backend_error(_request: Request, _exc: RetrievalBackendError) -> JSONResponse:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detail": {
+                    "error": "retrieval_unavailable",
+                    "message": PUBLIC_RETRIEVAL_ERROR_MESSAGE,
                 }
             },
         )

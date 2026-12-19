@@ -4,17 +4,21 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from pydantic_ai.messages import ModelMessage
 
-from agent.ports import ModelExecutionError, ModelPort, StreamingModelPort
+from agent.ports import PUBLIC_MODEL_ERROR_MESSAGE, ModelExecutionError, ModelPort, StreamingModelPort
 from agent.tutor import PROMPT_VERSION, run_tutor_turn, tutor_agent
 from agent.tutor_types import PlannedTurn, TutorDeps, TutorTurnExecution, ViewportMode
 from core.domain import BeatId, Lesson, Session, SessionId, TutorTurn, UserId
 from persistence.lessons import UserTurnAction
+from retrieval.ports import PUBLIC_RETRIEVAL_ERROR_MESSAGE, RetrievalBackendError
+
+_LOGGER = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from agent.service import LessonState, TutorLessonService
@@ -134,27 +138,46 @@ async def stream_lesson_turn_sse(
             if execution is not None:
                 final_execution = execution
     except ModelExecutionError as exc:
+        _LOGGER.warning("Streaming tutor model call failed: call_id=%s", exc.call_record.call_id)
         yield format_sse_frame(
             "error",
             {
                 "error": "model_execution_failed",
                 "call_id": exc.call_record.call_id,
-                "message": str(exc),
+                "message": PUBLIC_MODEL_ERROR_MESSAGE,
             },
         )
         return
-    except Exception as exc:
-        yield format_sse_frame("error", {"error": "stream_failed", "message": str(exc)})
+    except RetrievalBackendError:
+        yield format_sse_frame(
+            "error",
+            {"error": "retrieval_unavailable", "message": PUBLIC_RETRIEVAL_ERROR_MESSAGE},
+        )
+        return
+    except Exception:
+        _LOGGER.exception("Unexpected failure while streaming tutor turn for session=%s", session_id)
+        yield format_sse_frame(
+            "error",
+            {"error": "stream_failed", "message": PUBLIC_MODEL_ERROR_MESSAGE},
+        )
         return
 
     if final_execution is None:
         yield format_sse_frame("error", {"error": "empty_stream", "message": "Tutor reply ended unexpectedly."})
         return
 
-    final_state = await asyncio.to_thread(
-        service.finalize_prepared_turn,
-        user_id=user_id,
-        prepared=prepared,
-        execution=final_execution,
-    )
+    try:
+        final_state = await asyncio.to_thread(
+            service.finalize_prepared_turn,
+            user_id=user_id,
+            prepared=prepared,
+            execution=final_execution,
+        )
+    except Exception:
+        _LOGGER.exception("Failed to persist streamed tutor turn for session=%s", session_id)
+        yield format_sse_frame(
+            "error",
+            {"error": "turn_persist_failed", "message": "Unable to save this turn. Please try again."},
+        )
+        return
     yield format_sse_frame("final", final_state.model_dump(mode="json"))

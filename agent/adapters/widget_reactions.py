@@ -98,13 +98,16 @@ def format_finance_note(calc: dict[str, Any]) -> str | None:
         bars = calc.get("bars")
         base_vps = calc.get("base_value_per_share")
         if isinstance(bars, (list, tuple)) and bars and isinstance(base_vps, (int, float)):
+            share_unit = str(calc.get("share_unit_label") or "per share").strip()
+            unit_suffix = "/share" if "share" in share_unit.lower() else f" {share_unit}"
+            swing_suffix = "/sh" if "share" in share_unit.lower() else f" {share_unit}"
             top = ", ".join(
-                f"{bar['label']} (${bar['swing_dollars']:,.2f}/sh swing)"
+                f"{bar['label']} (${bar['swing_dollars']:,.2f}{swing_suffix} swing)"
                 for bar in bars[:3]
                 if isinstance(bar, dict) and "label" in bar and "swing_dollars" in bar
             )
             return (
-                f"Worked check (done by the calculator): baseline ${base_vps:,.2f}/share — "
+                f"Worked check (done by the calculator): baseline ${base_vps:,.2f}{unit_suffix} — "
                 f"top value drivers by swing are {top}."
             )
     return None

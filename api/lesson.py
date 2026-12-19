@@ -9,13 +9,14 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from agent.ports import ModelExecutionError
+from agent.ports import PUBLIC_MODEL_ERROR_MESSAGE, ModelExecutionError
 from agent.service import LessonState, SessionLockedError, TutorLessonService, UnknownSessionError
 from agent.tutor_stream import stream_lesson_turn_sse
 from agent.tutor_types import ViewportMode
 from api.identity import resolve_user_id
 from core.domain import BeatId, LessonProgress, SessionId
 from persistence.lessons import UserTurnAction
+from retrieval.ports import PUBLIC_RETRIEVAL_ERROR_MESSAGE, RetrievalBackendError
 
 router = APIRouter(prefix="/api/lesson", tags=["lesson"])
 
@@ -63,6 +64,27 @@ def _locked_http_error(exc: SessionLockedError) -> HTTPException:
     )
 
 
+def _model_http_error(exc: ModelExecutionError) -> HTTPException:
+    return HTTPException(
+        status_code=502,
+        detail={
+            "error": "model_execution_failed",
+            "call_id": exc.call_record.call_id,
+            "message": PUBLIC_MODEL_ERROR_MESSAGE,
+        },
+    )
+
+
+def _retrieval_http_error() -> HTTPException:
+    return HTTPException(
+        status_code=503,
+        detail={
+            "error": "retrieval_unavailable",
+            "message": PUBLIC_RETRIEVAL_ERROR_MESSAGE,
+        },
+    )
+
+
 @router.post("/{session_id}/start", response_model=LessonState)
 def post_start_or_resume_lesson(session_id: SessionId, request: Request) -> LessonState:
     """Start a Session at Beat 1 or restore exact beat position, turns, remediation, and widget state."""
@@ -74,11 +96,10 @@ def post_start_or_resume_lesson(session_id: SessionId, request: Request) -> Less
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except SessionLockedError as exc:
         raise _locked_http_error(exc) from exc
+    except RetrievalBackendError as exc:
+        raise _retrieval_http_error() from exc
     except ModelExecutionError as exc:
-        raise HTTPException(
-            status_code=502,
-            detail={"error": "model_execution_failed", "call_id": exc.call_record.call_id, "message": str(exc)},
-        ) from exc
+        raise _model_http_error(exc) from exc
 
 
 @router.post("/{session_id}/turn", response_model=LessonState)
@@ -101,11 +122,10 @@ def post_lesson_turn(session_id: SessionId, body: LessonTurnRequest, request: Re
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except SessionLockedError as exc:
         raise _locked_http_error(exc) from exc
+    except RetrievalBackendError as exc:
+        raise _retrieval_http_error() from exc
     except ModelExecutionError as exc:
-        raise HTTPException(
-            status_code=502,
-            detail={"error": "model_execution_failed", "call_id": exc.call_record.call_id, "message": str(exc)},
-        ) from exc
+        raise _model_http_error(exc) from exc
 
 
 @router.post("/{session_id}/turn/stream")
@@ -133,11 +153,10 @@ async def post_lesson_turn_stream(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except SessionLockedError as exc:
         raise _locked_http_error(exc) from exc
+    except RetrievalBackendError as exc:
+        raise _retrieval_http_error() from exc
     except ModelExecutionError as exc:
-        raise HTTPException(
-            status_code=502,
-            detail={"error": "model_execution_failed", "call_id": exc.call_record.call_id, "message": str(exc)},
-        ) from exc
+        raise _model_http_error(exc) from exc
 
     async def _body() -> AsyncIterator[str]:
         yield first_frame

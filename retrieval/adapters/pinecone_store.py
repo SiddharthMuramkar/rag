@@ -9,7 +9,7 @@ from pinecone import Pinecone
 from pinecone.exceptions import NotFoundException
 
 from core.domain import Chunk, ConceptId, Hit, SessionId, SourceKind, TrackId
-from retrieval.ports import ScoredRecord, VectorRecord
+from retrieval.ports import RetrievalBackendError, ScoredRecord, VectorRecord
 
 
 def build_pinecone_filter(
@@ -152,7 +152,12 @@ class PineconeVectorStore:
         return results
 
     def count(self) -> int:
-        stats = self._index.describe_index_stats()
+        try:
+            stats = self._index.describe_index_stats()
+        except Exception as exc:
+            raise RetrievalBackendError(
+                "Course reference search is temporarily unavailable. Please try again."
+            ) from exc
         namespaces = stats.get("namespaces", {}) if isinstance(stats, dict) else getattr(stats, "namespaces", {})
         ns_info = namespaces.get(self._namespace, {}) if isinstance(namespaces, dict) else {}
         if isinstance(ns_info, dict):

@@ -1,6 +1,7 @@
 """Two-stage concept-filtered retrieval service with difficulty ceiling and SQL call logging (§7.4)."""
 
 import json
+import logging
 import time
 import uuid
 from collections.abc import Callable
@@ -10,8 +11,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from core.domain import Hit, Query, RetrievalCallRecord, SessionId
 from persistence.db import Database
-from retrieval.ports import EmbeddingPort, RerankerPort, VectorStorePort
+from retrieval.ports import EmbeddingPort, RerankerPort, RetrievalBackendError, VectorStorePort
 from retrieval.query_rewrite import rewrite_learner_query
+
+_LOGGER = logging.getLogger(__name__)
 
 DEFAULT_RELEVANCE_FLOOR = 0.12
 NEURAL_RELEVANCE_FLOOR = 0.01
@@ -89,16 +92,24 @@ class RetrievalService:
         rewrite = rewrite_learner_query(q.text, concepts=q.concepts, llm_rewriter=self._llm_rewriter)
         effective_query = rewrite.rewritten_query
 
-        query_vec = self._embeddings.embed_query(effective_query)
-        recalled = self._store.query(
-            query_vec,
-            concepts=q.concepts,
-            session_ids=q.session_ids,
-            tracks=q.tracks,
-            max_difficulty=q.max_difficulty,
-            source_kinds=q.source_kinds,
-            top_k=recall_k,
-        )
+        try:
+            query_vec = self._embeddings.embed_query(effective_query)
+            recalled = self._store.query(
+                query_vec,
+                concepts=q.concepts,
+                session_ids=q.session_ids,
+                tracks=q.tracks,
+                max_difficulty=q.max_difficulty,
+                source_kinds=q.source_kinds,
+                top_k=recall_k,
+            )
+        except (ValueError, RetrievalBackendError):
+            raise
+        except Exception as exc:
+            _LOGGER.exception("Retrieval recall backend failed for store=%s", self._store.store_id)
+            raise RetrievalBackendError(
+                "Course reference search is temporarily unavailable. Please try again."
+            ) from exc
 
         # Defense-in-depth enforcement so no adapter can ever violate §7.3 or §7.4 constraints.
         concept_set = set(q.concepts) if q.concepts else None
@@ -120,7 +131,15 @@ class RetrievalService:
                 continue
             safe_candidates.append(Hit(chunk=chunk, score=rec.score, stage="recall"))
 
-        reranked = self._reranker.rerank(effective_query, safe_candidates, top_k=q.k)
+        try:
+            reranked = self._reranker.rerank(effective_query, safe_candidates, top_k=q.k)
+        except (ValueError, RetrievalBackendError):
+            raise
+        except Exception as exc:
+            _LOGGER.exception("Retrieval reranker backend failed for model=%s", self._reranker.model_id)
+            raise RetrievalBackendError(
+                "Course reference search is temporarily unavailable. Please try again."
+            ) from exc
         passing = [hit for hit in reranked if hit.score >= floor]
         below_floor = len(reranked) - len(passing)
 
@@ -150,6 +169,16 @@ class RetrievalService:
             hits=passing,
             call_record=record,
         )
+
+    def count_chunks(self) -> int:
+        """Return indexed chunk count, translating backend transport/storage failures into RetrievalBackendError."""
+        try:
+            return self.store.count()
+        except RetrievalBackendError:
+            raise
+        except Exception as exc:
+            _LOGGER.exception("Retrieval store count failed for store=%s", self.store.store_id)
+            raise RetrievalBackendError("Vector store count failed") from exc
 
     def _persist_call(self, record: RetrievalCallRecord) -> None:
         assert self._db is not None

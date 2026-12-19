@@ -130,7 +130,7 @@ def get_retrieval_meta(request: Request) -> DevRetrievalMetaResponse:
         for c in graph.all_concepts()
     ]
     return DevRetrievalMetaResponse(
-        indexed_chunks=service.store.count(),
+        indexed_chunks=service.count_chunks(),
         vector_store=service.store.store_id,
         embeddings=service.embeddings.model_id,
         reranker=service.reranker.model_id,

@@ -204,6 +204,9 @@ class StreamChunk[OutputT: BaseModel]:
     result: ModelRunResult[OutputT] | None = None
 
 
+PUBLIC_MODEL_ERROR_MESSAGE = "The tutor service is temporarily unavailable. Please try again."
+
+
 class ModelExecutionError(RuntimeError):
     """Raised visibly whenever a model call or structured-output validation fails (never silent, §5.4)."""
 
