@@ -14,6 +14,7 @@ import {
   type RegisteredWidgetName,
 } from "@/generated/widgets";
 import { SaveRow, objectField, type AnswerInputProps, type AnswerRecord } from "./shared";
+import { StaticVisualTaskSlot } from "./StaticVisualTaskSlot";
 
 function has(record: AnswerRecord, key: string): boolean {
   return Object.prototype.hasOwnProperty.call(record, key);
@@ -70,6 +71,20 @@ export function ModelTaskInput({
 }: AnswerInputProps) {
   const [inputs, setInputs] = useState<AnswerRecord>(() => objectField(answer, "inputs"));
   const inputsRef = useRef(inputs);
+
+  if (item.visual_snapshot) {
+    return (
+      <StaticVisualTaskSlot
+        snapshot={item.visual_snapshot}
+        answer={answer}
+        saving={saving}
+        savedAt={savedAt}
+        disabled={disabled}
+        onSaveDraft={onSaveDraft}
+      />
+    );
+  }
+
   const widgetKey = typeof item.initial_props?.widget === "string" ? item.initial_props.widget : "";
   const base = basePropsOf(item.initial_props);
 

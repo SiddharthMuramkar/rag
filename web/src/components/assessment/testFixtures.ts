@@ -12,6 +12,7 @@ export const FULL_ATTEMPT: AssessmentAttemptView = {
   frozen: true,
   started_at: "2026-12-16T10:00:00Z",
   submitted_at: null,
+  has_repeated_items: false,
   items: [
     {
       item_id: "item.mc_1",
@@ -29,7 +30,9 @@ export const FULL_ATTEMPT: AssessmentAttemptView = {
       categories: [],
       artifact_excerpt: null,
       initial_props: null,
+      visual_snapshot: null,
       is_interleaved_review: false,
+      is_repeated: false,
     },
     {
       item_id: "item.num_2",
@@ -44,7 +47,9 @@ export const FULL_ATTEMPT: AssessmentAttemptView = {
       categories: [],
       artifact_excerpt: null,
       initial_props: null,
+      visual_snapshot: null,
       is_interleaved_review: false,
+      is_repeated: false,
     },
     {
       item_id: "item.cls_3",
@@ -59,7 +64,9 @@ export const FULL_ATTEMPT: AssessmentAttemptView = {
       categories: ["Firm-Specific", "Systematic"],
       artifact_excerpt: null,
       initial_props: null,
+      visual_snapshot: null,
       is_interleaved_review: false,
+      is_repeated: false,
     },
     {
       item_id: "item.int_4",
@@ -74,7 +81,9 @@ export const FULL_ATTEMPT: AssessmentAttemptView = {
       categories: [],
       artifact_excerpt: "Legacy coupon 3.20%; current synthetic Aa3 borrowing rate 5.10%.",
       initial_props: null,
+      visual_snapshot: null,
       is_interleaved_review: true,
+      is_repeated: false,
     },
     {
       item_id: "item.mdl_5",
@@ -100,7 +109,9 @@ export const FULL_ATTEMPT: AssessmentAttemptView = {
         tax_rate_pct: 25.0,
         debt_weight_pct: 18.0,
       },
+      visual_snapshot: null,
       is_interleaved_review: false,
+      is_repeated: false,
     },
   ],
   draft_answers: {},
@@ -170,6 +181,7 @@ export const FAILED_RESULT: AssessmentResultView = {
       role: "current_lesson",
     },
   ],
+  review_handoffs: [],
   unlocked_session_ids: [],
   blocked_session_ids: ["session.5_1_fcff"],
   next_session_id: null,
@@ -191,6 +203,7 @@ export const PASSED_RESULT: AssessmentResultView = {
     remediation_beat_ids: [],
   })),
   item_grades: [],
+  review_handoffs: [],
   unlocked_session_ids: ["session.3_4_next"],
   blocked_session_ids: [],
   next_session_id: "session.3_4_next",

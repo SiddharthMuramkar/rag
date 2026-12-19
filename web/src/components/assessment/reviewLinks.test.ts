@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildReviewLinks, lessonHref, stepHref } from "./reviewLinks";
+import {
+  buildReviewLinks,
+  dedupeReviewHandoffs,
+  lessonHref,
+  reviewHandoffHref,
+  stepHref,
+} from "./reviewLinks";
 import { FAILED_RESULT, PASSED_RESULT } from "./testFixtures";
 
 describe("reviewLinks", () => {
@@ -39,5 +45,56 @@ describe("reviewLinks", () => {
     expect(links).toEqual([
       { key: "concept.a", summary: "Revisit Balance Sheet.", href: "/learn/session.1_01?beat=beat.1", toStep: true },
     ]);
+  });
+
+  it("builds answer-key-free tutor handoff links with concept, rung, and optional step", () => {
+    const v2Href = reviewHandoffHref({
+      item_id: "item.1",
+      concept_id: "concept.income_statement_basics",
+      concept_title: "Income Statement Basics",
+      target_session_id: "session.1_02_income_statements",
+      target_session_title: "Income Statements",
+      target_rung: 2,
+      target_beat_id: null,
+      is_earlier_lesson: true,
+      summary: "Revisit operating expenses.",
+    });
+    expect(v2Href).toBe(
+      "/learn/session.1_02_income_statements?concept=concept.income_statement_basics&rung=2",
+    );
+
+    const v1Href = reviewHandoffHref({
+      item_id: "item.2",
+      concept_id: "concept.wacc",
+      concept_title: "WACC",
+      target_session_id: "session.3_3_wacc",
+      target_session_title: "WACC",
+      target_rung: 2,
+      target_beat_id: "beat.3_3_03_wacc",
+      is_earlier_lesson: false,
+      summary: "Revisit WACC weights.",
+    });
+    expect(v1Href).toBe(
+      "/learn/session.3_3_wacc?concept=concept.wacc&rung=2&beat=beat.3_3_03_wacc",
+    );
+  });
+
+  it("deduplicates tutor handoffs by target lesson and concept", () => {
+    const base = {
+      concept_id: "concept.wacc",
+      concept_title: "WACC",
+      target_session_id: "session.3_3_wacc",
+      target_session_title: "WACC",
+      target_rung: 2 as const,
+      target_beat_id: null,
+      is_earlier_lesson: false,
+      summary: "Revisit WACC weights.",
+    };
+    const deduped = dedupeReviewHandoffs([
+      { ...base, item_id: "item.1" },
+      { ...base, item_id: "item.2" },
+    ]);
+    expect(deduped).toHaveLength(1);
+    expect(deduped[0].item_id).toBe("item.1");
   });
 });

@@ -7,6 +7,7 @@ from datetime import datetime
 
 from assessment.ports import AttemptImmutableError
 from assessment.remediation import AttemptEvaluation, compute_dependent_session_gates, evaluate_attempt_outcome
+from assessment.review_handoff import build_review_handoffs
 from assessment.views import AssessmentResultView
 from core.domain import (
     Assessment,
@@ -77,6 +78,9 @@ def build_result_view(
         objective_outcomes=evaluation.objective_outcomes,
         concept_breakdown=breakdown,
         item_grades=grades,
+        review_handoffs=build_review_handoffs(
+            catalog=catalog, assessment=assessment, grades=grades, breakdown=breakdown
+        ),
         unlocked_session_ids=unlocked,
         blocked_session_ids=blocked,
         next_session_id=next_session_id,
@@ -88,6 +92,8 @@ def _find_probing_grade_and_role(
     concept_id: ConceptId,
     grades: Sequence[ItemGrade],
     assessment: Assessment,
+    *,
+    passed: bool,
 ) -> tuple[ItemGrade, AssessmentItemRole]:
     """Return (probing_grade, role) for concept_id, treating interleaved-only concepts as interleaved_review."""
     matching = [
@@ -98,9 +104,17 @@ def _find_probing_grade_and_role(
     if not matching:
         return grades[0], assessment.role_for(grades[0].item_id)
     current = [g for g in matching if g.role == "current_lesson" and assessment.role_for(g.item_id) == "current_lesson"]
-    if current:
-        return current[0], "current_lesson"
-    return matching[0], "interleaved_review"
+    candidates = current if current else matching
+    role: AssessmentItemRole = "current_lesson" if current else "interleaved_review"
+    preferred = [g for g in candidates if g.correct is passed]
+    return (preferred[0] if preferred else candidates[0]), role
+
+
+def _missed_grade_summary(grade: ItemGrade, fallback: str) -> str:
+    """Return an answer-key-free misconception summary for one missed ItemGrade."""
+    raw = grade.remediation.reason if grade.remediation is not None and grade.remediation.reason.strip() else fallback
+    cleaned = " ".join(raw.split("Official solution:", 1)[0].split()).strip()
+    return cleaned or fallback
 
 
 def write_attempt_mastery_evidence(
@@ -115,9 +129,20 @@ def write_attempt_mastery_evidence(
     misconception_repo: MisconceptionRepository | None = None,
 ) -> None:
     """Record mastery evidence and misconception_ledger transitions inside the active submission transaction."""
+    breakdown_by_cid = {entry.concept_id: entry for entry in evaluation.concept_breakdown}
+    missed_grades: list[tuple[ConceptId, ItemGrade]] = []
+    for grade in evaluation.enriched_grades:
+        if grade.correct:
+            continue
+        target_cid = grade.remediation.concept_id if grade.remediation is not None else grade.concept_ids[0]
+        missed_grades.append((target_cid, grade))
+    missed_concept_ids = {cid for cid, _ in missed_grades}
+
     for entry in evaluation.concept_breakdown:
-        probing, role = _find_probing_grade_and_role(entry.concept_id, evaluation.enriched_grades, assessment)
         passed = entry.status == "solid"
+        probing, role = _find_probing_grade_and_role(
+            entry.concept_id, evaluation.enriched_grades, assessment, passed=passed
+        )
         mastery_repo.record_assessment_evidence(
             user_id=user_id,
             concept_id=entry.concept_id,
@@ -130,24 +155,47 @@ def write_attempt_mastery_evidence(
             recorded_at=submitted_at,
             connection=conn,
         )
-        if misconception_repo is not None:
-            if passed:
-                misconception_repo.resolve_for_concept(
-                    user_id=user_id,
-                    concept_id=entry.concept_id,
-                    resolved_at=submitted_at,
-                    connection=conn,
-                )
-            else:
-                misconception_repo.record_misconception(
-                    user_id=user_id,
-                    concept_id=entry.concept_id,
-                    source_kind="assessment_item",
-                    source_id=probing.item_id,
-                    summary=entry.summary,
-                    recorded_at=submitted_at,
-                    connection=conn,
-                )
+        if misconception_repo is not None and passed and entry.concept_id not in missed_concept_ids:
+            misconception_repo.resolve_for_concept(
+                user_id=user_id,
+                concept_id=entry.concept_id,
+                resolved_at=submitted_at,
+                connection=conn,
+            )
+
+    if misconception_repo is not None:
+        recorded_concepts: set[ConceptId] = set()
+        for missed_cid, grade in missed_grades:
+            fallback_summary = (
+                breakdown_by_cid[missed_cid].summary
+                if missed_cid in breakdown_by_cid
+                else "Revisit this concept before trying again."
+            )
+            misconception_repo.record_misconception(
+                user_id=user_id,
+                concept_id=missed_cid,
+                source_kind="assessment_item",
+                source_id=grade.item_id,
+                summary=_missed_grade_summary(grade, fallback_summary),
+                recorded_at=submitted_at,
+                connection=conn,
+            )
+            recorded_concepts.add(missed_cid)
+        for entry in evaluation.concept_breakdown:
+            if entry.status != "gap" or entry.concept_id in recorded_concepts:
+                continue
+            probing, _ = _find_probing_grade_and_role(
+                entry.concept_id, evaluation.enriched_grades, assessment, passed=False
+            )
+            misconception_repo.record_misconception(
+                user_id=user_id,
+                concept_id=entry.concept_id,
+                source_kind="assessment_item",
+                source_id=probing.item_id,
+                summary=entry.summary,
+                recorded_at=submitted_at,
+                connection=conn,
+            )
 
 
 def finalize_submission(

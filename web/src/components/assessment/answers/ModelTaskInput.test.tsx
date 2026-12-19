@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { AssessmentItemView } from "@/generated/api";
 import type { AnyWidgetEvent, RegisteredWidgetName } from "@/generated/widgets";
+import { assertNoJargon } from "@/test/assertNoJargon";
 import { ModelTaskInput } from "./ModelTaskInput";
 import type { AnswerRecord, AnswerUpdate } from "./shared";
 
@@ -72,7 +73,9 @@ const MODEL_ITEM: AssessmentItemView = {
     tax_rate_pct: 25.0,
     debt_weight_pct: 18.0,
   },
+  visual_snapshot: null,
   is_interleaved_review: false,
+  is_repeated: false,
 };
 
 describe("ModelTaskInput", () => {
@@ -133,5 +136,91 @@ describe("ModelTaskInput", () => {
       output_snapshot: {},
     } as unknown as AnyWidgetEvent);
     expect(onSaveDraft).not.toHaveBeenCalled();
+  });
+
+  it("renders static assessment visual_snapshot locally and saves /inputs/* drafts with zero jargon", () => {
+    let queuedAnswer: AnswerRecord = {};
+    const savedSnapshots: AnswerRecord[] = [];
+    const onSaveDraft = vi.fn(async (update: AnswerUpdate) => {
+      queuedAnswer = typeof update === "function" ? update(queuedAnswer) : update;
+      savedSnapshots.push(queuedAnswer);
+    });
+
+    const staticItem: AssessmentItemView = {
+      ...MODEL_ITEM,
+      item_id: "item.mdl_static_1",
+      initial_props: null,
+      visual_snapshot: {
+        surface_id: "surf.test_ebit_task",
+        catalog_id: "diversified.v2",
+        mode: "assessment",
+        title: "Operating income check",
+        components: [
+          {
+            component: "VisualStage",
+            id: "stage",
+            title: "Operating income check",
+            subtitle: "Adjust expenses to hit the target.",
+            mode: "assessment",
+            children: ["kpis", "controls"],
+          },
+          {
+            component: "MetricStrip",
+            id: "kpis",
+            items: [
+              {
+                label: "Starting operating income",
+                value: { "@path": "/computed/operating_income" },
+                delta: null,
+                unit: "$m",
+                tone: "neutral",
+              },
+            ],
+          },
+          {
+            component: "ControlGroup",
+            id: "controls",
+            title: "Adjust expenses",
+            controls: [
+              {
+                control_id: "cogs",
+                control_kind: "slider",
+                label: "Cost of goods sold",
+                binding: { "@path": "/inputs/cogs" },
+                min_value: 0,
+                max_value: 100,
+                step: 1,
+                unit: "$m",
+                options: [],
+              },
+            ],
+          },
+        ],
+        data_model: [
+          { path: "/inputs/cogs", value: 60 },
+          { path: "/computed/operating_income", value: 20 },
+        ],
+      },
+    };
+
+    const { container } = render(
+      <ModelTaskInput
+        item={staticItem}
+        answer={{}}
+        workShown=""
+        saving={false}
+        savedAt={null}
+        onSaveDraft={onSaveDraft}
+      />,
+    );
+
+    const slot = screen.getByTestId("static-visual-task");
+    expect(slot).toHaveAttribute("data-surface-mode", "assessment");
+    expect(screen.getByText("Operating income check")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Cost of goods sold value"), { target: { value: "45" } });
+    expect(onSaveDraft).toHaveBeenCalledTimes(1);
+    expect(savedSnapshots[0]).toEqual({ inputs: { "/inputs/cogs": 45 } });
+    assertNoJargon(container);
   });
 });

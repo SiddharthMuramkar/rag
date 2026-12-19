@@ -27,6 +27,7 @@ from agent.service import LessonState  # noqa: E402
 from api.assessment import (  # noqa: E402
     AssessmentCreateRequest,
     AssessmentResponseSaveRequest,
+    AssessmentReviewHandoffRequest,
     SessionAttemptsResponse,
 )
 from api.curriculum import (  # noqa: E402
@@ -81,7 +82,9 @@ from assessment.views import (  # noqa: E402
     AssessmentAttemptView,
     AssessmentItemView,
     AssessmentResultView,
+    AssessmentReviewHandoffResponse,
     DraftAnswerView,
+    ReviewHandoffView,
     SessionAttemptSummary,
 )
 from core.domain import (  # noqa: E402
@@ -387,10 +390,13 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     AssessmentItemView,
     DraftAnswerView,
     AssessmentAttemptView,
+    ReviewHandoffView,
+    AssessmentReviewHandoffResponse,
     AssessmentResultView,
     SessionAttemptSummary,
     AssessmentCreateRequest,
     AssessmentResponseSaveRequest,
+    AssessmentReviewHandoffRequest,
     SessionAttemptsResponse,
     DevItemPoolMetaObjective,
     DevItemPoolListResponse,

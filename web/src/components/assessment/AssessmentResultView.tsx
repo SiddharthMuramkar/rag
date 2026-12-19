@@ -1,24 +1,35 @@
 "use client";
 
 // Plain-English result of a short test: pass celebration or calm review list,
-// skills checked, and per-question feedback cards. Zero numeric percentages or IDs.
+// skills checked, optional Review with Tutor handoffs (even after passing),
+// and per-question feedback cards. Zero numeric percentages or raw IDs.
 
 import { useId, type CSSProperties } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, CircleCheck, CircleX, RotateCcw } from "lucide-react";
-import type { AssessmentItemView, AssessmentResultView as ResultData } from "@/generated/api";
-import type { ItemGrade } from "@/generated/domain";
+import { ArrowRight, BookOpen, Loader2, RotateCcw } from "lucide-react";
+import type {
+  AssessmentItemView,
+  AssessmentResultView as ResultData,
+  ReviewHandoffView,
+} from "@/generated/api";
 import { COURSE_OUTLINE } from "@/generated/courseOutline";
-import { MarkdownAnswer } from "@/components/widgets/MarkdownAnswer";
 import { RESULT_COPY } from "@/copy/assessment";
 import { cn } from "@/lib/cn";
-import { buildReviewLinks, lessonHref } from "./reviewLinks";
+import { ItemFeedbackCard } from "./ItemFeedbackCard";
+import {
+  buildReviewLinks,
+  dedupeReviewHandoffs,
+  lessonHref,
+  reviewHandoffHref,
+} from "./reviewLinks";
 
 export interface AssessmentResultViewProps {
   result: ResultData;
   items?: readonly AssessmentItemView[];
   retaking: boolean;
   onRetake: () => void;
+  reviewingItemId?: string | null;
+  onStartReview?: (handoff: ReviewHandoffView) => void | Promise<void>;
 }
 
 const GROWTH_ACCENT = { "--fin-card-accent": "var(--fin-growth)" } as CSSProperties;
@@ -30,6 +41,8 @@ const BTN_PRIMARY =
   "lg-btn-primary inline-flex h-10 items-center justify-center gap-2 px-5 text-[14px] font-medium disabled:cursor-not-allowed disabled:opacity-60";
 const BTN_GLASS =
   "lg-btn-glass inline-flex h-10 items-center justify-center gap-1.5 px-5 text-[14px] font-medium";
+const BTN_REVIEW =
+  "lg-btn-glass inline-flex h-9 shrink-0 items-center justify-center gap-1.5 px-3.5 text-[13px] font-medium text-[var(--blue)] disabled:cursor-not-allowed disabled:opacity-60";
 
 function PassRingEmblem() {
   return (
@@ -67,75 +80,21 @@ function buildQuestionIndex(items?: readonly AssessmentItemView[]) {
   return map;
 }
 
-function stripRubricPoints(text: string): string {
-  return text.replace(/\s*\(\d+\s*\/\s*\d+(?:\s*(?:pts?|points?))?\)/gi, "").trim();
-}
-
-function criterionNotes(grade: ItemGrade): string[] {
-  const main = stripRubricPoints(grade.justification);
-  const notes: string[] = [];
-  for (const criterion of grade.criterion_scores) {
-    const text = stripRubricPoints(criterion.justification);
-    if (text && text !== main && !notes.includes(text)) notes.push(text);
-  }
-  return notes;
-}
-
-function ItemFeedbackCard({ grade, number, prompt }: { grade: ItemGrade; number: number; prompt?: string }) {
-  const notes = criterionNotes(grade);
-  const summary = stripRubricPoints(grade.justification);
-  const tone = grade.correct
-    ? "border-fin-cash-border bg-fin-cash-bg text-fin-cash-ink"
-    : "border-fin-risk-border bg-fin-risk-bg text-fin-risk-ink";
-  return (
-    <li className="fin-metric-tile flex flex-col gap-3 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="fin-pill-glass border-[var(--glass-border)] px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[var(--muted)]">
-          Question {number}
-        </span>
-        <span className={cn("fin-pill-glass inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[12px] font-semibold", tone)}>
-          {grade.correct ? <CircleCheck aria-hidden="true" className="size-3.5 shrink-0" /> : <CircleX aria-hidden="true" className="size-3.5 shrink-0" />}
-          {grade.correct ? "Correct" : "Not quite"}
-        </span>
-      </div>
-      {prompt ? (
-        <div data-course-content="">
-          <MarkdownAnswer
-            text={prompt}
-            size="sm"
-            className="text-[14.5px] font-medium leading-snug text-[var(--ink)] [&_table]:font-normal"
-          />
-        </div>
-      ) : null}
-      {summary || notes.length > 0 ? (
-        <div
-          data-feedback={grade.correct ? "correct" : "missed"}
-          className={cn(
-            "rounded-[10px] border px-3.5 py-2.5",
-            grade.correct ? "border-fin-cash-border bg-fin-cash-bg" : "border-fin-risk-border bg-fin-risk-bg",
-          )}
-        >
-          {summary ? <div data-course-content=""><MarkdownAnswer text={summary} size="sm" /></div> : null}
-          {notes.length > 0 ? (
-            <ul className="mt-2 space-y-1 border-t border-[var(--line)] pt-2 text-[13px] leading-relaxed text-[var(--ink-2)]">
-              {notes.map((note, idx) => (
-                <li key={idx} data-course-content="">
-                  <MarkdownAnswer text={note} size="sm" />
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      ) : null}
-    </li>
-  );
-}
-
-export function AssessmentResultView({ result, items, retaking, onRetake }: AssessmentResultViewProps) {
+export function AssessmentResultView({
+  result,
+  items,
+  retaking,
+  onRetake,
+  reviewingItemId = null,
+  onStartReview,
+}: AssessmentResultViewProps) {
   const resultHeadingId = useId();
   const skillsHeadingId = useId();
   const feedbackHeadingId = useId();
-  const reviews = result.passed ? [] : buildReviewLinks(result);
+  const handoffs = result.review_handoffs ?? [];
+  const handoffByItem = new Map(handoffs.map((h) => [h.item_id, h]));
+  const uniqueHandoffs = dedupeReviewHandoffs(handoffs);
+  const legacyReviews = result.passed || uniqueHandoffs.length > 0 ? [] : buildReviewLinks(result);
   const nextTitle = result.next_session_id
     ? (result.next_session_title?.trim() || resolveLessonTitle(result.next_session_id))
     : null;
@@ -208,18 +167,64 @@ export function AssessmentResultView({ result, items, retaking, onRetake }: Asse
         </div>
       </section>
 
-      {reviews.length > 0 ? (
+      {uniqueHandoffs.length > 0 ? (
+        <ul
+          aria-label={result.passed ? RESULT_COPY.optionalReviewHeading : RESULT_COPY.reviewListLabel}
+          className="space-y-3"
+        >
+          {uniqueHandoffs.map((handoff) => {
+            const busy = reviewingItemId === handoff.item_id;
+            return (
+              <li
+                key={`${handoff.target_session_id}:${handoff.concept_id}`}
+                className="fin-metric-tile flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex min-w-0 items-start gap-3">
+                  <BookOpen aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-fin-debt-ink" />
+                  <div className="min-w-0 space-y-1">
+                    {handoff.is_earlier_lesson ? (
+                      <p className="text-[12.5px] font-medium text-fin-debt-ink">
+                        {RESULT_COPY.earlierLessonReviewPrefix}
+                        <span data-course-content="">{handoff.target_session_title}</span>
+                      </p>
+                    ) : null}
+                    <p data-course-content="" className="text-[14.5px] leading-[1.55] text-[var(--ink)]">
+                      {handoff.summary}
+                    </p>
+                  </div>
+                </div>
+                {onStartReview ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void onStartReview(handoff)}
+                    className={BTN_REVIEW}
+                  >
+                    {busy ? <Loader2 aria-hidden="true" className="size-3.5 shrink-0 animate-spin" /> : null}
+                    {busy ? RESULT_COPY.openingTutor : RESULT_COPY.reviewWithTutor}
+                    {busy ? null : <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />}
+                  </button>
+                ) : (
+                  <Link href={reviewHandoffHref(handoff)} className={BTN_REVIEW}>
+                    {RESULT_COPY.reviewWithTutor}
+                    <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+
+      {legacyReviews.length > 0 ? (
         <ul aria-label={RESULT_COPY.reviewListLabel} className="space-y-3">
-          {reviews.map((review) => (
+          {legacyReviews.map((review) => (
             <li key={review.key} className="fin-metric-tile flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex min-w-0 items-start gap-3">
                 <BookOpen aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-fin-debt-ink" />
                 <p data-course-content="" className="text-[14.5px] leading-[1.55] text-[var(--ink)]">{review.summary}</p>
               </div>
-              <Link
-                href={review.href}
-                className="lg-btn-glass inline-flex h-9 shrink-0 items-center justify-center gap-1.5 px-3.5 text-[13px] font-medium text-[var(--blue)]"
-              >
+              <Link href={review.href} className={BTN_REVIEW}>
                 {review.toStep ? RESULT_COPY.reviewStep : RESULT_COPY.reviewLesson}
                 <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
               </Link>
@@ -275,6 +280,9 @@ export function AssessmentResultView({ result, items, retaking, onRetake }: Asse
                   grade={grade}
                   number={meta?.number ?? idx + 1}
                   prompt={meta?.prompt}
+                  handoff={handoffByItem.get(grade.item_id)}
+                  reviewing={reviewingItemId === grade.item_id}
+                  onStartReview={onStartReview}
                 />
               );
             })}

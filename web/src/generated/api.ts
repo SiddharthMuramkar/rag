@@ -3,7 +3,7 @@
 
 import type { ChoiceOption, ClassificationItem, Concept, ConceptBreakdown, Distractor, Hit, InterpretationItem, ItemGrade, Lesson, LessonProgress, Mastery, MasteryEvidence, ModelCallRecord, ModelTaskItem, Module, MultipleChoiceItem, NumericItem, Query, RemediationPath, RetrievalCallRecord, RubricCriterion, Session, Track, TutorTurn, Widget, WidgetEvent, WidgetMount } from "./domain";
 
-import type { DataModelEntry } from "./visuals";
+import type { DataModelEntry, VisualSurfaceSnapshot } from "./visuals";
 
 export type FinanceOperation = "simple_pnl" | "revenue_stress" | "income_statement" | "balance_sheet" | "cash_flow_statement" | "rd_capitalization" | "lease_capitalization" | "accounting_ratios" | "lab1_1_cash_check" | "lab1_2_stress_test" | "lab1_2_screen" | "present_value" | "future_value" | "price_bond" | "clean_risk_free_rate" | "cost_of_equity" | "wacc" | "cash_flow_waterfall" | "fcff_valuation" | "fcff_tornado" | "multiples";
 
@@ -145,7 +145,9 @@ export interface AssessmentItemView {
   categories: string[];
   artifact_excerpt: string | null;
   initial_props: Record<string, unknown> | null;
+  visual_snapshot: VisualSurfaceSnapshot | null;
   is_interleaved_review: boolean;
+  is_repeated: boolean;
 }
 
 /** Latest saved learner draft response for one frozen Item prior to submit (§4.2). */
@@ -166,8 +168,28 @@ export interface AssessmentAttemptView {
   frozen: true;
   started_at: string;
   submitted_at: string | null;
+  has_repeated_items: boolean;
   items: AssessmentItemView[];
   draft_answers: Record<string, DraftAnswerView>;
+}
+
+/** Answer-key-free tutor review handoff for one missed question, routing earlier misses back to their Lesson. */
+export interface ReviewHandoffView {
+  item_id: string;
+  concept_id: string;
+  concept_title: string;
+  target_session_id: string;
+  target_session_title: string;
+  target_rung: 1 | 2 | 3;
+  target_beat_id: string | null;
+  is_earlier_lesson: boolean;
+  summary: string;
+}
+
+/** Confirmation returned after marking a missed concept's misconception as reviewed on tutor handoff. */
+export interface AssessmentReviewHandoffResponse {
+  handoff: ReviewHandoffView;
+  reviewed_count: number;
 }
 
 /** Per-Concept diagnostic work order and objective gating outcome shown after Submit (§4.3, §8.4). */
@@ -183,6 +205,7 @@ export interface AssessmentResultView {
   objective_outcomes: ObjectiveOutcome[];
   concept_breakdown: ConceptBreakdown[];
   item_grades: ItemGrade[];
+  review_handoffs: ReviewHandoffView[];
   unlocked_session_ids: string[];
   blocked_session_ids: string[];
   next_session_id: string | null;
@@ -211,6 +234,12 @@ export interface AssessmentResponseSaveRequest {
   item_id: string;
   answer: Record<string, unknown>;
   work_shown?: string | null;
+}
+
+/** Request body to record a learner's Review with Tutor handoff for one missed concept. */
+export interface AssessmentReviewHandoffRequest {
+  concept_id: string;
+  item_id?: string | null;
 }
 
 /** List of prior and active Assessment Attempts for one Session. */
