@@ -221,7 +221,7 @@ export const COURSE_STATS = {
   courses: COURSE_TOTALS.tracks,
   lessons: COURSE_TOTALS.lessons,
   tests: COURSE_TOTALS.tests,
-  examQuestions: 683,
+  examQuestions: 730,
 } as const;
 
 export const JOURNEY_HREF = "/learn";

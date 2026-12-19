@@ -453,3 +453,42 @@ def test_dev_items_api_exposes_v2_filters_summary_counts_exhibit_patch_and_gener
             assert it["active"] is True
     finally:
         app.state.db.close()
+
+
+def test_class1_assessment_items_do_not_leak_into_lessons_or_datasets() -> None:
+    """Assessment-only companies (Google/Alphabet/Navistar + Form B firms) never leak into lesson datasets or sessions."""
+    real_statements = (REPO_ROOT / "content" / "datasets" / "real_statements.json").read_text(encoding="utf-8").lower()
+    lab_library = (
+        (REPO_ROOT / "content" / "datasets" / "real_world_lab_library.json").read_text(encoding="utf-8").lower()
+    )
+    track1_sessions = (
+        (REPO_ROOT / "content" / "sessions" / "track_1_accounting.json").read_text(encoding="utf-8").lower()
+    )
+
+    form_b_companies = (
+        "forgeworks",
+        "alder & loom",
+        "stratos cloud",
+        "helix biolabs",
+        "harborline retail",
+        "ironclad mobility",
+    )
+
+    for forbidden in ("navistar", "google", "alphabet", *form_b_companies):
+        assert forbidden not in real_statements, (
+            f"Assessment-only company {forbidden!r} leaked into real_statements.json"
+        )
+        assert forbidden not in lab_library, (
+            f"Assessment-only company {forbidden!r} leaked into real_world_lab_library.json"
+        )
+
+    for forbidden in ("navistar", "alphabet", *form_b_companies):
+        assert forbidden not in track1_sessions, (
+            f"Assessment-only company {forbidden!r} leaked into track_1_accounting.json"
+        )
+
+    # Verify primary postclass PNG exhibit tables never appear in Class 1 lessons.
+    for postclass_sentinel in ("9,585.00", "161,857.0", "152,578.00", "(27,142.00)"):
+        assert postclass_sentinel not in track1_sessions, (
+            f"Postclass exhibit figure {postclass_sentinel!r} leaked into track_1_accounting.json"
+        )

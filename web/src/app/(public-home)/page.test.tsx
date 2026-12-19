@@ -319,7 +319,7 @@ describe("HomePage (restored PR #57 public storefront)", () => {
     expect(within(closingSection).getByText("163 guided interactive lessons")).toBeInTheDocument();
     expect(
       within(closingSection).getByText(
-        "683 of Prof. Damodaran's practice questions across 136 short tests",
+        "730 of Prof. Damodaran's practice questions across 136 short tests",
       ),
     ).toBeInTheDocument();
     expect(

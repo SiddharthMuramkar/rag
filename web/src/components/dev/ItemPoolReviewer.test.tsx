@@ -5,7 +5,7 @@ import type { DevItemGenerateResponse, DevItemPoolListResponse } from "@/generat
 import { ItemPoolReviewer } from "./ItemPoolReviewer";
 
 const INITIAL_POOL: DevItemPoolListResponse = {
-  total_count: 2,
+  total_count: 3,
   unreviewed_count: 1,
   missing_exhibit_count: 1,
   form_a_count: 1,
@@ -72,6 +72,27 @@ const INITIAL_POOL: DevItemPoolListResponse = {
       provenance: "diversified_authored",
       form_group: "B",
       exhibit_ready: false,
+    },
+    {
+      item_id: "item.dev_model_1",
+      item_type: "model_task",
+      objective_id: "obj.1_1_identify_statements",
+      concept_ids: ["concept.balance_sheet"],
+      prompt: "Reprice the 10-year Treasury bond at a 6.0% market yield.",
+      initial_props: {
+        widget: "BondBuilder",
+        title: "Reprice a 10-Year Treasury Bond at 6.0% Yield",
+      },
+      expected_assertions: { price: 889.6 },
+      tolerance: 0.02,
+      remediation_concept_id: "concept.balance_sheet",
+      source_refs: [],
+      explanation: "Present value of coupons and principal falls to $889.60 at 6.0% yield.",
+      reviewed: true,
+      active: true,
+      provenance: "damodaran",
+      form_group: "shared",
+      exhibit_ready: true,
     },
   ],
 };
@@ -212,6 +233,9 @@ describe("ItemPoolReviewer (/dev/items)", () => {
     const list = within(screen.getByRole("list"));
     expect(list.getByText("Missing exhibit")).toBeInTheDocument();
     expect(list.getByText("Diversified authored")).toBeInTheDocument();
+    expect(list.getByText("Model task preview")).toBeInTheDocument();
+    expect(list.getByText(/BondBuilder/)).toBeInTheDocument();
+    expect(list.getByText(/price:\s*889\.6/)).toBeInTheDocument();
 
     // New filters update query params cleanly
     fireEvent.change(screen.getByLabelText("Filter by provenance"), {

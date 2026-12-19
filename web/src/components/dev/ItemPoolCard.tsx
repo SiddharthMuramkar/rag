@@ -164,7 +164,13 @@ export function ItemPoolCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-[12px] font-semibold">{item.item_id}</span>
-          <span className="rounded-full border border-[var(--rule)] px-2 py-0.5 font-mono text-[10.5px]">
+          <span
+            className={`rounded-full border px-2 py-0.5 font-mono text-[10.5px] ${
+              item.item_type === "model_task"
+                ? "border-[var(--blue)] bg-[var(--paper)] text-[var(--blue)] font-medium"
+                : "border-[var(--rule)]"
+            }`}
+          >
             {item.item_type}
           </span>
           <span className="rounded-full border border-[var(--rule)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--ink-2)]">
@@ -176,7 +182,7 @@ export function ItemPoolCard({
           <span
             className={`rounded-full border px-2 py-0.5 font-mono text-[10.5px] ${
               item.exhibit_ready
-                ? "border-[var(--fin-gain-border)] bg-[var(--fin-gain-bg)] text-[var(--fin-gain-ink)]"
+                ? "border-[var(--fin-cash-border)] bg-[var(--fin-cash-bg)] text-[var(--fin-cash-ink)]"
                 : "border-[var(--fin-risk-border)] bg-[var(--fin-risk-bg)] text-[var(--fin-risk-ink)]"
             }`}
           >
@@ -188,7 +194,7 @@ export function ItemPoolCard({
           <span
             className={`rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] ${
               item.reviewed
-                ? "border-[var(--fin-gain-border)] bg-[var(--fin-gain-bg)] text-[var(--fin-gain-ink)]"
+                ? "border-[var(--fin-cash-border)] bg-[var(--fin-cash-bg)] text-[var(--fin-cash-ink)]"
                 : "border-[var(--rule)] text-[var(--ink-2)]"
             }`}
           >
@@ -218,6 +224,32 @@ export function ItemPoolCard({
                 Filing exhibit
               </p>
               <MarkdownAnswer text={item.artifact_excerpt} size="sm" className="text-[var(--ink)]" />
+            </div>
+          ) : null}
+          {item.item_type === "model_task" ? (
+            <div className="rounded-[10px] border border-[var(--rule)] bg-[var(--paper)] p-3 space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-[var(--muted)]">
+                  Model task preview
+                </p>
+                <span className="font-mono text-[11px] text-[var(--ink-2)]">
+                  Widget:{" "}
+                  {typeof item.initial_props.widget === "string"
+                    ? item.initial_props.widget
+                    : "Custom model"}{" "}
+                  · Tolerance: ±{item.tolerance}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2 font-mono text-[11.5px] text-[var(--ink)]">
+                {Object.entries(item.expected_assertions).map(([key, value]) => (
+                  <span
+                    key={key}
+                    className="rounded-md border border-[var(--rule)] bg-[var(--pane)] px-2 py-0.5"
+                  >
+                    {key}: {value}
+                  </span>
+                ))}
+              </div>
             </div>
           ) : null}
         </div>

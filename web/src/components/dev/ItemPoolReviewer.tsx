@@ -257,7 +257,7 @@ export function ItemPoolReviewer() {
               className={`rounded-full border px-2.5 py-0.5 ${
                 missingExhibitCount > 0
                   ? "border-[var(--fin-risk-border)] bg-[var(--fin-risk-bg)] text-[var(--fin-risk-ink)]"
-                  : "border-[var(--fin-gain-border)] bg-[var(--fin-gain-bg)] text-[var(--fin-gain-ink)]"
+                  : "border-[var(--fin-cash-border)] bg-[var(--fin-cash-bg)] text-[var(--fin-cash-ink)]"
               }`}
             >
               {missingExhibitCount} missing exhibit{missingExhibitCount === 1 ? "" : "s"}
@@ -328,7 +328,7 @@ export function ItemPoolReviewer() {
             </button>
           </div>
           {statusMessage ? (
-            <p className="font-mono text-[12px] text-[var(--fin-gain-ink)]">{statusMessage}</p>
+            <p className="font-mono text-[12px] text-[var(--fin-cash-ink)]">{statusMessage}</p>
           ) : null}
         </section>
 
