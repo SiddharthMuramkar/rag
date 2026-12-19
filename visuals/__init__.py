@@ -1,5 +1,11 @@
-"""Pure A2UI v1.0 Visual catalog, cognitive caps, and surface validation facade (ADR-0001)."""
+"""Pure A2UI v1.0 Visual catalog, deterministic finance dispatch, and surface validation facade (ADR-0001)."""
 
+from visuals.calculators import (
+    FinanceComputeResult,
+    FinanceOperation,
+    dispatch_finance_calculation,
+    flatten_computed_entries,
+)
 from visuals.catalog import (
     COGNITIVE_CAPS,
     INITIAL_MACRO_NAMES,
@@ -23,8 +29,12 @@ __all__ = [
     "PRIMITIVE_RULES",
     "VISUAL_CATALOG_ID",
     "CognitiveCap",
+    "FinanceComputeResult",
+    "FinanceOperation",
     "PrimitiveRule",
     "VisualValidationError",
+    "dispatch_finance_calculation",
+    "flatten_computed_entries",
     "get_cognitive_cap",
     "get_primitive_rule",
     "list_primitive_names",
