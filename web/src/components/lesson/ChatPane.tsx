@@ -229,7 +229,7 @@ export function ChatPane({
                 aria-hidden="true"
                 className="h-2 w-2 animate-pulse rounded-full bg-[var(--blue)] motion-reduce:animate-none"
               />
-              <span>Thinking…</span>
+              <span>{pendingTurn.statusText ?? "Thinking…"}</span>
             </div>
           )}
         </div>

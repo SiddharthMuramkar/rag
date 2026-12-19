@@ -27,7 +27,7 @@ def build_pinecone_filter(
     if concepts:
         clauses.append({"concept_ids": {"$in": list(concepts)}})
     if session_ids:
-        clauses.append({"session_id": {"$in": list(session_ids)}})
+        clauses.append({"session_ids": {"$in": list(session_ids)}})
     if tracks:
         clauses.append({"track_id": {"$in": list(tracks)}})
     if max_difficulty is not None:
@@ -52,8 +52,10 @@ def _chunk_to_metadata(chunk: Chunk) -> dict[str, Any]:
         "track_id": chunk.track_id,
         "module_id": chunk.module_id,
         "session_id": chunk.session_id or "",
+        "session_ids": list(chunk.session_ids),
         "concept_ids": list(chunk.concept_ids),
         "difficulty": int(chunk.difficulty),
+        "pedagogical_rung": chunk.pedagogical_rung,
         "locator": chunk.locator,
         "chunk_json": json.dumps(payload, separators=(",", ":")),
     }

@@ -105,7 +105,7 @@ def run_retrieval_eval(
                 1
                 for h in hits
                 if (not req_concepts or req_concepts.intersection(h.chunk.concept_ids))
-                and (req_sessions is None or h.chunk.session_id in req_sessions)
+                and (req_sessions is None or bool(req_sessions.intersection(h.chunk.session_ids)))
             )
             c_precision = valid_c / len(hits)
             total_hits_checked += len(hits)

@@ -7,7 +7,17 @@ import { useEffect } from "react";
 import { ErrorBanner } from "@/components/workspace/ErrorBanner";
 import { PROGRESS_COPY } from "@/copy/progress";
 import { ClassProgress } from "./ClassProgress";
-import { classBars, hasStarted, ideasByClass, levelCounts, refreshRows } from "./progressModel";
+import { ConceptMapSummary } from "./ConceptMapSummary";
+import { DecisionBriefTimeline } from "./DecisionBriefTimeline";
+import {
+  classBars,
+  conceptMapSummary,
+  decisionBriefRows,
+  hasStarted,
+  ideasByClass,
+  levelCounts,
+  refreshRows,
+} from "./progressModel";
 import { RefreshList } from "./RefreshList";
 import { useProgressData } from "./useProgressData";
 import { WhatYouKnow } from "./WhatYouKnow";
@@ -64,7 +74,16 @@ export function ProgressDashboard() {
   return (
     <div className="space-y-6">
       <div className="lg-glass-card rounded-[20px] p-5 sm:p-7">
+        <ConceptMapSummary summary={conceptMapSummary(data.mastery)} />
+      </div>
+      <div className="lg-glass-card rounded-[20px] p-5 sm:p-7">
         <ClassProgress bars={classBars(data.curriculum)} />
+      </div>
+      <div className="lg-glass-card rounded-[20px] p-5 sm:p-7">
+        <DecisionBriefTimeline
+          anchorTicker={data.briefs.anchor_company?.ticker ?? null}
+          rows={decisionBriefRows(data.briefs)}
+        />
       </div>
       <div className="lg-glass-card rounded-[20px] p-5 sm:p-7">
         <RefreshList rows={refreshRows(data.mastery)} />

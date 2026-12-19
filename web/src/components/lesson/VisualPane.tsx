@@ -16,6 +16,7 @@ import type { WidgetEvent, WidgetMount } from "@/generated/domain";
 import { cn } from "@/lib/cn";
 import { PICTURE } from "@/copy/lesson";
 import { hydrateMountWithSavedState } from "./hydrateMount";
+import { LiveLessonConceptMap } from "./LiveLessonConceptMap";
 import { conceptChipLabel } from "./TutorMessage";
 
 export interface VisualMounts {
@@ -25,9 +26,19 @@ export interface VisualMounts {
   keyPrefix: string;
 }
 
-/** The mount rule: latest non-empty mount on the current step, else the step's authored pictures (T6). */
-export function pickVisualMounts(state: LessonState): VisualMounts {
+/** The mount rule: streamed pre-prose mounts first, then latest non-empty mount on the current step, else step authored pictures (T6). */
+export function pickVisualMounts(
+  state: LessonState,
+  pendingMounts?: readonly WidgetMount[] | null,
+): VisualMounts {
   const currentId = state.progress.current_beat_id;
+  if (pendingMounts && pendingMounts.length > 0) {
+    return {
+      mounts: [...pendingMounts],
+      beatId: currentId ?? null,
+      keyPrefix: `step-${currentId || "pending"}`,
+    };
+  }
   for (let i = state.turns.length - 1; i >= 0; i -= 1) {
     const turn = state.turns[i];
     if (currentId && turn.beat_id !== currentId) continue;
@@ -55,6 +66,8 @@ function conceptLabelFromState(state: LessonState, conceptId: string): string {
 
 export interface VisualPaneProps {
   state: LessonState;
+  /** Pre-prose visual mounts received over SSE before the final turn commits. */
+  pendingMounts?: readonly WidgetMount[] | null;
   onEventRecorded: (event: WidgetEvent) => void;
   /** True when the visual pane is expanded to full workspace width on desktop. */
   maximized?: boolean;
@@ -74,6 +87,7 @@ const REFRESHER_TINT_STYLE = {
 
 export function VisualPane({
   state,
+  pendingMounts = null,
   onEventRecorded,
   maximized = false,
   onToggleMaximize,
@@ -81,7 +95,7 @@ export function VisualPane({
   sourcesOpen = false,
   onOpenSources,
 }: VisualPaneProps) {
-  const { mounts, beatId, keyPrefix } = pickVisualMounts(state);
+  const { mounts, beatId, keyPrefix } = pickVisualMounts(state, pendingMounts);
   const widgetStates = state.progress.widget_states;
   const refresher = state.active_remediation;
   const showMaximize = Boolean(onToggleMaximize) && (mounts.length > 0 || maximized);
@@ -229,15 +243,26 @@ export function VisualPane({
               maximized ? "max-w-[960px]" : "max-w-[760px]",
             )}
           >
-            {mounts.map((mount, index) => (
-              <WidgetRenderer
-                key={`${keyPrefix}-${mount.widget}-${index}`}
-                mount={hydrateMountWithSavedState(mount, widgetStates)}
-                sessionId={state.session.session_id}
-                beatId={beatId ?? undefined}
-                onEventRecorded={onEventRecorded}
-              />
-            ))}
+            {mounts.map((mount, index) =>
+              mount.widget === "ConceptMap" ? (
+                <LiveLessonConceptMap
+                  key={`${keyPrefix}-${mount.widget}-${index}`}
+                  mount={mount}
+                  widgetStates={widgetStates}
+                  sessionId={state.session.session_id}
+                  beatId={beatId ?? undefined}
+                  onEventRecorded={onEventRecorded}
+                />
+              ) : (
+                <WidgetRenderer
+                  key={`${keyPrefix}-${mount.widget}-${index}`}
+                  mount={hydrateMountWithSavedState(mount, widgetStates)}
+                  sessionId={state.session.session_id}
+                  beatId={beatId ?? undefined}
+                  onEventRecorded={onEventRecorded}
+                />
+              ),
+            )}
           </div>
         )}
       </div>

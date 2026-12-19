@@ -27,16 +27,13 @@ function isProtectedPagePath(pathname: string): boolean {
     pathname === "/learn" ||
     pathname.startsWith("/learn/") ||
     pathname === "/history" ||
+    pathname === "/map" ||
+    pathname.startsWith("/map/") ||
     pathname === "/progress" ||
     pathname.startsWith("/progress/") ||
     pathname === "/test" ||
     pathname.startsWith("/test/")
   );
-}
-
-/** The old concept map now lives at /progress. */
-function isRetiredMapPath(pathname: string): boolean {
-  return pathname === "/map" || pathname.startsWith("/map/");
 }
 
 function shouldRedirectSignedInFromLogin(request: NextRequest): boolean {
@@ -76,10 +73,6 @@ function withOfflineMockCookie(response: NextResponse): NextResponse {
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const isDevPage = pathname === "/dev" || pathname.startsWith("/dev/");
-
-  if (isRetiredMapPath(pathname)) {
-    return NextResponse.redirect(new URL("/progress", request.url), 308);
-  }
 
   if (pathname === OFFLINE_MOCK_SESSION_PATH) {
     const mockUser = getOfflineMockUser();
@@ -191,6 +184,7 @@ export const config = {
     "/api/bff/(.*)",
     "/learn/:path*",
     "/test/:path*",
+    "/map/:path*",
     "/progress/:path*",
     "/history/:path*",
     "/dev/:path*",

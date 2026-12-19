@@ -34,6 +34,7 @@ from api.curriculum import (  # noqa: E402
     CurriculumOverviewResponse,
     CurriculumPreferencesRequest,
     CurriculumPreferencesResponse,
+    LabMilestoneOverview,
     ModuleOverview,
     SessionOverview,
     TrackOverview,
@@ -57,12 +58,29 @@ from api.dev_items import (  # noqa: E402
 from api.dev_traces import (  # noqa: E402
     DevCallsResponse,
     DevSessionTraceResponse,
+    DevTracesSummary,
     SessionTraceEvent,
 )
+from api.dev_visuals import (  # noqa: E402
+    DevVisualCognitiveCapInfo,
+    DevVisualMacroPreview,
+    DevVisualMacroPreviewRequest,
+    DevVisualMacrosResponse,
+    DevVisualPrimitiveInfo,
+)
+from api.finance import (  # noqa: E402
+    FinanceComputeRequest,
+    FinanceComputeResponse,
+)
+from api.labs import DecisionBriefsResponse  # noqa: E402
 from api.lesson import (  # noqa: E402
     LessonProgressSaveRequest,
     LessonProgressSaveResponse,
     LessonTurnRequest,
+)
+from api.lesson_visual_state import (  # noqa: E402
+    LessonVisualStateResponse,
+    LessonVisualStateSaveRequest,
 )
 from api.widgets import (  # noqa: E402
     WidgetCatalogResponse,
@@ -205,6 +223,7 @@ from mastery.views import (  # noqa: E402
 from persistence.legacy_history import LegacyAttempt, LegacyHistory, LegacyLesson  # noqa: E402
 from persistence.lessons import LessonTurnEntry  # noqa: E402
 from scripts.course_outline_ts import render_course_outline_ts  # noqa: E402
+from visuals.calculators import FinanceOperation  # noqa: E402
 from widgets.registry import list_widget_specs  # noqa: E402
 
 HEADER = (
@@ -363,19 +382,25 @@ VISUAL_UNIONS: tuple[tuple[str, str], ...] = (
     ("DataModelValue", "VisualScalar | VisualScalar[]"),
 )
 
+API_UNIONS: tuple[tuple[str, str], ...] = (("FinanceOperation", _literal_union(FinanceOperation)),)
+
 API_MODELS: tuple[type[BaseModel], ...] = (
     SessionOverview,
     ModuleOverview,
+    LabMilestoneOverview,
     TrackOverview,
     CurriculumOverviewResponse,
     CurriculumPreferencesRequest,
     CurriculumPreferencesResponse,
     ConceptCardResponse,
+    DecisionBriefsResponse,
     LessonTurnEntry,
     LessonState,
     LessonTurnRequest,
     LessonProgressSaveRequest,
     LessonProgressSaveResponse,
+    LessonVisualStateSaveRequest,
+    LessonVisualStateResponse,
     ObjectiveOutcome,
     AssessmentItemView,
     DraftAnswerView,
@@ -397,6 +422,12 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     DevRetrievalLogsResponse,
     DevWidgetGalleryItem,
     DevWidgetsFixturesResponse,
+    DevVisualPrimitiveInfo,
+    DevVisualCognitiveCapInfo,
+    DevVisualMacroPreview,
+    DevVisualMacrosResponse,
+    DevVisualMacroPreviewRequest,
+    DevTracesSummary,
     DevCallsResponse,
     SessionTraceEvent,
     DevSessionTraceResponse,
@@ -411,6 +442,8 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     WidgetEventCreateRequest,
     WidgetEventCreateResponse,
     WidgetEventListResponse,
+    FinanceComputeRequest,
+    FinanceComputeResponse,
     LegacyLesson,
     LegacyAttempt,
     LegacyHistory,
@@ -418,6 +451,22 @@ API_MODELS: tuple[type[BaseModel], ...] = (
 
 DOMAIN_SYMBOL_NAMES: frozenset[str] = frozenset(
     [m.__name__ for m in DOMAIN_MODELS] + [name for name, _ in DOMAIN_UNIONS]
+)
+
+VISUAL_SYMBOL_NAMES: frozenset[str] = frozenset(
+    [
+        m.__name__
+        for m in (
+            *VISUAL_BINDING_MODELS,
+            *VISUAL_SUBSPEC_MODELS,
+            *VISUAL_COMPONENT_MODELS,
+            *VISUAL_ENVELOPE_MODELS,
+            VisualAction,
+            VisualSurfaceSnapshot,
+        )
+    ]
+    + [name for name, _ in VISUAL_UNIONS]
+    + ["VisualComponent", "VisualEnvelope"]
 )
 
 
@@ -714,10 +763,16 @@ def render_api_ts() -> str:
         interfaces.append(_emit_interface(model, mode=mode, refs_seen=refs_seen))
 
     domain_imports = sorted(refs_seen.intersection(DOMAIN_SYMBOL_NAMES))
+    visual_imports = sorted(refs_seen.intersection(VISUAL_SYMBOL_NAMES))
     blocks = [HEADER.rstrip()]
     if domain_imports:
         joined = ", ".join(domain_imports)
         blocks.append(f'import type {{ {joined} }} from "./domain";')
+    if visual_imports:
+        joined = ", ".join(visual_imports)
+        blocks.append(f'import type {{ {joined} }} from "./visuals";')
+    for alias, expr in API_UNIONS:
+        blocks.append(f"export type {alias} = {expr};")
     blocks.extend(interfaces)
     return "\n\n".join(blocks) + "\n"
 

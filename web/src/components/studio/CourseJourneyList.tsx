@@ -14,7 +14,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { Check, ChevronDown, CircleDot, FileCheck2, Lock, LockOpen } from "lucide-react";
+import { Check, ChevronDown, CircleDot, FileCheck2, FlaskConical, Lock, LockOpen } from "lucide-react";
 import { currentStep } from "@/components/lessons/lessonsModel";
 import { TEST_LABELS } from "@/copy/labels";
 import { LESSON_ROW } from "@/copy/lessons";
@@ -52,6 +52,18 @@ export interface JourneyModuleGroup {
   lessons: readonly JourneyLessonRow[];
 }
 
+export interface JourneyLabRow {
+  labId: string;
+  title: string;
+  summary: string;
+  afterSessionId: string;
+  isClassGate: boolean;
+  enabled: boolean;
+  unlocked: boolean;
+  completed: boolean;
+  lockedReason: string | null;
+}
+
 export interface JourneyCourseRow {
   trackId: string;
   slug: string;
@@ -68,6 +80,7 @@ export interface JourneyCourseRow {
   testCount: number;
   modules: readonly JourneyModuleGroup[];
   lessons: readonly JourneyLessonRow[];
+  labs: readonly JourneyLabRow[];
 }
 
 const TRACK_DOT: Record<TrackGroupId, string> = {
@@ -152,6 +165,17 @@ export function buildJourneyCourses(data: CurriculumOverviewResponse): JourneyCo
     });
 
     const lessons = modules.flatMap((mod) => mod.lessons);
+    const labs: JourneyLabRow[] = (track.labs ?? []).map((lab) => ({
+      labId: lab.lab_id,
+      title: lab.title,
+      summary: lab.summary,
+      afterSessionId: lab.after_session_id,
+      isClassGate: lab.is_class_gate,
+      enabled: lab.enabled,
+      unlocked: lab.unlocked,
+      completed: lab.completed,
+      lockedReason: lab.locked_reason ?? null,
+    }));
     const testCount = lessons.filter((lesson) => lesson.hasTest).length;
     const completed = track.total_count > 0 && track.completed_count >= track.total_count;
 
@@ -171,6 +195,7 @@ export function buildJourneyCourses(data: CurriculumOverviewResponse): JourneyCo
       testCount,
       modules,
       lessons,
+      labs,
     };
   });
 }
@@ -576,6 +601,111 @@ function LessonRow({
   );
 }
 
+function LabMilestoneRow({
+  lab,
+  courseOpen,
+}: {
+  lab: JourneyLabRow;
+  courseOpen: boolean;
+}) {
+  const tabIndex = courseOpen ? undefined : -1;
+  const roleLabel = lab.isClassGate ? "Course milestone" : "Recommended";
+  const statusPill = lab.completed ? (
+    <span className={cn(PILL_CLASS, "border-fin-cash-border bg-fin-cash-bg text-fin-cash-ink")}>
+      <Check aria-hidden="true" className="size-3" strokeWidth={2.4} />
+      Done
+    </span>
+  ) : !lab.enabled ? (
+    <span
+      className={cn(
+        PILL_CLASS,
+        "border-[var(--rule)] bg-[var(--fill-soft)] text-[var(--muted)]",
+      )}
+    >
+      Coming soon
+    </span>
+  ) : !lab.unlocked ? (
+    <span
+      className={cn(
+        PILL_CLASS,
+        "border-[var(--rule)] bg-[var(--fill-soft)] text-[var(--muted)]",
+      )}
+    >
+      <Lock aria-hidden="true" className="size-3" strokeWidth={2} />
+      Locked
+    </span>
+  ) : (
+    <span className="lg-glass-pill lg-glass-tint inline-flex shrink-0 items-center whitespace-nowrap px-2.5 py-0.5 text-[11.5px] font-semibold leading-[1.3]">
+      Open lab
+    </span>
+  );
+
+  const rowBody = (
+    <>
+      <span
+        aria-hidden="true"
+        className="flex size-6 shrink-0 items-center justify-center rounded-full border border-[var(--fin-structure-border,var(--rule))] bg-[var(--pane)] text-[var(--blue)]"
+      >
+        <FlaskConical className="size-3.5" />
+      </span>
+      <span className="min-w-0 shrink grow basis-[calc(100%-3.25rem)] sm:basis-0">
+        <span data-course-content="" className="block font-medium leading-snug text-[var(--ink)]">
+          {lab.title}
+        </span>
+        {lab.summary ? (
+          <span
+            data-course-content=""
+            className="mt-0.5 block text-[12.5px] leading-snug text-[var(--muted)]"
+          >
+            {lab.summary}
+          </span>
+        ) : null}
+      </span>
+      <span className="flex shrink-0 flex-wrap items-center gap-1.5 pl-8 sm:pl-0">
+        <span className="lg-glass-pill inline-flex shrink-0 items-center whitespace-nowrap px-2 py-0.5 text-[11px] font-medium text-[var(--ink-2)]">
+          {roleLabel}
+        </span>
+        {statusPill}
+      </span>
+    </>
+  );
+
+  const canOpen = lab.enabled && lab.unlocked;
+
+  return (
+    <li
+      data-testid={`journey-lab-${lab.labId}`}
+      data-gate={String(lab.isClassGate)}
+      data-enabled={String(lab.enabled)}
+      data-locked={String(!lab.unlocked)}
+      data-completed={String(lab.completed)}
+      className="my-1"
+    >
+      {canOpen ? (
+        <Link
+          href={`/learn/lab/${encodeURIComponent(lab.labId)}`}
+          tabIndex={tabIndex}
+          className={cn(
+            LESSON_ROW_CLASS,
+            "lg-glass-tile border border-[var(--glass-tile-border)] transition-[background-color,border-color] duration-150 hover:border-[var(--blue)]/50 hover:bg-[var(--glass-tile-hover)] motion-reduce:transition-none",
+          )}
+        >
+          {rowBody}
+        </Link>
+      ) : (
+        <div
+          className={cn(
+            LESSON_ROW_CLASS,
+            "rounded-[12px] border border-dashed border-[var(--rule)] bg-[var(--pane)]/60",
+          )}
+        >
+          {rowBody}
+        </div>
+      )}
+    </li>
+  );
+}
+
 function CourseCard({
   course,
   open,
@@ -616,6 +746,22 @@ function CourseCard({
     !isLocked && !unlockAll
       ? (course.lessons.find((lesson) => lesson.locked)?.sessionId ?? null)
       : null;
+
+  const labsByAfterSession = useMemo(() => {
+    const grouped = new Map<string, JourneyLabRow[]>();
+    const sessionIds = new Set(course.lessons.map((l) => l.sessionId));
+    const trailing: JourneyLabRow[] = [];
+    for (const lab of course.labs) {
+      if (sessionIds.has(lab.afterSessionId)) {
+        const list = grouped.get(lab.afterSessionId) ?? [];
+        list.push(lab);
+        grouped.set(lab.afterSessionId, list);
+      } else {
+        trailing.push(lab);
+      }
+    }
+    return { grouped, trailing };
+  }, [course.labs, course.lessons]);
 
   return (
     <li
@@ -717,6 +863,9 @@ function CourseCard({
             <span>{open ? "Hide lessons" : "Show lessons"}</span>
             <span className="font-mono text-[11.5px] font-normal tabular-nums text-[var(--muted)]">
               · {course.totalCount} {course.totalCount === 1 ? "lesson" : "lessons"}
+              {course.labs.length > 0
+                ? ` · ${course.labs.length} ${course.labs.length === 1 ? "lab" : "labs"}`
+                : ""}
             </span>
           </span>
           <ChevronDown
@@ -786,11 +935,21 @@ function CourseCard({
                           onUnlockAll={!unlockAll ? onUnlockAll : undefined}
                           unlockPending={unlockPending}
                         />
+                        {(labsByAfterSession.grouped.get(lesson.sessionId) ?? []).map((lab) => (
+                          <LabMilestoneRow key={lab.labId} lab={lab} courseOpen={open} />
+                        ))}
                       </Fragment>
                     ))}
                   </ol>
                 </div>
               ))}
+              {labsByAfterSession.trailing.length > 0 ? (
+                <ol aria-label="Real-World Labs" className="mt-2 flex flex-col gap-1">
+                  {labsByAfterSession.trailing.map((lab) => (
+                    <LabMilestoneRow key={lab.labId} lab={lab} courseOpen={open} />
+                  ))}
+                </ol>
+              ) : null}
             </div>
           </div>
         </div>

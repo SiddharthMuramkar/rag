@@ -430,4 +430,87 @@ describe("useLessonSession", () => {
     });
     expect(window.sessionStorage.getItem(storageKey)).toBe(newerEntry);
   });
+
+  it("handles the full 7-frame SSE contract (ack, status, visual, delta, reset, final, error)", async () => {
+    bffPost.mockResolvedValueOnce(BASE_STATE);
+    const { result } = await startedHook();
+
+    let emit!: (event: string, data: unknown) => void;
+    const deferred = Promise.withResolvers<void>();
+    bffPostStream.mockImplementationOnce(
+      (_path: string, _body: unknown, opts: { onEvent: (event: string, data: unknown) => void }) => {
+        emit = opts.onEvent;
+        return deferred.promise;
+      },
+    );
+
+    let turnPromise: Promise<void> = Promise.resolve();
+    act(() => {
+      turnPromise = result.current.sendMessage("Walk me through WACC.");
+    });
+    await waitFor(() => expect(result.current.pendingTurn).not.toBeNull());
+
+    act(() => {
+      emit("ack", { session_id: FIXTURE_SESSION_ID, beat_id: "beat.1_02_02_expenses", action: "message" });
+      emit("status", { message: "Checking the course notes…" });
+      emit("visual", {
+        mounts: [
+          {
+            widget: "WaccAssembler",
+            props: {},
+            anchor: "inline",
+            interactive: true,
+            report_events: true,
+          },
+        ],
+      });
+    });
+    expect(result.current.pendingTurn?.statusText).toBe("Checking the course notes…");
+    expect(result.current.pendingTurn?.visualMounts).toHaveLength(1);
+    expect(result.current.pendingTurn?.visualMounts[0]?.widget).toBe("WaccAssembler");
+
+    act(() => {
+      emit("delta", { paragraphs: [{ text: "Draft paragraph before reset.", terms: [], source_refs: [] }] });
+    });
+    expect(result.current.pendingTurn?.streamingParagraphs).toHaveLength(1);
+
+    // Hard semantic rejection emits reset: clears buffered paragraphs and shows refinement status
+    act(() => {
+      emit("reset", { reason: "Refining the explanation…" });
+    });
+    expect(result.current.pendingTurn?.streamingParagraphs).toEqual([]);
+    expect(result.current.pendingTurn?.statusText).toBe("Refining the explanation…");
+
+    act(() => {
+      emit("delta", { paragraphs: [{ text: "Clean replacement paragraph.", terms: [], source_refs: [] }] });
+    });
+    expect(result.current.pendingTurn?.streamingParagraphs[0]?.text).toBe("Clean replacement paragraph.");
+
+    const finalState = withState({ turns: [...BASE_STATE.turns, ANSWER_TURN] });
+    await act(async () => {
+      emit("final", finalState);
+      deferred.resolve();
+      await turnPromise;
+    });
+    expect(result.current.pendingTurn).toBeNull();
+    expect(result.current.state?.turns).toHaveLength(2);
+    expect(result.current.actionError).toBeNull();
+
+    // Error frame exposes retryable actionError without leaking internal call_id
+    bffPostStream.mockImplementationOnce(
+      async (_path: string, _body: unknown, opts: { onEvent: (event: string, data: unknown) => void }) => {
+        opts.onEvent("ack", { session_id: FIXTURE_SESSION_ID, beat_id: "beat.1_02_01_revenue", action: "message" });
+        opts.onEvent("error", {
+          error: "model_execution_failed",
+          call_id: "mcall.fail999",
+          message: "The tutor had trouble replying right now. Please try again in a moment.",
+          retryable: true,
+        });
+      },
+    );
+    await act(() => result.current.sendMessage("Try again"));
+    expect(result.current.pendingTurn).toBeNull();
+    expect(result.current.actionError).toBeTruthy();
+    expect(result.current.actionError).not.toContain("mcall.fail999");
+  });
 });

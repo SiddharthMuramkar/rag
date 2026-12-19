@@ -61,6 +61,7 @@ function buildSignedInOverview(): CurriculumOverviewResponse {
         completed_count: 1,
         total_count: 12,
         unlocked: true,
+        labs: [],
         modules: [
           {
             module: {

@@ -75,9 +75,10 @@ export function LessonShell({ sessionId, initialBeatId }: LessonShellProps) {
     () => (state ? collectCitedSources(state.turns) : []),
     [state],
   );
+  const pendingVisualMounts = lesson.pendingTurn?.visualMounts ?? null;
   const hasVisual = useMemo(
-    () => (state ? pickVisualMounts(state).mounts.length > 0 : false),
-    [state],
+    () => (state ? pickVisualMounts(state, pendingVisualMounts).mounts.length > 0 : false),
+    [state, pendingVisualMounts],
   );
   const busy = lesson.submitting || lesson.completing || lesson.startingTest;
 
@@ -148,6 +149,7 @@ export function LessonShell({ sessionId, initialBeatId }: LessonShellProps) {
         right={
           <VisualPane
             state={state}
+            pendingMounts={pendingVisualMounts}
             onEventRecorded={lesson.recordWidgetEvent}
             maximized={maximize === "right"}
             onToggleMaximize={() =>

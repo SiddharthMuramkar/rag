@@ -15,10 +15,14 @@ from api.curriculum import router as curriculum_router
 from api.dev import router as dev_router
 from api.dev_items import router as dev_items_router
 from api.dev_traces import router as dev_traces_router
+from api.dev_visuals import router as dev_visuals_router
 from api.entitlements import router as entitlements_router
+from api.finance import router as finance_router
 from api.history import router as history_router
 from api.identity import require_maintainer, resolve_user_id
+from api.labs import router as labs_router
 from api.lesson import router as lesson_router
+from api.lesson_visual_state import router as lesson_visual_state_router
 from api.mastery import router as mastery_router
 from api.telemetry import configure_telemetry
 from api.widgets import router as widgets_router
@@ -31,8 +35,10 @@ from persistence.assessment_repo import AssessmentRepository
 from persistence.cli import resolve_database_dsn, sync_seed_if_needed
 from persistence.db import Database
 from persistence.entitlement_repo import EntitlementRepository
+from persistence.lab_repo import LabRepository
 from persistence.mastery_repo import MasteryRepository
 from persistence.migrator import apply_migrations
+from persistence.misconception_repo import MisconceptionRepository
 from retrieval.adapters.factory import build_adapters
 from retrieval.ports import PUBLIC_RETRIEVAL_ERROR_MESSAGE, RetrievalBackendError
 from retrieval.service import RetrievalService
@@ -87,14 +93,16 @@ def create_app(
     mastery_repo = MasteryRepository(db)
     mastery_service = MasteryService(catalog=catalog, repo=mastery_repo)
     entitlement_repo = EntitlementRepository(db)
+    misconception_repo = MisconceptionRepository(db)
+    lab_repo = LabRepository(db)
 
     active_model_port: ModelPort = model_port or PydanticAIModelAdapter(db=db)
     if production and not allow_offline_prod and isinstance(active_model_port, PydanticAIModelAdapter):
         cfg = active_model_port.config
-        if cfg.tutor.provider == "offline" or cfg.grading.provider == "offline":
+        if any(site.provider == "offline" for site in cfg.all_sites()):
             raise RuntimeError(
                 "Production refuses to boot with offline model defaults. "
-                "Configure TUTOR_MODEL/GRADING_MODEL (or RAGBOT_PROVIDER=lithosai) and API keys."
+                "Configure RAGBOT_PROVIDER=lithosai or explicit provider:model env vars and API keys."
             )
     lesson_service = TutorLessonService(
         db=db,
@@ -131,6 +139,8 @@ def create_app(
     app.state.mastery_repo = mastery_repo
     app.state.mastery_service = mastery_service
     app.state.entitlement_repo = entitlement_repo
+    app.state.misconception_repo = misconception_repo
+    app.state.lab_repo = lab_repo
     app.state.entitlement_offers = {}
     app.state.assessment_repo = assessment_repo
     app.state.assessment_runtime = assessment_runtime
@@ -141,15 +151,18 @@ def create_app(
     learner_routers = (
         curriculum_router,
         lesson_router,
+        labs_router,
+        lesson_visual_state_router,
         assessment_router,
         mastery_router,
         widgets_router,
+        finance_router,
         history_router,
         entitlements_router,
     )
     for router in learner_routers:
         app.include_router(router, dependencies=[Depends(resolve_user_id)])
-    for router in (dev_router, dev_items_router, dev_traces_router):
+    for router in (dev_router, dev_items_router, dev_traces_router, dev_visuals_router):
         app.include_router(router, dependencies=[Depends(require_maintainer)])
 
     @app.exception_handler(ModelExecutionError)

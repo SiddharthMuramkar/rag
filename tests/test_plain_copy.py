@@ -12,7 +12,6 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from pydantic_ai import ModelRetry
 
 from agent.adapters.excerpt_cleaning import clean_course_paragraph, clean_excerpt, clip
 from agent.checks import find_expected_choice
@@ -34,7 +33,8 @@ PROVIDER_KEYS = "OPENAI_API_KEY ANTHROPIC_API_KEY VERCEL_AI_GATEWAY_API_KEY AI_G
 GUARDED_IDS = {"corpus", "chunk-id", "tool-names", "tutor-turn", "widget", "widget-names", "relevance-floor"}
 LEARNER_MODULES = (
     "agent/adapters/offline_composer.py agent/adapters/widget_reactions.py agent/lesson_state.py"
-    " agent/decomposition.py core/progression.py assessment/open_graders.py assessment/remediation.py"
+    " agent/decomposition.py core/progression.py core/lab_milestones.py assessment/open_graders.py"
+    " assessment/remediation.py"
 ).split()
 LINK = re.compile(r"https?://|www\.", re.IGNORECASE)
 QUOTE_MARKER = re.compile(r"(?:^|\n|[.!?]\s+)>\s")  # "> quoted slide text", not "Price > Value"
@@ -79,29 +79,21 @@ def test_guard_never_flags_course_words() -> None:
 
 
 def test_guard_asks_for_a_retry_then_swaps_words_on_the_final_attempt(caplog: pytest.LogCaptureFixture) -> None:
+    """Internal system words are scrubbed deterministically inline with a warning (zero ModelRetry / SSE reset, §6.2)."""
     leaky = _turn(
         "Drag the widget: the corpus has no chunk_id, so retrieve_source found nothing above the relevance floor."
     )
-    with pytest.raises(ModelRetry) as retry:
-        validate_plain_language(leaky)
-    for word in ("widget", "corpus", "chunk_id", "retrieve_source", "relevance floor"):
-        assert word in str(retry.value)
-
     with caplog.at_level(logging.WARNING, logger="agent.tutor_validation"):
-        fixed = validate_plain_language(leaky, final_attempt=True)
+        fixed = validate_plain_language(leaky)
     assert fixed.say[0].text == (
         "Drag the picture: the course has no source, so the course notes found nothing above the course coverage."
     )
     assert find_internal_terms(fixed.say[0].text) == []
-    assert any("final attempt" in record.getMessage() for record in caplog.records)
+    assert any("scrubbed internal word" in record.getMessage() for record in caplog.records)
     assert replace_internal_terms("Two Widgets and one TutorTurn.") == "Two Pictures and one Reply."
 
     widget_leak = _turn("Look at StatementExplorer and ClinicInvoice next to WaccAssembler.")
-    with pytest.raises(ModelRetry) as widget_retry:
-        validate_plain_language(widget_leak)
-    for name in ("StatementExplorer", "ClinicInvoice", "WaccAssembler"):
-        assert name in str(widget_retry.value)
-    swapped = validate_plain_language(widget_leak, final_attempt=True)
+    swapped = validate_plain_language(widget_leak)
     assert find_internal_terms(swapped.say[0].text) == []
     assert "StatementExplorer" not in swapped.say[0].text
     assert "ClinicInvoice" not in swapped.say[0].text
@@ -153,6 +145,10 @@ def test_readiness_and_lock_messages_are_plain() -> None:
 
     progression = compute_curriculum_progression(catalog, completed_session_ids=())
     reasons = {state.locked_reason for state in progression.sessions.values() if state.locked_reason}
+    reasons |= {lab.locked_reason for lab in progression.labs.values() if lab.locked_reason}
+    class1_ids = [s.session_id for s in ordered_catalog_sessions(catalog) if s.track_id == "track.1_accounting"]
+    gated_prog = compute_curriculum_progression(catalog, completed_session_ids=class1_ids, enabled_lab_ids={"lab.1_2"})
+    reasons |= {state.locked_reason for state in gated_prog.sessions.values() if state.locked_reason}
     assert reasons
     for reason in reasons:
         _assert_plain(QUOTED_TITLE.sub("“title”", reason), "locked_reason", chrome=True)

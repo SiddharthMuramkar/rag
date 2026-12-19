@@ -35,11 +35,19 @@ _BREAKDOWN_ADAPTER: TypeAdapter[list[ConceptBreakdown]] = TypeAdapter(list[Conce
 
 
 def _row_to_assessment(row: dict[str, Any]) -> Assessment:
+    raw = json.loads(str(row["items_json"]))
+    if isinstance(raw, dict):
+        items = _ITEMS_ADAPTER.validate_python(raw.get("items", []))
+        item_roles = dict(raw.get("item_roles", {}))
+    else:
+        items = _ITEMS_ADAPTER.validate_python(raw)
+        item_roles = {}
     return Assessment(
         assessment_id=str(row["assessment_id"]),
         user_id=str(row["user_id"]),
         session_id=str(row["session_id"]),
-        items=_ITEMS_ADAPTER.validate_python(json.loads(str(row["items_json"]))),
+        items=items,
+        item_roles=item_roles,
         created_at=datetime.fromisoformat(str(row["created_at"])),
         frozen=True,
     )
@@ -126,7 +134,13 @@ class AssessmentRepository:
     def create_frozen_assessment(self, assessment: Assessment, attempt: Attempt) -> None:
         """Persist an immutable frozen Assessment snapshot together with its initial in_progress Attempt."""
         ensure_user(self._db, assessment.user_id)
-        items_json = json.dumps([item.model_dump(mode="json") for item in assessment.items])
+        serialized_items = [item.model_dump(mode="json") for item in assessment.items]
+        payload: Any = (
+            {"items": serialized_items, "item_roles": dict(assessment.item_roles)}
+            if assessment.item_roles
+            else serialized_items
+        )
+        items_json = json.dumps(payload)
         with self._db.transaction() as conn:
             conn.execute(
                 "INSERT INTO assessments (assessment_id, user_id, session_id, items_json, frozen, created_at) "

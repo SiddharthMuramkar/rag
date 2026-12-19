@@ -47,6 +47,7 @@ describe("Next.js 16 AuthKit proxy", () => {
     expect(config.matcher).toContain("/api/bff/:path*");
     expect(config.matcher).toContain("/learn/:path*");
     expect(config.matcher).toContain("/test/:path*");
+    expect(config.matcher).toContain("/map/:path*");
     expect(config.matcher).toContain("/progress/:path*");
     expect(config.matcher).toContain("/history/:path*");
     expect(config.matcher).toContain("/dev/:path*");
@@ -277,14 +278,45 @@ describe("Next.js 16 AuthKit proxy", () => {
 });
 
 describe("learner routing", () => {
-  it("permanently redirects /map and /map/* to /progress before any auth logic", async () => {
+  it("protects /map and /map/* under WorkOS authentication instead of redirecting to /progress", async () => {
     configureWorkosEnv();
-    for (const url of ["http://localhost:3000/map", "http://localhost:3000/map/x?concept=wacc"]) {
-      const res = await proxy(new NextRequest(url));
-      expect(res.status).toBe(308);
-      expect(res.headers.get("location")).toBe("http://localhost:3000/progress");
-    }
-    expect(authkitMock).not.toHaveBeenCalled();
+    authkitMock.mockResolvedValue({ session: { user: null }, headers: new Headers() });
+
+    const rootRes = await proxy(new NextRequest("http://localhost:3000/map"));
+    expect(rootRes.status).toBe(307);
+    expect(rootRes.headers.get("location")).toBe("http://localhost:3000/login?returnTo=%2Fmap");
+
+    const subRes = await proxy(new NextRequest("http://localhost:3000/map/focus?concept=wacc"));
+    expect(subRes.status).toBe(307);
+    expect(subRes.headers.get("location")).toBe(
+      "http://localhost:3000/login?returnTo=%2Fmap%2Ffocus%3Fconcept%3Dwacc",
+    );
+
+    const headers = new Headers({ "x-workos-middleware": "true" });
+    authkitMock.mockResolvedValueOnce(signedIn(headers));
+    const signedInRes = await proxy(new NextRequest("http://localhost:3000/map"));
+    expect(signedInRes.status).toBe(200);
+    expect(handleAuthkitProxyMock).toHaveBeenCalledWith(expect.any(NextRequest), headers);
+
+    vi.stubEnv("WORKOS_CLIENT_ID", "");
+    const unconfigured = await proxy(new NextRequest("http://localhost:3000/map"));
+    expect(unconfigured.status).toBe(307);
+    expect(unconfigured.headers.get("location")).toBe(
+      "http://localhost:3000/login?error=auth_unconfigured",
+    );
+
+    // Offline mock signed-out state also gates /map to /login?returnTo=%2Fmap
+    vi.stubEnv("RAGBOT_OFFLINE", "1");
+    vi.stubEnv("RAGBOT_OFFLINE_MOCK_USER", "1");
+    const offlineSignedOut = await proxy(
+      new NextRequest("http://localhost:3000/map", {
+        headers: { cookie: "diversified_offline_mock=0" },
+      }),
+    );
+    expect(offlineSignedOut.status).toBe(307);
+    expect(offlineSignedOut.headers.get("location")).toBe(
+      "http://localhost:3000/login?returnTo=%2Fmap",
+    );
   });
 
   it("protects /progress and /progress/* like other learner pages", async () => {
