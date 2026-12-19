@@ -3,7 +3,7 @@
 
 import type { AnchorCompanySelection, ChoiceOption, ClassificationItem, Concept, ConceptBreakdown, DecisionBrief, Distractor, EvidencePill, Hit, InterpretationItem, ItemGrade, LabClientView, LabSessionState, Lesson, LessonProgress, Mastery, MasteryEvidence, ModelCallRecord, ModelTaskItem, Module, MultipleChoiceItem, NumericItem, Paragraph, Query, RemediationPath, RetrievalCallRecord, RubricCriterion, Session, Track, TutorTurn, Widget, WidgetEvent, WidgetMount } from "./domain";
 
-import type { CreateSurface, DataModelEntry, DeleteSurface, UpdateComponents, UpdateDataModel, VisualSurfaceSnapshot } from "./visuals";
+import type { CreateSurface, DataModelEntry, DeleteSurface, UpdateComponents, UpdateDataModel, VisualAction, VisualSurfaceSnapshot } from "./visuals";
 
 export type FinanceOperation = "simple_pnl" | "revenue_stress" | "income_statement" | "balance_sheet" | "cash_flow_statement" | "rd_capitalization" | "lease_capitalization" | "accounting_ratios" | "lab1_1_cash_check" | "lab1_2_stress_test" | "lab1_2_screen" | "present_value" | "future_value" | "price_bond" | "clean_risk_free_rate" | "cost_of_equity" | "wacc" | "cash_flow_waterfall" | "fcff_valuation" | "fcff_tornado" | "multiples";
 
@@ -137,16 +137,28 @@ export interface LessonState {
   readiness_message: string;
 }
 
+/** Volatile client-side Visual interaction delta attached to one Tutor turn (#95, #97). */
+export interface TurnVisualContext {
+  surface_id?: string | null;
+  send_data_model?: boolean;
+  changed_inputs?: Record<string, string | number | boolean | Array<string | number | boolean | null> | null> | DataModelEntry[];
+  data_model?: DataModelEntry[] | null;
+  action_name?: string | null;
+  action?: VisualAction | null;
+}
+
 /** One learner action posted to the lesson tutor surface. */
 export interface LessonTurnRequest {
   action: "start" | "message" | "answer_check" | "confused" | "continue" | "jump_beat";
   message?: string;
   beat_id?: string | null;
   rung?: 1 | 2 | 3 | null;
+  concept_id?: string | null;
   ladder_command?: "wrap_up" | "start_practice" | "skip_practice" | "dig_deeper" | null;
   selected_choice?: string | null;
   viewport?: "split" | "stacked";
   client_turn_id?: string | null;
+  visual_context?: TurnVisualContext | null;
 }
 
 /** Continuous beat/rung position and widget-state checkpoint saved by the lesson UI (§4.1). */
