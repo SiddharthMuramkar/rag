@@ -10,10 +10,23 @@ const MOCK_SUMMARY = {
   fallback_count: 1,
   fallback_rate: 0.5,
   avg_ttft_ms: 320,
+  p50_ttft_ms: 160,
   p90_ttft_ms: 480,
+  p90_latency_ms: 910,
   total_input_tokens: 1000,
   total_cached_input_tokens: 750,
   cache_hit_rate: 0.75,
+  turn2plus_sample_count: 1,
+  turn2plus_input_tokens: 200,
+  turn2plus_cached_input_tokens: 150,
+  turn2plus_cache_hit_rate: 0.75,
+  reset_count: 1,
+  reset_rate: 0.5,
+  usage_limit_breach_count: 0,
+  by_call_site: [],
+  gates_status: "fail" as const,
+  gates_passed: false,
+  gate_checks: [],
 };
 
 const MOCK_CALLS: DevCallsResponse = {

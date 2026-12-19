@@ -56,9 +56,10 @@
   - `GET /api/dev/widgets/fixtures` — canonical validated fixture mounts for all 15 widgets rendered on `/dev/widgets`.
 - `api/dev_items.py` (`/api/dev/items`, maintainer-only):
   - `GET /api/dev/items`, `POST /api/dev/items/generate`, `PATCH /api/dev/items/{item_id}` — pre-test item pool inspection, grounded generation (`reviewed=False`), approval, editing, and deactivation.
+- `api/dev_telemetry.py` — Pure operational telemetry-gate aggregation over persisted `model_calls` (`CallSiteTelemetry`, `TelemetryGateCheck`, `DevTracesSummary`, `summarize_model_calls`): computes per-`call_site` p50/p90 TTFT, p90 total latency, Turn-2+ prefix cache hit rate (excluding Turn 1), fallback counts, SSE `event: reset` rate, `UsageLimits` breach counts, and §10 SLA gate checks.
 - `api/dev_traces.py` (`/api/dev`, maintainer-only):
-  - `GET /api/dev/calls` — recent `model_calls` (including `provider`, `reasoning_effort`, `cached_input_tokens`, `ttft_ms`, `fallback_used`), `retrieval_calls`, and aggregate `DevTracesSummary` (avg/P90 TTFT, prompt-cache hit rate, fallback rate, error count).
-  - `GET /api/dev/sessions/{session_id}/trace` — end-to-end chronological trace and telemetry `summary` for one learner Session.
+  - `GET /api/dev/calls` — recent `model_calls` (including `provider`, `reasoning_effort`, `cached_input_tokens`, `ttft_ms`, `fallback_used`), `retrieval_calls`, and `DevTracesSummary` (aggregate KPIs, per-`call_site` percentiles, Turn-2+ cache hit rate, reset rate, `UsageLimits` breaches, and §10 operational gate checks).
+  - `GET /api/dev/sessions/{session_id}/trace` — end-to-end chronological trace and operational telemetry `summary` for one learner Session.
 - `api/dev_visuals.py` (`/api/dev/visuals`, maintainer-only):
   - `GET /api/dev/visuals/macros` — returns all 10 A2UI v1.0 primitive rules, cognitive caps, and server-built validated previews for all registered `@macro` surfaces.
   - `POST /api/dev/visuals/macros/{macro_name}/preview` — renders a deterministic `@macro` preview with custom parameter overrides (zero LLM calls).
@@ -79,7 +80,7 @@
 | Feature-flagged purchase entitlements, checkout gate, or signed reconciliation endpoints | `api/entitlements.py`, `persistence/entitlement_repo.py`, or `core/domain/entitlements.py` |
 | Maintainer retrieval playground or widget gallery fixtures | `api/dev.py` (then run `scripts/generate_ts_types.py`) |
 | Maintainer item-pool inspection, generation, or review | `api/dev_items.py` (then run `scripts/generate_ts_types.py`) |
-| Maintainer `model_calls` / `retrieval_calls` or session traces | `api/dev_traces.py` (then run `scripts/generate_ts_types.py`) |
+| Maintainer `model_calls` / `retrieval_calls`, operational SLA gates, or session traces | `api/dev_traces.py` or `api/dev_telemetry.py` (then run `scripts/generate_ts_types.py`) |
 
 ## Boundary & Isolation Rules
 - **Signed WorkOS BFF verification:** Every learner router mounts with `Depends(resolve_user_id)`; every `/api/dev*` router mounts with `Depends(require_maintainer)` (checks `RAGBOT_MAINTAINER_IDS`, returns 404 to non-maintainers). Only `GET /health` is unauthenticated.

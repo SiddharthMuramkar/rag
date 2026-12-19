@@ -400,17 +400,57 @@ export interface DevVisualMacroPreviewRequest {
   params?: Record<string, unknown>;
 }
 
-/** Aggregate TTFT, prompt-cache hit rate, and fallback health telemetry across model calls (§6.6). */
+/** Per-call_site latency percentiles, cache hit rate, fallbacks, resets, and errors (§10, §12). */
+export interface CallSiteTelemetry {
+  call_site: string;
+  total_calls: number;
+  error_count: number;
+  fallback_count: number;
+  reset_count: number;
+  usage_limit_breach_count: number;
+  avg_ttft_ms: number | null;
+  p50_ttft_ms: number | null;
+  p90_ttft_ms: number | null;
+  p90_latency_ms: number | null;
+  total_input_tokens: number;
+  total_cached_input_tokens: number;
+  cache_hit_rate: number;
+}
+
+/** One §10 operational SLA gate evaluation for maintainer /dev/traces reporting. */
+export interface TelemetryGateCheck {
+  gate_id: string;
+  label: string;
+  target: string;
+  actual_display: string;
+  status: "pass" | "fail" | "insufficient_data";
+  detail: string;
+}
+
+/** Aggregate TTFT, prompt-cache hit rate, fallback health, and §10 operational gate telemetry. */
 export interface DevTracesSummary {
   total_calls: number;
   error_count: number;
   fallback_count: number;
   fallback_rate: number;
   avg_ttft_ms: number | null;
+  p50_ttft_ms: number | null;
   p90_ttft_ms: number | null;
+  p90_latency_ms: number | null;
   total_input_tokens: number;
   total_cached_input_tokens: number;
   cache_hit_rate: number;
+  turn2plus_sample_count: number;
+  turn2plus_input_tokens: number;
+  turn2plus_cached_input_tokens: number;
+  turn2plus_cache_hit_rate: number | null;
+  reset_count: number;
+  reset_rate: number;
+  usage_limit_breach_count: number;
+  by_call_site: CallSiteTelemetry[];
+  gates_status: "pass" | "fail" | "pending";
+  gates_passed: boolean;
+  gate_checks: TelemetryGateCheck[];
 }
 
 /** Combined recent model_calls and retrieval_calls logs for /dev/traces inspection. */

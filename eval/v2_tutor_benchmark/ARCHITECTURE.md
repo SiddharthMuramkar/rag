@@ -1,7 +1,7 @@
 # `eval/v2_tutor_benchmark/` — Tier 3 Tutor & Lab Evaluation Harness
 
 ## Purpose
-Executes the locked Tier 3 Diversified v2 evaluation suite (`docs/SPEC-v2.md` §10) over real Server-Sent Events (`/turn/stream`) for Class 1 Lessons and Real-World Labs, enforces deterministic Layer A hard contracts, runs the cross-family Kimi K3.1 Pro Layer B rubric judge, exports blinded owner hand-calibration packets, and evaluates operational telemetry gates.
+Executes the locked Tier 3 Diversified v2 evaluation suite (`SPEC.md` §10) over real Server-Sent Events (`/turn/stream`) for Class 1 Lessons and Real-World Labs, enforces deterministic Layer A hard contracts, runs the cross-family Kimi K3.1 Pro Layer B rubric judge, exports blinded owner hand-calibration packets, and evaluates operational telemetry gates.
 
 ## Module Map
 - `manifest.sha256`, `personas.json`, `check_grading_probes.json`, `judge_rubric.json`: SHA-256-locked 12-persona Class 1 + Lab suite (6 remapped Accounting + 6 v2 stress personas), 13 canonical Appendix `check_grading` probes, and 6-dimension `0/1/2` rubric.
