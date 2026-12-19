@@ -20,6 +20,8 @@ from core.domain import (
     ModelCallRecord,
     RemediationPath,
     Session,
+    SourceRef,
+    TutorReply,
     TutorTurn,
     UserId,
     WidgetEvent,
@@ -83,6 +85,9 @@ class TutorDeps(BaseModel):
     reassembly_statement: str | None = None
     recommended_widget: str | None = None
     previous_step_mounts: list[WidgetMount] = Field(default_factory=list)
+    tool_mounted_widgets: list[WidgetMount] = Field(default_factory=list)
+    retrieved_sources: dict[str, SourceRef] = Field(default_factory=dict)
+    use_deep_tutor: bool = False
     prefetched: PrefetchedTurnContext | None = None
     max_difficulty: int = Field(default=3, ge=1, le=5)
     viewport: ViewportMode = "split"
@@ -97,3 +102,4 @@ class TutorTurnExecution(BaseModel):
     turn: TutorTurn
     call_record: ModelCallRecord
     retry_count: int = Field(ge=0)
+    reply: TutorReply | None = None

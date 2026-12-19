@@ -2,7 +2,12 @@
 // GET /api/curriculum, with unlock and resume state worked out the way the
 // backend does it (core/progression.py). Titles mirror real course titles.
 
-import type { CurriculumOverviewResponse, SessionOverview, TrackOverview } from "@/generated/api";
+import type {
+  CurriculumOverviewResponse,
+  LabMilestoneOverview,
+  SessionOverview,
+  TrackOverview,
+} from "@/generated/api";
 import type { Track } from "@/generated/domain";
 
 export interface LessonSpec {
@@ -27,6 +32,7 @@ export interface TrackSpec {
   number: Track["number"];
   title: string;
   modules: ModuleSpec[];
+  labs?: LabMilestoneOverview[];
 }
 
 export interface CurriculumOptions {
@@ -175,6 +181,7 @@ export function buildCurriculum(
         module_ids: track.modules.map((group) => group.id),
       },
       modules,
+      labs: track.labs ?? [],
       completed_count: sessions.filter((s) => s.completed).length,
       total_count: sessions.length,
       unlocked: sessions.some((s) => s.unlocked),

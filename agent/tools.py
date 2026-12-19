@@ -17,6 +17,7 @@ from core.domain import (
     Query,
     SessionId,
     SlugId,
+    SourceKind,
     SourceRef,
     TrackId,
     UserId,
@@ -97,6 +98,7 @@ def tool_retrieve_source(
     max_difficulty: int | None = None,
     k: int = 3,
     tracks: list[TrackId] | None = None,
+    source_kinds: list[SourceKind] | None = None,
     closest_fallback_concept: ConceptId | None = None,
 ) -> RetrieveSourceResult:
     """Search Damodaran corpus filtered by session_ids, concept_ids, or tracks (§7.4, §7.5)."""
@@ -109,6 +111,7 @@ def tool_retrieve_source(
         session_ids=session_ids,
         tracks=tracks,
         max_difficulty=max_difficulty,
+        source_kinds=source_kinds,
         k=max(1, min(k, 8)),
     )
     hits = retrieval.search(query)

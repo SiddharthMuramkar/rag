@@ -35,6 +35,7 @@ from api.curriculum import (  # noqa: E402
     CurriculumOverviewResponse,
     CurriculumPreferencesRequest,
     CurriculumPreferencesResponse,
+    LabMilestoneOverview,
     ModuleOverview,
     SessionOverview,
     TrackOverview,
@@ -58,16 +59,29 @@ from api.dev_items import (  # noqa: E402
 from api.dev_traces import (  # noqa: E402
     DevCallsResponse,
     DevSessionTraceResponse,
+    DevTracesSummary,
     SessionTraceEvent,
+)
+from api.dev_visuals import (  # noqa: E402
+    DevVisualCognitiveCapInfo,
+    DevVisualMacroPreview,
+    DevVisualMacroPreviewRequest,
+    DevVisualMacrosResponse,
+    DevVisualPrimitiveInfo,
 )
 from api.finance import (  # noqa: E402
     FinanceComputeRequest,
     FinanceComputeResponse,
 )
+from api.labs import DecisionBriefsResponse  # noqa: E402
 from api.lesson import (  # noqa: E402
     LessonProgressSaveRequest,
     LessonProgressSaveResponse,
     LessonTurnRequest,
+)
+from api.lesson_visual_state import (  # noqa: E402
+    LessonVisualStateResponse,
+    LessonVisualStateSaveRequest,
 )
 from api.widgets import (  # noqa: E402
     WidgetCatalogResponse,
@@ -376,16 +390,20 @@ API_UNIONS: tuple[tuple[str, str], ...] = (("FinanceOperation", _literal_union(F
 API_MODELS: tuple[type[BaseModel], ...] = (
     SessionOverview,
     ModuleOverview,
+    LabMilestoneOverview,
     TrackOverview,
     CurriculumOverviewResponse,
     CurriculumPreferencesRequest,
     CurriculumPreferencesResponse,
     ConceptCardResponse,
+    DecisionBriefsResponse,
     LessonTurnEntry,
     LessonState,
     LessonTurnRequest,
     LessonProgressSaveRequest,
     LessonProgressSaveResponse,
+    LessonVisualStateSaveRequest,
+    LessonVisualStateResponse,
     ObjectiveOutcome,
     AssessmentItemView,
     DraftAnswerView,
@@ -410,6 +428,12 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     DevRetrievalLogsResponse,
     DevWidgetGalleryItem,
     DevWidgetsFixturesResponse,
+    DevVisualPrimitiveInfo,
+    DevVisualCognitiveCapInfo,
+    DevVisualMacroPreview,
+    DevVisualMacrosResponse,
+    DevVisualMacroPreviewRequest,
+    DevTracesSummary,
     DevCallsResponse,
     SessionTraceEvent,
     DevSessionTraceResponse,

@@ -6,6 +6,7 @@
  *   guide + Full workbook model), /test/[assessmentId] (in-progress + result), /progress,
  *   /history, /privacy, /terms.
  */
+import { MAP_COPY } from "../src/copy/map";
 import { HISTORY_COPY, PROGRESS_COPY } from "../src/copy/progress";
 import { CONCEPT_SHEET, LESSON_PAGE } from "../src/copy/lesson";
 import {
@@ -72,6 +73,12 @@ const SIGNED_IN_PAGES: readonly AppPage[] = [
     content: (page) => page.getByTestId("journey-primary-cta"),
   },
   {
+    path: "/map",
+    heading: MAP_COPY.title,
+    settled: (page) => page.getByTestId("map-summary"),
+    content: (page) => page.locator('[data-widget="ConceptMap"]'),
+  },
+  {
     path: "/progress",
     heading: "Your progress",
     settled: (page) => page.getByTestId("progress-know"),
@@ -107,7 +114,12 @@ async function expectNoStudioCopy(page: Page, label: string): Promise<void> {
 /** Loading states that must be gone before a scan, so the scan sees the settled page. */
 async function expectSettled(page: Page): Promise<void> {
   await expect(page.getByTestId("lessons-loading")).toHaveCount(0);
-  for (const loading of [PROGRESS_COPY.loading, HISTORY_COPY.loading, LESSON_PAGE.opening]) {
+  for (const loading of [
+    MAP_COPY.loading,
+    PROGRESS_COPY.loading,
+    HISTORY_COPY.loading,
+    LESSON_PAGE.opening,
+  ]) {
     await expect(page.getByRole("status").filter({ hasText: loading })).toHaveCount(0);
   }
 }

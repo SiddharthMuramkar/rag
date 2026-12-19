@@ -6,23 +6,22 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
-from agent.check_grader import CheckGradeResult, grade_check_answer
 from agent.history import finalize_turn_persistence, prepare_planned_turn_deps
 from agent.lesson_ops import (
-    compute_user_progression,
+    grade_pending_check,
     hydrate_lesson_state,
+    load_unlocked_session,
     persist_non_test_completion,
     persist_progress_checkpoint,
 )
 from agent.lesson_state import LessonState, SessionLockedError, UnknownSessionError
 from agent.ports import ModelPort
-from agent.turn_planner import PlannedTurn, plan_lesson_turn, plan_start_turn, resolve_pending_check
+from agent.turn_planner import PlannedTurn, plan_lesson_turn, plan_start_turn
 from agent.tutor import run_tutor_turn
 from agent.tutor_stream import PreparedTurn
 from agent.tutor_types import TutorTurnExecution, ViewportMode
 from core.domain import BeatId, Lesson, LessonProgress, Session, SessionId, UserId
 from core.loader import CurriculumCatalog
-from core.progression import CurriculumProgression
 from persistence.db import Database
 from persistence.lessons import UserTurnAction, get_lesson_progress, has_client_turn_id, list_lesson_turns
 from persistence.mastery_repo import MasteryRepository
@@ -57,21 +56,10 @@ class TutorLessonService:
     def model_port(self) -> ModelPort:
         return self._model_port
 
-    def _get_session_and_lesson(self, session_id: SessionId) -> tuple[Session, Lesson]:
-        try:
-            return self._catalog.get_session(session_id), self._catalog.get_lesson(session_id)
-        except KeyError as exc:
-            raise UnknownSessionError(f"Unknown session_id: {session_id!r}") from exc
-
-    def _progression(self, user_id: UserId) -> CurriculumProgression:
-        return compute_user_progression(self._db, self._catalog, user_id)
-
-    def _ensure_unlocked(self, user_id: UserId, session: Session, existing: LessonProgress | None) -> None:
-        if existing is not None:
-            return
-        sp = self._progression(user_id).get_session(session.session_id)
-        if not sp.unlocked:
-            raise SessionLockedError(session.session_id, [], locked_reason=sp.locked_reason)
+    def _load_unlocked_session(
+        self, user_id: UserId, session_id: SessionId
+    ) -> tuple[Session, Lesson, LessonProgress | None]:
+        return load_unlocked_session(self._db, self._catalog, user_id=user_id, session_id=session_id)
 
     def _build_state(self, user_id: UserId, session: Session, lesson: Lesson, progress: LessonProgress) -> LessonState:
         return hydrate_lesson_state(
@@ -116,28 +104,30 @@ class TutorLessonService:
     ) -> LessonState:
         """Persist turn outcome, deterministic mastery updates, and session completion after model succeeds."""
         cid = prepared.client_turn_id
-        if cid and has_client_turn_id(
-            self._db, user_id=user_id, session_id=prepared.session.session_id, client_turn_id=cid
-        ):
-            latest_prog = get_lesson_progress(self._db, user_id=user_id, session_id=prepared.session.session_id)
-            return self._build_state(user_id, prepared.session, prepared.lesson, latest_prog or prepared.plan.progress)
-        entry = finalize_turn_persistence(
-            self._db,
-            catalog=self._catalog,
-            mastery_repo=self._mastery_repo,
-            now=self._clock(),
-            user_id=user_id,
-            session=prepared.session,
-            lesson=prepared.lesson,
-            action=prepared.action,
-            plan=prepared.plan,
-            execution=execution,
-            client_turn_id=cid,
+        sid = prepared.session.session_id
+        entry = (
+            None
+            if (cid and has_client_turn_id(self._db, user_id=user_id, session_id=sid, client_turn_id=cid))
+            else finalize_turn_persistence(
+                self._db,
+                catalog=self._catalog,
+                mastery_repo=self._mastery_repo,
+                now=self._clock(),
+                user_id=user_id,
+                session=prepared.session,
+                lesson=prepared.lesson,
+                action=prepared.action,
+                plan=prepared.plan,
+                execution=execution,
+                client_turn_id=cid,
+            )
         )
-        if entry is None:
-            latest_prog = get_lesson_progress(self._db, user_id=user_id, session_id=prepared.session.session_id)
-            return self._build_state(user_id, prepared.session, prepared.lesson, latest_prog or prepared.plan.progress)
-        return self._build_state(user_id, prepared.session, prepared.lesson, prepared.plan.progress)
+        progress = (
+            prepared.plan.progress
+            if entry is not None
+            else (get_lesson_progress(self._db, user_id=user_id, session_id=sid) or prepared.plan.progress)
+        )
+        return self._build_state(user_id, prepared.session, prepared.lesson, progress)
 
     def _execute_prepared(self, user_id: UserId, prepared: PreparedTurn) -> LessonState:
         execution = run_tutor_turn(
@@ -150,9 +140,7 @@ class TutorLessonService:
 
     def start_or_resume(self, *, user_id: UserId, session_id: SessionId) -> LessonState:
         """Start a Session at Beat 1 or restore exact beat, turns, remediation, and widget state (§4.1)."""
-        session, lesson = self._get_session_and_lesson(session_id)
-        existing = get_lesson_progress(self._db, user_id=user_id, session_id=session_id)
-        self._ensure_unlocked(user_id, session, existing)
+        session, lesson, existing = self._load_unlocked_session(user_id, session_id)
         if existing is not None and list_lesson_turns(self._db, user_id=user_id, session_id=session_id):
             return self._build_state(user_id, session, lesson, existing)
         progress = existing or LessonProgress(
@@ -177,9 +165,7 @@ class TutorLessonService:
         widget_states: dict[str, dict[str, Any]] | None = None,
     ) -> LessonProgress:
         """Persist beat position and widget control states continuously for one-click resume (§4.1)."""
-        session, lesson = self._get_session_and_lesson(session_id)
-        existing = get_lesson_progress(self._db, user_id=user_id, session_id=session_id)
-        self._ensure_unlocked(user_id, session, existing)
+        session, lesson, existing = self._load_unlocked_session(user_id, session_id)
         return persist_progress_checkpoint(
             self._db,
             now=self._clock(),
@@ -193,15 +179,26 @@ class TutorLessonService:
 
     def complete_non_test_session(self, *, user_id: UserId, session_id: SessionId) -> LessonState:
         """Mark an exercise-only (has_test=False) session completed to unlock the next linear session."""
-        session, lesson = self._get_session_and_lesson(session_id)
+        session, lesson, existing = self._load_unlocked_session(user_id, session_id)
         if session.has_test:
             raise ValueError("This lesson ends with a short test. Pass the short test to finish the lesson.")
-        existing = get_lesson_progress(self._db, user_id=user_id, session_id=session_id)
-        self._ensure_unlocked(user_id, session, existing)
         progress = persist_non_test_completion(
             self._db, now=self._clock(), user_id=user_id, session=session, lesson=lesson, existing=existing
         )
         return self._build_state(user_id, session, lesson, progress)
+
+    def preflight_submitted_turn(
+        self, *, user_id: UserId, session_id: SessionId, client_turn_id: str | None = None
+    ) -> BeatId | LessonState:
+        """Validate session access and idempotency before SSE headers commit, returning current BeatId or replay state."""
+        session, lesson, progress = self._load_unlocked_session(user_id, session_id)
+        if (
+            progress is not None
+            and client_turn_id
+            and has_client_turn_id(self._db, user_id=user_id, session_id=session_id, client_turn_id=client_turn_id)
+        ):
+            return self._build_state(user_id, session, lesson, progress)
+        return progress.current_beat_id if progress is not None else lesson.beats[0].beat_id
 
     def prepare_submitted_turn(
         self,
@@ -216,9 +213,7 @@ class TutorLessonService:
         client_turn_id: str | None = None,
     ) -> PreparedTurn | LessonState:
         """Validate access, grade pending check, plan beat transition, and prefetch context for one turn."""
-        session, lesson = self._get_session_and_lesson(session_id)
-        progress = get_lesson_progress(self._db, user_id=user_id, session_id=session_id)
-        self._ensure_unlocked(user_id, session, progress)
+        session, lesson, progress = self._load_unlocked_session(user_id, session_id)
         if progress is None:
             return self.start_or_resume(user_id=user_id, session_id=session_id)
         if client_turn_id and has_client_turn_id(
@@ -227,20 +222,20 @@ class TutorLessonService:
             return self._build_state(user_id, session, lesson, progress)
 
         active_rem = get_active_remediation_path(self._db, user_id=user_id, session_id=session_id)
-        check_grade: CheckGradeResult | None = None
-        if action == "answer_check":
-            pending_check, pending_cid = resolve_pending_check(
-                self._catalog.concept_graph, lesson, progress, active_rem
+        check_grade = (
+            grade_pending_check(
+                catalog=self._catalog,
+                lesson=lesson,
+                progress=progress,
+                active_remediation=active_rem,
+                learner_answer=message,
+                selected_choice=selected_choice,
+                model_port=self._model_port,
+                session_id=session_id,
             )
-            if pending_check is not None:
-                check_grade = grade_check_answer(
-                    check=pending_check,
-                    concept=self._catalog.concept_graph.get(pending_cid),
-                    learner_answer=message,
-                    selected_choice=selected_choice,
-                    model_port=self._model_port,
-                    session_id=session_id,
-                )
+            if action == "answer_check"
+            else None
+        )
 
         plan = plan_lesson_turn(
             graph=self._catalog.concept_graph,

@@ -71,7 +71,7 @@ class InMemoryVectorStore:
             chunk = record.chunk
             if concept_set is not None and not concept_set.intersection(chunk.concept_ids):
                 continue
-            if session_set is not None and chunk.session_id not in session_set:
+            if session_set is not None and not session_set.intersection(chunk.session_ids):
                 continue
             if track_set is not None and chunk.track_id not in track_set:
                 continue
