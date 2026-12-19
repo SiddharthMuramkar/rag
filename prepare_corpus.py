@@ -16,7 +16,7 @@ import statistics
 from collections import Counter, defaultdict
 from pathlib import Path
 
-ROOT = Path("/Users/siddharth/Desktop/rag")
+ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "assets"
 OUT = ROOT / "prepared"
 
@@ -155,7 +155,12 @@ def chunk(paras):
 
 def main():
     urls = load_source_urls()
+    curated: dict[Path, str] = {}
     if (OUT / "text").exists():
+        for existing in (OUT / "text").rglob("*.md"):
+            content = existing.read_text(encoding="utf-8", errors="replace")
+            if "<!-- curated-backfill -->" in content:
+                curated[existing.relative_to(OUT / "text")] = content
         shutil.rmtree(OUT / "text")  # rebuild from scratch: no stale files
     OUT.mkdir(exist_ok=True)
     (OUT / "text").mkdir()
@@ -192,7 +197,7 @@ def main():
             dup_skipped += 1
             continue
         raw = p.read_text(encoding="utf-8", errors="replace")
-        text = clean(raw)
+        text = curated.get(rel) or clean(raw)
         pages = sum(1 for ln in raw.splitlines() if PAGE_RE.match(ln))
         dtype = doc_type(rel)
         session = session_of(rel.stem)

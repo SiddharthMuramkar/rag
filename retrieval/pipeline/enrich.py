@@ -50,6 +50,14 @@ def enrich_segments(
     valid_concepts = {c.concept_id for c in graph.all_concepts()}
     for segment in segments:
         concept_ids = tag_segment(segment, graph, manual_add, manual_remove)
+        if segment.source_kind in {"slide", "lecture"} and segment.default_concept_ids:
+            primary_cid = segment.default_concept_ids[0]
+            if (
+                primary_cid in valid_concepts
+                and primary_cid not in concept_ids
+                and segment.chunk_id not in manual_remove.get(primary_cid, set())
+            ):
+                concept_ids = sorted([*concept_ids, primary_cid])
         if not concept_ids and segment.default_concept_ids:
             fallback = [
                 cid
@@ -75,10 +83,12 @@ def enrich_segments(
             track_id=segment.track_id,
             module_id=segment.module_id,
             session_id=segment.session_id,
+            session_ids=list(segment.session_ids),
             concept_ids=concept_ids,
             locator=segment.locator,
             prerequisites=prereqs,
             difficulty=difficulty,
+            pedagogical_rung=segment.pedagogical_rung,
             text=segment.text,
             text_for_embedding=text_for_embedding,
         )

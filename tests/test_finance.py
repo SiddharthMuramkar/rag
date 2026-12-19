@@ -189,7 +189,9 @@ def test_salvaged_datasets_are_complete_and_real() -> None:
 
     statements = json.loads((REPO_ROOT / "content" / "datasets" / "real_statements.json").read_text(encoding="utf-8"))
     companies = statements["companies"]
-    assert {c["ticker"] for c in companies} == {"KO", "NFLX", "PTON"}
+    assert {c["ticker"] for c in companies} == {"KO", "NFLX", "PTON", "TM", "TOT", "HSBC", "RDY", "JWN"}
+    assert "amgen_rd_capitalization" in statements["adjustments_exhibits"]
+    assert "nordstrom_post_asc842_leases" in statements["adjustments_exhibits"]
     for company in companies:
         assert company["name"]
         assert company["statements"]
