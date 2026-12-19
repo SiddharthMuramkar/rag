@@ -8,12 +8,13 @@ import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import type { DevCallsResponse, DevSessionTraceResponse, DevTracesSummary } from "@/generated/api";
 
 const SEEDED_SESSION_IDS = [
-  "session.1_1_three_statements",
-  "session.1_2_claims_and_taxes",
-  "session.3_1_time_value",
-  "session.3_2_bonds_and_rf",
-  "session.3_3_wacc",
   "session.1_00_preview",
+  "session.1_01_financial_statements_overview",
+  "session.1_02_income_statements",
+  "session.1_03_balance_sheets",
+  "session.1_04_cashflow_statements",
+  "session.1_05_accounting_inconsistencies",
+  "session.1_06_financial_ratios",
 ] as const;
 
 function formatPercent(rate: number): string {
