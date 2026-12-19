@@ -3,6 +3,8 @@
 
 import type { ChoiceOption, ClassificationItem, Concept, ConceptBreakdown, Distractor, Hit, InterpretationItem, ItemGrade, Lesson, LessonProgress, Mastery, MasteryEvidence, ModelCallRecord, ModelTaskItem, Module, MultipleChoiceItem, NumericItem, Query, RemediationPath, RetrievalCallRecord, RubricCriterion, Session, Track, TutorTurn, Widget, WidgetEvent, WidgetMount } from "./domain";
 
+import type { CreateSurface, DeleteSurface, UpdateComponents, UpdateDataModel, VisualSurfaceSnapshot } from "./visuals";
+
 /** One Session card with linear progression unlock state and saved resume progress. */
 export interface SessionOverview {
   session: Session;
@@ -115,6 +117,22 @@ export interface LessonProgressSaveRequest {
 /** Persisted LessonProgress returned after saving a checkpoint. */
 export interface LessonProgressSaveResponse {
   progress: LessonProgress;
+}
+
+/** Debounced local-first Visual surface checkpoint posted by the lesson workspace (zero LLM calls). */
+export interface LessonVisualStateSaveRequest {
+  snapshot: VisualSurfaceSnapshot;
+  active_rung?: number | null;
+  history?: VisualSurfaceSnapshot[] | null;
+}
+
+/** Persisted active Visual surface snapshot and compact history for one Lesson. */
+export interface LessonVisualStateResponse {
+  session_id: string;
+  active_rung: number;
+  snapshot: VisualSurfaceSnapshot | null;
+  history: VisualSurfaceSnapshot[];
+  updated_at: string | null;
 }
 
 /** Per-Objective pass status enforcing critical-objective blocking regardless of total score (§4.3). */
@@ -312,6 +330,49 @@ export interface DevWidgetsFixturesResponse {
   default_session_id: string;
   default_beat_id: string;
   widgets: DevWidgetGalleryItem[];
+}
+
+/** Composition rule metadata for one registered A2UI v1.0 visual primitive. */
+export interface DevVisualPrimitiveInfo {
+  name: "VisualStage" | "MetricStrip" | "EquationBar" | "ComparisonTable" | "ChartSeries" | "ConceptSorter" | "ControlGroup" | "Callout" | "FlowDiagram" | "DecisionPrompt";
+  is_root: boolean;
+  allowed_parents: Array<"VisualStage" | "MetricStrip" | "EquationBar" | "ComparisonTable" | "ChartSeries" | "ConceptSorter" | "ControlGroup" | "Callout" | "FlowDiagram" | "DecisionPrompt">;
+  allowed_children: Array<"VisualStage" | "MetricStrip" | "EquationBar" | "ComparisonTable" | "ChartSeries" | "ConceptSorter" | "ControlGroup" | "Callout" | "FlowDiagram" | "DecisionPrompt">;
+  summary: string;
+}
+
+/** Cognitive load limits enforced on a VisualStage for one layout mode. */
+export interface DevVisualCognitiveCapInfo {
+  mode: "lesson" | "lab" | "assessment";
+  max_stage_blocks: number;
+  max_controls: number;
+  recommended_controls: number;
+}
+
+/** Server-built validated @macro preview with both snapshot and canonical A2UI v1.0 wire envelopes. */
+export interface DevVisualMacroPreview {
+  name: string;
+  title: string;
+  summary: string;
+  mode: "lesson" | "lab" | "assessment";
+  concept_ids: string[];
+  default_params: Record<string, unknown>;
+  pending_hooks: string[];
+  snapshot: VisualSurfaceSnapshot;
+  envelopes: Array<CreateSurface | UpdateComponents | UpdateDataModel | DeleteSurface>;
+}
+
+/** Complete A2UI v1.0 catalog metadata, cognitive caps, and all registered @macro previews for /dev/widgets. */
+export interface DevVisualMacrosResponse {
+  catalog_id: string;
+  primitives: DevVisualPrimitiveInfo[];
+  cognitive_caps: DevVisualCognitiveCapInfo[];
+  macros: DevVisualMacroPreview[];
+}
+
+/** Custom parameter overrides posted by /dev/widgets to live-preview a registered @macro. */
+export interface DevVisualMacroPreviewRequest {
+  params?: Record<string, unknown>;
 }
 
 /** Combined recent model_calls and retrieval_calls logs for /dev/traces inspection. */

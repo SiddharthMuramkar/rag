@@ -22,6 +22,8 @@
   - `POST /api/lesson/{session_id}/turn` — submit a learner message, check answer, confusion signal, beat continuation, or beat jump.
   - `POST /api/lesson/{session_id}/progress` — save beat position and widget states without invoking the tutor model.
   - `POST /api/lesson/{session_id}/complete` — marks an exercise-only (`has_test=False`) session complete and returns updated state + `next_session_id`.
+- `api/lesson_visual_state.py` (`/api/lesson`):
+  - `GET /api/lesson/{lesson_id}/visual-state`, `POST /api/lesson/{lesson_id}/visual-state` — local-first, zero-LLM checkpoint persistence & reload for active A2UI Visual surfaces in `lesson_progress.visual_state_json`.
 - `api/assessment.py` (`/api/assessment` — isolated, zero `agent`/`retrieval` imports):
   - `POST /api/assessment/create` — sample and freeze a fresh Assessment from `item_pool` (or resume `in_progress`).
   - `GET /api/assessment/session/{session_id}` — list past and active attempts for one Session.
@@ -52,6 +54,9 @@
 - `api/dev_traces.py` (`/api/dev`, maintainer-only):
   - `GET /api/dev/calls` — recent `model_calls` and `retrieval_calls` rows.
   - `GET /api/dev/sessions/{session_id}/trace` — end-to-end chronological trace for one learner Session.
+- `api/dev_visuals.py` (`/api/dev/visuals`, maintainer-only):
+  - `GET /api/dev/visuals/macros` — returns all 10 A2UI v1.0 primitive rules, cognitive caps, and server-built validated previews for all registered `@macro` surfaces.
+  - `POST /api/dev/visuals/macros/{macro_name}/preview` — renders a deterministic `@macro` preview with custom parameter overrides (zero LLM calls).
 
 ## Which File To Edit
 | To change... | Edit |

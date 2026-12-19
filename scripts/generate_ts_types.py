@@ -59,10 +59,21 @@ from api.dev_traces import (  # noqa: E402
     DevSessionTraceResponse,
     SessionTraceEvent,
 )
+from api.dev_visuals import (  # noqa: E402
+    DevVisualCognitiveCapInfo,
+    DevVisualMacroPreview,
+    DevVisualMacroPreviewRequest,
+    DevVisualMacrosResponse,
+    DevVisualPrimitiveInfo,
+)
 from api.lesson import (  # noqa: E402
     LessonProgressSaveRequest,
     LessonProgressSaveResponse,
     LessonTurnRequest,
+)
+from api.lesson_visual_state import (  # noqa: E402
+    LessonVisualStateResponse,
+    LessonVisualStateSaveRequest,
 )
 from api.widgets import (  # noqa: E402
     WidgetCatalogResponse,
@@ -376,6 +387,8 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     LessonTurnRequest,
     LessonProgressSaveRequest,
     LessonProgressSaveResponse,
+    LessonVisualStateSaveRequest,
+    LessonVisualStateResponse,
     ObjectiveOutcome,
     AssessmentItemView,
     DraftAnswerView,
@@ -397,6 +410,11 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     DevRetrievalLogsResponse,
     DevWidgetGalleryItem,
     DevWidgetsFixturesResponse,
+    DevVisualPrimitiveInfo,
+    DevVisualCognitiveCapInfo,
+    DevVisualMacroPreview,
+    DevVisualMacrosResponse,
+    DevVisualMacroPreviewRequest,
     DevCallsResponse,
     SessionTraceEvent,
     DevSessionTraceResponse,
@@ -418,6 +436,22 @@ API_MODELS: tuple[type[BaseModel], ...] = (
 
 DOMAIN_SYMBOL_NAMES: frozenset[str] = frozenset(
     [m.__name__ for m in DOMAIN_MODELS] + [name for name, _ in DOMAIN_UNIONS]
+)
+
+VISUAL_SYMBOL_NAMES: frozenset[str] = frozenset(
+    [
+        m.__name__
+        for m in (
+            *VISUAL_BINDING_MODELS,
+            *VISUAL_SUBSPEC_MODELS,
+            *VISUAL_COMPONENT_MODELS,
+            *VISUAL_ENVELOPE_MODELS,
+            VisualAction,
+            VisualSurfaceSnapshot,
+        )
+    ]
+    + [name for name, _ in VISUAL_UNIONS]
+    + ["VisualComponent", "VisualEnvelope"]
 )
 
 
@@ -714,10 +748,14 @@ def render_api_ts() -> str:
         interfaces.append(_emit_interface(model, mode=mode, refs_seen=refs_seen))
 
     domain_imports = sorted(refs_seen.intersection(DOMAIN_SYMBOL_NAMES))
+    visual_imports = sorted(refs_seen.intersection(VISUAL_SYMBOL_NAMES))
     blocks = [HEADER.rstrip()]
     if domain_imports:
         joined = ", ".join(domain_imports)
         blocks.append(f'import type {{ {joined} }} from "./domain";')
+    if visual_imports:
+        joined = ", ".join(visual_imports)
+        blocks.append(f'import type {{ {joined} }} from "./visuals";')
     blocks.extend(interfaces)
     return "\n\n".join(blocks) + "\n"
 
