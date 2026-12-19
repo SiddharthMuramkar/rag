@@ -73,7 +73,7 @@ function GroupedSvg({
         y1={zeroY}
         x2={SVG_W - PAD_RIGHT}
         y2={zeroY}
-        stroke="var(--rule-strong)"
+        stroke="var(--line-strong)"
         strokeWidth="1"
         data-zero-axis="true"
       />
@@ -125,7 +125,7 @@ function GroupedSvg({
                     y={round2(match.value >= 0 ? barY - 5 : barY + barH + 12)}
                     textAnchor="middle"
                     fontSize="10"
-                    fill="var(--ink-soft)"
+                    fill="var(--muted)"
                   >
                     {match.formatted}
                   </text>
@@ -174,7 +174,7 @@ function WaterfallSvg({
         y1={zeroY}
         x2={SVG_W - PAD_RIGHT}
         y2={zeroY}
-        stroke="var(--rule-strong)"
+        stroke="var(--line-strong)"
         strokeWidth="1"
         data-zero-axis="true"
       />
@@ -205,7 +205,7 @@ function WaterfallSvg({
                 y1={round2(yEnd)}
                 x2={nextX}
                 y2={round2(yEnd)}
-                stroke="var(--rule-strong)"
+                stroke="var(--line-strong)"
                 strokeWidth="1"
                 strokeDasharray="3 3"
               />
@@ -229,7 +229,7 @@ function WaterfallSvg({
               y={round2(step.point.value >= 0 ? topY - 5 : topY + h + 12)}
               textAnchor="middle"
               fontSize="10"
-              fill="var(--ink-soft)"
+              fill="var(--muted)"
             >
               {step.point.formatted}
             </text>
@@ -274,7 +274,7 @@ function DivergingSvg({
         y1={12}
         x2={zeroX}
         y2={totalH - 12}
-        stroke="var(--rule-strong)"
+        stroke="var(--line-strong)"
         strokeWidth="1.2"
       />
       {points.map((pt, idx) => {
@@ -317,7 +317,7 @@ function DivergingSvg({
               y={round2(yCenter + 4)}
               textAnchor={pt.value >= 0 ? "start" : "end"}
               fontSize="10.5"
-              fill="var(--ink-soft)"
+              fill="var(--muted)"
             >
               {pt.formatted}
             </text>
@@ -352,7 +352,7 @@ function TimelineSvg({
         y1={zeroY}
         x2={SVG_W - PAD_RIGHT}
         y2={zeroY}
-        stroke="var(--rule-strong)"
+        stroke="var(--line-strong)"
         strokeWidth="1.4"
       />
       {points.map((pt, idx) => {
@@ -397,7 +397,7 @@ function TimelineSvg({
               y={round2(pt.value >= 0 ? cy - 10 : cy + 16)}
               textAnchor="middle"
               fontSize="10"
-              fill="var(--ink-soft)"
+              fill="var(--muted)"
             >
               {pt.formatted}
             </text>
@@ -454,7 +454,7 @@ function LineCurveSvg({
           y1={round2(zeroY)}
           x2={SVG_W - PAD_RIGHT}
           y2={round2(zeroY)}
-          stroke="var(--rule-strong)"
+          stroke="var(--line-strong)"
           strokeWidth="1"
           strokeDasharray="3 3"
         />
@@ -503,7 +503,7 @@ function LineCurveSvg({
                     y={round2(cy - 9)}
                     textAnchor="middle"
                     fontSize="10"
-                    fill="var(--ink-soft)"
+                    fill="var(--muted)"
                   >
                     {pt.formatted}
                   </text>

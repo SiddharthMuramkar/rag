@@ -62,6 +62,7 @@ class IncomeStatementParams(StrictCalcParams):
     depreciation: FiniteFloat = 0.0
     rd: FiniteFloat = 0.0
     interest_expense: FiniteFloat = 0.0
+    non_operating_income: FiniteFloat = 0.0
     tax_rate: TaxRateFloat = 0.25
 
 
@@ -86,6 +87,7 @@ class BalanceSheetParams(StrictCalcParams):
     operating_lease_noncurrent: FiniteFloat = 0.0
     finance_lease_liabilities: FiniteFloat = 0.0
     other_long_term_liabilities: FiniteFloat = 0.0
+    mezzanine_equity: FiniteFloat = 0.0
     book_equity: FiniteFloat | None = None
     noncontrolling_interest: FiniteFloat = 0.0
 

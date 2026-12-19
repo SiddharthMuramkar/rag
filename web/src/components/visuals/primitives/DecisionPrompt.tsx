@@ -69,7 +69,7 @@ export function DecisionPrompt({ component, ctx }: DecisionPromptProps) {
       </div>
 
       <div className="space-y-1.5">
-        <p className="text-[11.5px] font-medium text-[var(--ink-soft)]">
+        <p className="text-[11.5px] font-medium text-[var(--muted)]">
           Computed evidence
         </p>
         <div className="flex flex-wrap gap-2">
@@ -127,7 +127,7 @@ export function DecisionPrompt({ component, ctx }: DecisionPromptProps) {
                     : "var(--paper)",
                   borderColor: checked
                     ? "var(--fin-equity)"
-                    : "var(--rule-strong)",
+                    : "var(--line-strong)",
                   color: checked ? "#ffffff" : "var(--ink)",
                 }}
               >
@@ -159,13 +159,13 @@ export function DecisionPrompt({ component, ctx }: DecisionPromptProps) {
             )
           }
           placeholder="Name one concrete fact or number that would overturn this call."
-          className="w-full rounded-[10px] border border-[var(--rule-strong)] bg-[var(--paper)] px-3 py-2 text-[13.5px] leading-[1.5] text-[var(--ink)] placeholder:text-[var(--ink-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fin-equity)] disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-[10px] border border-[var(--line-strong)] bg-[var(--paper)] px-3 py-2 text-[13.5px] leading-[1.5] text-[var(--ink)] placeholder:text-[var(--muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fin-equity)] disabled:cursor-not-allowed disabled:opacity-60"
         />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         {ctx.interactive && !canCommit ? (
-          <p className="text-[12px] text-[var(--ink-soft)]">
+          <p className="text-[12px] text-[var(--muted)]">
             Select a verdict and explain what would overturn it to continue.
           </p>
         ) : (

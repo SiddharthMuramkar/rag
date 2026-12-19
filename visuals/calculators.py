@@ -155,6 +155,7 @@ def _run_validated(operation: FinanceOperation, model: BaseModel) -> dict[str, A
             depreciation=p.depreciation,
             rd=p.rd,
             interest_expense=p.interest_expense,
+            non_operating_income=p.non_operating_income,
             tax_rate=p.tax_rate,
         ),
         "balance_sheet": lambda p: compute_balance_sheet(**p.model_dump()),

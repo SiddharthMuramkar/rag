@@ -164,7 +164,8 @@
         "net_income": 187.5,
         "gross_margin_pct": 60.0,
         "operating_margin_pct": 30.0,
-        "net_margin_pct": 18.75
+        "net_margin_pct": 18.75,
+        "non_operating_income": 0.0
       }
     },
     {
@@ -193,7 +194,8 @@
         "net_income": -50.0,
         "gross_margin_pct": 25.0,
         "operating_margin_pct": -15.0,
-        "net_margin_pct": -25.0
+        "net_margin_pct": -25.0,
+        "non_operating_income": 0.0
       }
     },
     {
@@ -254,6 +256,7 @@
         "operating_lease_current": 4000.0,
         "operating_lease_noncurrent": 17925.0,
         "finance_lease_liabilities": 66594.0,
+        "mezzanine_equity": 0.0,
         "noncontrolling_interest": 0.0,
         "parent_book_equity": 343479.0,
         "headline_debt": 40294.0,
@@ -311,6 +314,7 @@
         "operating_lease_current": 0.0,
         "operating_lease_noncurrent": 900.0,
         "finance_lease_liabilities": 0.0,
+        "mezzanine_equity": 0.0,
         "noncontrolling_interest": 15500.0,
         "parent_book_equity": 97227.0,
         "headline_debt": 46200.0,
@@ -318,6 +322,67 @@
         "cash_and_short_term_investments": 37419.0,
         "cash_and_restricted_cash": 14340.0,
         "net_debt": 9681.0
+      }
+    },
+    {
+      "id": "balance_sheet_pton_mezzanine",
+      "operation": "balance_sheet",
+      "params": {
+        "cash": 162.1,
+        "short_term_investments": 216.0,
+        "accounts_receivable": 18.6,
+        "inventory": 136.6,
+        "other_current_assets": 48.4,
+        "ppe_net": 249.7,
+        "intangibles": 23.8,
+        "other_noncurrent_assets": 9.3,
+        "accounts_payable": 196.7,
+        "deferred_revenue": 90.8,
+        "other_current_liabilities": 3.3,
+        "other_long_term_liabilities": 171.2,
+        "mezzanine_equity": 941.1
+      },
+      "expected": {
+        "cash": 162.1,
+        "accounts_receivable": 18.6,
+        "inventory": 136.6,
+        "other_current_assets": 48.4,
+        "current_assets": 581.7,
+        "ppe_net": 249.7,
+        "intangibles": 23.8,
+        "goodwill": 0.0,
+        "total_assets": 864.5,
+        "accounts_payable": 196.7,
+        "deferred_revenue": 90.8,
+        "short_term_debt": 0.0,
+        "other_current_liabilities": 3.3,
+        "current_liabilities": 290.8,
+        "long_term_debt": 0.0,
+        "other_long_term_liabilities": 171.2,
+        "total_liabilities": 462.0,
+        "book_equity": -538.6,
+        "total_liabilities_and_equity": 864.5,
+        "balances": true,
+        "non_cash_working_capital": -87.2,
+        "total_debt": 0.0,
+        "invested_capital": 24.4,
+        "current_ratio": 2.0,
+        "quick_ratio": 1.36,
+        "short_term_investments": 216.0,
+        "restricted_cash": 0.0,
+        "rou_assets": 0.0,
+        "other_noncurrent_assets": 9.3,
+        "operating_lease_current": 0.0,
+        "operating_lease_noncurrent": 0.0,
+        "finance_lease_liabilities": 0.0,
+        "mezzanine_equity": 941.1,
+        "noncontrolling_interest": 0.0,
+        "parent_book_equity": -538.6,
+        "headline_debt": 0.0,
+        "lease_liabilities": 0.0,
+        "cash_and_short_term_investments": 378.1,
+        "cash_and_restricted_cash": 162.1,
+        "net_debt": -378.1
       }
     },
     {
