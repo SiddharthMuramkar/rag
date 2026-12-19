@@ -44,6 +44,7 @@ Plain-language guide to how Diversified stores curriculum structure, learner pro
 | `persistence/seed.py` | Idempotent `ensure_user()` and `seed_baseline_rows()` for tracks, concepts, `concept_edges` reconciliation (deleting obsolete edges and updating reasons), and the `/dev/widgets` sandbox fixture. |
 | `persistence/seed_catalog.py` | Helper `seed_catalog_rows()` upserting `modules`, `sessions`, `objectives`, and `beats` rows from `CurriculumCatalog`. |
 | `persistence/lessons.py` | `lesson_progress` (including v2 `active_rung`, `visual_state_json`, `goal_evidence_json`), `enrollments`, `lesson_turns`, and live `merge_widget_state()` persistence for exact resume. |
+| `persistence/visual_state.py` | Non-LLM checkpoint read/write helpers (`extract_visual_state`, `save_visual_state_checkpoint`, `load_visual_state_checkpoint`) storing validated A2UI `VisualSurfaceSnapshot` + compact surface history inside `lesson_progress.visual_state_json`. |
 | `persistence/widget_events.py` | Validates session/beat ownership, records typed `WidgetEvent` rows to `widget_events`, and merges state into `lesson_progress`. |
 | `persistence/remediation.py` | Saves and queries adaptive decomposition `RemediationPath` records (`remediation_paths`). |
 | `persistence/item_pool.py` | `ItemPoolRepository`: SQL serialization, idempotent seeding, upserting, and filtered reads for pre-test `item_pool` items. |

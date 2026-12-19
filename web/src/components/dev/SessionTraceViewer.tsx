@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { AuthNavControl } from "@/components/auth/AuthNavControl";
 import { DiversifiedLogo } from "@/components/brand/BrandMark";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
-import type { DevCallsResponse, DevSessionTraceResponse } from "@/generated/api";
+import type { DevCallsResponse, DevSessionTraceResponse, DevTracesSummary } from "@/generated/api";
 
 const SEEDED_SESSION_IDS = [
   "session.1_1_three_statements",
@@ -13,7 +13,78 @@ const SEEDED_SESSION_IDS = [
   "session.3_1_time_value",
   "session.3_2_bonds_and_rf",
   "session.3_3_wacc",
+  "session.1_00_preview",
 ] as const;
+
+function formatPercent(rate: number): string {
+  return `${(rate * 100).toFixed(1)}%`;
+}
+
+function TelemetrySummaryStrip({ summary }: { summary: DevTracesSummary }) {
+  const healthy = summary.fallback_count === 0 && summary.error_count === 0;
+  return (
+    <section
+      data-testid="traces-telemetry-summary"
+      className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+      aria-label="Inference telemetry summary"
+    >
+      <div className="rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] p-4">
+        <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
+          TTFT (avg / p90)
+        </p>
+        <p className="mt-1 font-mono text-[20px] font-semibold">
+          {summary.avg_ttft_ms != null ? `${summary.avg_ttft_ms}ms` : "—"}
+          <span className="ml-2 text-[13px] font-normal text-[var(--muted)]">
+            p90 {summary.p90_ttft_ms != null ? `${summary.p90_ttft_ms}ms` : "—"}
+          </span>
+        </p>
+        <p className="mt-1 font-mono text-[11.5px] text-[var(--muted)]">
+          Across {summary.total_calls} recent model {summary.total_calls === 1 ? "call" : "calls"}
+        </p>
+      </div>
+
+      <div className="rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] p-4">
+        <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
+          Prompt cache hit rate
+        </p>
+        <p className="mt-1 font-mono text-[20px] font-semibold">
+          {formatPercent(summary.cache_hit_rate)}
+        </p>
+        <p className="mt-1 font-mono text-[11.5px] text-[var(--muted)]">
+          {summary.total_cached_input_tokens.toLocaleString()} /{" "}
+          {summary.total_input_tokens.toLocaleString()} input tokens cached
+        </p>
+      </div>
+
+      <div
+        className={
+          healthy
+            ? "rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] p-4"
+            : "rounded-[14px] border border-[var(--fin-risk-border)] bg-[var(--fin-risk-bg)] p-4"
+        }
+      >
+        <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
+          Fallback health
+        </p>
+        <p className="mt-1 font-mono text-[20px] font-semibold">
+          {summary.fallback_count} / {summary.total_calls}
+          <span className="ml-2 text-[13px] font-normal text-[var(--muted)]">
+            ({formatPercent(summary.fallback_rate)})
+          </span>
+        </p>
+        <p
+          className={
+            summary.error_count > 0
+              ? "mt-1 font-mono text-[11.5px] text-[var(--fin-risk-ink)]"
+              : "mt-1 font-mono text-[11.5px] text-[var(--muted)]"
+          }
+        >
+          {summary.error_count} {summary.error_count === 1 ? "error" : "errors"}
+        </p>
+      </div>
+    </section>
+  );
+}
 
 export function SessionTraceViewer() {
   const [selectedSession, setSelectedSession] = useState<string>(SEEDED_SESSION_IDS[0]);
@@ -143,6 +214,8 @@ export function SessionTraceViewer() {
           <p className="text-[14px] text-[var(--ink-2)]">Loading session timeline and SQL call tables…</p>
         ) : (
           <>
+            {calls?.summary ? <TelemetrySummaryStrip summary={calls.summary} /> : null}
+
             <section className="space-y-3 rounded-[16px] border border-[var(--rule)] bg-[var(--pane)] p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-display text-[18px] font-semibold">
@@ -188,10 +261,14 @@ export function SessionTraceViewer() {
                     <thead>
                       <tr className="border-b border-[var(--rule)] text-[var(--muted)]">
                         <th className="py-2 pr-3">Site</th>
+                        <th className="py-2 pr-3">Provider</th>
                         <th className="py-2 pr-3">Model</th>
+                        <th className="py-2 pr-3">Reasoning</th>
                         <th className="py-2 pr-3">Prompt</th>
-                        <th className="py-2 pr-3">Tokens</th>
+                        <th className="py-2 pr-3">Tokens (in/cached/out)</th>
+                        <th className="py-2 pr-3">TTFT</th>
                         <th className="py-2 pr-3">Latency</th>
+                        <th className="py-2 pr-3">Fallback</th>
                         <th className="py-2 pr-3">1st Valid</th>
                         <th className="py-2">Error</th>
                       </tr>
@@ -200,12 +277,18 @@ export function SessionTraceViewer() {
                       {calls.model_calls.map((mc) => (
                         <tr key={mc.call_id} className="border-b border-[var(--rule)]/60">
                           <td className="py-2 pr-3">{mc.call_site}</td>
+                          <td className="py-2 pr-3">{mc.provider ?? "—"}</td>
                           <td className="py-2 pr-3">{mc.model_id}</td>
+                          <td className="py-2 pr-3">{mc.reasoning_effort ?? "—"}</td>
                           <td className="py-2 pr-3">{mc.prompt_version}</td>
                           <td className="py-2 pr-3">
-                            {mc.input_tokens}/{mc.output_tokens}
+                            {mc.input_tokens}/{mc.cached_input_tokens}/{mc.output_tokens}
+                          </td>
+                          <td className="py-2 pr-3">
+                            {mc.ttft_ms != null ? `${mc.ttft_ms}ms` : "—"}
                           </td>
                           <td className="py-2 pr-3">{mc.latency_ms}ms</td>
+                          <td className="py-2 pr-3">{mc.fallback_used ? "yes" : "no"}</td>
                           <td className="py-2 pr-3">{mc.first_attempt_valid ? "yes" : "no"}</td>
                           <td className="py-2 text-[var(--fin-risk-ink)]">{mc.error ?? "—"}</td>
                         </tr>

@@ -1,5 +1,16 @@
-"""Isolated Real-World Lab runtime ports, Trap Card stripping, and syllabus firewall facade."""
+"""Isolated Real-World Lab runtime ports, Core-8 filing library loader, and syllabus firewall facade."""
 
+from labs.filing_models import (
+    AnnualBalanceSheet,
+    AnnualCashFlow,
+    AnnualIncomeStatement,
+    CompanyArchetype,
+    FilingMetadata,
+    LeaseSchedule,
+    MonthlyReturnsSeries,
+    RdHistory,
+    RevenueShockSplit,
+)
 from labs.firewall import (
     assert_not_lab_filing_source,
     build_lab_guide_query,
@@ -8,15 +19,60 @@ from labs.firewall import (
     select_phase2_trap_cards,
     strip_trap_cards_for_client,
 )
+from labs.library import (
+    DEFAULT_LAB_LIBRARY_PATH,
+    get_baseline_snapshot,
+    get_company,
+    get_contrast_peer,
+    get_filing_traps_for_pair,
+    get_lab_definition,
+    list_all_companies,
+    list_starter_companies,
+    load_real_world_lab_library,
+    verify_company_lab1_1,
+    verify_company_lab1_2,
+)
+from labs.library_models import (
+    BaselineSnapshot,
+    Core8CompanyEntry,
+    FilingTrapSpec,
+    LabSpecEntry,
+    RealWorldLabLibrary,
+)
 from labs.ports import LabRepositoryPort, LabRuntimeDeps
 
 __all__ = [
+    "DEFAULT_LAB_LIBRARY_PATH",
+    "AnnualBalanceSheet",
+    "AnnualCashFlow",
+    "AnnualIncomeStatement",
+    "BaselineSnapshot",
+    "CompanyArchetype",
+    "Core8CompanyEntry",
+    "FilingMetadata",
+    "FilingTrapSpec",
     "LabRepositoryPort",
     "LabRuntimeDeps",
+    "LabSpecEntry",
+    "LeaseSchedule",
+    "MonthlyReturnsSeries",
+    "RdHistory",
+    "RealWorldLabLibrary",
+    "RevenueShockSplit",
     "assert_not_lab_filing_source",
     "build_lab_guide_query",
     "filter_allowed_concepts",
+    "get_baseline_snapshot",
+    "get_company",
+    "get_contrast_peer",
+    "get_filing_traps_for_pair",
+    "get_lab_definition",
     "is_concept_allowed_in_lab",
+    "list_all_companies",
+    "list_starter_companies",
+    "load_real_world_lab_library",
     "select_phase2_trap_cards",
     "strip_trap_cards_for_client",
+    "verify_company_lab1_1",
+    "verify_company_lab1_2",
 ]

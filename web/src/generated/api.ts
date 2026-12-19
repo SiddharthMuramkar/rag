@@ -3,7 +3,7 @@
 
 import type { ChoiceOption, ClassificationItem, Concept, ConceptBreakdown, Distractor, Hit, InterpretationItem, ItemGrade, Lesson, LessonProgress, Mastery, MasteryEvidence, ModelCallRecord, ModelTaskItem, Module, MultipleChoiceItem, NumericItem, Query, RemediationPath, RetrievalCallRecord, RubricCriterion, Session, Track, TutorTurn, Widget, WidgetEvent, WidgetMount } from "./domain";
 
-import type { DataModelEntry } from "./visuals";
+import type { CreateSurface, DataModelEntry, DeleteSurface, UpdateComponents, UpdateDataModel, VisualSurfaceSnapshot } from "./visuals";
 
 export type FinanceOperation = "simple_pnl" | "revenue_stress" | "income_statement" | "balance_sheet" | "cash_flow_statement" | "rd_capitalization" | "lease_capitalization" | "accounting_ratios" | "lab1_1_cash_check" | "lab1_2_stress_test" | "lab1_2_screen" | "present_value" | "future_value" | "price_bond" | "clean_risk_free_rate" | "cost_of_equity" | "wacc" | "cash_flow_waterfall" | "fcff_valuation" | "fcff_tornado" | "multiples";
 
@@ -119,6 +119,22 @@ export interface LessonProgressSaveRequest {
 /** Persisted LessonProgress returned after saving a checkpoint. */
 export interface LessonProgressSaveResponse {
   progress: LessonProgress;
+}
+
+/** Debounced local-first Visual surface checkpoint posted by the lesson workspace (zero LLM calls). */
+export interface LessonVisualStateSaveRequest {
+  snapshot: VisualSurfaceSnapshot;
+  active_rung?: number | null;
+  history?: VisualSurfaceSnapshot[] | null;
+}
+
+/** Persisted active Visual surface snapshot and compact history for one Lesson. */
+export interface LessonVisualStateResponse {
+  session_id: string;
+  active_rung: number;
+  snapshot: VisualSurfaceSnapshot | null;
+  history: VisualSurfaceSnapshot[];
+  updated_at: string | null;
 }
 
 /** Per-Objective pass status enforcing critical-objective blocking regardless of total score (§4.3). */
@@ -318,8 +334,65 @@ export interface DevWidgetsFixturesResponse {
   widgets: DevWidgetGalleryItem[];
 }
 
+/** Composition rule metadata for one registered A2UI v1.0 visual primitive. */
+export interface DevVisualPrimitiveInfo {
+  name: "VisualStage" | "MetricStrip" | "EquationBar" | "ComparisonTable" | "ChartSeries" | "ConceptSorter" | "ControlGroup" | "Callout" | "FlowDiagram" | "DecisionPrompt";
+  is_root: boolean;
+  allowed_parents: Array<"VisualStage" | "MetricStrip" | "EquationBar" | "ComparisonTable" | "ChartSeries" | "ConceptSorter" | "ControlGroup" | "Callout" | "FlowDiagram" | "DecisionPrompt">;
+  allowed_children: Array<"VisualStage" | "MetricStrip" | "EquationBar" | "ComparisonTable" | "ChartSeries" | "ConceptSorter" | "ControlGroup" | "Callout" | "FlowDiagram" | "DecisionPrompt">;
+  summary: string;
+}
+
+/** Cognitive load limits enforced on a VisualStage for one layout mode. */
+export interface DevVisualCognitiveCapInfo {
+  mode: "lesson" | "lab" | "assessment";
+  max_stage_blocks: number;
+  max_controls: number;
+  recommended_controls: number;
+}
+
+/** Server-built validated @macro preview with both snapshot and canonical A2UI v1.0 wire envelopes. */
+export interface DevVisualMacroPreview {
+  name: string;
+  title: string;
+  summary: string;
+  mode: "lesson" | "lab" | "assessment";
+  concept_ids: string[];
+  default_params: Record<string, unknown>;
+  pending_hooks: string[];
+  snapshot: VisualSurfaceSnapshot;
+  envelopes: Array<CreateSurface | UpdateComponents | UpdateDataModel | DeleteSurface>;
+}
+
+/** Complete A2UI v1.0 catalog metadata, cognitive caps, and all registered @macro previews for /dev/widgets. */
+export interface DevVisualMacrosResponse {
+  catalog_id: string;
+  primitives: DevVisualPrimitiveInfo[];
+  cognitive_caps: DevVisualCognitiveCapInfo[];
+  macros: DevVisualMacroPreview[];
+}
+
+/** Custom parameter overrides posted by /dev/widgets to live-preview a registered @macro. */
+export interface DevVisualMacroPreviewRequest {
+  params?: Record<string, unknown>;
+}
+
+/** Aggregate TTFT, prompt-cache hit rate, and fallback health telemetry across model calls (§6.6). */
+export interface DevTracesSummary {
+  total_calls: number;
+  error_count: number;
+  fallback_count: number;
+  fallback_rate: number;
+  avg_ttft_ms: number | null;
+  p90_ttft_ms: number | null;
+  total_input_tokens: number;
+  total_cached_input_tokens: number;
+  cache_hit_rate: number;
+}
+
 /** Combined recent model_calls and retrieval_calls logs for /dev/traces inspection. */
 export interface DevCallsResponse {
+  summary: DevTracesSummary;
   model_calls: ModelCallRecord[];
   retrieval_calls: RetrievalCallRecord[];
 }
@@ -337,6 +410,7 @@ export interface DevSessionTraceResponse {
   session_id: string;
   user_id: string;
   progress: LessonProgress | null;
+  summary: DevTracesSummary;
   turns: LessonTurnEntry[];
   model_calls: ModelCallRecord[];
   retrieval_calls: RetrievalCallRecord[];

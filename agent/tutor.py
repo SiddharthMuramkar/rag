@@ -6,11 +6,11 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from pydantic_ai import Agent, ModelRetry, RunContext
+from pydantic_ai import Agent, ModelRetry, NativeOutput, RunContext
 from pydantic_ai.messages import ModelMessage
 
 from agent.formatting import normalize_snapshot_money, resolve_widget_unit_scale
-from agent.ports import LessonEvidenceKind, LessonMasteryTarget, ModelPort
+from agent.ports import CallSite, LessonEvidenceKind, LessonMasteryTarget, ModelPort
 from agent.prefetch import format_prefetched_sources_block, resolve_allowed_widgets_for_beat
 from agent.tools import (
     FinanceOperation,
@@ -24,9 +24,9 @@ from agent.tools import (
     tool_retrieve_source,
 )
 from agent.tutor_types import TutorDeps, TutorTurnExecution
-from agent.tutor_validation import validate_tutor_turn
+from agent.tutor_validation import assemble_tutor_turn, validate_tutor_reply
 from agent.weave import format_tutor_context_block
-from core.domain import BeatAnchor, ConceptId, Mastery, SessionId, SlugId, TrackId, TutorTurn, WidgetMount
+from core.domain import BeatAnchor, ConceptId, Mastery, SessionId, SlugId, TrackId, TutorReply, WidgetMount
 from widgets.registry import UnknownWidgetError, WidgetValidationError, describe_catalog_for_agent
 
 __all__ = [
@@ -48,11 +48,11 @@ def load_tutor_prompt() -> str:
     return PROMPT_PATH.read_text(encoding="utf-8").strip()
 
 
-tutor_agent: Agent[TutorDeps, TutorTurn] = Agent(
+tutor_agent: Agent[TutorDeps, TutorReply] = Agent(
     model=None,
     name="diversified_tutor",
     deps_type=TutorDeps,
-    output_type=TutorTurn,
+    output_type=NativeOutput(TutorReply, strict=True),
     retries=2,
 )
 
@@ -136,6 +136,8 @@ def retrieve_source(
             tracks=fallback_tracks,
             closest_fallback_concept=ctx.deps.active_concept_id,
         )
+    for ref in res.source_refs:
+        ctx.deps.retrieved_sources[ref.chunk_id] = ref
     return res
 
 
@@ -157,13 +159,15 @@ def mount_widget(
     if allowed and widget not in allowed:
         raise ModelRetry(f"Widget {widget!r} is not allowed on this step. Allowed widgets: {allowed}.")
     try:
-        return tool_mount_widget(
+        mounted = tool_mount_widget(
             widget,
             overrides=overrides,
             anchor=anchor,
             interactive=interactive,
             report_events=report_events,
         )
+        ctx.deps.tool_mounted_widgets.append(mounted)
+        return mounted
     except (UnknownWidgetError, WidgetValidationError) as exc:
         raise ModelRetry(f"{exc}. Use a registered widget name and omit overrides to use its real data.") from exc
 
@@ -250,11 +254,11 @@ def compute_finance(
 
 
 @tutor_agent.output_validator
-def _validate_tutor_turn(ctx: RunContext[TutorDeps], output: TutorTurn) -> TutorTurn:
-    """Enforce server-side widget mount validation, mandatory reassembly, pacing, and plain language."""
+def _validate_tutor_turn(ctx: RunContext[TutorDeps], output: TutorReply) -> TutorReply:
+    """Enforce server-side reassembly, pacing, and inline plain-language scrubbing."""
     if ctx.partial_output:
         return output
-    return validate_tutor_turn(ctx.deps, output, final_attempt=ctx.last_attempt)
+    return validate_tutor_reply(ctx.deps, output, final_attempt=ctx.last_attempt)
 
 
 def run_tutor_turn(
@@ -264,18 +268,20 @@ def run_tutor_turn(
     model_port: ModelPort,
     message_history: Sequence[ModelMessage] | None = None,
 ) -> TutorTurnExecution:
-    """Run one stateless tutor turn via ModelPort and return validated TutorTurn + ModelCallRecord."""
+    """Run one stateless tutor turn via ModelPort and return assembled TutorTurn + ModelCallRecord."""
+    call_site: CallSite = "tutor_deep" if deps.use_deep_tutor else "tutor"
     result = model_port.run_structured(
         agent=tutor_agent,
         user_prompt=user_prompt,
         deps=deps,
-        call_site="tutor",
+        call_site=call_site,
         prompt_version=PROMPT_VERSION,
         session_id=deps.session.session_id,
         message_history=message_history,
     )
     return TutorTurnExecution(
-        turn=result.output,
+        turn=assemble_tutor_turn(deps, result.output),
+        reply=result.output,
         call_record=result.call_record,
         retry_count=result.retry_count,
     )

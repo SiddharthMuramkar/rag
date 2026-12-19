@@ -13,9 +13,8 @@ from core.domain import (
     Mastery,
     MisconceptionEntry,
     Paragraph,
-    SourceRef,
     TrapOutcome,
-    TutorTurn,
+    TutorReply,
 )
 from core.loader import load_curriculum
 from labs.ports import LabRepositoryPort
@@ -413,7 +412,7 @@ def test_volatile_envelope_keeps_system_prompt_static_and_injects_into_trailing_
 ) -> None:
     """System prompt instructions stay byte-identical across memory states; volatile cues live only in trailing user prompt."""
     import pytest
-    from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, ToolCallPart, UserPromptPart
+    from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, TextPart, UserPromptPart
     from pydantic_ai.models.function import AgentInfo, FunctionModel
 
     import agent.adapters.pydantic_ai_adapter as adapter_mod
@@ -452,28 +451,17 @@ def test_volatile_envelope_keeps_system_prompt_static_and_injects_into_trailing_
                 if trailing_prompt:
                     break
         captured.append((info.instructions, trailing_prompt))
-        tool_name = info.output_tools[0].name if info.output_tools else "final_result"
-        turn = TutorTurn(
+        reply = TutorReply(
             say=[
                 Paragraph(
                     text="Market weights blend the cost of equity and after-tax debt into one hurdle rate.",
                     terms=[beat.concept_id],
                 )
             ],
-            mount=[],
-            check=None,
-            advance=False,
-            cited=[
-                SourceRef(
-                    chunk_id="chunk.static_test",
-                    source_id="src.corp_fin",
-                    source_kind="slide",
-                    locator="Corporate Finance · Slide 1",
-                    title="Slide · Corporate Finance · Slide 1",
-                )
-            ],
+            cited_chunk_ids=["chunk.static_test"],
+            advance_suggestion=False,
         )
-        return ModelResponse(parts=[ToolCallPart(tool_name=tool_name, args=turn.model_dump(mode="json"))])
+        return ModelResponse(parts=[TextPart(content=reply.model_dump_json())])
 
     monkeypatch.setattr(
         adapter_mod,
