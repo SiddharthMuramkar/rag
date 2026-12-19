@@ -46,6 +46,8 @@ def _extract_paragraphs_and_citations(final_payload: dict[str, Any]) -> tuple[li
             tutor_turn = last.get("tutor_turn")
             if isinstance(tutor_turn, dict) and isinstance(tutor_turn.get("say"), list):
                 raw_say = tutor_turn["say"]
+            elif isinstance(last.get("paragraphs"), list):
+                raw_say = last["paragraphs"]
     elif isinstance(final_payload.get("paragraphs"), list):
         raw_say = final_payload["paragraphs"]
     elif isinstance(final_payload.get("say"), list):
@@ -119,7 +121,7 @@ def stream_sse_turn(
         para_count = 0
 
         if norm_event == "status":
-            raw_msg = parsed.get("message")
+            raw_msg = parsed.get("message") or parsed.get("status")
             if isinstance(raw_msg, str) and raw_msg.strip():
                 status_msg = raw_msg.strip()
                 status_messages.append(status_msg)
@@ -207,10 +209,26 @@ def stream_sse_turn(
     if first_visual_idx is not None:
         visual_before_delta = True if first_delta_idx is None else (first_visual_idx < first_delta_idx)
 
-    call_site = str(final_payload["call_site"]) if final_payload and final_payload.get("call_site") else None
-    effort = str(final_payload["reasoning_effort"]) if final_payload and final_payload.get("reasoning_effort") else None
-    lab_status = str(final_payload["status"]) if final_payload and final_payload.get("status") else None
-    brief_saved = bool(final_payload.get("decision_brief_saved")) if final_payload else False
+    final_data = final_payload or {}
+    turns_list = final_data.get("turns")
+    last_turn = (
+        turns_list[-1] if isinstance(turns_list, list) and turns_list and isinstance(turns_list[-1], dict) else {}
+    )
+    raw_session = final_data.get("session")
+    session_data: dict[str, Any] = raw_session if isinstance(raw_session, dict) else {}
+
+    raw_call_site = final_data.get("call_site") or last_turn.get("call_site")
+    call_site = str(raw_call_site) if raw_call_site else None
+    raw_effort = final_data.get("reasoning_effort")
+    if raw_effort:
+        effort: str | None = str(raw_effort)
+    elif call_site:
+        effort = "low" if call_site == "tutor_deep" else "none"
+    else:
+        effort = None
+    raw_status = final_data.get("status") or session_data.get("status")
+    lab_status = str(raw_status) if raw_status else None
+    brief_saved = bool(final_data.get("decision_brief_saved") or final_data.get("saved_brief"))
 
     return StreamedTurnRecord(
         step_id=step_id,

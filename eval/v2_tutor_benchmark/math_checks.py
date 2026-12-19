@@ -169,7 +169,15 @@ def _relevant_sentences(text: str, calculator: MathCalculatorKind) -> list[str]:
     sentences = [s.strip() for s in _SENTENCE_SPLIT_RE.split(text) if s.strip()]
     anchors = _COMPANY_ANCHORS[calculator]
     matched = [s for s in sentences if any(a in s.lower() for a in anchors)]
-    return matched if matched else sentences
+    if matched:
+        return matched
+    lowered_text = text.lower()
+    other_anchor_present = any(
+        any(a in lowered_text for a in other_anchors)
+        for other_calc, other_anchors in _COMPANY_ANCHORS.items()
+        if other_calc != calculator
+    )
+    return [] if other_anchor_present else sentences
 
 
 def check_persona_math_integrity(

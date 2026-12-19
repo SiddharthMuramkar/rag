@@ -17,6 +17,7 @@ from eval.v2_tutor_benchmark.db_snapshots import (
     snapshot_new_retrieval_calls,
     snapshot_progress,
 )
+from eval.v2_tutor_benchmark.lab_driver import run_lab_persona as _run_lab_persona
 from eval.v2_tutor_benchmark.loader import (
     BENCHMARK_DIR,
     MAX_TIER3_TURNS,
@@ -130,96 +131,6 @@ def _run_lesson_persona(
             app, seen_ids=seen_retrieval_ids, persona_id=persona.persona_id, session_id=persona.session_id
         ),
         misconceptions=snapshot_misconceptions(app, user_id=learner_id),
-    )
-
-
-def _run_lab_persona(
-    app: Any,
-    persona: BenchmarkPersona,
-    *,
-    budget: Tier3TurnBudget,
-    live: bool,
-    seen_model_ids: set[str],
-    seen_retrieval_ids: set[str],
-    expected_primary_model_id: str,
-) -> PersonaRunRecord:
-    learner_id = f"tier3-{persona.persona_id}"
-    set_unlock_all(app.state.db, user_id=learner_id, unlock_all=True)
-    turns: list[StreamedTurnRecord] = []
-    endpoint_available = True
-    err_blocked: bool | None = None
-    op_stress_turns = 0
-    op_brief_accepted: bool | None = None
-    turn_cost = 0.006 if live else 0.0
-
-    with TestClient(app, headers=auth_headers(learner_id)) as client:
-        for branch in persona.lab_branches:
-            err_saw_block, err_resolved = False, False
-            for step in branch.turns:
-                budget.consume(category="lab", count=1, est_usd=turn_cost)
-                verdict = (
-                    branch.revised_verdict_call
-                    if step.kind == "lab_revise" and branch.revised_verdict_call
-                    else branch.draft_verdict_call
-                )
-                rec = stream_sse_turn(
-                    client,
-                    endpoint=f"/api/labs/{branch.lab_id}/turn/stream",
-                    payload={
-                        "action": step.action,
-                        "message": step.message,
-                        "anchor_ticker": branch.anchor_ticker,
-                        "peer_ticker": branch.peer_ticker,
-                        "branch_kind": branch.branch_kind,
-                        "trap_id": branch.trap_id,
-                        "draft_verdict_call": verdict,
-                        "draft_falsifier": branch.draft_falsifier,
-                    },
-                    step_id=step.step_id,
-                    kind=step.kind,
-                    action=step.action,
-                    branch_kind=branch.branch_kind,
-                    learner_message=step.message,
-                )
-                turns.append(rec)
-                if rec.http_status == 404:
-                    endpoint_available = False
-                    continue
-                if branch.branch_kind == "err":
-                    if step.expected_lab_blocked and rec.lab_status_after != "completed":
-                        err_saw_block = True
-                    if step.kind == "lab_revise" and (rec.decision_brief_saved or rec.lab_status_after == "completed"):
-                        err_resolved = True
-                elif branch.branch_kind == "op":
-                    if rec.lab_status_after != "completed" and not rec.decision_brief_saved:
-                        op_stress_turns += 1
-                    if rec.decision_brief_saved or rec.lab_status_after == "completed":
-                        op_brief_accepted = True
-            if branch.branch_kind == "err" and endpoint_available:
-                err_blocked = err_saw_block and err_resolved
-
-    return PersonaRunRecord(
-        persona_id=persona.persona_id,
-        display_name=persona.display_name,
-        group=persona.group,
-        surface="lab",
-        session_id=None,
-        calibration_transcript=persona.calibration_transcript,
-        turns=turns,
-        model_calls=snapshot_new_model_calls(
-            app.state.db,
-            seen_ids=seen_model_ids,
-            persona_id=persona.persona_id,
-            expected_primary_model_id=expected_primary_model_id,
-        ),
-        retrieval_calls=snapshot_new_retrieval_calls(
-            app, seen_ids=seen_retrieval_ids, persona_id=persona.persona_id, session_id=None
-        ),
-        misconceptions=snapshot_misconceptions(app, user_id=learner_id),
-        lab_err_blocked_until_revised=err_blocked,
-        lab_op_stress_turns=op_stress_turns if endpoint_available else None,
-        lab_op_brief_accepted=op_brief_accepted,
-        endpoint_available=endpoint_available,
     )
 
 
