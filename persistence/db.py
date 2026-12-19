@@ -77,8 +77,9 @@ class Database:
 
     @staticmethod
     def _open_sqlite(path: str) -> sqlite3.Connection:
-        conn = sqlite3.connect(path, check_same_thread=False)
+        conn = sqlite3.connect(path, check_same_thread=False, timeout=15.0)
         conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute("PRAGMA busy_timeout = 15000")
         if path != ":memory:":
             conn.execute("PRAGMA journal_mode = WAL")
         return conn

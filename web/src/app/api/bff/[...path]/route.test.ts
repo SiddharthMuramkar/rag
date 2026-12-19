@@ -107,9 +107,15 @@ describe("BFF proxy route", () => {
       );
     });
 
-    it("sends the anonymous offline learner after the mock learner signs out", async () => {
+    it("sends the anonymous offline learner after the mock learner signs out or on duplicate/malformed cookies", async () => {
       vi.stubEnv("RAGBOT_OFFLINE_MOCK_USER", "1");
       expect(await sentLearnerId({ cookie: "diversified_offline_mock=0; theme=dark" })).toBe(
+        "offline-learner",
+      );
+      expect(
+        await sentLearnerId({ cookie: "diversified_offline_mock=1; diversified_offline_mock=0" }),
+      ).toBe("offline-learner");
+      expect(await sentLearnerId({ cookie: "diversified_offline_mock=malformed" })).toBe(
         "offline-learner",
       );
     });
@@ -153,7 +159,7 @@ describe("BFF proxy route", () => {
     expect(await response.text()).toBe("event: turn\ndata: {}\n\n");
   });
 
-  it("relays image/png bytes with a one-day cache", async () => {
+  it("relays 200 image/png bytes with private one-day cache and non-200 image/png with private no-store", async () => {
     const bytes = new Uint8Array([137, 80, 78, 71]);
     mockFetch(
       () =>
@@ -169,8 +175,22 @@ describe("BFF proxy route", () => {
     );
 
     expect(response.headers.get("content-type")).toBe("image/png");
-    expect(response.headers.get("cache-control")).toBe("public, max-age=86400");
+    expect(response.headers.get("cache-control")).toBe("private, max-age=86400");
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+
+    mockFetch(
+      () =>
+        new Response(bytes, {
+          status: 404,
+          headers: { "content-type": "image/png" },
+        }),
+    );
+    const errRes = await GET(
+      new Request("http://localhost:3000/api/bff/api/assets/missing.png"),
+      context(["api", "assets", "missing.png"]),
+    );
+    expect(errRes.status).toBe(404);
+    expect(errRes.headers.get("cache-control")).toBe("private, no-store");
   });
 
   it("supports PUT, PATCH, and DELETE methods", async () => {

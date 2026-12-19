@@ -455,3 +455,33 @@ export interface WidgetEventCreateResponse {
 export interface WidgetEventListResponse {
   events: WidgetEvent[];
 }
+
+/** Read-only summary of one lesson from the previous course catalog. */
+export interface LegacyLesson {
+  lesson_id: string;
+  title: string;
+  started: boolean;
+  finished: boolean;
+  mastered: boolean;
+  attempts: number;
+  best_score: number;
+  last_score: number | null;
+}
+
+/** Read-only assessment attempt recorded in the previous course version. */
+export interface LegacyAttempt {
+  lesson_id: string;
+  title: string;
+  assessment_id: string;
+  submitted_at: string;
+  score: number | null;
+  max_score: number | null;
+  passed: boolean | null;
+}
+
+/** Paginated response returned by GET /api/course/history for a signed-in learner. */
+export interface LegacyHistory {
+  lessons: LegacyLesson[];
+  attempts: LegacyAttempt[];
+  next_offset: number | null;
+}

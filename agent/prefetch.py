@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from agent.ports import MasteryStorePort
 from agent.tools import RetrieveSourceResult, WidgetStateSummary, tool_read_widget_state, tool_retrieve_source
 from core.dag import ConceptGraph
-from core.domain import Beat, ConceptId, RemediationPath, Session, UserId, WidgetEvent
+from core.domain import Beat, ConceptId, RemediationPath, Session, UserId, WidgetEvent, WidgetMount
 from retrieval.ports import RetrievalPort
 
 
@@ -51,6 +51,7 @@ def prefetch_turn_context(
     active_remediation: RemediationPath | None,
     widget_states: dict[str, dict[str, Any]],
     recent_widget_events: Sequence[WidgetEvent],
+    previous_step_mounts: Sequence[WidgetMount] = (),
     recommended_widget: str | None = None,
 ) -> PrefetchedTurnContext:
     """Prefetch grounded course excerpts and formatted widget state before invoking the tutor LLM."""
@@ -90,7 +91,9 @@ def prefetch_turn_context(
                 closest_fallback_concept=active_concept_id,
             )
 
-    widget_summary = tool_read_widget_state(widget_states, list(recent_widget_events))
+    widget_summary = tool_read_widget_state(
+        widget_states, list(recent_widget_events), mounts=(*beat.widgets, *previous_step_mounts)
+    )
     allowed = resolve_allowed_widgets_for_beat(beat, recommended_widget)
     return PrefetchedTurnContext(
         query=query_text,
@@ -111,8 +114,10 @@ def record_deterministic_mastery(
     active_remediation: RemediationPath | None,
     check_passed: bool | None,
     demonstrated_concept_id: ConceptId | None,
+    connection: Any = None,
 ) -> None:
     """Record introduced/working mastery deterministically on step entry and check pass without an LLM tool round."""
+    extra_kw: dict[str, Any] = {"connection": connection} if connection is not None else {}
     if user_action in ("start", "continue", "jump_beat"):
         concept = concept_graph.get(active_concept_id)
         mastery_store.record_lesson_evidence(
@@ -122,6 +127,7 @@ def record_deterministic_mastery(
             target_level="introduced",
             source_id=beat.beat_id,
             summary=f"Introduced {concept.name} in the step “{beat.title}”.",
+            **extra_kw,
         )
         return
 
@@ -140,6 +146,7 @@ def record_deterministic_mastery(
                 target_level="working",
                 source_id=beat.beat_id,
                 summary=f"Showed {demo.name} with a correct answer in the step “{beat.title}”.",
+                **extra_kw,
             )
 
 

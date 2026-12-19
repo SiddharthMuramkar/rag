@@ -652,3 +652,99 @@ def test_pinecone_metadata_deduplicates_large_chunks_under_40kb() -> None:
     neural_svc = RetrievalService(embeddings=emb, store=store, reranker=LowScorePineconeReranker())
     hits = neural_svc.search(Query(text="life cycle valuation", concepts=["concept.risk_free_rate"], k=3))
     assert len(hits) == 1 and hits[0].score == 0.03
+
+
+def test_pinecone_reranker_batches_over_100_candidates_and_skips_blank_query() -> None:
+    from retrieval.adapters.pinecone_store import PineconeReranker
+
+    batch_sizes: list[int] = []
+
+    class _StrictInference:
+        def rerank(
+            self,
+            *,
+            model: str,
+            query: str,
+            documents: list[dict[str, str]],
+            top_n: int,
+            return_documents: bool,
+            parameters: dict[str, Any],
+        ) -> dict[str, Any]:
+            assert query.strip(), "rerank must never be called with blank query"
+            if len(documents) > 100:
+                raise ValueError(f"Too many documents for {model}: {len(documents)} > 100")
+            batch_sizes.append(len(documents))
+            scored = []
+            for idx, doc in enumerate(documents):
+                num = int(doc["id"].rsplit("_", 1)[1])
+                scored.append({"index": idx, "score": round(num / 1000.0, 6)})
+            scored.sort(key=lambda r: -r["score"])
+            return {"data": scored[:top_n]}
+
+    class _FakePineconeClient:
+        inference = _StrictInference()
+
+    candidates = [
+        Hit(
+            chunk=_make_chunk(f"chunk.batch_{i:03d}", concept_ids=["concept.wacc"], text=f"WACC lecture chunk {i}."),
+            score=0.5,
+            stage="recall",
+        )
+        for i in range(130)
+    ]
+    reranker = PineconeReranker(client=_FakePineconeClient())
+    assert reranker.rerank("   ", candidates, top_k=5) == []
+    ranked = reranker.rerank("weighted average cost of capital", candidates, top_k=30)
+    assert batch_sizes == [100, 30]
+    assert len(ranked) == 30
+    assert ranked[0].chunk.chunk_id == "chunk.batch_129"
+    assert ranked[-1].chunk.chunk_id == "chunk.batch_100"
+
+
+def test_segment_lecture_splits_oversized_run_on_sentences_with_stable_ids(tmp_path: Path) -> None:
+    from retrieval.pipeline.models import AcquiredDocument
+    from retrieval.pipeline.segment import segment_documents
+
+    short_intro = "Welcome to valuing mature companies in middle age where cash flows stabilize."
+    run_on = " ".join(f"damodaran_token_{i:04d} cash flow growth reinvestment margin" for i in range(130))
+    short_outro = "To wrap up, discipline in reinvestment protects shareholder value."
+    doc = AcquiredDocument(
+        source_id="src.t7_lec_runon_test",
+        source_kind="lecture",
+        track_id="track.7_corporate_lifecycle",
+        module_id="module.7_04_middle_age",
+        session_id="session.7_16_investing_in_middle_age",
+        default_concept_ids=["concept.corporate_life_cycle"],
+        title="Run-on Lecture Test",
+        source_path="data/sources/test.txt",
+        raw_text=f"{short_intro} {run_on}. {short_outro}",
+    )
+    segments, _ = segment_documents([doc], tmp_path / "seg")
+    assert len(segments) >= 5
+    assert all(len(seg.text) <= 1650 for seg in segments), [len(s.text) for s in segments]
+    combined = " ".join(seg.text for seg in segments)
+    assert "damodaran_token_0000" in combined
+    assert "damodaran_token_0129" in combined
+    assert short_outro in combined
+    assert segments[0].chunk_id.endswith(".s01")
+    assert any("_p02" in seg.chunk_id for seg in segments)
+
+
+def test_blank_whitespace_queries_rejected_by_domain_and_dev_api() -> None:
+    from pydantic import ValidationError
+
+    from api.app import create_app
+
+    with pytest.raises(ValidationError):
+        Query(text="   \t\n ", concepts=["concept.wacc"])
+
+    app = create_app(":memory:")
+    try:
+        with TestClient(app) as client:
+            res = client.post(
+                "/api/dev/retrieval/search",
+                json={"text": "   \t ", "concepts": ["concept.wacc"]},
+            )
+            assert res.status_code == 422
+    finally:
+        app.state.db.close()

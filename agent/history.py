@@ -14,18 +14,11 @@ from agent.weave import resolve_lesson_weave
 from core.dag import ConceptGraph
 from core.domain import Concept, Lesson, Mastery, Session, UserId, WidgetEvent, WidgetMount
 from core.loader import CurriculumCatalog
-from persistence.db import Database
-from persistence.lessons import (
-    LessonTurnEntry,
-    UserTurnAction,
-    append_lesson_turn,
-    list_lesson_turns,
-    upsert_enrollment,
-    upsert_lesson_progress,
-)
+from persistence.db import Connection, Database
+from persistence.lessons import LessonTurnEntry, UserTurnAction, list_lesson_turns
 from persistence.mastery_repo import MasteryRepository
 from persistence.progression import record_session_completion
-from persistence.remediation import save_remediation_path
+from persistence.turn_tx import persist_turn_atomically
 from persistence.widget_events import list_widget_events
 from retrieval.ports import RetrievalPort
 from retrieval.service import RetrievalService, SessionScopedRetrieval
@@ -141,43 +134,6 @@ def build_tutor_deps(
     )
 
 
-def persist_turn_outcome(
-    db: Database,
-    *,
-    user_id: UserId,
-    session: Session,
-    action: UserTurnAction,
-    plan: PlannedTurn,
-    execution: TutorTurnExecution,
-    client_turn_id: str | None = None,
-) -> LessonTurnEntry:
-    """Persist progress, enrollment, remediation, and structured turn after tutor execution succeeds."""
-    if plan.progress_changed:
-        upsert_lesson_progress(db, plan.progress)
-    if plan.enrollment_changed:
-        upsert_enrollment(
-            db,
-            user_id=user_id,
-            track_id=session.track_id,
-            session_id=session.session_id,
-            beat_id=plan.beat.beat_id,
-        )
-    if plan.remediation_to_save is not None:
-        save_remediation_path(db, plan.remediation_to_save)
-    return append_lesson_turn(
-        db,
-        user_id=user_id,
-        session_id=session.session_id,
-        beat_id=plan.beat.beat_id,
-        user_action=action,
-        user_message=plan.user_message,
-        tutor_turn=execution.turn,
-        remediation_path_id=plan.active_remediation.path_id if plan.active_remediation else None,
-        model_call_id=execution.call_record.call_id,
-        client_turn_id=client_turn_id,
-    )
-
-
 def prepare_planned_turn_deps(
     db: Database,
     *,
@@ -202,6 +158,7 @@ def prepare_planned_turn_deps(
     message_history = build_message_history(prior_turns, max_turns=6)
     scoped_retrieval = SessionScopedRetrieval(retrieval, session.session_id)
     max_diff = min(5, max(2, graph.get(plan.active_concept_id).difficulty + 1))
+    prior_step_mounts = latest_step_mounts(prior_turns, plan.beat.beat_id)
     prefetched = prefetch_turn_context(
         retrieval=scoped_retrieval,
         session=session,
@@ -214,6 +171,7 @@ def prepare_planned_turn_deps(
         active_remediation=plan.active_remediation,
         widget_states=plan.progress.widget_states,
         recent_widget_events=recent_events,
+        previous_step_mounts=prior_step_mounts,
         recommended_widget=plan.recommended_widget,
     )
     deps = build_tutor_deps(
@@ -250,35 +208,48 @@ def finalize_turn_persistence(
     plan: PlannedTurn,
     execution: TutorTurnExecution,
     client_turn_id: str | None = None,
-) -> LessonTurnEntry:
-    """Record deterministic mastery, persist turn outcome, and mark non-test session completion if done."""
-    record_deterministic_mastery(
-        mastery_store=mastery_repo,
-        concept_graph=catalog.concept_graph,
-        user_id=user_id,
-        beat=plan.beat,
-        user_action=action,
-        active_concept_id=plan.active_concept_id,
-        active_remediation=plan.active_remediation,
-        check_passed=plan.check_passed,
-        demonstrated_concept_id=plan.demonstrated_concept_id,
-    )
-    entry = persist_turn_outcome(
+) -> LessonTurnEntry | None:
+    """Atomically persist turn outcome, deterministic mastery, and non-test session completion."""
+
+    def _after_turn_inserted(conn: Connection) -> None:
+        record_deterministic_mastery(
+            mastery_store=mastery_repo,
+            concept_graph=catalog.concept_graph,
+            user_id=user_id,
+            beat=plan.beat,
+            user_action=action,
+            active_concept_id=plan.active_concept_id,
+            active_remediation=plan.active_remediation,
+            check_passed=plan.check_passed,
+            demonstrated_concept_id=plan.demonstrated_concept_id,
+            connection=conn,
+        )
+        if not session.has_test and plan.active_remediation is None:
+            if all(b.beat_id in set(plan.progress.completed_beat_ids) for b in lesson.beats):
+                record_session_completion(
+                    db,
+                    user_id=user_id,
+                    session_id=session.session_id,
+                    completion_kind="lesson_completed",
+                    completed_at=now,
+                    conn=conn,
+                )
+
+    return persist_turn_atomically(
         db,
         user_id=user_id,
-        session=session,
-        action=action,
-        plan=plan,
-        execution=execution,
+        track_id=session.track_id,
+        session_id=session.session_id,
+        beat_id=plan.beat.beat_id,
+        user_action=action,
+        user_message=plan.user_message,
+        tutor_turn=execution.turn,
+        progress=plan.progress,
+        progress_changed=plan.progress_changed,
+        enrollment_changed=plan.enrollment_changed,
+        remediation_to_save=plan.remediation_to_save,
+        remediation_path_id=plan.active_remediation.path_id if plan.active_remediation else None,
+        model_call_id=execution.call_record.call_id,
         client_turn_id=client_turn_id,
+        on_turn_inserted=_after_turn_inserted,
     )
-    if not session.has_test and plan.active_remediation is None:
-        if all(b.beat_id in set(plan.progress.completed_beat_ids) for b in lesson.beats):
-            record_session_completion(
-                db,
-                user_id=user_id,
-                session_id=session.session_id,
-                completion_kind="lesson_completed",
-                completed_at=now,
-            )
-    return entry

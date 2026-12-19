@@ -5,72 +5,23 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Mapping, Sequence
+from functools import lru_cache
 from typing import Any, Literal
 
+from core.domain import WidgetMount
 from widgets.registry import REGISTRY
 
-_MONEY_KEY_TOKENS = (
-    "revenue",
-    "income",
-    "profit",
-    "cash",
-    "ebit",
-    "ebitda",
-    "fcff",
-    "fcfe",
-    "nopat",
-    "capex",
-    "debt",
-    "equity_value",
-    "enterprise_value",
-    "operating_value",
-    "terminal_value",
-    "present_value",
-    "future_value",
-    "pv_",
-    "value_per_share",
-    "price",
-    "amount",
-    "assets",
-    "liabilities",
-    "equity",
-    "expense",
-    "cost",
-    "reinvestment",
-    "tax_paid",
-    "taxes",
-    "depreciation",
-    "working_capital",
-    "receivable",
-    "payable",
-    "invoice",
-    "bill",
+_MONEY_KEY_TOKENS = tuple(
+    "revenue income profit cash ebit ebitda fcff fcfe nopat capex debt equity_value "
+    "enterprise_value operating_value terminal_value present_value future_value pv_ "
+    "value_per_share price amount assets liabilities equity expense cost reinvestment "
+    "tax_paid taxes depreciation working_capital receivable payable invoice bill "
+    "timing_gap swing_dollars".split()
 )
-
-_NON_MONEY_KEY_TOKENS = (
-    "pct",
-    "percent",
-    "rate",
-    "margin",
-    "ratio",
-    "beta",
-    "year",
-    "period",
-    "count",
-    "score",
-    "index",
-    "share_count",
-    "shares",
-    "multiple",
-    "weight",
-    "yield",
-    "spread",
-    "growth",
-    "roic",
-    "wacc",
-    "total_items",
-    "correct",
-    "placed",
+_UNSCALED_MONEY_KEY_TOKENS = ("per_share", "price", "swing_dollars", "face_value", "annual_coupon")
+_NON_MONEY_KEY_TOKENS = tuple(
+    "pct percent rate margin ratio beta year period count score index share_count "
+    "shares multiple weight yield spread growth roic wacc total_items correct placed".split()
 )
 
 _THOUSANDS_TEXT_RE = re.compile(
@@ -108,11 +59,119 @@ def format_money_compact(amount: float, unit_scale: str = "dollars") -> str:
     return f"{sign}${abs_val:,.2f}"
 
 
-def _is_money_key(key: str) -> bool:
+def is_money_key(key: str) -> bool:
+    """Return True when a widget control or snapshot key represents a dollar figure."""
     low = key.lower()
     if any(tok in low for tok in _NON_MONEY_KEY_TOKENS):
         return False
     return any(tok in low for tok in _MONEY_KEY_TOKENS)
+
+
+def is_unscaled_money_key(key: str) -> bool:
+    """Return True when a money key is already in plain dollars (e.g., per-share price or swing)."""
+    low = key.lower()
+    return any(tok in low for tok in _UNSCALED_MONEY_KEY_TOKENS)
+
+
+def format_money_field(key: str, amount: float, *, unit_scale: str = "dollars") -> str:
+    """Format a money field compactly, keeping per-share/bond dollar fields unscaled."""
+    effective_scale = "dollars" if is_unscaled_money_key(key) else unit_scale
+    return format_money_compact(amount, unit_scale=effective_scale)
+
+
+def format_control_value(key: str, value: Any, *, unit_scale: str = "dollars") -> Any:
+    """Format a numeric monetary control value compactly while preserving non-money values."""
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and is_money_key(key):
+        return format_money_field(key, float(value), unit_scale=unit_scale)
+    return value
+
+
+def _extract_unit_scale(mapping: Mapping[str, Any] | None) -> str | None:
+    if not isinstance(mapping, Mapping):
+        return None
+    for scale_key in ("unit_label", "unit_scale", "units"):
+        raw = mapping.get(scale_key)
+        if isinstance(raw, str) and raw.strip():
+            return raw.strip()
+    return None
+
+
+def _extract_explicit_preset_id(mapping: Mapping[str, Any] | None) -> str | None:
+    if not isinstance(mapping, Mapping):
+        return None
+    raw = mapping.get("preset_id")
+    return raw.strip() if isinstance(raw, str) and raw.strip() else None
+
+
+def _extract_default_preset_id(mapping: Mapping[str, Any] | None) -> str | None:
+    if not isinstance(mapping, Mapping):
+        return None
+    raw = mapping.get("active_preset_id")
+    return raw.strip() if isinstance(raw, str) and raw.strip() else None
+
+
+def _preset_unit_from_props(props: Mapping[str, Any], preset_id: str) -> str | None:
+    presets = props.get("presets")
+    if not isinstance(presets, Sequence) or isinstance(presets, (str, bytes)):
+        return None
+    for preset in presets:
+        if isinstance(preset, Mapping) and preset.get("preset_id") == preset_id:
+            if (scale := _extract_unit_scale(preset)) is not None:
+                return scale
+    return None
+
+
+@lru_cache(maxsize=64)
+def _fixture_unit_metadata(widget: str) -> tuple[str | None, dict[str, str]]:
+    spec = REGISTRY.get(widget)
+    if spec is None:
+        return None, {}
+    props = spec.build_fixture().model_dump(mode="json")
+    presets = props.get("presets")
+    preset_scales = {
+        pid: scale
+        for preset in (presets if isinstance(presets, list) else [])
+        if isinstance(preset, Mapping)
+        and isinstance((pid := preset.get("preset_id")), str)
+        and pid
+        and (scale := _extract_unit_scale(preset)) is not None
+    }
+    return _extract_unit_scale(props), preset_scales
+
+
+def _resolve_preset_scale(widget: str, preset_id: str, matching_mounts: Sequence[WidgetMount]) -> str | None:
+    for mount in matching_mounts:
+        if (preset_scale := _preset_unit_from_props(mount.props, preset_id)) is not None:
+            return preset_scale
+    _, fixture_presets = _fixture_unit_metadata(widget)
+    return fixture_presets.get(preset_id)
+
+
+def resolve_widget_unit_scale(
+    widget: str,
+    *,
+    payload: Mapping[str, Any] | None = None,
+    widget_state: Mapping[str, Any] | None = None,
+    preset_id: str | None = None,
+    mounts: Sequence[WidgetMount] = (),
+) -> str:
+    """Resolve the active monetary unit scale for a widget snapshot, preset, or mount."""
+    if (direct := _extract_unit_scale(payload) or _extract_unit_scale(widget_state)) is not None:
+        return direct
+    matching_mounts = [m for m in mounts if m.widget == widget]
+    explicit_preset = preset_id or _extract_explicit_preset_id(payload) or _extract_explicit_preset_id(widget_state)
+    if explicit_preset:
+        if (preset_scale := _resolve_preset_scale(widget, explicit_preset, matching_mounts)) is not None:
+            return preset_scale
+    for mount in matching_mounts:
+        if (mount_scale := _extract_unit_scale(mount.props)) is not None:
+            return mount_scale
+    default_preset = _extract_default_preset_id(payload) or _extract_default_preset_id(widget_state)
+    if default_preset:
+        if (preset_scale := _resolve_preset_scale(widget, default_preset, matching_mounts)) is not None:
+            return preset_scale
+    fixture_default, _ = _fixture_unit_metadata(widget)
+    return fixture_default or "dollars"
 
 
 def normalize_snapshot_money(
@@ -121,12 +180,7 @@ def normalize_snapshot_money(
     default_unit_scale: str = "dollars",
 ) -> dict[str, Any]:
     """Convert raw numeric money fields in a widget snapshot or tool output to compact dollar strings."""
-    unit_scale = default_unit_scale
-    for scale_key in ("unit_label", "unit_scale", "units"):
-        raw_scale = payload.get(scale_key)
-        if isinstance(raw_scale, str) and raw_scale.strip():
-            unit_scale = raw_scale.strip()
-            break
+    unit_scale = _extract_unit_scale(payload) or default_unit_scale
 
     normalized: dict[str, Any] = {}
     for key, val in payload.items():
@@ -137,8 +191,8 @@ def normalize_snapshot_money(
                 normalize_snapshot_money(item, default_unit_scale=unit_scale) if isinstance(item, Mapping) else item
                 for item in val
             ]
-        elif isinstance(val, (int, float)) and not isinstance(val, bool) and _is_money_key(key):
-            normalized[key] = format_money_compact(float(val), unit_scale=unit_scale)
+        elif isinstance(val, (int, float)) and not isinstance(val, bool) and is_money_key(key):
+            normalized[key] = format_money_field(key, float(val), unit_scale=unit_scale)
         elif isinstance(val, str):
             normalized[key] = normalize_excerpt_money(val)
         else:

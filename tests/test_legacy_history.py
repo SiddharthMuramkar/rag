@@ -152,3 +152,47 @@ def test_api_uses_only_session_identity_and_marks_history_private(monkeypatch: M
         assert response.headers["Cache-Control"] == "private, no-store"
         assert [lesson["lesson_id"] for lesson in response.json()["lessons"]] == [LESSON_ID]
         assert client.get("/api/course/history", params={"limit": 101}).status_code == 422
+
+
+def test_legacy_history_models_forbid_extra_fields_and_are_in_ts_codegen() -> None:
+    from pathlib import Path
+
+    import pytest
+    from pydantic import ValidationError
+
+    from persistence.legacy_history import LegacyAttempt, LegacyHistory, LegacyLesson
+    from scripts.generate_ts_types import API_MODELS
+
+    with pytest.raises(ValidationError):
+        LegacyLesson(
+            lesson_id=LESSON_ID,
+            title="Test",
+            started=True,
+            finished=False,
+            mastered=False,
+            attempts=1,
+            best_score=0.5,
+            last_score=0.5,
+            extra_field="boom",  # type: ignore[call-arg]
+        )
+    with pytest.raises(ValidationError):
+        LegacyAttempt(
+            lesson_id=LESSON_ID,
+            title="Test",
+            assessment_id="att-1",
+            submitted_at=datetime(2026, 10, 24, 12, tzinfo=UTC),
+            score=4.0,
+            max_score=5.0,
+            passed=True,
+            extra_field="boom",  # type: ignore[call-arg]
+        )
+    with pytest.raises(ValidationError):
+        LegacyHistory(lessons=[], attempts=[], next_offset=None, extra_field="boom")  # type: ignore[call-arg]
+
+    for model in (LegacyLesson, LegacyAttempt, LegacyHistory):
+        assert model in API_MODELS
+
+    ts_api = Path("web/src/generated/api.ts").read_text(encoding="utf-8")
+    assert "export interface LegacyLesson" in ts_api
+    assert "export interface LegacyAttempt" in ts_api
+    assert "export interface LegacyHistory" in ts_api

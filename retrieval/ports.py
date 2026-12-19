@@ -7,6 +7,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from core.domain import Chunk, ConceptId, Hit, Query, SessionId, SourceKind, TrackId
 
+PUBLIC_RETRIEVAL_ERROR_MESSAGE = "Course reference search is temporarily unavailable. Please try again."
+
+
+class RetrievalBackendError(RuntimeError):
+    """Raised when the configured embedding, vector store, or reranker backend fails at runtime."""
+
 
 class VectorRecord(BaseModel):
     """A domain chunk paired with its dense embedding vector for vector store upsert."""

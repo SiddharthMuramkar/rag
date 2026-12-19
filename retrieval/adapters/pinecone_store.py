@@ -9,7 +9,7 @@ from pinecone import Pinecone
 from pinecone.exceptions import NotFoundException
 
 from core.domain import Chunk, ConceptId, Hit, SessionId, SourceKind, TrackId
-from retrieval.ports import ScoredRecord, VectorRecord
+from retrieval.ports import RetrievalBackendError, ScoredRecord, VectorRecord
 
 
 def build_pinecone_filter(
@@ -61,13 +61,20 @@ def _chunk_to_metadata(chunk: Chunk) -> dict[str, Any]:
 
 def _metadata_to_chunk(metadata: dict[str, Any]) -> Chunk:
     raw = metadata.get("chunk_json")
-    if isinstance(raw, str) and raw:
+    if not isinstance(raw, str) or not raw:
+        raise RetrievalBackendError("Pinecone vector metadata missing serialized chunk_json")
+    try:
         data = json.loads(raw)
+        if not isinstance(data, dict):
+            raise RetrievalBackendError("Pinecone vector metadata chunk_json is not a JSON object")
         if "text_for_embedding" not in data and "embed_prefix" in data:
             prefix = str(data.pop("embed_prefix"))
             data["text_for_embedding"] = f"{prefix}{data['text']}"
         return Chunk.model_validate(data)
-    raise ValueError("Pinecone vector metadata missing serialized chunk_json")
+    except RetrievalBackendError:
+        raise
+    except Exception as exc:
+        raise RetrievalBackendError("Pinecone vector metadata contains invalid chunk_json") from exc
 
 
 class PineconeVectorStore:
@@ -152,7 +159,12 @@ class PineconeVectorStore:
         return results
 
     def count(self) -> int:
-        stats = self._index.describe_index_stats()
+        try:
+            stats = self._index.describe_index_stats()
+        except Exception as exc:
+            raise RetrievalBackendError(
+                "Course reference search is temporarily unavailable. Please try again."
+            ) from exc
         namespaces = stats.get("namespaces", {}) if isinstance(stats, dict) else getattr(stats, "namespaces", {})
         ns_info = namespaces.get(self._namespace, {}) if isinstance(namespaces, dict) else {}
         if isinstance(ns_info, dict):
@@ -166,6 +178,9 @@ class PineconeVectorStore:
             self._index.delete(delete_all=True, namespace=self._namespace)
         except NotFoundException:
             return
+
+
+_MAX_RERANK_DOCUMENTS = 100
 
 
 class PineconeReranker:
@@ -192,27 +207,29 @@ class PineconeReranker:
         return f"pinecone:{self._model}"
 
     def rerank(self, query: str, candidates: Sequence[Hit], top_k: int) -> list[Hit]:
-        if not candidates:
+        if not candidates or top_k <= 0 or not query.strip():
             return []
         docs = [{"id": hit.chunk.chunk_id, "text": hit.chunk.text} for hit in candidates]
         by_id = {hit.chunk.chunk_id: hit.chunk for hit in candidates}
-        result = self._client.inference.rerank(
-            model=self._model,
-            query=query,
-            documents=docs,
-            top_n=min(top_k, len(docs)),
-            return_documents=False,
-            parameters={"truncate": "END"},
-        )
-        rows = result.get("data", []) if isinstance(result, dict) else getattr(result, "data", [])
         reranked: list[Hit] = []
-        for row in rows:
-            idx = row.get("index") if isinstance(row, dict) else getattr(row, "index", None)
-            score = row.get("score", 0.0) if isinstance(row, dict) else getattr(row, "score", 0.0)
-            if idx is None or not (0 <= int(idx) < len(docs)):
-                continue
-            chunk = by_id[docs[int(idx)]["id"]]
-            reranked.append(Hit(chunk=chunk, score=round(float(score), 6), stage="rerank"))
+        for start in range(0, len(docs), _MAX_RERANK_DOCUMENTS):
+            batch = docs[start : start + _MAX_RERANK_DOCUMENTS]
+            result = self._client.inference.rerank(
+                model=self._model,
+                query=query,
+                documents=batch,
+                top_n=min(top_k, len(batch)),
+                return_documents=False,
+                parameters={"truncate": "END"},
+            )
+            rows = result.get("data", []) if isinstance(result, dict) else getattr(result, "data", [])
+            for row in rows:
+                idx = row.get("index") if isinstance(row, dict) else getattr(row, "index", None)
+                score = row.get("score", 0.0) if isinstance(row, dict) else getattr(row, "score", 0.0)
+                if idx is None or not (0 <= int(idx) < len(batch)):
+                    continue
+                chunk = by_id[batch[int(idx)]["id"]]
+                reranked.append(Hit(chunk=chunk, score=round(float(score), 6), stage="rerank"))
         reranked.sort(key=lambda item: (-item.score, item.chunk.chunk_id))
         return reranked[:top_k]
 

@@ -9,7 +9,7 @@ from typing import Any
 from pydantic_ai import Agent, ModelRetry, RunContext
 from pydantic_ai.messages import ModelMessage
 
-from agent.formatting import normalize_snapshot_money
+from agent.formatting import normalize_snapshot_money, resolve_widget_unit_scale
 from agent.ports import LessonEvidenceKind, LessonMasteryTarget, ModelPort
 from agent.prefetch import format_prefetched_sources_block, resolve_allowed_widgets_for_beat
 from agent.tools import (
@@ -86,6 +86,8 @@ def _build_tutor_instructions(ctx: RunContext[TutorDeps]) -> str:
         viewport=deps.viewport,
         total_beats=deps.total_beats,
         visible_widgets=visible_widgets,
+        widget_states=deps.widget_states,
+        mounted_widgets=(*deps.beat.widgets, *deps.previous_step_mounts),
     )
     allowed_widgets = deps.prefetched.allowed_widgets if deps.prefetched is not None else None
     parts = [load_tutor_prompt(), describe_catalog_for_agent(allowed_widgets), context_block]
@@ -176,6 +178,7 @@ def read_widget_state(
         ctx.deps.widget_states,
         ctx.deps.recent_widget_events,
         widget=widget,
+        mounts=(*ctx.deps.beat.widgets, *ctx.deps.previous_step_mounts),
     )
 
 
@@ -222,9 +225,28 @@ def compute_finance(
     params: dict[str, Any],
 ) -> dict[str, Any]:
     """Compute exact finance math via core/finance/ so the model never performs arithmetic (§7.5)."""
-    _ = ctx
     raw = tool_compute_finance(operation, params)
-    return {**raw, "formatted": normalize_snapshot_money(raw)}
+    mounts = (*ctx.deps.beat.widgets, *ctx.deps.previous_step_mounts)
+    unit_scale = raw.get("unit_scale")
+    if not isinstance(unit_scale, str) or not unit_scale.strip():
+        if operation == "cash_flow_waterfall":
+            unit_scale = resolve_widget_unit_scale(
+                "CashFlowWaterfall",
+                payload=params,
+                widget_state=ctx.deps.widget_states.get("CashFlowWaterfall"),
+                mounts=mounts,
+            )
+        elif operation in ("fcff_valuation", "fcff_tornado"):
+            unit_scale = resolve_widget_unit_scale(
+                "ValuationModel",
+                payload=params,
+                widget_state=ctx.deps.widget_states.get("ValuationModel"),
+                mounts=mounts,
+            )
+        else:
+            unit_scale = "dollars"
+    enriched = {**raw, "unit_scale": unit_scale} if "unit_scale" not in raw else raw
+    return {**enriched, "formatted": normalize_snapshot_money(enriched, default_unit_scale=unit_scale)}
 
 
 @tutor_agent.output_validator

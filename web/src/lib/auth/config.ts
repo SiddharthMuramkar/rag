@@ -1,6 +1,8 @@
 export const DEFAULT_POST_LOGIN_PATH = "/learn";
 
 export const OFFLINE_MOCK_COOKIE_NAME = "diversified_offline_mock";
+/** Cookie value set while signed in in offline mock mode. */
+export const OFFLINE_MOCK_SIGNED_IN_VALUE = "1";
 /** Cookie value set by "Sign out" in offline mock mode; visiting /login signs back in. */
 export const OFFLINE_MOCK_SIGNED_OUT_VALUE = "0";
 export const OFFLINE_MOCK_SESSION_PATH = "/api/auth/offline-mock";
@@ -67,14 +69,47 @@ export function getOfflineMockUser(): OfflineMockUser | null {
 }
 
 /**
- * Unsigned learner id the BFF sends in local offline mode. The mock learner, while signed in
- * (mock cookie absent or "1", matching proxy.ts), is a named learner; otherwise the request is
- * the backend's anonymous offline learner.
+ * Extract all values for `name` from a raw Cookie header or document.cookie string.
  */
-export function resolveOfflineLearnerId(mockCookieValue: string | undefined): string {
+export function parseCookieValues(cookieHeader: string | null | undefined, name: string): string[] {
+  if (!cookieHeader) return [];
+  const values: string[] = [];
+  for (const part of cookieHeader.split(";")) {
+    const separator = part.indexOf("=");
+    if (separator !== -1 && part.slice(0, separator).trim() === name) {
+      values.push(part.slice(separator + 1).trim());
+    }
+  }
+  return values;
+}
+
+/**
+ * Fail closed: if any offline-mock cookie is present with a value other than "1"
+ * (including "0", empty, malformed, or duplicate "1; 0"), treat the learner as signed out.
+ */
+export function isOfflineMockSignedOutValues(values: readonly string[]): boolean {
+  return values.some((val) => val !== OFFLINE_MOCK_SIGNED_IN_VALUE);
+}
+
+/**
+ * Unsigned learner id the BFF sends in local offline mode. The mock learner, while signed in
+ * (mock cookie absent or strictly "1", matching proxy.ts and session.ts), is a named learner;
+ * otherwise the request is the backend's anonymous offline learner.
+ */
+export function resolveOfflineLearnerId(
+  mockCookieValue: string | readonly string[] | undefined,
+): string {
   const mockUser = getOfflineMockUser();
-  if (mockUser && mockCookieValue !== OFFLINE_MOCK_SIGNED_OUT_VALUE) return mockUser.id;
-  return OFFLINE_ANONYMOUS_LEARNER_ID;
+  if (!mockUser) return OFFLINE_ANONYMOUS_LEARNER_ID;
+  if (mockCookieValue === undefined) return mockUser.id;
+  if (Array.isArray(mockCookieValue)) {
+    return isOfflineMockSignedOutValues(mockCookieValue)
+      ? OFFLINE_ANONYMOUS_LEARNER_ID
+      : mockUser.id;
+  }
+  return mockCookieValue === OFFLINE_MOCK_SIGNED_IN_VALUE
+    ? mockUser.id
+    : OFFLINE_ANONYMOUS_LEARNER_ID;
 }
 
 function isHttpUrl(value: string): boolean {
@@ -114,7 +149,8 @@ function isAuthLoopPath(pathname: string): boolean {
 
 /**
  * Accepts only same-origin relative paths and blocks redirect loops into auth routes.
- * Rejects protocol-relative URLs (//evil.com), backslashes (/\evil), and control chars.
+ * Rejects protocol-relative URLs (//evil.com), dot-segment normalization into //host,
+ * backslashes (/\evil), and all ASCII control chars.
  */
 export function sanitizeReturnTo(raw: string | null | undefined): string {
   if (!raw) return DEFAULT_POST_LOGIN_PATH;
@@ -123,18 +159,50 @@ export function sanitizeReturnTo(raw: string | null | undefined): string {
     !trimmed.startsWith("/") ||
     trimmed.startsWith("//") ||
     trimmed.startsWith("/\\") ||
-    /[\r\n\0]/.test(trimmed)
+    trimmed.includes("\\") ||
+    /[\x00-\x1f\x7f]/.test(trimmed)
   ) {
     return DEFAULT_POST_LOGIN_PATH;
   }
 
   try {
     const parsed = new URL(trimmed, "http://diversified.local");
-    if (parsed.origin !== "http://diversified.local" || isAuthLoopPath(parsed.pathname)) {
+    if (
+      parsed.origin !== "http://diversified.local" ||
+      !parsed.pathname.startsWith("/") ||
+      parsed.pathname.startsWith("//") ||
+      parsed.pathname.startsWith("/\\") ||
+      isAuthLoopPath(parsed.pathname)
+    ) {
       return DEFAULT_POST_LOGIN_PATH;
     }
-    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    const candidate = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    const verified = new URL(candidate, "http://diversified.local");
+    if (
+      verified.origin !== "http://diversified.local" ||
+      verified.pathname.startsWith("//") ||
+      isAuthLoopPath(verified.pathname)
+    ) {
+      return DEFAULT_POST_LOGIN_PATH;
+    }
+    return candidate;
   } catch {
     return DEFAULT_POST_LOGIN_PATH;
   }
+}
+
+/**
+ * Resolve a sanitized returnTo path against requestUrl and guarantee origin equality.
+ */
+export function resolveSameOriginRedirect(
+  rawReturnTo: string | null | undefined,
+  requestUrl: string,
+): URL {
+  const base = new URL(requestUrl);
+  const candidate = sanitizeReturnTo(rawReturnTo);
+  const destination = new URL(candidate, base);
+  if (destination.origin !== base.origin) {
+    return new URL(DEFAULT_POST_LOGIN_PATH, base);
+  }
+  return destination;
 }

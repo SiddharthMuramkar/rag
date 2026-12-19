@@ -10,7 +10,9 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart, Tool
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from agent.adapters.offline_composer import compose_offline_turn
+from agent.formatting import resolve_widget_unit_scale
 from agent.tutor import TutorDeps
+from widgets.schemas.valuation_model import default_valuation_presets
 
 _KO_FCFF_PARAMS: dict[str, Any] = {
     "base_revenue": 37266.0,
@@ -25,6 +27,7 @@ _KO_FCFF_PARAMS: dict[str, Any] = {
     "debt": 42763.0,
     "shares_outstanding": 4314.0,
     "current_market_price": 55.35,
+    "unit_scale": "$ in millions",
 }
 
 _FINANCE_DEMO_BY_CONCEPT: dict[str, tuple[str, dict[str, Any]]] = {
@@ -64,6 +67,7 @@ _FINANCE_DEMO_BY_CONCEPT: dict[str, tuple[str, dict[str, Any]]] = {
             "da_pct_of_revenue": 3.66,
             "capex_pct_of_revenue": 5.51,
             "wc_change_pct_of_revenue": 0.98,
+            "unit_scale": "$ in millions",
         },
     ),
     "concept.terminal_value_gordon": ("fcff_valuation", _KO_FCFF_PARAMS),
@@ -71,23 +75,50 @@ _FINANCE_DEMO_BY_CONCEPT: dict[str, tuple[str, dict[str, Any]]] = {
     "concept.sensitivity_and_value_drivers": ("fcff_tornado", _KO_FCFF_PARAMS),
 }
 
-_FCFF_KEYS = set(_KO_FCFF_PARAMS.keys())
+_FCFF_KEYS = {k for k in _KO_FCFF_PARAMS if k != "unit_scale"}
+
+
+def _find_valuation_preset(mount_props: dict[str, Any] | None, preset_id: str) -> dict[str, Any] | None:
+    if mount_props and isinstance(mount_props.get("presets"), list):
+        for preset in mount_props["presets"]:
+            if isinstance(preset, dict) and preset.get("preset_id") == preset_id:
+                return preset
+    for default_preset in default_valuation_presets():
+        if default_preset.preset_id == preset_id:
+            return default_preset.model_dump(mode="json")
+    return None
+
+
+def _overlay_fcff_source(target: dict[str, Any], source: dict[str, Any]) -> None:
+    for key, val in source.items():
+        if key in _FCFF_KEYS and isinstance(val, (int, float)) and not isinstance(val, bool):
+            target[key] = float(val)
+    if isinstance(source.get("share_unit_label"), str) and source["share_unit_label"].strip():
+        target["share_unit_label"] = source["share_unit_label"].strip()
 
 
 def _resolve_finance_tool_call(deps: TutorDeps) -> tuple[str, dict[str, Any]] | None:
     if deps.active_concept_id == "concept.capstone_business_valuation" or deps.session.is_capstone:
         merged = dict(_KO_FCFF_PARAMS)
-        for mount in deps.beat.widgets:
+        mount_props: dict[str, Any] | None = None
+        for mount in (*deps.beat.widgets, *deps.previous_step_mounts):
             if mount.widget == "ValuationModel":
-                for key, val in mount.props.items():
-                    if key in _FCFF_KEYS and isinstance(val, (int, float)) and not isinstance(val, bool):
-                        merged[key] = float(val)
+                mount_props = mount.props
+                _overlay_fcff_source(merged, mount.props)
                 break
         saved = deps.widget_states.get("ValuationModel", {})
         if isinstance(saved, dict):
-            for key, val in saved.items():
-                if key in _FCFF_KEYS and isinstance(val, (int, float)) and not isinstance(val, bool):
-                    merged[key] = float(val)
+            switched_preset = saved.get("preset_id")
+            if isinstance(switched_preset, str) and switched_preset.strip():
+                matched_preset = _find_valuation_preset(mount_props, switched_preset.strip())
+                if matched_preset is not None:
+                    _overlay_fcff_source(merged, matched_preset)
+            _overlay_fcff_source(merged, saved)
+        merged["unit_scale"] = resolve_widget_unit_scale(
+            "ValuationModel",
+            widget_state=saved if isinstance(saved, dict) else None,
+            mounts=(*deps.beat.widgets, *deps.previous_step_mounts),
+        )
         if "sensitivity" in deps.beat.beat_id:
             return ("fcff_tornado", merged)
         return ("fcff_valuation", merged)

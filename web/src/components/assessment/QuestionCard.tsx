@@ -11,6 +11,7 @@ export interface QuestionCardProps {
   questionNumber?: number;
   draft: DraftAnswerView | undefined;
   saving: boolean;
+  disabled?: boolean;
   onSaveDraft: (itemId: string, answer: AnswerUpdate, workShown?: string) => Promise<void>;
 }
 
@@ -20,6 +21,7 @@ export function QuestionCard({
   questionNumber,
   draft,
   saving,
+  disabled = false,
   onSaveDraft,
 }: QuestionCardProps) {
   const showMetaRow = questionNumber !== undefined || item.is_interleaved_review;
@@ -64,6 +66,7 @@ export function QuestionCard({
           workShown={draft?.work_shown ?? ""}
           saving={saving}
           savedAt={draft?.answered_at ?? null}
+          disabled={disabled}
           onSaveDraft={(answer, workShown) => onSaveDraft(item.item_id, answer, workShown)}
         />
       </div>

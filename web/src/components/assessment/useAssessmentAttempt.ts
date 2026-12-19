@@ -20,11 +20,14 @@ interface PendingSave {
   done: Promise<boolean>;
 }
 
+type WritesMode = "idle" | "submitting" | "discarding" | "submitted" | "discarded";
+
 function createAttemptWrites() {
   return {
     pending: new Map<string, PendingSave>(),
     saved: new Map<string, AnswerRecord>(),
     submitting: false,
+    mode: "idle" as WritesMode,
   };
 }
 
@@ -38,6 +41,8 @@ export interface AssessmentAttemptState {
   actionError: string | null;
   saving: boolean;
   submitting: boolean;
+  /** True only while discard() is in flight (submitting is also true). */
+  discarding: boolean;
   retaking: boolean;
   reload: () => void;
   saveDraft: (itemId: string, answer: AnswerUpdate, workShown?: string) => Promise<void>;
@@ -59,16 +64,19 @@ export function useAssessmentAttempt(assessmentId: string): AssessmentAttemptSta
   const [actionError, setActionError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
   const [retaking, setRetaking] = useState(false);
   const [revision, setRevision] = useState(0);
   const prevAssessmentIdRef = useRef(assessmentId);
   const retakingRef = useRef(false);
+  const mountedRef = useRef(true);
   const writesRef = useRef(createAttemptWrites());
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       retakingRef.current = false;
-      setRetaking(false);
     };
   }, []);
 
@@ -83,6 +91,7 @@ export function useAssessmentAttempt(assessmentId: string): AssessmentAttemptSta
       setActionError(null);
       setSaving(false);
       setSubmitting(false);
+      setDiscarding(false);
       setRetaking(false);
     }
     async function load() {
@@ -117,7 +126,7 @@ export function useAssessmentAttempt(assessmentId: string): AssessmentAttemptSta
   const saveDraft = useCallback(
     async (itemId: string, update: AnswerUpdate, workShown?: string) => {
       const writes = writesRef.current;
-      if (writes.submitting) return;
+      if (writes.mode !== "idle") return;
 
       const previous = writes.pending.get(itemId);
       const current = previous?.answer ?? writes.saved.get(itemId) ?? attempt?.draft_answers[itemId]?.answer ?? {};
@@ -130,6 +139,10 @@ export function useAssessmentAttempt(assessmentId: string): AssessmentAttemptSta
       const pending: PendingSave = {
         answer,
         done: (previous?.done ?? Promise.resolve(true)).then(async () => {
+          // Queued saves cancel once discard wins; saves queued before submit still drain.
+          const canWrite = () =>
+            writesRef.current === writes && (writes.mode === "idle" || writes.mode === "submitting");
+          if (!canWrite()) return false;
           try {
             const draft = await bffPost<DraftAnswerView>(testPath(assessmentId, "/save"), {
               item_id: itemId,
@@ -137,19 +150,24 @@ export function useAssessmentAttempt(assessmentId: string): AssessmentAttemptSta
               work_shown: workShown ?? null,
             });
             writes.saved.set(itemId, draft.answer);
-            if (writesRef.current !== writes) return false;
+            if (!canWrite()) return false;
             setAttempt((prev) =>
               prev ? { ...prev, draft_answers: { ...prev.draft_answers, [itemId]: draft } } : prev,
             );
             return true;
           } catch (error) {
-            if (writesRef.current === writes && writes.pending.get(itemId) === pending) {
+            if (
+              writesRef.current === writes &&
+              writes.mode !== "discarding" &&
+              writes.mode !== "discarded" &&
+              writes.pending.get(itemId) === pending
+            ) {
               setActionError(bffErrorMessage(error));
             }
             return false;
           } finally {
             if (writes.pending.get(itemId) === pending) writes.pending.delete(itemId);
-            if (writesRef.current === writes && writes.pending.size === 0) setSaving(false);
+            if (canWrite() && writes.pending.size === 0) setSaving(false);
           }
         }),
       };
@@ -161,7 +179,8 @@ export function useAssessmentAttempt(assessmentId: string): AssessmentAttemptSta
 
   const submit = useCallback(async () => {
     const writes = writesRef.current;
-    if (writes.submitting) return;
+    if (writes.mode !== "idle") return;
+    writes.mode = "submitting";
     writes.submitting = true;
     setSubmitting(true);
     setActionError(null);
@@ -171,36 +190,60 @@ export function useAssessmentAttempt(assessmentId: string): AssessmentAttemptSta
         const results = await Promise.all(inflight);
         if (writesRef.current !== writes) return;
         if (results.some((ok) => !ok)) {
+          writes.mode = "idle";
           writes.submitting = false;
           return;
         }
       }
       const graded = await bffPost<AssessmentResultView>(testPath(assessmentId, "/submit"));
       if (writesRef.current !== writes) return;
+      writes.mode = "submitted";
       setResult(graded);
       setAttempt((prev) =>
         prev ? { ...prev, status: "submitted", submitted_at: graded.submitted_at } : prev,
       );
     } catch (error) {
-      writes.submitting = false;
-      if (writesRef.current === writes) setActionError(bffErrorMessage(error));
+      if (writesRef.current === writes) {
+        writes.mode = "idle";
+        writes.submitting = false;
+        setActionError(bffErrorMessage(error));
+      }
     } finally {
       if (writesRef.current === writes) setSubmitting(false);
     }
   }, [assessmentId]);
 
   const discard = useCallback(async () => {
+    const writes = writesRef.current;
+    if (writes.mode !== "idle") return false;
+    writes.mode = "discarding";
+    writes.submitting = true;
     setSubmitting(true);
+    setDiscarding(true);
     setActionError(null);
     try {
+      // Queued saves notice discarding mode and skip their POST; an already
+      // in-flight save may still race the discard and get a 409, which saveDraft
+      // suppresses because the attempt is now discarded.
       await bffPost<unknown>(testPath(assessmentId, "/discard"));
+      if (writesRef.current !== writes) return false;
+      writes.mode = "discarded";
+      setSaving(false);
       setAttempt((prev) => (prev ? { ...prev, status: "discarded" } : prev));
       return true;
     } catch (error) {
-      setActionError(bffErrorMessage(error));
+      if (writesRef.current === writes) {
+        writes.mode = "idle";
+        writes.submitting = false;
+        setSaving(false);
+        setActionError(bffErrorMessage(error));
+      }
       return false;
     } finally {
-      setSubmitting(false);
+      if (writesRef.current === writes) {
+        setSubmitting(false);
+        setDiscarding(false);
+      }
     }
   }, [assessmentId]);
 
@@ -215,6 +258,7 @@ export function useAssessmentAttempt(assessmentId: string): AssessmentAttemptSta
           session_id: sessionId,
           resume_existing: false,
         });
+        if (!mountedRef.current) return;
         if (next.assessment_id === assessmentId) {
           retakingRef.current = false;
           setRetaking(false);
@@ -223,6 +267,7 @@ export function useAssessmentAttempt(assessmentId: string): AssessmentAttemptSta
         }
         router.push(`/test/${encodeURIComponent(next.assessment_id)}`);
       } catch (error) {
+        if (!mountedRef.current) return;
         retakingRef.current = false;
         setActionError(bffErrorMessage(error));
         setRetaking(false);
@@ -232,18 +277,7 @@ export function useAssessmentAttempt(assessmentId: string): AssessmentAttemptSta
   );
 
   return {
-    attempt,
-    result,
-    loading,
-    loadError,
-    actionError,
-    saving,
-    submitting,
-    retaking,
-    reload,
-    saveDraft,
-    submit,
-    discard,
-    startFresh,
+    attempt, result, loading, loadError, actionError, saving, submitting, discarding, retaking,
+    reload, saveDraft, submit, discard, startFresh,
   };
 }

@@ -257,6 +257,70 @@ def test_duplicate_and_out_of_order_events_are_idempotent_and_never_regress() ->
     assert still_refunded.status == "refunded"
 
 
+def test_past_due_ignores_checkout_created_and_blocks_stale_payment_succeeded() -> None:
+    paid = _make_event(event_id="evt_paid_pd", event_type="payment_succeeded", occurred_at=T0 + timedelta(minutes=2))
+    active, applied = apply_payment_event(
+        None, paid, expected_offer=FIXTURE_OFFER, seen_event_ids=frozenset(), now=T0 + timedelta(minutes=2)
+    )
+    assert applied is True
+    assert active.status == "active"
+
+    failed = _make_event(event_id="evt_fail_pd", event_type="payment_failed", occurred_at=T0 + timedelta(minutes=5))
+    past_due, applied = apply_payment_event(
+        active,
+        failed,
+        expected_offer=FIXTURE_OFFER,
+        seen_event_ids=frozenset({"evt_paid_pd"}),
+        now=T0 + timedelta(minutes=5),
+    )
+    assert applied is True
+    assert past_due.status == "past_due"
+    assert past_due.updated_at == T0 + timedelta(minutes=5)
+
+    # checkout_created while past_due must be ignored so updated_at watermark is preserved.
+    retry_checkout = _make_event(
+        event_id="evt_chk_pd", event_type="checkout_created", occurred_at=T0 + timedelta(minutes=6)
+    )
+    still_past_due, applied = apply_payment_event(
+        past_due,
+        retry_checkout,
+        expected_offer=FIXTURE_OFFER,
+        seen_event_ids=frozenset({"evt_paid_pd", "evt_fail_pd"}),
+        now=T0 + timedelta(minutes=6),
+    )
+    assert applied is False
+    assert still_past_due.status == "past_due"
+    assert still_past_due.updated_at == T0 + timedelta(minutes=5)
+
+    # Delayed older payment_succeeded predating the failure must NOT restore active access.
+    stale_paid = _make_event(
+        event_id="evt_stale_paid_pd", event_type="payment_succeeded", occurred_at=T0 + timedelta(minutes=3)
+    )
+    blocked, applied = apply_payment_event(
+        still_past_due,
+        stale_paid,
+        expected_offer=FIXTURE_OFFER,
+        seen_event_ids=frozenset({"evt_paid_pd", "evt_fail_pd", "evt_chk_pd"}),
+        now=T0 + timedelta(minutes=7),
+    )
+    assert applied is False
+    assert blocked.status == "past_due"
+
+    # A genuinely newer payment_succeeded still restores active access.
+    fresh_paid = _make_event(
+        event_id="evt_fresh_paid_pd", event_type="payment_succeeded", occurred_at=T0 + timedelta(minutes=8)
+    )
+    restored, applied = apply_payment_event(
+        blocked,
+        fresh_paid,
+        expected_offer=FIXTURE_OFFER,
+        seen_event_ids=frozenset({"evt_paid_pd", "evt_fail_pd", "evt_chk_pd", "evt_stale_paid_pd"}),
+        now=T0 + timedelta(minutes=8),
+    )
+    assert applied is True
+    assert restored.status == "active"
+
+
 def test_server_side_offer_amount_currency_and_user_validation_rejects_mismatches() -> None:
     with pytest.raises(ValueError, match="Offer mismatch"):
         apply_payment_event(

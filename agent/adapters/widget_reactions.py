@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any
 
+from agent.formatting import format_money_compact, format_money_field, is_money_key, resolve_widget_unit_scale
 from agent.tools import WidgetStateSummary
 from core.domain import Paragraph
 from widgets.registry import REGISTRY
@@ -64,10 +65,15 @@ def format_finance_note(calc: dict[str, Any]) -> str | None:
             f"{calc['after_tax_cost_of_debt_pct']}% after tax gives a WACC of {calc['wacc_pct']}%."
         )
     if op == "cash_flow_waterfall":
+        scale = str(calc.get("unit_scale") or calc.get("unit_label") or "dollars")
+        rev = format_money_compact(float(calc["revenue"]), scale)
+        after_tax = format_money_compact(float(calc["after_tax_ebit"]), scale)
+        reinv = format_money_compact(float(calc["net_reinvestment"]), scale)
+        fcff = format_money_compact(float(calc["fcff"]), scale)
         return (
-            f"Worked check (done by the calculator): ${calc['revenue']:,.0f} revenue generates "
-            f"${calc['after_tax_ebit']:,.2f} after-tax EBIT; subtracting ${calc['net_reinvestment']:,.2f} "
-            f"net reinvestment leaves ${calc['fcff']:,.2f} FCFF ({calc['fcff_margin_pct']:.2f}% FCFF margin)."
+            f"Worked check (done by the calculator): {rev} revenue generates "
+            f"{after_tax} after-tax EBIT; subtracting {reinv} "
+            f"net reinvestment leaves {fcff} FCFF ({calc['fcff_margin_pct']:.2f}% FCFF margin)."
         )
     if op == "fcff_valuation":
         if calc.get("valuation_status") == "invalid_terminal_growth" or calc.get("value_per_share") is None:
@@ -75,25 +81,33 @@ def format_finance_note(calc: dict[str, Any]) -> str | None:
                 "Worked check (done by the calculator): terminal growth meets or exceeds WACC, so the perpetuity "
                 "denominator (WACC - g) breaks and intrinsic value is undefined."
             )
+        scale = str(calc.get("unit_scale") or calc.get("unit_label") or "dollars")
+        share_unit = str(calc.get("share_unit_label") or "per share").strip()
+        unit_suffix = "/share" if "share" in share_unit.lower() else f" {share_unit}"
+        op_val = format_money_compact(float(calc["operating_value"]), scale)
+        eq_val = format_money_compact(float(calc["equity_value"]), scale)
         tv_share = calc.get("terminal_share_pct") or 0.0
         gap = calc.get("gap_to_price_pct")
         gap_clause = f"; gap vs market {gap:+.1f}%" if isinstance(gap, (int, float)) else ""
         return (
-            f"Worked check (done by the calculator): intrinsic value is ${calc['value_per_share']:,.2f}/share "
-            f"(operating value ${calc['operating_value']:,.1f}, equity value ${calc['equity_value']:,.1f}, "
+            f"Worked check (done by the calculator): intrinsic value is ${calc['value_per_share']:,.2f}{unit_suffix} "
+            f"(operating value {op_val}, equity value {eq_val}, "
             f"terminal value {tv_share:.1f}% of firm value{gap_clause})."
         )
     if op == "fcff_tornado":
         bars = calc.get("bars")
         base_vps = calc.get("base_value_per_share")
         if isinstance(bars, (list, tuple)) and bars and isinstance(base_vps, (int, float)):
+            share_unit = str(calc.get("share_unit_label") or "per share").strip()
+            unit_suffix = "/share" if "share" in share_unit.lower() else f" {share_unit}"
+            swing_suffix = "/sh" if "share" in share_unit.lower() else f" {share_unit}"
             top = ", ".join(
-                f"{bar['label']} (${bar['swing_dollars']:,.2f}/sh swing)"
+                f"{bar['label']} (${bar['swing_dollars']:,.2f}{swing_suffix} swing)"
                 for bar in bars[:3]
                 if isinstance(bar, dict) and "label" in bar and "swing_dollars" in bar
             )
             return (
-                f"Worked check (done by the calculator): baseline ${base_vps:,.2f}/share — "
+                f"Worked check (done by the calculator): baseline ${base_vps:,.2f}{unit_suffix} — "
                 f"top value drivers by swing are {top}."
             )
     return None
@@ -124,10 +138,18 @@ def _humanize_key(key: str) -> tuple[str, bool]:
     return (" ".join(words) if words else key), is_pct
 
 
-def _format_value(value: Any, *, is_pct: bool = False) -> str:
+def _format_value(
+    value: Any,
+    *,
+    is_pct: bool = False,
+    key: str | None = None,
+    unit_scale: str = "dollars",
+) -> str:
     if isinstance(value, bool):
         return "yes" if value else "no"
     if isinstance(value, (int, float)):
+        if not is_pct and key and is_money_key(key):
+            return format_money_field(key, float(value), unit_scale=unit_scale)
         num = f"{float(value):,.2f}"
         if "." in num:
             num = num.rstrip("0").rstrip(".")
@@ -138,13 +160,13 @@ def _format_value(value: Any, *, is_pct: bool = False) -> str:
     return str(value)
 
 
-def _format_snapshot(snapshot: dict[str, Any]) -> str:
+def _format_snapshot(snapshot: dict[str, Any], *, unit_scale: str = "dollars") -> str:
     parts: list[str] = []
     for key, val in snapshot.items():
         if key in _SKIP_SNAPSHOT_KEYS or val is None or isinstance(val, (list, dict)):
             continue
         label, is_pct = _humanize_key(key)
-        parts.append(f"{label} {_format_value(val, is_pct=is_pct)}")
+        parts.append(f"{label} {_format_value(val, is_pct=is_pct, key=key, unit_scale=unit_scale)}")
         if len(parts) == 3:
             break
     return ", ".join(parts)
@@ -157,10 +179,18 @@ def compose_widget_reaction(widget_summary: WidgetStateSummary, deps: TutorDeps)
         return None
     concept_id = deps.active_concept_id
     title = _widget_title(ev.widget)
+    preset_override = ev.new_value if ev.control == "preset_id" and isinstance(ev.new_value, str) else None
+    unit_scale = resolve_widget_unit_scale(
+        ev.widget,
+        payload=ev.output_snapshot,
+        widget_state=deps.widget_states.get(ev.widget),
+        preset_id=preset_override,
+        mounts=(*deps.beat.widgets, *deps.previous_step_mounts),
+    )
     control_label, is_pct = _humanize_key(ev.control)
-    old_str = _format_value(ev.old_value, is_pct=is_pct)
-    new_str = _format_value(ev.new_value, is_pct=is_pct)
-    snap_text = _format_snapshot(ev.output_snapshot)
+    old_str = _format_value(ev.old_value, is_pct=is_pct, key=ev.control, unit_scale=unit_scale)
+    new_str = _format_value(ev.new_value, is_pct=is_pct, key=ev.control, unit_scale=unit_scale)
+    snap_text = _format_snapshot(ev.output_snapshot, unit_scale=unit_scale)
     snap_clause = f" That moved the result to {snap_text}." if snap_text else ""
 
     if ev.widget == "ValuationModel":

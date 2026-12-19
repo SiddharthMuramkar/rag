@@ -281,6 +281,21 @@ describe("useLessonSession", () => {
     });
   });
 
+  it("drops prior ValuationModel overrides when merging a preset switch", () => {
+    const presetEvent = {
+      ...EVENT,
+      widget: "ValuationModel" as const,
+      control: "preset_id",
+      new_value: "nvda_fy2025",
+      output_snapshot: { value_per_share: 115 },
+    };
+    expect(
+      mergeWidgetEvent({ ValuationModel: { preset_id: "ko_fy2024", debt: 500 } }, presetEvent),
+    ).toEqual({
+      ValuationModel: { preset_id: "nvda_fy2025", _last_snapshot: { value_per_share: 115 } },
+    });
+  });
+
   it("finishes a lesson and reports a plain error if finishing fails", async () => {
     bffPost.mockResolvedValueOnce(BASE_STATE);
     const { result } = await startedHook();
@@ -326,5 +341,93 @@ describe("useLessonSession", () => {
     } finally {
       window.matchMedia = origMatchMedia;
     }
+  });
+
+  it("does not let a stale preference-reload start() overwrite newer completed lesson state", async () => {
+    const { dispatchPreferencesChanged } = await import("@/components/chrome/preferencesEvent");
+    const staleStart = Promise.withResolvers<LessonState>();
+    bffPost.mockResolvedValueOnce(BASE_STATE);
+    const { result } = await startedHook();
+
+    // Preference toggle triggers a reload POST /start that hangs in flight
+    bffPost.mockReturnValueOnce(staleStart.promise);
+    act(() => {
+      dispatchPreferencesChanged({ unlock_all: true });
+    });
+
+    // Meanwhile learner completes the lesson (or finishes a turn) with newer state
+    const completedState = withState({ session_completed: true });
+    bffPost.mockResolvedValueOnce(completedState);
+    await act(() => result.current.complete());
+    expect(result.current.state?.session_completed).toBe(true);
+
+    // Late stale /start resolves with old session_completed: false — must NOT roll back
+    await act(async () => {
+      staleStart.resolve(BASE_STATE);
+      await staleStart.promise;
+    });
+    expect(result.current.state?.session_completed).toBe(true);
+  });
+
+  it("aborts/ignores in-flight turn and startTest after unmount so storage and router are not clobbered", async () => {
+    bffPost.mockResolvedValueOnce(BASE_STATE);
+    const { result, unmount } = await startedHook();
+
+    const startTestDeferred = Promise.withResolvers<{ assessment_id: string }>();
+    bffPost.mockReturnValueOnce(startTestDeferred.promise);
+
+    let startPromise: Promise<void> = Promise.resolve();
+    act(() => {
+      startPromise = result.current.startTest();
+    });
+
+    // Unmount before startTest resolves
+    unmount();
+
+    await act(async () => {
+      startTestDeferred.resolve({ assessment_id: "assess.late" });
+      await startPromise;
+    });
+    expect(push).not.toHaveBeenCalled();
+
+    // Now test in-flight stream finishing after unmount does not clear a newer sessionStorage entry
+    bffPost.mockResolvedValueOnce(BASE_STATE);
+    const hook2 = await startedHook();
+    let emitLate: (event: string, data: unknown) => void = () => {};
+    let capturedSignal: AbortSignal | undefined;
+    const finishLate = Promise.withResolvers<void>();
+    bffPostStream.mockImplementationOnce(
+      (_path: string, _body: unknown, opts: { signal?: AbortSignal; onEvent: (event: string, data: unknown) => void }) => {
+        emitLate = opts.onEvent;
+        capturedSignal = opts.signal;
+        return finishLate.promise;
+      },
+    );
+
+    let turnPromise: Promise<void> = Promise.resolve();
+    act(() => {
+      turnPromise = hook2.result.current.sendMessage("Old question");
+    });
+    await waitFor(() => expect(hook2.result.current.submitting).toBe(true));
+
+    // Unmount aborts the in-flight stream
+    hook2.unmount();
+    expect(capturedSignal?.aborted).toBe(true);
+
+    // Simulate a newer session writing a newer pending turn into sessionStorage
+    const storageKey = pendingTurnStorageKey(FIXTURE_SESSION_ID);
+    const newerEntry = JSON.stringify({
+      client_turn_id: "cid-newer",
+      payload: { action: "continue", viewport: "split", client_turn_id: "cid-newer" },
+    });
+    window.sessionStorage.setItem(storageKey, newerEntry);
+
+    // Stale stream emits final after unmount — must NOT wipe newerEntry
+    await act(async () => {
+      emitLate("final", BASE_STATE);
+      finishLate.resolve();
+      await turnPromise;
+    });
+    expect(window.sessionStorage.getItem(storageKey)).toBe(newerEntry);
   });
 });

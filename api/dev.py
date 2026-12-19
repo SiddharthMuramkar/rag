@@ -3,7 +3,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Request
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from core.dag import ConceptGraph
 from core.domain import (
@@ -64,6 +64,14 @@ class DevRetrievalSearchRequest(BaseModel):
     source_kinds: list[SourceKind] | None = None
     min_score: Annotated[float, Field(ge=0.0, le=1.0)] | None = None
 
+    @field_validator("text")
+    @classmethod
+    def validate_text_non_blank(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Search text must contain at least one non-whitespace character")
+        return stripped
+
 
 class DevRetrievalSearchResponse(BaseModel):
     """Full diagnostic retrieval response showing filters, candidates, hits, and logged call."""
@@ -122,7 +130,7 @@ def get_retrieval_meta(request: Request) -> DevRetrievalMetaResponse:
         for c in graph.all_concepts()
     ]
     return DevRetrievalMetaResponse(
-        indexed_chunks=service.store.count(),
+        indexed_chunks=service.count_chunks(),
         vector_store=service.store.store_id,
         embeddings=service.embeddings.model_id,
         reranker=service.reranker.model_id,

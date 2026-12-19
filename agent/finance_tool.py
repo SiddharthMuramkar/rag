@@ -31,6 +31,16 @@ FinanceOperation = Literal[
 ]
 
 
+def _with_unit_meta(result: dict[str, Any], params: dict[str, Any]) -> dict[str, Any]:
+    scale = params.get("unit_scale") or params.get("unit_label")
+    if isinstance(scale, str) and scale.strip():
+        result["unit_scale"] = scale.strip()
+    share_unit = params.get("share_unit_label")
+    if isinstance(share_unit, str) and share_unit.strip():
+        result["share_unit_label"] = share_unit.strip()
+    return result
+
+
 def tool_compute_finance(operation: FinanceOperation, params: dict[str, Any]) -> dict[str, Any]:
     """Execute deterministic finance math in Python so the LLM never invents arithmetic (§7.5)."""
     if operation == "present_value":
@@ -39,14 +49,14 @@ def tool_compute_finance(operation: FinanceOperation, params: dict[str, Any]) ->
             float(params["discount_rate_pct"]),
             float(params["years"]),
         )
-        return {"operation": operation, "present_value": val}
+        return _with_unit_meta({"operation": operation, "present_value": val}, params)
     if operation == "future_value":
         val = future_value(
             float(params["present_cash_flow"]),
             float(params["annual_rate_pct"]),
             float(params["years"]),
         )
-        return {"operation": operation, "future_value": val}
+        return _with_unit_meta({"operation": operation, "future_value": val}, params)
     if operation == "price_bond":
         res = price_bond(
             face_value=float(params["face_value"]),
@@ -54,20 +64,20 @@ def tool_compute_finance(operation: FinanceOperation, params: dict[str, Any]) ->
             maturity_years=int(params["maturity_years"]),
             yield_pct=float(params["yield_pct"]),
         )
-        return {"operation": operation, **asdict(res)}
+        return _with_unit_meta({"operation": operation, **asdict(res)}, params)
     if operation == "clean_risk_free_rate":
         res_rf = compute_clean_risk_free_rate(
             government_bond_yield_pct=float(params["government_bond_yield_pct"]),
             sovereign_default_spread_pct=float(params["sovereign_default_spread_pct"]),
         )
-        return {"operation": operation, **asdict(res_rf)}
+        return _with_unit_meta({"operation": operation, **asdict(res_rf)}, params)
     if operation == "cost_of_equity":
         ke = compute_cost_of_equity(
             risk_free_rate_pct=float(params["risk_free_rate_pct"]),
             beta=float(params["beta"]),
             equity_risk_premium_pct=float(params["equity_risk_premium_pct"]),
         )
-        return {"operation": operation, "cost_of_equity_pct": ke}
+        return _with_unit_meta({"operation": operation, "cost_of_equity_pct": ke}, params)
     if operation == "wacc":
         res_wacc = compute_wacc(
             risk_free_rate_pct=float(params["risk_free_rate_pct"]),
@@ -77,7 +87,7 @@ def tool_compute_finance(operation: FinanceOperation, params: dict[str, Any]) ->
             tax_rate_pct=float(params["tax_rate_pct"]),
             debt_weight_pct=float(params["debt_weight_pct"]),
         )
-        return {"operation": operation, **asdict(res_wacc)}
+        return _with_unit_meta({"operation": operation, **asdict(res_wacc)}, params)
     if operation == "cash_flow_waterfall":
         res_wf = compute_cash_flow_waterfall(
             revenue=float(params["revenue"]),
@@ -87,7 +97,7 @@ def tool_compute_finance(operation: FinanceOperation, params: dict[str, Any]) ->
             capex_pct_of_revenue=float(params["capex_pct_of_revenue"]),
             wc_change_pct_of_revenue=float(params["wc_change_pct_of_revenue"]),
         )
-        return {"operation": operation, **asdict(res_wf)}
+        return _with_unit_meta({"operation": operation, **asdict(res_wf)}, params)
     if operation in ("fcff_valuation", "fcff_tornado"):
         fcff_in = FcffModelInputs(
             base_revenue=float(params["base_revenue"]),
@@ -104,6 +114,6 @@ def tool_compute_finance(operation: FinanceOperation, params: dict[str, Any]) ->
             current_market_price=float(params.get("current_market_price", 0.0)),
         )
         if operation == "fcff_valuation":
-            return {"operation": operation, **asdict(compute_fcff_model(fcff_in))}
-        return {"operation": operation, **asdict(compute_fcff_tornado(fcff_in))}
+            return _with_unit_meta({"operation": operation, **asdict(compute_fcff_model(fcff_in))}, params)
+        return _with_unit_meta({"operation": operation, **asdict(compute_fcff_tornado(fcff_in))}, params)
     raise ValueError(f"Unsupported finance operation: {operation!r}")

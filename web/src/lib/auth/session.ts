@@ -4,9 +4,9 @@ import { unstable_rethrow } from "next/navigation";
 import {
   getOfflineMockUser,
   isOfflineAuthBypassEnabled,
+  isOfflineMockSignedOutValues,
   isWorkosAuthConfigured,
   OFFLINE_MOCK_COOKIE_NAME,
-  OFFLINE_MOCK_SIGNED_OUT_VALUE,
   type OfflineMockUser,
 } from "./config";
 
@@ -31,7 +31,15 @@ export async function getServerAuthSession(): Promise<ServerAuthSession> {
   if (mockUser) {
     try {
       const cookieStore = await cookies();
-      if (cookieStore.get(OFFLINE_MOCK_COOKIE_NAME)?.value === OFFLINE_MOCK_SIGNED_OUT_VALUE) {
+      const rawCookies =
+        typeof cookieStore.getAll === "function"
+          ? cookieStore.getAll(OFFLINE_MOCK_COOKIE_NAME)
+          : (() => {
+              const single = cookieStore.get(OFFLINE_MOCK_COOKIE_NAME);
+              return single ? [single] : [];
+            })();
+      const values = rawCookies.map((cookie) => cookie.value);
+      if (isOfflineMockSignedOutValues(values)) {
         return {
           enabled: true,
           user: null,

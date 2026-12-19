@@ -16,7 +16,6 @@ import re
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +24,7 @@ from fastapi.testclient import TestClient
 from agent.check_grader import grade_check_answer
 from agent.service import LessonState
 from api.app import create_app
-from core.domain import CheckQuestion, Concept
+from core.domain import CheckQuestion, Concept, Query
 from persistence.progression import set_unlock_all
 
 SESSION_PREVIEW = "session.1_00_preview"
@@ -251,13 +250,43 @@ def run_live_journeys(
     max_usd: float = 5.0,
     selected: set[str] | None = None,
 ) -> LiveEvalSummary:
-    """Execute the 10 scripted beginner journeys against a live model provider."""
+    """Execute the 10 scripted beginner journeys against a live model provider, restoring env afterwards."""
     signing_key = "live-journeys-local-key"
+    env_keys = ("RAGBOT_OFFLINE", "RAGBOT_BFF_HMAC_SECRET", "TUTOR_MODEL", "GRADING_MODEL")
+    previous_env = {key: os.environ.get(key) for key in env_keys}
     os.environ["RAGBOT_OFFLINE"] = "0"
     os.environ["RAGBOT_BFF_HMAC_SECRET"] = signing_key
     os.environ["TUTOR_MODEL"] = f"{provider}:{model_id}"
     os.environ["GRADING_MODEL"] = f"{provider}:{model_id}"
+    try:
+        return _run_live_journeys(
+            provider=provider,
+            model_id=model_id,
+            tmp_dir=tmp_dir,
+            signing_key=signing_key,
+            max_turns=max_turns,
+            max_usd=max_usd,
+            selected=selected,
+        )
+    finally:
+        for key, previous in previous_env.items():
+            if previous is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = previous
 
+
+def _run_live_journeys(
+    *,
+    provider: str,
+    model_id: str,
+    tmp_dir: Path,
+    signing_key: str,
+    max_turns: int = 40,
+    max_usd: float = 5.0,
+    selected: set[str] | None = None,
+) -> LiveEvalSummary:
+    """Run the journeys with provider environment variables already applied by run_live_journeys."""
     budget = TurnBudget(max_turns=max_turns, max_usd=max_usd)
     app = create_app(f"sqlite:///{tmp_dir / 'live_journeys.db'}", index_path=Path("data/pipeline/05_index.jsonl"))
     for lid in ("live-j1", "live-j3", "live-j4", "live-j5", "live-j7", "live-j8", "live-j9", "live-j10"):
@@ -374,7 +403,7 @@ def run_live_journeys(
             try:
                 with TestClient(app, headers=_make_headers(signing_key, "live-j4")) as c:
                     _start_session(c, SESSION_OVERVIEW, budget, lat)
-                    s1 = _post_turn(c, SESSION_OVERVIEW, {"action": "still_confused", "message": ""}, budget, lat)
+                    s1 = _post_turn(c, SESSION_OVERVIEW, {"action": "confused", "message": ""}, budget, lat)
                     text = _turn_text(s1)
                     words = len(text.split())
                     choices = (s1.turns[-1].tutor_turn.check.choices if s1.turns[-1].tutor_turn.check else None) or []
@@ -415,9 +444,10 @@ def run_live_journeys(
             lat = []
             try:
                 hits_ok = 0
+                all_tracks = [t.track_id for t in app.state.tracks]
                 for q in REVIEW_BEGINNER_QUESTIONS:
                     t0 = time.perf_counter()
-                    trace = app.state.retrieval.search_with_trace(q, top_k=5)
+                    trace = app.state.retrieval.search_with_trace(Query(text=q, tracks=all_tracks, k=5))
                     lat.append(max(0, int((time.perf_counter() - t0) * 1000)))
                     if trace.hits and trace.hits[0].score > 0:
                         hits_ok += 1
@@ -437,17 +467,25 @@ def run_live_journeys(
             try:
                 with TestClient(app, headers=_make_headers(signing_key, "live-j7")) as c:
                     s0 = _start_session(c, SESSION_OVERVIEW, budget, lat)
-                    c.post(
-                        f"/api/lesson/{SESSION_OVERVIEW}/widget-events",
+                    ev_res = c.post(
+                        "/api/widgets/events",
                         json={
-                            "event_id": "wevt.livej7",
-                            "widget": "StatementExplorer",
+                            "session_id": SESSION_OVERVIEW,
                             "beat_id": s0.progress.current_beat_id,
-                            "event_type": "row_selected",
-                            "payload": {"row": "Net Income", "amount": 924745, "unit": "thousands"},
-                            "recorded_at": datetime.now(UTC).isoformat(),
+                            "widget": "StatementExplorer",
+                            "control": "row_select",
+                            "old_value": None,
+                            "new_value": "net_income",
+                            "output_snapshot": {
+                                "company_id": "coca_cola",
+                                "statement_id": "income_statement",
+                                "selected_row_key": "net_income",
+                                "linked_targets": [],
+                            },
                         },
                     )
+                    if ev_res.status_code != 201:
+                        raise RuntimeError(f"widget event failed ({ev_res.status_code}): {ev_res.text[:240]}")
                     s1 = _post_turn(
                         c, SESSION_OVERVIEW, {"action": "message", "message": "What did I just click?"}, budget, lat
                     )

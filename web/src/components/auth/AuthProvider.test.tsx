@@ -76,10 +76,10 @@ describe("AuthProvider offline mock learner", () => {
     expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   });
 
-  it("stays signed out with sign-in enabled after offline mock sign-out cookie", () => {
+  it("stays signed out with sign-in enabled after offline mock sign-out cookie even if mockUser prop is provided", () => {
     document.cookie = "diversified_offline_mock=0; path=/";
     render(
-      <AuthProvider enabled={false}>
+      <AuthProvider enabled={false} mockUser={MOCK_USER}>
         <Probe />
       </AuthProvider>,
     );

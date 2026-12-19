@@ -4,9 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
-from agent.formatting import format_ui_layout_block, normalize_snapshot_money
+from agent.formatting import (
+    format_control_value,
+    format_ui_layout_block,
+    normalize_snapshot_money,
+    resolve_widget_unit_scale,
+)
 from core.dag import ConceptGraph
 from core.domain import (
     Beat,
@@ -19,6 +24,7 @@ from core.domain import (
     TrackId,
     TutorTurn,
     WidgetEvent,
+    WidgetMount,
 )
 from core.loader import CurriculumCatalog
 from mastery.decay import apply_decay, select_due_concepts_for_lesson
@@ -103,6 +109,8 @@ def format_tutor_context_block(
     viewport: Literal["split", "stacked"] = "split",
     total_beats: int = 3,
     visible_widgets: Sequence[str] = (),
+    widget_states: Mapping[str, Mapping[str, Any]] | None = None,
+    mounted_widgets: Sequence[WidgetMount] = (),
 ) -> str:
     """Build the dynamic Lesson Context instructions block injected into every stateless tutor turn."""
     concept = concept_graph.get(active_concept_id)
@@ -131,9 +139,19 @@ def format_tutor_context_block(
     widget_event_summary = "No new picture changes since your last reply."
     if recent_widget_events:
         ev = recent_widget_events[0]
-        formatted_snap = normalize_snapshot_money(ev.output_snapshot)
+        preset_override = ev.new_value if ev.control == "preset_id" and isinstance(ev.new_value, str) else None
+        unit_scale = resolve_widget_unit_scale(
+            ev.widget,
+            payload=ev.output_snapshot,
+            widget_state=widget_states.get(ev.widget) if widget_states else None,
+            preset_id=preset_override,
+            mounts=mounted_widgets or beat.widgets,
+        )
+        formatted_snap = normalize_snapshot_money(ev.output_snapshot, default_unit_scale=unit_scale)
+        old_val = format_control_value(ev.control, ev.old_value, unit_scale=unit_scale)
+        new_val = format_control_value(ev.control, ev.new_value, unit_scale=unit_scale)
         widget_event_summary = (
-            f"Latest fresh picture interaction: {ev.widget}.{ev.control} changed {ev.old_value!r} -> {ev.new_value!r} "
+            f"Latest fresh picture interaction: {ev.widget}.{ev.control} changed {old_val!r} -> {new_val!r} "
             f"(snapshot={formatted_snap})"
         )
     action_lines = [

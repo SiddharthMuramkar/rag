@@ -3,7 +3,7 @@
 // A hands-on visual inside a short test. Mounted without lesson or step ids
 // so it stays self-contained during tests.
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { WidgetRenderer } from "@/components/widgets/WidgetRenderer";
 import { ANSWER_COPY } from "@/copy/assessment";
@@ -60,8 +60,16 @@ export function applyPictureEvent(
   return changed ? next : null;
 }
 
-export function ModelTaskInput({ item, answer, saving, savedAt, onSaveDraft }: AnswerInputProps) {
+export function ModelTaskInput({
+  item,
+  answer,
+  saving,
+  savedAt,
+  disabled = false,
+  onSaveDraft,
+}: AnswerInputProps) {
   const [inputs, setInputs] = useState<AnswerRecord>(() => objectField(answer, "inputs"));
+  const inputsRef = useRef(inputs);
   const widgetKey = typeof item.initial_props?.widget === "string" ? item.initial_props.widget : "";
   const base = basePropsOf(item.initial_props);
 
@@ -83,17 +91,21 @@ export function ModelTaskInput({ item, answer, saving, savedAt, onSaveDraft }: A
   }
 
   const onLocalEvent = (_widget: RegisteredWidgetName, event: AnyWidgetEvent) => {
-    const next = applyPictureEvent(base, inputs, event);
+    if (disabled) return;
+    // Read the synchronously updated ref so rapid widget events cannot lose
+    // a control update through React's stale state closure.
+    const next = applyPictureEvent(base, inputsRef.current, event);
     if (!next) return;
+    inputsRef.current = next;
     setInputs(next);
-    void onSaveDraft({ inputs: next });
+    void onSaveDraft((current) => ({ ...current, inputs: next }));
   };
 
   const mount: WidgetMount = {
     widget: widgetKey,
     props,
     anchor: "inline",
-    interactive: true,
+    interactive: !disabled,
     report_events: true,
   };
 
@@ -102,7 +114,12 @@ export function ModelTaskInput({ item, answer, saving, savedAt, onSaveDraft }: A
       <div className="lg-glass-tile overflow-hidden rounded-[14px] p-3 sm:p-4">
         <WidgetRenderer mount={mount} onLocalEvent={onLocalEvent} />
       </div>
-      <SaveRow saving={saving} savedAt={savedAt} onSave={() => void onSaveDraft({ inputs })} />
+      <SaveRow
+        saving={saving}
+        savedAt={savedAt}
+        disabled={disabled}
+        onSave={() => void onSaveDraft((current) => ({ ...current, inputs: inputsRef.current }))}
+      />
     </div>
   );
 }

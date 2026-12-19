@@ -18,13 +18,16 @@ import {
   ChevronDown,
   History,
   LockOpen,
+  Moon,
   MoreHorizontal,
+  Sun,
 } from "lucide-react";
 import { AuthNavControl, type AuthMenuItem } from "@/components/auth/AuthNavControl";
 import { useDiversifiedAuth } from "@/components/auth/authContext";
 import { useUnlockAllPreference } from "@/components/chrome/useUnlockAllPreference";
 import { StepPopover, type StepPopoverProps } from "@/components/lesson/StepPopover";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { useTheme } from "@/components/theme/theme";
 import { cn } from "@/lib/cn";
 import {
   BETA_VALUATOR_HREF,
@@ -35,7 +38,7 @@ import {
 } from "@/lib/curriculum/courseCatalog";
 
 const FOCUSABLE_MENU_ITEM_SELECTOR =
-  '[role="menuitem"]:not([disabled]):not([aria-disabled="true"]), [role="menuitemcheckbox"]:not([disabled]):not([aria-disabled="true"])';
+  '[role="menuitem"]:not([disabled]):not([aria-disabled="true"]), [role="menuitemradio"]:not([disabled]):not([aria-disabled="true"]), [role="menuitemcheckbox"]:not([disabled]):not([aria-disabled="true"])';
 
 function getFocusableMenuItems(container: HTMLElement | null): HTMLElement[] {
   if (!container) return [];
@@ -86,7 +89,9 @@ export function StudioHeader({
     toggle: toggleUnlock,
   } = useUnlockAllPreference();
 
+  const [theme, setTheme] = useTheme();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [closeSignals, setCloseSignals] = useState({ steps: 0, account: 0 });
   const moreMenuId = useId();
   const moreRootRef = useRef<HTMLDivElement>(null);
   const moreTriggerRef = useRef<HTMLButtonElement>(null);
@@ -94,6 +99,60 @@ export function StudioHeader({
   const focusIntentRef = useRef<"first" | "last" | null>(null);
 
   const unlockAllActive = unlockValue ?? false;
+
+  const closeMore = useCallback((restoreFocus = false) => {
+    setMoreOpen(false);
+    focusIntentRef.current = null;
+    if (restoreFocus) {
+      moreTriggerRef.current?.focus();
+    }
+  }, []);
+
+  const handleToggleSyllabus = useCallback(() => {
+    closeMore(false);
+    setCloseSignals((prev) => ({
+      steps: prev.steps + 1,
+      account: prev.account + 1,
+    }));
+    onToggleSyllabus();
+  }, [closeMore, onToggleSyllabus]);
+
+  const handleStepOpenChange = useCallback(
+    (open: boolean) => {
+      if (!open) return;
+      closeMore(false);
+      setCloseSignals((prev) => ({
+        steps: prev.steps,
+        account: prev.account + 1,
+      }));
+    },
+    [closeMore],
+  );
+
+  const handleAccountOpenChange = useCallback(
+    (open: boolean) => {
+      if (!open) return;
+      closeMore(false);
+      setCloseSignals((prev) => ({
+        steps: prev.steps + 1,
+        account: prev.account,
+      }));
+    },
+    [closeMore],
+  );
+
+  const openMore = useCallback(
+    (intent: "first" | "last") => {
+      focusIntentRef.current = intent;
+      setMoreOpen(true);
+      setCloseSignals((prev) => ({
+        steps: prev.steps + 1,
+        account: prev.account + 1,
+      }));
+      void loadUnlock();
+    },
+    [loadUnlock],
+  );
 
   // Preload unlock preference once signed in so the checkbox reflects live server state.
   useEffect(() => {
@@ -108,14 +167,6 @@ export function StudioHeader({
     }
     void toggleUnlock();
   }, [loadUnlock, toggleUnlock, unlockValue]);
-
-  const closeMore = useCallback((restoreFocus = false) => {
-    setMoreOpen(false);
-    focusIntentRef.current = null;
-    if (restoreFocus) {
-      moreTriggerRef.current?.focus();
-    }
-  }, []);
 
   useEffect(() => {
     if (!moreOpen) return;
@@ -199,14 +250,10 @@ export function StudioHeader({
   function handleMoreTriggerKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>) {
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      focusIntentRef.current = "first";
-      setMoreOpen(true);
-      void loadUnlock();
+      openMore("first");
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      focusIntentRef.current = "last";
-      setMoreOpen(true);
-      void loadUnlock();
+      openMore("last");
     } else if (event.key === "Escape" && moreOpen) {
       event.preventDefault();
       closeMore(true);
@@ -254,7 +301,7 @@ export function StudioHeader({
         <Link
           href={JOURNEY_HREF}
           aria-label="Back to Lessons"
-          className="lg-btn-ghost h-8 shrink-0 gap-1.5 px-2.5 text-[13px] font-medium"
+          className="lg-btn-ghost h-8 shrink-0 gap-1.5 px-2 text-[13px] font-medium sm:px-2.5"
         >
           <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span className="hidden sm:inline">Lessons</span>
@@ -267,9 +314,9 @@ export function StudioHeader({
           data-course-content=""
           aria-label={`Course syllabus: ${breadcrumbLabel}`}
           aria-expanded={syllabusOpen}
-          onClick={onToggleSyllabus}
+          onClick={handleToggleSyllabus}
           className={cn(
-            "lg-glass-pill inline-flex h-8 min-w-0 max-w-full cursor-pointer items-center gap-1.5 px-3 text-left text-[13px] tracking-[-0.01em] transition-[background-color,transform] duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
+            "lg-glass-pill inline-flex h-8 min-w-0 max-w-full cursor-pointer items-center gap-1.5 px-2.5 text-left text-[13px] tracking-[-0.01em] transition-[background-color,transform] duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 sm:px-3",
             syllabusOpen
               ? "text-[var(--ink)] ring-1 ring-[var(--line-strong)]"
               : "text-[var(--ink)] hover:text-[var(--ink)]",
@@ -303,18 +350,26 @@ export function StudioHeader({
 
       {/* Center / Right: StepPopover + Account Menu / Controls */}
       <div className="flex shrink-0 items-center gap-1.5">
-        {stepPopover ? <StepPopover {...stepPopover} /> : null}
+        {stepPopover ? (
+          <StepPopover
+            {...stepPopover}
+            closeSignal={closeSignals.steps}
+            onOpenChange={handleStepOpenChange}
+          />
+        ) : null}
 
         {signedIn ? (
           <AuthNavControl
             variant="studio"
             returnTo={returnTo}
             extraMenuItems={menuItems}
+            closeSignal={closeSignals.account}
+            onOpenChange={handleAccountOpenChange}
           />
         ) : (
           <>
             <AuthNavControl variant="studio" returnTo={returnTo} />
-            <ThemeToggle className="h-8 w-8" />
+            <ThemeToggle className="hidden h-8 w-8 sm:inline-flex" />
 
             <div ref={moreRootRef} className="relative inline-flex items-center">
               <button
@@ -329,9 +384,7 @@ export function StudioHeader({
                   if (moreOpen) {
                     closeMore(false);
                   } else {
-                    focusIntentRef.current = "first";
-                    setMoreOpen(true);
-                    void loadUnlock();
+                    openMore("first");
                   }
                 }}
                 onKeyDown={handleMoreTriggerKeyDown}
@@ -353,6 +406,44 @@ export function StudioHeader({
                     onKeyDown={handleMoreMenuKeyDown}
                     className="lg-glass-popover w-[264px] max-w-[calc(100vw-24px)] origin-top-right overflow-hidden rounded-[16px] p-1.5 text-[var(--ink)]"
                   >
+                    <div className="px-2 py-1.5" role="group" aria-label="Appearance">
+                      <p className="mb-1.5 px-0.5 text-[11px] font-medium text-[var(--muted)]">
+                        Appearance
+                      </p>
+                      <div className="lg-glass-segment grid grid-cols-2 gap-0.5 rounded-[10px] p-0.5">
+                        <button
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={theme === "light"}
+                          onClick={() => setTheme("light")}
+                          className={cn(
+                            "inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] px-2 text-[12px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--blue)]",
+                            theme === "light"
+                              ? "lg-glass-segment-active text-[var(--ink)]"
+                              : "text-[var(--ink-2)] hover:text-[var(--ink)]",
+                          )}
+                        >
+                          <Sun className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>Light</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={theme === "dark"}
+                          onClick={() => setTheme("dark")}
+                          className={cn(
+                            "inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] px-2 text-[12px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--blue)]",
+                            theme === "dark"
+                              ? "lg-glass-segment-active text-[var(--ink)]"
+                              : "text-[var(--ink-2)] hover:text-[var(--ink)]",
+                          )}
+                        >
+                          <Moon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>Dark</span>
+                        </button>
+                      </div>
+                    </div>
+                    <div role="separator" className="my-1.5 border-t lg-glass-divider" />
                     <div role="none" className="flex flex-col gap-0.5">
                       {menuItems.map((item, idx) => {
                         const content = (

@@ -176,6 +176,7 @@ class MasteryRepository:
         summary: str,
         widget_event_id: SlugId | None = None,
         recorded_at: datetime | None = None,
+        connection: Connection | None = None,
     ) -> Mastery:
         """Record lesson evidence (introduced/working max) and append an immutable mastery_evidence row."""
         if target_level not in ("introduced", "working"):
@@ -198,6 +199,7 @@ class MasteryRepository:
             widget_event_id=widget_event_id,
             compute_next=_next,
             recorded_at=recorded_at,
+            connection=connection,
         )
 
     def record_assessment_evidence(

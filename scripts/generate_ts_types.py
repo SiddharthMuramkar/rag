@@ -129,6 +129,7 @@ from mastery.views import (  # noqa: E402
     MasteryOverviewResponse,
     MasterySummary,
 )
+from persistence.legacy_history import LegacyAttempt, LegacyHistory, LegacyLesson  # noqa: E402
 from persistence.lessons import LessonTurnEntry  # noqa: E402
 from scripts.course_outline_ts import render_course_outline_ts  # noqa: E402
 from widgets.registry import list_widget_specs  # noqa: E402
@@ -241,6 +242,9 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     WidgetEventCreateRequest,
     WidgetEventCreateResponse,
     WidgetEventListResponse,
+    LegacyLesson,
+    LegacyAttempt,
+    LegacyHistory,
 )
 
 DOMAIN_SYMBOL_NAMES: frozenset[str] = frozenset(

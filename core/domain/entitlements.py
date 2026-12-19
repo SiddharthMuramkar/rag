@@ -34,7 +34,9 @@ AccessDecisionReason = Literal[
 _CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
 _TERMINAL_STATUSES: frozenset[EntitlementStatus] = frozenset({"refunded", "revoked"})
 _CONFIRMED_STATUSES: frozenset[EntitlementStatus] = frozenset({"active", "refunded", "revoked"})
-_CHECKOUT_IGNORED_STATUSES: frozenset[EntitlementStatus] = frozenset({"pending", "active", "refunded", "revoked"})
+_CHECKOUT_IGNORED_STATUSES: frozenset[EntitlementStatus] = frozenset(
+    {"pending", "active", "past_due", "refunded", "revoked"}
+)
 _EVENT_TO_STATUS: dict[PaymentEventType, EntitlementStatus] = {
     "checkout_created": "pending",
     "payment_succeeded": "active",

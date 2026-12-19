@@ -43,8 +43,13 @@ afterEach(() => {
 });
 
 describe("Next.js 16 AuthKit proxy", () => {
-  it("always matches /api/bff/:path* including proxied PNG assets and excludes robots.txt, sitemap.xml, and OG images", () => {
+  it("always matches /api/bff/:path* including proxied PNG assets, protected extension paths, and anchored metadata exclusions", () => {
     expect(config.matcher).toContain("/api/bff/:path*");
+    expect(config.matcher).toContain("/learn/:path*");
+    expect(config.matcher).toContain("/test/:path*");
+    expect(config.matcher).toContain("/progress/:path*");
+    expect(config.matcher).toContain("/history/:path*");
+    expect(config.matcher).toContain("/dev/:path*");
     const appMatcher = config.matcher[1];
     expect(appMatcher).toContain("robots\\.txt");
     expect(appMatcher).toContain("sitemap\\.xml");
@@ -185,6 +190,14 @@ describe("Next.js 16 AuthKit proxy", () => {
     expect(loopGuarded.status).toBe(307);
     expect(loopGuarded.headers.get("location")).toBe("http://localhost:3000/learn");
 
+    // Open-redirect guard (DEF-0022): dot-segment protocol-relative bypass stays same-origin
+    authkitMock.mockResolvedValueOnce(signedIn(headers));
+    const dotBypass = await proxy(
+      new NextRequest("http://localhost:3000/login?returnTo=%2F..%2F%2Fevil.example"),
+    );
+    expect(dotBypass.status).toBe(307);
+    expect(dotBypass.headers.get("location")).toBe("http://localhost:3000/learn");
+
     // /login?error=auth_unconfigured must NOT redirect even when signed in
     authkitMock.mockResolvedValueOnce(signedIn(headers));
     const withError = await proxy(
@@ -210,6 +223,15 @@ describe("Next.js 16 AuthKit proxy", () => {
         lastName: "Learner",
       },
     });
+
+    // Signed-out or duplicate/malformed offline-mock cookie must fail closed (DEF-0020)
+    const signedOutSessionRes = await proxy(
+      new NextRequest("http://localhost:3000/api/auth/offline-mock", {
+        headers: { cookie: "diversified_offline_mock=1; diversified_offline_mock=0" },
+      }),
+    );
+    expect(signedOutSessionRes.status).toBe(200);
+    await expect(signedOutSessionRes.json()).resolves.toEqual({ enabled: true, user: null });
 
     const pageRes = await proxy(new NextRequest("http://localhost:3000/learn"));
     expect(pageRes.status).toBe(200);

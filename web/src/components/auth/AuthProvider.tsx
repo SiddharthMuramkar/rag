@@ -4,9 +4,11 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type R
 import { AuthKitProvider, useAuth } from "@workos-inc/authkit-nextjs/components";
 import { signOutAction } from "@/app/auth/actions";
 import {
+  isOfflineMockSignedOutValues,
   OFFLINE_MOCK_COOKIE_NAME,
   OFFLINE_MOCK_SESSION_PATH,
-  OFFLINE_MOCK_SIGNED_OUT_VALUE,
+  OFFLINE_MOCK_SIGNED_IN_VALUE,
+  parseCookieValues,
 } from "@/lib/auth/config";
 import {
   DISABLED_AUTH_STATE,
@@ -19,18 +21,20 @@ function hasOfflineMockCookie(): boolean {
   if (typeof document === "undefined" || !document.cookie) {
     return false;
   }
-  return document.cookie
-    .split(";")
-    .some((part) => part.trim() === `${OFFLINE_MOCK_COOKIE_NAME}=1`);
+  const values = parseCookieValues(document.cookie, OFFLINE_MOCK_COOKIE_NAME);
+  return (
+    values.length > 0 &&
+    !isOfflineMockSignedOutValues(values) &&
+    values.every((value) => value === OFFLINE_MOCK_SIGNED_IN_VALUE)
+  );
 }
 
 function hasOfflineSignedOutCookie(): boolean {
   if (typeof document === "undefined" || !document.cookie) {
     return false;
   }
-  return document.cookie
-    .split(";")
-    .some((part) => part.trim() === `${OFFLINE_MOCK_COOKIE_NAME}=${OFFLINE_MOCK_SIGNED_OUT_VALUE}`);
+  const values = parseCookieValues(document.cookie, OFFLINE_MOCK_COOKIE_NAME);
+  return values.length > 0 && isOfflineMockSignedOutValues(values);
 }
 
 function subscribeNoop(): () => void {
@@ -187,19 +191,19 @@ function OfflineAuthBridge({
   }, []);
 
   const value = useMemo<DiversifiedAuthState>(() => {
+    if (signedOutCookie || signedOutPending) {
+      return {
+        enabled: true,
+        loading: false,
+        user: null,
+      };
+    }
     if (activeMockUser) {
       return {
         enabled: true,
         loading: false,
         user: activeMockUser,
         signOutAction: signOutOfflineMock,
-      };
-    }
-    if (signedOutCookie || signedOutPending) {
-      return {
-        enabled: true,
-        loading: false,
-        user: null,
       };
     }
     return DISABLED_AUTH_STATE;

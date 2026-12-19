@@ -16,6 +16,8 @@ export interface AnswerInputProps {
   workShown: string;
   saving: boolean;
   savedAt: string | null;
+  /** True while submit/discard is in flight; edits are blocked so saves are never dropped. */
+  disabled?: boolean;
   onSaveDraft: (nextAnswer: AnswerUpdate, nextWorkShown?: string) => Promise<void>;
 }
 
@@ -54,15 +56,22 @@ export function SavedNote({ savedAt }: { savedAt: string | null }) {
 export function SaveRow({
   saving,
   savedAt,
+  disabled = false,
   onSave,
 }: {
   saving: boolean;
   savedAt: string | null;
+  disabled?: boolean;
   onSave: () => void;
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-      <button type="button" disabled={saving} onClick={onSave} className={SECONDARY_BUTTON_CLASS}>
+      <button
+        type="button"
+        disabled={saving || disabled}
+        onClick={onSave}
+        className={SECONDARY_BUTTON_CLASS}
+      >
         {saving ? ANSWER_COPY.saving : ANSWER_COPY.save}
       </button>
       <SavedNote savedAt={savedAt} />
