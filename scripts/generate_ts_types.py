@@ -57,6 +57,7 @@ from api.dev_items import (  # noqa: E402
 from api.dev_traces import (  # noqa: E402
     DevCallsResponse,
     DevSessionTraceResponse,
+    DevTracesSummary,
     SessionTraceEvent,
 )
 from api.lesson import (  # noqa: E402
@@ -397,6 +398,7 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     DevRetrievalLogsResponse,
     DevWidgetGalleryItem,
     DevWidgetsFixturesResponse,
+    DevTracesSummary,
     DevCallsResponse,
     SessionTraceEvent,
     DevSessionTraceResponse,

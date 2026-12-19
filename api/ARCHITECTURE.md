@@ -10,7 +10,7 @@
 
 ## Module Inventory
 - `api/__init__.py` — Re-exports `create_app`.
-- `api/app.py` — App factory (`create_app`): resolves database DSN (`DATABASE_URL`, or `DIVERSIFIED_PREVIEW_DATABASE_URL` / `/tmp/diversified-preview.db` on preview), runs SQL migrations, loads the curriculum (7 classes, 163 sessions, 76 concepts, 148 edges), seeds baseline rows and 683 assessment pool items, verifies non-empty retrieval corpus on Vercel `production`/`preview`, configures opt-in Logfire telemetry (`api/telemetry.py`), wires services onto `app.state`, mounts learner and maintainer routers, maps model/retrieval outages to safe 502/503 responses, and serves `GET /health`.
+- `api/app.py` — App factory (`create_app`): resolves database DSN (`DATABASE_URL`, or `DIVERSIFIED_PREVIEW_DATABASE_URL` / `/tmp/diversified-preview.db` on preview), runs SQL migrations, loads the curriculum (7 classes, 163 sessions, 76 concepts, 148 edges), seeds baseline rows and 683 assessment pool items, validates explicit provider/model routing (failing fast in production without silent `offline` fallback), verifies non-empty retrieval corpus on Vercel `production`/`preview`, configures opt-in Logfire telemetry (`api/telemetry.py`), wires services onto `app.state`, mounts learner and maintainer routers, maps exhausted provider calls to HTTP `502` with `call_id` (and retrieval outages to `503`), and serves `GET /health`.
 - `api/telemetry.py` — Opt-in Logfire + Pydantic AI telemetry (`configure_telemetry`), active only when `LOGFIRE_TOKEN`/`LOGFIRE_API_KEY` is set, with PII/header scrubbing and `include_content=False` by default.
 - `api/identity.py` — Signed WorkOS BFF identity gate (`resolve_user_id`, `require_maintainer`, `is_local_offline`).
 - `api/curriculum.py` (`/api/curriculum`):
@@ -19,7 +19,8 @@
   - `GET /api/curriculum/concepts/{concept_id}` — clickable Concept Drawer card with plain definition, mastery, prerequisites, dependents, and origin session title.
 - `api/lesson.py` (`/api/lesson`):
   - `POST /api/lesson/{session_id}/start` — start at Beat 1 or restore exact beat, turns, active remediation, and widget state.
-  - `POST /api/lesson/{session_id}/turn` — submit a learner message, check answer, confusion signal, beat continuation, or beat jump.
+  - `POST /api/lesson/{session_id}/turn` — thin synchronous turn endpoint for deterministic offline tests and jump-beat requests.
+  - `POST /api/lesson/{session_id}/turn/stream` — 7-frame SSE streaming turn endpoint (`ack`, `status`, `visual`, `delta`, `reset`, `final`, `error`) opening immediately before check grading or model calls.
   - `POST /api/lesson/{session_id}/progress` — save beat position and widget states without invoking the tutor model.
   - `POST /api/lesson/{session_id}/complete` — marks an exercise-only (`has_test=False`) session complete and returns updated state + `next_session_id`.
 - `api/assessment.py` (`/api/assessment` — isolated, zero `agent`/`retrieval` imports):
@@ -50,8 +51,8 @@
 - `api/dev_items.py` (`/api/dev/items`, maintainer-only):
   - `GET /api/dev/items`, `POST /api/dev/items/generate`, `PATCH /api/dev/items/{item_id}` — pre-test item pool inspection, grounded generation (`reviewed=False`), approval, editing, and deactivation.
 - `api/dev_traces.py` (`/api/dev`, maintainer-only):
-  - `GET /api/dev/calls` — recent `model_calls` and `retrieval_calls` rows.
-  - `GET /api/dev/sessions/{session_id}/trace` — end-to-end chronological trace for one learner Session.
+  - `GET /api/dev/calls` — recent `model_calls` (including `provider`, `reasoning_effort`, `cached_input_tokens`, `ttft_ms`, `fallback_used`), `retrieval_calls`, and aggregate `DevTracesSummary` (avg/P90 TTFT, prompt-cache hit rate, fallback rate, error count).
+  - `GET /api/dev/sessions/{session_id}/trace` — end-to-end chronological trace and telemetry `summary` for one learner Session.
 
 ## Which File To Edit
 | To change... | Edit |

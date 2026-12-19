@@ -22,6 +22,7 @@ from core.domain import (
     RemediationPath,
     Session,
     TrackId,
+    TutorReply,
     TutorTurn,
     WidgetEvent,
     WidgetMount,
@@ -226,7 +227,7 @@ def validate_callback_weave(
     callbacks: Sequence[Concept],
     declared_ids: Sequence[ConceptId],
     resurfaced_ids: Sequence[ConceptId],
-    output: TutorTurn,
+    output: TutorTurn | TutorReply,
 ) -> list[str]:
     """Enforce that opening-beat turns visibly connect back to declared cross-track and resurfaced callbacks (§3, §9.3)."""
     if beat.order != 1 or active_remediation is not None:

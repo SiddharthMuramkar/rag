@@ -430,26 +430,30 @@ def test_model_routing_config_and_adapter_error_visibility(monkeypatch: pytest.M
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test-ignored")
     cfg_off = ModelRoutingConfig.from_env()
     assert cfg_off.for_site("tutor").provider == "offline"
+    assert cfg_off.for_site("tutor_deep").provider == "offline"
+    assert cfg_off.for_site("check_grading").provider == "offline"
+    assert cfg_off.for_site("rubric_grading").provider == "offline"
     assert cfg_off.for_site("item_generation").provider == "offline"
-    assert cfg_off.for_site("grading").provider == "offline"
 
-    # Per-call-site provider overrides via env vars without code changes (§5.4).
+    # Per-call-site provider overrides via env vars without code changes (§5.4, §6.1).
     monkeypatch.setenv("RAGBOT_OFFLINE", "0")
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test-123")
     monkeypatch.setenv("VERCEL_AI_GATEWAY_API_KEY", "vg-test-123")
     monkeypatch.setenv("LITHOS_API_KEY", "lith-test-123")
     monkeypatch.setenv("TUTOR_MODEL", "openai:gpt-4o-mini")
     monkeypatch.setenv("ITEM_GEN_MODEL", "vercel_gateway:anthropic/claude-sonnet-4")
-    monkeypatch.setenv("GRADING_MODEL", "lithos:gemini-2.5-pro")
+    monkeypatch.setenv("CHECK_GRADING_MODEL", "lithos:gemini-2.5-pro")
+    monkeypatch.setenv("RUBRIC_GRADING_MODEL", "lithos:gemini-2.5-pro")
     cfg = ModelRoutingConfig.from_env()
     assert cfg.tutor.provider == "openai"
     assert cfg.tutor.model_id == "gpt-4o-mini"
     assert cfg.item_generation.provider == "vercel_gateway"
-    assert cfg.grading.provider == "lithos"
+    assert cfg.check_grading.provider == "lithos"
+    assert cfg.rubric_grading.provider == "lithos"
 
     # Provider model construction stays strictly inside agent/adapters/ and constructs OpenAIChatModel.
     assert _construct_provider_model(cfg.tutor, call_site="tutor", deps=None) is not None
-    assert _construct_provider_model(cfg.grading, call_site="grading", deps=None) is not None
+    assert _construct_provider_model(cfg.rubric_grading, call_site="rubric_grading", deps=None) is not None
 
     # Missing API key logs a visible failure to SQL model_calls and raises ModelExecutionError (§5.4).
     monkeypatch.delenv("MISSING_KEY", raising=False)
@@ -459,8 +463,10 @@ def test_model_routing_config_and_adapter_error_visibility(monkeypatch: pytest.M
     seed_baseline_rows(db, cat.tracks, cat.concept_graph, catalog=cat)
     bad_cfg = ModelRoutingConfig(
         tutor=ModelSiteConfig(provider="openai", model_id="gpt-4o-mini", api_key_env="MISSING_KEY"),
+        tutor_deep=ModelSiteConfig(provider="offline", model_id="offline/tutor-deep"),
+        check_grading=ModelSiteConfig(provider="offline", model_id="offline/check-grader"),
+        rubric_grading=ModelSiteConfig(provider="offline", model_id="offline/rubric-grader"),
         item_generation=ModelSiteConfig(provider="offline", model_id="offline/item-gen"),
-        grading=ModelSiteConfig(provider="offline", model_id="offline/grader"),
     )
     adapter = PydanticAIModelAdapter(config=bad_cfg, db=db)
     dummy_deps: Any = None

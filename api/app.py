@@ -91,10 +91,10 @@ def create_app(
     active_model_port: ModelPort = model_port or PydanticAIModelAdapter(db=db)
     if production and not allow_offline_prod and isinstance(active_model_port, PydanticAIModelAdapter):
         cfg = active_model_port.config
-        if cfg.tutor.provider == "offline" or cfg.grading.provider == "offline":
+        if any(site.provider == "offline" for site in cfg.all_sites()):
             raise RuntimeError(
                 "Production refuses to boot with offline model defaults. "
-                "Configure TUTOR_MODEL/GRADING_MODEL (or RAGBOT_PROVIDER=lithosai) and API keys."
+                "Configure RAGBOT_PROVIDER=lithosai or explicit provider:model env vars and API keys."
             )
     lesson_service = TutorLessonService(
         db=db,

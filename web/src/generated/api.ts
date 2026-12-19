@@ -314,8 +314,22 @@ export interface DevWidgetsFixturesResponse {
   widgets: DevWidgetGalleryItem[];
 }
 
+/** Aggregate TTFT, prompt-cache hit rate, and fallback health telemetry across model calls (§6.6). */
+export interface DevTracesSummary {
+  total_calls: number;
+  error_count: number;
+  fallback_count: number;
+  fallback_rate: number;
+  avg_ttft_ms: number | null;
+  p90_ttft_ms: number | null;
+  total_input_tokens: number;
+  total_cached_input_tokens: number;
+  cache_hit_rate: number;
+}
+
 /** Combined recent model_calls and retrieval_calls logs for /dev/traces inspection. */
 export interface DevCallsResponse {
+  summary: DevTracesSummary;
   model_calls: ModelCallRecord[];
   retrieval_calls: RetrievalCallRecord[];
 }
@@ -333,6 +347,7 @@ export interface DevSessionTraceResponse {
   session_id: string;
   user_id: string;
   progress: LessonProgress | null;
+  summary: DevTracesSummary;
   turns: LessonTurnEntry[];
   model_calls: ModelCallRecord[];
   retrieval_calls: RetrievalCallRecord[];

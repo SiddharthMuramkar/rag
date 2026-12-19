@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
+from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 import agent.adapters.pydantic_ai_adapter as adapter_mod
@@ -288,14 +288,19 @@ def test_tutor_output_validator_retries_when_model_omits_cross_track_callbacks(
     # End-to-end Pydantic AI FunctionModel proving ModelRetry fires on attempt 1 and succeeds on attempt 2
     calls = {"count": 0}
 
+    from core.domain import TutorReply
+
     def flaky_weave_model(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         calls["count"] += 1
-        tool_name = info.output_tools[0].name if info.output_tools else "final_result"
         if calls["count"] == 1:
-            payload = missing_turn.model_dump(mode="json")
-            return ModelResponse(parts=[ToolCallPart(tool_name=tool_name, args=payload)])
+            missing_reply = TutorReply(
+                say=missing_turn.say,
+                cited_chunk_ids=[ref.chunk_id for ref in missing_turn.cited],
+                advance_suggestion=False,
+            )
+            return ModelResponse(parts=[TextPart(content=missing_reply.model_dump_json())])
         # Attempt 2 satisfies the retry feedback by weaving Track 1 & Track 3 callbacks explicitly in prose & terms
-        woven_turn = TutorTurn(
+        woven_reply = TutorReply(
             say=[
                 Paragraph(
                     text=(
@@ -309,14 +314,10 @@ def test_tutor_output_validator_retries_when_model_omits_cross_track_callbacks(
                     ],
                 )
             ],
-            mount=[],
-            check=opening_beat.check,
-            advance=False,
-            cited=missing_turn.cited,
+            cited_chunk_ids=[ref.chunk_id for ref in missing_turn.cited],
+            advance_suggestion=False,
         )
-        if not info.output_tools:
-            return ModelResponse(parts=[TextPart(content=woven_turn.model_dump_json())])
-        return ModelResponse(parts=[ToolCallPart(tool_name=tool_name, args=woven_turn.model_dump(mode="json"))])
+        return ModelResponse(parts=[TextPart(content=woven_reply.model_dump_json())])
 
     monkeypatch.setattr(
         adapter_mod,

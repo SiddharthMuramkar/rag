@@ -80,6 +80,22 @@ def latest_step_mounts(turns: Sequence[LessonTurnEntry], beat_id: str) -> list[W
     return []
 
 
+def should_escalate_to_deep_tutor(
+    action: UserTurnAction,
+    plan: PlannedTurn,
+    prior_turns: Sequence[LessonTurnEntry],
+) -> bool:
+    """Deterministically route consecutive confusion or deep-dive requests to `tutor_deep` (§6.1)."""
+    msg_lower = plan.user_message.lower()
+    if "tell me more" in msg_lower or "dig deeper" in msg_lower:
+        return True
+    if action == "confused" and prior_turns:
+        last = prior_turns[-1]
+        if last.user_action == "confused" and last.beat_id == plan.beat.beat_id:
+            return True
+    return False
+
+
 def build_tutor_deps(
     *,
     user_id: UserId,
@@ -127,6 +143,7 @@ def build_tutor_deps(
         reassembly_statement=plan.reassembly_statement,
         recommended_widget=plan.recommended_widget,
         previous_step_mounts=latest_step_mounts(prior_turns, plan.beat.beat_id),
+        use_deep_tutor=should_escalate_to_deep_tutor(action, plan, prior_turns),
         prefetched=prefetched,
         max_difficulty=max_diff,
         viewport=viewport,

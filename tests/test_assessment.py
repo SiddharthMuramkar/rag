@@ -638,9 +638,9 @@ def test_offline_rubric_grading_logs_model_calls_and_isolates_context(tmp_path: 
     )
     assert sum(c.points_awarded for c in weak_out.criterion_scores) < 2
 
-    # Verify both grading calls logged to SQL model_calls with call_site='grading' and prompt_version='grader_v1'
+    # Verify both grading calls logged to SQL model_calls with call_site='rubric_grading' and prompt_version='grader_v1'
     dev_calls = client.get("/api/dev/calls?limit=10").json()["model_calls"]
-    grading_calls = [c for c in dev_calls if c["call_site"] == "grading"]
+    grading_calls = [c for c in dev_calls if c["call_site"] == "rubric_grading"]
     assert len(grading_calls) == 2
     assert all(c["prompt_version"] == "grader_v1" and c["first_attempt_valid"] for c in grading_calls)
 

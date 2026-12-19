@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Literal
 
@@ -39,11 +41,52 @@ TraceEventKind = Literal[
 ]
 
 
+class DevTracesSummary(BaseModel):
+    """Aggregate TTFT, prompt-cache hit rate, and fallback health telemetry across model calls (§6.6)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    total_calls: int = Field(default=0, ge=0)
+    error_count: int = Field(default=0, ge=0)
+    fallback_count: int = Field(default=0, ge=0)
+    fallback_rate: float = Field(default=0.0, ge=0.0, le=1.0)
+    avg_ttft_ms: int | None = Field(default=None, ge=0)
+    p90_ttft_ms: int | None = Field(default=None, ge=0)
+    total_input_tokens: int = Field(default=0, ge=0)
+    total_cached_input_tokens: int = Field(default=0, ge=0)
+    cache_hit_rate: float = Field(default=0.0, ge=0.0, le=1.0)
+
+
+def _summarize_model_calls(calls: Sequence[ModelCallRecord]) -> DevTracesSummary:
+    total = len(calls)
+    error_count = sum(1 for c in calls if c.error is not None)
+    fallback_count = sum(1 for c in calls if c.fallback_used)
+    ttfts = sorted(c.ttft_ms for c in calls if c.ttft_ms is not None)
+    avg_ttft_ms = round(sum(ttfts) / len(ttfts)) if ttfts else None
+    p90_ttft_ms = ttfts[min(len(ttfts) - 1, max(0, math.ceil(0.9 * len(ttfts)) - 1))] if ttfts else None
+    total_input = sum(c.input_tokens for c in calls)
+    total_cached = sum(c.cached_input_tokens for c in calls)
+    cache_hit_rate = round(min(1.0, total_cached / total_input), 4) if total_input else 0.0
+    fallback_rate = round(fallback_count / total, 4) if total else 0.0
+    return DevTracesSummary(
+        total_calls=total,
+        error_count=error_count,
+        fallback_count=fallback_count,
+        fallback_rate=fallback_rate,
+        avg_ttft_ms=avg_ttft_ms,
+        p90_ttft_ms=p90_ttft_ms,
+        total_input_tokens=total_input,
+        total_cached_input_tokens=total_cached,
+        cache_hit_rate=cache_hit_rate,
+    )
+
+
 class DevCallsResponse(BaseModel):
     """Combined recent model_calls and retrieval_calls logs for /dev/traces inspection."""
 
     model_config = ConfigDict(extra="forbid")
 
+    summary: DevTracesSummary = Field(default_factory=DevTracesSummary)
     model_calls: list[ModelCallRecord] = Field(default_factory=list)
     retrieval_calls: list[RetrievalCallRecord] = Field(default_factory=list)
 
@@ -67,6 +110,7 @@ class DevSessionTraceResponse(BaseModel):
     session_id: SessionId
     user_id: UserId
     progress: LessonProgress | None = None
+    summary: DevTracesSummary = Field(default_factory=DevTracesSummary)
     turns: list[LessonTurnEntry] = Field(default_factory=list)
     model_calls: list[ModelCallRecord] = Field(default_factory=list)
     retrieval_calls: list[RetrievalCallRecord] = Field(default_factory=list)
@@ -86,8 +130,10 @@ def get_dev_calls(
     """Return recent first-class model_calls and retrieval_calls rows from SQL (§5.4, §10)."""
     db: Database = request.app.state.db
     retrieval: RetrievalService = request.app.state.retrieval
+    model_calls = list_model_calls(db, session_id=session_id, call_site=call_site, limit=limit)
     return DevCallsResponse(
-        model_calls=list_model_calls(db, session_id=session_id, call_site=call_site, limit=limit),
+        summary=_summarize_model_calls(model_calls),
+        model_calls=model_calls,
         retrieval_calls=retrieval.recent_calls(limit=limit, session_id=session_id),
     )
 
@@ -124,12 +170,23 @@ def get_dev_session_trace(
         )
     for mc in model_calls:
         status = "ok" if mc.error is None else f"error={mc.error}"
+        provider_label = mc.provider or "unknown"
+        parts = [
+            f"{mc.call_site} · {provider_label}:{mc.model_id} ({mc.prompt_version})",
+            f"effort={mc.reasoning_effort or 'default'}",
+            f"ttft={mc.ttft_ms}ms" if mc.ttft_ms is not None else "ttft=n/a",
+            f"cached={mc.cached_input_tokens}/{mc.input_tokens}",
+        ]
+        if mc.fallback_used:
+            parts.append("fallback=yes")
+        parts.append(f"valid_1st={mc.first_attempt_valid}")
+        parts.append(status)
         timeline.append(
             SessionTraceEvent(
                 timestamp=mc.created_at,
                 kind="model_call",
                 ref_id=mc.call_id,
-                summary=f"{mc.call_site} · {mc.model_id} ({mc.prompt_version}) · valid_1st={mc.first_attempt_valid} · {status}",
+                summary=" · ".join(parts),
             )
         )
     for rc in retrieval_calls:
@@ -174,6 +231,7 @@ def get_dev_session_trace(
         session_id=session_id,
         user_id=resolved_user,
         progress=progress,
+        summary=_summarize_model_calls(model_calls),
         turns=turns,
         model_calls=model_calls,
         retrieval_calls=retrieval_calls,

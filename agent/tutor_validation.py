@@ -1,4 +1,4 @@
-"""Server-side TutorTurn output validation: widget mounts, reassembly, callback weave, plain words (§5.1-§5.3)."""
+"""Server-side TutorReply & TutorTurn validation and deterministic TutorTurn assembly (§5.1-§5.3, §6.3)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from pydantic_ai import ModelRetry
 from agent.plain_language import find_internal_terms, replace_internal_terms
 from agent.prefetch import resolve_allowed_widgets_for_beat
 from agent.weave import validate_callback_weave
-from core.domain import TutorTurn, WidgetMount
+from core.domain import SourceRef, TutorReply, TutorTurn, WidgetMount
 from widgets.registry import (
     UnknownWidgetError,
     WidgetValidationError,
@@ -23,6 +23,14 @@ if TYPE_CHECKING:
     from agent.tutor import TutorDeps
 
 logger = logging.getLogger(__name__)
+
+
+def _allowed_widgets_for_deps(deps: TutorDeps) -> list[str]:
+    return (
+        list(deps.prefetched.allowed_widgets)
+        if deps.prefetched is not None and deps.prefetched.allowed_widgets
+        else resolve_allowed_widgets_for_beat(deps.beat, deps.recommended_widget)
+    )
 
 
 def validate_widget_mounts(
@@ -59,7 +67,25 @@ def validate_widget_mounts(
     return validated_mounts
 
 
-def validate_reassembly(deps: TutorDeps, output: TutorTurn) -> None:
+def resolve_step_visual_mounts(deps: TutorDeps) -> list[WidgetMount]:
+    """Resolve server-validated visual mounts for a step (used both for pre-prose SSE visual and final TutorTurn)."""
+    allowed = _allowed_widgets_for_deps(deps)
+    if deps.tool_mounted_widgets:
+        candidates = list(deps.tool_mounted_widgets)
+    elif deps.recommended_widget and deps.active_remediation is not None:
+        candidates = [WidgetMount(widget=deps.recommended_widget, props={})]
+    elif deps.previous_step_mounts:
+        candidates = list(deps.previous_step_mounts)
+    elif deps.beat.widgets:
+        candidates = list(deps.beat.widgets)
+    elif deps.recommended_widget:
+        candidates = [WidgetMount(widget=deps.recommended_widget, props={})]
+    else:
+        return []
+    return validate_widget_mounts(candidates, allowed_widgets=allowed or None, final_attempt=True)
+
+
+def validate_reassembly(deps: TutorDeps, output: TutorTurn | TutorReply) -> None:
     """Enforce that reassembly turns explicitly connect the frontier concept back to the target concept (§5.2)."""
     if not deps.needs_reassembly or deps.active_remediation is None:
         return
@@ -73,7 +99,7 @@ def validate_reassembly(deps: TutorDeps, output: TutorTurn) -> None:
         raise ModelRetry(f"Reassembly turn must explicitly connect {frontier_name!r} back to {target_name!r} (§5.2).")
 
 
-def _count_new_unseen_terms(deps: TutorDeps, output: TutorTurn) -> list[str]:
+def _count_new_unseen_terms(deps: TutorDeps, output: TutorTurn | TutorReply) -> list[str]:
     """Return distinct unseen technical concept IDs introduced beyond active concept, mastery, and callbacks."""
     allowed = {deps.active_concept_id, deps.beat.concept_id}
     allowed.update(deps.declared_callback_ids)
@@ -92,7 +118,7 @@ def _count_new_unseen_terms(deps: TutorDeps, output: TutorTurn) -> list[str]:
 
 def validate_brevity_and_pacing(
     deps: TutorDeps,
-    output: TutorTurn,
+    output: TutorTurn | TutorReply,
     *,
     final_attempt: bool = False,
 ) -> None:
@@ -132,37 +158,81 @@ def validate_brevity_and_pacing(
     logger.warning("Brevity/pacing guard allowed reply on final attempt: %s", msg)
 
 
-def validate_plain_language(output: TutorTurn, *, final_attempt: bool = False) -> TutorTurn:
-    """Reject learner-facing text that leaks internal system words; on the last attempt, swap them instead.
-
-    Only ``say`` is checked: the check shown to the learner is always replaced by the authored one.
-    """
+def validate_plain_language[T: (TutorTurn, TutorReply)](output: T, *, final_attempt: bool = False) -> T:
+    """Scrub leaked internal system words inline without triggering a ModelRetry or SSE reset (§6.3)."""
+    del final_attempt
     found: list[str] = []
     for paragraph in output.say:
         found.extend(term for term in find_internal_terms(paragraph.text) if term not in found)
     if not found:
         return output
-    if not final_attempt:
-        raise ModelRetry(
-            f"Learner-facing text uses internal word(s) {found}. Rewrite in plain words: say 'this course', "
-            "'the picture' (or its plain title), 'lesson', 'step' and 'short test' instead (§5.3)."
-        )
-    logger.warning("Plain-language guard replaced internal word(s) %s on the final attempt.", found)
+    logger.warning("Plain-language guard scrubbed internal word(s) inline: %s", found)
     plain_say = [p.model_copy(update={"text": replace_internal_terms(p.text)}) for p in output.say]
     return output.model_copy(update={"say": plain_say})
 
 
-def validate_tutor_turn(deps: TutorDeps, output: TutorTurn, *, final_attempt: bool = False) -> TutorTurn:
-    """Run all server-side TutorTurn checks (widget mounts, reassembly chain, callback weave, pacing, plain words).
-
-    ``final_attempt`` should be True on the model's last allowed retry so a stray internal word or slight
-    overrun is logged instead of failing the learner's turn.
-    """
-    allowed = (
-        list(deps.prefetched.allowed_widgets)
-        if deps.prefetched is not None and deps.prefetched.allowed_widgets
-        else resolve_allowed_widgets_for_beat(deps.beat, deps.recommended_widget)
+def validate_tutor_reply(deps: TutorDeps, output: TutorReply, *, final_attempt: bool = False) -> TutorReply:
+    """Run server-side semantic checks on strict NativeOutput TutorReply (reassembly, weave, pacing, inline scrub)."""
+    validate_reassembly(deps, output)
+    weave_errors = validate_callback_weave(
+        session=deps.session,
+        beat=deps.beat,
+        user_action=deps.user_action,
+        active_remediation=deps.active_remediation,
+        callbacks=deps.callbacks,
+        declared_ids=deps.declared_callback_ids,
+        resurfaced_ids=deps.resurfaced_callback_ids,
+        output=output,
     )
+    if weave_errors:
+        raise ModelRetry(" ".join(weave_errors))
+    output = validate_plain_language(output, final_attempt=final_attempt)
+    validate_brevity_and_pacing(deps, output, final_attempt=final_attempt)
+    return output
+
+
+def _hydrate_cited_sources(deps: TutorDeps, reply: TutorReply) -> list[SourceRef]:
+    """Resolve cited chunk IDs and paragraph source refs against prefetched + tool-retrieved SourceRefs."""
+    known: dict[str, SourceRef] = {}
+    if deps.prefetched is not None:
+        for ref in deps.prefetched.retrieve_result.source_refs:
+            known[ref.chunk_id] = ref
+    for cid, ref in deps.retrieved_sources.items():
+        known[cid] = ref
+    for paragraph in reply.say:
+        for ref in paragraph.source_refs:
+            known.setdefault(ref.chunk_id, ref)
+
+    cited: list[SourceRef] = []
+    seen: set[str] = set()
+    for cid in reply.cited_chunk_ids:
+        if cid in known and cid not in seen:
+            seen.add(cid)
+            cited.append(known[cid])
+    for paragraph in reply.say:
+        for ref in paragraph.source_refs:
+            if ref.chunk_id not in seen:
+                seen.add(ref.chunk_id)
+                cited.append(ref)
+    return cited
+
+
+def assemble_tutor_turn(deps: TutorDeps, reply: TutorReply) -> TutorTurn:
+    """Combine a validated NativeOutput TutorReply with server-owned mounts, check, and hydrated citations."""
+    mounts = resolve_step_visual_mounts(deps)
+    cited = _hydrate_cited_sources(deps, reply)
+    return TutorTurn(
+        say=list(reply.say),
+        mount=mounts,
+        check=deps.active_check,
+        advance=reply.advance_suggestion,
+        cited=cited,
+    )
+
+
+def validate_tutor_turn(deps: TutorDeps, output: TutorTurn, *, final_attempt: bool = False) -> TutorTurn:
+    """Run all server-side TutorTurn checks (legacy v1_beats direct validation for unit tests & tools)."""
+    allowed = _allowed_widgets_for_deps(deps)
     validated_mounts = validate_widget_mounts(
         output.mount,
         allowed_widgets=allowed or None,
