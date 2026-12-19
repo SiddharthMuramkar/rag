@@ -55,7 +55,7 @@ from visuals.validator import VisualValidationError, validate_snapshot
 def test_migrations_idempotency_and_partial_upgrade_006_to_008(tmp_path: Path) -> None:
     fresh = Database(f"sqlite:///{tmp_path / 'fresh.db'}")
     first = apply_migrations(fresh)
-    assert len(first) == 8 and first[0].startswith("001_") and first[-1].startswith("008_")
+    assert len(first) == 9 and first[0].startswith("001_") and first[-1].startswith("009_")
     assert apply_migrations(fresh) == [] and applied_versions(fresh) == first
 
     partial_dir = tmp_path / "migs"

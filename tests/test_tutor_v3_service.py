@@ -541,6 +541,22 @@ def test_turn_api_threads_visual_context_review_handoff_and_confusion_misconcept
             )
             assert turn_res.status_code == 200
 
+            # Wave 1C wire shape: snake_case send_data_model + changed_inputs as list of {path, value} entries
+            wave1c_res = client.post(
+                f"/api/lesson/{sid}/turn",
+                headers=headers,
+                json={
+                    "action": "message",
+                    "message": "Now I raised billed amount to 92000.",
+                    "visual_context": {
+                        "surface_id": "surf.1_02_r1",
+                        "send_data_model": True,
+                        "changed_inputs": [{"path": "/inputs/billed_amount", "value": 92000}],
+                    },
+                },
+            )
+            assert wave1c_res.status_code == 200
+
             bad_vc = client.post(
                 f"/api/lesson/{sid}/turn",
                 headers=headers,

@@ -833,7 +833,7 @@ def render_api_ts() -> str:
     refs_seen: set[str] = set()
     interfaces: list[str] = []
     for model in API_MODELS:
-        mode = "validation" if model.__name__.endswith("Request") else "serialization"
+        mode = "validation" if (model.__name__.endswith("Request") or model is TurnVisualContext) else "serialization"
         interfaces.append(_emit_interface(model, mode=mode, refs_seen=refs_seen))
 
     domain_imports = sorted(refs_seen.intersection(DOMAIN_SYMBOL_NAMES))
