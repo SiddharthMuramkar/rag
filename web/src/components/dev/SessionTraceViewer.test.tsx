@@ -23,6 +23,7 @@ const MOCK_SUMMARY = {
   reset_count: 1,
   reset_rate: 0.5,
   usage_limit_breach_count: 0,
+  unlogged_fallback_count: 0,
   by_call_site: [],
   gates_status: "fail" as const,
   gates_passed: false,

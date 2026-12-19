@@ -99,6 +99,24 @@ class DevSessionTraceResponse(BaseModel):
     timeline: list[SessionTraceEvent] = Field(default_factory=list)
 
 
+_CONFIGURED_SITES = ("tutor", "tutor_deep", "check_grading", "rubric_grading", "item_generation")
+
+
+def _expected_primary_by_site(request: Request) -> dict[str, str]:
+    """Extract configured non-offline primary model IDs per call_site for unlogged-fallback detection."""
+    cfg = getattr(getattr(request.app.state, "model_port", None), "config", None)
+    if cfg is None or not hasattr(cfg, "for_site"):
+        return {}
+    expected: dict[str, str] = {}
+    for site in _CONFIGURED_SITES:
+        site_cfg = cfg.for_site(site)
+        if getattr(site_cfg, "provider", None) != "offline":
+            model_id = getattr(site_cfg, "model_id", None)
+            if isinstance(model_id, str) and model_id:
+                expected[site] = model_id
+    return expected
+
+
 @router.get("/calls", response_model=DevCallsResponse)
 def get_dev_calls(
     request: Request,
@@ -111,7 +129,7 @@ def get_dev_calls(
     retrieval: RetrievalService = request.app.state.retrieval
     model_calls = list_model_calls(db, session_id=session_id, call_site=call_site, limit=limit)
     return DevCallsResponse(
-        summary=summarize_model_calls(model_calls),
+        summary=summarize_model_calls(model_calls, expected_primary_by_site=_expected_primary_by_site(request)),
         model_calls=model_calls,
         retrieval_calls=retrieval.recent_calls(limit=limit, session_id=session_id),
     )
@@ -210,7 +228,7 @@ def get_dev_session_trace(
         session_id=session_id,
         user_id=resolved_user,
         progress=progress,
-        summary=summarize_model_calls(model_calls),
+        summary=summarize_model_calls(model_calls, expected_primary_by_site=_expected_primary_by_site(request)),
         turns=turns,
         model_calls=model_calls,
         retrieval_calls=retrieval_calls,

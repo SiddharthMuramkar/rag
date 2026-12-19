@@ -6,7 +6,7 @@ Diversified v2 is a beginner-first, desktop-first finance curriculum grounded in
 
 ```mermaid
 flowchart LR
-    Browser["Desktop Workspace\n/learn/[sessionId] · /map · /progress"]
+    Browser["Desktop Workspace\n/learn/[sessionId] · /learn/lab/[labId] · /map · /progress"]
     TestUI["Isolated Test UI\n/test/[assessmentId]"]
     BFF["Next.js WorkOS BFF\nweb/src/app/api/bff"]
 
@@ -15,7 +15,7 @@ flowchart LR
     Visuals["3. Visuals & Legacy Widgets\nvisuals/ (A2UI v1.0) · widgets/ (frozen)"]
     Labs["4. Real-World Labs\nlabs/ (Core-8 library · 24 Trap Cards)"]
     Retrieval["5. Retrieval\nretrieval/ (Hybrid Pinecone · local store)"]
-    DB["SQLite / Neon Postgres\npersistence/ (migrations 001..008)"]
+    DB["SQLite / Neon Postgres\npersistence/ (migrations 001..009)"]
     Assessment["6. Isolated Assessment\napi/assessment.py · assessment/"]
 
     Browser -->|"Turn / visual checkpoint / brief"| BFF
@@ -43,7 +43,7 @@ Owns structured pedagogy, adaptive DAG decomposition, 3-layer deterministic cros
 `visuals/` is a strictly pure package (stdlib, `pydantic`, `core.domain`, `core.finance` only) implementing A2UI v1.0 wire semantics (`visuals/envelopes.py`, `visuals/catalog.py`, `visuals/pointers.py`), schema-enforced cognitive caps (`visuals/validator.py`), unified `core/finance/` calculation dispatch (`visuals/calculators.py`), and Class 1 + Lab server `@macro` builders (`visuals/builders/`). Compiled Zod 3 validators and TypeScript unions live in `web/src/generated/visuals.ts` and render through the thin native React 19 + SVG renderer (`web/src/components/visuals/`). Local-first control updates compute in 60 fps parity-tested browser math (`web/src/lib/finance/calculators.ts`) or `POST /api/finance/compute` (`api/finance.py`), persisting debounced checkpoints to `POST /api/lesson/{lesson_id}/visual-state` (`api/lesson_visual_state.py`). Legacy `widgets/` and `web/widgets/` remain frozen as a zero-breakage fallback for `v1_beats` Classes 2–7.
 
 ### 4. Real-World Labs (`labs/`)
-Owns the verified Core-8 US GAAP SEC EDGAR 10-K library (`content/datasets/real_world_lab_library.json`, strictly excluded from Pinecone), 24 Class 1 Trap Cards, Lab syllabus firewall (`labs/firewall.py`), typed filing/brief models (`labs/filing_models.py`, `labs/library_models.py`), and persistent Anchor Company / Decision Brief storage (`persistence/lab_repo.py`, `api/labs.py`). Interacts with LLM and retrieval strictly through protocol ports (`agent.ports`, `retrieval.ports`) and never imports `assessment`, `pinecone`, or provider SDKs.
+Owns the verified Core-8 US GAAP SEC EDGAR 10-K library (`content/datasets/real_world_lab_library.json`, strictly excluded from Pinecone), 24 Class 1 Trap Cards, Lab syllabus firewall (`labs/firewall.py`), typed filing/brief models (`labs/filing_models.py`, `labs/library_models.py`), Phase 1/2 runtime orchestration (`labs/service.py`, `labs/phase1.py`, `labs/phase2.py`, `labs/turn_runner.py`, `labs/stream.py`), Lab 1.1/1.2 datasets and workflows (`labs/lab1_1_data.py`, `labs/lab1_2_data.py`, `labs/lab1_2_lines.py`, `labs/lab1_2_phase1.py`, `labs/lab1_2_phase2.py`, `labs/lab1_2_surface.py`), cross-Lab carry-over (`labs/carryover.py`), and persistent Anchor Company / Decision Brief storage (`persistence/lab_repo.py`, `api/labs.py`). Interacts with LLM and retrieval strictly through protocol ports (`agent.ports`, `retrieval.ports`) and never imports `assessment`, `pinecone`, or provider SDKs.
 
 ### 5. Retrieval & Corpus Pipeline (`retrieval/`)
 Owns the offline five-stage corpus pipeline (`retrieval/pipeline/`), per-Class corpus coverage ratchet (`retrieval/pipeline/corpus_coverage_baseline.json`, `retrieval/pipeline/coverage.py`), and session-/concept-filtered two-stage search (`retrieval/service.py`, `retrieval/query_rewrite.py`, `retrieval/adapters/memory_store.py`, `retrieval/adapters/pinecone_store.py`). Strictly excludes `postclass/` test/solution files and `content/datasets/real_world_lab_library.json` from tutor RAG search.
@@ -64,7 +64,7 @@ Each active module's `ARCHITECTURE.md` documents its internal helpers behind the
 | [core/ARCHITECTURE.md](core/ARCHITECTURE.md) | Curriculum loader (`core/loader.py`), linear progression (`core/progression.py`), and Concept DAG (`core/dag.py`) |
 | [core/domain/ARCHITECTURE.md](core/domain/ARCHITECTURE.md) | Pure Pydantic domain entities (stdlib + `pydantic` only) |
 | [core/finance/ARCHITECTURE.md](core/finance/ARCHITECTURE.md) | Authoritative deterministic financial math (stdlib only) |
-| [persistence/ARCHITECTURE.md](persistence/ARCHITECTURE.md) | SQLite / PostgreSQL migrations (`001`–`008`), seeding, and typed repositories |
+| [persistence/ARCHITECTURE.md](persistence/ARCHITECTURE.md) | SQLite / PostgreSQL migrations (`001`–`009`), seeding, and typed repositories |
 | [retrieval/ARCHITECTURE.md](retrieval/ARCHITECTURE.md) | Ingestion pipeline, corpus coverage ratchet, `VectorStorePort`, Pinecone/memory adapters, eval |
 | [visuals/ARCHITECTURE.md](visuals/ARCHITECTURE.md) | Pure A2UI v1.0 wire contracts, cognitive caps, `@macro` builders, `core/finance/` dispatch |
 | [widgets/ARCHITECTURE.md](widgets/ARCHITECTURE.md) | Frozen legacy widget schemas, central registry, and fixture builders (Classes 2–7 fallback) |

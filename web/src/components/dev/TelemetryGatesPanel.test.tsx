@@ -22,6 +22,7 @@ const PASSING_SUMMARY: DevTracesSummary = {
   reset_count: 0,
   reset_rate: 0,
   usage_limit_breach_count: 0,
+  unlogged_fallback_count: 0,
   by_call_site: [
     {
       call_site: "tutor",
@@ -73,6 +74,14 @@ const PASSING_SUMMARY: DevTracesSummary = {
       status: "pass",
       detail: "2,700 / 3,000 tokens across 3 Turn-2+ calls (Turn 1 excluded).",
     },
+    {
+      gate_id: "unlogged_fallbacks",
+      label: "Unlogged fallbacks",
+      target: "0",
+      actual_display: "0",
+      status: "pass",
+      detail: "0 unlogged fallback(s) vs configured primary models.",
+    },
   ],
 };
 
@@ -85,6 +94,7 @@ const FAILING_SUMMARY: DevTracesSummary = {
   reset_count: 1,
   reset_rate: 0.25,
   usage_limit_breach_count: 1,
+  unlogged_fallback_count: 1,
   gates_status: "fail",
   gates_passed: false,
   gate_checks: [
@@ -103,6 +113,14 @@ const FAILING_SUMMARY: DevTracesSummary = {
       actual_display: "1",
       status: "fail",
       detail: "1 UsageLimits breach(es) across 4 model calls.",
+    },
+    {
+      gate_id: "unlogged_fallbacks",
+      label: "Unlogged fallbacks",
+      target: "0",
+      actual_display: "1",
+      status: "fail",
+      detail: "1 unlogged fallback(s) vs configured primary models.",
     },
   ],
 };
@@ -135,6 +153,9 @@ describe("TelemetryGatesPanel (/dev/traces)", () => {
     expect(screen.getByText("tutor_deep")).toBeInTheDocument();
     expect(screen.getByText("2600ms")).toBeInTheDocument();
     expect(screen.getByText("5800ms")).toBeInTheDocument();
+    expect(screen.getByTestId("telemetry-fallbacks-card")).toHaveTextContent("0 unlogged fallbacks");
+    expect(screen.getByTestId("telemetry-fallbacks-card").className).not.toContain("--fin-risk-border");
+    expect(screen.getByText("Unlogged fallbacks")).toBeInTheDocument();
     expect(fetchSpy).toHaveBeenCalledWith("/api/bff/api/dev/calls?limit=200", { cache: "no-store" });
 
     fireEvent.click(screen.getByRole("button", { name: "Refresh gates" }));
@@ -149,6 +170,8 @@ describe("TelemetryGatesPanel (/dev/traces)", () => {
     expect(screen.getByTestId("telemetry-gates-status")).toHaveTextContent("FAIL");
     expect(screen.getByText("2650ms")).toBeInTheDocument();
     expect(screen.getByText("25.0%")).toBeInTheDocument();
+    expect(screen.getByTestId("telemetry-fallbacks-card")).toHaveTextContent("1 unlogged fallback");
+    expect(screen.getByTestId("telemetry-fallbacks-card").className).toContain("--fin-risk-border");
     expect(screen.getByTestId("telemetry-usage-breaches")).toHaveTextContent("1");
   });
 

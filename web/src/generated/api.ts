@@ -548,6 +548,7 @@ export interface DevTracesSummary {
   reset_count: number;
   reset_rate: number;
   usage_limit_breach_count: number;
+  unlogged_fallback_count: number;
   by_call_site: CallSiteTelemetry[];
   gates_status: "pass" | "fail" | "pending";
   gates_passed: boolean;

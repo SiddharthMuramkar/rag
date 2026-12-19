@@ -155,7 +155,14 @@ All routes live under `/api` (except `GET /health`). Payloads are snake_case JSO
 | `POST /api/lesson/{session_id}/progress` | Save beat/rung position and widget states |
 | `POST /api/lesson/{session_id}/complete` | Complete an exercise-only Lesson (`has_test=False`) |
 | `POST /api/finance/compute` | Non-LLM deterministic `core/finance/` computation RPC returning `/computed/*` entries |
+| `GET /api/labs` | Active Anchor Company, Core-8 company cards, and client-safe Lab catalog |
+| `POST /api/labs/anchor` | Select or switch the learner's persistent Anchor Company |
 | `GET /api/labs/briefs` | Signed-in learner's Anchor Company and chronological Decision Briefs timeline |
+| `POST /api/labs/{lab_id}/skip` | Record a neutral baseline snapshot when skipping an optional Lab |
+| `POST /api/labs/{lab_id}/start` | Start or resume a Real-World Lab workspace for the active Anchor Company |
+| `POST /api/labs/{lab_id}/checkpoint` | Save Phase 1 Lab inputs or reopen Phase 1 from Phase 2 (`Revise Brief`) |
+| `POST /api/labs/{lab_id}/commit` | Lock Phase 1 verdict, evidence pills, and falsifier into Phase 2 defense |
+| `POST /api/labs/{lab_id}/turn/stream` | Stream a Phase 1 hint or Phase 2 Lab defense turn over 7-frame SSE |
 | `POST /api/assessment/create` | Sample and freeze a Mastery Test (or resume `in_progress`) |
 | `GET /api/assessment/session/{session_id}` | List attempts for a Lesson |
 | `GET /api/assessment/{assessment_id}` | Fetch answer-key-stripped items and draft answers |
@@ -163,6 +170,7 @@ All routes live under `/api` (except `GET /health`). Payloads are snake_case JSO
 | `POST /api/assessment/{assessment_id}/discard` | Discard an active attempt cleanly |
 | `POST /api/assessment/{assessment_id}/submit` | Seal attempt, grade deterministically + rubric, write mastery evidence & misconceptions |
 | `GET /api/assessment/{assessment_id}/result` | Fetch immutable per-concept diagnostic result |
+| `POST /api/assessment/{assessment_id}/review-handoff` | Record Review-with-Tutor handoff for a missed concept without leaking answer keys |
 | `GET /api/mastery` · `GET /api/mastery/{concept_id}` | Mastery overview, Refresh Queue, `ConceptMap`, and evidence ledger |
 | `GET /api/widgets/catalog` · `POST /api/widgets/events` | Legacy widget schemas and typed learner interaction events |
 | `GET /api/course/history` | Read-only prior-course history for signed-in learners |
