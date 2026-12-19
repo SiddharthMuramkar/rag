@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import Literal
+from typing import Literal, cast
 
 from pydantic import BaseModel
 
@@ -64,8 +64,7 @@ def parse_json_pointer(path: str) -> tuple[PointerNamespace, tuple[str, ...]]:
             )
         # RFC 6901 §4: decode ~1 before ~0 so ~01 becomes ~1 instead of /.
         unescaped.append(raw.replace("~1", "/").replace("~0", "~"))
-    namespace: PointerNamespace = ns_token  # type: ignore[assignment]
-    return namespace, tuple(unescaped)
+    return cast(PointerNamespace, ns_token), tuple(unescaped)
 
 
 def is_valid_rfc6901_pointer(path: str) -> bool:
@@ -112,6 +111,21 @@ def iter_typed_bindings(component: VisualComponent) -> list[tuple[str, PointerNa
 
     _collect(component)
     return found
+
+
+def computed_ref(path: str) -> ComputedBinding:
+    """Construct a strictly validated ComputedBinding for an RFC 6901 /computed/* pointer."""
+    return ComputedBinding.model_validate({"@path": path})
+
+
+def input_ref(path: str) -> InputBinding:
+    """Construct a strictly validated InputBinding for an RFC 6901 /inputs/* pointer."""
+    return InputBinding.model_validate({"@path": path})
+
+
+def annotation_ref(path: str) -> AnnotationBinding:
+    """Construct a strictly validated AnnotationBinding for an RFC 6901 /annotations/* pointer."""
+    return AnnotationBinding.model_validate({"@path": path})
 
 
 def validate_component_bindings(component: VisualComponent, issues: list[str]) -> None:

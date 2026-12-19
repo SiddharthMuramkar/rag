@@ -7,13 +7,11 @@ from typing import Any
 
 from core.domain.visuals import (
     ComparisonTable,
-    ComputedBinding,
     ControlGroup,
     DataModelEntry,
     EquationBar,
     EquationTerm,
     FlowLinkSpec,
-    InputBinding,
     MetricItem,
     MetricStrip,
     TableRowSpec,
@@ -32,6 +30,7 @@ from core.finance import (
 from visuals.builders.company_data import STATEMENT_BASELINES, StatementBaseline
 from visuals.catalog import VISUAL_CATALOG_ID
 from visuals.macros import macro
+from visuals.pointers import computed_ref, input_ref
 from visuals.validator import VisualValidationError
 
 
@@ -162,11 +161,7 @@ def build_three_statements(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
         TableRowSpec(
             row_id=row_id,
             label=label,
-            cells=(
-                [ComputedBinding(path=primary_path), ComputedBinding(path=peer_path)]
-                if has_peer
-                else [ComputedBinding(path=primary_path)]
-            ),
+            cells=([computed_ref(primary_path), computed_ref(peer_path)] if has_peer else [computed_ref(primary_path)]),
         )
         for row_id, label, primary_path, peer_path in row_defs
     ]
@@ -187,17 +182,15 @@ def build_three_statements(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
             MetricStrip(
                 id="metrics_stmt",
                 items=[
-                    MetricItem(label="Revenue ($M)", value=ComputedBinding(path="/computed/revenue"), unit="$M"),
-                    MetricItem(label="EBIT ($M)", value=ComputedBinding(path="/computed/operating_income"), unit="$M"),
+                    MetricItem(label="Revenue ($M)", value=computed_ref("/computed/revenue"), unit="$M"),
+                    MetricItem(label="EBIT ($M)", value=computed_ref("/computed/operating_income"), unit="$M"),
                     MetricItem(
                         label="Operating CF ($M)",
-                        value=ComputedBinding(path="/computed/operating_cash_flow"),
+                        value=computed_ref("/computed/operating_cash_flow"),
                         unit="$M",
                         tone="positive" if p_cf.operating_cash_flow >= 0 else "negative",
                     ),
-                    MetricItem(
-                        label="Total Assets ($M)", value=ComputedBinding(path="/computed/total_assets"), unit="$M"
-                    ),
+                    MetricItem(label="Total Assets ($M)", value=computed_ref("/computed/total_assets"), unit="$M"),
                 ],
             ),
             ComparisonTable(
@@ -219,21 +212,21 @@ def build_three_statements(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
                         control_id="ctrl.company",
                         control_kind="segmented",
                         label="Company",
-                        binding=InputBinding(path="/inputs/company"),
+                        binding=input_ref("/inputs/company"),
                         options=["KO", "NFLX", "PTON"],
                     ),
                     VisualControl(
                         control_id="ctrl.compare_with",
                         control_kind="segmented",
                         label="Compare With",
-                        binding=InputBinding(path="/inputs/compare_with"),
+                        binding=input_ref("/inputs/compare_with"),
                         options=["NONE", "KO", "NFLX", "PTON"],
                     ),
                     VisualControl(
                         control_id="ctrl.revenue_delta_pct",
                         control_kind="slider",
                         label="Revenue Shock (%)",
-                        binding=InputBinding(path="/inputs/revenue_delta_pct"),
+                        binding=input_ref("/inputs/revenue_delta_pct"),
                         min_value=-30.0,
                         max_value=30.0,
                         step=5.0,
@@ -244,13 +237,13 @@ def build_three_statements(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
             EquationBar(
                 id="eq_stmt",
                 left_label="Total Assets",
-                left_value=ComputedBinding(path="/computed/total_assets"),
+                left_value=computed_ref("/computed/total_assets"),
                 operator="=",
                 right_terms=[
-                    EquationTerm(label="Total Liabilities", value=ComputedBinding(path="/computed/total_liabilities")),
-                    EquationTerm(label="Book Equity", value=ComputedBinding(path="/computed/book_equity")),
+                    EquationTerm(label="Total Liabilities", value=computed_ref("/computed/total_liabilities")),
+                    EquationTerm(label="Book Equity", value=computed_ref("/computed/book_equity")),
                 ],
-                balanced=ComputedBinding(path="/computed/bs_balanced"),
+                balanced=computed_ref("/computed/bs_balanced"),
             ),
         ],
         data_model=data_entries,

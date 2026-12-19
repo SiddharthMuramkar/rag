@@ -6,13 +6,10 @@ from collections.abc import Mapping
 from typing import Any
 
 from core.domain.visuals import (
-    AnnotationBinding,
     Callout,
-    ComputedBinding,
     ConceptSorter,
     ControlGroup,
     DataModelEntry,
-    InputBinding,
     MetricItem,
     MetricStrip,
     SorterCardSpec,
@@ -22,6 +19,7 @@ from core.domain.visuals import (
 )
 from visuals.catalog import VISUAL_CATALOG_ID
 from visuals.macros import macro
+from visuals.pointers import annotation_ref, computed_ref, input_ref
 from visuals.validator import VisualValidationError
 
 _BUCKETS: list[str] = ["Income Statement", "Balance Sheet", "Cash Flow Statement"]
@@ -80,7 +78,7 @@ def build_statement_sorter(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
     for card_id, label, expected_bucket in items:
         slug = card_id.split(".", 1)[1]
         input_path = f"/inputs/card_{slug}"
-        cards.append(SorterCardSpec(card_id=card_id, label=label, binding=InputBinding(path=input_path)))
+        cards.append(SorterCardSpec(card_id=card_id, label=label, binding=input_ref(input_path)))
         chosen = raw_assignments.get(card_id, "")
         chosen_str = str(chosen) if chosen else ""
         data_entries.append(DataModelEntry(path=input_path, value=chosen_str))
@@ -130,14 +128,14 @@ def build_statement_sorter(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
             MetricStrip(
                 id="metrics_sorter",
                 items=[
-                    MetricItem(label="Placed", value=ComputedBinding(path="/computed/sorted_count")),
-                    MetricItem(label="Total Cards", value=ComputedBinding(path="/computed/total_cards")),
+                    MetricItem(label="Placed", value=computed_ref("/computed/sorted_count")),
+                    MetricItem(label="Total Cards", value=computed_ref("/computed/total_cards")),
                     MetricItem(
                         label="Correct",
-                        value=ComputedBinding(path="/computed/correct_count"),
+                        value=computed_ref("/computed/correct_count"),
                         tone="positive" if correct_count == total_cards else "neutral",
                     ),
-                    MetricItem(label="Accuracy", value=ComputedBinding(path="/computed/accuracy_pct"), unit="%"),
+                    MetricItem(label="Accuracy", value=computed_ref("/computed/accuracy_pct"), unit="%"),
                 ],
             ),
             ConceptSorter(
@@ -154,7 +152,7 @@ def build_statement_sorter(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
                         control_id="ctrl.preset",
                         control_kind="segmented",
                         label="Company Filing",
-                        binding=InputBinding(path="/inputs/preset"),
+                        binding=input_ref("/inputs/preset"),
                         options=["KO", "NFLX"],
                     )
                 ],
@@ -163,7 +161,7 @@ def build_statement_sorter(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
                 id="note_sorter",
                 tone="positive" if correct_count == total_cards else "info",
                 title="Classification Check",
-                body=AnnotationBinding(path="/annotations/sorter_feedback"),
+                body=annotation_ref("/annotations/sorter_feedback"),
             ),
         ],
         data_model=data_entries,

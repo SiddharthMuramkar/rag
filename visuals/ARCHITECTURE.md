@@ -23,16 +23,17 @@ Plain-language guide to how Diversified defines, validates, compiles, and builds
 - `visuals/calculator_core_models.py` — Strict Pydantic input models for Classes 2–5 operations plus the authoritative `FinanceOperation` union and `FINANCE_PARAM_MODELS` registry.
 - `visuals/calculators.py` — Unified deterministic dispatcher (`dispatch_finance_calculation`, `FinanceComputeResult`, `flatten_computed_entries`) shared by Visual macros, `POST /api/finance/compute`, and `agent/finance_tool.py`.
 - `visuals/macros.py` — `@macro` decorator registry, `MacroSpec`, `list_macros()`, `get_macro()`, `build_macro_snapshot()`, `build_macro_envelopes()`.
-- `visuals/builders/` — Deterministic macro implementations and audited company baselines:
-  - `company_data.py` — Audited FY2019 KO/NFLX/PTON & AMGN/NVDA R&D/lease baselines (pure Python, zero I/O).
-  - `lab_data.py` — Audited FY2025/FY2026 COST/NVDA/XOM/CMG 10-K baselines for Real-World Labs.
-  - `clinic.py` — `clinic_scenario` (Class 1 cash vs accrual revenue timing).
+- `visuals/step_openers.py` — Deterministic Class 1 step-opener registry (`CLASS1_STEP_OPENERS`, `StepOpenerSpec`, `resolve_step_opener`, `build_step_opener_snapshot`, `build_step_opener_envelopes`) keyed by `(session_id, rung, starter_macro)` across all 12 Class 1 sessions × 3 rungs.
+- `visuals/builders/` — Deterministic macro implementations and audited company baselines (all 7 wired to authoritative `core/finance/` math with zero pending hooks):
+  - `company_data.py` — Audited FY2019 KO/NFLX/PTON & AMGN (10-yr R&D) / JWN (post-ASC 842) / NVDA R&D & lease baselines (pure Python, zero I/O).
+  - `lab_data.py` — Audited FY2025/FY2026 COST/NVDA/XOM/CMG 10-K baselines aligned with `finance_golden.json` for Real-World Labs.
+  - `clinic.py` — `clinic_scenario` (Class 1 cash vs accrual revenue timing wired to `compute_simple_pnl`).
   - `statements.py` — `three_statements` (KO/NFLX/PTON 3-statement explorer with `flow_links`).
   - `accrual.py` — `accrual_vs_cash` (4-quarter timing divergence & exact cumulative convergence).
   - `sorter.py` — `statement_sorter` (6 real KO/NFLX 10-K items across IS / BS / CF buckets).
-  - `cleanup.py` — `accounting_cleanup` (Amgen/Nvidia R&D capitalization & post-ASC 842 lease hygiene).
-  - `ratios.py` — `ratio_stress` (KO/NFLX/CMG operating leverage shock & all-in interest coverage).
-  - `lab.py` — `lab_workspace` (`mode="lab"` workspace with presets, taggable table, waterfall, and `DecisionPrompt`).
+  - `cleanup.py` — `accounting_cleanup` (Amgen/Nordstrom/Nvidia R&D capitalization & `post_asc842=True` lease hygiene).
+  - `ratios.py` — `ratio_stress` (KO/NFLX/CMG `compute_revenue_stress` & `compute_accounting_ratios` all-in interest coverage).
+  - `lab.py` — `lab_workspace` (`mode="lab"` workspace wired to `compute_lab1_1_cash_check` & `compute_lab1_2_screen` with presets, taggable table, waterfall, and `DecisionPrompt`).
 
 ## Which File To Edit
 | To change... | Edit |
@@ -44,6 +45,7 @@ Plain-language guide to how Diversified defines, validates, compiles, and builds
 | Strict input validation schemas for deterministic finance operations | `visuals/calculator_class1_models.py`, `visuals/calculator_core_models.py` |
 | Unified deterministic finance dispatch or `/computed/*` data-model flattening | `visuals/calculators.py` |
 | `@macro` decorator registration or lookup behavior | `visuals/macros.py` |
+| Deterministic Class 1 `(session_id, rung, starter_macro)` step-opener defaults | `visuals/step_openers.py` |
 | Individual Class 1 / Lab visual macro builders or audited company baselines | `visuals/builders/*.py` |
 | Public package exports | `visuals/__init__.py` |
 | Underlying A2UI wire models or RFC 6901 `@path` bindings | `core/domain/visual_bindings.py`, `core/domain/visual_components.py`, `core/domain/visuals.py` |

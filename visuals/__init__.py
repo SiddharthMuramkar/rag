@@ -51,6 +51,15 @@ from visuals.pointers import (
     pointer_namespace,
     validate_pointer_namespace,
 )
+from visuals.step_openers import (
+    CLASS1_STEP_OPENERS,
+    StepOpenerSpec,
+    UnknownStepOpenerError,
+    build_step_opener_envelopes,
+    build_step_opener_snapshot,
+    list_step_openers,
+    resolve_step_opener,
+)
 from visuals.validator import (
     VisualValidationError,
     parse_visual_component,
@@ -60,6 +69,7 @@ from visuals.validator import (
 )
 
 __all__ = [
+    "CLASS1_STEP_OPENERS",
     "COGNITIVE_CAPS",
     "INITIAL_MACRO_NAMES",
     "PRIMITIVE_RULES",
@@ -72,7 +82,9 @@ __all__ = [
     "MacroSpec",
     "PointerNamespace",
     "PrimitiveRule",
+    "StepOpenerSpec",
     "UnknownMacroError",
+    "UnknownStepOpenerError",
     "VisualValidationError",
     "apply_envelopes",
     "build_create_surface",
@@ -80,6 +92,8 @@ __all__ = [
     "build_delete_surface",
     "build_macro_envelopes",
     "build_macro_snapshot",
+    "build_step_opener_envelopes",
+    "build_step_opener_snapshot",
     "build_update_components",
     "build_update_data_model",
     "dispatch_finance_calculation",
@@ -91,6 +105,7 @@ __all__ = [
     "is_valid_rfc6901_pointer",
     "list_macros",
     "list_primitive_names",
+    "list_step_openers",
     "macro",
     "make_pointer",
     "parse_json_pointer",
@@ -99,6 +114,7 @@ __all__ = [
     "parse_visual_envelope",
     "parse_visual_snapshot",
     "pointer_namespace",
+    "resolve_step_opener",
     "snapshot_to_envelopes",
     "validate_action",
     "validate_envelope",

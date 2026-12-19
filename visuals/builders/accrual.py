@@ -6,15 +6,12 @@ from collections.abc import Mapping
 from typing import Any
 
 from core.domain.visuals import (
-    AnnotationBinding,
     Callout,
     ChartMode,
     ChartPointSpec,
     ChartSeries,
-    ComputedBinding,
     ControlGroup,
     DataModelEntry,
-    InputBinding,
     MetricItem,
     MetricStrip,
     VisualControl,
@@ -24,6 +21,7 @@ from core.domain.visuals import (
 from core.finance import compute_cash_flow_statement, compute_income_statement
 from visuals.catalog import VISUAL_CATALOG_ID
 from visuals.macros import macro
+from visuals.pointers import annotation_ref, computed_ref, input_ref
 from visuals.validator import VisualValidationError
 
 _QUARTER_REVENUES: tuple[float, ...] = (30000.0, 35000.0, 40000.0, 45000.0)
@@ -95,21 +93,19 @@ def build_accrual_vs_cash(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
 
     if chart_mode == "grouped":
         points = [
-            ChartPointSpec(
-                label=f"Q{i}", value=ComputedBinding(path=f"/computed/q{i}_net_income"), series="Accrual Profit"
-            )
+            ChartPointSpec(label=f"Q{i}", value=computed_ref(f"/computed/q{i}_net_income"), series="Accrual Profit")
             for i in range(1, 5)
         ] + [
-            ChartPointSpec(label=f"Q{i}", value=ComputedBinding(path=f"/computed/q{i}_fcf"), series="Free Cash Flow")
+            ChartPointSpec(label=f"Q{i}", value=computed_ref(f"/computed/q{i}_fcf"), series="Free Cash Flow")
             for i in range(1, 5)
         ]
     else:
         points = [
-            ChartPointSpec(label="Q1 FCF", value=ComputedBinding(path="/computed/q1_fcf")),
-            ChartPointSpec(label="Q2 FCF", value=ComputedBinding(path="/computed/q2_fcf")),
-            ChartPointSpec(label="Q3 FCF", value=ComputedBinding(path="/computed/q3_fcf")),
-            ChartPointSpec(label="Q4 FCF", value=ComputedBinding(path="/computed/q4_fcf")),
-            ChartPointSpec(label="4Q Cumulative Profit", value=ComputedBinding(path="/computed/cum_net_income")),
+            ChartPointSpec(label="Q1 FCF", value=computed_ref("/computed/q1_fcf")),
+            ChartPointSpec(label="Q2 FCF", value=computed_ref("/computed/q2_fcf")),
+            ChartPointSpec(label="Q3 FCF", value=computed_ref("/computed/q3_fcf")),
+            ChartPointSpec(label="Q4 FCF", value=computed_ref("/computed/q4_fcf")),
+            ChartPointSpec(label="4Q Cumulative Profit", value=computed_ref("/computed/cum_net_income")),
         ]
 
     note = (
@@ -134,24 +130,22 @@ def build_accrual_vs_cash(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
             MetricStrip(
                 id="metrics_accrual",
                 items=[
-                    MetricItem(
-                        label="Q1 Accrual Profit", value=ComputedBinding(path="/computed/q1_net_income"), unit="USD"
-                    ),
+                    MetricItem(label="Q1 Accrual Profit", value=computed_ref("/computed/q1_net_income"), unit="USD"),
                     MetricItem(
                         label="Q1 Free Cash Flow",
-                        value=ComputedBinding(path="/computed/q1_fcf"),
+                        value=computed_ref("/computed/q1_fcf"),
                         unit="USD",
                         tone="negative" if fcf_list[0] < 0 else "positive",
                     ),
                     MetricItem(
                         label="4Q Cumulative Profit",
-                        value=ComputedBinding(path="/computed/cum_net_income"),
+                        value=computed_ref("/computed/cum_net_income"),
                         unit="USD",
                         tone="positive",
                     ),
                     MetricItem(
                         label="4Q Cumulative FCF",
-                        value=ComputedBinding(path="/computed/cum_fcf"),
+                        value=computed_ref("/computed/cum_fcf"),
                         unit="USD",
                         tone="positive",
                     ),
@@ -171,14 +165,14 @@ def build_accrual_vs_cash(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
                         control_id="ctrl.view_mode",
                         control_kind="segmented",
                         label="Chart View",
-                        binding=InputBinding(path="/inputs/view_mode"),
+                        binding=input_ref("/inputs/view_mode"),
                         options=["grouped", "waterfall"],
                     ),
                     VisualControl(
                         control_id="ctrl.upfront_equipment",
                         control_kind="slider",
                         label="Q1 Equipment CapEx ($)",
-                        binding=InputBinding(path="/inputs/upfront_equipment"),
+                        binding=input_ref("/inputs/upfront_equipment"),
                         min_value=0.0,
                         max_value=40000.0,
                         step=5000.0,
@@ -188,7 +182,7 @@ def build_accrual_vs_cash(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
                         control_id="ctrl.collection_lag_quarters",
                         control_kind="segmented",
                         label="Receivables Lag (Qtrs)",
-                        binding=InputBinding(path="/inputs/collection_lag_quarters"),
+                        binding=input_ref("/inputs/collection_lag_quarters"),
                         options=["0", "1"],
                     ),
                 ],
@@ -197,7 +191,7 @@ def build_accrual_vs_cash(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
                 id="note_accrual",
                 tone="info",
                 title="Timing vs. Economics",
-                body=AnnotationBinding(path="/annotations/convergence_note"),
+                body=annotation_ref("/annotations/convergence_note"),
             ),
         ],
         data_model=[

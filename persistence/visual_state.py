@@ -57,6 +57,19 @@ def _merge_history(
     return merged[-MAX_VISUAL_HISTORY:]
 
 
+def _resolve_initial_beat_id(db: Database, session: Session, lesson: Lesson) -> str:
+    if lesson.beats:
+        return lesson.beats[0].beat_id
+    with db.transaction() as conn:
+        row = conn.fetch_one(
+            "SELECT beat_id FROM beats WHERE session_id = ? ORDER BY sort_order ASC LIMIT 1",
+            (session.session_id,),
+        )
+    if row is not None:
+        return str(row["beat_id"])
+    return f"beat.{session.session_id.removeprefix('session.')}.rung1"
+
+
 def save_visual_state_checkpoint(
     db: Database,
     *,
@@ -84,7 +97,7 @@ def save_visual_state_checkpoint(
     }
 
     if existing is None:
-        default_beat_id = lesson.beats[0].beat_id
+        default_beat_id = _resolve_initial_beat_id(db, session, lesson)
         progress = LessonProgress(
             user_id=user_id,
             session_id=session.session_id,

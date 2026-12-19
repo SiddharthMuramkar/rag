@@ -1,4 +1,4 @@
-"""Tests for @macro registry and all 7 deterministic Class 1 & Lab A2UI surface builders."""
+"""Tests for @macro registry, all 7 #89-wired Class 1 & Lab builders, and 36 Class 1 step openers."""
 
 from __future__ import annotations
 
@@ -10,16 +10,22 @@ from core.domain import (
     DecisionPrompt,
     VisualSurfaceSnapshot,
 )
-from core.finance import compute_rd_capitalization
+from core.finance import compute_rd_capitalization, compute_simple_pnl
 from visuals import (
+    CLASS1_STEP_OPENERS,
     INITIAL_MACRO_NAMES,
     UnknownMacroError,
+    UnknownStepOpenerError,
     VisualValidationError,
     apply_envelopes,
     build_macro_envelopes,
     build_macro_snapshot,
+    build_step_opener_envelopes,
+    build_step_opener_snapshot,
     get_macro,
     list_macros,
+    list_step_openers,
+    resolve_step_opener,
     snapshot_to_envelopes,
     validate_snapshot,
 )
@@ -29,16 +35,16 @@ def _dm(snap: VisualSurfaceSnapshot) -> dict[str, object]:
     return {entry.path: entry.value for entry in snap.data_model}
 
 
-def test_macro_registry_contains_all_7_initial_macros_and_round_trips_wire_envelopes() -> None:
+def test_macro_registry_contains_all_7_wired_macros_and_round_trips_wire_envelopes() -> None:
     specs = list_macros()
     names = [spec.name for spec in specs]
-    assert set(INITIAL_MACRO_NAMES).issubset(set(names))
-    assert len(names) == len(INITIAL_MACRO_NAMES)
+    assert names == list(INITIAL_MACRO_NAMES)
 
     for name in INITIAL_MACRO_NAMES:
         spec = get_macro(name)
         assert spec.title
         assert spec.summary
+        assert spec.pending_hooks == (), f"macro {name!r} still has pending hooks: {spec.pending_hooks}"
         snap = build_macro_snapshot(name)
         validate_snapshot(snap)
         envelopes = build_macro_envelopes(name)
@@ -50,11 +56,14 @@ def test_macro_registry_contains_all_7_initial_macros_and_round_trips_wire_envel
         build_macro_snapshot("nonexistent_macro")
 
 
-def test_clinic_scenario_macro_cash_vs_profit_and_invoice_collection() -> None:
+def test_clinic_scenario_macro_uses_simple_pnl_and_balances_with_optional_loan_and_variable_costs() -> None:
     unpaid = build_macro_snapshot("clinic_scenario")
     dm_unpaid = _dm(unpaid)
-    assert dm_unpaid["/computed/revenue"] == 30000.0
-    assert dm_unpaid["/computed/net_income"] == 18000.0
+    expected_pnl = compute_simple_pnl(revenue=30000.0, variable_costs=0.0, fixed_costs=12000.0)
+    assert dm_unpaid["/computed/revenue"] == expected_pnl.revenue
+    assert dm_unpaid["/computed/net_income"] == expected_pnl.net_profit
+    assert dm_unpaid["/computed/contribution_margin"] == expected_pnl.contribution_margin
+    assert dm_unpaid["/computed/breakeven_revenue"] == expected_pnl.breakeven_revenue
     assert dm_unpaid["/computed/accounts_receivable"] == 20000.0
     assert dm_unpaid["/computed/operating_cash_flow"] == -2000.0
     assert dm_unpaid["/computed/ending_cash"] == 83000.0
@@ -70,6 +79,27 @@ def test_clinic_scenario_macro_cash_vs_profit_and_invoice_collection() -> None:
     assert dm_col["/computed/ending_cash"] == 103000.0
     assert dm_col["/computed/total_assets"] == 118000.0
     assert dm_col["/computed/bs_balanced"] is True
+
+    levered = build_macro_snapshot(
+        "clinic_scenario",
+        {
+            "starting_cash": 50000.0,
+            "bank_loan": 30000.0,
+            "cash_sales": 75000.0,
+            "billed_invoice": 45000.0,
+            "variable_costs": 36000.0,
+            "operating_expenses": 44000.0,
+            "equipment_purchase": 12000.0,
+        },
+    )
+    validate_snapshot(levered)
+    dm_lev = _dm(levered)
+    exp_lev = compute_simple_pnl(revenue=120000.0, variable_costs=36000.0, fixed_costs=44000.0)
+    assert dm_lev["/computed/contribution_margin"] == exp_lev.contribution_margin == 84000.0
+    assert dm_lev["/computed/net_income"] == exp_lev.net_profit == 40000.0
+    assert dm_lev["/computed/breakeven_revenue"] == exp_lev.breakeven_revenue
+    assert dm_lev["/computed/total_liabilities"] == 30000.0
+    assert dm_lev["/computed/bs_balanced"] is True
 
 
 def test_three_statements_macro_supports_real_companies_comparison_and_shock() -> None:
@@ -102,10 +132,8 @@ def test_accrual_vs_cash_macro_diverges_in_q1_and_converges_over_4_quarters() ->
         {"upfront_equipment": 15000.0, "collection_lag_quarters": 1, "view_mode": "grouped"},
     )
     dm = _dm(snap)
-    # Q1: rev 30k, opex 12k, dep 3.75k -> NI = 14,250; AR build 15k + CapEx 15k -> FCF = -12,000.
     assert dm["/computed/q1_net_income"] == 14250.0
     assert dm["/computed/q1_fcf"] == -12000.0
-    # 4-quarter cumulative NI == 4-quarter cumulative FCF == 90,000 - 15,000 = 75,000!
     assert dm["/computed/cum_net_income"] == 75000.0
     assert dm["/computed/cum_fcf"] == 75000.0
 
@@ -130,7 +158,7 @@ def test_statement_sorter_macro_scores_real_line_items_deterministically() -> No
                 "card.receivables": "Balance Sheet",
                 "card.lt_debt": "Balance Sheet",
                 "card.capex": "Cash Flow Statement",
-                "card.dividends": "Income Statement",  # intentionally wrong
+                "card.dividends": "Income Statement",
             },
         },
     )
@@ -143,37 +171,50 @@ def test_statement_sorter_macro_scores_real_line_items_deterministically() -> No
     assert _dm(nflx)["/computed/total_cards"] == 6
 
 
-def test_accounting_cleanup_macro_rd_capitalization_and_post_asc842_no_double_count() -> None:
-    expected_rd = compute_rd_capitalization(
-        4116.0,
-        [3840.0, 3737.0, 3562.0, 3840.0, 4070.0],
-        5,
-        stated_ebit=9665.0,
-        stated_book_equity=9673.0,
+def test_accounting_cleanup_macro_amgn_10yr_rd_jwn_post_asc842_and_nvda_golden() -> None:
+    # Amgen 10-year R&D schedule (Damodaran session5A#p8).
+    expected_amgn = compute_rd_capitalization(
+        3030.0,
+        [663.0, 823.0, 845.0, 864.0, 1117.0, 1655.0, 2028.0, 2314.0, 3366.0, 3266.0],
+        10,
+        stated_ebit=5594.0,
+        stated_book_equity=17869.0,
     )
-    post_snap = build_macro_snapshot(
+    amgn_post = build_macro_snapshot(
         "accounting_cleanup",
-        {"company": "AMGN", "amort_life": 5, "post_asc842": True},
+        {"company": "AMGN", "amort_life": 10, "post_asc842": True},
     )
-    dm_post = _dm(post_snap)
-    assert dm_post["/computed/research_asset"] == expected_rd.unamortized_research_asset
-    assert dm_post["/computed/rd_net_ebit_adj"] == expected_rd.net_rd_adjustment
-    assert dm_post["/computed/adjusted_book_equity"] == expected_rd.adjusted_book_equity
-    # Post-ASC 842: lease liabilities are already on the balance sheet -> no double-counting onto debt!
-    assert dm_post["/computed/adjusted_debt"] == dm_post["/computed/stated_debt"]
+    dm_amgn = _dm(amgn_post)
+    assert dm_amgn["/computed/research_asset"] == expected_amgn.unamortized_research_asset == 13283.6
+    assert dm_amgn["/computed/rd_current_amort"] == expected_amgn.current_amortization == 1694.1
+    assert dm_amgn["/computed/rd_net_ebit_adj"] == expected_amgn.net_rd_adjustment == 1335.9
+    assert dm_amgn["/computed/rd_adjusted_ebit"] == expected_amgn.adjusted_ebit == 6929.9
+    assert dm_amgn["/computed/adjusted_book_equity"] == expected_amgn.adjusted_book_equity == 31152.6
+    assert dm_amgn["/computed/stated_roic_pretax_pct"] == pytest.approx(25.44, abs=0.02)
+    assert dm_amgn["/computed/rd_only_roic_pretax_pct"] == pytest.approx(19.65, abs=0.02)
+    # Post-ASC 842: stated_debt already includes operating lease liabilities -> zero double-count.
+    assert dm_amgn["/computed/adjusted_debt"] == dm_amgn["/computed/stated_debt"] == 9784.0
 
-    pre_snap = build_macro_snapshot(
-        "accounting_cleanup",
-        {"company": "AMGN", "amort_life": 5, "post_asc842": False},
-    )
-    dm_pre = _dm(pre_snap)
-    assert float(dm_pre["/computed/adjusted_debt"]) > float(dm_pre["/computed/stated_debt"])
+    # Nordstrom FY2019 post-ASC 842 lease cleanup (zero R&D, default 4.7% pre-tax cost of debt).
+    jwn_post = build_macro_snapshot("accounting_cleanup", {"company": "JWN", "post_asc842": True})
+    dm_jwn = _dm(jwn_post)
+    assert dm_jwn["/computed/research_asset"] == 0.0
+    assert dm_jwn["/computed/stated_debt"] == 4795.0
+    assert dm_jwn["/computed/adjusted_debt"] == 4795.0
+    assert dm_jwn["/computed/lease_pv"] == 2119.0
+    assert dm_jwn["/computed/lease_ebit_uplift"] == pytest.approx(99.59, abs=0.02)
+    assert dm_jwn["/computed/combined_adjusted_ebit"] == pytest.approx(883.59, abs=0.02)
 
+    # Pre-ASC 842 legacy toggle adds discounted lease PV on top of stated debt (demonstrates double-count trap).
+    jwn_pre = build_macro_snapshot("accounting_cleanup", {"company": "JWN", "post_asc842": False})
+    assert float(_dm(jwn_pre)["/computed/adjusted_debt"]) > float(_dm(jwn_pre)["/computed/stated_debt"])
+
+    # NVIDIA FY2026 5-yr R&D matches finance_golden.json `rd_capitalization_nvda_5yr`.
     nvda_snap = build_macro_snapshot("accounting_cleanup", {"company": "NVDA", "amort_life": 5})
-    assert float(_dm(nvda_snap)["/computed/research_asset"]) > 18497.0
+    assert _dm(nvda_snap)["/computed/research_asset"] == 38022.4
 
 
-def test_ratio_stress_macro_computes_shock_and_handles_debt_free_lease_company() -> None:
+def test_ratio_stress_macro_matches_golden_all_in_coverage_and_revenue_stress() -> None:
     base = build_macro_snapshot("ratio_stress", {"company": "KO", "revenue_shock_pct": 0.0})
     stressed = build_macro_snapshot(
         "ratio_stress",
@@ -183,24 +224,57 @@ def test_ratio_stress_macro_computes_shock_and_handles_debt_free_lease_company()
     dm_stress = _dm(stressed)
     assert float(dm_stress["/computed/stressed_op_margin_pct"]) < float(dm_base["/computed/base_op_margin_pct"])
     assert float(dm_stress["/computed/stressed_all_in_coverage"]) < float(dm_base["/computed/base_all_in_coverage"])
+    assert float(dm_stress["/computed/degree_of_operating_leverage"]) > 1.0
 
-    # CMG has zero financial debt (stated interest = 0) but $5,075.8M ASC 842 leases ($278.1M imputed interest).
+    # CMG FY2025 golden parity (`accounting_ratios_cmg_zero_bond_interest` + `-20%` revenue stress).
     cmg = build_macro_snapshot("ratio_stress", {"company": "CMG"})
     dm_cmg = _dm(cmg)
     assert dm_cmg["/computed/stated_interest_coverage"] == "N/A"
-    assert dm_cmg["/computed/base_all_in_coverage"] == pytest.approx(6.96, abs=0.05)
+    assert dm_cmg["/computed/base_all_in_coverage"] == 7.96
+
+    cmg_down = build_macro_snapshot("ratio_stress", {"company": "CMG", "revenue_shock_pct": -20.0})
+    dm_cmg_down = _dm(cmg_down)
+    assert dm_cmg_down["/computed/stressed_all_in_coverage"] == 3.63
 
 
-def test_lab_workspace_macro_meets_lab_caps_and_real_sec_diagnostics() -> None:
+def test_lab_workspace_macro_matches_golden_lab1_1_and_lab1_2_and_cognitive_caps() -> None:
+    # Costco FY2025 golden parity.
     cost_lab = build_macro_snapshot("lab_workspace", {"lab_id": "lab_1_1", "company": "COST"})
     assert cost_lab.mode == "lab"
-    dm = _dm(cost_lab)
-    # Costco FY2025: OCF 15817 - CapEx 6435 = 9382 FCF; FCF ex-SBC = 9382 - 924 = 8458.
-    assert dm["/computed/fcf"] == 9382.0
-    assert dm["/computed/fcf_ex_sbc"] == 8458.0
-    assert dm["/computed/fcf_to_ni_pct"] == pytest.approx(9382.0 / 9226.0 * 100.0, abs=0.1)
+    dm_cost = _dm(cost_lab)
+    assert dm_cost["/computed/fcf"] == 7837.0
+    assert dm_cost["/computed/fcf_ex_sbc"] == 6973.0
+    assert dm_cost["/computed/fcf_to_ni_pct"] == 96.77
+    assert dm_cost["/computed/basis_a_roic_pct"] == 39.85
+    assert dm_cost["/computed/basis_b_roic_pct"] == 34.92
+    assert dm_cost["/computed/roic_basis_shift_pp"] == -4.93
+    assert dm_cost["/computed/all_in_coverage"] == 37.98
+    assert dm_cost["/computed/cash_reconciles"] is True
 
-    # Lab workspace must have DecisionPrompt, taggable ComparisonTable, and preset ControlGroup <= 6 controls.
+    # Chipotle FY2025 golden parity (Basis A 83.02% -> Basis B 21.57%, payout exceeds FCF, all-in cov 7.96x -> 3.63x).
+    cmg_lab = build_macro_snapshot("lab_workspace", {"lab_id": "lab_1_2", "company": "CMG"})
+    dm_cmg = _dm(cmg_lab)
+    assert dm_cmg["/computed/fcf"] == 1447.6
+    assert dm_cmg["/computed/fcf_ex_sbc"] == 1342.6
+    assert dm_cmg["/computed/basis_a_roic_pct"] == 83.02
+    assert dm_cmg["/computed/basis_b_roic_pct"] == 21.57
+    assert dm_cmg["/computed/roic_basis_shift_pp"] == -61.45
+    assert dm_cmg["/computed/roic_after_tax_pct"] == 21.57
+    assert dm_cmg["/computed/all_in_coverage"] == 7.96
+    assert dm_cmg["/computed/payout_funding_gap"] == 977.9
+    assert dm_cmg["/computed/payout_exceeds_fcf"] is True
+    assert dm_cmg["/computed/cash_reconciles"] is True
+
+    cmg_basis_a = build_macro_snapshot("lab_workspace", {"lab_id": "lab_1_2", "company": "CMG", "post_asc842": False})
+    assert _dm(cmg_basis_a)["/computed/roic_after_tax_pct"] == 83.02
+
+    cmg_down = build_macro_snapshot(
+        "lab_workspace",
+        {"lab_id": "lab_1_2", "company": "CMG", "scenario_preset": "Downside -20%"},
+    )
+    assert _dm(cmg_down)["/computed/all_in_coverage"] == 3.63
+
+    # Lab cognitive caps: DecisionPrompt (3 evidence paths), taggable ComparisonTable, <= 6 controls with preset.
     decisions = [c for c in cost_lab.components if isinstance(c, DecisionPrompt)]
     tables = [c for c in cost_lab.components if isinstance(c, ComparisonTable)]
     controls = [c for c in cost_lab.components if isinstance(c, ControlGroup)]
@@ -212,7 +286,6 @@ def test_lab_workspace_macro_meets_lab_caps_and_real_sec_diagnostics() -> None:
     assert len(all_ctrls) <= 6
     assert any(ctrl.control_kind == "preset" for ctrl in all_ctrls)
 
-    # All 4 real-world starter companies & Lab 1.2 validate cleanly.
     for company in ("COST", "NVDA", "XOM", "CMG"):
         for lab_id in ("lab_1_1", "lab_1_2"):
             snap = build_macro_snapshot(
@@ -221,6 +294,70 @@ def test_lab_workspace_macro_meets_lab_caps_and_real_sec_diagnostics() -> None:
             )
             validate_snapshot(snap)
 
-    # Invalid param value raises VisualValidationError cleanly.
     with pytest.raises(VisualValidationError):
         build_macro_snapshot("lab_workspace", {"company": "INVALID_TICKER"})
+    with pytest.raises(VisualValidationError):
+        build_macro_snapshot("lab_workspace", {"company": "COST", "revenue_shock_pct": 10.0})
+
+
+def test_class1_step_openers_cover_all_12_sessions_36_rungs_and_single_company_rule() -> None:
+    expected_sessions = (
+        "session.1_00_preview",
+        "session.1_01_financial_statements_overview",
+        "session.1_02_income_statements",
+        "session.1_02a_income_statements_illustrations",
+        "session.1_03_balance_sheets",
+        "session.1_03a_balance_sheets_illustrations",
+        "session.1_04_cashflow_statements",
+        "session.1_04a_cashflow_statements_illustrations",
+        "session.1_05_accounting_inconsistencies",
+        "session.1_05a_accounting_inconsistencies_illustrations",
+        "session.1_06_financial_ratios",
+        "session.1_06a_financial_ratios_illustrations",
+    )
+    assert len(CLASS1_STEP_OPENERS) == 36
+    assert len(list_step_openers()) == 36
+
+    for sid in expected_sessions:
+        per_session = list_step_openers(sid)
+        assert [s.rung for s in per_session] == [1, 2, 3]
+        for spec in per_session:
+            resolved = resolve_step_opener(sid, spec.rung, starter_macro=spec.starter_macro)
+            assert resolved == spec
+            snap = build_step_opener_snapshot(sid, spec.rung, starter_macro=spec.starter_macro)
+            assert snap.mode == "lesson"
+            validate_snapshot(snap)
+            envelopes = build_step_opener_envelopes(sid, spec.rung, starter_macro=spec.starter_macro)
+            assert apply_envelopes(envelopes)[snap.surface_id] == snap
+
+    # Lesson 1.00 uses Neighborhood Clinic only (zero SEC filings across all 3 rungs).
+    for spec in list_step_openers("session.1_00_preview"):
+        assert spec.starter_macro == "clinic_scenario"
+
+    # All 5 Illustrations lessons open single-company on R1 & R2 and introduce contrast only on R3.
+    illustrations = (
+        "session.1_02a_income_statements_illustrations",
+        "session.1_03a_balance_sheets_illustrations",
+        "session.1_04a_cashflow_statements_illustrations",
+        "session.1_05a_accounting_inconsistencies_illustrations",
+        "session.1_06a_financial_ratios_illustrations",
+    )
+    for sid in illustrations:
+        r1 = resolve_step_opener(sid, 1)
+        r2 = resolve_step_opener(sid, 2)
+        r3 = resolve_step_opener(sid, 3)
+        assert r1.single_company_only is True
+        assert r2.single_company_only is True
+        assert r3.single_company_only is False
+        for early in (r1, r2):
+            if early.starter_macro == "three_statements":
+                assert early.params["compare_with"] == "NONE"
+
+    # Overrides & error handling.
+    overridden = build_step_opener_snapshot("session.1_00_preview", 2, overrides={"collect_invoice": True})
+    assert _dm(overridden)["/computed/accounts_receivable"] == 0.0
+
+    with pytest.raises(UnknownStepOpenerError):
+        resolve_step_opener("session.9_99_missing", 1)
+    with pytest.raises(UnknownStepOpenerError):
+        resolve_step_opener("session.1_00_preview", 1, starter_macro="three_statements")

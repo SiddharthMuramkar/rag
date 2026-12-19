@@ -182,6 +182,7 @@ def test_dev_visuals_macro_gallery_and_live_preview_endpoints(
 
     banned_placeholder = re.compile(r"\b(foo|bar|baz|lorem ipsum|acme corp)\b", re.IGNORECASE)
     for item in data["macros"]:
+        assert item["pending_hooks"] == []
         snap = VisualSurfaceSnapshot.model_validate(item["snapshot"])
         validate_snapshot(snap)
         assert [env["kind"] for env in item["envelopes"][:2]] == ["createSurface", "updateComponents"]
@@ -257,6 +258,32 @@ def test_visual_state_preserves_existing_progress_fields_and_decodes_flat_snapsh
     assert flat_active == snap
     assert flat_hist == []
     assert extract_visual_state({"unrelated": True}) == (None, [])
+
+
+def test_visual_state_checkpoint_supports_v2_ladder_lesson_with_empty_beats(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from persistence.seed import ensure_user
+    from persistence.visual_state import save_visual_state_checkpoint
+
+    _, app = _make_client(tmp_path, monkeypatch)
+    ensure_user(app.state.db, user_id="learner-v2-ladder")
+    session = app.state.catalog.get_session("session.1_00_preview")
+    v2_lesson = app.state.catalog.get_lesson("session.1_00_preview").model_copy(update={"beats": []})
+    snap = build_macro_snapshot("clinic_scenario")
+    prog, history = save_visual_state_checkpoint(
+        app.state.db,
+        user_id="learner-v2-ladder",
+        session=session,
+        lesson=v2_lesson,
+        snapshot=snap,
+        active_rung=1,
+    )
+    assert prog.current_beat_id == app.state.catalog.get_lesson("session.1_00_preview").beats[0].beat_id
+    assert prog.active_rung == 1
+    assert history == []
+    assert prog.visual_state["active_surface"]["surface_id"] == "surf.clinic_scenario"
 
 
 def test_dev_visuals_requires_maintainer_when_not_offline(
