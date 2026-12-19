@@ -120,16 +120,40 @@ def test_learner_sentences_in_code_are_plain(module: str) -> None:
 
 
 def test_readiness_and_lock_messages_are_plain() -> None:
+    from agent.ladder_state import initial_step_beat_id, ladder_rung_beat_id
+
     catalog = load_curriculum()
-    first = ordered_catalog_sessions(catalog)[0]
-    lesson = catalog.get_lesson(first.session_id)
-    beat_ids = [beat.beat_id for beat in lesson.beats]
+    ordered = ordered_catalog_sessions(catalog)
+    first = ordered[0]
+    first_lesson = catalog.get_lesson(first.session_id)
+    v1_session = next(s for s in ordered if catalog.get_lesson(s.session_id).beats)
+    v1_lesson = catalog.get_lesson(v1_session.session_id)
+
+    # Check both v2_ladder (Class 1) and v1_beats (Classes 2-7) readiness copy.
+    cases: list[tuple[Any, str, list[str], dict[str, Any]]] = []
+    if first_lesson.pedagogy_version == "v2_ladder":
+        rung_ids = [ladder_rung_beat_id(first.session_id, r.rung) for r in first_lesson.rungs]
+        for done in ([], rung_ids[:1], rung_ids):
+            for wrap_up in (False, True):
+                cases.append(
+                    (
+                        first_lesson,
+                        initial_step_beat_id(first_lesson),
+                        done,
+                        {"ladder": {"wrap_up_reached": wrap_up}},
+                    )
+                )
+    beat_ids = [beat.beat_id for beat in v1_lesson.beats]
     for done in ([], beat_ids[:1], beat_ids[:-1], beat_ids):
+        cases.append((v1_lesson, beat_ids[0], done, {}))
+
+    for lesson, current_beat_id, done, visual_state in cases:
         progress = LessonProgress(
             user_id="learner.plain",
-            session_id=first.session_id,
-            current_beat_id=beat_ids[0],
+            session_id=lesson.session_id,
+            current_beat_id=current_beat_id,
             completed_beat_ids=done,
+            visual_state=visual_state,
             updated_at=datetime.now(UTC),
         )
         for has_test in (True, False):

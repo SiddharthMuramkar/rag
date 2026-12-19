@@ -338,7 +338,7 @@ def test_v2_ladder_sse_stream_and_api_rung_params() -> None:
 def test_v1_beats_regression_unchanged() -> None:
     app = create_app(":memory:")
     user_id = "learner-v1-compat"
-    session_id = "session.1_01_financial_statements_overview"
+    session_id = "session.2_00_preview"
     set_unlock_all(app.state.db, user_id=user_id, unlock_all=True)
     service = app.state.lesson_service
     try:
@@ -506,5 +506,110 @@ def test_b2_interleaved_visual_state_progress_and_turn_writes_preserve_v2_column
         assert tx_prog.active_rung == 3
         assert tx_prog.visual_state["active_surface"]["surface_id"] == "surf.clinic_scenario"
         assert tx_prog.goal_evidence == {"goal.tx": "verified"}
+    finally:
+        app.state.db.close()
+
+
+def test_turn_api_threads_visual_context_review_handoff_and_confusion_misconception() -> None:
+    """End-to-end check for #97-G2 visual_context, #100-G1 concept_id/reviewed cue, and #106-G3 escalation write."""
+    from persistence.misconception_repo import MisconceptionRepository
+
+    app = create_app(":memory:")
+    user_id = "learner-wave1b-e2e"
+    headers = {"x-learner-id": user_id}
+    sid = "session.1_02_income_statements"
+    set_unlock_all(app.state.db, user_id=user_id, unlock_all=True)
+    misc_repo = MisconceptionRepository(app.state.db)
+    try:
+        with TestClient(app) as client:
+            assert client.post(f"/api/lesson/{sid}/start", headers=headers).status_code == 200
+
+            # 1) Turn with visual_context (sendDataModel alias + changed_inputs) reaches prompt & validates strictly
+            turn_res = client.post(
+                f"/api/lesson/{sid}/turn",
+                headers=headers,
+                json={
+                    "action": "message",
+                    "message": "Why did cash fall when I moved collection lag to 2 quarters?",
+                    "visual_context": {
+                        "surface_id": "surf.accrual_vs_cash",
+                        "sendDataModel": True,
+                        "changed_inputs": {"/inputs/collection_lag_quarters": 2},
+                        "action_name": "slider_change",
+                    },
+                },
+            )
+            assert turn_res.status_code == 200
+
+            bad_vc = client.post(
+                f"/api/lesson/{sid}/turn",
+                headers=headers,
+                json={
+                    "action": "message",
+                    "message": "bad pointer",
+                    "visual_context": {"changed_inputs": {"/__proto__/pollute": 1}},
+                },
+            )
+            assert bad_vc.status_code == 422
+
+            # 2) Review-with-Tutor jump_beat with concept_id loads reviewed misconception cue without answer key
+            target_cid = "concept.ebitda"
+            misc_repo.record_misconception(
+                user_id=user_id,
+                concept_id=target_cid,
+                source_kind="assessment_item",
+                source_id="attempt.review_1",
+                summary="Confused EBITDA with free cash flow. Official solution: subtract CapEx and taxes.",
+            )
+            assert misc_repo.mark_concept_reviewed(user_id=user_id, concept_id=target_cid) == 1
+
+            prepared = app.state.lesson_service.prepare_submitted_turn(
+                user_id=user_id,
+                session_id=sid,
+                action="jump_beat",
+                concept_id=target_cid,
+                message="Help me review EBITDA.",
+            )
+            assert prepared.plan.active_concept_id == target_cid
+            assert prepared.plan.review_handoff is True
+            assert "Confused EBITDA with free cash flow" in prepared.prompt
+            assert "Official solution" not in prepared.prompt
+            assert "Review with Tutor Focus:" in prepared.prompt
+
+            jump_res = client.post(
+                f"/api/lesson/{sid}/turn",
+                headers=headers,
+                json={"action": "jump_beat", "concept_id": target_cid, "message": "Help me review EBITDA."},
+            )
+            assert jump_res.status_code == 200
+
+            # 3) 2-turn consecutive confusion on same rung persists active lesson_check misconception (#106-G3)
+            # dig_deeper must NOT write a misconception
+            dig_res = client.post(
+                f"/api/lesson/{sid}/turn",
+                headers=headers,
+                json={"action": "message", "message": "Dig deeper please", "ladder_command": "dig_deeper"},
+            )
+            assert dig_res.status_code == 200
+            assert misc_repo.list_misconceptions(user_id=user_id, states=("active",)) == []
+
+            c1 = client.post(
+                f"/api/lesson/{sid}/turn",
+                headers=headers,
+                json={"action": "confused", "message": "I don't understand EBITDA vs cash flow."},
+            )
+            assert c1.status_code == 200
+            assert misc_repo.list_misconceptions(user_id=user_id, states=("active",)) == []
+
+            c2 = client.post(
+                f"/api/lesson/{sid}/turn",
+                headers=headers,
+                json={"action": "confused", "message": "Still completely lost on why EBITDA ignores CapEx."},
+            )
+            assert c2.status_code == 200
+            active_miscs = misc_repo.list_misconceptions(user_id=user_id, states=("active",))
+            assert len(active_miscs) == 1
+            assert active_miscs[0].source_kind == "lesson_check"
+            assert active_miscs[0].state == "active"
     finally:
         app.state.db.close()

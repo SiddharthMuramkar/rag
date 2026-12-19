@@ -469,3 +469,79 @@ def test_deterministic_tutor_deep_escalation_rules() -> None:
         )
         is True
     )
+
+
+def test_echo_guard_rejects_active_rung_summary_and_p07_t3_definition_echo() -> None:
+    catalog = load_curriculum()
+    lesson = catalog.get_lesson("session.1_02_income_statements")
+    rung1 = lesson.rungs[0]
+    concept_defs = [catalog.concept_graph.get(cid).plain_definition for cid in rung1.concept_ids]
+    goal_id = lesson.learning_goals[0].goal_id
+    base = {g.goal_id: "not_yet" for g in lesson.learning_goals}
+    proposed = [
+        GoalEvidenceUpdate(
+            goal_id=goal_id,
+            status="verified",
+            evidence_note="Learner repeated income statement definition.",
+        )
+    ]
+
+    # Exact p07_t3 hollow textbook echo is rejected
+    p07_t3 = evaluate_goal_evidence_updates(
+        lesson=lesson,
+        current_evidence=base,
+        proposed_updates=proposed,
+        user_action="message",
+        user_message="Revenue minus expenses equals profit over a period of time.",
+        active_rung=1,
+        reference_texts=concept_defs,
+    )
+    assert p07_t3[goal_id] == "not_yet"
+
+    # Verbatim copy of rung summary prose is rejected
+    summary_echo = evaluate_goal_evidence_updates(
+        lesson=lesson,
+        current_evidence=base,
+        proposed_updates=proposed,
+        user_action="message",
+        user_message=rung1.summary,
+        active_rung=1,
+        reference_texts=concept_defs,
+    )
+    assert summary_echo[goal_id] == "not_yet"
+
+    # Genuine own-words reasoning with causal explanation passes
+    genuine = evaluate_goal_evidence_updates(
+        lesson=lesson,
+        current_evidence=base,
+        proposed_updates=proposed,
+        user_action="message",
+        user_message="Profit measures value earned during the month while cash only moves when dollars enter or leave the bank.",
+        active_rung=1,
+        reference_texts=concept_defs,
+    )
+    assert genuine[goal_id] == "verified"
+
+
+def test_jump_beat_with_concept_id_targets_exact_concept_and_sets_review_handoff() -> None:
+    catalog = load_curriculum()
+    session, lesson = _fixture_session_and_lesson(has_test=True)
+    start = plan_ladder_start_turn(lesson, _start_progress(lesson))
+
+    # concept.ebitda is the SECOND concept on Rung 3; passing only concept_id resolves Rung 3 + concept.ebitda
+    handoff = plan_ladder_turn(
+        graph=catalog.concept_graph,
+        user_id="user.local",
+        session=session,
+        lesson=lesson,
+        progress=start.progress,
+        active_remediation=None,
+        mastery={},
+        recent_events=[],
+        action="jump_beat",
+        concept_id="concept.ebitda",
+    )
+    assert handoff.progress.active_rung == 3
+    assert handoff.active_concept_id == "concept.ebitda"
+    assert handoff.beat.concept_id == "concept.ebitda"
+    assert handoff.review_handoff is True

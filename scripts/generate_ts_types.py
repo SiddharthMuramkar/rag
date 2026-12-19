@@ -24,6 +24,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from agent.service import LessonState  # noqa: E402
+from agent.tutor_types import TurnVisualContext  # noqa: E402
 from api.assessment import (  # noqa: E402
     AssessmentCreateRequest,
     AssessmentResponseSaveRequest,
@@ -441,6 +442,7 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     DecisionBriefsResponse,
     LessonTurnEntry,
     LessonState,
+    TurnVisualContext,
     LessonTurnRequest,
     LessonProgressSaveRequest,
     LessonProgressSaveResponse,

@@ -128,7 +128,8 @@ def seed_catalog_rows(conn: Connection, catalog: CurriculumCatalog) -> set[str]:
             o_sig = (o.session_id, o.description, json.dumps(o.concept_ids), int(o.critical), o.outcome_ref)
             if obj_rows.get(o.objective_id) != o_sig:
                 conn.execute(_UPSERT_OBJECTIVE_SQL, (o.objective_id, *o_sig))
-        for b in catalog.get_lesson(s.session_id).beats:
+        lesson = catalog.get_lesson(s.session_id)
+        for b in lesson.beats:
             b_sig = (
                 b.session_id,
                 b.order,
@@ -140,4 +141,17 @@ def seed_catalog_rows(conn: Connection, catalog: CurriculumCatalog) -> set[str]:
             )
             if beat_rows.get(b.beat_id) != b_sig:
                 conn.execute(_UPSERT_BEAT_SQL, (b.beat_id, *b_sig))
+        if lesson.pedagogy_version == "v2_ladder" and not lesson.beats and lesson.rungs:
+            slug = s.session_id.removeprefix("session.")
+            for rung in lesson.rungs:
+                beat_id = f"beat.{slug}.rung_{rung.rung}"
+                paragraphs_json = json.dumps(
+                    [
+                        {"text": rung.guiding_question, "terms": list(rung.concept_ids)},
+                        {"text": rung.summary, "terms": list(rung.concept_ids)},
+                    ]
+                )
+                b_sig = (s.session_id, rung.rung, rung.concept_ids[0], rung.title, paragraphs_json, "[]", None)
+                if beat_rows.get(beat_id) != b_sig:
+                    conn.execute(_UPSERT_BEAT_SQL, (beat_id, *b_sig))
     return seeded_sessions

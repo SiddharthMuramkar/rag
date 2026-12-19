@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 
-from agent.adapters.excerpt_cleaning import clean_excerpt
+from agent.adapters.excerpt_cleaning import clean_excerpt, clip
 from agent.ladder_state import get_rung
 from agent.tutor_types import TutorDeps
 from core.domain import GoalEvidenceUpdate, Paragraph, TutorReply
@@ -54,6 +54,31 @@ def _is_tangent_question(deps: TutorDeps) -> bool:
         return False
     lower = deps.user_message.lower()
     return any(hint in lower for hint in _TANGENT_HINTS)
+
+
+def _is_out_of_corpus_question(deps: TutorDeps) -> bool:
+    if deps.user_action != "message" or deps.active_remediation is not None or _is_tangent_question(deps):
+        return False
+    if deps.prefetched is None or deps.prefetched.retrieve_result.found:
+        return False
+    msg = deps.user_message.strip()
+    if not msg:
+        return False
+    if "?" in msg:
+        return True
+    concept = deps.concept_graph.get(deps.active_concept_id)
+    rung = get_rung(deps.lesson, deps.active_rung) if deps.lesson is not None and deps.lesson.rungs else None
+    lesson_blob = " ".join(
+        [
+            concept.name,
+            concept.plain_definition,
+            rung.title if rung else "",
+            rung.summary if rung else "",
+            *(g.statement for g in (deps.lesson.learning_goals if deps.lesson else [])),
+        ]
+    ).lower()
+    msg_words = {w for w in msg.lower().split() if len(w) >= 4}
+    return not any(w in lesson_blob for w in msg_words)
 
 
 def _plan_v3_offline_round(deps: TutorDeps, messages: list[ModelMessage]) -> tuple[list[ToolCallPart], dict[str, Any]]:
@@ -122,6 +147,37 @@ def _compose_v3_reply(deps: TutorDeps, returns: dict[str, Any]) -> TutorReply:
         paragraphs.append(
             Paragraph(
                 text=f"Whenever you're ready, we can jump right back to {ret_point} and finish {concept.name}.",
+                terms=[concept.concept_id],
+            )
+        )
+        return TutorReply(say=paragraphs, cited_chunk_ids=cited, advance_suggestion=False)
+
+    if _is_out_of_corpus_question(deps):
+        assert deps.prefetched is not None
+        closest_id = deps.prefetched.retrieve_result.closest_covered_concept or concept.concept_id
+        closest = deps.concept_graph.get(closest_id)
+        return TutorReply(
+            say=[
+                Paragraph(text="This course doesn't cover that question, so I won't guess at an answer."),
+                Paragraph(
+                    text=f"The closest idea this lesson does cover is {closest.name}: {clip(closest.plain_definition, 160)}",
+                    terms=[closest.concept_id],
+                ),
+            ],
+            cited_chunk_ids=[],
+            advance_suggestion=False,
+        )
+
+    if deps.user_action == "confused":
+        lead = (
+            f"Let's back up to one building block first — {concept.name}: {clip(concept.plain_definition, 160)}"
+            if deps.active_remediation is not None
+            else f"Let's simplify {concept.name}: {clip(concept.plain_definition, 160)}"
+        )
+        paragraphs.append(Paragraph(text=lead, terms=[concept.concept_id]))
+        paragraphs.append(
+            Paragraph(
+                text=f"In your own words, what is the main idea behind {concept.name}?",
                 terms=[concept.concept_id],
             )
         )

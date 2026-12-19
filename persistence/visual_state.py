@@ -60,16 +60,81 @@ def _merge_history(
     return merged[-MAX_VISUAL_HISTORY:]
 
 
-def _resolve_initial_beat_id_on(conn: Connection, session: Session, lesson: Lesson) -> str:
+_INSERT_RUNG_ANCHOR_SQL = """
+INSERT INTO beats (
+    beat_id, session_id, sort_order, concept_id, title, paragraphs_json, widgets_json, check_json
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (beat_id) DO NOTHING
+"""
+
+
+def _rung_anchor_beat_id(session_id: SessionId, rung_number: int) -> str:
+    return f"beat.{session_id.removeprefix('session.')}.rung_{rung_number}"
+
+
+def ensure_ladder_beat_anchors_on(conn: Connection, lesson: Lesson) -> None:
+    """Idempotently ensure synthetic rung beat anchor rows exist for FK tables on v2_ladder lessons."""
+    if not lesson.rungs:
+        return
+    for rung in lesson.rungs:
+        paragraphs_json = json.dumps(
+            [
+                {"text": rung.guiding_question, "terms": list(rung.concept_ids)},
+                {"text": rung.summary, "terms": list(rung.concept_ids)},
+            ]
+        )
+        conn.execute(
+            _INSERT_RUNG_ANCHOR_SQL,
+            (
+                _rung_anchor_beat_id(lesson.session_id, rung.rung),
+                lesson.session_id,
+                rung.rung,
+                rung.concept_ids[0],
+                rung.title,
+                paragraphs_json,
+                "[]",
+                None,
+            ),
+        )
+
+
+def _resolve_initial_beat_id_on(
+    conn: Connection,
+    session: Session,
+    lesson: Lesson,
+    *,
+    active_rung: int | None = None,
+) -> str:
     if lesson.beats:
         return lesson.beats[0].beat_id
+    if lesson.rungs:
+        ensure_ladder_beat_anchors_on(conn, lesson)
+        target_rung = active_rung if active_rung in {r.rung for r in lesson.rungs} else lesson.rungs[0].rung
+        return _rung_anchor_beat_id(session.session_id, target_rung)
     row = conn.fetch_one(
         "SELECT beat_id FROM beats WHERE session_id = ? ORDER BY sort_order ASC LIMIT 1",
         (session.session_id,),
     )
     if row is not None:
         return str(row["beat_id"])
-    return f"beat.{session.session_id.removeprefix('session.')}.rung1"
+    fallback_rung = active_rung if active_rung in (1, 2, 3) else 1
+    fallback_id = _rung_anchor_beat_id(session.session_id, fallback_rung)
+    concept_row = conn.fetch_one("SELECT concept_id FROM concepts ORDER BY concept_id ASC LIMIT 1")
+    if concept_row is not None:
+        conn.execute(
+            _INSERT_RUNG_ANCHOR_SQL,
+            (
+                fallback_id,
+                session.session_id,
+                fallback_rung,
+                str(concept_row["concept_id"]),
+                session.title,
+                "[]",
+                "[]",
+                None,
+            ),
+        )
+    return fallback_id
 
 
 def save_visual_state_checkpoint(
@@ -116,7 +181,7 @@ def save_visual_state_checkpoint(
             raise ValueError(f"visual state payload exceeds {MAX_VISUAL_PAYLOAD_BYTES} bytes limit")
 
         if existing is None:
-            default_beat_id = _resolve_initial_beat_id_on(conn, session, lesson)
+            default_beat_id = _resolve_initial_beat_id_on(conn, session, lesson, active_rung=active_rung)
             progress = LessonProgress(
                 user_id=user_id,
                 session_id=session.session_id,

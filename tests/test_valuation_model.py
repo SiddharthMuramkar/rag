@@ -447,8 +447,8 @@ def test_valuation_model_preset_switch_clears_prior_slider_overrides() -> None:
     app = create_app(":memory:")
     db = app.state.db
     try:
-        session = app.state.catalog.get_session("session.1_00_preview")
-        beat_id = app.state.catalog.get_lesson("session.1_00_preview").beats[0].beat_id
+        session = app.state.catalog.get_session("session.5_20_private_company_valuation")
+        beat_id = app.state.catalog.get_lesson("session.5_20_private_company_valuation").beats[0].beat_id
         now = datetime.now(UTC)
         upsert_lesson_progress(
             db,

@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 
 from agent.ports import MasteryStorePort
 from agent.prefetch import PrefetchedTurnContext
@@ -15,6 +15,7 @@ from core.domain import (
     CheckQuestion,
     Concept,
     ConceptId,
+    DataModelEntry,
     GoalEvidenceStatus,
     Lesson,
     LessonProgress,
@@ -26,18 +27,110 @@ from core.domain import (
     RungNumber,
     Session,
     SourceRef,
+    SurfaceId,
     TutorReply,
     TutorTurn,
     UserId,
+    VisualAction,
     VisualSurfaceSnapshot,
     WidgetEvent,
     WidgetMount,
 )
+from core.domain.visuals import MAX_DATA_MODEL_ENTRIES, DataModelValue
 from retrieval.ports import RetrievalPort
 
 ViewportMode = Literal["split", "stacked"]
 LadderPhase = Literal["rung", "practice", "wrap_up"]
 LadderCommand = Literal["wrap_up", "start_practice", "skip_practice", "dig_deeper"]
+
+
+class TurnVisualContext(BaseModel):
+    """Volatile client-side Visual interaction delta attached to one Tutor turn (#95, #97)."""
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    surface_id: SurfaceId | None = None
+    send_data_model: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("send_data_model", "sendDataModel"),
+    )
+    changed_inputs: dict[str, DataModelValue] | list[DataModelEntry] = Field(default_factory=dict)
+    data_model: list[DataModelEntry] | None = Field(default=None, max_length=MAX_DATA_MODEL_ENTRIES)
+    action_name: str | None = Field(default=None, max_length=64)
+    action: VisualAction | None = None
+
+    @field_validator("changed_inputs")
+    @classmethod
+    def _validate_changed_inputs(
+        cls, value: dict[str, DataModelValue] | list[DataModelEntry]
+    ) -> dict[str, DataModelValue] | list[DataModelEntry]:
+        if len(value) > MAX_DATA_MODEL_ENTRIES:
+            raise ValueError(f"changed_inputs cannot exceed {MAX_DATA_MODEL_ENTRIES} entries.")
+        if isinstance(value, dict):
+            for path, item_val in value.items():
+                DataModelEntry(path=path, value=item_val)
+        return value
+
+    def resolved_changed_inputs(self) -> dict[str, DataModelValue]:
+        """Normalize dict/list changed_inputs plus optional VisualAction deltas into a path map."""
+        merged: dict[str, DataModelValue] = {}
+        if isinstance(self.changed_inputs, dict):
+            merged.update(self.changed_inputs)
+        else:
+            for entry in self.changed_inputs:
+                merged[entry.path] = entry.value
+        if self.action is not None:
+            for entry in self.action.changed_inputs:
+                merged.setdefault(entry.path, entry.value)
+        return merged
+
+    def resolved_surface_id(self) -> str | None:
+        return self.surface_id or (self.action.surface_id if self.action is not None else None)
+
+    def resolved_action_name(self) -> str | None:
+        return self.action_name or (self.action.action_name if self.action is not None else None)
+
+
+def summarize_visual_context_lines(
+    *,
+    active_snapshot: VisualSurfaceSnapshot | None,
+    visual_state: dict[str, Any],
+    visual_context: TurnVisualContext | None,
+) -> list[str]:
+    """Render concise active Visual input state and immediate changed_inputs deltas for volatile turn prompts."""
+    lines: list[str] = []
+    if active_snapshot is not None:
+        inputs = [f"{e.path}={e.value!r}" for e in active_snapshot.data_model if e.path.startswith("/inputs/")]
+        summary = f"Surface {active_snapshot.surface_id} ({active_snapshot.title}): " + (
+            ", ".join(inputs[:8]) if inputs else "default inputs"
+        )
+    elif isinstance(raw := visual_state.get("active_surface"), dict):
+        title = raw.get("title", "active visual")
+        dm = raw.get("data_model") or raw.get("dataModel") or []
+        inputs = [
+            f"{e.get('path')}={e.get('value')!r}"
+            for e in dm
+            if isinstance(e, dict) and str(e.get("path", "")).startswith("/inputs/")
+        ]
+        summary = f"Surface ({title}): " + (", ".join(inputs[:8]) if inputs else "default inputs")
+    elif visual_context is not None and visual_context.data_model:
+        inputs = [f"{e.path}={e.value!r}" for e in visual_context.data_model if e.path.startswith("/inputs/")]
+        sid = visual_context.resolved_surface_id() or "active visual"
+        summary = f"Surface {sid}: " + (", ".join(inputs[:8]) if inputs else "default inputs")
+    else:
+        summary = "None"
+    lines.append(f"Active Visual Inputs: {summary}")
+    if visual_context is not None:
+        deltas = visual_context.resolved_changed_inputs()
+        delta_sid = visual_context.resolved_surface_id()
+        act_name = visual_context.resolved_action_name()
+        if deltas:
+            delta_txt = ", ".join(f"{path}={val!r}" for path, val in list(deltas.items())[:12])
+            prefix = f"Changed Visual Inputs ({delta_sid}): " if delta_sid else "Changed Visual Inputs: "
+            lines.append(f"{prefix}{delta_txt}")
+        if act_name:
+            lines.append(f"Visual Action Triggered: {act_name}")
+    return lines
 
 
 @dataclass(frozen=True)
@@ -65,6 +158,7 @@ class PlannedTurn:
     ladder_command: LadderCommand | None = None
     active_practice: PracticeQuestion | None = None
     practice_passed: bool | None = None
+    review_handoff: bool = False
 
 
 class TutorDeps(BaseModel):
@@ -116,6 +210,9 @@ class TutorDeps(BaseModel):
     active_visual_snapshot: VisualSurfaceSnapshot | None = None
     emitted_visual_results: list[dict[str, Any]] = Field(default_factory=list)
     active_practice: PracticeQuestion | None = None
+    visual_context: TurnVisualContext | None = None
+    review_handoff: bool = False
+    confusion_escalated: bool = False
 
 
 class TutorTurnExecution(BaseModel):

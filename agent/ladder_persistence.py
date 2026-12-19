@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Any
 
 from agent.ladder_evidence import evaluate_goal_evidence_updates
-from agent.ladder_state import build_rung_beat, coerce_rung, read_ladder_state
+from agent.ladder_state import coerce_rung, get_rung, read_ladder_state
 from agent.memory_envelope import VolatileMemoryEnvelope, assemble_memory_envelope, format_volatile_memory_envelope
 from agent.prefetch import record_deterministic_mastery
 from agent.tutor_types import PlannedTurn, TutorDeps, TutorTurnExecution
@@ -32,7 +32,7 @@ from persistence.lessons import UserTurnAction
 from persistence.mastery_repo import MasteryRepository
 from persistence.misconception_repo import MisconceptionRepository
 from persistence.progression import record_session_completion
-from persistence.visual_state import MAX_VISUAL_HISTORY, extract_visual_state
+from persistence.visual_state import MAX_VISUAL_HISTORY, ensure_ladder_beat_anchors_on, extract_visual_state
 
 __all__ = [
     "apply_post_turn_updates",
@@ -44,41 +44,16 @@ __all__ = [
     "persist_ladder_turn_extras",
 ]
 
-_INSERT_ANCHOR_SQL = """
-INSERT INTO beats (
-    beat_id, session_id, sort_order, concept_id, title, paragraphs_json, widgets_json, check_json
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-ON CONFLICT (beat_id) DO NOTHING
-"""
-
 
 def ensure_ladder_beat_anchors(db: Database, lesson: Lesson, *, conn: Connection | None = None) -> None:
     """Idempotently ensure synthetic rung beat anchor rows exist for FK tables on beats=[] v2_ladder lessons."""
     if lesson.pedagogy_version != "v2_ladder" or not lesson.rungs:
         return
-
-    def _insert(c: Connection) -> None:
-        for rung in lesson.rungs:
-            beat = build_rung_beat(lesson, rung.rung)
-            c.execute(
-                _INSERT_ANCHOR_SQL,
-                (
-                    beat.beat_id,
-                    beat.session_id,
-                    beat.order,
-                    beat.concept_id,
-                    beat.title,
-                    json.dumps([p.model_dump(mode="json") for p in beat.paragraphs]),
-                    "[]",
-                    None,
-                ),
-            )
-
     if conn is not None:
-        _insert(conn)
+        ensure_ladder_beat_anchors_on(conn, lesson)
         return
     with db.transaction() as tx:
-        _insert(tx)
+        ensure_ladder_beat_anchors_on(tx, lesson)
 
 
 def merge_visual_snapshot_into_state(
@@ -110,8 +85,8 @@ def load_lesson_memory_envelope(
     now: datetime,
     active_concept_id: ConceptId,
 ) -> VolatileMemoryEnvelope:
-    """Hydrate active misconceptions and Anchor carryover into the 3-layer volatile memory envelope."""
-    active_misconceptions = MisconceptionRepository(db).list_misconceptions(user_id=user_id, states=("active",))
+    """Hydrate active/reviewed misconceptions and Anchor carryover into the 3-layer volatile memory envelope."""
+    misconceptions = MisconceptionRepository(db).list_misconceptions(user_id=user_id, states=("active", "reviewed"))
     lab_repo = LabRepository(db)
     anchor_company = lab_repo.get_anchor_company(user_id)
     decision_briefs = (
@@ -124,11 +99,12 @@ def load_lesson_memory_envelope(
         session=session,
         raw_mastery=raw_mastery,
         now=now,
-        misconceptions=active_misconceptions,
+        misconceptions=misconceptions,
         anchor_company=anchor_company,
         decision_briefs=decision_briefs,
         mode="lesson",
         active_concept_id=active_concept_id,
+        include_reviewed_for_active=True,
     )
 
 
@@ -151,6 +127,7 @@ def configure_v3_deps_and_prompt(
     deps.active_visual_snapshot = active_surface
     deps.active_practice = plan.active_practice
     deps.practice_passed = plan.practice_passed
+    deps.review_handoff = plan.review_handoff
     deps.max_difficulty = deps.concept_graph.get(plan.active_concept_id).difficulty
     memory_block = format_volatile_memory_envelope(memory_envelope)
     return deps, build_v3_user_turn_prompt(deps, memory_envelope_block=memory_block)
@@ -198,6 +175,12 @@ def persist_ladder_turn_extras(
 
     ladder_state = read_ladder_state(plan.progress)
     proposed = execution.reply.goal_evidence_updates if execution.reply is not None else ()
+    active_rung = plan.active_rung or coerce_rung(plan.progress.active_rung)
+    concept_defs = (
+        [deps.concept_graph.get(cid).plain_definition for cid in get_rung(lesson, active_rung).concept_ids]
+        if deps is not None and lesson.rungs
+        else []
+    )
     updated_goals = evaluate_goal_evidence_updates(
         lesson=lesson,
         current_evidence=base_goals,
@@ -207,6 +190,8 @@ def persist_ladder_turn_extras(
         recent_widget_events=recent_events,
         last_revealed_answer=ladder_state.last_revealed_answer,
         check_passed=plan.check_passed,
+        active_rung=active_rung,
+        reference_texts=concept_defs,
     )
     latest_visual = dict(db_visual) if db_visual else dict(plan.progress.visual_state)
     if "ladder" in plan.progress.visual_state:
@@ -216,7 +201,7 @@ def persist_ladder_turn_extras(
         did_turn_change_visual_surface(plan, deps) or "active_surface" not in latest_visual
     )
     merged_visual = merge_visual_snapshot_into_state(latest_visual, active_snap) if should_merge_snap else latest_visual
-    active_rung = plan.active_rung or plan.progress.active_rung
+    active_rung = plan.active_rung or coerce_rung(plan.progress.active_rung)
     conn.execute(
         "UPDATE lesson_progress SET active_rung = ?, visual_state_json = ?, goal_evidence_json = ?, updated_at = ? "
         "WHERE user_id = ? AND session_id = ?",
@@ -282,6 +267,17 @@ def apply_post_turn_updates(
         if lesson.pedagogy_version == "v2_ladder"
         else plan.progress
     )
+    if deps is not None and deps.confusion_escalated:
+        concept = catalog.concept_graph.get(plan.active_concept_id)
+        MisconceptionRepository(db).record_misconception(
+            user_id=user_id,
+            concept_id=plan.active_concept_id,
+            source_kind="lesson_check",
+            source_id=plan.beat.beat_id,
+            summary=f"Needed a second explanation of {concept.name} during {session.title}.",
+            recorded_at=now,
+            connection=conn,
+        )
     if plan.check_passed is True:
         misc_repo = MisconceptionRepository(db)
         reviewed_cids = {plan.active_concept_id}

@@ -506,11 +506,12 @@ def test_cross_user_isolation_across_map_progress_briefs_visual_state_and_assess
 
             # --- Seed Alice's widget event ---
             lesson_1_00 = app.state.catalog.get_lesson("session.1_00_preview")
+            first_beat_id = lesson_1_00.beats[0].beat_id if lesson_1_00.beats else "beat.1_00_preview.rung_1"
             ev_res = client.post(
                 "/api/widgets/events",
                 json={
                     "session_id": "session.1_00_preview",
-                    "beat_id": lesson_1_00.beats[0].beat_id,
+                    "beat_id": first_beat_id,
                     "widget": "ClinicInvoice",
                     "control": "payment_timing",
                     "old_value": False,

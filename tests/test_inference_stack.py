@@ -543,13 +543,17 @@ def test_sse_7_frame_contract_immediate_ack_status_visual_before_delta_and_zero_
         "read_widget_state",
         "get_mastery",
         "record_evidence",
+        "show_scene",
+        "compose_visual",
+        "patch_visual",
     )
     try:
         with TestClient(app) as client:
             assert client.post(f"/api/lesson/{sid}/start").status_code == 200
+            # On v2_ladder lessons, stepping from Rung 1 -> Rung 2 emits a deterministic pre-prose visual frame.
             res = client.post(
                 f"/api/lesson/{sid}/turn/stream",
-                json={"action": "message", "message": "How do the three statements connect?"},
+                json={"action": "continue"},
             )
             assert res.status_code == 200
             frames = _parse_sse(res.text)
@@ -613,9 +617,13 @@ def test_sse_tool_call_and_result_emit_plain_status_and_visual_before_delta(
         yield raw[:30]
         yield raw[30:]
 
+    from api.identity import DEFAULT_OFFLINE_USER_ID
+    from persistence.progression import set_unlock_all
+
     app = create_app(":memory:")
-    sid = "session.1_00_preview"
+    sid = "session.3_02_structure_of_business"
     try:
+        set_unlock_all(app.state.db, user_id=DEFAULT_OFFLINE_USER_ID, unlock_all=True)
         with TestClient(app) as client:
             assert client.post(f"/api/lesson/{sid}/start").status_code == 200
             monkeypatch.setattr(

@@ -194,6 +194,7 @@ def test_assessment_ui_surface_is_strictly_isolated() -> None:
     # Every export of web/src/components/lesson/ that carries tutor or lesson state.
     banned_tokens = (
         "components/lesson/",
+        "components/labs/",
         "LessonShell",
         "useLessonSession",
         "ChatPane",
@@ -204,6 +205,7 @@ def test_assessment_ui_surface_is_strictly_isolated() -> None:
         "StepPopover",
         "ConceptSheet",
         "/api/lesson",
+        "/api/labs",
         "/api/dev/retrieval",
         "countdown",
         "timer_seconds",
@@ -392,8 +394,13 @@ def test_tutor_agent_and_tools_have_no_db_http_or_web_imports() -> None:
         "agent/ports.py",
         "agent/finance_tool.py",
         "agent/tutor.py",
+        "agent/tutor_v3.py",
         "agent/tutor_validation.py",
         "agent/tools.py",
+        "agent/visual_tools.py",
+        "agent/ladder_planner.py",
+        "agent/ladder_evidence.py",
+        "agent/ladder_state.py",
         "agent/decomposition.py",
         "agent/checks.py",
         "agent/weave.py",
@@ -409,14 +416,16 @@ def test_tutor_agent_and_tools_have_no_db_http_or_web_imports() -> None:
 
 
 def test_tutor_prompt_lives_in_versioned_file() -> None:
-    """Tutor system prompt must reside in a versioned reviewable prompt file (§5.1)."""
+    """Tutor system prompts (v2 + v3) must reside in versioned reviewable prompt files (§5.1)."""
     from agent.tutor import PROMPT_VERSION, load_tutor_prompt
+    from agent.tutor_v3 import PROMPT_V3_VERSION, load_tutor_v3_prompt
 
-    prompt_path = REPO_ROOT / "agent" / "prompts" / f"{PROMPT_VERSION}.md"
-    assert prompt_path.is_file(), f"Missing versioned prompt file: {prompt_path}"
-    text = load_tutor_prompt()
-    assert len(text) > 100
-    assert "plain language" in text.lower()
+    for version, loader in ((PROMPT_VERSION, load_tutor_prompt), (PROMPT_V3_VERSION, load_tutor_v3_prompt)):
+        prompt_path = REPO_ROOT / "agent" / "prompts" / f"{version}.md"
+        assert prompt_path.is_file(), f"Missing versioned prompt file: {prompt_path}"
+        text = loader()
+        assert len(text) > 100
+        assert "plain" in text.lower()
 
 
 def test_curriculum_beat_widget_mounts_validate_against_registry() -> None:

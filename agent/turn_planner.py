@@ -145,6 +145,7 @@ def plan_lesson_turn(
     message: str = "",
     beat_id: BeatId | None = None,
     rung: RungNumber | None = None,
+    concept_id: ConceptId | None = None,
     ladder_command: LadderCommand | None = None,
     selected_choice: str | None = None,
     check_grade: CheckGradeResult | None = None,
@@ -164,23 +165,30 @@ def plan_lesson_turn(
             message=message,
             beat_id=beat_id,
             rung=rung,
+            concept_id=concept_id,
             ladder_command=ladder_command,
             selected_choice=selected_choice,
             check_grade=check_grade,
         )
     beat = find_beat(lesson, progress.current_beat_id)
 
-    if action == "jump_beat" and beat_id is not None:
-        target = find_beat(lesson, beat_id)
+    if action == "jump_beat" and (beat_id is not None or concept_id is not None):
+        valid_cid = concept_id if (concept_id is not None and concept_id in graph) else None
+        if beat_id is not None:
+            target = find_beat(lesson, beat_id)
+        else:
+            ordered = _ordered_beats(lesson)
+            target = next((b for b in ordered if b.concept_id == valid_cid), ordered[0])
         updated = progress.model_copy(update={"current_beat_id": target.beat_id, "updated_at": datetime.now(UTC)})
         return PlannedTurn(
             beat=target,
             progress=updated,
-            active_concept_id=target.concept_id,
+            active_concept_id=valid_cid or target.concept_id,
             user_message=message or f"Jumped to {target.title}",
             progress_changed=True,
             enrollment_changed=True,
             active_check=_check_for_beat(target, updated.completed_beat_ids),
+            review_handoff=valid_cid is not None,
         )
 
     if action == "continue" and active_remediation is None:
@@ -274,20 +282,12 @@ def plan_lesson_turn(
         )
 
     confused, _ = is_confusion_signal(
-        user_action=action,
-        user_message=message,
-        check_passed=None,
-        recent_widget_events=recent_events,
+        user_action=action, user_message=message, check_passed=None, recent_widget_events=recent_events
     )
     if confused or active_remediation is not None:
         target_cid = active_remediation.target_concept_id if active_remediation is not None else beat.concept_id
         decision = _decomp(target_cid, active_remediation, False)
-        return _planned_remediation_turn(
-            beat=beat,
-            progress=progress,
-            decision=decision,
-            user_message=message,
-        )
+        return _planned_remediation_turn(beat=beat, progress=progress, decision=decision, user_message=message)
 
     return PlannedTurn(
         beat=beat,

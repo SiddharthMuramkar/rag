@@ -83,12 +83,13 @@ def _load_latest_statements() -> dict[str, dict[str, dict[str, float]]]:
 
 
 def test_ticket_98_lessons_structure_and_ticket_97_isolation() -> None:
-    """All 6 Ticket #98 sessions are v2_ladder; 1_00 and 1_02 remain untouched for clean #97 rebase."""
+    """All Class 1 Track 1 sessions (Ticket #97 1_00/1_02 + Ticket #98) are valid v2_ladder lessons."""
     catalog = load_curriculum(CONTENT_DIR)
     for sid in TICKET_97_RESERVED_SESSIONS:
         lesson = catalog.get_lesson(sid)
-        assert lesson.pedagogy_version == "v1_beats", f"{sid} must remain untouched for #97 rebase"
-        assert len(lesson.beats) == 3
+        assert lesson.pedagogy_version == "v2_ladder", f"{sid} migrated to v2_ladder in #97"
+        assert lesson.beats == []
+        assert [r.rung for r in lesson.rungs] == [1, 2, 3]
 
     for sid in TICKET_98_SESSIONS:
         session = catalog.get_session(sid)
@@ -292,7 +293,7 @@ def test_zero_overlap_with_track1_items_zero_jargon_and_zero_forward_callbacks()
     catalog = load_curriculum(CONTENT_DIR)
     track1_items = json.loads(TRACK1_ITEMS_PATH.read_text(encoding="utf-8"))["items"]
     seeded_items = load_seed_items(catalog)
-    assert len(seeded_items) == 683
+    assert len(seeded_items) == 730
 
     item_prompts = [it["prompt"].strip().lower() for it in track1_items]
     item_token_sets = [set(re.findall(r"[a-z0-9]+", p)) for p in item_prompts]

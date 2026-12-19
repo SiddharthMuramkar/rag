@@ -22,10 +22,10 @@ from agent.ports import (
     StreamingModelPort,
 )
 from agent.tutor import PROMPT_VERSION, run_tutor_turn, tutor_agent
-from agent.tutor_types import LadderCommand, PlannedTurn, TutorDeps, TutorTurnExecution, ViewportMode
+from agent.tutor_types import LadderCommand, PlannedTurn, TurnVisualContext, TutorDeps, TutorTurnExecution, ViewportMode
 from agent.tutor_v3 import PROMPT_V3_VERSION, build_pre_prose_visual_payload, run_tutor_v3_turn, tutor_v3_agent
 from agent.tutor_validation import assemble_tutor_turn, resolve_step_visual_mounts
-from core.domain import BeatId, Lesson, RungNumber, Session, SessionId, TutorReply, UserId
+from core.domain import BeatId, ConceptId, Lesson, RungNumber, Session, SessionId, TutorReply, UserId
 from persistence.lessons import UserTurnAction
 from retrieval.ports import PUBLIC_RETRIEVAL_ERROR_MESSAGE, RetrievalBackendError
 
@@ -143,10 +143,12 @@ async def stream_lesson_turn_sse(
     message: str = "",
     beat_id: BeatId | None = None,
     rung: RungNumber | None = None,
+    concept_id: ConceptId | None = None,
     ladder_command: LadderCommand | None = None,
     selected_choice: str | None = None,
     viewport: ViewportMode = "split",
     client_turn_id: str | None = None,
+    visual_context: TurnVisualContext | None = None,
 ) -> AsyncIterator[str]:
     """Emit the 7-frame SSE contract: `ack`, `status`, `visual`, `delta`, `reset`, `final`, `error`."""
     preflight = await asyncio.to_thread(
@@ -174,10 +176,12 @@ async def stream_lesson_turn_sse(
             message=message,
             beat_id=beat_id,
             rung=rung,
+            concept_id=concept_id,
             ladder_command=ladder_command,
             selected_choice=selected_choice,
             viewport=viewport,
             client_turn_id=client_turn_id,
+            visual_context=visual_context,
         )
     except ModelExecutionError as exc:
         _LOGGER.warning("Turn preparation model call failed: call_id=%s", exc.call_record.call_id)

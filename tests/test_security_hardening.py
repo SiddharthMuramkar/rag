@@ -200,13 +200,20 @@ def test_b2_legacy_progress_and_turn_tx_preserve_v2_visual_state_and_active_rung
             assert vis_res.status_code == 200
             assert vis_res.json()["active_rung"] == 3
 
-            # Seed goal_evidence directly to confirm turn_tx & legacy progress keep it intact too.
+            # Seed goal_evidence directly using authored lesson goals to confirm turn_tx & legacy progress keep it intact.
             db = app.state.db
+            lesson_obj = app.state.catalog.get_lesson(sid)
+            goal_ids = [g.goal_id for g in lesson_obj.learning_goals]
+            assert len(goal_ids) >= 2
+            seeded_goals = {gid: ("observed" if i == 0 else "not_yet") for i, gid in enumerate(goal_ids)}
+            explicit_goals = {
+                gid: ("observed" if i == 0 else ("verified" if i == 1 else "not_yet")) for i, gid in enumerate(goal_ids)
+            }
             existing = get_lesson_progress(db, user_id=DEFAULT_OFFLINE_USER_ID, session_id=sid)
             assert existing is not None
             upsert_lesson_progress(
                 db,
-                existing.model_copy(update={"goal_evidence": {"goal.01": "observed"}}),
+                existing.model_copy(update={"goal_evidence": seeded_goals}),
             )
 
             # 2. Legacy POST /api/lesson/{id}/progress must NOT wipe active_rung, visual_state, or goal_evidence.
@@ -220,7 +227,7 @@ def test_b2_legacy_progress_and_turn_tx_preserve_v2_visual_state_and_active_rung
             assert after_prog is not None
             assert after_prog.active_rung == 3
             assert after_prog.visual_state.get("active_surface", {}).get("surface_id") == "surf.b2_check"
-            assert after_prog.goal_evidence == {"goal.01": "observed"}
+            assert after_prog.goal_evidence == seeded_goals
             assert after_prog.widget_states == {"clinic_invoice": {"collected": True}}
 
             # 3. persist_turn_atomically with default empty v2 fields must also preserve existing v2 columns.
@@ -252,12 +259,10 @@ def test_b2_legacy_progress_and_turn_tx_preserve_v2_visual_state_and_active_rung
             assert after_tx is not None
             assert after_tx.active_rung == 3
             assert after_tx.visual_state.get("active_surface", {}).get("surface_id") == "surf.b2_check"
-            assert after_tx.goal_evidence == {"goal.01": "observed"}
+            assert after_tx.goal_evidence == seeded_goals
 
             # 4. Explicit non-empty v2 update in persist_turn_atomically MUST persist.
-            updated_progress = after_tx.model_copy(
-                update={"active_rung": 2, "goal_evidence": {"goal.01": "observed", "goal.02": "verified"}}
-            )
+            updated_progress = after_tx.model_copy(update={"active_rung": 2, "goal_evidence": explicit_goals})
             persist_turn_atomically(
                 db,
                 user_id=DEFAULT_OFFLINE_USER_ID,
@@ -275,7 +280,7 @@ def test_b2_legacy_progress_and_turn_tx_preserve_v2_visual_state_and_active_rung
             after_explicit = get_lesson_progress(db, user_id=DEFAULT_OFFLINE_USER_ID, session_id=sid)
             assert after_explicit is not None
             assert after_explicit.active_rung == 2
-            assert after_explicit.goal_evidence == {"goal.01": "observed", "goal.02": "verified"}
+            assert after_explicit.goal_evidence == explicit_goals
     finally:
         app.state.db.close()
 
@@ -701,7 +706,7 @@ def test_lane_a_h4_post_asc842_false_preserves_rd_capitalization_and_excludes_le
     snap_lly = build_macro_snapshot(
         "lab_workspace", {"lab_id": "lab_1_2", "company": "LLY", "post_asc842": False, "rd_amort_life": 10}
     )
-    assert snap_lly.surface_id == "surf.lab_1_2_lly"
+    assert snap_lly.surface_id == "surf.lab.1_2_lly"
 
 
 # ---------------------------------------------------------------------------

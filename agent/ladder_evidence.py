@@ -12,10 +12,12 @@ from core.domain import (
     GoalEvidenceStatus,
     GoalEvidenceUpdate,
     Lesson,
+    RungNumber,
     WidgetEvent,
 )
 
 __all__ = [
+    "detect_confusion_escalation",
     "detect_deep_tutor_escalation",
     "evaluate_goal_evidence_updates",
     "init_goal_evidence",
@@ -56,15 +58,50 @@ def _substantive_tokens(text: str) -> list[str]:
     return [tok for tok in _WORD_RE.findall(text.lower()) if tok not in _HOLLOW_TOKENS]
 
 
-def _is_echo_of_revealed(user_message: str, last_revealed_answer: str | None) -> bool:
-    if not last_revealed_answer:
+def _is_echo_of_revealed(
+    user_message: str,
+    last_revealed_answer: str | None,
+    *,
+    reference_texts: Sequence[str] = (),
+) -> bool:
+    u_words = _WORD_RE.findall(user_message.lower())
+    u_tokens = set(u_words)
+    if not u_tokens:
         return False
-    u_tokens = set(_WORD_RE.findall(user_message.lower()))
-    r_tokens = set(_WORD_RE.findall(last_revealed_answer.lower()))
-    if not u_tokens or not r_tokens:
+    refs = [text for text in (last_revealed_answer, *reference_texts) if text and text.strip()]
+    if not refs:
         return False
-    overlap = len(u_tokens & r_tokens) / max(1, len(u_tokens))
-    return overlap >= 0.8 and not bool(u_tokens & _REASONING_MARKERS)
+    has_reasoning = bool(u_tokens & _REASONING_MARKERS)
+    if len(u_words) >= 6:
+        norm_user = " ".join(u_words)
+        if any(norm_user in " ".join(_WORD_RE.findall(ref.lower())) for ref in refs):
+            return True
+    if last_revealed_answer:
+        r_tokens = set(_WORD_RE.findall(last_revealed_answer.lower()))
+        if r_tokens and (len(u_tokens & r_tokens) / max(1, len(u_tokens))) >= 0.8 and not has_reasoning:
+            return True
+    if has_reasoning or any(ch.isdigit() for ch in user_message):
+        return False
+    combined_tokens: set[str] = set()
+    for ref in refs:
+        combined_tokens.update(_WORD_RE.findall(ref.lower()))
+    if not combined_tokens:
+        return False
+    return (len(u_tokens & combined_tokens) / max(1, len(u_tokens))) >= 0.8
+
+
+def _collect_rung_reference_texts(
+    lesson: Lesson,
+    active_rung: RungNumber | None,
+    extra_texts: Sequence[str],
+) -> list[str]:
+    texts: list[str] = []
+    if lesson.rungs:
+        rungs = [r for r in lesson.rungs if active_rung is None or r.rung == active_rung] or list(lesson.rungs)
+        for rung in rungs:
+            texts.extend((rung.title, rung.guiding_question, rung.summary))
+    texts.extend(extra_texts)
+    return texts
 
 
 def evaluate_goal_evidence_updates(
@@ -77,6 +114,8 @@ def evaluate_goal_evidence_updates(
     recent_widget_events: Sequence[WidgetEvent] = (),
     last_revealed_answer: str | None = None,
     check_passed: bool | None = None,
+    active_rung: RungNumber | None = None,
+    reference_texts: Sequence[str] = (),
 ) -> dict[str, GoalEvidenceStatus]:
     """Validate proposed Learning Goal updates, rejecting hollow replies, raw clicks, and echoes."""
     updated = init_goal_evidence(lesson, current_evidence)
@@ -89,7 +128,8 @@ def evaluate_goal_evidence_updates(
         return updated
     if recent_widget_events and _CLICK_ONLY_RE.match(clean_msg.lower()) and len(substantive) < 6:
         return updated
-    if _is_echo_of_revealed(clean_msg, last_revealed_answer):
+    refs = _collect_rung_reference_texts(lesson, active_rung, reference_texts)
+    if _is_echo_of_revealed(clean_msg, last_revealed_answer, reference_texts=refs):
         return updated
 
     has_reasoning = bool(set(substantive) & _REASONING_MARKERS) or any(ch.isdigit() for ch in clean_msg)
@@ -107,20 +147,14 @@ def evaluate_goal_evidence_updates(
     return updated
 
 
-def detect_deep_tutor_escalation(
+def detect_confusion_escalation(
     *,
     action: str,
     user_message: str,
     beat_id: str,
     prior_turns: Sequence[_PriorTurnLike],
-    ladder_command: LadderCommand | None = None,
 ) -> bool:
-    """Deterministically escalate to `tutor_deep` on 2+ consecutive confused turns or explicit deep-dive."""
-    if ladder_command == "dig_deeper":
-        return True
-    lower = user_message.lower()
-    if any(phrase in lower for phrase in _DEEP_DIVE_PHRASES):
-        return True
+    """Return True when the learner submits 2+ consecutive confused turns on the same beat/rung."""
     cur_confused = (
         action == "confused"
         or is_confusion_signal(
@@ -137,3 +171,22 @@ def detect_deep_tutor_escalation(
         )[0]
     )
     return prev_confused and last.beat_id == beat_id
+
+
+def detect_deep_tutor_escalation(
+    *,
+    action: str,
+    user_message: str,
+    beat_id: str,
+    prior_turns: Sequence[_PriorTurnLike],
+    ladder_command: LadderCommand | None = None,
+) -> bool:
+    """Deterministically escalate to `tutor_deep` on 2+ consecutive confused turns or explicit deep-dive."""
+    if ladder_command == "dig_deeper":
+        return True
+    lower = user_message.lower()
+    if any(phrase in lower for phrase in _DEEP_DIVE_PHRASES):
+        return True
+    return detect_confusion_escalation(
+        action=action, user_message=user_message, beat_id=beat_id, prior_turns=prior_turns
+    )
