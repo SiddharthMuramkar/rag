@@ -43,6 +43,57 @@ def test_lab1_1_workspace_data_matches_audited_costco_and_respects_1_04a_firewal
         assert forbidden not in all_text, f"Lab 1.1 breached 1_04a syllabus firewall with {forbidden!r}"
 
 
+def test_all_core8_lab1_1_workspace_and_visual_surface_match_audited_json() -> None:
+    """Parity guard: every Core-8 company's Lab 1.1 workspace & A2UI VisualSurface matches audited JSON."""
+    import json
+    from pathlib import Path
+
+    from labs.library import list_all_companies
+    from labs.visual_surface import build_lab1_1_visual_surface
+
+    raw = json.loads(Path("content/datasets/real_world_lab_library.json").read_text(encoding="utf-8"))
+    raw_by_ticker = {entry["ticker"]: entry for entry in raw["companies"]}
+    companies = list_all_companies()
+    assert len(companies) == 8
+
+    for anchor in companies:
+        peer = get_company(get_contrast_peer(anchor.ticker, "lab.1_1"))
+        workspace = build_lab1_1_workspace_data(anchor=anchor, peer=peer)
+        surface = build_lab1_1_visual_surface(anchor=anchor, peer=peer, workspace=workspace, inputs=LabPhase1Inputs())
+        raw_entry = raw_by_ticker[anchor.ticker]
+        target_fy = raw_entry["filing"]["fiscal_year_label"]
+        raw_is = next(r for r in raw_entry["income_statements"] if r["fiscal_year"] == target_fy)
+        raw_bs = next(r for r in raw_entry["balance_sheets"] if r["fiscal_year"] == target_fy)
+        raw_cf = next(r for r in raw_entry["cash_flows"] if r["fiscal_year"] == target_fy)
+
+        expected_ni = round(float(raw_is["net_income_consolidated"]), 2)
+        expected_ocf = round(float(raw_cf["operating_cash_flow"]), 2)
+        expected_capex = round(float(raw_cf["capex"]), 2)
+        expected_fcf = round(expected_ocf - expected_capex, 2)
+        expected_payout = round(float(raw_cf["dividends_paid"]) + float(raw_cf["buybacks"]), 2)
+        expected_bs_cash = round(float(raw_bs["cash"]) + float(raw_bs["restricted_cash"]), 2)
+        expected_cf_cash = round(float(raw_cf["ending_cash_and_restricted"]), 2)
+
+        metrics = {m.path: m.value for m in workspace.computed_metrics}
+        dm = {entry.path: entry.value for entry in surface.data_model}
+
+        for store in (metrics, dm):
+            assert store["/computed/net_income_m"] == pytest.approx(expected_ni, abs=0.01)
+            assert store["/computed/operating_cash_flow_m"] == pytest.approx(expected_ocf, abs=0.01)
+            assert store["/computed/capex_m"] == pytest.approx(expected_capex, abs=0.01)
+            assert store["/computed/free_cash_flow_m"] == pytest.approx(expected_fcf, abs=0.01)
+            assert store["/computed/total_shareholder_payout_m"] == pytest.approx(expected_payout, abs=0.01)
+            assert store["/computed/bs_cash_and_restricted_m"] == pytest.approx(expected_bs_cash, abs=0.01)
+            assert store["/computed/cf_ending_cash_and_restricted_m"] == pytest.approx(expected_cf_cash, abs=0.01)
+
+        assert dm["/inputs/anchor_ticker"] == anchor.ticker
+        assert dm["/inputs/peer_ticker"] == peer.ticker
+        assert dm["/inputs/tagged_rows"] == []
+        surface_json = surface.model_dump_json().lower()
+        for forbidden in ("roic", "asc 842", "fcf_ex_sbc", "all_in_coverage"):
+            assert forbidden not in surface_json
+
+
 def test_lab1_1_phase1_verification_passes_accurate_cmg_and_catches_restricted_cash_or_payout_errors() -> None:
     anchor = get_company("CMG")
     peer = get_company(get_contrast_peer("CMG", "lab.1_1"))

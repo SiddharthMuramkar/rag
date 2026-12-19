@@ -27,6 +27,7 @@ function isProtectedPagePath(pathname: string): boolean {
     pathname === "/learn" ||
     pathname.startsWith("/learn/") ||
     pathname === "/history" ||
+    pathname.startsWith("/history/") ||
     pathname === "/map" ||
     pathname.startsWith("/map/") ||
     pathname === "/progress" ||
@@ -144,8 +145,11 @@ export async function proxy(request: NextRequest) {
   );
 
   if (isDevPage) {
-    const maintainers = (process.env.RAGBOT_MAINTAINER_IDS ?? "").split(",").map((id) => id.trim());
-    if (!session.user || !maintainers.includes(session.user.id)) {
+    const maintainers = (process.env.RAGBOT_MAINTAINER_IDS ?? "")
+      .split(",")
+      .map((id) => id.trim())
+      .filter(Boolean);
+    if (!session.user?.id || !maintainers.includes(session.user.id)) {
       return new NextResponse(null, { status: 404 });
     }
   }

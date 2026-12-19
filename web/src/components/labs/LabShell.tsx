@@ -124,35 +124,37 @@ export function LabShell({ labId, renderVisualSurface }: LabShellProps) {
     const ws = lab.workspace;
     const workspaceKey = `${ws.anchor.ticker}:${ws.session.phase}`;
     body = (
-      <ResizableSplitPane
-        maximize="split"
-        mobileActivePane={mobilePane}
-        onMobilePaneChange={setMobilePane}
-        leftTabLabel="Filing Lab"
-        rightTabLabel="Defense"
-        rightHasContent
-        left={
-          <LabWorkspacePane
-            key={workspaceKey}
-            workspace={ws}
-            busy={lab.busy || lab.streaming}
-            onSaveCheckpoint={(inputs) => void lab.saveCheckpoint(inputs)}
-            onCommit={(inputs) => void lab.commitBrief(inputs)}
-            renderVisualSurface={renderVisualSurface}
-          />
-        }
-        right={
-          <LabTutorPane
-            workspace={ws}
-            busy={lab.busy}
-            streaming={lab.streaming}
-            pendingStream={lab.pendingStream}
-            actionError={lab.actionError}
-            onSendTurn={lab.sendTurn}
-            onReopenPhase1={lab.reopenPhase1}
-          />
-        }
-      />
+      <main id="main-content" tabIndex={-1} className="flex min-h-0 flex-1 flex-col">
+        <ResizableSplitPane
+          maximize="split"
+          mobileActivePane={mobilePane}
+          onMobilePaneChange={setMobilePane}
+          leftTabLabel="Filing Lab"
+          rightTabLabel="Defense"
+          rightHasContent
+          left={
+            <LabWorkspacePane
+              key={workspaceKey}
+              workspace={ws}
+              busy={lab.busy || lab.streaming}
+              onSaveCheckpoint={(inputs) => void lab.saveCheckpoint(inputs)}
+              onCommit={(inputs) => void lab.commitBrief(inputs)}
+              renderVisualSurface={renderVisualSurface}
+            />
+          }
+          right={
+            <LabTutorPane
+              workspace={ws}
+              busy={lab.busy}
+              streaming={lab.streaming}
+              pendingStream={lab.pendingStream}
+              actionError={lab.actionError}
+              onSendTurn={lab.sendTurn}
+              onReopenPhase1={lab.reopenPhase1}
+            />
+          }
+        />
+      </main>
     );
   } else {
     body = null;
