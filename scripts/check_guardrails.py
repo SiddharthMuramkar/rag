@@ -94,6 +94,7 @@ DEV_SURFACE_DIRS: tuple[str, ...] = ("app/dev", "components/dev")
 # web/src files (relative paths) that must name /dev, each with the reason it is allowed.
 DEV_PATH_ALLOWLIST: dict[str, str] = {
     "proxy.ts": "Routing gate: it 404s /dev pages for everyone but maintainers, so it has to match the path.",
+    "proxy.test.ts": "Routing test: it asserts the proxy matcher keeps /dev pages behind the maintainer gate.",
 }
 DEV_LINK_RE = re.compile(r"""href=\{?\s*["'`]/dev\b|["'`]/dev/""")
 STUDIO_RE = re.compile(r"\bStudio\b")

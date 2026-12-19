@@ -122,8 +122,9 @@ export function mergeWidgetEvent(
   event: WidgetEvent,
 ): Record<string, Record<string, unknown>> {
   const prev = states[event.widget] ?? {};
+  const base = event.widget === "ValuationModel" && event.control === "preset_id" ? {} : prev;
   const nextWidgetState: Record<string, unknown> = {
-    ...prev,
+    ...base,
     [event.control]: event.new_value,
     _last_snapshot: event.output_snapshot,
   };

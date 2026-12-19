@@ -281,6 +281,21 @@ describe("useLessonSession", () => {
     });
   });
 
+  it("drops prior ValuationModel overrides when merging a preset switch", () => {
+    const presetEvent = {
+      ...EVENT,
+      widget: "ValuationModel" as const,
+      control: "preset_id",
+      new_value: "nvda_fy2025",
+      output_snapshot: { value_per_share: 115 },
+    };
+    expect(
+      mergeWidgetEvent({ ValuationModel: { preset_id: "ko_fy2024", debt: 500 } }, presetEvent),
+    ).toEqual({
+      ValuationModel: { preset_id: "nvda_fy2025", _last_snapshot: { value_per_share: 115 } },
+    });
+  });
+
   it("finishes a lesson and reports a plain error if finishing fails", async () => {
     bffPost.mockResolvedValueOnce(BASE_STATE);
     const { result } = await startedHook();

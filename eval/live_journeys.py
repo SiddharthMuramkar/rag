@@ -250,13 +250,43 @@ def run_live_journeys(
     max_usd: float = 5.0,
     selected: set[str] | None = None,
 ) -> LiveEvalSummary:
-    """Execute the 10 scripted beginner journeys against a live model provider."""
+    """Execute the 10 scripted beginner journeys against a live model provider, restoring env afterwards."""
     signing_key = "live-journeys-local-key"
+    env_keys = ("RAGBOT_OFFLINE", "RAGBOT_BFF_HMAC_SECRET", "TUTOR_MODEL", "GRADING_MODEL")
+    previous_env = {key: os.environ.get(key) for key in env_keys}
     os.environ["RAGBOT_OFFLINE"] = "0"
     os.environ["RAGBOT_BFF_HMAC_SECRET"] = signing_key
     os.environ["TUTOR_MODEL"] = f"{provider}:{model_id}"
     os.environ["GRADING_MODEL"] = f"{provider}:{model_id}"
+    try:
+        return _run_live_journeys(
+            provider=provider,
+            model_id=model_id,
+            tmp_dir=tmp_dir,
+            signing_key=signing_key,
+            max_turns=max_turns,
+            max_usd=max_usd,
+            selected=selected,
+        )
+    finally:
+        for key, previous in previous_env.items():
+            if previous is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = previous
 
+
+def _run_live_journeys(
+    *,
+    provider: str,
+    model_id: str,
+    tmp_dir: Path,
+    signing_key: str,
+    max_turns: int = 40,
+    max_usd: float = 5.0,
+    selected: set[str] | None = None,
+) -> LiveEvalSummary:
+    """Run the journeys with provider environment variables already applied by run_live_journeys."""
     budget = TurnBudget(max_turns=max_turns, max_usd=max_usd)
     app = create_app(f"sqlite:///{tmp_dir / 'live_journeys.db'}", index_path=Path("data/pipeline/05_index.jsonl"))
     for lid in ("live-j1", "live-j3", "live-j4", "live-j5", "live-j7", "live-j8", "live-j9", "live-j10"):
