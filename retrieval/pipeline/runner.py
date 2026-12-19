@@ -6,6 +6,7 @@ from core.dag import ConceptGraph
 from core.loader import load_concept_graph
 from retrieval.adapters.factory import DEFAULT_INDEX_PATH, build_adapters
 from retrieval.pipeline.acquire import acquire_corpus
+from retrieval.pipeline.coverage import verify_corpus_coverage
 from retrieval.pipeline.embed import embed_chunks
 from retrieval.pipeline.enrich import enrich_segments
 from retrieval.pipeline.index import index_records
@@ -42,6 +43,8 @@ def run_pipeline(
         store = store or bundle.store
 
     docs, r1 = acquire_corpus(root, pipeline_dir, specs=specs)
+    if specs is CORE_SOURCES:
+        verify_corpus_coverage(root, docs)
     segments, r2 = segment_documents(docs, pipeline_dir)
     chunks, r3 = enrich_segments(segments, concept_graph, pipeline_dir, tags_path)
     records, r4 = embed_chunks(chunks, embeddings, pipeline_dir)

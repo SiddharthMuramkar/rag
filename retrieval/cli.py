@@ -177,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
     p_search.add_argument("--concept", action="append", default=[])
     p_search.add_argument("--session", action="append", default=[])
     p_search.add_argument("--max-difficulty", type=int, default=None)
-    p_search.add_argument("--source-kind", action="append", choices=["lecture", "slide", "sheet", "post"])
+    p_search.add_argument("--source-kind", action="append", choices=["lecture", "slide", "sheet", "post", "lab_guide"])
     p_search.add_argument("--k", type=int, default=5)
     p_search.set_defaults(func=_cmd_search)
 
