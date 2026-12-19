@@ -271,4 +271,93 @@ describe("StudioHeader", () => {
     fireEvent.keyDown(menu, { key: "Escape" });
     expect(screen.queryByRole("menu", { name: "Lesson options" })).not.toBeInTheDocument();
   });
+
+  it("fits 320px mobile when signed out by tucking theme toggle into Lesson options and enforces non-pointer popover mutual exclusion", async () => {
+    stubPreferencesApi(false);
+
+    const { rerender } = render(
+      <DiversifiedAuthContext.Provider value={SIGNED_OUT_AUTH}>
+        <StudioHeader
+          courseTitle="Accounting"
+          lessonTitle="2. Income Statements: Measuring Profits"
+          syllabusOpen={false}
+          onToggleSyllabus={vi.fn()}
+          completedSteps={1}
+          totalSteps={3}
+          returnTo={`/learn/${FIXTURE_SESSION_ID}`}
+          stepPopover={{
+            beats: BEATS,
+            currentBeatId: BEATS[1].beat_id,
+            completedBeatIds: [BEATS[0].beat_id],
+            visitedBeatIds: [BEATS[0].beat_id, BEATS[1].beat_id],
+            onJump: vi.fn(),
+            lessonTitle: "2. Income Statements: Measuring Profits",
+          }}
+        />
+      </DiversifiedAuthContext.Provider>,
+    );
+
+    // Standalone theme toggle is hidden below sm so 320px header never overflows
+    const themeBtn = screen.getByRole("button", { name: "Dark mode" });
+    expect(themeBtn.className).toContain("hidden");
+    expect(themeBtn.className).toContain("sm:inline-flex");
+
+    // Non-pointer click() on StepPopover then Lesson options closes StepPopover
+    const stepPill = screen.getByTestId("step-pill");
+    const moreTrigger = screen.getByTestId("lesson-more-menu");
+    fireEvent.click(stepPill);
+    expect(screen.getByTestId("step-popover")).toBeInTheDocument();
+
+    fireEvent.click(moreTrigger);
+    expect(screen.queryByTestId("step-popover")).not.toBeInTheDocument();
+    const moreMenu = screen.getByRole("menu", { name: "Lesson options" });
+    const lightRadio = within(moreMenu).getByRole("menuitemradio", { name: "Light" });
+    const darkRadio = within(moreMenu).getByRole("menuitemradio", { name: "Dark" });
+    expect(lightRadio).toBeInTheDocument();
+    expect(darkRadio).toBeInTheDocument();
+    expect(lightRadio).toHaveFocus();
+    fireEvent.keyDown(moreMenu, { key: "ArrowDown" });
+    expect(darkRadio).toHaveFocus();
+
+    // Reverse: clicking StepPopover closes Lesson options without pointerdown
+    fireEvent.click(stepPill);
+    expect(screen.queryByRole("menu", { name: "Lesson options" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("step-popover")).toBeInTheDocument();
+
+    // Clicking syllabus breadcrumb closes open StepPopover without pointerdown
+    fireEvent.click(screen.getByTestId("lesson-breadcrumb-trigger"));
+    expect(screen.queryByTestId("step-popover")).not.toBeInTheDocument();
+
+    // Signed-in mutual exclusion between StepPopover and AuthNavControl via non-pointer click()
+    rerender(
+      <DiversifiedAuthContext.Provider value={SIGNED_IN_AUTH}>
+        <StudioHeader
+          courseTitle="Accounting"
+          lessonTitle="2. Income Statements: Measuring Profits"
+          syllabusOpen={false}
+          onToggleSyllabus={vi.fn()}
+          completedSteps={1}
+          totalSteps={3}
+          returnTo={`/learn/${FIXTURE_SESSION_ID}`}
+          stepPopover={{
+            beats: BEATS,
+            currentBeatId: BEATS[1].beat_id,
+            completedBeatIds: [BEATS[0].beat_id],
+            visitedBeatIds: [BEATS[0].beat_id, BEATS[1].beat_id],
+            onJump: vi.fn(),
+            lessonTitle: "2. Income Statements: Measuring Profits",
+          }}
+        />
+      </DiversifiedAuthContext.Provider>,
+    );
+
+    const accountBtn = screen.getByRole("button", { name: "Account menu" });
+    fireEvent.click(accountBtn);
+    expect(screen.queryByTestId("step-popover")).not.toBeInTheDocument();
+    expect(screen.getByRole("menu", { name: "Account menu" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("step-pill"));
+    expect(screen.queryByRole("menu", { name: "Account menu" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("step-popover")).toBeInTheDocument();
+  });
 });

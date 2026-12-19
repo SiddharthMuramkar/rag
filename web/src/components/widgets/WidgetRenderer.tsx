@@ -3,6 +3,8 @@
 import {
   Component,
   useCallback,
+  useEffect,
+  useRef,
   useState,
   type ComponentType,
   type ReactNode,
@@ -78,13 +80,19 @@ async function readApiError(response: Response): Promise<string> {
   return `Widget event persistence failed (HTTP ${response.status}).`;
 }
 
-function renderValidatedWidget<K extends RegisteredWidgetName>(
-  widget: K,
-  rawProps: unknown,
-  interactive: boolean,
-  reportEvents: boolean,
-  onEmit: (widgetName: K, event: WidgetEventMap[K]) => void,
-): ReactNode {
+function ValidatedWidget<K extends RegisteredWidgetName>({
+  widget,
+  rawProps,
+  interactive,
+  reportEvents,
+  onEmit,
+}: {
+  widget: K;
+  rawProps: unknown;
+  interactive: boolean;
+  reportEvents: boolean;
+  onEmit: (widgetName: K, event: WidgetEventMap[K]) => void;
+}) {
   const validation = validateWidgetProps(widget, rawProps);
   if (!validation.ok) {
     return (
@@ -123,9 +131,61 @@ export function WidgetRenderer({
 }: WidgetRendererProps) {
   // Technical reason for a failed save; shown to the learner only as plain copy.
   const [eventSyncError, setEventSyncError] = useState<string | null>(null);
+  const queueRef = useRef<
+    Array<{
+      payload: WidgetEventCreateRequest;
+      seq: number;
+      gen: number;
+      onRecorded?: typeof onEventRecorded;
+    }>
+  >([]);
+  const drainingRef = useRef(false);
+  const latestSeqRef = useRef(0);
+  const generationRef = useRef(0);
+
+  useEffect(() => {
+    generationRef.current += 1;
+    return () => {
+      generationRef.current += 1;
+    };
+  }, [sessionId, beatId]);
+
+  const drainQueue = useCallback(async () => {
+    while (queueRef.current.length > 0) {
+      const item = queueRef.current[0];
+      if (!item) break;
+      try {
+        if (generationRef.current !== item.gen) continue;
+        const response = await fetch("/api/bff/api/widgets/events", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(item.payload),
+        });
+        if (generationRef.current !== item.gen) continue;
+        if (!response.ok) {
+          const detail = await readApiError(response);
+          if (item.seq === latestSeqRef.current) setEventSyncError(detail);
+          continue;
+        }
+        const data = (await response.json()) as WidgetEventCreateResponse;
+        if (generationRef.current !== item.gen) continue;
+        if (item.seq === latestSeqRef.current) setEventSyncError(null);
+        item.onRecorded?.(data.event);
+      } catch (err) {
+        if (generationRef.current === item.gen && item.seq === latestSeqRef.current) {
+          setEventSyncError(
+            err instanceof Error ? err.message : "Network error recording widget interaction.",
+          );
+        }
+      } finally {
+        queueRef.current.shift();
+      }
+    }
+    drainingRef.current = false;
+  }, []);
 
   const handleWidgetEvent = useCallback(
-    async <K extends RegisteredWidgetName>(widget: K, event: WidgetEventMap[K]) => {
+    <K extends RegisteredWidgetName>(widget: K, event: WidgetEventMap[K]) => {
       onLocalEvent?.(widget, event);
       if (!mount.report_events || !sessionId || !beatId) {
         return;
@@ -140,27 +200,18 @@ export function WidgetRenderer({
         new_value: event.new_value,
         output_snapshot: event.output_snapshot as unknown as Record<string, unknown>,
       };
+      const seq = ++latestSeqRef.current;
+      const gen = generationRef.current;
 
-      try {
-        const response = await fetch("/api/bff/api/widgets/events", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        if (!response.ok) {
-          setEventSyncError(await readApiError(response));
-          return;
-        }
-        const data = (await response.json()) as WidgetEventCreateResponse;
-        setEventSyncError(null);
-        onEventRecorded?.(data.event);
-      } catch (err) {
-        setEventSyncError(
-          err instanceof Error ? err.message : "Network error recording widget interaction.",
-        );
+      // Serialize persistence per widget so rapid control changes arrive at the
+      // server and feed back into onEventRecorded in the exact order emitted.
+      queueRef.current.push({ payload, seq, gen, onRecorded: onEventRecorded });
+      if (!drainingRef.current) {
+        drainingRef.current = true;
+        void drainQueue();
       }
     },
-    [beatId, mount.report_events, onEventRecorded, onLocalEvent, sessionId],
+    [beatId, drainQueue, mount.report_events, onEventRecorded, onLocalEvent, sessionId],
   );
 
   if (!isRegisteredWidgetName(mount.widget)) {
@@ -176,15 +227,13 @@ export function WidgetRenderer({
 
   return (
     <div className="space-y-2">
-      {renderValidatedWidget(
-        mount.widget,
-        mount.props,
-        mount.interactive,
-        mount.report_events,
-        (widgetName, event) => {
-          void handleWidgetEvent(widgetName, event);
-        },
-      )}
+      <ValidatedWidget
+        widget={mount.widget}
+        rawProps={mount.props}
+        interactive={mount.interactive}
+        reportEvents={mount.report_events}
+        onEmit={handleWidgetEvent}
+      />
 
       {eventSyncError ? (
         <p

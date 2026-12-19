@@ -586,3 +586,65 @@ def test_clinic_invoice_snapshot_reconciles_assets_and_equity() -> None:
         output_snapshot=paid.model_dump(mode="json"),
     )
     assert ev.control == "payment_timing"
+
+
+def test_record_widget_event_atomically_merges_controls_without_clobbering_beat_progress() -> None:
+    """DEF-0007: record_widget_event updates widget_states_json in the same transaction without clobbering beat fields."""
+    from core.domain import LessonProgress
+    from persistence.lessons import get_lesson_progress, upsert_lesson_progress
+
+    db = Database("sqlite:///:memory:")
+    try:
+        apply_migrations(db)
+        seed_baseline_rows(db, load_tracks(), load_concept_graph())
+        upsert_lesson_progress(
+            db,
+            LessonProgress(
+                user_id="learner_atomic",
+                session_id=DEV_WIDGETS_SESSION_ID,
+                current_beat_id=DEV_WIDGETS_BEAT_ID,
+                completed_beat_ids=[DEV_WIDGETS_BEAT_ID],
+                widget_states={"WaccAssembler": {"beta": 0.65}},
+                updated_at=datetime.now(UTC),
+            ),
+        )
+        now = datetime.now(UTC)
+        ev1 = WidgetEvent(
+            event_id="wevt_atomic_1",
+            user_id="learner_atomic",
+            session_id=DEV_WIDGETS_SESSION_ID,
+            beat_id=DEV_WIDGETS_BEAT_ID,
+            widget="WaccAssembler",
+            control="debt_weight_pct",
+            old_value=18.0,
+            new_value=32.0,
+            output_snapshot={"wacc_pct": 6.1},
+            recorded_at=now,
+        )
+        ev2 = WidgetEvent(
+            event_id="wevt_atomic_2",
+            user_id="learner_atomic",
+            session_id=DEV_WIDGETS_SESSION_ID,
+            beat_id=DEV_WIDGETS_BEAT_ID,
+            widget="WaccAssembler",
+            control="tax_rate_pct",
+            old_value=25.0,
+            new_value=21.0,
+            output_snapshot={"wacc_pct": 6.3},
+            recorded_at=now,
+        )
+        record_widget_event(db, ev1)
+        record_widget_event(db, ev2)
+
+        prog = get_lesson_progress(db, user_id="learner_atomic", session_id=DEV_WIDGETS_SESSION_ID)
+        assert prog is not None
+        assert prog.current_beat_id == DEV_WIDGETS_BEAT_ID
+        assert prog.completed_beat_ids == [DEV_WIDGETS_BEAT_ID]
+        assert prog.widget_states["WaccAssembler"] == {
+            "beta": 0.65,
+            "debt_weight_pct": 32.0,
+            "tax_rate_pct": 21.0,
+            "_last_snapshot": {"wacc_pct": 6.3},
+        }
+    finally:
+        db.close()

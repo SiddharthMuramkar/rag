@@ -171,13 +171,21 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
   const resumedTurnIdRef = useRef<string | null>(null);
   const sendTurnRef = useRef<((payload: LessonTurnRequest) => Promise<void>) | null>(null);
   const failedRef = useRef<LessonTurnRequest | "complete" | "test" | null>(null);
+  const epochRef = useRef(0);
+  const stateVersionRef = useRef(0);
+  const busyOwnerRef = useRef<object | null>(null);
+  const activeAbortRef = useRef<AbortController | null>(null);
+  const inFlightMutationRef = useRef<Promise<void> | null>(null);
+  const lastWidgetEventAtRef = useRef(new Map<string, number>());
 
   const applyState = useCallback((next: LessonState) => {
+    stateVersionRef.current += 1;
     stateRef.current = next;
     setState(next);
   }, []);
 
   const enterLocked = useCallback((info: LockedInfo) => {
+    stateVersionRef.current += 1;
     stateRef.current = null;
     setState(null);
     setLocked(info);
@@ -187,11 +195,21 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
+    const epoch = ++epochRef.current;
+    const versionAtStart = stateVersionRef.current;
     async function start() {
       setPhase("loading");
       setLoadError(null);
       setActionError(null);
+      setPendingTurn(null);
       try {
+        // If a turn/complete from the previous epoch is still running, let it
+        // settle so this start() reads the state it committed to the server.
+        const pendingMutation = inFlightMutationRef.current;
+        if (pendingMutation) {
+          await pendingMutation.catch(() => undefined);
+          if (epochRef.current !== epoch || signal.aborted) return;
+        }
         let next = await bffPost<LessonState>(lessonPath(sessionId, "start"), undefined, { signal });
         const jumpKey = initialBeatId ? `${sessionId}:${initialBeatId}` : null;
         if (
@@ -210,13 +228,19 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
             };
             next = await bffPost<LessonState>(lessonPath(sessionId, "turn"), body, { signal });
           } catch (error) {
-            if (isAbort(error)) throw error;
+            if (epochRef.current !== epoch || signal.aborted || isAbort(error)) return;
             // Keep the started lesson, but say the jump did not happen.
             failedRef.current = { action: "jump_beat", beat_id: initialBeatId, viewport: detectViewport() };
             setActionError(plainError(error, CHAT.turnError));
           }
         }
-        if (signal.aborted) return;
+        if (epochRef.current !== epoch || signal.aborted) return;
+        if (stateVersionRef.current !== versionAtStart) {
+          // A newer mutation applied fresher state while /start was in flight;
+          // drop the stale payload but leave the UI usable.
+          setPhase((prev) => (prev === "loading" ? "ready" : prev));
+          return;
+        }
         setLocked(null);
         applyState(next);
         setPhase("ready");
@@ -234,7 +258,7 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
           }
         }
       } catch (error) {
-        if (signal.aborted || isAbort(error)) return;
+        if (epochRef.current !== epoch || signal.aborted || isAbort(error)) return;
         const info = lockedFrom(error);
         if (info) {
           enterLocked(info);
@@ -245,16 +269,30 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
       }
     }
     void start();
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      if (epochRef.current === epoch) epochRef.current += 1;
+    };
   }, [sessionId, initialBeatId, reloadTick, applyState, enterLocked]);
 
   // Reset transient navigation lock when Next.js <Activity> hides/unmounts this route,
+  // invalidate any in-flight request so it cannot mutate state after hiding,
   // and reload if the learner toggles "Unlock all lessons" from the Account menu.
   useEffect(() => {
+    const lastWidgetEventAt = lastWidgetEventAtRef.current;
     const off = onPreferencesChanged(() => setReloadTick((n) => n + 1));
     return () => {
       off();
+      epochRef.current += 1;
+      activeAbortRef.current?.abort();
+      activeAbortRef.current = null;
+      inFlightMutationRef.current = null;
+      busyOwnerRef.current = null;
       busyRef.current = false;
+      lastWidgetEventAt.clear();
+      setPendingTurn(null);
+      setSubmitting(false);
+      setCompleting(false);
       setStartingTest(false);
     };
   }, []);
@@ -262,7 +300,12 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
   const sendTurn = useCallback(
     async (payload: LessonTurnRequest) => {
       if (busyRef.current) return;
+      const owner = {};
+      const epoch = epochRef.current;
+      const controller = new AbortController();
+      busyOwnerRef.current = owner;
       busyRef.current = true;
+      activeAbortRef.current = controller;
       setSubmitting(true);
       setActionError(null);
       failedRef.current = null;
@@ -286,49 +329,66 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
         client_turn_id: clientTurnId,
       };
       savePendingTurn(sessionId, { client_turn_id: clientTurnId, payload: body });
-      let receivedFinal = false;
-      let streamError: BffError | null = null;
-      try {
-        await bffPostStream(lessonPath(sessionId, "turn/stream"), body, {
-          onEvent: (event, data) => {
-            if (event === "delta" && data && typeof data === "object" && "paragraphs" in data) {
-              const paragraphs = Array.isArray((data as { paragraphs?: unknown }).paragraphs)
-                ? ((data as { paragraphs: Paragraph[] }).paragraphs)
-                : [];
-              setPendingTurn((prev) =>
-                prev && prev.clientTurnId === clientTurnId
-                  ? { ...prev, streamingParagraphs: paragraphs }
-                  : prev,
-              );
-            } else if (event === "final" && data && typeof data === "object") {
-              receivedFinal = true;
-              clearPendingTurn(sessionId);
-              setPendingTurn(null);
-              applyState(data as LessonState);
-            } else if (event === "error") {
-              streamError = new BffError("server", 502, data);
-            }
-          },
-        });
-        if (streamError) throw streamError;
-        if (!receivedFinal) {
-          throw new BffError("server", 502, { message: "Stream closed before final state." });
+
+      const execute = (async () => {
+        let receivedFinal = false;
+        let streamError: BffError | null = null;
+        try {
+          await bffPostStream(lessonPath(sessionId, "turn/stream"), body, {
+            signal: controller.signal,
+            onEvent: (event, data) => {
+              if (epochRef.current !== epoch) return;
+              if (event === "delta" && data && typeof data === "object" && "paragraphs" in data) {
+                const paragraphs = Array.isArray((data as { paragraphs?: unknown }).paragraphs)
+                  ? ((data as { paragraphs: Paragraph[] }).paragraphs)
+                  : [];
+                setPendingTurn((prev) =>
+                  prev && prev.clientTurnId === clientTurnId
+                    ? { ...prev, streamingParagraphs: paragraphs }
+                    : prev,
+                );
+              } else if (event === "final" && data && typeof data === "object") {
+                receivedFinal = true;
+                clearPendingTurn(sessionId);
+                setPendingTurn(null);
+                applyState(data as LessonState);
+              } else if (event === "error") {
+                streamError = new BffError("server", 502, data);
+              }
+            },
+          });
+          if (streamError) throw streamError;
+          if (!receivedFinal) {
+            throw new BffError("server", 502, { message: "Stream closed before final state." });
+          }
+        } catch (error) {
+          if (epochRef.current !== epoch || isAbort(error)) return;
+          setPendingTurn(null);
+          const info = lockedFrom(error);
+          if (info) {
+            clearPendingTurn(sessionId);
+            enterLocked(info);
+          } else {
+            failedRef.current = body;
+            setActionError(plainError(error, CHAT.turnError));
+          }
+        } finally {
+          if (epochRef.current === epoch) {
+            setPendingTurn((prev) =>
+              prev && prev.clientTurnId === clientTurnId ? null : prev,
+            );
+          }
+          if (busyOwnerRef.current === owner) {
+            busyOwnerRef.current = null;
+            busyRef.current = false;
+            setSubmitting(false);
+          }
+          if (activeAbortRef.current === controller) activeAbortRef.current = null;
         }
-      } catch (error) {
-        setPendingTurn(null);
-        const info = lockedFrom(error);
-        if (info) {
-          clearPendingTurn(sessionId);
-          enterLocked(info);
-        } else {
-          failedRef.current = body;
-          setActionError(plainError(error, CHAT.turnError));
-        }
-      } finally {
-        setPendingTurn(null);
-        busyRef.current = false;
-        setSubmitting(false);
-      }
+      })();
+      inFlightMutationRef.current = execute;
+      await execute;
+      if (inFlightMutationRef.current === execute) inFlightMutationRef.current = null;
     },
     [sessionId, applyState, enterLocked],
   );
@@ -365,40 +425,73 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
 
   const complete = useCallback(async () => {
     if (busyRef.current) return;
+    const owner = {};
+    const epoch = epochRef.current;
+    const controller = new AbortController();
+    busyOwnerRef.current = owner;
     busyRef.current = true;
+    activeAbortRef.current = controller;
     setCompleting(true);
     setActionError(null);
     failedRef.current = null;
-    try {
-      applyState(await bffPost<LessonState>(lessonPath(sessionId, "complete")));
-    } catch (error) {
-      failedRef.current = "complete";
-      setActionError(plainError(error, READINESS.finishError));
-    } finally {
-      busyRef.current = false;
-      setCompleting(false);
-    }
+    const execute = (async () => {
+      try {
+        const next = await bffPost<LessonState>(lessonPath(sessionId, "complete"));
+        if (epochRef.current !== epoch) return;
+        applyState(next);
+      } catch (error) {
+        if (epochRef.current !== epoch || isAbort(error)) return;
+        failedRef.current = "complete";
+        setActionError(plainError(error, READINESS.finishError));
+      } finally {
+        if (busyOwnerRef.current === owner) {
+          busyOwnerRef.current = null;
+          busyRef.current = false;
+          setCompleting(false);
+        }
+        if (activeAbortRef.current === controller) activeAbortRef.current = null;
+      }
+    })();
+    inFlightMutationRef.current = execute;
+    await execute;
+    if (inFlightMutationRef.current === execute) inFlightMutationRef.current = null;
   }, [sessionId, applyState]);
 
   const startTest = useCallback(async () => {
     if (busyRef.current) return;
+    const owner = {};
+    const epoch = epochRef.current;
+    const controller = new AbortController();
+    busyOwnerRef.current = owner;
     busyRef.current = true;
+    activeAbortRef.current = controller;
     setStartingTest(true);
     setActionError(null);
     failedRef.current = null;
-    try {
-      const created = await bffPost<AssessmentAttemptView>("/api/assessment/create", {
-        session_id: sessionId,
-        resume_existing: true,
-      });
-      router.push(`/test/${encodeURIComponent(created.assessment_id)}`);
-    } catch (error) {
-      failedRef.current = "test";
-      setActionError(plainError(error, READINESS.testError));
-      setStartingTest(false);
-    } finally {
-      busyRef.current = false;
-    }
+    const execute = (async () => {
+      try {
+        const created = await bffPost<AssessmentAttemptView>("/api/assessment/create", {
+          session_id: sessionId,
+          resume_existing: true,
+        });
+        if (epochRef.current !== epoch || controller.signal.aborted) return;
+        router.push(`/test/${encodeURIComponent(created.assessment_id)}`);
+      } catch (error) {
+        if (epochRef.current !== epoch || isAbort(error)) return;
+        failedRef.current = "test";
+        setActionError(plainError(error, READINESS.testError));
+        setStartingTest(false);
+      } finally {
+        if (busyOwnerRef.current === owner) {
+          busyOwnerRef.current = null;
+          busyRef.current = false;
+        }
+        if (activeAbortRef.current === controller) activeAbortRef.current = null;
+      }
+    })();
+    inFlightMutationRef.current = execute;
+    await execute;
+    if (inFlightMutationRef.current === execute) inFlightMutationRef.current = null;
   }, [router, sessionId]);
 
   // The picture already saved this change on the server (widget events merge
@@ -407,6 +500,15 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
     (event: WidgetEvent) => {
       const current = stateRef.current;
       if (!current) return;
+      // Ignore a late response whose event predates the newest event already
+      // folded into this widget control state.
+      const eventTime = Date.parse(event.recorded_at);
+      if (!Number.isNaN(eventTime)) {
+        const key = `${event.widget}:${event.control}`;
+        const previous = lastWidgetEventAtRef.current.get(key);
+        if (previous !== undefined && eventTime < previous) return;
+        lastWidgetEventAtRef.current.set(key, eventTime);
+      }
       const widgetStates = mergeWidgetEvent(current.progress.widget_states, event);
       applyState({ ...current, progress: { ...current.progress, widget_states: widgetStates } });
     },

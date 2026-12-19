@@ -8,7 +8,7 @@ from typing import Any
 
 from core.domain import WidgetEvent
 from persistence.db import Database
-from persistence.lessons import merge_widget_state
+from persistence.lessons import merge_widget_state_on
 from persistence.seed import ensure_user
 
 
@@ -50,15 +50,17 @@ def record_widget_event(db: Database, event: WidgetEvent) -> WidgetEvent:
                 event.recorded_at.isoformat(),
             ),
         )
-    merge_widget_state(
-        db,
-        user_id=event.user_id,
-        session_id=event.session_id,
-        widget=event.widget,
-        control=event.control,
-        new_value=event.new_value,
-        output_snapshot=event.output_snapshot,
-    )
+        # Merge into lesson_progress in the same transaction so concurrent
+        # events cannot interleave read-modify-write and roll back widget state.
+        merge_widget_state_on(
+            conn,
+            user_id=event.user_id,
+            session_id=event.session_id,
+            widget=event.widget,
+            control=event.control,
+            new_value=event.new_value,
+            output_snapshot=event.output_snapshot,
+        )
     return event
 
 

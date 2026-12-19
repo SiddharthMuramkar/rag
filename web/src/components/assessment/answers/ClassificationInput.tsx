@@ -12,7 +12,14 @@ import {
 } from "./shared";
 
 /** Put each example in a group. Saves the whole mapping on every change. */
-export function ClassificationInput({ item, answer, saving, savedAt, onSaveDraft }: AnswerInputProps) {
+export function ClassificationInput({
+  item,
+  answer,
+  saving,
+  savedAt,
+  disabled = false,
+  onSaveDraft,
+}: AnswerInputProps) {
   const id = useId();
   const mapping = objectField(answer, "mapping");
 
@@ -60,8 +67,12 @@ export function ClassificationInput({ item, answer, saving, savedAt, onSaveDraft
               aria-labelledby={labelId}
               data-course-content=""
               value={value}
+              disabled={disabled}
               aria-busy={saving || undefined}
-              onChange={(event) => choose(row, event.target.value)}
+              onChange={(event) => {
+                if (disabled) return;
+                choose(row, event.target.value);
+              }}
               className={cn(FIELD_CLASS, "min-h-10 cursor-pointer py-2 text-[14.5px] sm:w-auto sm:min-w-[180px]")}
             >
               <option value="">{ANSWER_COPY.groupPlaceholder}</option>

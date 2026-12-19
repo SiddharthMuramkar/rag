@@ -354,4 +354,73 @@ describe("AssessmentSurface", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(ERRORS.generic);
     expect(screen.getAllByTestId("test-question")).toHaveLength(1);
   });
+
+  it("coordinates discard with in-flight/queued saves, suppresses expected 409s, and blocks concurrent submit/discard", async () => {
+    const firstSave = Promise.withResolvers<Response>();
+    const discardReq = Promise.withResolvers<Response>();
+    let saveCalls = 0;
+    const spy = stubFetch(FULL_ATTEMPT, (url) => {
+      if (url === `${BASE}/save`) {
+        saveCalls += 1;
+        return firstSave.promise;
+      }
+      if (url === `${BASE}/discard`) return discardReq.promise;
+      if (url === `${BASE}/submit`) return json(FAILED_RESULT);
+      return undefined;
+    });
+    renderSurface();
+    await screen.findByText("Question 1 of 5");
+
+    // Go to classification question and queue two rapid saves
+    fireEvent.click(screen.getByRole("button", { name: /^Question 3,/ }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Factory fire at one plant" }), {
+      target: { value: "Firm-Specific" },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: "Economy-wide recession" }), {
+      target: { value: "Systematic" },
+    });
+    await waitFor(() => expect(saveCalls).toBe(1));
+
+    // Discard while save #1 is in flight and save #2 is queued
+    fireEvent.click(screen.getByRole("button", { name: "Discard this test" }));
+    const confirmBtn = screen.getByRole("button", { name: "Yes, discard it" });
+    fireEvent.click(confirmBtn);
+    expect(confirmBtn).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Finish test" })).toBeDisabled();
+    expect(screen.getByRole("combobox", { name: "Factory fire at one plant" })).toBeDisabled();
+
+    // Discard succeeds first, then earlier in-flight save returns 409 AttemptImmutableError
+    discardReq.resolve(new Response(null, { status: 204 }));
+    await screen.findByRole("heading", { name: "This test was discarded." });
+    firstSave.resolve(json({ detail: "Attempt is immutable" }, 409));
+
+    // Wait a microtask tick to ensure the 409 and queued save settle cleanly
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    // Queued second save was never dispatched and no spurious error banner appeared
+    expect(saveCalls).toBe(1);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(bodyOf(spy, `${BASE}/discard`)).toHaveLength(1);
+  });
+
+  it("disables answer inputs and Discard while Finish test is submitting", async () => {
+    const submitDeferred = Promise.withResolvers<Response>();
+    stubFetch(FULL_ATTEMPT, (url) => (url === `${BASE}/submit` ? submitDeferred.promise : undefined));
+    renderSurface();
+    const finish = await screen.findByRole("button", { name: "Finish test" });
+
+    fireEvent.click(finish);
+    expect(finish).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Discard this test" })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: "Current market-value weights" })).toBeDisabled();
+
+    // Check numeric inputs + Save answer disabled while submitting
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByLabelText("Your answer")).toBeDisabled();
+    expect(screen.getByLabelText("Unit")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save answer" })).toBeDisabled();
+
+    submitDeferred.resolve(json(FAILED_RESULT));
+    await screen.findByRole("heading", { name: "Not yet. Review these, then try again" });
+  });
 });

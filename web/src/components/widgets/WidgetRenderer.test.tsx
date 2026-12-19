@@ -184,4 +184,64 @@ describe("WidgetRenderer", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(onLocal).not.toHaveBeenCalled();
   });
+
+  it("serializes rapid widget events in FIFO order and prevents stale errors from clobbering newer successes", async () => {
+    const first = Promise.withResolvers<Response>();
+    const second = Promise.withResolvers<Response>();
+    let callNum = 0;
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(() => {
+      callNum += 1;
+      return callNum === 1 ? first.promise : second.promise;
+    });
+    const recordedValues: unknown[] = [];
+
+    render(
+      <WidgetRenderer
+        mount={VALID_WACC_MOUNT}
+        sessionId="session.dev_widgets"
+        beatId="beat.dev_widgets"
+        onEventRecorded={(ev) => recordedValues.push(ev.new_value)}
+      />,
+    );
+
+    const slider = screen.getByLabelText("Debt Weight (%)");
+    fireEvent.change(slider, { target: { value: "25" } });
+    fireEvent.change(slider, { target: { value: "40" } });
+
+    // Second POST must NOT fire until the first settles (strict FIFO serialization)
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // First fails (stale error), second succeeds -> error banner must NOT remain shown
+    first.resolve(
+      new Response(JSON.stringify({ detail: "Temporary blip" }), {
+        status: 503,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+
+    const secondEvent: WidgetEventCreateResponse = {
+      event: {
+        event_id: "wevt_002",
+        user_id: "offline-learner",
+        session_id: "session.dev_widgets",
+        beat_id: "beat.dev_widgets",
+        widget: "WaccAssembler",
+        control: "debt_weight_pct",
+        old_value: 25,
+        new_value: 40,
+        output_snapshot: { wacc_pct: 5.5 },
+        recorded_at: "2026-12-16T06:00:01Z",
+      },
+    };
+    second.resolve(
+      new Response(JSON.stringify(secondEvent), {
+        status: 201,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+
+    await waitFor(() => expect(recordedValues).toEqual([40]));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });

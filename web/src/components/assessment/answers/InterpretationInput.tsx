@@ -13,10 +13,18 @@ import {
 } from "./shared";
 
 /** Read the extract, then explain in your own words. Saves on blur or "Save answer". */
-export function InterpretationInput({ item, answer, saving, savedAt, onSaveDraft }: AnswerInputProps) {
+export function InterpretationInput({
+  item,
+  answer,
+  saving,
+  savedAt,
+  disabled = false,
+  onSaveDraft,
+}: AnswerInputProps) {
   const id = useId();
   const [text, setText] = useState(() => stringField(answer, "text"));
   const commit = () => {
+    if (disabled) return;
     void onSaveDraft({ text });
   };
 
@@ -38,13 +46,14 @@ export function InterpretationInput({ item, answer, saving, savedAt, onSaveDraft
           id={`${id}-text`}
           rows={5}
           value={text}
+          disabled={disabled}
           onChange={(event) => setText(event.target.value)}
           onBlur={commit}
           placeholder={item.artifact_excerpt ? ANSWER_COPY.explainPlaceholder : undefined}
           className={cn(FIELD_CLASS, "min-h-[132px] resize-y leading-relaxed")}
         />
       </div>
-      <SaveRow saving={saving} savedAt={savedAt} onSave={commit} />
+      <SaveRow saving={saving} savedAt={savedAt} disabled={disabled} onSave={commit} />
     </div>
   );
 }

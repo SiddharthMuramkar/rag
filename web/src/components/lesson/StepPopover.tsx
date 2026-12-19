@@ -34,6 +34,9 @@ export interface StepPopoverProps {
   completed?: boolean;
   /** Opens the short test from the popover's bottom action row. */
   onStartTest?: () => void;
+  /** Increment from a sibling overlay to close this popover (even without a pointer event). */
+  closeSignal?: number;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export function stepStatus(
@@ -77,8 +80,17 @@ export function StepPopover({
   readyForAssessment = false,
   completed = false,
   onStartTest,
+  closeSignal = 0,
+  onOpenChange,
 }: StepPopoverProps) {
   const [open, setOpen] = useState(false);
+  const [prevCloseSignal, setPrevCloseSignal] = useState(closeSignal);
+  if (closeSignal !== prevCloseSignal) {
+    setPrevCloseSignal(closeSignal);
+    if (closeSignal !== 0 && open) {
+      setOpen(false);
+    }
+  }
   const [anchor, setAnchor] = useState<{ top: number; left: number }>({ top: 58, left: 12 });
   const popoverId = useId();
   const headingId = useId();
@@ -102,10 +114,14 @@ export function StepPopover({
     });
   }, []);
 
-  const close = useCallback((restoreFocus: boolean) => {
-    setOpen(false);
-    if (restoreFocus) triggerRef.current?.focus();
-  }, []);
+  const close = useCallback(
+    (restoreFocus: boolean) => {
+      setOpen(false);
+      onOpenChange?.(false);
+      if (restoreFocus) triggerRef.current?.focus();
+    },
+    [onOpenChange],
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -172,10 +188,11 @@ export function StepPopover({
           else {
             updateAnchor();
             setOpen(true);
+            onOpenChange?.(true);
           }
         }}
         className={cn(
-          "lg-btn-glass h-8 shrink-0 gap-1.5 px-3 text-[12.5px] font-medium tabular-nums text-[var(--ink-2)] hover:text-[var(--ink)] motion-reduce:transition-none",
+          "lg-btn-glass h-8 shrink-0 gap-1.5 px-2.5 text-[12.5px] font-medium tabular-nums text-[var(--ink-2)] hover:text-[var(--ink)] motion-reduce:transition-none sm:px-3",
           open && "text-[var(--ink)] ring-1 ring-[var(--line-strong)]",
         )}
       >

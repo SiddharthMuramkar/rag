@@ -12,13 +12,22 @@ import {
 } from "./shared";
 
 /** A number and its unit, with optional working. Saves on blur or "Save answer". */
-export function NumericInput({ item, answer, workShown, saving, savedAt, onSaveDraft }: AnswerInputProps) {
+export function NumericInput({
+  item,
+  answer,
+  workShown,
+  saving,
+  savedAt,
+  disabled = false,
+  onSaveDraft,
+}: AnswerInputProps) {
   const id = useId();
   const [value, setValue] = useState(() => stringField(answer, "value"));
   const [unit, setUnit] = useState(() => stringField(answer, "unit"));
   const [work, setWork] = useState(workShown);
 
   const commit = () => {
+    if (disabled) return;
     void onSaveDraft({ value: value.trim(), unit: unit.trim() }, work);
   };
 
@@ -34,6 +43,7 @@ export function NumericInput({ item, answer, workShown, saving, savedAt, onSaveD
             type="text"
             inputMode="decimal"
             value={value}
+            disabled={disabled}
             onChange={(event) => setValue(event.target.value)}
             onBlur={commit}
             placeholder={ANSWER_COPY.numberPlaceholder}
@@ -58,6 +68,7 @@ export function NumericInput({ item, answer, workShown, saving, savedAt, onSaveD
             id={`${id}-unit`}
             type="text"
             value={unit}
+            disabled={disabled}
             onChange={(event) => setUnit(event.target.value)}
             onBlur={commit}
             placeholder={unitPlaceholder(item.unit)}
@@ -74,6 +85,7 @@ export function NumericInput({ item, answer, workShown, saving, savedAt, onSaveD
             id={`${id}-work`}
             rows={3}
             value={work}
+            disabled={disabled}
             onChange={(event) => setWork(event.target.value)}
             onBlur={commit}
             placeholder={ANSWER_COPY.workPlaceholder}
@@ -81,7 +93,7 @@ export function NumericInput({ item, answer, workShown, saving, savedAt, onSaveD
           />
         </div>
       ) : null}
-      <SaveRow saving={saving} savedAt={savedAt} onSave={commit} />
+      <SaveRow saving={saving} savedAt={savedAt} disabled={disabled} onSave={commit} />
     </div>
   );
 }

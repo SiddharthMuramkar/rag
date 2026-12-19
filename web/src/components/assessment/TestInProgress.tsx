@@ -16,6 +16,7 @@ export interface TestInProgressProps {
   attempt: AssessmentAttemptView;
   saving: boolean;
   submitting: boolean;
+  discarding?: boolean;
   actionError: string | null;
   onSaveDraft: (itemId: string, answer: AnswerUpdate, workShown?: string) => Promise<void>;
   onFinish: () => Promise<void>;
@@ -28,6 +29,7 @@ export function TestInProgress({
   attempt,
   saving,
   submitting,
+  discarding = false,
   actionError,
   onSaveDraft,
   onFinish,
@@ -108,6 +110,7 @@ export function TestInProgress({
             questionNumber={index + 1}
             draft={attempt.draft_answers[item.item_id]}
             saving={saving}
+            disabled={submitting}
             onSaveDraft={onSaveDraft}
           />
         ) : null}
@@ -150,10 +153,10 @@ export function TestInProgress({
               onClick={() => void onFinish()}
               className="lg-btn-primary inline-flex h-10 items-center justify-center gap-2 px-5 text-[14px] font-medium disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {submitting ? (
+              {submitting && !discarding ? (
                 <Loader2 aria-hidden="true" className="size-4 shrink-0 animate-spin" />
               ) : null}
-              {submitting ? TEST_COPY.finishing : TEST_COPY.finish}
+              {submitting && !discarding ? TEST_COPY.finishing : TEST_COPY.finish}
             </button>
           </div>
         </div>
@@ -167,6 +170,7 @@ export function TestInProgress({
           <button
             ref={discardTriggerRef}
             type="button"
+            disabled={submitting}
             onClick={() => toggleConfirmDiscard(true)}
             className="lg-btn-ghost inline-flex h-9 items-center gap-1.5 px-2.5 text-[13px] text-[var(--muted)] hover:text-[var(--ink)]"
           >
@@ -193,6 +197,7 @@ export function TestInProgress({
             </button>
             <button
               type="button"
+              disabled={submitting}
               onClick={() => toggleConfirmDiscard(false)}
               className="lg-btn-glass inline-flex h-9 items-center justify-center px-4 text-[13.5px] font-medium"
             >

@@ -35,6 +35,9 @@ export interface AuthNavControlProps {
   className?: string;
   extraMenuItems?: AuthMenuItem[];
   extraMenuContent?: ReactNode;
+  /** Increment from a sibling overlay to close this menu (even without a pointer event). */
+  closeSignal?: number;
+  onOpenChange?: (open: boolean) => void;
 }
 
 const FOCUSABLE_MENU_ITEM_SELECTOR =
@@ -80,10 +83,19 @@ export function AuthNavControl({
   className,
   extraMenuItems,
   extraMenuContent,
+  closeSignal = 0,
+  onOpenChange,
 }: AuthNavControlProps) {
   const { enabled, loading, user, signOutAction } = useDiversifiedAuth();
   const [theme, setTheme] = useTheme();
   const [open, setOpen] = useState(false);
+  const [prevCloseSignal, setPrevCloseSignal] = useState(closeSignal);
+  if (closeSignal !== prevCloseSignal) {
+    setPrevCloseSignal(closeSignal);
+    if (closeSignal !== 0 && open) {
+      setOpen(false);
+    }
+  }
 
   const menuId = useId();
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -91,13 +103,26 @@ export function AuthNavControl({
   const menuRef = useRef<HTMLDivElement | null>(null);
   const focusIntentRef = useRef<"first" | "last" | null>(null);
 
-  const closeMenu = useCallback((restoreFocus = false) => {
-    setOpen(false);
-    focusIntentRef.current = null;
-    if (restoreFocus) {
-      triggerRef.current?.focus();
-    }
-  }, []);
+  const closeMenu = useCallback(
+    (restoreFocus = false) => {
+      setOpen(false);
+      focusIntentRef.current = null;
+      onOpenChange?.(false);
+      if (restoreFocus) {
+        triggerRef.current?.focus();
+      }
+    },
+    [onOpenChange],
+  );
+
+  const openMenu = useCallback(
+    (intent: "first" | "last") => {
+      focusIntentRef.current = intent;
+      setOpen(true);
+      onOpenChange?.(true);
+    },
+    [onOpenChange],
+  );
 
   // Move focus into the menu when opened and wire outside-click + Escape dismissal.
   useEffect(() => {
@@ -167,11 +192,14 @@ export function AuthNavControl({
             ? "lg-btn-glass h-[44px] w-full gap-2 px-5 text-[14.5px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)]"
             : variant === "header"
               ? "lg-btn-glass h-9 gap-1.5 px-3.5 text-[13.5px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)]"
-              : "lg-btn-glass h-8 gap-1.5 px-3 text-[13px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)]",
+              : "lg-btn-glass h-8 gap-1.5 px-2.5 text-[13px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)] sm:px-3",
           className,
         )}
       >
-        <LogIn className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <LogIn
+          className={cn("h-3.5 w-3.5 shrink-0", variant === "studio" && "hidden sm:block")}
+          aria-hidden="true"
+        />
         <span>Sign in</span>
       </a>
     );
@@ -215,12 +243,10 @@ export function AuthNavControl({
   const handleTriggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      focusIntentRef.current = "first";
-      setOpen(true);
+      openMenu("first");
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      focusIntentRef.current = "last";
-      setOpen(true);
+      openMenu("last");
     } else if (event.key === "Escape" && open) {
       event.preventDefault();
       closeMenu(true);
@@ -279,8 +305,7 @@ export function AuthNavControl({
           if (open) {
             closeMenu(false);
           } else {
-            focusIntentRef.current = "first";
-            setOpen(true);
+            openMenu("first");
           }
         }}
         onKeyDown={handleTriggerKeyDown}

@@ -7,7 +7,14 @@ import { cn } from "@/lib/cn";
 import { SavedNote, optionLetter, stringField, type AnswerInputProps } from "./shared";
 
 /** One-of-many choice styled with tactile Liquid Glass option cards and mono letter chips. */
-export function ChoiceInput({ item, answer, saving, savedAt, onSaveDraft }: AnswerInputProps) {
+export function ChoiceInput({
+  item,
+  answer,
+  saving,
+  savedAt,
+  disabled = false,
+  onSaveDraft,
+}: AnswerInputProps) {
   const selected = stringField(answer, "selected_option_id");
   return (
     <fieldset className="min-w-0 space-y-2.5 border-0 p-0">
@@ -33,10 +40,17 @@ export function ChoiceInput({ item, answer, saving, savedAt, onSaveDraft }: Answ
                 name={`choice-${item.item_id}`}
                 value={option.option_id}
                 checked={checked}
+                disabled={disabled}
                 aria-checked={checked}
                 aria-busy={saving || undefined}
-                onChange={() => void onSaveDraft({ selected_option_id: option.option_id })}
-                className="absolute inset-0 z-10 m-0 h-full w-full cursor-pointer opacity-0"
+                onChange={() => {
+                  if (disabled) return;
+                  void onSaveDraft({ selected_option_id: option.option_id });
+                }}
+                className={cn(
+                  "absolute inset-0 z-10 m-0 h-full w-full opacity-0",
+                  disabled ? "cursor-not-allowed" : "cursor-pointer",
+                )}
               />
               <span
                 aria-hidden="true"

@@ -19,7 +19,7 @@ from core.domain import (
     TutorTurn,
     UserId,
 )
-from persistence.db import Database
+from persistence.db import Connection, Database
 from persistence.seed import ensure_user
 
 UserTurnAction = Literal["start", "message", "answer_check", "confused", "continue", "jump_beat"]
@@ -43,16 +43,7 @@ class LessonTurnEntry(BaseModel):
     created_at: datetime
 
 
-def get_lesson_progress(db: Database, *, user_id: UserId, session_id: SessionId) -> LessonProgress | None:
-    """Fetch a learner's saved per-beat and widget-state checkpoint for one Session."""
-    with db.transaction() as conn:
-        row = conn.fetch_one(
-            "SELECT user_id, session_id, current_beat_id, completed_beat_ids_json, widget_states_json, updated_at "
-            "FROM lesson_progress WHERE user_id = ? AND session_id = ?",
-            (user_id, session_id),
-        )
-    if row is None:
-        return None
+def _progress_from_row(row: Any) -> LessonProgress:
     return LessonProgress(
         user_id=str(row["user_id"]),
         session_id=str(row["session_id"]),
@@ -63,6 +54,17 @@ def get_lesson_progress(db: Database, *, user_id: UserId, session_id: SessionId)
     )
 
 
+def get_lesson_progress(db: Database, *, user_id: UserId, session_id: SessionId) -> LessonProgress | None:
+    """Fetch a learner's saved per-beat and widget-state checkpoint for one Session."""
+    with db.transaction() as conn:
+        row = conn.fetch_one(
+            "SELECT user_id, session_id, current_beat_id, completed_beat_ids_json, widget_states_json, updated_at "
+            "FROM lesson_progress WHERE user_id = ? AND session_id = ?",
+            (user_id, session_id),
+        )
+    return _progress_from_row(row) if row is not None else None
+
+
 def list_lesson_progress_for_user(db: Database, *, user_id: UserId) -> dict[SessionId, LessonProgress]:
     """Return all saved LessonProgress checkpoints keyed by session_id for one learner."""
     with db.transaction() as conn:
@@ -71,50 +73,34 @@ def list_lesson_progress_for_user(db: Database, *, user_id: UserId) -> dict[Sess
             "FROM lesson_progress WHERE user_id = ?",
             (user_id,),
         )
-    result: dict[SessionId, LessonProgress] = {}
-    for row in rows:
-        prog = LessonProgress(
-            user_id=str(row["user_id"]),
-            session_id=str(row["session_id"]),
-            current_beat_id=str(row["current_beat_id"]),
-            completed_beat_ids=json.loads(str(row["completed_beat_ids_json"])),
-            widget_states=json.loads(str(row["widget_states_json"])),
-            updated_at=datetime.fromisoformat(str(row["updated_at"])),
-        )
-        result[prog.session_id] = prog
-    return result
+    return {prog.session_id: prog for prog in (_progress_from_row(row) for row in rows)}
 
 
 def upsert_lesson_progress(db: Database, progress: LessonProgress) -> LessonProgress:
     """Continuously save beat position, completed beats, and widget states for one-click resume."""
     ensure_user(db, progress.user_id)
+    sql = (
+        "INSERT INTO lesson_progress "
+        "(user_id, session_id, current_beat_id, completed_beat_ids_json, widget_states_json, updated_at) "
+        "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, session_id) DO UPDATE SET "
+        "current_beat_id = excluded.current_beat_id, completed_beat_ids_json = excluded.completed_beat_ids_json, "
+        "widget_states_json = excluded.widget_states_json, updated_at = excluded.updated_at"
+    )
+    params = (
+        progress.user_id,
+        progress.session_id,
+        progress.current_beat_id,
+        json.dumps(progress.completed_beat_ids),
+        json.dumps(progress.widget_states),
+        progress.updated_at.isoformat(),
+    )
     with db.transaction() as conn:
-        conn.execute(
-            """
-            INSERT INTO lesson_progress (
-                user_id, session_id, current_beat_id, completed_beat_ids_json, widget_states_json, updated_at
-            )
-            VALUES (?, ?, ?, ?, ?, ?)
-            ON CONFLICT (user_id, session_id) DO UPDATE SET
-                current_beat_id = excluded.current_beat_id,
-                completed_beat_ids_json = excluded.completed_beat_ids_json,
-                widget_states_json = excluded.widget_states_json,
-                updated_at = excluded.updated_at
-            """,
-            (
-                progress.user_id,
-                progress.session_id,
-                progress.current_beat_id,
-                json.dumps(progress.completed_beat_ids),
-                json.dumps(progress.widget_states),
-                progress.updated_at.isoformat(),
-            ),
-        )
+        conn.execute(sql, params)
     return progress
 
 
-def merge_widget_state(
-    db: Database,
+def merge_widget_state_on(
+    conn: Connection,
     *,
     user_id: UserId,
     session_id: SessionId,
@@ -123,11 +109,16 @@ def merge_widget_state(
     new_value: Any,
     output_snapshot: dict[str, Any],
 ) -> None:
-    """Merge a live widget control change into existing lesson_progress.widget_states for instant tab-close resume."""
-    existing = get_lesson_progress(db, user_id=user_id, session_id=session_id)
-    if existing is None:
+    """Atomically merge one widget control change into lesson_progress.widget_states inside an open transaction."""
+    lock_clause = " FOR UPDATE" if conn.dialect == "postgres" else ""
+    row = conn.fetch_one(
+        f"SELECT widget_states_json FROM lesson_progress WHERE user_id = ? AND session_id = ?{lock_clause}",
+        (user_id, session_id),
+    )
+    if row is None:
         return
-    states = {k: dict(v) for k, v in existing.widget_states.items()}
+    raw_states = json.loads(str(row["widget_states_json"]))
+    states = {k: dict(v) for k, v in raw_states.items()}
     widget_state = {} if widget == "ValuationModel" and control == "preset_id" else dict(states.get(widget, {}))
     if widget == "StatementSorter":
         raw_placements = widget_state.get("initial_placements")
@@ -141,49 +132,55 @@ def merge_widget_state(
     widget_state[control] = new_value
     widget_state["_last_snapshot"] = output_snapshot
     states[widget] = widget_state
-    updated = existing.model_copy(update={"widget_states": states, "updated_at": datetime.now(UTC)})
-    upsert_lesson_progress(db, updated)
+    conn.execute(
+        "UPDATE lesson_progress SET widget_states_json = ?, updated_at = ? WHERE user_id = ? AND session_id = ?",
+        (json.dumps(states), datetime.now(UTC).isoformat(), user_id, session_id),
+    )
 
 
-def upsert_enrollment(
+def merge_widget_state(
     db: Database,
     *,
     user_id: UserId,
-    track_id: TrackId,
     session_id: SessionId,
-    beat_id: BeatId,
+    widget: str,
+    control: str,
+    new_value: Any,
+    output_snapshot: dict[str, Any],
+) -> None:
+    """Merge a live widget control change into existing lesson_progress.widget_states for instant tab-close resume."""
+    with db.transaction() as conn:
+        merge_widget_state_on(
+            conn,
+            user_id=user_id,
+            session_id=session_id,
+            widget=widget,
+            control=control,
+            new_value=new_value,
+            output_snapshot=output_snapshot,
+        )
+
+
+def upsert_enrollment(
+    db: Database, *, user_id: UserId, track_id: TrackId, session_id: SessionId, beat_id: BeatId
 ) -> Enrollment:
     """Update the learner's active track resume pointer in enrollments."""
     ensure_user(db, user_id)
     now = datetime.now(UTC)
+    sql = (
+        "INSERT INTO enrollments (user_id, track_id, current_session_id, current_beat_id, updated_at) "
+        "VALUES (?, ?, ?, ?, ?) ON CONFLICT (user_id, track_id) DO UPDATE SET "
+        "current_session_id = excluded.current_session_id, current_beat_id = excluded.current_beat_id, "
+        "updated_at = excluded.updated_at"
+    )
     with db.transaction() as conn:
-        conn.execute(
-            """
-            INSERT INTO enrollments (user_id, track_id, current_session_id, current_beat_id, updated_at)
-            VALUES (?, ?, ?, ?, ?)
-            ON CONFLICT (user_id, track_id) DO UPDATE SET
-                current_session_id = excluded.current_session_id,
-                current_beat_id = excluded.current_beat_id,
-                updated_at = excluded.updated_at
-            """,
-            (user_id, track_id, session_id, beat_id, now.isoformat()),
-        )
+        conn.execute(sql, (user_id, track_id, session_id, beat_id, now.isoformat()))
     return Enrollment(
-        user_id=user_id,
-        track_id=track_id,
-        current_session_id=session_id,
-        current_beat_id=beat_id,
-        updated_at=now,
+        user_id=user_id, track_id=track_id, current_session_id=session_id, current_beat_id=beat_id, updated_at=now
     )
 
 
-def has_client_turn_id(
-    db: Database,
-    *,
-    user_id: UserId,
-    session_id: SessionId,
-    client_turn_id: str,
-) -> bool:
+def has_client_turn_id(db: Database, *, user_id: UserId, session_id: SessionId, client_turn_id: str) -> bool:
     """Return True if a turn with this client_turn_id is already persisted for the session (B6)."""
     if not client_turn_id.strip():
         return False

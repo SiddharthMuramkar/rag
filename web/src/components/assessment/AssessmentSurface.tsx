@@ -166,6 +166,7 @@ function SurfaceBody({ state }: { state: AssessmentAttemptState }) {
           attempt={attempt}
           saving={state.saving}
           submitting={state.submitting}
+          discarding={state.discarding}
           actionError={state.actionError}
           onSaveDraft={state.saveDraft}
           onFinish={state.submit}
