@@ -54,6 +54,7 @@ def test_migrations_create_all_20_normative_tables_and_are_idempotent(tmp_path: 
         "006_seed_metadata.sql",
         "007_v2_memory_and_telemetry.sql",
         "008_v2_labs_and_briefs.sql",
+        "009_v2_retrieval_preview_only.sql",
     ]
     assert first == expected_migrations
     assert second == []
@@ -262,10 +263,32 @@ def test_v2_additive_migrations_preserve_existing_learner_data_and_enforce_const
             "latency_ms, first_attempt_valid, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             ("mcall.legacy_01", "tutor", "gpt-4o-mini", "v1", 100, 50, 120, 1, "2026-12-16T00:00:00Z"),
         )
+        conn.execute(
+            "INSERT INTO retrieval_calls (call_id, query_text, concept_filters_json, track_filters_json, "
+            "max_difficulty, candidate_count, hit_chunk_ids_json, top_score, latency_ms, session_id, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                "rcall.legacy_01",
+                "accrual vs cash",
+                '["concept.accrual_vs_cash"]',
+                "[]",
+                1,
+                5,
+                "[]",
+                None,
+                12,
+                "session.1_02",
+                "2026-12-16T00:00:00Z",
+            ),
+        )
 
-    # Now apply additive v2 migrations (007 + 008) on top of existing learner data.
+    # Now apply additive v2 migrations (007 + 008 + 009) on top of existing learner data.
     newly_applied = apply_migrations(db)
-    assert newly_applied == ["007_v2_memory_and_telemetry.sql", "008_v2_labs_and_briefs.sql"]
+    assert newly_applied == [
+        "007_v2_memory_and_telemetry.sql",
+        "008_v2_labs_and_briefs.sql",
+        "009_v2_retrieval_preview_only.sql",
+    ]
     assert apply_migrations(db) == []
 
     with db.transaction() as conn:
@@ -296,6 +319,13 @@ def test_v2_additive_migrations_preserve_existing_learner_data_and_enforce_const
         assert c_row["cached_input_tokens"] == 0
         assert c_row["ttft_ms"] is None
         assert c_row["fallback_used"] == 0
+
+        r_row = conn.fetch_one(
+            "SELECT preview_only FROM retrieval_calls WHERE call_id = ?",
+            ("rcall.legacy_01",),
+        )
+        assert r_row is not None
+        assert r_row["preview_only"] == 0
 
         idx_rows = conn.fetch_all("SELECT name FROM sqlite_master WHERE type = 'index'")
         assert "idx_misconception_ledger_user_state_concept" in {r["name"] for r in idx_rows}
@@ -340,8 +370,12 @@ def test_v2_additive_migrations_preserve_existing_learner_data_and_enforce_const
                 ),
             )
 
-    # SQLite + Postgres DDL portability audit on 007 and 008: one ADD COLUMN per ALTER TABLE, no AUTOINCREMENT.
-    for fname in ("007_v2_memory_and_telemetry.sql", "008_v2_labs_and_briefs.sql"):
+    # SQLite + Postgres DDL portability audit on 007, 008, and 009: one ADD COLUMN per ALTER TABLE, no AUTOINCREMENT.
+    for fname in (
+        "007_v2_memory_and_telemetry.sql",
+        "008_v2_labs_and_briefs.sql",
+        "009_v2_retrieval_preview_only.sql",
+    ):
         sql_text = (DEFAULT_MIGRATIONS_DIR / fname).read_text(encoding="utf-8")
         assert "AUTOINCREMENT" not in sql_text.upper()
         for stmt in _split_sql_statements(sql_text):

@@ -123,6 +123,7 @@ const MOCK_SEARCH_RESPONSE: DevRetrievalSearchResponse = {
     top_score: 0.6256,
     latency_ms: 4,
     session_id: null,
+    preview_only: false,
     created_at: "2026-12-16T06:00:00Z",
   },
 };
@@ -215,12 +216,20 @@ describe("RetrievalPlayground", () => {
     renderPlayground();
     await screen.findByText("7248");
 
+    fireEvent.change(screen.getByLabelText("Track filter"), {
+      target: { value: "track.1_accounting" },
+    });
+    fireEvent.change(screen.getByLabelText("Lesson filter"), {
+      target: { value: "session.1_02_income_statements" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     fireEvent.click(screen.getByRole("button", { name: "Run retrieval" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      /Select at least one concept, lesson, or track filter/i,
+      /Select at least one concept filter/i,
     );
+    expect(screen.getByLabelText("Track filter")).toHaveValue("");
+    expect(screen.getByLabelText("Lesson filter")).toHaveValue("");
 
     fireEvent.click(screen.getByLabelText(/Preview-only tangent/i));
     fireEvent.click(screen.getByRole("button", { name: "Run retrieval" }));
