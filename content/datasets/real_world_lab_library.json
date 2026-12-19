@@ -2012,7 +2012,7 @@
           "balance_sheet": "R5.htm",
           "cash_flow": "R9.htm",
           "borrowings": "R20.htm, R39.htm, R75.htm",
-          "leases": "R71.htm"
+          "leases": "R19.htm, R71.htm"
         }
       },
       "income_statements": [
@@ -2104,8 +2104,8 @@
           "short_term_debt": 5117.0,
           "current_liabilities": 28376.0,
           "long_term_debt": 28527.0,
-          "operating_lease_current": 200.0,
-          "operating_lease_noncurrent": 947.0,
+          "operating_lease_current": 176.0,
+          "operating_lease_noncurrent": 971.0,
           "finance_lease_current": 0.0,
           "finance_lease_noncurrent": 0.0,
           "finance_lease_in_headline_debt": true,
@@ -2165,7 +2165,7 @@
           "buybacks": 750.0,
           "rsu_tax_withholdings": 0.0,
           "ending_cash_and_restricted": 2819.0,
-          "cash_interest_paid": null
+          "cash_interest_paid": 404.0
         },
         {
           "fiscal_year": "FY2024",
@@ -2179,7 +2179,7 @@
           "buybacks": 2500.0,
           "rsu_tax_withholdings": 0.0,
           "ending_cash_and_restricted": 3268.0,
-          "cash_interest_paid": null
+          "cash_interest_paid": 578.0
         },
         {
           "fiscal_year": "FY2025",
@@ -2213,7 +2213,7 @@
           9313.0,
           10991.0
         ],
-        "note": "10-year pharma R&D capitalization yields $48,163.1M Research Asset (1.81x Book Equity) and +$6,711.9M EBIT; 5-year yields $31,980.1M and +$5,256.6M."
+        "note": "10-year pharma R&D capitalization yields $48,163.1M Research Asset (1.82x Book Equity) and +$6,711.9M EBIT; 5-year yields $31,980.1M and +$5,256.6M."
       },
       "lease_schedule": {
         "discount_rate_pct": 4.7,
@@ -2223,7 +2223,7 @@
         "thereafter_commitment": 0.0,
         "uncommenced_lease_commitments": 0.0,
         "variable_lease_cost": 0.0,
-        "bs_location_note": "Op leases ($1,362M: $222M curr + $1,140M LT) sit in Other current/LT liabilities; 10-K omits maturity table as immaterial (Note R71)."
+        "bs_location_note": "Op leases ($1,362M: $222M curr + $1,140M LT) sit in Other current/LT liabilities; Note 10 omits a future maturity schedule (Note 10, R19/R71)."
       },
       "revenue_shock_split": {
         "variable_cost": 11052.0,
@@ -2263,7 +2263,7 @@
           ],
           "neutral_filing_truths": [
             "FY2025 Operating Cash Flow ($16,813M) trailed Net Income ($20,640M, 81.5% conversion) as GLP-1 expansion lifted non-cash working capital to +$14,990M alongside $17,382M in sales rebates accrual.",
-            "After $7,841M manufacturing CapEx, Headline FCF ($8,972M) sat below combined dividends and buybacks ($9,492M, 105.8% of FCF), while Lilly issued $13,250M in new long-term bonds."
+            "After $7,841M manufacturing CapEx, Headline FCF ($8,972M) sat below combined dividends and buybacks ($9,492M, 105.8% of FCF), while Lilly issued $13,250M face ($13,167M net proceeds) in new long-term bonds."
           ],
           "computed_metrics": {
             "ocf_to_net_income_pct": 81.46,
@@ -2298,7 +2298,7 @@
             }
           ],
           "neutral_filing_truths": [
-            "10-year pharmaceutical R&D capitalization creates a $48,163M Research Asset (1.81x Book Equity), lifting modeled EBIT by +$6,712M and moving Basis B After-Tax ROIC from 33.42% to 23.79%.",
+            "10-year pharmaceutical R&D capitalization creates a $48,163M Research Asset (1.82x Book Equity), lifting modeled EBIT by +$6,712M and moving Basis B After-Tax ROIC from 33.42% to 23.79%.",
             "Gross borrowing interest ($895M in Note 11, nested inside Other\u2014net on the IS) produces 29.39x gross coverage and 16.20x modeled all-in coverage under a -20% revenue shock."
           ],
           "computed_metrics": {
@@ -2464,8 +2464,8 @@
           "income_statement": "R3.htm",
           "balance_sheet": "R5.htm",
           "cash_flow": "R9.htm",
-          "debt": "R39.htm",
-          "leases": "R86.htm-R88.htm"
+          "debt": "R20.htm, R39.htm",
+          "leases": "R26.htm, R86.htm-R88.htm"
         }
       },
       "income_statements": [
@@ -2548,7 +2548,7 @@
           "short_term_debt": 0.0,
           "current_liabilities": 18047.0,
           "long_term_debt": 8463.0,
-          "operating_lease_current": 274.0,
+          "operating_lease_current": 288.0,
           "operating_lease_noncurrent": 1519.0,
           "finance_lease_current": 0.0,
           "finance_lease_noncurrent": 0.0,
@@ -2666,7 +2666,7 @@
         "thereafter_commitment": 1494.0,
         "uncommenced_lease_commitments": 22700.0,
         "variable_lease_cost": 0.0,
-        "bs_location_note": "Op leases ($2,944M: $372M curr + $2,572M LT) on BS; $22,700M undiscounted uncommenced leases disclosed off-BS (Note 14 R86/R87)."
+        "bs_location_note": "Op leases ($2,944M: $372M curr + $2,572M LT) on BS; $22,700M undiscounted uncommenced leases disclosed off-BS (Note 17, R26/R86/R87)."
       },
       "revenue_shock_split": {
         "variable_cost": 62475.0,
@@ -3872,9 +3872,9 @@
         "R9.htm",
         "R20.htm"
       ],
-      "deterministic_truth": "OCF ($16,813M) lagged Net Income ($20,640M, 81.5%) as Receivables ($17,760M) and Inventories ($13,744M) lifted NCWC to +$14,990M alongside $17,382M Sales Rebates; after $7,841M CapEx, FCF ($8,972M) fell short of $9,492M payout, bridged by $13,250M in new bonds.",
+      "deterministic_truth": "OCF ($16,813M) lagged Net Income ($20,640M, 81.5%) as Receivables ($17,760M) and Inventories ($13,744M) lifted NCWC to +$14,990M alongside $17,382M Sales Rebates; after $7,841M CapEx, FCF ($8,972M) fell short of $9,492M payout, bridged by $13,250M face in new bonds ($13,167M net proceeds on R9).",
       "concept_error_trigger": "Learner assumes $20.6B of Net Income organically self-funded Lilly's $7.84B CapEx plus $9.49B shareholder payouts, missing the working-capital cash soak and $13.25B bond issuance.",
-      "concept_error_prompt": "Eli Lilly earned $20,640M in Net Income, yet Free Cash Flow was only $8,972M \u2014 less than its $9,492M in dividends and buybacks. Trace how receivables, inventory, CapEx, and $13,250M of new bonds on R5 and R9 bridge that gap.",
+      "concept_error_prompt": "Eli Lilly earned $20,640M in Net Income, yet Free Cash Flow was only $8,972M \u2014 less than its $9,492M in dividends and buybacks. Trace how receivables, inventory, CapEx, and $13,167M net bond proceeds on R9 ($13,250M face in Note 11 / R20) bridge that gap.",
       "opinion_stress_trigger": "Learner accurately explains GLP-1 working-capital absorption, CapEx, and debt financing.",
       "opinion_stress_prompt": "Lilly borrowed $13.25B while building global GLP-1 factories ($7.84B CapEx) and growing working capital. Do you see today's low FCF conversion (43.5% of NI) as a temporary scaling phase or a permanent shift to higher pharma capital intensity?"
     },
@@ -4093,12 +4093,13 @@
       "remediation_session_id": "session.1_05_accounting_inconsistencies",
       "filing_refs": [
         "R3.htm",
+        "R26.htm",
         "R86.htm",
         "R87.htm"
       ],
       "deterministic_truth": "5-year R&D capitalization ($18,497M FY26 R&D) yields a $38,022.4M Research Asset and +$10,873.0M EBIT uplift (margin 60.4% -> 65.4%), pulling Basis B ROIC from 104.27% down to 83.17%; $22,700M in off-BS uncommenced leases equals 2.68x bond debt (still covered by $62.6B cash/ST inv).",
-      "concept_error_trigger": "Learner quotes unadjusted 104.3% ROIC without capitalizing multi-year chip/CUDA R&D, or misses $22.7B of off-balance-sheet uncommenced leases in Note 14.",
-      "concept_error_prompt": "NVIDIA's Basis B ROIC sits at 104.3%, and its stated bond debt is only $8.5B. Apply 5-year R&D capitalization and check Note 14 (R87): how much does the $38.0B Research Asset reset ROIC, and how big are the uncommenced leases relative to stated bonds?",
+      "concept_error_trigger": "Learner quotes unadjusted 104.3% ROIC without capitalizing multi-year chip/CUDA R&D, or misses $22.7B of off-balance-sheet uncommenced leases in Note 17.",
+      "concept_error_prompt": "NVIDIA's Basis B ROIC sits at 104.3%, and its stated bond debt is only $8.5B. Apply 5-year R&D capitalization and check Note 17 (R87): how much does the $38.0B Research Asset reset ROIC, and how big are the uncommenced leases relative to stated bonds?",
       "opinion_stress_trigger": "Learner accurately computes R&D-adjusted ROIC (83.2%) and flags $22.7B uncommenced leases.",
       "opinion_stress_prompt": "Even after capitalizing R&D, 83.2% ROIC is extraordinary. How durable do you think CUDA and networking lock-in will be over the next five years as hyperscalers scale their own custom AI chips?"
     },
@@ -4124,14 +4125,14 @@
       "lab_id": "lab.1_2",
       "ticker": "LLY",
       "peer_ticker": "NVDA",
-      "title": "10-Year Pharma R&D Asset ($48.2B) Equals 1.81x Stated Book Equity",
+      "title": "10-Year Pharma R&D Asset ($48.2B) Equals 1.82x Stated Book Equity",
       "concept_id": "concept.rd_and_lease_capitalization",
       "remediation_session_id": "session.1_05a_accounting_inconsistencies_illustrations",
       "filing_refs": [
         "R3.htm",
         "R5.htm"
       ],
-      "deterministic_truth": "Capitalizing 10 years of pharma R&D ($13,337M FY25) creates a $48,163.1M Research Asset (1.81x stated $26,535M Book Equity), lifts EBIT +$6,711.9M (margin 40.4% -> 50.6%), and resets Basis B ROIC from 33.42% to 23.79% (26.62% on a 5-year life).",
+      "deterministic_truth": "Capitalizing 10 years of pharma R&D ($13,337M FY25) creates a $48,163.1M Research Asset (1.82x stated $26,535M Book Equity), lifts EBIT +$6,711.9M (margin 40.4% -> 50.7%), and resets Basis B ROIC from 33.42% to 23.79% (26.62% on a 5-year life).",
       "concept_error_trigger": "Learner quotes 77.8% ROE or 33.4% ROIC without capitalizing Eli Lilly's 10-year drug pipeline, or misuses a shorter life without checking sensitivity.",
       "concept_error_prompt": "GAAP expenses every dollar of Eli Lilly's $13.3B R&D immediately, leaving its entire drug pipeline off the Balance Sheet. When you capitalize R&D over Damodaran's 10-year pharma life, how large is the Research Asset relative to Book Equity, and where does ROIC land?",
       "opinion_stress_trigger": "Learner accurately runs 10-year R&D capitalization (ROIC 33.4% -> 23.8%) and contrasts it with 5-year NVIDIA.",
@@ -4149,9 +4150,9 @@
         "R3.htm",
         "R75.htm"
       ],
-      "deterministic_truth": "Eli Lilly's Income Statement has no standalone Interest Expense line (nesting interest inside Other\u2014net -$571M); Note 11 (R75) reveals $895M gross borrowing interest ($633M cash paid), producing 29.39x gross coverage and 27.49x baseline / 16.20x stressed all-in coverage (D/EBITDA 1.55x).",
-      "concept_error_trigger": "Learner enters $0 interest expense or uses the netted -$571M Other\u2014net figure to compute Interest Coverage.",
-      "concept_error_prompt": "Scan Eli Lilly's Income Statement (R3): there is no standalone 'Interest expense' line, only 'Other\u2014net' of -$571M. Where in the 10-K (Note 11, R75) do you find gross borrowing interest ($895M), and why would using $0 or $571M mislead a lender?",
+      "deterministic_truth": "Eli Lilly's Income Statement has no standalone Interest Expense line (nesting interest inside Other\u2014net, (income) expense of $571M net expense); Note 11 (R75) reveals $895M gross borrowing interest ($633M cash paid), producing 29.39x gross coverage and 27.49x baseline / 16.20x stressed all-in coverage (D/EBITDA 1.55x).",
+      "concept_error_trigger": "Learner enters $0 interest expense or uses the netted $571M Other\u2014net figure to compute Interest Coverage.",
+      "concept_error_prompt": "Scan Eli Lilly's Income Statement (R3): there is no standalone 'Interest expense' line, only 'Other\u2014net, (income) expense' of $571M (net expense). Where in the 10-K (Note 11, R75) do you find gross borrowing interest ($895M), and why would using $0 or $571M mislead a lender?",
       "opinion_stress_trigger": "Learner retrieves verified $895M gross borrowing interest and computes 27.49x -> 16.20x all-in coverage.",
       "opinion_stress_prompt": "With $43.9B in Basis B debt (1.55x Debt/EBITDA) and 16.2x stressed coverage, Lilly looks very creditworthy today. Does patent-cliff concentration in GLP-1 drugs a decade out change how much debt feels conservative to you?"
     },
