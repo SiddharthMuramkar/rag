@@ -20,6 +20,7 @@ from api.entitlements import router as entitlements_router
 from api.finance import router as finance_router
 from api.history import router as history_router
 from api.identity import require_maintainer, resolve_user_id
+from api.labs import build_lab_service
 from api.labs import router as labs_router
 from api.lesson import router as lesson_router
 from api.lesson_visual_state import router as lesson_visual_state_router
@@ -127,6 +128,14 @@ def create_app(
         model_port=active_model_port,
         repo=assessment_repo,
     )
+    lab_service = build_lab_service(
+        db=db,
+        retrieval=retrieval_service,
+        model_port=active_model_port,
+        lab_repo=lab_repo,
+        misconception_repo=misconception_repo,
+        mastery_repo=mastery_repo,
+    )
 
     app = FastAPI(
         title="Diversified API",
@@ -150,12 +159,13 @@ def create_app(
     app.state.item_generator = item_generator
     app.state.model_port = active_model_port
     app.state.lesson_service = lesson_service
+    app.state.lab_service = lab_service
 
     learner_routers = (
         curriculum_router,
         lesson_router,
-        labs_router,
         lesson_visual_state_router,
+        labs_router,
         assessment_router,
         mastery_router,
         widgets_router,

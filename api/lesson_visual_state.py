@@ -65,7 +65,8 @@ def _resolve_unlocked_lesson(request: Request, *, user_id: str, lesson_id: str) 
     existing = get_lesson_progress(db, user_id=user_id, session_id=session.session_id)
     if existing is None:
         completed = list_completed_session_ids(db, user_id=user_id)
-        completed_labs = LabRepository(db).list_completed_lab_ids(user_id=user_id)
+        lab_repo: LabRepository = getattr(request.app.state, "lab_repo", None) or LabRepository(db)
+        completed_labs = lab_repo.list_completed_lab_ids(user_id=user_id)
         unlock_all = get_unlock_all(db, user_id=user_id)
         progression = compute_curriculum_progression(
             catalog,

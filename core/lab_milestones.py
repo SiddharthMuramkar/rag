@@ -34,7 +34,7 @@ REAL_WORLD_LAB_MILESTONES: tuple[LabMilestone, ...] = (
             "Compare reported net profit against real operating and free cash flow using audited company filings."
         ),
         is_class_gate=False,
-        enabled=False,
+        enabled=True,
     ),
     LabMilestone(
         lab_id="lab.1_2",
@@ -47,7 +47,7 @@ REAL_WORLD_LAB_MILESTONES: tuple[LabMilestone, ...] = (
             "before making a lender and owner call."
         ),
         is_class_gate=True,
-        enabled=False,
+        enabled=True,
     ),
     # Class 2: Statistics (2 Labs)
     LabMilestone(
