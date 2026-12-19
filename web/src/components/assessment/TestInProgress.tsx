@@ -44,6 +44,7 @@ export function TestInProgress({
   const total = attempt.items.length;
   const item = attempt.items[index] ?? null;
   const answered = attempt.items.map((entry) => Boolean(attempt.draft_answers[entry.item_id]));
+  const interleaved = attempt.items.map((entry) => entry.is_interleaved_review);
   const answeredCount = answered.filter(Boolean).length;
   const progressPct = total > 0 ? Math.round((answeredCount / total) * 100) : 0;
 
@@ -97,8 +98,18 @@ export function TestInProgress({
             total={total}
             current={index}
             answered={answered}
+            interleaved={interleaved}
             onSelect={setIndex}
           />
+
+          {attempt.has_repeated_items ? (
+            <p
+              data-testid="repeat-items-notice"
+              className="rounded-[12px] border border-[var(--glass-border)] bg-[var(--paper-soft)] px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[var(--ink-2)]"
+            >
+              {TEST_COPY.repeatNotice}
+            </p>
+          ) : null}
         </div>
 
         <hr className="lg-glass-divider" />

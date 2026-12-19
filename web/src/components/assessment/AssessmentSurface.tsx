@@ -4,14 +4,19 @@
 // centered single-column layout. State and draft persistence live in
 // useAssessmentAttempt; this file only renders the lifecycle states.
 
+import { useCallback, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, Loader2, RotateCcw } from "lucide-react";
 import { AuthOrThemeSlot } from "@/components/auth/AuthOrThemeSlot";
 import { DiversifiedLogo } from "@/components/brand/BrandMark";
 import { ErrorBanner } from "@/components/workspace/ErrorBanner";
 import { TEST_COPY } from "@/copy/assessment";
 import { BRAND, NAV } from "@/copy/strings";
+import type { ReviewHandoffView } from "@/generated/api";
+import { bffErrorMessage } from "@/lib/bff";
 import { AssessmentResultView } from "./AssessmentResultView";
+import { recordReviewHandoff, reviewHandoffHref } from "./reviewLinks";
 import { TestInProgress } from "./TestInProgress";
 import { useAssessmentAttempt, type AssessmentAttemptState } from "./useAssessmentAttempt";
 
@@ -112,7 +117,17 @@ function Discarded({ retaking, onStartNew }: { retaking: boolean; onStartNew: ()
   );
 }
 
-function SurfaceBody({ state }: { state: AssessmentAttemptState }) {
+function SurfaceBody({
+  state,
+  reviewingItemId,
+  reviewError,
+  onStartReview,
+}: {
+  state: AssessmentAttemptState;
+  reviewingItemId: string | null;
+  reviewError: string | null;
+  onStartReview: (handoff: ReviewHandoffView) => Promise<void>;
+}) {
   const { attempt, result } = state;
   if (!attempt && state.loadError && !state.loading) {
     return <LoadError message={state.loadError} onRetry={state.reload} />;
@@ -153,7 +168,10 @@ function SurfaceBody({ state }: { state: AssessmentAttemptState }) {
             items={attempt.items}
             retaking={state.retaking}
             onRetake={startFresh}
+            reviewingItemId={reviewingItemId}
+            onStartReview={onStartReview}
           />
+          {reviewError ? <ErrorBanner message={reviewError} /> : null}
           {state.actionError ? <ErrorBanner message={state.actionError} /> : null}
         </>
       ) : attempt.status === "discarded" ? (
@@ -178,7 +196,26 @@ function SurfaceBody({ state }: { state: AssessmentAttemptState }) {
 }
 
 export function AssessmentSurface({ assessmentId }: { assessmentId: string }) {
+  const router = useRouter();
   const state = useAssessmentAttempt(assessmentId);
+  const [reviewingItemId, setReviewingItemId] = useState<string | null>(null);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+
+  const handleStartReview = useCallback(
+    async (handoff: ReviewHandoffView) => {
+      setReviewingItemId(handoff.item_id);
+      setReviewError(null);
+      try {
+        await recordReviewHandoff(assessmentId, handoff);
+        router.push(reviewHandoffHref(handoff));
+      } catch (error) {
+        setReviewError(bffErrorMessage(error));
+        setReviewingItemId(null);
+      }
+    },
+    [assessmentId, router],
+  );
+
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--paper)] text-[var(--ink)]">
       <AssessmentHeader assessmentId={assessmentId} />
@@ -187,7 +224,12 @@ export function AssessmentSurface({ assessmentId }: { assessmentId: string }) {
         tabIndex={-1}
         className="mx-auto w-full max-w-[780px] flex-1 px-4 py-8 outline-none sm:px-6 sm:py-10"
       >
-        <SurfaceBody state={state} />
+        <SurfaceBody
+          state={state}
+          reviewingItemId={reviewingItemId}
+          reviewError={reviewError}
+          onStartReview={handleStartReview}
+        />
       </main>
     </div>
   );

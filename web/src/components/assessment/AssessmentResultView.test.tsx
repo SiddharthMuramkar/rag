@@ -120,7 +120,9 @@ describe("AssessmentResultView", () => {
             categories: [],
             artifact_excerpt: null,
             initial_props: null,
+            visual_snapshot: null,
             is_interleaved_review: false,
+            is_repeated: false,
           },
         ]}
         retaking={false}
@@ -129,5 +131,57 @@ describe("AssessmentResultView", () => {
     );
     expect(screen.getAllByRole("table")).toHaveLength(2);
     expect(screen.queryByText(/\| --- \|/)).toBeNull();
+  });
+
+  it("offers optional Review with Tutor even after passing when a question was missed, routing earlier misses back", () => {
+    const onStartReview = vi.fn();
+    const earlierHandoff = {
+      item_id: "item.rev_1",
+      concept_id: "concept.income_statement_basics",
+      concept_title: "Income Statement Basics",
+      target_session_id: "session.1_02_income_statements",
+      target_session_title: "Income Statements",
+      target_rung: 2 as const,
+      target_beat_id: null,
+      is_earlier_lesson: true,
+      summary: "Check how operating expenses affect operating income.",
+    };
+    const { container } = render(
+      <AssessmentResultView
+        result={{
+          ...PASSED_RESULT,
+          item_grades: [
+            {
+              item_id: "item.rev_1",
+              objective_id: "obj.1_02_income_statements",
+              concept_ids: ["concept.income_statement_basics"],
+              correct: false,
+              justification: "Not quite.\n\nOfficial solution: Subtract SG&A from gross profit.",
+              criterion_scores: [],
+              remediation: {
+                concept_id: "concept.income_statement_basics",
+                beat_id: null,
+                reason: "Skipped SG&A.",
+              },
+              role: "interleaved_review",
+            },
+          ],
+          review_handoffs: [earlierHandoff],
+        }}
+        retaking={false}
+        onRetake={vi.fn()}
+        onStartReview={onStartReview}
+      />,
+    );
+
+    expect(screen.getByRole("heading", { name: "You passed" })).toBeInTheDocument();
+    const optionalList = screen.getByRole("list", { name: "Optional review with the tutor" });
+    expect(optionalList).toHaveTextContent("From an earlier lesson: Income Statements");
+    const reviewButtons = screen.getAllByRole("button", { name: "Review with Tutor" });
+    expect(reviewButtons.length).toBeGreaterThanOrEqual(2);
+    fireEvent.click(reviewButtons[0]);
+    expect(onStartReview).toHaveBeenCalledWith(earlierHandoff);
+    expectNoIds(container);
+    assertNoJargon(container);
   });
 });

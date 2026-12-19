@@ -14,6 +14,11 @@ export const TEST_COPY = {
   answered: "answered",
   notAnswered: "not answered yet",
   fromEarlierLesson: "From an earlier lesson",
+  earlierLessonNote:
+    "A quick check from an earlier lesson. Missing it won't hold you back from passing this lesson.",
+  repeatNotice:
+    "You've seen both sets of practice questions for this lesson, so some questions here may look familiar.",
+  seenBefore: "Seen before",
   previous: "Previous",
   next: "Next",
   finish: "Finish test",
@@ -60,6 +65,10 @@ export const RESULT_COPY = {
   nextLessonPrefix: "Next lesson: ",
   reviewStep: "Review this step",
   reviewLesson: "Review the lesson",
+  reviewWithTutor: "Review with Tutor",
+  openingTutor: "Opening tutor…",
+  optionalReviewHeading: "Optional review with the tutor",
+  earlierLessonReviewPrefix: "From an earlier lesson: ",
   skillsChecked: "Skills checked",
   skillPassed: "Got it",
   skillNotYet: "Not yet",
@@ -78,8 +87,9 @@ export function questionOf(n: number, total: number): string {
 }
 
 /** Accessible name for a question in the list: "Question 2, answered". */
-export function questionNavLabel(n: number, answered: boolean): string {
-  return `Question ${n}, ${answered ? TEST_COPY.answered : TEST_COPY.notAnswered}`;
+export function questionNavLabel(n: number, answered: boolean, earlierLesson = false): string {
+  const status = answered ? TEST_COPY.answered : TEST_COPY.notAnswered;
+  return earlierLesson ? `Question ${n}, ${status}, from an earlier lesson` : `Question ${n}, ${status}`;
 }
 
 /** "Unit, for example %" when the item names its unit. */

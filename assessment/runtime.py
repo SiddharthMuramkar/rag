@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
@@ -15,28 +15,23 @@ from assessment.ports import (
     EmptyItemPoolError,
     RubricGraderPort,
 )
-from assessment.sampler import sample_assessment
+from assessment.review_handoff import record_review_handoff
+from assessment.sampler import compute_repeated_item_ids, earlier_non_discarded_assessments, sample_assessment
 from assessment.submission import finalize_submission, load_submitted_result
 from assessment.views import (
     AssessmentAttemptView,
     AssessmentResultView,
+    AssessmentReviewHandoffResponse,
     DraftAnswerView,
     SessionAttemptSummary,
     build_attempt_view,
 )
-from core.domain import (
-    Assessment,
-    AssessmentId,
-    Attempt,
-    ItemId,
-    Response,
-    SessionId,
-    UserId,
-)
+from core.domain import Assessment, AssessmentId, Attempt, ConceptId, ItemId, Response, SessionId, UserId
 from core.loader import CurriculumCatalog
 from core.progression import compute_curriculum_progression, is_lesson_ready
 from mastery.decay import apply_decay, select_due_concepts_for_assessment
 from persistence.assessment_repo import AssessmentRepository
+from persistence.lab_repo import LabRepository
 from persistence.lessons import get_lesson_progress
 from persistence.mastery_repo import MasteryRepository
 from persistence.progression import get_unlock_all, list_completed_session_ids
@@ -68,29 +63,41 @@ class AssessmentRuntime:
             raise AssessmentNotFoundError(f"Unknown assessment_id {assessment_id!r} for learner.")
         return assessment, attempt
 
-    def _to_attempt_view(self, assessment: Assessment, attempt: Attempt) -> AssessmentAttemptView:
+    def _to_attempt_view(
+        self,
+        assessment: Assessment,
+        attempt: Attempt,
+        *,
+        prior_assessments: Sequence[Assessment] | None = None,
+    ) -> AssessmentAttemptView:
+        session = self._catalog.get_session(assessment.session_id)
+        if prior_assessments is None:
+            pairs = self._repo.list_assessments_and_attempts(
+                user_id=assessment.user_id, session_id=assessment.session_id
+            )
+            prior = earlier_non_discarded_assessments(pairs, assessment, attempt)
+        else:
+            prior = list(prior_assessments)
+        pool_items = self._repo.list_pool_items(objective_ids=list(session.objective_ids), active=True) if prior else []
+        repeated_ids = compute_repeated_item_ids(assessment=assessment, prior_assessments=prior, pool_items=pool_items)
         return build_attempt_view(
             assessment=assessment,
             attempt=attempt,
-            session=self._catalog.get_session(assessment.session_id),
+            session=session,
             latest_responses=latest_responses_by_item(attempt.responses),
+            repeated_item_ids=repeated_ids,
         )
 
     def _check_assessment_eligibility(
-        self,
-        *,
-        user_id: UserId,
-        session_id: SessionId,
-        has_prior_attempts: bool,
+        self, *, user_id: UserId, session_id: SessionId, has_prior_attempts: bool
     ) -> None:
         """Enforce linear session unlock and lesson step completion unless unlock_all is on."""
         if get_unlock_all(self._repo.db, user_id=user_id):
             return
         completed = list_completed_session_ids(self._repo.db, user_id=user_id)
+        completed_labs = LabRepository(self._repo.db).list_completed_lab_ids(user_id=user_id)
         progression = compute_curriculum_progression(
-            self._catalog,
-            completed_session_ids=completed,
-            unlock_all=False,
+            self._catalog, completed_session_ids=completed, completed_lab_ids=completed_labs, unlock_all=False
         )
         state = progression.get_session(session_id)
         if not state.unlocked:
@@ -112,11 +119,7 @@ class AssessmentRuntime:
             )
 
     def create_assessment(
-        self,
-        *,
-        user_id: UserId,
-        session_id: SessionId,
-        resume_existing: bool = True,
+        self, *, user_id: UserId, session_id: SessionId, resume_existing: bool = True
     ) -> AssessmentAttemptView:
         """Create and freeze a new Assessment from item_pool (or resume an in_progress Attempt)."""
         try:
@@ -133,15 +136,12 @@ class AssessmentRuntime:
                 if existing_att.status == "in_progress":
                     return self._to_attempt_view(existing_asmt, existing_att)
 
-        self._check_assessment_eligibility(
-            user_id=user_id,
-            session_id=session_id,
-            has_prior_attempts=bool(prior),
-        )
+        self._check_assessment_eligibility(user_id=user_id, session_id=session_id, has_prior_attempts=bool(prior))
 
         objectives = self._catalog.get_objectives(session_id)
         pool_items = self._repo.list_pool_items(objective_ids=[o.objective_id for o in objectives], active=True)
-        previous_sets = [frozenset(i.item_id for i in asmt.items) for asmt, _ in prior]
+        prior_non_discarded = [asmt for asmt, att in prior if att.status != "discarded"]
+        previous_sets = [frozenset(i.item_id for i in asmt.items) for asmt in prior_non_discarded]
         now = self._clock()
         raw_mastery = self._mastery_repo.get_mastery(user_id)
         due_concepts = select_due_concepts_for_assessment(
@@ -167,7 +167,7 @@ class AssessmentRuntime:
             started_at=now,
         )
         self._repo.create_frozen_assessment(assessment, attempt)
-        return self._to_attempt_view(assessment, attempt)
+        return self._to_attempt_view(assessment, attempt, prior_assessments=prior_non_discarded)
 
     def get_assessment_view(self, *, user_id: UserId, assessment_id: AssessmentId) -> AssessmentAttemptView:
         assessment, attempt = self._load_owned(user_id, assessment_id)
@@ -214,10 +214,7 @@ class AssessmentRuntime:
         if not self._repo.append_response(resp):
             raise AttemptImmutableError("The attempt is no longer in progress.")
         return DraftAnswerView(
-            item_id=resp.item_id,
-            answer=resp.answer,
-            work_shown=resp.work_shown,
-            answered_at=resp.answered_at,
+            item_id=resp.item_id, answer=resp.answer, work_shown=resp.work_shown, answered_at=resp.answered_at
         )
 
     def discard_assessment(self, *, user_id: UserId, assessment_id: AssessmentId) -> SessionAttemptSummary:
@@ -261,9 +258,21 @@ class AssessmentRuntime:
         """Return the immutable per-Concept diagnostic result for a previously submitted Attempt."""
         assessment, attempt = self._load_owned(user_id, assessment_id)
         return load_submitted_result(
+            catalog=self._catalog, repo=self._repo, user_id=user_id, assessment=assessment, attempt=attempt
+        )
+
+    def start_review_handoff(
+        self, *, user_id: UserId, assessment_id: AssessmentId, concept_id: ConceptId, item_id: ItemId | None = None
+    ) -> AssessmentReviewHandoffResponse:
+        """Transition a missed concept's active misconception(s) to reviewed when entering Review with Tutor."""
+        assessment, attempt = self._load_owned(user_id, assessment_id)
+        return record_review_handoff(
             catalog=self._catalog,
             repo=self._repo,
             user_id=user_id,
             assessment=assessment,
             attempt=attempt,
+            concept_id=concept_id,
+            item_id=item_id,
+            recorded_at=self._clock(),
         )

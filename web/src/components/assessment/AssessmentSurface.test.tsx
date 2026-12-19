@@ -423,4 +423,70 @@ describe("AssessmentSurface", () => {
     submitDeferred.resolve(json(FAILED_RESULT));
     await screen.findByRole("heading", { name: "Not yet. Review these, then try again" });
   });
+
+  it("shows calm repeat notice and Seen before badge only when repeated, plus earlier-lesson separation", async () => {
+    const repeatedAttempt: AssessmentAttemptView = {
+      ...FULL_ATTEMPT,
+      has_repeated_items: true,
+      items: FULL_ATTEMPT.items.map((it, idx) => ({
+        ...it,
+        is_repeated: idx === 0,
+        is_interleaved_review: idx === FULL_ATTEMPT.items.length - 1,
+      })),
+    };
+    stubFetch(repeatedAttempt);
+    const { container } = renderSurface();
+
+    expect(await screen.findByTestId("repeat-items-notice")).toHaveTextContent(
+      "You've seen both sets of practice questions for this lesson",
+    );
+    expect(screen.getByText("Seen before")).toBeInTheDocument();
+    expect(screen.getByTestId("earlier-lesson-divider")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Question 5,.*from an earlier lesson/ }));
+    expect(screen.getByText("From an earlier lesson")).toBeInTheDocument();
+    expect(screen.getByText(/Missing it won't hold you back from passing this lesson/)).toBeInTheDocument();
+    assertNoJargon(container);
+  });
+
+  it("posts review-handoff and navigates to /learn/{target_session_id}?concept=...&rung=... on Review with Tutor", async () => {
+    const handoff = {
+      item_id: "item.int_4",
+      concept_id: "concept.income_statement_basics",
+      concept_title: "Income Statement Basics",
+      target_session_id: "session.1_02_income_statements",
+      target_session_title: "Income Statements",
+      target_rung: 2 as const,
+      target_beat_id: null,
+      is_earlier_lesson: true,
+      summary: "Check operating expenses again.",
+    };
+    const submitted: AssessmentAttemptView = {
+      ...FULL_ATTEMPT,
+      status: "submitted",
+      submitted_at: FAILED_RESULT.submitted_at,
+    };
+    const spy = stubFetch(submitted, (url) => {
+      if (url === `${BASE}/result`) {
+        return json({ ...FAILED_RESULT, review_handoffs: [handoff] });
+      }
+      if (url === `${BASE}/review-handoff`) {
+        return json({ handoff, reviewed_count: 1 });
+      }
+      return undefined;
+    });
+    renderSurface();
+
+    const buttons = await screen.findAllByRole("button", { name: "Review with Tutor" });
+    fireEvent.click(buttons[0]);
+
+    await waitFor(() =>
+      expect(pushMock).toHaveBeenCalledWith(
+        "/learn/session.1_02_income_statements?concept=concept.income_statement_basics&rung=2",
+      ),
+    );
+    expect(bodyOf(spy, `${BASE}/review-handoff`)).toEqual([
+      { concept_id: "concept.income_statement_basics", item_id: "item.int_4" },
+    ]);
+  });
 });

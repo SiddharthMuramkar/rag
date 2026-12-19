@@ -18,10 +18,11 @@ from assessment.runtime import AssessmentRuntime
 from assessment.views import (
     AssessmentAttemptView,
     AssessmentResultView,
+    AssessmentReviewHandoffResponse,
     DraftAnswerView,
     SessionAttemptSummary,
 )
-from core.domain import AssessmentId, ItemId, SessionId
+from core.domain import AssessmentId, ConceptId, ItemId, SessionId
 
 router = APIRouter(prefix="/api/assessment", tags=["assessment"])
 
@@ -52,6 +53,15 @@ class SessionAttemptsResponse(BaseModel):
 
     session_id: SessionId
     attempts: list[SessionAttemptSummary] = Field(default_factory=list)
+
+
+class AssessmentReviewHandoffRequest(BaseModel):
+    """Request body to record a learner's Review with Tutor handoff for one missed concept."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    concept_id: ConceptId
+    item_id: ItemId | None = None
 
 
 def _runtime(request: Request) -> AssessmentRuntime:
@@ -155,6 +165,27 @@ def get_assessment_result(assessment_id: AssessmentId, request: Request) -> Asse
     user_id = resolve_user_id(request)
     try:
         return _runtime(request).get_result(user_id=user_id, assessment_id=assessment_id)
+    except AssessmentNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except AttemptImmutableError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post("/{assessment_id}/review-handoff", response_model=AssessmentReviewHandoffResponse)
+def start_review_handoff(
+    assessment_id: AssessmentId,
+    body: AssessmentReviewHandoffRequest,
+    request: Request,
+) -> AssessmentReviewHandoffResponse:
+    """Mark a missed concept's active misconception(s) reviewed and return the answer-key-free tutor handoff."""
+    user_id = resolve_user_id(request)
+    try:
+        return _runtime(request).start_review_handoff(
+            user_id=user_id,
+            assessment_id=assessment_id,
+            concept_id=body.concept_id,
+            item_id=body.item_id,
+        )
     except AssessmentNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except AttemptImmutableError as exc:
