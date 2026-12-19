@@ -7,6 +7,18 @@ from datetime import datetime
 from typing import Any
 
 from agent.check_grader import CheckGradeResult, grade_check_answer
+from agent.concept_map_hydration import hydrate_live_concept_maps
+from agent.ladder_evidence import detect_deep_tutor_escalation, init_goal_evidence
+from agent.ladder_persistence import ensure_ladder_beat_anchors
+from agent.ladder_state import (
+    LadderRuntimeState,
+    coerce_rung,
+    initial_step_beat_id,
+    ladder_rung_beat_id,
+    ladder_rung_from_beat_id,
+    read_ladder_state,
+    write_ladder_state,
+)
 from agent.lesson_state import (
     LessonState,
     SessionLockedError,
@@ -18,20 +30,9 @@ from agent.ports import ModelPort
 from agent.turn_planner import find_beat, resolve_pending_check
 from agent.tutor_types import PlannedTurn
 from agent.weave import resolve_lesson_weave
-from core.domain import (
-    BeatId,
-    ConceptId,
-    Lesson,
-    LessonProgress,
-    RemediationPath,
-    Session,
-    SessionId,
-    UserId,
-    WidgetMount,
-)
+from core.domain import BeatId, Lesson, LessonProgress, RemediationPath, RungNumber, Session, SessionId, UserId
 from core.loader import CurriculumCatalog
 from core.progression import CurriculumProgression, compute_curriculum_progression
-from mastery.service import MasteryService
 from persistence.db import Database
 from persistence.lab_repo import LabRepository
 from persistence.lessons import (
@@ -73,76 +74,6 @@ def compute_user_progression(db: Database, catalog: CurriculumCatalog, user_id: 
     )
 
 
-def _hydrate_live_concept_maps(
-    lesson: Lesson,
-    turns: list[LessonTurnEntry],
-    *,
-    catalog: CurriculumCatalog,
-    mastery_repo: MasteryRepository,
-    user_id: UserId,
-    now: datetime,
-    callback_ids: tuple[ConceptId, ...],
-) -> tuple[Lesson, list[LessonTurnEntry]]:
-    """Replace any static ConceptMap fixture mounts in a lesson or its turns with live MasteryService mounts."""
-    has_lesson_map = any(w.widget == "ConceptMap" for beat in lesson.beats for w in beat.widgets)
-    has_turn_map = any(w.widget == "ConceptMap" for entry in turns for w in entry.tutor_turn.mount)
-    if not has_lesson_map and not has_turn_map:
-        return lesson, turns
-
-    service = MasteryService(catalog=catalog, repo=mastery_repo)
-    beat_concepts = {beat.beat_id: beat.concept_id for beat in lesson.beats}
-    cache: dict[ConceptId | None, WidgetMount] = {}
-
-    def _live_mount(concept_id: ConceptId | None, template: WidgetMount) -> WidgetMount:
-        base = cache.get(concept_id)
-        if base is None:
-            base = service.get_overview(
-                user_id,
-                now=now,
-                current_concept_id=concept_id,
-                callback_concept_ids=callback_ids,
-            ).concept_map_mount
-            cache[concept_id] = base
-        return base.model_copy(
-            update={
-                "anchor": template.anchor,
-                "interactive": template.interactive,
-                "report_events": template.report_events,
-            }
-        )
-
-    hydrated_beats = [
-        beat.model_copy(
-            update={
-                "widgets": [_live_mount(beat.concept_id, w) if w.widget == "ConceptMap" else w for w in beat.widgets]
-            }
-        )
-        if any(w.widget == "ConceptMap" for w in beat.widgets)
-        else beat
-        for beat in lesson.beats
-    ]
-    hydrated_lesson = lesson.model_copy(update={"beats": hydrated_beats}) if has_lesson_map else lesson
-
-    hydrated_turns = [
-        entry.model_copy(
-            update={
-                "tutor_turn": entry.tutor_turn.model_copy(
-                    update={
-                        "mount": [
-                            _live_mount(beat_concepts.get(entry.beat_id), w) if w.widget == "ConceptMap" else w
-                            for w in entry.tutor_turn.mount
-                        ]
-                    }
-                )
-            }
-        )
-        if any(w.widget == "ConceptMap" for w in entry.tutor_turn.mount)
-        else entry
-        for entry in turns
-    ]
-    return hydrated_lesson, hydrated_turns
-
-
 def hydrate_lesson_state(
     db: Database,
     *,
@@ -160,7 +91,7 @@ def hydrate_lesson_state(
     rem_history = list_remediation_paths(db, user_id=user_id, session_id=session.session_id)
     mastery, callbacks, resurfaced = resolve_lesson_weave(catalog, session, mastery_repo.get_mastery(user_id), now=now)
     callback_ids = tuple(dict.fromkeys([*(c.concept_id for c in callbacks), *(c.concept_id for c in resurfaced)]))
-    live_lesson, live_turns = _hydrate_live_concept_maps(
+    live_lesson, live_turns = hydrate_live_concept_maps(
         lesson,
         turns,
         catalog=catalog,
@@ -196,21 +127,46 @@ def persist_progress_checkpoint(
     existing: LessonProgress | None,
     current_beat_id: BeatId | None,
     widget_states: dict[str, dict[str, Any]] | None,
+    active_rung: RungNumber | None = None,
 ) -> LessonProgress:
-    """Save beat position and merged widget states continuously for one-click resume."""
-    beat = find_beat(lesson, current_beat_id or (existing.current_beat_id if existing else lesson.beats[0].beat_id))
-    progress = LessonProgress(
-        user_id=user_id,
-        session_id=session.session_id,
-        current_beat_id=beat.beat_id,
-        completed_beat_ids=list(existing.completed_beat_ids) if existing else [],
-        widget_states=merge_widget_states(existing, widget_states),
-        updated_at=now,
-    )
+    """Save beat/rung position and merged widget states continuously for one-click resume."""
+    ensure_ladder_beat_anchors(db, lesson)
+    if lesson.pedagogy_version == "v2_ladder":
+        target_rung: RungNumber = (
+            active_rung
+            or ladder_rung_from_beat_id(current_beat_id)
+            or (coerce_rung(existing.active_rung) if existing else 1)
+        )
+        beat_id = ladder_rung_beat_id(lesson.session_id, target_rung)
+        progress = LessonProgress(
+            user_id=user_id,
+            session_id=session.session_id,
+            current_beat_id=beat_id,
+            completed_beat_ids=list(existing.completed_beat_ids) if existing else [],
+            widget_states=merge_widget_states(existing, widget_states),
+            active_rung=target_rung,
+            visual_state=dict(existing.visual_state) if existing else {},
+            goal_evidence=init_goal_evidence(lesson, existing.goal_evidence if existing else {}),
+            updated_at=now,
+        )
+    else:
+        beat = find_beat(
+            lesson, current_beat_id or (existing.current_beat_id if existing else initial_step_beat_id(lesson))
+        )
+        beat_id = beat.beat_id
+        progress = LessonProgress(
+            user_id=user_id,
+            session_id=session.session_id,
+            current_beat_id=beat_id,
+            completed_beat_ids=list(existing.completed_beat_ids) if existing else [],
+            widget_states=merge_widget_states(existing, widget_states),
+            active_rung=active_rung if active_rung is not None else (existing.active_rung if existing else 1),
+            visual_state=dict(existing.visual_state) if existing else {},
+            goal_evidence=dict(existing.goal_evidence) if existing else {},
+            updated_at=now,
+        )
     upsert_lesson_progress(db, progress)
-    upsert_enrollment(
-        db, user_id=user_id, track_id=session.track_id, session_id=session.session_id, beat_id=beat.beat_id
-    )
+    upsert_enrollment(db, user_id=user_id, track_id=session.track_id, session_id=session.session_id, beat_id=beat_id)
     return progress
 
 
@@ -223,20 +179,42 @@ def persist_non_test_completion(
     lesson: Lesson,
     existing: LessonProgress | None,
 ) -> LessonProgress:
-    """Mark all beats done and record lesson completion for an exercise-only session."""
-    all_beats = [b.beat_id for b in lesson.beats]
-    progress = (
-        existing.model_copy(update={"completed_beat_ids": all_beats, "updated_at": now})
-        if existing is not None
-        else LessonProgress(
+    """Mark all steps done and record lesson completion for an exercise-only session."""
+    ensure_ladder_beat_anchors(db, lesson)
+    if lesson.pedagogy_version == "v2_ladder":
+        all_beats = [ladder_rung_beat_id(lesson.session_id, r.rung) for r in lesson.rungs]
+        base_state = (
+            read_ladder_state(existing) if existing is not None else LadderRuntimeState(rungs_visited=[1, 2, 3])
+        )
+        wrapped = base_state.model_copy(
+            update={"phase": "wrap_up", "wrap_up_reached": True, "rungs_visited": [1, 2, 3]}
+        )
+        visual_state = write_ladder_state(existing.visual_state if existing else {}, wrapped)
+        progress = LessonProgress(
             user_id=user_id,
             session_id=session.session_id,
-            current_beat_id=lesson.beats[-1].beat_id,
+            current_beat_id=all_beats[-1],
             completed_beat_ids=all_beats,
-            widget_states={},
+            widget_states=dict(existing.widget_states) if existing else {},
+            active_rung=3,
+            visual_state=visual_state,
+            goal_evidence=init_goal_evidence(lesson, existing.goal_evidence if existing else {}),
             updated_at=now,
         )
-    )
+    else:
+        all_beats = [b.beat_id for b in lesson.beats]
+        progress = (
+            existing.model_copy(update={"completed_beat_ids": all_beats, "updated_at": now})
+            if existing is not None
+            else LessonProgress(
+                user_id=user_id,
+                session_id=session.session_id,
+                current_beat_id=lesson.beats[-1].beat_id,
+                completed_beat_ids=all_beats,
+                widget_states={},
+                updated_at=now,
+            )
+        )
     upsert_lesson_progress(db, progress)
     record_session_completion(
         db, user_id=user_id, session_id=session.session_id, completion_kind="lesson_completed", completed_at=now
@@ -250,14 +228,13 @@ def should_escalate_to_deep_tutor(
     prior_turns: Sequence[LessonTurnEntry],
 ) -> bool:
     """Deterministically route consecutive confusion or deep-dive requests to `tutor_deep` (§6.1)."""
-    msg_lower = plan.user_message.lower()
-    if "tell me more" in msg_lower or "dig deeper" in msg_lower:
-        return True
-    if action == "confused" and prior_turns:
-        last = prior_turns[-1]
-        if last.user_action == "confused" and last.beat_id == plan.beat.beat_id:
-            return True
-    return False
+    return detect_deep_tutor_escalation(
+        action=action,
+        user_message=plan.user_message,
+        beat_id=plan.beat.beat_id,
+        prior_turns=prior_turns,
+        ladder_command=plan.ladder_command,
+    )
 
 
 def grade_pending_check(

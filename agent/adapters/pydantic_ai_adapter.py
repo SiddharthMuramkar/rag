@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import time
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
@@ -272,7 +273,8 @@ class PydanticAIModelAdapter:
             if not outcome_box:
                 raise RuntimeError("Event stream ended without producing a final AgentRunResultEvent.")
             outcome = outcome_box[-1]
-            record, retry_count = self._record_success(
+            record, retry_count = await asyncio.to_thread(
+                self._record_success,
                 meta,
                 usage=outcome.result.usage,
                 new_msgs=outcome.result.new_messages(),
@@ -281,4 +283,4 @@ class PydanticAIModelAdapter:
             run_result = ModelRunResult(output=outcome.result.output, call_record=record, retry_count=retry_count)
             yield StreamChunk(kind="final", output=outcome.result.output, is_final=True, result=run_result)
         except Exception as exc:
-            raise self._record_error(meta, exc) from exc
+            raise await asyncio.to_thread(self._record_error, meta, exc) from exc
