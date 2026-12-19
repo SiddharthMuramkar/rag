@@ -60,6 +60,13 @@ from api.dev_traces import (  # noqa: E402
     DevTracesSummary,
     SessionTraceEvent,
 )
+from api.dev_visuals import (  # noqa: E402
+    DevVisualCognitiveCapInfo,
+    DevVisualMacroPreview,
+    DevVisualMacroPreviewRequest,
+    DevVisualMacrosResponse,
+    DevVisualPrimitiveInfo,
+)
 from api.finance import (  # noqa: E402
     FinanceComputeRequest,
     FinanceComputeResponse,
@@ -68,6 +75,10 @@ from api.lesson import (  # noqa: E402
     LessonProgressSaveRequest,
     LessonProgressSaveResponse,
     LessonTurnRequest,
+)
+from api.lesson_visual_state import (  # noqa: E402
+    LessonVisualStateResponse,
+    LessonVisualStateSaveRequest,
 )
 from api.widgets import (  # noqa: E402
     WidgetCatalogResponse,
@@ -384,6 +395,8 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     LessonTurnRequest,
     LessonProgressSaveRequest,
     LessonProgressSaveResponse,
+    LessonVisualStateSaveRequest,
+    LessonVisualStateResponse,
     ObjectiveOutcome,
     AssessmentItemView,
     DraftAnswerView,
@@ -405,6 +418,11 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     DevRetrievalLogsResponse,
     DevWidgetGalleryItem,
     DevWidgetsFixturesResponse,
+    DevVisualPrimitiveInfo,
+    DevVisualCognitiveCapInfo,
+    DevVisualMacroPreview,
+    DevVisualMacrosResponse,
+    DevVisualMacroPreviewRequest,
     DevTracesSummary,
     DevCallsResponse,
     SessionTraceEvent,

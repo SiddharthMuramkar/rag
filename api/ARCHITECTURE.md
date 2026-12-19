@@ -23,6 +23,8 @@
   - `POST /api/lesson/{session_id}/turn/stream` — 7-frame SSE streaming turn endpoint (`ack`, `status`, `visual`, `delta`, `reset`, `final`, `error`) opening immediately before check grading or model calls.
   - `POST /api/lesson/{session_id}/progress` — save beat position and widget states without invoking the tutor model.
   - `POST /api/lesson/{session_id}/complete` — marks an exercise-only (`has_test=False`) session complete and returns updated state + `next_session_id`.
+- `api/lesson_visual_state.py` (`/api/lesson`):
+  - `GET /api/lesson/{lesson_id}/visual-state`, `POST /api/lesson/{lesson_id}/visual-state` — local-first, zero-LLM checkpoint persistence & reload for active A2UI Visual surfaces in `lesson_progress.visual_state_json`.
 - `api/assessment.py` (`/api/assessment` — isolated, zero `agent`/`retrieval` imports):
   - `POST /api/assessment/create` — sample and freeze a fresh Assessment from `item_pool` (or resume `in_progress`).
   - `GET /api/assessment/session/{session_id}` — list past and active attempts for one Session.
@@ -55,6 +57,9 @@
 - `api/dev_traces.py` (`/api/dev`, maintainer-only):
   - `GET /api/dev/calls` — recent `model_calls` (including `provider`, `reasoning_effort`, `cached_input_tokens`, `ttft_ms`, `fallback_used`), `retrieval_calls`, and aggregate `DevTracesSummary` (avg/P90 TTFT, prompt-cache hit rate, fallback rate, error count).
   - `GET /api/dev/sessions/{session_id}/trace` — end-to-end chronological trace and telemetry `summary` for one learner Session.
+- `api/dev_visuals.py` (`/api/dev/visuals`, maintainer-only):
+  - `GET /api/dev/visuals/macros` — returns all 10 A2UI v1.0 primitive rules, cognitive caps, and server-built validated previews for all registered `@macro` surfaces.
+  - `POST /api/dev/visuals/macros/{macro_name}/preview` — renders a deterministic `@macro` preview with custom parameter overrides (zero LLM calls).
 
 ## Which File To Edit
 | To change... | Edit |
