@@ -1,14 +1,20 @@
-"""Tests for numbered SQL migrations, 20 normative §10 tables, constraints, and FastAPI /health."""
+"""Tests for numbered SQL migrations, 20 normative §10 tables, v2 additive tables, constraints, and FastAPI /health."""
 
+import shutil
 import sqlite3
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from api.app import create_app
+from core.domain import LessonProgress, ModelCallRecord
 from persistence.db import Connection, Database
-from persistence.migrator import applied_versions, apply_migrations
+from persistence.lessons import get_lesson_progress, upsert_lesson_progress
+from persistence.mastery_repo import MasteryRepository
+from persistence.migrator import DEFAULT_MIGRATIONS_DIR, _split_sql_statements, applied_versions, apply_migrations
+from persistence.model_calls import list_model_calls, record_model_call
 
 NORMATIVE_TABLES = {
     "users",
@@ -46,6 +52,8 @@ def test_migrations_create_all_20_normative_tables_and_are_idempotent(tmp_path: 
         "004_entitlements.sql",
         "005_turn_idempotency.sql",
         "006_seed_metadata.sql",
+        "007_v2_memory_and_telemetry.sql",
+        "008_v2_labs_and_briefs.sql",
     ]
     assert first == expected_migrations
     assert second == []
@@ -62,6 +70,11 @@ def test_migrations_create_all_20_normative_tables_and_are_idempotent(tmp_path: 
     assert "payment_events" in table_names
     assert "checkout_sessions" in table_names
     assert "seed_metadata" in table_names
+    assert "misconception_ledger" in table_names
+    assert "anchor_companies" in table_names
+    assert "lab_sessions" in table_names
+    assert "decision_briefs" in table_names
+    assert "lab_completions" in table_names
     assert "schema_migrations" in table_names
 
 
@@ -190,6 +203,247 @@ def test_seed_cli_if_configured_is_noop_without_database_url(monkeypatch: pytest
     monkeypatch.delenv("VERCEL_ENV", raising=False)
     monkeypatch.delenv("DIVERSIFIED_PREVIEW_DATABASE_URL", raising=False)
     assert persistence_cli.main(["seed", "--if-configured"]) == 0
+
+
+def test_v2_additive_migrations_preserve_existing_learner_data_and_enforce_constraints(tmp_path: Path) -> None:
+    # Apply only v1 migrations (001..006) first and populate pre-existing learner rows.
+    v1_dir = tmp_path / "v1_migrations"
+    v1_dir.mkdir()
+    for name in (
+        "001_initial_schema.sql",
+        "002_lesson_turns.sql",
+        "003_linear_progression.sql",
+        "004_entitlements.sql",
+        "005_turn_idempotency.sql",
+        "006_seed_metadata.sql",
+    ):
+        shutil.copy(DEFAULT_MIGRATIONS_DIR / name, v1_dir / name)
+
+    db = Database(f"sqlite:///{tmp_path / 'upgrade.db'}")
+    apply_migrations(db, migrations_dir=v1_dir)
+
+    with db.transaction() as conn:
+        conn.execute(
+            "INSERT INTO users (user_id, email, created_at, updated_at) VALUES (?, ?, ?, ?)",
+            ("user.alice", "alice@example.com", "2026-12-16T00:00:00Z", "2026-12-16T00:00:00Z"),
+        )
+        conn.execute(
+            "INSERT INTO tracks (track_id, number, title, purpose) VALUES (?, ?, ?, ?)",
+            ("track.1_accounting", 1, "Accounting", "How businesses report."),
+        )
+        conn.execute(
+            "INSERT INTO modules (module_id, track_id, sort_order, title, summary) VALUES (?, ?, ?, ?, ?)",
+            ("module.1_basics", "track.1_accounting", 1, "Basics", "Core statements."),
+        )
+        conn.execute(
+            "INSERT INTO sessions (session_id, module_id, track_id, sort_order, title, summary, lesson_id) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            ("session.1_02", "module.1_basics", "track.1_accounting", 1, "Income", "Profits.", "lesson.1_02"),
+        )
+        conn.execute(
+            "INSERT INTO concepts (concept_id, name, plain_definition, track_id, difficulty) VALUES (?, ?, ?, ?, ?)",
+            ("concept.accrual_vs_cash", "Accrual vs Cash", "Timing split.", "track.1_accounting", 1),
+        )
+        conn.execute(
+            "INSERT INTO beats (beat_id, session_id, sort_order, concept_id, title, paragraphs_json) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            ("beat.1_02_01", "session.1_02", 1, "concept.accrual_vs_cash", "Intro", "[]"),
+        )
+        conn.execute(
+            "INSERT INTO mastery (user_id, concept_id, level, confidence, evidence_count) VALUES (?, ?, ?, ?, ?)",
+            ("user.alice", "concept.accrual_vs_cash", "solid", 0.95, 2),
+        )
+        conn.execute(
+            "INSERT INTO lesson_progress (user_id, session_id, current_beat_id, updated_at) VALUES (?, ?, ?, ?)",
+            ("user.alice", "session.1_02", "beat.1_02_01", "2026-12-16T00:00:00Z"),
+        )
+        conn.execute(
+            "INSERT INTO model_calls (call_id, call_site, model_id, prompt_version, input_tokens, output_tokens, "
+            "latency_ms, first_attempt_valid, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            ("mcall.legacy_01", "tutor", "gpt-4o-mini", "v1", 100, 50, 120, 1, "2026-12-16T00:00:00Z"),
+        )
+
+    # Now apply additive v2 migrations (007 + 008) on top of existing learner data.
+    newly_applied = apply_migrations(db)
+    assert newly_applied == ["007_v2_memory_and_telemetry.sql", "008_v2_labs_and_briefs.sql"]
+    assert apply_migrations(db) == []
+
+    with db.transaction() as conn:
+        m_row = conn.fetch_one(
+            "SELECT level, review_stage FROM mastery WHERE user_id = ? AND concept_id = ?",
+            ("user.alice", "concept.accrual_vs_cash"),
+        )
+        assert m_row is not None and m_row["level"] == "solid" and m_row["review_stage"] == 0
+
+        p_row = conn.fetch_one(
+            "SELECT active_rung, visual_state_json, goal_evidence_json FROM lesson_progress "
+            "WHERE user_id = ? AND session_id = ?",
+            ("user.alice", "session.1_02"),
+        )
+        assert p_row is not None
+        assert p_row["active_rung"] == 1
+        assert p_row["visual_state_json"] == "{}"
+        assert p_row["goal_evidence_json"] == "{}"
+
+        c_row = conn.fetch_one(
+            "SELECT provider, reasoning_effort, cached_input_tokens, ttft_ms, fallback_used "
+            "FROM model_calls WHERE call_id = ?",
+            ("mcall.legacy_01",),
+        )
+        assert c_row is not None
+        assert c_row["provider"] is None
+        assert c_row["reasoning_effort"] is None
+        assert c_row["cached_input_tokens"] == 0
+        assert c_row["ttft_ms"] is None
+        assert c_row["fallback_used"] == 0
+
+        idx_rows = conn.fetch_all("SELECT name FROM sqlite_master WHERE type = 'index'")
+        assert "idx_misconception_ledger_user_state_concept" in {r["name"] for r in idx_rows}
+
+    # Check constraints on 007 & 008 tables.
+    with pytest.raises(sqlite3.IntegrityError):
+        with db.transaction() as conn:
+            conn.execute(
+                "INSERT INTO misconception_ledger (misconception_id, user_id, concept_id, source_kind, source_id, "
+                "summary, state, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    "misc.bad_state",
+                    "user.alice",
+                    "concept.accrual_vs_cash",
+                    "assessment_item",
+                    "item.1",
+                    "Bad state",
+                    "closed",
+                    "2026-12-19T00:00:00Z",
+                    "2026-12-19T00:00:00Z",
+                ),
+            )
+
+    with pytest.raises(sqlite3.IntegrityError):
+        with db.transaction() as conn:
+            conn.execute(
+                "INSERT INTO decision_briefs (brief_id, user_id, lab_id, class_number, ticker, peer_ticker, "
+                "verdict_json, evidence_pills_json, falsifier, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    "brief.bad_class",
+                    "user.alice",
+                    "lab.1_1",
+                    8,
+                    "COST",
+                    "NVDA",
+                    "{}",
+                    "[]",
+                    "Falsifier",
+                    "2026-12-19T00:00:00Z",
+                    "2026-12-19T00:00:00Z",
+                ),
+            )
+
+    # SQLite + Postgres DDL portability audit on 007 and 008: one ADD COLUMN per ALTER TABLE, no AUTOINCREMENT.
+    for fname in ("007_v2_memory_and_telemetry.sql", "008_v2_labs_and_briefs.sql"):
+        sql_text = (DEFAULT_MIGRATIONS_DIR / fname).read_text(encoding="utf-8")
+        assert "AUTOINCREMENT" not in sql_text.upper()
+        for stmt in _split_sql_statements(sql_text):
+            upper = stmt.upper()
+            if upper.startswith("ALTER TABLE"):
+                assert upper.count("ADD COLUMN") == 1, f"{fname} must use one ADD COLUMN per ALTER TABLE: {stmt}"
+
+
+def test_persistence_round_trips_v2_telemetry_progress_and_review_stage(tmp_path: Path) -> None:
+    db = Database(f"sqlite:///{tmp_path / 'roundtrip.db'}")
+    apply_migrations(db)
+
+    now = datetime(2026, 12, 19, 12, 0, tzinfo=UTC)
+    with db.transaction() as conn:
+        conn.execute(
+            "INSERT INTO users (user_id, email, created_at, updated_at) VALUES (?, ?, ?, ?)",
+            ("user.alice", "alice@example.com", now.isoformat(), now.isoformat()),
+        )
+        conn.execute(
+            "INSERT INTO tracks (track_id, number, title, purpose) VALUES (?, ?, ?, ?)",
+            ("track.1_accounting", 1, "Accounting", "How businesses report."),
+        )
+        conn.execute(
+            "INSERT INTO modules (module_id, track_id, sort_order, title, summary) VALUES (?, ?, ?, ?, ?)",
+            ("module.1_basics", "track.1_accounting", 1, "Basics", "Core statements."),
+        )
+        conn.execute(
+            "INSERT INTO sessions (session_id, module_id, track_id, sort_order, title, summary, lesson_id) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            ("session.1_02", "module.1_basics", "track.1_accounting", 1, "Income", "Profits.", "lesson.1_02"),
+        )
+        conn.execute(
+            "INSERT INTO concepts (concept_id, name, plain_definition, track_id, difficulty) VALUES (?, ?, ?, ?, ?)",
+            ("concept.accrual_vs_cash", "Accrual vs Cash", "Timing split.", "track.1_accounting", 1),
+        )
+        conn.execute(
+            "INSERT INTO beats (beat_id, session_id, sort_order, concept_id, title, paragraphs_json) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            ("beat.1_02_01", "session.1_02", 1, "concept.accrual_vs_cash", "Intro", "[]"),
+        )
+
+    call = ModelCallRecord(
+        call_id="mcall.v2_01",
+        call_site="tutor_deep",
+        model_id="deepseek-ai/DeepSeek-V4.1-Flash-ultra",
+        prompt_version="tutor_v3",
+        provider="lithosai",
+        reasoning_effort="low",
+        input_tokens=1600,
+        cached_input_tokens=1400,
+        output_tokens=200,
+        latency_ms=1100,
+        ttft_ms=520,
+        first_attempt_valid=True,
+        fallback_used=True,
+        session_id="session.1_02",
+        created_at=now,
+    )
+    record_model_call(db, call)
+    calls = list_model_calls(db, session_id="session.1_02")
+    assert len(calls) == 1
+    assert calls[0].provider == "lithosai"
+    assert calls[0].reasoning_effort == "low"
+    assert calls[0].cached_input_tokens == 1400
+    assert calls[0].ttft_ms == 520
+    assert calls[0].fallback_used is True
+
+    progress = LessonProgress(
+        user_id="user.alice",
+        session_id="session.1_02",
+        current_beat_id="beat.1_02_01",
+        active_rung=2,
+        visual_state={"surface_id": "surf.accrual_01", "inputs": {"month": 2}},
+        goal_evidence={"goal.1_02_timing": "observed"},
+        updated_at=now,
+    )
+    upsert_lesson_progress(db, progress)
+    loaded = get_lesson_progress(db, user_id="user.alice", session_id="session.1_02")
+    assert loaded is not None
+    assert loaded.active_rung == 2
+    assert loaded.visual_state == {"surface_id": "surf.accrual_01", "inputs": {"month": 2}}
+    assert loaded.goal_evidence == {"goal.1_02_timing": "observed"}
+
+    with db.transaction() as conn:
+        conn.execute(
+            "INSERT INTO mastery (user_id, concept_id, level, confidence, evidence_count, review_stage) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            ("user.alice", "concept.accrual_vs_cash", "solid", 0.95, 3, 2),
+        )
+    repo = MasteryRepository(db)
+    assert repo.get_mastery("user.alice")["concept.accrual_vs_cash"].review_stage == 2
+    updated = repo.record_lesson_evidence(
+        user_id="user.alice",
+        concept_id="concept.accrual_vs_cash",
+        kind="lesson_ack",
+        target_level="introduced",
+        source_id="session.1_02",
+        summary="Passive lesson review must preserve earned review_stage.",
+        recorded_at=now,
+    )
+    assert updated.review_stage == 2
+    assert repo.get_mastery("user.alice")["concept.accrual_vs_cash"].review_stage == 2
 
 
 def test_seed_baseline_rows_reconciles_obsolete_concept_edges_and_updated_tracks(tmp_path: Path) -> None:

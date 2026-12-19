@@ -5,11 +5,14 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from core.domain.curriculum import GoalEvidenceStatus
 from core.domain.ids import (
     AttemptId,
     BeatId,
     ConceptId,
+    GoalId,
     ItemId,
+    MisconceptionId,
     SessionId,
     SlugId,
     TrackId,
@@ -18,6 +21,8 @@ from core.domain.ids import (
 
 MasteryLevel = Literal["unseen", "introduced", "working", "solid"]
 EvidenceKind = Literal["lesson_ack", "beat_check", "widget_event", "assessment_item"]
+MisconceptionState = Literal["active", "reviewed", "resolved"]
+MisconceptionSourceKind = Literal["assessment_item", "lab_trap", "lesson_check"]
 
 
 class MasteryEvidence(BaseModel):
@@ -51,6 +56,7 @@ class Mastery(BaseModel):
     last_seen: datetime | None = None
     decay_due_at: datetime | None = None
     evidence_count: int = Field(default=0, ge=0)
+    review_stage: Annotated[int, Field(ge=0, le=5)] = 0
 
 
 class Enrollment(BaseModel):
@@ -75,6 +81,9 @@ class LessonProgress(BaseModel):
     current_beat_id: BeatId
     completed_beat_ids: list[BeatId] = Field(default_factory=list)
     widget_states: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    active_rung: Annotated[int, Field(ge=1, le=3)] = 1
+    visual_state: dict[str, Any] = Field(default_factory=dict)
+    goal_evidence: dict[GoalId, GoalEvidenceStatus] = Field(default_factory=dict)
     updated_at: datetime
 
 
@@ -102,3 +111,20 @@ class RemediationPath(BaseModel):
     steps: list[RemediationStep] = Field(min_length=1)
     reassembled: bool = False
     created_at: datetime
+
+
+class MisconceptionEntry(BaseModel):
+    """A three-state misconception record owned by persistence and cleared only after re-verification."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    misconception_id: MisconceptionId
+    user_id: UserId
+    concept_id: ConceptId
+    source_kind: MisconceptionSourceKind
+    source_id: str = Field(min_length=1)
+    summary: str = Field(min_length=1)
+    state: MisconceptionState = "active"
+    created_at: datetime
+    updated_at: datetime
+    resolved_at: datetime | None = None

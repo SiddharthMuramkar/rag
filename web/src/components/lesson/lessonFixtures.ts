@@ -113,13 +113,24 @@ export const BASE_STATE: LessonState = {
     has_test: true,
     is_capstone: false,
   },
-  lesson: { lesson_id: "lesson.1_02_income_statements", session_id: FIXTURE_SESSION_ID, beats: BEATS },
+  lesson: {
+    lesson_id: "lesson.1_02_income_statements",
+    session_id: FIXTURE_SESSION_ID,
+    pedagogy_version: "v1_beats",
+    beats: BEATS,
+    rungs: [],
+    learning_goals: [],
+    optional_practice: [],
+  },
   progress: {
     user_id: "offline-learner",
     session_id: FIXTURE_SESSION_ID,
     current_beat_id: "beat.1_02_01_revenue",
     completed_beat_ids: [],
     widget_states: {},
+    active_rung: 1,
+    visual_state: {},
+    goal_evidence: {},
     updated_at: "2026-12-16T08:00:00Z",
   },
   turns: [START_TURN],
@@ -160,6 +171,7 @@ export const CONCEPT_CARD: ConceptCardResponse = {
     evidence_count: 1,
     last_seen: "2026-12-16T08:00:00Z",
     decay_due_at: null,
+    review_stage: 0,
   },
   prerequisites: [
     {

@@ -42,6 +42,9 @@ const INITIAL_POOL: DevItemPoolListResponse = {
       explanation: null,
       reviewed: false,
       active: true,
+      provenance: "damodaran",
+      form_group: "shared",
+      exhibit_ready: true,
     },
   ],
 };

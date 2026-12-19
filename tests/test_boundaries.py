@@ -10,8 +10,10 @@ APP_PACKAGES = (
     "core",
     "persistence",
     "retrieval",
+    "visuals",
     "widgets",
     "agent",
+    "labs",
     "assessment",
     "mastery",
     "api",
@@ -112,7 +114,7 @@ def test_provider_sdks_only_in_adapters() -> None:
 
 
 def test_assessment_runtime_never_imports_agent_or_retrieval() -> None:
-    """Isolated assessment runtime must never reach the tutor agent, RAG retrieval, or item generator (§4.2)."""
+    """Isolated assessment runtime must never reach the tutor agent, RAG retrieval, labs, or item generator (§4.2)."""
     isolated_files = (
         "assessment/__init__.py",
         "assessment/ports.py",
@@ -132,8 +134,51 @@ def test_assessment_runtime_never_imports_agent_or_retrieval() -> None:
         assert path.is_file(), f"Missing isolated assessment module: {rel}"
         for module in _imported_modules(path):
             top = module.split(".")[0]
-            if top in {"agent", "retrieval"} or module.startswith(("assessment.generator", "assessment.adapters")):
+            if top in {"agent", "retrieval", "labs"} or module.startswith(
+                ("assessment.generator", "assessment.adapters")
+            ):
                 violations.append(f"{rel} violates §4.2 isolation by importing {module!r}")
+    assert not violations, "\n".join(violations)
+
+
+def test_visuals_package_is_strictly_pure() -> None:
+    """visuals/ must import only Python stdlib, pydantic, visuals.*, core.domain.*, and core.finance.*."""
+    visual_files = _iter_py_files("visuals")
+    assert visual_files, "Expected A2UI visual catalog and validator modules in visuals/"
+
+    violations: list[str] = []
+    for path in visual_files:
+        for module in _imported_modules(path):
+            top = module.split(".")[0]
+            if top in STDLIB_MODULES or top == "pydantic":
+                continue
+            if module == "visuals" or module.startswith(("visuals.", "core.domain", "core.finance")):
+                continue
+            violations.append(f"{path.relative_to(REPO_ROOT)} imports forbidden module {module!r}")
+    assert not violations, "\n".join(violations)
+
+
+def test_labs_package_respects_isolation_boundaries() -> None:
+    """labs/ interacts with LLM/retrieval strictly via protocol ports and never imports assessment or provider SDKs."""
+    lab_files = _iter_py_files("labs")
+    assert lab_files, "Expected Real-World Lab modules in labs/"
+
+    banned_tops = {"assessment", "pinecone", "openai", "anthropic", "fastapi", "starlette"}
+    violations: list[str] = []
+    for path in lab_files:
+        for module in _imported_modules(path):
+            top = module.split(".")[0]
+            if top in banned_tops:
+                violations.append(f"{path.relative_to(REPO_ROOT)} imports forbidden module {module!r}")
+                continue
+            if module.startswith(("pydantic_ai.providers", "pydantic_ai.models")):
+                violations.append(f"{path.relative_to(REPO_ROOT)} imports provider SDK {module!r}")
+                continue
+            if top == "agent" and module != "agent.ports":
+                violations.append(f"{path.relative_to(REPO_ROOT)} must use agent.ports only, got {module!r}")
+                continue
+            if top == "retrieval" and module != "retrieval.ports":
+                violations.append(f"{path.relative_to(REPO_ROOT)} must use retrieval.ports only, got {module!r}")
     assert not violations, "\n".join(violations)
 
 
@@ -316,7 +361,7 @@ def test_no_gamification_tokens_in_domain_or_api() -> None:
     """Enforce §1.4 and §15 anti-requirements: no streaks, leaderboards, badges, or countdown timers."""
     banned_tokens = ("streak", "leaderboard", "badge", "xp_points", "countdown", "timer_seconds")
     violations: list[str] = []
-    for path in _iter_py_files("core/domain", "mastery", "api"):
+    for path in _iter_py_files("core/domain", "visuals", "labs", "mastery", "api"):
         lowered = path.read_text(encoding="utf-8").lower()
         for token in banned_tokens:
             if token in lowered:
@@ -325,8 +370,8 @@ def test_no_gamification_tokens_in_domain_or_api() -> None:
 
 
 def test_mastery_package_has_no_agent_retrieval_or_web_imports() -> None:
-    """mastery/ owns decay, evidence, and ConceptMap projection without agent, retrieval, or HTTP coupling."""
-    banned_tops = {"agent", "retrieval", "fastapi", "starlette", "httpx", "openai", "anthropic", "pinecone"}
+    """mastery/ owns decay, evidence, and ConceptMap projection without agent, retrieval, labs, or HTTP coupling."""
+    banned_tops = {"agent", "retrieval", "labs", "fastapi", "starlette", "httpx", "openai", "anthropic", "pinecone"}
     violations: list[str] = []
     for path in _iter_py_files("mastery"):
         for module in _imported_modules(path):

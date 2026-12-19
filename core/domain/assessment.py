@@ -19,6 +19,10 @@ from core.domain.ids import (
 )
 from core.domain.retrieval import SourceRef
 
+ItemProvenance = Literal["damodaran", "diversified_authored"]
+FormGroup = Literal["A", "B", "shared"]
+AssessmentItemRole = Literal["current_lesson", "interleaved_review"]
+
 
 class Distractor(BaseModel):
     """A wrong multiple-choice option encoding an optional misconception note and its remediation target."""
@@ -64,6 +68,9 @@ class _BaseItem(BaseModel):
     source_refs: list[SourceRef] = Field(default_factory=list)
     reviewed: bool = False
     active: bool = True
+    provenance: ItemProvenance = "damodaran"
+    form_group: FormGroup = "shared"
+    exhibit_ready: bool = True
 
 
 class MultipleChoiceItem(_BaseItem):
@@ -144,6 +151,15 @@ Item = Annotated[
 ]
 
 
+class AssessmentItem(BaseModel):
+    """One frozen Assessment Item paired with its grading role (current lesson vs. interleaved spaced review)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    item: Item
+    role: AssessmentItemRole = "current_lesson"
+
+
 class Assessment(BaseModel):
     """A frozen set of sampled Items persisted before a learner starts an isolated test, written by assessment/sampler.py."""
 
@@ -153,8 +169,23 @@ class Assessment(BaseModel):
     user_id: UserId
     session_id: SessionId
     items: list[Item] = Field(min_length=1)
+    item_roles: dict[ItemId, AssessmentItemRole] = Field(default_factory=dict)
     created_at: datetime
     frozen: Literal[True] = True
+
+    @model_validator(mode="after")
+    def _validate_item_roles(self) -> "Assessment":
+        known = {item.item_id for item in self.items}
+        unknown = [item_id for item_id in self.item_roles if item_id not in known]
+        if unknown:
+            raise ValueError(f"item_roles references item IDs not present in items: {unknown}")
+        return self
+
+    def role_for(self, item_id: ItemId) -> AssessmentItemRole:
+        return self.item_roles.get(item_id, "current_lesson")
+
+    def frozen_items(self) -> list[AssessmentItem]:
+        return [AssessmentItem(item=item, role=self.role_for(item.item_id)) for item in self.items]
 
 
 class Response(BaseModel):
@@ -203,6 +234,7 @@ class ItemGrade(BaseModel):
     justification: str = Field(min_length=1)
     criterion_scores: list[CriterionScore] = Field(default_factory=list)
     remediation: RemediationTarget | None = None
+    role: AssessmentItemRole = "current_lesson"
 
 
 class ConceptBreakdown(BaseModel):

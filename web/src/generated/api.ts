@@ -269,7 +269,7 @@ export interface DevRetrievalMetaResponse {
   vector_store: string;
   embeddings: string;
   reranker: string;
-  source_kinds: Array<"lecture" | "slide" | "sheet" | "post">;
+  source_kinds: Array<"lecture" | "slide" | "sheet" | "post" | "lab_guide">;
   concepts: DevRetrievalConceptOption[];
   tracks: Track[];
 }
@@ -281,7 +281,7 @@ export interface DevRetrievalSearchRequest {
   tracks?: string[] | null;
   max_difficulty?: number | null;
   k?: number;
-  source_kinds?: Array<"lecture" | "slide" | "sheet" | "post"> | null;
+  source_kinds?: Array<"lecture" | "slide" | "sheet" | "post" | "lab_guide"> | null;
   min_score?: number | null;
 }
 
