@@ -25,7 +25,7 @@ def resolve_user_id(request: Request) -> str:
 
     signature = request.headers.get("x-learner-sig", "")
     expected = hmac.digest(secret.encode(), claimed_id.encode(), "sha256").hex()
-    if not claimed_id or not hmac.compare_digest(signature.encode("latin-1"), expected.encode()):
+    if not claimed_id or not hmac.compare_digest(signature.encode("utf-8"), expected.encode("ascii")):
         raise HTTPException(status_code=401, detail="Invalid learner identity signature.")
     return claimed_id
 
@@ -35,6 +35,6 @@ def require_maintainer(request: Request) -> None:
     if is_local_offline():
         return
     user_id = resolve_user_id(request)
-    maintainer_ids = {value.strip() for value in os.getenv("RAGBOT_MAINTAINER_IDS", "").split(",")}
+    maintainer_ids = {value.strip() for value in os.getenv("RAGBOT_MAINTAINER_IDS", "").split(",") if value.strip()}
     if user_id not in maintainer_ids:
         raise HTTPException(status_code=404, detail="Not Found")

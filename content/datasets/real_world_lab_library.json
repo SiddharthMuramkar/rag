@@ -225,7 +225,7 @@
           "balance_sheet": "R5.htm",
           "cash_flow": "R8.htm",
           "debt": "R27.htm",
-          "leases": "R51.htm, R54.htm"
+          "leases": "R51.htm, R52.htm, R54.htm"
         }
       },
       "income_statements": [
@@ -314,17 +314,18 @@
           "short_term_debt": 75.0,
           "current_liabilities": 37108.0,
           "long_term_debt": 5713.0,
-          "operating_lease_current": 190.0,
-          "operating_lease_noncurrent": 2478.0,
-          "finance_lease_current": 95.0,
-          "finance_lease_noncurrent": 1384.0,
+          "operating_lease_current": 208.0,
+          "operating_lease_noncurrent": 2460.0,
+          "finance_lease_current": 78.0,
+          "finance_lease_noncurrent": 1401.0,
           "finance_lease_in_headline_debt": false,
           "total_liabilities": 47935.0,
           "retained_earnings": 22650.0,
           "noncontrolling_interest": 0.0,
           "book_equity": 29164.0,
           "notes": {
-            "deferred_membership_fees": 2854.0
+            "deferred_membership_fees": 2854.0,
+            "goodwill_in_other_lt_assets": 994.0
           }
         },
         {
@@ -354,7 +355,8 @@
           "noncontrolling_interest": 0.0,
           "book_equity": 35803.0,
           "notes": {
-            "deferred_membership_fees": 3006.0
+            "deferred_membership_fees": 3006.0,
+            "goodwill_in_other_lt_assets": 994.0
           }
         }
       ],
@@ -423,8 +425,8 @@
         ],
         "thereafter_commitment": 2399.0,
         "uncommenced_lease_commitments": 1667.0,
-        "variable_lease_cost": 0.0,
-        "bs_location_note": "Op leases: $192M in Other current, $2,414M LT line; Finance leases ($1,413M) sit in Other current ($94M) and Other LT ($1,319M) outside headline debt (Note 6 R51/R54)."
+        "variable_lease_cost": 195.0,
+        "bs_location_note": "Op leases: $192M in Other current, $2,414M LT line; Finance leases ($1,413M) sit in Other current ($94M) and Other LT ($1,319M) outside headline debt (Note 5 R51/R52/R54)."
       },
       "revenue_shock_split": {
         "variable_cost": 264279.0,
@@ -859,21 +861,21 @@
         "weighted_avg_term_years": 14.1,
         "reported_operating_lease_pv": 5075.814,
         "y1_to_y5_commitments": [
-          521.0,
-          569.0,
-          553.0,
-          537.0,
-          513.0
+          521.413,
+          569.2,
+          553.401,
+          536.731,
+          513.146
         ],
-        "thereafter_commitment": 4781.0,
-        "uncommenced_lease_commitments": 834.44,
+        "thereafter_commitment": 4780.639,
+        "uncommenced_lease_commitments": 834.442,
         "variable_lease_cost": 129.31,
-        "bs_location_note": "Pure ASC 842 on-BS operating lease liabilities: $302.38M current + $4,773.43M LT ($5,075.81M total vs $0 bonds; Note 8 R65-R69)."
+        "bs_location_note": "Pure ASC 842 on-BS operating lease liabilities: $302.38M current + $4,773.43M LT ($5,075.81M total vs $0 bonds; Note 9 R65-R69)."
       },
       "revenue_shock_split": {
         "variable_cost": 5900.744,
         "fixed_cost": 4089.059,
-        "methodology_note": "Food/beverage/packaging ($3,527.0M) + 50% labor ($1,495.8M) + 50% other restaurant opex ($877.9M) variable; occupancy, G&A, D&A, and remaining 50% labor/other fixed."
+        "methodology_note": "Food/beverage/packaging ($3,527.0M) + 50% labor ($1,495.8M) + 50% other restaurant opex ($877.9M) variable; occupancy, G&A, D&A, pre-opening/impairment, and remaining 50% labor/other fixed."
       },
       "contrast_peers": {
         "lab.1_1": "LLY",
@@ -907,7 +909,7 @@
             }
           ],
           "neutral_filing_truths": [
-            "FY2025 share repurchases ($2,425.5M) equaled 167.6% of Headline Free Cash Flow ($1,447.6M), reducing cash and short-term investments while Book Equity declined from $3,655.5M to $2,830.6M.",
+            "FY2025 share repurchases ($2,425.5M) equaled 167.6% of Headline Free Cash Flow ($1,447.6M), reducing cash and marketable investments while Book Equity declined from $3,655.5M to $2,830.6M.",
             "Cash Flow ending cash ($385.9M) ties directly to Balance Sheet unrestricted cash ($350.5M) plus noncurrent restricted cash ($35.4M)."
           ],
           "computed_metrics": {
@@ -1200,8 +1202,8 @@
           "short_term_debt": 9513.0,
           "current_liabilities": 36058.0,
           "long_term_debt": 24995.0,
-          "operating_lease_current": 265.0,
-          "operating_lease_noncurrent": 691.0,
+          "operating_lease_current": 255.0,
+          "operating_lease_noncurrent": 701.0,
           "finance_lease_current": 0.0,
           "finance_lease_noncurrent": 0.0,
           "finance_lease_in_headline_debt": true,
@@ -1319,7 +1321,7 @@
         ],
         "thereafter_commitment": 198.0,
         "uncommenced_lease_commitments": 0.0,
-        "variable_lease_cost": 0.0,
+        "variable_lease_cost": 85.0,
         "bs_location_note": "Op leases ($887M) sit inside Accrued & other current ($246M) and Other noncurrent liabilities ($641M) (R13/R93)."
       },
       "revenue_shock_split": {
@@ -1652,8 +1654,8 @@
           "short_term_debt": 2999.0,
           "current_liabilities": 141218.0,
           "long_term_debt": 40152.0,
-          "operating_lease_current": 5495.0,
-          "operating_lease_noncurrent": 17366.0,
+          "operating_lease_current": 5424.0,
+          "operating_lease_noncurrent": 17437.0,
           "finance_lease_current": 3172.0,
           "finance_lease_noncurrent": 43000.0,
           "finance_lease_in_headline_debt": false,
@@ -1770,7 +1772,7 @@
         "thereafter_commitment": 6216.0,
         "uncommenced_lease_commitments": 329100.0,
         "variable_lease_cost": 0.0,
-        "bs_location_note": "Op leases ($21,925M) in Other current ($5,393M) + LT line ($16,532M); Finance leases ($66,594M) in Other current ($4,290M) + Other LT ($62,304M) outside headline debt; $329.1B uncommenced off-BS (Note 14 R89/R92)."
+        "bs_location_note": "Op leases ($21,925M) in Other current ($5,393M) + LT line ($16,532M); Finance leases ($66,594M) in Other current ($4,290M) + Other LT ($62,304M) outside headline debt; $329.1B uncommenced off-BS (Note 13 R89/R92)."
       },
       "revenue_shock_split": {
         "variable_cost": 106374.0,
@@ -2012,7 +2014,7 @@
           "balance_sheet": "R5.htm",
           "cash_flow": "R9.htm",
           "borrowings": "R20.htm, R39.htm, R75.htm",
-          "leases": "R71.htm"
+          "leases": "R19.htm, R71.htm"
         }
       },
       "income_statements": [
@@ -2104,8 +2106,8 @@
           "short_term_debt": 5117.0,
           "current_liabilities": 28376.0,
           "long_term_debt": 28527.0,
-          "operating_lease_current": 200.0,
-          "operating_lease_noncurrent": 947.0,
+          "operating_lease_current": 176.0,
+          "operating_lease_noncurrent": 971.0,
           "finance_lease_current": 0.0,
           "finance_lease_noncurrent": 0.0,
           "finance_lease_in_headline_debt": true,
@@ -2165,7 +2167,7 @@
           "buybacks": 750.0,
           "rsu_tax_withholdings": 0.0,
           "ending_cash_and_restricted": 2819.0,
-          "cash_interest_paid": null
+          "cash_interest_paid": 404.0
         },
         {
           "fiscal_year": "FY2024",
@@ -2179,7 +2181,7 @@
           "buybacks": 2500.0,
           "rsu_tax_withholdings": 0.0,
           "ending_cash_and_restricted": 3268.0,
-          "cash_interest_paid": null
+          "cash_interest_paid": 578.0
         },
         {
           "fiscal_year": "FY2025",
@@ -2213,7 +2215,7 @@
           9313.0,
           10991.0
         ],
-        "note": "10-year pharma R&D capitalization yields $48,163.1M Research Asset (1.81x Book Equity) and +$6,711.9M EBIT; 5-year yields $31,980.1M and +$5,256.6M."
+        "note": "10-year pharma R&D capitalization yields $48,163.1M Research Asset (1.82x Book Equity) and +$6,711.9M EBIT; 5-year yields $31,980.1M and +$5,256.6M."
       },
       "lease_schedule": {
         "discount_rate_pct": 4.7,
@@ -2223,7 +2225,7 @@
         "thereafter_commitment": 0.0,
         "uncommenced_lease_commitments": 0.0,
         "variable_lease_cost": 0.0,
-        "bs_location_note": "Op leases ($1,362M: $222M curr + $1,140M LT) sit in Other current/LT liabilities; 10-K omits maturity table as immaterial (Note R71)."
+        "bs_location_note": "Op leases ($1,362M: $222M curr + $1,140M LT) sit in Other current/LT liabilities; Note 10 omits a future maturity schedule (Note 10, R19/R71)."
       },
       "revenue_shock_split": {
         "variable_cost": 11052.0,
@@ -2263,7 +2265,7 @@
           ],
           "neutral_filing_truths": [
             "FY2025 Operating Cash Flow ($16,813M) trailed Net Income ($20,640M, 81.5% conversion) as GLP-1 expansion lifted non-cash working capital to +$14,990M alongside $17,382M in sales rebates accrual.",
-            "After $7,841M manufacturing CapEx, Headline FCF ($8,972M) sat below combined dividends and buybacks ($9,492M, 105.8% of FCF), while Lilly issued $13,250M in new long-term bonds."
+            "After $7,841M manufacturing CapEx, Headline FCF ($8,972M) sat below combined dividends and buybacks ($9,492M, 105.8% of FCF), while Lilly issued $13,250M face ($13,167M net proceeds) in new long-term bonds."
           ],
           "computed_metrics": {
             "ocf_to_net_income_pct": 81.46,
@@ -2298,7 +2300,7 @@
             }
           ],
           "neutral_filing_truths": [
-            "10-year pharmaceutical R&D capitalization creates a $48,163M Research Asset (1.81x Book Equity), lifting modeled EBIT by +$6,712M and moving Basis B After-Tax ROIC from 33.42% to 23.79%.",
+            "10-year pharmaceutical R&D capitalization creates a $48,163M Research Asset (1.82x Book Equity), lifting modeled EBIT by +$6,712M and moving Basis B After-Tax ROIC from 33.42% to 23.79%.",
             "Gross borrowing interest ($895M in Note 11, nested inside Other\u2014net on the IS) produces 29.39x gross coverage and 16.20x modeled all-in coverage under a -20% revenue shock."
           ],
           "computed_metrics": {
@@ -2464,8 +2466,8 @@
           "income_statement": "R3.htm",
           "balance_sheet": "R5.htm",
           "cash_flow": "R9.htm",
-          "debt": "R39.htm",
-          "leases": "R86.htm-R88.htm"
+          "debt": "R20.htm, R39.htm",
+          "leases": "R26.htm, R86.htm-R88.htm"
         }
       },
       "income_statements": [
@@ -2548,7 +2550,7 @@
           "short_term_debt": 0.0,
           "current_liabilities": 18047.0,
           "long_term_debt": 8463.0,
-          "operating_lease_current": 274.0,
+          "operating_lease_current": 288.0,
           "operating_lease_noncurrent": 1519.0,
           "finance_lease_current": 0.0,
           "finance_lease_noncurrent": 0.0,
@@ -2666,7 +2668,7 @@
         "thereafter_commitment": 1494.0,
         "uncommenced_lease_commitments": 22700.0,
         "variable_lease_cost": 0.0,
-        "bs_location_note": "Op leases ($2,944M: $372M curr + $2,572M LT) on BS; $22,700M undiscounted uncommenced leases disclosed off-BS (Note 14 R86/R87)."
+        "bs_location_note": "Op leases ($2,944M: $372M curr + $2,572M LT) on BS; $22,700M undiscounted uncommenced leases disclosed off-BS (Note 17, R26/R86/R87)."
       },
       "revenue_shock_split": {
         "variable_cost": 62475.0,
@@ -2922,7 +2924,7 @@
           "ebit": 43747.0,
           "interest_expense_is": 849.0,
           "gross_interest_expense": 849.0,
-          "capitalized_interest": 0.0,
+          "capitalized_interest": 1152.0,
           "pretax_income": 52783.0,
           "income_tax_expense": 15429.0,
           "net_income_consolidated": 37354.0,
@@ -2945,7 +2947,7 @@
           "ebit": 39531.0,
           "interest_expense_is": 996.0,
           "gross_interest_expense": 996.0,
-          "capitalized_interest": 0.0,
+          "capitalized_interest": 1276.0,
           "pretax_income": 48873.0,
           "income_tax_expense": 13810.0,
           "net_income_consolidated": 35063.0,
@@ -3006,10 +3008,10 @@
           "short_term_debt": 4955.0,
           "current_liabilities": 70307.0,
           "long_term_debt": 36755.0,
-          "operating_lease_current": 1820.0,
-          "operating_lease_noncurrent": 4658.0,
-          "finance_lease_current": 0.0,
-          "finance_lease_noncurrent": 2361.0,
+          "operating_lease_current": 1852.0,
+          "operating_lease_noncurrent": 4626.0,
+          "finance_lease_current": 123.0,
+          "finance_lease_noncurrent": 2238.0,
           "finance_lease_in_headline_debt": true,
           "total_liabilities": 182869.0,
           "retained_earnings": 470903.0,
@@ -3038,8 +3040,8 @@
           "long_term_debt": 34241.0,
           "operating_lease_current": 1942.0,
           "operating_lease_noncurrent": 4892.0,
-          "finance_lease_current": 0.0,
-          "finance_lease_noncurrent": 2659.0,
+          "finance_lease_current": 144.0,
+          "finance_lease_noncurrent": 2515.0,
           "finance_lease_in_headline_debt": true,
           "total_liabilities": 182354.0,
           "retained_earnings": 482494.0,
@@ -3063,7 +3065,7 @@
           "buybacks": 17748.0,
           "rsu_tax_withholdings": 0.0,
           "ending_cash_and_restricted": 31568.0,
-          "cash_interest_paid": null
+          "cash_interest_paid": 1736.0
         },
         {
           "fiscal_year": "FY2024",
@@ -3077,7 +3079,7 @@
           "buybacks": 19629.0,
           "rsu_tax_withholdings": 0.0,
           "ending_cash_and_restricted": 23187.0,
-          "cash_interest_paid": null
+          "cash_interest_paid": 1900.0
         },
         {
           "fiscal_year": "FY2025",
@@ -3106,7 +3108,7 @@
           900.0,
           1000.0
         ],
-        "note": "Modest energy R&D ($1,200M in Note R24); 5-year capitalization adds $3,038.2M Research Asset and +$283.4M EBIT."
+        "note": "Modest energy R&D ($1,200M in Note 14 / R24); 5-year capitalization adds $3,038.2M Research Asset and +$283.4M EBIT."
       },
       "lease_schedule": {
         "discount_rate_pct": 4.7,
@@ -3122,7 +3124,7 @@
         "thereafter_commitment": 2237.0,
         "uncommenced_lease_commitments": 3800.0,
         "variable_lease_cost": 0.0,
-        "bs_location_note": "Op leases ($6,834M) sit in AP & accrued ($1,942M) and LT obligations ($4,892M); Finance leases ($2,659M) are already included in headline debt; $3.8B uncommenced (Note R90-R92)."
+        "bs_location_note": "Op leases ($6,834M: $1,942M in AP & accrued, $4,892M in LT obligations) on BS; Finance leases ($2,659M: $144M curr, $2,515M LT; $2,543M inside headline debt, $116M in AP/LT equity-company obligations); $3.8B uncommenced ($3.0B op + $0.8B fin, Note 13 / R90-R92)."
       },
       "revenue_shock_split": {
         "variable_cost": 209415.0,
@@ -3197,8 +3199,8 @@
             }
           ],
           "neutral_filing_truths": [
-            "Adding $1,534M capitalized interest (Note 27) and $321M imputed lease interest raises annual interest burden from $603M to $2,458M, moving baseline coverage from 55.62x to 13.77x (4.46x under a -20% revenue shock).",
-            "Core consolidated operating income ($33,538M, excluding $5,064M equity-affiliate JV income) yields 7.90% Basis B After-Tax ROIC on $306,316M Invested Capital (1.06x capital turnover)."
+            "Adding $1,534M capitalized interest (Note 17) and $321M imputed lease interest raises annual interest burden from $603M to $2,458M, moving baseline coverage from 55.62x to 13.77x (4.46x under a -20% revenue shock).",
+            "Core consolidated operating income ($33,538M, excluding $5,064M equity-affiliate JV income and $3,269M other income) yields 7.90% Basis B After-Tax ROIC on $306,316M Invested Capital (1.06x capital turnover)."
           ],
           "computed_metrics": {
             "roic_after_tax_basis_b_pct": 7.9,
@@ -3363,6 +3365,7 @@
           "balance_sheet": "R3.htm",
           "income_statement": "R5.htm",
           "cash_flow": "R7.htm",
+          "restricted_cash": "R42.htm",
           "leases": "R66.htm-R70.htm",
           "sbc": "R88.htm"
         }
@@ -3371,7 +3374,7 @@
         {
           "fiscal_year": "FY2023",
           "revenue": 58048.0,
-          "cogs_or_variable_primary": 22480.0,
+          "cogs_or_variable_primary": 23089.5,
           "rd_expense": 0.0,
           "ebit": 5521.0,
           "interest_expense_is": 834.0,
@@ -3391,7 +3394,7 @@
         {
           "fiscal_year": "FY2024",
           "revenue": 61643.0,
-          "cogs_or_variable_primary": 23815.0,
+          "cogs_or_variable_primary": 24383.0,
           "rd_expense": 0.0,
           "ebit": 5995.0,
           "interest_expense_is": 747.0,
@@ -3411,7 +3414,7 @@
         {
           "fiscal_year": "FY2025",
           "revenue": 63364.0,
-          "cogs_or_variable_primary": 24542.5,
+          "cogs_or_variable_primary": 24541.5,
           "rd_expense": 0.0,
           "ebit": 5822.0,
           "interest_expense_is": 679.0,
@@ -3451,8 +3454,8 @@
           "long_term_debt": 14019.0,
           "operating_lease_current": 763.0,
           "operating_lease_noncurrent": 5814.0,
-          "finance_lease_current": 0.0,
-          "finance_lease_noncurrent": 847.0,
+          "finance_lease_current": 374.0,
+          "finance_lease_noncurrent": 473.0,
           "finance_lease_in_headline_debt": true,
           "total_liabilities": 60079.0,
           "retained_earnings": 8783.0,
@@ -3483,8 +3486,8 @@
           "long_term_debt": 12507.0,
           "operating_lease_current": 809.0,
           "operating_lease_noncurrent": 5353.0,
-          "finance_lease_current": 0.0,
-          "finance_lease_noncurrent": 805.0,
+          "finance_lease_current": 233.0,
+          "finance_lease_noncurrent": 572.0,
           "finance_lease_in_headline_debt": true,
           "total_liabilities": 60464.0,
           "retained_earnings": 13343.0,
@@ -3561,14 +3564,14 @@
           508.0
         ],
         "thereafter_commitment": 3784.0,
-        "uncommenced_lease_commitments": 0.0,
+        "uncommenced_lease_commitments": 122.0,
         "variable_lease_cost": 3343.0,
-        "bs_location_note": "Op leases ($6,162M: $809M curr + $5,353M LT) on BS; Finance leases ($805M) included inside debt lines; $3,343M variable airport lease cost (Note 8 R66-R70)."
+        "bs_location_note": "Op leases ($6,162M: $809M curr + $5,353M LT; $2,781M fleet + $3,381M ground) on BS; Finance leases ($805M: $233M curr + $572M LT) inside headline debt lines; $122M uncommenced regional aircraft leases (7-yr term) & $3,343M variable airport lease cost (Note 7 / R66-R70)."
       },
       "revenue_shock_split": {
-        "variable_cost": 24542.5,
-        "fixed_cost": 32999.5,
-        "methodology_note": "Fuel ($9,819M), ancillary/refinery ($5,987M), commissions ($2,485M), passenger service ($1,855M), profit sharing ($1,337M), and 50% landing/regional ($3,059.5M) variable; salaries, contracted, D&A, maintenance, aircraft rent, and other fixed."
+        "variable_cost": 24541.5,
+        "fixed_cost": 33000.5,
+        "methodology_note": "Fuel ($9,819M), ancillary/refinery ($5,987M), commissions ($2,485M), passenger service ($1,855M), profit sharing ($1,337M), and 50% landing/regional ($3,058.5M) variable; salaries, contracted, D&A, maintenance, aircraft rent, and other fixed."
       },
       "contrast_peers": {
         "lab.1_1": "PG",
@@ -3639,7 +3642,7 @@
           ],
           "neutral_filing_truths": [
             "Under a -20% revenue shock holding $33,000M of fleet and staffing costs fixed, modeled EBIT falls -133.4% from $5,822M to -$1,942.5M and all-in interest coverage moves from 5.48x to -1.52x.",
-            "Including $6,162M operating leases lifts Basis B Debt/EBITDA to 2.45x (ROIC 12.80%), alongside a 0.40x Current Ratio, $3,343M variable airport lease cost, and $313M footnote-only SBC (Note 15)."
+            "Including $6,162M operating leases lifts Basis B Debt/EBITDA to 2.45x (ROIC 12.80%), alongside a 0.40x Current Ratio, $3,343M variable airport lease cost, and $313M footnote-only SBC (Note 11)."
           ],
           "computed_metrics": {
             "roic_after_tax_basis_b_pct": 12.8,
@@ -3872,9 +3875,9 @@
         "R9.htm",
         "R20.htm"
       ],
-      "deterministic_truth": "OCF ($16,813M) lagged Net Income ($20,640M, 81.5%) as Receivables ($17,760M) and Inventories ($13,744M) lifted NCWC to +$14,990M alongside $17,382M Sales Rebates; after $7,841M CapEx, FCF ($8,972M) fell short of $9,492M payout, bridged by $13,250M in new bonds.",
+      "deterministic_truth": "OCF ($16,813M) lagged Net Income ($20,640M, 81.5%) as Receivables ($17,760M) and Inventories ($13,744M) lifted NCWC to +$14,990M alongside $17,382M Sales Rebates; after $7,841M CapEx, FCF ($8,972M) fell short of $9,492M payout, bridged by $13,250M face in new bonds ($13,167M net proceeds on R9).",
       "concept_error_trigger": "Learner assumes $20.6B of Net Income organically self-funded Lilly's $7.84B CapEx plus $9.49B shareholder payouts, missing the working-capital cash soak and $13.25B bond issuance.",
-      "concept_error_prompt": "Eli Lilly earned $20,640M in Net Income, yet Free Cash Flow was only $8,972M \u2014 less than its $9,492M in dividends and buybacks. Trace how receivables, inventory, CapEx, and $13,250M of new bonds on R5 and R9 bridge that gap.",
+      "concept_error_prompt": "Eli Lilly earned $20,640M in Net Income, yet Free Cash Flow was only $8,972M \u2014 less than its $9,492M in dividends and buybacks. Trace how receivables, inventory, CapEx, and $13,167M net bond proceeds on R9 ($13,250M face in Note 11 / R20) bridge that gap.",
       "opinion_stress_trigger": "Learner accurately explains GLP-1 working-capital absorption, CapEx, and debt financing.",
       "opinion_stress_prompt": "Lilly borrowed $13.25B while building global GLP-1 factories ($7.84B CapEx) and growing working capital. Do you see today's low FCF conversion (43.5% of NI) as a temporary scaling phase or a permanent shift to higher pharma capital intensity?"
     },
@@ -3925,9 +3928,10 @@
       "filing_refs": [
         "R3.htm",
         "R5.htm",
-        "R7.htm"
+        "R7.htm",
+        "R42.htm"
       ],
-      "deterministic_truth": "Core Operating Income fell -2.9% ($5,995M -> $5,822M) while Net Income jumped +44.8% ($3,457M -> $5,005M) solely from a +$1,531M YoY swing in non-cash investment gains (+$1,212M FY25); CF Ending Cash ($4,501M) == BS Cash ($4,310M) + Restricted Cash ($191M), and -$18,552M NCWC reflects refundable ticket/loyalty prepayments.",
+      "deterministic_truth": "Core Operating Income fell -2.9% ($5,995M -> $5,822M) while Net Income jumped +44.8% ($3,457M -> $5,005M) driven by a +$1,531M YoY swing in non-cash investment gains (+$1,212M FY25); CF Ending Cash ($4,501M) == BS Cash ($4,310M) + Restricted Cash ($191M, Note 1 R42), and -$18,552M NCWC reflects refundable ticket/loyalty prepayments.",
       "concept_error_trigger": "Learner celebrates +44.8% Net Income growth as operating momentum, misses the $191M restricted-cash tie-out, or treats refundable airline ticket liability identically to Costco's non-refundable cash float.",
       "concept_error_prompt": "Delta's Net Income soared +44.8% in FY2025, yet Operating Income actually fell -2.9%. Identify the non-cash line on R5/R7 that drove the profit jump, bridge BS cash ($4,310M) to CF ending cash ($4,501M), and explain why Air Traffic Liability ($7,157M) behaves differently from supplier payables in a downturn.",
       "opinion_stress_trigger": "Learner separates non-cash investment gains from core operating cash flow and explains refundable ticket float.",
@@ -3947,9 +3951,9 @@
         "R51.htm",
         "R54.htm"
       ],
-      "deterministic_truth": "Membership fees ($5,907M) equal 50.6% of EBIT; adding $2,606M op leases and $1,413M hidden footnote finance leases moves Basis B ROIC from 42.59% to 35.65% (3.85% margin x 12.28x capital turnover x (1 - 24.69%)) and Debt/EBITDA from 0.43x to 0.71x (+$1,667M uncommenced leases off-BS).",
+      "deterministic_truth": "Membership fees ($5,907M) equal 50.6% of EBIT; adding $2,606M op leases and $1,413M hidden footnote finance leases moves After-Tax ROIC from 42.58% (Basis A) to 35.65% (Basis B) (3.85% margin x 12.28x capital turnover x (1 - 24.69%)) and Debt/EBITDA from 0.43x to 0.71x (+$1,667M uncommenced leases off-BS).",
       "concept_error_trigger": "Learner screens out Costco on its 3.85% operating margin without checking Margin x Capital Turnover, or misses $1,413M of finance leases buried outside headline debt lines.",
-      "concept_error_prompt": "Costco's operating margin is just 3.85%, yet its Basis B After-Tax ROIC is 35.65% \u2014 higher than Microsoft and Eli Lilly. Show how Margin x Capital Turnover explains that paradox, and point to the $1,413M of finance leases in Note 6 (R51) that headline debt misses.",
+      "concept_error_prompt": "Costco's operating margin is just 3.85%, yet its Basis B After-Tax ROIC is 35.65% \u2014 higher than Microsoft and Eli Lilly. Show how Margin x Capital Turnover explains that paradox, and point to the $1,413M of finance leases in Note 5 (R51) that headline debt misses.",
       "opinion_stress_trigger": "Learner correctly decomposes ROIC into Margin x Turnover and includes hidden finance leases.",
       "opinion_stress_prompt": "Membership fees supply over half of Costco's operating profit while warehouse turnover powers 35.65% ROIC. Does that capital efficiency earn a top watchlist slot, or does dependence on membership renewals leave too little margin for error?"
     },
@@ -3987,7 +3991,7 @@
       ],
       "deterministic_truth": "Chipotle carries $0 bonds but $5,075.8M in ASC 842 on-BS operating leases (1.79x Book Equity; $4,463M ROU = 49.6% of Assets), shifting ROIC from 83.04% (Basis A) to 21.57% (Basis B), Debt/EBITDA from 0.00x to 2.21x, and adding +$278.2M (+14.4%) imputed lease interest to EBIT; capitalizing leases again on top of Basis B double-counts debt to $10.2B.",
       "concept_error_trigger": "Learner calls Chipotle 'debt-free' using Basis A (83.0% ROIC, 0.00x D/EBITDA), OR runs pre-ASC 842 lease debt capitalization on top of Basis B and double-counts leases to $10.2B.",
-      "concept_error_prompt": "Chipotle's Balance Sheet shows $0 in bonds (R3), yet Note 8 (R65-R68) shows $5,075.8M of operating lease liabilities already on the Balance Sheet. Explain both mistakes: why calling Chipotle debt-free inflates ROIC to 83%, AND why adding PV(leases) a second time double-counts debt under ASC 842.",
+      "concept_error_prompt": "Chipotle's Balance Sheet shows $0 in bonds (R3), yet Note 9 (R65-R68) shows $5,075.8M of operating lease liabilities already on the Balance Sheet. Explain both mistakes: why calling Chipotle debt-free inflates ROIC to 83%, AND why adding PV(leases) a second time double-counts debt under ASC 842.",
       "opinion_stress_trigger": "Learner applies post-ASC 842 Basis B cleanly without double-counting and recognizes the +$278.2M EBIT uplift.",
       "opinion_stress_prompt": "Even after putting all $5.08B of restaurant leases into Invested Capital, Chipotle still earns 21.57% After-Tax ROIC at 2.21x Debt/EBITDA. Does that lease-adjusted profile still signal a durable moat to you, or does lease leverage narrow your comfort margin?"
     },
@@ -4022,11 +4026,11 @@
         "R6.htm",
         "R38.htm"
       ],
-      "deterministic_truth": "Current Ratio is 0.68x (Quick 0.41x) because $16,306M AP creates -$10,886M negative NCWC (-12.5% rev) alongside $11,296M commercial paper, yet Debt/EBITDA is 1.53x and all-in coverage stays 21.36x baseline / 11.94x stressed (-20% rev).",
+      "deterministic_truth": "Current Ratio is 0.68x (Quick 0.41x) because $16,306M AP creates -$10,886M negative NCWC (-12.5% rev) alongside $11,296M debt due within one year ($4,837M commercial paper + $6,457M current long-term debt), yet Debt/EBITDA is 1.53x and all-in coverage stays 21.36x baseline / 11.94x stressed (-20% rev).",
       "concept_error_trigger": "Learner flags PG's 0.68x Current Ratio as automatic liquidity distress or treats it identically to Delta's 0.40x refundable-ticket Current Ratio.",
       "concept_error_prompt": "Both P&G (0.68x) and Delta (0.40x) sit well below a 1.0x Current Ratio. Look at P&G's Balance Sheet (R6) and stressed coverage (11.94x vs. Delta's -1.52x): why is a sub-1.0x Current Ratio benign supplier float for P&G but dangerous for an airline?",
       "opinion_stress_trigger": "Learner contrasts PG's supplier float and 11.94x stressed coverage against fragile liquidity.",
-      "opinion_stress_prompt": "P&G continuously rolls $11.3B of short-term commercial paper while paying out 100.7% of FCF. Are you comfortable with that short-term refinancing posture for an AA-caliber staple, or would you want a larger cash buffer?"
+      "opinion_stress_prompt": "P&G carries $11.3B of debt due within one year ($4.8B commercial paper + $6.5B current long-term debt maturities) while paying out 100.7% of FCF. Are you comfortable with that short-term refinancing posture for an AA-caliber staple, or would you want a larger cash buffer?"
     },
     {
       "trap_id": "trap.lab1_2.pg.goodwill_intangibles_roe_roic",
@@ -4038,7 +4042,8 @@
       "remediation_session_id": "session.1_06a_financial_ratios_illustrations",
       "filing_refs": [
         "R3.htm",
-        "R6.htm"
+        "R6.htm",
+        "R14.htm"
       ],
       "deterministic_truth": "Goodwill ($41,276M) plus Trademarks/Intangibles ($21,444M) equal $62,720M (49.6% of Total Assets; FY24 took a $1,341M non-cash Gillette impairment); buybacks and debt lift ROE to 29.73% while Basis B After-Tax ROIC isolates underlying business return at 19.71%.",
       "concept_error_trigger": "Learner treats Goodwill as liquid tangible collateral, strips Goodwill out of Invested Capital (inflating ROIC above 100%), or conflates buyback-boosted 29.7% ROE with operating ROIC.",
@@ -4061,7 +4066,7 @@
       ],
       "deterministic_truth": "Adding $66,594M footnote finance leases (in Other current/LT liabilities) and $21,925M op leases lifts debt from $40,294M to $128,813M \u2014 flipping Net Debt by +$88.5B (-$36.5B -> +$52.0B), dropping ROIC 30.83% -> 25.31%, and tripling D/EBITDA 0.21x -> 0.66x; $329.1B uncommenced leases remain informational off-BS.",
       "concept_error_trigger": "Learner calls Microsoft '$36.5B net cash' using headline debt alone, OR adds $329.1B of not-yet-commenced future leases straight into current Balance Sheet debt.",
-      "concept_error_prompt": "Headline debt makes Microsoft look $36.5B net cash, yet Note 14 (R92) lists $66.6B of finance leases inside Other liabilities plus $21.9B of operating leases \u2014 AND $329.1B of not-yet-commenced datacenter leases (R89). Which leases belong in current Basis B debt, and why are uncommenced leases tracked separately?",
+      "concept_error_prompt": "Headline debt makes Microsoft look $36.5B net cash, yet Note 13 (R92) lists $66.6B of finance leases inside Other liabilities plus $21.9B of operating leases \u2014 AND $329.1B of not-yet-commenced datacenter leases (R89). Which leases belong in current Basis B debt, and why are uncommenced leases tracked separately?",
       "opinion_stress_trigger": "Learner correctly separates active $88.5B leases in Basis B from $329.1B uncommenced disclosure.",
       "opinion_stress_prompt": "Even though $329.1B of signed AI datacenter leases haven't commenced yet, they will hit Microsoft's Balance Sheet over the coming decade. Do you read that pipeline as high-conviction pre-sold Azure demand or a fixed-obligation overhang if AI monetization slows?"
     },
@@ -4093,12 +4098,13 @@
       "remediation_session_id": "session.1_05_accounting_inconsistencies",
       "filing_refs": [
         "R3.htm",
+        "R26.htm",
         "R86.htm",
         "R87.htm"
       ],
       "deterministic_truth": "5-year R&D capitalization ($18,497M FY26 R&D) yields a $38,022.4M Research Asset and +$10,873.0M EBIT uplift (margin 60.4% -> 65.4%), pulling Basis B ROIC from 104.27% down to 83.17%; $22,700M in off-BS uncommenced leases equals 2.68x bond debt (still covered by $62.6B cash/ST inv).",
-      "concept_error_trigger": "Learner quotes unadjusted 104.3% ROIC without capitalizing multi-year chip/CUDA R&D, or misses $22.7B of off-balance-sheet uncommenced leases in Note 14.",
-      "concept_error_prompt": "NVIDIA's Basis B ROIC sits at 104.3%, and its stated bond debt is only $8.5B. Apply 5-year R&D capitalization and check Note 14 (R87): how much does the $38.0B Research Asset reset ROIC, and how big are the uncommenced leases relative to stated bonds?",
+      "concept_error_trigger": "Learner quotes unadjusted 104.3% ROIC without capitalizing multi-year chip/CUDA R&D, or misses $22.7B of off-balance-sheet uncommenced leases in Note 17.",
+      "concept_error_prompt": "NVIDIA's Basis B ROIC sits at 104.3%, and its stated bond debt is only $8.5B. Apply 5-year R&D capitalization and check Note 17 (R87): how much does the $38.0B Research Asset reset ROIC, and how big are the uncommenced leases relative to stated bonds?",
       "opinion_stress_trigger": "Learner accurately computes R&D-adjusted ROIC (83.2%) and flags $22.7B uncommenced leases.",
       "opinion_stress_prompt": "Even after capitalizing R&D, 83.2% ROIC is extraordinary. How durable do you think CUDA and networking lock-in will be over the next five years as hyperscalers scale their own custom AI chips?"
     },
@@ -4124,14 +4130,14 @@
       "lab_id": "lab.1_2",
       "ticker": "LLY",
       "peer_ticker": "NVDA",
-      "title": "10-Year Pharma R&D Asset ($48.2B) Equals 1.81x Stated Book Equity",
+      "title": "10-Year Pharma R&D Asset ($48.2B) Equals 1.82x Stated Book Equity",
       "concept_id": "concept.rd_and_lease_capitalization",
       "remediation_session_id": "session.1_05a_accounting_inconsistencies_illustrations",
       "filing_refs": [
         "R3.htm",
         "R5.htm"
       ],
-      "deterministic_truth": "Capitalizing 10 years of pharma R&D ($13,337M FY25) creates a $48,163.1M Research Asset (1.81x stated $26,535M Book Equity), lifts EBIT +$6,711.9M (margin 40.4% -> 50.6%), and resets Basis B ROIC from 33.42% to 23.79% (26.62% on a 5-year life).",
+      "deterministic_truth": "Capitalizing 10 years of pharma R&D ($13,337M FY25) creates a $48,163.1M Research Asset (1.82x stated $26,535M Book Equity), lifts EBIT +$6,711.9M (margin 40.4% -> 50.7%), and resets Basis B ROIC from 33.42% to 23.79% (26.62% on a 5-year life).",
       "concept_error_trigger": "Learner quotes 77.8% ROE or 33.4% ROIC without capitalizing Eli Lilly's 10-year drug pipeline, or misuses a shorter life without checking sensitivity.",
       "concept_error_prompt": "GAAP expenses every dollar of Eli Lilly's $13.3B R&D immediately, leaving its entire drug pipeline off the Balance Sheet. When you capitalize R&D over Damodaran's 10-year pharma life, how large is the Research Asset relative to Book Equity, and where does ROIC land?",
       "opinion_stress_trigger": "Learner accurately runs 10-year R&D capitalization (ROIC 33.4% -> 23.8%) and contrasts it with 5-year NVIDIA.",
@@ -4149,9 +4155,9 @@
         "R3.htm",
         "R75.htm"
       ],
-      "deterministic_truth": "Eli Lilly's Income Statement has no standalone Interest Expense line (nesting interest inside Other\u2014net -$571M); Note 11 (R75) reveals $895M gross borrowing interest ($633M cash paid), producing 29.39x gross coverage and 27.49x baseline / 16.20x stressed all-in coverage (D/EBITDA 1.55x).",
-      "concept_error_trigger": "Learner enters $0 interest expense or uses the netted -$571M Other\u2014net figure to compute Interest Coverage.",
-      "concept_error_prompt": "Scan Eli Lilly's Income Statement (R3): there is no standalone 'Interest expense' line, only 'Other\u2014net' of -$571M. Where in the 10-K (Note 11, R75) do you find gross borrowing interest ($895M), and why would using $0 or $571M mislead a lender?",
+      "deterministic_truth": "Eli Lilly's Income Statement has no standalone Interest Expense line (nesting interest inside Other\u2014net, (income) expense of $571M net expense); Note 11 (R75) reveals $895M gross borrowing interest ($633M cash paid), producing 29.39x gross coverage and 27.49x baseline / 16.20x stressed all-in coverage (D/EBITDA 1.55x).",
+      "concept_error_trigger": "Learner enters $0 interest expense or uses the netted $571M Other\u2014net figure to compute Interest Coverage.",
+      "concept_error_prompt": "Scan Eli Lilly's Income Statement (R3): there is no standalone 'Interest expense' line, only 'Other\u2014net, (income) expense' of $571M (net expense). Where in the 10-K (Note 11, R75) do you find gross borrowing interest ($895M), and why would using $0 or $571M mislead a lender?",
       "opinion_stress_trigger": "Learner retrieves verified $895M gross borrowing interest and computes 27.49x -> 16.20x all-in coverage.",
       "opinion_stress_prompt": "With $43.9B in Basis B debt (1.55x Debt/EBITDA) and 16.2x stressed coverage, Lilly looks very creditworthy today. Does patent-cliff concentration in GLP-1 drugs a decade out change how much debt feels conservative to you?"
     },
@@ -4168,9 +4174,9 @@
         "R90.htm",
         "R109.htm"
       ],
-      "deterministic_truth": "Adding $1,534M capitalized interest (Note 27 R109; $1,752M cash interest paid) plus $321.2M imputed lease interest lifts annual interest burden 4.08x ($603M -> $2,458.2M), cutting baseline coverage from 55.62x to 13.77x and -20% revenue-shock coverage from 17.65x to 4.46x.",
+      "deterministic_truth": "Adding $1,534M capitalized interest (Note 17 R109; $1,752M cash interest paid) plus $321.2M imputed lease interest lifts annual interest burden 4.08x ($603M -> $2,458.2M), cutting baseline coverage from 55.62x to 13.77x and -20% revenue-shock coverage from 17.65x to 4.46x.",
       "concept_error_trigger": "Learner divides EBIT ($33,538M) by Income Statement Interest Expense ($603M) alone and concludes Exxon has 55.6x coverage with negligible debt service.",
-      "concept_error_prompt": "Exxon's Income Statement (R3) shows just $603M of interest expense (55.6x coverage), yet Note 27 (R109) discloses $1,534M of capitalized interest and $1,752M of cash interest paid. Recompute all-in coverage before and after a -20% revenue drop \u2014 how much thinner is the real cushion?",
+      "concept_error_prompt": "Exxon's Income Statement (R3) shows just $603M of interest expense (55.6x coverage), yet Note 17 (R109) discloses $1,534M of capitalized interest and $1,752M of cash interest paid. Recompute all-in coverage before and after a -20% revenue drop \u2014 how much thinner is the real cushion?",
       "opinion_stress_trigger": "Learner includes capitalized and imputed lease interest cleanly (13.77x baseline, 4.46x stressed).",
       "opinion_stress_prompt": "GAAP allows energy majors to capitalize interest onto multi-year Guyana and LNG megaprojects. Do you think capitalized interest reasonably matches long-lived project cash flows, or should lenders always treat every dollar of cash interest as an immediate fixed charge?"
     },
@@ -4222,12 +4228,13 @@
       "remediation_session_id": "session.1_05_accounting_inconsistencies",
       "filing_refs": [
         "R3.htm",
+        "R66.htm",
         "R68.htm",
         "R88.htm"
       ],
-      "deterministic_truth": "Adding $6,162M op leases to $14,112M bonds raises Basis B Debt/EBITDA to 2.45x (ROIC 15.37% -> 12.80%), Note 8 (R68) reveals $3,343M variable airport leases (3.4x fixed op lease cost), 0.40x Current Ratio rests on refundable ticket liabilities, and Note 15 (R88) hides $313M SBC absent from the CF face ($3,530M SBC-adj FCF).",
+      "deterministic_truth": "Adding $6,162M op leases to $14,112M debt & finance leases raises Basis B Debt/EBITDA to 2.45x (ROIC 15.37% -> 12.80%), Note 7 (R66/R68) reveals $3,343M variable airport leases (3.4x fixed op lease cost) plus $122M uncommenced regional aircraft leases, 0.40x Current Ratio rests on refundable ticket liabilities, and Note 11 (R88) hides $313M SBC absent from the CF face ($3,530M SBC-adj FCF).",
       "concept_error_trigger": "Learner equates Delta's 0.40x Current Ratio with PG/Costco supplier float, ignores $6.16B operating leases / $3.34B variable airport leases, or enters $0 SBC because it is omitted from the CF face.",
-      "concept_error_prompt": "Check three hidden items across Delta's footnotes: operating leases ($6.16B) plus $3.34B of variable airport leases in Note 8 (R68), refundable Air Traffic Liability ($7.16B) inside a 0.40x Current Ratio, and $313M of SBC in Note 15 (R88) missing from the Cash Flow face. How does each alter your screen?",
+      "concept_error_prompt": "Check three hidden items across Delta's footnotes: operating leases ($6.16B) plus $3.34B of variable airport leases in Note 7 (R68), refundable Air Traffic Liability ($7.16B) inside a 0.40x Current Ratio, and $313M of SBC in Note 11 (R88) missing from the Cash Flow face. How does each alter your screen?",
       "opinion_stress_trigger": "Learner captures Delta's lease stack, refundable-ticket liquidity risk, and footnote-only SBC.",
       "opinion_stress_prompt": "Delta holds $4.3B in unrestricted cash against $7.2B of Air Traffic Liability and $3.3B in annual variable airport fees. How much liquidity (cash plus credit lines) do you require before calling an airline's credit cushion acceptable?"
     }

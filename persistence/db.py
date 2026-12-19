@@ -1,5 +1,6 @@
 """Thin SQLite + PostgreSQL database adapter with normalized placeholder binding."""
 
+import re
 import sqlite3
 import threading
 from collections.abc import Iterator, Sequence
@@ -8,6 +9,112 @@ from pathlib import Path
 from typing import Any, Literal
 
 Dialect = Literal["sqlite", "postgres"]
+
+_SQLITE_INSERT_OR_RE = re.compile(
+    r"\bINSERT\s+OR\s+(?:REPLACE|IGNORE|ABORT|FAIL|ROLLBACK)\b",
+    re.IGNORECASE,
+)
+_DOLLAR_TAG_RE = re.compile(r"\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$")
+
+
+def _escape_percent(segment: str) -> str:
+    return segment.replace("%", "%%")
+
+
+def _adapt_postgres_sql(sql: str) -> str:
+    """Translate '?' placeholders to Postgres '%s' outside quotes/comments and escape literal '%'."""
+    out: list[str] = []
+    code_only: list[str] = []
+    n = len(sql)
+    i = 0
+    while i < n:
+        ch = sql[i]
+        if ch == "'" or (
+            ch in ("E", "e")
+            and i + 1 < n
+            and sql[i + 1] == "'"
+            and (i == 0 or not (sql[i - 1].isalnum() or sql[i - 1] in ("_", "$")))
+        ):
+            backslash_escapes = ch != "'"
+            start = i
+            i = i + 2 if backslash_escapes else i + 1
+            while i < n:
+                if backslash_escapes and sql[i] == "\\" and i + 1 < n:
+                    i += 2
+                    continue
+                if sql[i] == "'":
+                    if i + 1 < n and sql[i + 1] == "'":
+                        i += 2
+                        continue
+                    i += 1
+                    break
+                i += 1
+            out.append(_escape_percent(sql[start:i]))
+            code_only.append(" ")
+            continue
+        if ch == '"':
+            start = i
+            i += 1
+            while i < n:
+                if sql[i] == '"':
+                    if i + 1 < n and sql[i + 1] == '"':
+                        i += 2
+                        continue
+                    i += 1
+                    break
+                i += 1
+            out.append(_escape_percent(sql[start:i]))
+            code_only.append(" ")
+            continue
+        if ch == "-" and i + 1 < n and sql[i + 1] == "-":
+            end = sql.find("\n", i + 2)
+            end = n if end == -1 else end + 1
+            out.append(_escape_percent(sql[i:end]))
+            code_only.append(" ")
+            i = end
+            continue
+        if ch == "/" and i + 1 < n and sql[i + 1] == "*":
+            start = i
+            depth = 1
+            i += 2
+            while i < n and depth > 0:
+                if sql[i : i + 2] == "/*":
+                    depth += 1
+                    i += 2
+                elif sql[i : i + 2] == "*/":
+                    depth -= 1
+                    i += 2
+                else:
+                    i += 1
+            out.append(_escape_percent(sql[start:i]))
+            code_only.append(" ")
+            continue
+        if ch == "$":
+            tag_match = _DOLLAR_TAG_RE.match(sql, i)
+            if tag_match:
+                tag = tag_match.group(0)
+                close = sql.find(tag, tag_match.end())
+                end = n if close == -1 else close + len(tag)
+                out.append(_escape_percent(sql[i:end]))
+                code_only.append(" ")
+                i = end
+                continue
+        if ch == "?":
+            out.append("%s")
+            code_only.append("?")
+        elif ch == "%":
+            out.append("%%")
+            code_only.append("%")
+        else:
+            out.append(ch)
+            code_only.append(ch)
+        i += 1
+
+    if _SQLITE_INSERT_OR_RE.search("".join(code_only)):
+        raise ValueError(
+            "SQLite 'INSERT OR ...' syntax is not portable to PostgreSQL; use 'INSERT ... ON CONFLICT ...' instead."
+        )
+    return "".join(out)
 
 
 def _detect_dialect(dsn: str) -> Dialect:
@@ -36,7 +143,7 @@ class Connection:
 
     def _adapt_sql(self, sql: str) -> str:
         if self.dialect == "postgres":
-            return sql.replace("?", "%s")
+            return _adapt_postgres_sql(sql)
         return sql
 
     def execute(self, sql: str, params: Sequence[Any] = ()) -> Any:
