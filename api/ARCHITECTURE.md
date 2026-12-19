@@ -52,7 +52,7 @@
   - `POST /api/entitlements/checkout` — returns HTTP 503 with plain-English message while billing is disabled or unverified.
   - `POST /api/entitlements/reconcile` — HMAC-SHA256-verified payment event reconciliation (`x-billing-signature` + `DIVERSIFIED_BILLING_WEBHOOK_SECRET`), returning HTTP 503 when billing is disabled and enforcing learner ownership plus server-side offer validation.
 - `api/dev.py` (`/api/dev`, maintainer-only):
-  - `GET /api/dev/retrieval/meta`, `POST /api/dev/retrieval/search`, `GET /api/dev/retrieval/logs` — retrieval playground and logs.
+  - `GET /api/dev/retrieval/meta`, `POST /api/dev/retrieval/search`, `GET /api/dev/retrieval/logs` — retrieval playground supporting hybrid dense+sparse status, `session_ids`, `widen_tracks`, `preview_only`, `"lab_guide"` filter, cascade widening tier, `rewritten_query`, `llm_rewrite_used` / latency, rerank scores, and verified DAG presets.
   - `GET /api/dev/widgets/fixtures` — canonical validated fixture mounts for all 15 widgets rendered on `/dev/widgets`.
 - `api/dev_items.py` (`/api/dev/items`, maintainer-only):
   - `GET /api/dev/items`, `POST /api/dev/items/generate`, `PATCH /api/dev/items/{item_id}` — pre-test item pool inspection, grounded generation (`reviewed=False`), approval, editing, and deactivation.

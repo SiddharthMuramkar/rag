@@ -45,6 +45,7 @@ from api.dev import (  # noqa: E402
     DevRetrievalMetaResponse,
     DevRetrievalSearchRequest,
     DevRetrievalSearchResponse,
+    DevRetrievalSessionOption,
     DevWidgetGalleryItem,
     DevWidgetsFixturesResponse,
 )
@@ -416,6 +417,7 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     DevItemGenerateResponse,
     DevItemPatchRequest,
     DevRetrievalConceptOption,
+    DevRetrievalSessionOption,
     DevRetrievalMetaResponse,
     DevRetrievalSearchRequest,
     DevRetrievalSearchResponse,

@@ -2,26 +2,31 @@
 
 ## What Goes In
 - **Ingestion:** Raw Damodaran slide decks (`prepared/text/*/slides/`), lecture transcripts (`transcripts/*/`), 28 *In-Practice*/*Tools* webcasts and 11 practical guide PDFs (`source_kind="lab_guide"`), and verified structured datasets (`content/datasets/real_statements.json`, `content/datasets/damodaran_2026.json`) mapped for all 163 sessions across all 7 classes via `content/curriculum/corpus_sources.json` (strictly excluding `postclass/` test and solution files, 16 legacy raw 10-Ks, 198 alternate MBA/UG transcripts, raw `.xls`/`.xlsx` dumps, and `real_world_lab_library.json`); plus the Concept DAG (`content/concepts/track_*.json`) and human-reviewable tagging files (`content/concept_lexicon.json`, `content/concept_tags.json`).
-- **Queries:** Typed `Query` models (`core/domain/retrieval.py`) carrying optional `session_ids` (multi-Lesson session scope), `concepts`, `tracks`, `max_difficulty` ceiling (`1..5`), `source_kinds`, and `k`.
+- **Queries:** Typed `Query` models (`core/domain/retrieval.py`) carrying optional `session_ids` (multi-Lesson session scope), `concepts`, `tracks`, `max_difficulty` ceiling (`1..5`), `source_kinds`, `preview_only`, and `k`.
 
 ## What Comes Out
-- **Ingestion:** Inspectable per-stage artifacts in `data/pipeline/` (`data/pipeline/01_acquired.jsonl` → `data/pipeline/02_segmented.jsonl` → `data/pipeline/03_enriched.jsonl` → `data/pipeline/04_embedded.jsonl` → `data/pipeline/05_index.jsonl`, each paired with `data/pipeline/*.stats.json`, plus `data/pipeline/pipeline_report.json`), updated `content/concept_tags.json`, and 7,248 indexed chunks covering all 163 sessions, 39 lab guides, and 76 concepts (with zero `postclass/` or legacy-10K leaks) written through `VectorStorePort`.
-- **Queries:** Ranked `list[Hit]` above the relevance floor (`DEFAULT_RELEVANCE_FLOOR = 0.12`) after two-stage retrieval (session-/concept-filtered vector recall → rerank) and a persisted `RetrievalCallRecord` row in `retrieval_calls`.
-- **Evaluation:** Benchmark `EvalReport` over the 68 fixed cases (28 expert + 40 beginner) in `eval/retrieval_eval.json` covering all 7 classes and session-scoped queries, reporting `recall@k`, `expert_recall_at_k`, `beginner_recall_at_k`, `mrr`, `concept_filter_precision`, and `difficulty_compliance`.
+- **Ingestion:** Inspectable per-stage artifacts in `data/pipeline/` (`data/pipeline/01_acquired.jsonl` → `data/pipeline/02_segmented.jsonl` → `data/pipeline/03_enriched.jsonl` → `data/pipeline/04_embedded.jsonl` → `data/pipeline/05_index.jsonl`, each paired with `data/pipeline/*.stats.json`, plus `data/pipeline/pipeline_report.json`), updated `content/concept_tags.json`, and 7,248 indexed chunks covering all 163 sessions, 39 lab guides, and 76 concepts (with zero `postclass/` or legacy-10K leaks) written with dense + sparse vectors through `VectorStorePort`.
+- **Queries:** Ranked `list[Hit]` above the relevance floor (`DEFAULT_RELEVANCE_FLOOR = 0.12` offline / `NEURAL_RELEVANCE_FLOOR = 0.15` neural) after two-tier query rewriting (`< 2 ms` data-driven plain-English lexicon + conditional `<= 600 ms` `DeepSeek-V4.1-Flash-ultra` `reasoning_effort="none"` expansion on below-floor misses or explicit `preview_only=True` tangents), hybrid dense+sparse recall, confidence-tiered widening cascade (active Lesson + linked exhibits → current & completed Classes when top-1 rerank `< cascade_widen_floor` → bounded cross-Class tangent ONLY when `preview_only=True`), context-enriched reranking (`Concepts / Title / Locator + text`), and a persisted `RetrievalCallRecord` row in `retrieval_calls`.
+- **Evaluation:** Two-tier benchmark (`retrieval/eval.py` + `retrieval/eval_calibration.py`) over `eval/retrieval_eval.json` (28 `expert` + 40 `beginner_regression` with realistic Lesson/Class scope and strict `max_difficulty = concept.difficulty`) plus the 42-case SHA-256-locked `eval/beginner_unseen.json` (`eval/beginner_unseen.sha256`, 18 Class 1 + 4 each Classes 2–7 across 6 categories, absorbing migrated `golden_set.json` negative & exhibit probes). Supports offline Tier 1 CI gates (`$0`) and `--live --sweep-floor --report-out` Tier 2 Pinecone/reranker calibration.
 
 ## Module Inventory
 - `retrieval/__init__.py` — Re-exports `RetrievalService`, `SearchTrace`, protocol ports, and `run_retrieval_eval`.
-- `retrieval/ports.py` — Protocol contracts (`EmbeddingPort`, `VectorStorePort`, `RerankerPort`, `RetrievalPort`) and `VectorRecord` / `ScoredRecord` models.
-- `retrieval/service.py` — `RetrievalService` (defense-in-depth concept/track/difficulty/kind filtering, two-stage recall → rerank, relevance floor, `SearchTrace`, SQL `retrieval_calls` logging) and `SessionScopedRetrieval` wrapper.
-- `retrieval/eval.py` — Fixed 68-case retrieval benchmark harness (`load_eval_cases`, `run_retrieval_eval`, `EvalReport`) reading `eval/retrieval_eval.json`.
-- `retrieval/cli.py` — CLI entrypoints (`uv run python -m retrieval.cli ingest|eval|search`).
+- `retrieval/ports.py` — Protocol contracts (`EmbeddingPort`, `SparseEmbeddingPort`, `VectorStorePort`, `RerankerPort`, `RetrievalPort`) and `SparseVector` / `VectorRecord` / `ScoredRecord` models.
+- `retrieval/query_rewrite.py` — `< 2 ms` deterministic data-driven plain-English lexicon rewriter (reading `glossary.json`, `content/concepts/track_*.json`, and `content/concept_lexicon.json`; zero case-specific regexes) + bounded-timeout `expand_query_with_llm`.
+- `retrieval/llm_rewrite.py` — Conditional `<= 600 ms` `DeepSeek-V4.1-Flash-ultra` (`reasoning_effort="none"`) query expander over stdlib `urllib.request` (zero provider SDK imports; rejects `OUT_OF_CORPUS`).
+- `retrieval/cascade.py` — Defense-in-depth `filter_safe_candidates`, `resolve_exclude_source_kinds` (blocks `lab_guide` from routine queries), `merge_reranked_hits`, `SearchTrace`, and SQL `retrieval_calls` helpers.
+- `retrieval/service.py` — `RetrievalService` (hybrid dense+sparse search, confidence-tiered `lesson` → `class_widen` → `tangent_preview` cascade, conditional LLM rewrite, relevance floor, SQL logging) and `SessionScopedRetrieval` wrapper.
+- `retrieval/eval.py` — Benchmark loader, `verify_unseen_sha256`, and `run_retrieval_eval_with_traces` tracking recall@k, MRR, filter precision, difficulty compliance, negative rejection, zero-hit, exhibit top-3, LLM rewrite rate/p95, and leak invariants.
+- `retrieval/eval_calibration.py` — Zero-extra-API-call `sweep_relevance_floors` (`0.05..0.40`), `recommend_floors`, Tier 1/Tier 2 `check_eval_gates`, and `CalibrationSummary` builder.
+- `retrieval/cli.py` — CLI entrypoints (`uv run python -m retrieval.cli ingest|eval|search`, including `--live`, `--sweep-floor`, `--report-out`).
 - `retrieval/adapters/`:
   - `__init__.py` — Adapter re-exports.
-  - `factory.py` — Config-driven `build_adapters()` reading `RAGBOT_OFFLINE`, `DIVERSIFIED_VECTOR_STORE`, `DIVERSIFIED_EMBEDDINGS`, `DIVERSIFIED_RERANKER`, and `DIVERSIFIED_INDEX_PATH` (default `data/pipeline/05_index.jsonl`).
-  - `local_embeddings.py` — Zero-network 384-dim `LocalHashEmbeddings` with finance normalization (`normalize_finance_text`, `tokenize_finance_text`).
-  - `memory_store.py` — Deterministic `InMemoryVectorStore` (JSONL snapshot I/O) and `LexicalHybridReranker` for local dev and CI.
+  - `factory.py` — Config-driven `build_adapters()` reading `RAGBOT_OFFLINE`, `DIVERSIFIED_VECTOR_STORE`, `DIVERSIFIED_EMBEDDINGS`, `DIVERSIFIED_SPARSE_EMBEDDINGS`, `DIVERSIFIED_RERANKER`, and `DIVERSIFIED_INDEX_PATH` (default `data/pipeline/05_index.jsonl`).
+  - `local_embeddings.py` — Zero-network 384-dim `LocalHashEmbeddings` and `LocalSparseEmbeddings` with finance normalization (`normalize_finance_text`, `tokenize_finance_text`).
+  - `memory_store.py` — Deterministic hybrid dense+sparse `InMemoryVectorStore` (JSONL snapshot I/O) and IDF-weighted `LexicalHybridReranker` for local dev and CI.
   - `openai_embeddings.py` — `OpenAIEmbeddings` (`text-embedding-3-small`, 384-dim) behind `EmbeddingPort`.
-  - `pinecone_store.py` — `PineconeVectorStore` (with `build_pinecone_filter`) and `PineconeReranker` (`bge-reranker-v2-m3`).
+  - `pinecone_codec.py` — Pure-Python Pinecone metadata filter (`session_ids` `$in`), hybrid upsert/query payload codec, and context-enriched rerank document formatter (`0` `pinecone` SDK imports).
+  - `pinecone_store.py` — `PineconeEmbeddings` (`llama-text-embed-v2` 1024d), `PineconeSparseEmbeddings` (`pinecone-sparse-english-v0`), `PineconeVectorStore` (native hybrid `dotproduct` dense+sparse with `alpha` scaling), and `PineconeReranker` (`bge-reranker-v2-m3`); thin re-export shims for `build_pinecone_filter`, `_chunk_to_metadata`, `_metadata_to_chunk`.
 - `retrieval/pipeline/`:
   - `__init__.py` — Pipeline re-exports.
   - `models.py` — Stage contracts (`AcquiredDocument`, `RawSegment`, `SkippedItem`, `StageReport`, `PipelineResult`) and `PipelineDropError`.
@@ -46,7 +51,7 @@
 | Track difficulty floors or embedding text formatting | `retrieval/pipeline/enrich.py` |
 | Active vector store, embedder, or reranker selection | Env vars (`DIVERSIFIED_VECTOR_STORE`, `DIVERSIFIED_EMBEDDINGS`, `DIVERSIFIED_RERANKER`) or `retrieval/adapters/factory.py` |
 | Lexical reranking weights or relevance score floor | `retrieval/adapters/memory_store.py` (`LexicalHybridReranker`) or `retrieval/service.py` (`DEFAULT_RELEVANCE_FLOOR`) |
-| Fixed benchmark queries and expected chunks | `eval/retrieval_eval.json` (verify with `uv run python -m retrieval.cli eval`) |
+| Fixed benchmark queries and locked holdout | `eval/retrieval_eval.json` (never tune `query_rewrite.py` against `eval/beginner_unseen.json`, locked by `eval/beginner_unseen.sha256`) |
 
 ## Boundary & Isolation Rules
 - **Single Pinecone importer:** `retrieval/adapters/pinecone_store.py` is the **only** file in the repository allowed to import `pinecone` (AST-enforced by `tests/test_boundaries.py`).

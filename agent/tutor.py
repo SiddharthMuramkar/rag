@@ -105,8 +105,9 @@ def retrieve_source(
     max_difficulty: int | None = None,
     k: int = 3,
     tracks: list[TrackId] | None = None,
+    preview_only: bool = False,
 ) -> RetrieveSourceResult:
-    """Retrieve Damodaran slides and lectures scoped to the active session by default, with fallback."""
+    """Retrieve Damodaran slides and lectures scoped to the active Lesson, widening on low confidence."""
     ceiling = min(max_difficulty, ctx.deps.max_difficulty) if max_difficulty else ctx.deps.max_difficulty
     explicit_concepts = list(concepts or [])
     default_sessions = (
@@ -114,28 +115,21 @@ def retrieve_source(
         if session_ids is not None
         else ([] if ctx.deps.active_remediation is not None else [ctx.deps.session.session_id])
     )
+    fallback_concepts = explicit_concepts or [ctx.deps.active_concept_id]
+    fallback_tracks = tracks if explicit_concepts else (tracks or [ctx.deps.session.track_id])
     res = tool_retrieve_source(
         ctx.deps.retrieval,
         text=text,
         concepts=explicit_concepts,
         session_ids=default_sessions or None,
-        max_difficulty=ceiling,
+        max_difficulty=None if preview_only else ceiling,
         k=k,
         tracks=tracks,
+        widen_tracks=fallback_tracks if default_sessions and not preview_only else None,
+        widen_concepts=fallback_concepts if default_sessions and not preview_only else None,
+        preview_only=preview_only,
         closest_fallback_concept=ctx.deps.active_concept_id,
     )
-    if not res.found and default_sessions:
-        fallback_concepts = explicit_concepts or [ctx.deps.active_concept_id]
-        fallback_tracks = tracks if explicit_concepts else (tracks or [ctx.deps.session.track_id])
-        res = tool_retrieve_source(
-            ctx.deps.retrieval,
-            text=text,
-            concepts=fallback_concepts,
-            max_difficulty=ceiling,
-            k=k,
-            tracks=fallback_tracks,
-            closest_fallback_concept=ctx.deps.active_concept_id,
-        )
     for ref in res.source_refs:
         ctx.deps.retrieved_sources[ref.chunk_id] = ref
     return res

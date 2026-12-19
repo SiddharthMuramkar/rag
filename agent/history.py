@@ -10,7 +10,12 @@ from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, Text
 from agent.lesson_ops import should_escalate_to_deep_tutor
 from agent.memory_envelope import assemble_memory_envelope, attach_volatile_memory_envelope
 from agent.ports import MasteryStorePort
-from agent.prefetch import PrefetchedTurnContext, prefetch_turn_context, record_deterministic_mastery
+from agent.prefetch import (
+    PrefetchedTurnContext,
+    prefetch_turn_context,
+    record_deterministic_mastery,
+    resolve_allowed_tracks,
+)
 from agent.tutor_types import PlannedTurn, TutorDeps, TutorTurnExecution, ViewportMode
 from agent.weave import resolve_lesson_weave
 from core.dag import ConceptGraph
@@ -21,7 +26,7 @@ from persistence.lab_repo import LabRepository
 from persistence.lessons import LessonTurnEntry, UserTurnAction, list_lesson_turns
 from persistence.mastery_repo import MasteryRepository
 from persistence.misconception_repo import MisconceptionRepository
-from persistence.progression import record_session_completion
+from persistence.progression import list_completed_session_ids, record_session_completion
 from persistence.turn_tx import persist_turn_atomically
 from persistence.widget_events import list_widget_events
 from retrieval.ports import RetrievalPort
@@ -103,7 +108,7 @@ def build_tutor_deps(
     total_beats: int = 3,
 ) -> TutorDeps:
     """Assemble stateless TutorDeps with fresh events and check-input context for one turn."""
-    max_diff = min(5, max(2, graph.get(plan.active_concept_id).difficulty + 1))
+    max_diff = graph.get(plan.active_concept_id).difficulty
     return TutorDeps(
         user_id=user_id,
         session=session,
@@ -183,7 +188,9 @@ def prepare_planned_turn_deps(
     recent_events = filter_fresh_widget_events(raw_events, prior_turns)
     message_history = build_message_history(prior_turns, max_turns=6)
     scoped_retrieval = SessionScopedRetrieval(retrieval, session.session_id)
-    max_diff = min(5, max(2, graph.get(plan.active_concept_id).difficulty + 1))
+    max_diff = graph.get(plan.active_concept_id).difficulty
+    completed_sessions = list_completed_session_ids(db, user_id=user_id)
+    allowed_tracks = resolve_allowed_tracks(catalog, session, completed_sessions)
     prior_step_mounts = latest_step_mounts(prior_turns, plan.beat.beat_id)
     prefetched = prefetch_turn_context(
         retrieval=scoped_retrieval,
@@ -199,6 +206,7 @@ def prepare_planned_turn_deps(
         recent_widget_events=recent_events,
         previous_step_mounts=prior_step_mounts,
         recommended_widget=plan.recommended_widget,
+        allowed_tracks=allowed_tracks,
     )
     deps = build_tutor_deps(
         user_id=user_id,

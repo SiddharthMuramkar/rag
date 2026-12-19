@@ -23,8 +23,16 @@ _TRACK_DIFFICULTY_FLOOR: dict[str, int] = {
 def _compute_difficulty(segment: RawSegment, concept_ids: Sequence[ConceptId], graph: ConceptGraph) -> int:
     concept_diffs = [graph.get(cid).difficulty for cid in concept_ids]
     base = min(concept_diffs)
-    # Keep introductory Track 1/3 material accessible to beginners; advanced tracks raise floor gently.
+    # Keep introductory Track 1/3 material accessible to beginners; advanced tracks raise floor gently,
+    # unless the segment's primary home-track concept itself has a lower difficulty.
     track_floor = _TRACK_DIFFICULTY_FLOOR.get(segment.track_id, 1)
+    if segment.default_concept_ids:
+        try:
+            primary = graph.get(segment.default_concept_ids[0])
+        except KeyError:
+            primary = None
+        if primary is not None and primary.track_id == segment.track_id:
+            track_floor = min(track_floor, primary.difficulty)
     if segment.source_kind == "post":
         base = min(5, base + 1)
     return max(1, min(5, max(base, track_floor)))
