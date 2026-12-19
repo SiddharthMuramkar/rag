@@ -138,7 +138,8 @@ describe("ModelTaskInput", () => {
     expect(onSaveDraft).not.toHaveBeenCalled();
   });
 
-  it("renders static assessment visual_snapshot locally and saves /inputs/* drafts with zero jargon", () => {
+  it("renders native VisualRenderer in assessment mode locally, saves /inputs/* drafts with zero fetch and zero jargon", () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
     let queuedAnswer: AnswerRecord = {};
     const savedSnapshots: AnswerRecord[] = [];
     const onSaveDraft = vi.fn(async (update: AnswerUpdate) => {
@@ -203,9 +204,172 @@ describe("ModelTaskInput", () => {
       },
     };
 
+    try {
+      const { container } = render(
+        <ModelTaskInput
+          item={staticItem}
+          answer={{}}
+          workShown=""
+          saving={false}
+          savedAt={null}
+          onSaveDraft={onSaveDraft}
+        />,
+      );
+
+      const slot = screen.getByTestId("static-visual-task");
+      expect(slot).toHaveAttribute("data-surface-mode", "assessment");
+
+      const stage = container.querySelector('[data-visual-primitive="VisualStage"]');
+      expect(stage).toHaveAttribute("data-visual-mode", "assessment");
+      expect(stage).toHaveAttribute("data-interactive", "true");
+      expect(screen.getByText("Operating income check")).toBeInTheDocument();
+
+      const slider = screen.getByRole("slider", { name: "Cost of goods sold" });
+      expect(slider).toHaveValue("60");
+      fireEvent.change(slider, { target: { value: "45" } });
+
+      expect(slider).toHaveValue("45");
+      expect(onSaveDraft).toHaveBeenCalledTimes(1);
+      expect(savedSnapshots[0]).toEqual({ inputs: { "/inputs/cogs": 45 } });
+      expect(fetchSpy).not.toHaveBeenCalled();
+      assertNoJargon(container);
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it("hydrates saved /inputs/* drafts, ignores spoofed /computed/* draft keys, and locks controls when disabled", () => {
+    const onSaveDraft = vi.fn(async () => {});
+    const staticItem: AssessmentItemView = {
+      ...MODEL_ITEM,
+      item_id: "item.mdl_static_saved",
+      initial_props: null,
+      visual_snapshot: {
+        surface_id: "surf.test_saved_draft",
+        catalog_id: "diversified.v2",
+        mode: "assessment",
+        title: "Margin check",
+        components: [
+          {
+            component: "VisualStage",
+            id: "stage",
+            title: "Margin check",
+            subtitle: null,
+            mode: "assessment",
+            children: ["kpis", "controls"],
+          },
+          {
+            component: "MetricStrip",
+            id: "kpis",
+            items: [
+              {
+                label: "Starting operating income",
+                value: { "@path": "/computed/operating_income" },
+                delta: null,
+                unit: "$m",
+                tone: "neutral",
+              },
+            ],
+          },
+          {
+            component: "ControlGroup",
+            id: "controls",
+            title: null,
+            controls: [
+              {
+                control_id: "cogs",
+                control_kind: "slider",
+                label: "Cost of goods sold",
+                binding: { "@path": "/inputs/cogs" },
+                min_value: 0,
+                max_value: 100,
+                step: 1,
+                unit: "$m",
+                options: [],
+              },
+            ],
+          },
+        ],
+        data_model: [
+          { path: "/inputs/cogs", value: 60 },
+          { path: "/computed/operating_income", value: 20 },
+        ],
+      },
+    };
+
     const { container } = render(
       <ModelTaskInput
         item={staticItem}
+        answer={{
+          inputs: {
+            "/inputs/cogs": 35,
+            "/computed/operating_income": 999,
+          },
+        }}
+        workShown=""
+        saving={false}
+        disabled={true}
+        savedAt={null}
+        onSaveDraft={onSaveDraft}
+      />,
+    );
+
+    const stage = container.querySelector('[data-visual-primitive="VisualStage"]');
+    expect(stage).toHaveAttribute("data-interactive", "false");
+    const slider = screen.getByRole("slider", { name: "Cost of goods sold" });
+    expect(slider).toHaveValue("35");
+    expect(slider).toBeDisabled();
+    expect(screen.queryByText(/999/)).not.toBeInTheDocument();
+    assertNoJargon(container);
+  });
+
+  it("supports native ConceptSorter inside assessment mode and saves bucket assignments to /inputs/*", () => {
+    let queuedAnswer: AnswerRecord = {};
+    const savedSnapshots: AnswerRecord[] = [];
+    const onSaveDraft = vi.fn(async (update: AnswerUpdate) => {
+      queuedAnswer = typeof update === "function" ? update(queuedAnswer) : update;
+      savedSnapshots.push(queuedAnswer);
+    });
+
+    const sorterItem: AssessmentItemView = {
+      ...MODEL_ITEM,
+      item_id: "item.mdl_static_sorter",
+      initial_props: null,
+      visual_snapshot: {
+        surface_id: "surf.test_sorter",
+        catalog_id: "diversified.v2",
+        mode: "assessment",
+        title: "Classify the line item",
+        components: [
+          {
+            component: "VisualStage",
+            id: "stage",
+            title: "Classify the line item",
+            subtitle: null,
+            mode: "assessment",
+            children: ["sorter"],
+          },
+          {
+            component: "ConceptSorter",
+            id: "sorter",
+            prompt: "Place each line item into the right statement.",
+            buckets: ["Income statement", "Balance sheet"],
+            cards: [
+              {
+                card_id: "card_rev",
+                label: "Product revenue",
+                binding: { "@path": "/inputs/card_rev" },
+              },
+            ],
+          },
+        ],
+        data_model: [{ path: "/inputs/card_rev", value: null }],
+      },
+    };
+
+    const { container } = render(
+      <ModelTaskInput
+        item={sorterItem}
         answer={{}}
         workShown=""
         saving={false}
@@ -214,13 +378,56 @@ describe("ModelTaskInput", () => {
       />,
     );
 
-    const slot = screen.getByTestId("static-visual-task");
-    expect(slot).toHaveAttribute("data-surface-mode", "assessment");
-    expect(screen.getByText("Operating income check")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Assign Product revenue to Income statement" }));
+    expect(savedSnapshots[0]).toEqual({ inputs: { "/inputs/card_rev": "Income statement" } });
+    assertNoJargon(container);
+  });
 
-    fireEvent.change(screen.getByLabelText("Cost of goods sold value"), { target: { value: "45" } });
-    expect(onSaveDraft).toHaveBeenCalledTimes(1);
-    expect(savedSnapshots[0]).toEqual({ inputs: { "/inputs/cogs": 45 } });
+  it("rejects non-assessment visual snapshots cleanly with VisualErrorCard and zero jargon", () => {
+    const onSaveDraft = vi.fn(async () => {});
+    const wrongModeItem: AssessmentItemView = {
+      ...MODEL_ITEM,
+      item_id: "item.mdl_wrong_mode",
+      initial_props: null,
+      visual_snapshot: {
+        surface_id: "surf.wrong_mode",
+        catalog_id: "diversified.v2",
+        mode: "lesson",
+        title: "Not a test visual",
+        components: [
+          {
+            component: "VisualStage",
+            id: "stage",
+            title: "Not a test visual",
+            subtitle: null,
+            mode: "lesson",
+            children: ["note"],
+          },
+          {
+            component: "Callout",
+            id: "note",
+            title: null,
+            body: "Should not mount.",
+            tone: "info",
+          },
+        ],
+        data_model: [],
+      },
+    };
+
+    const { container } = render(
+      <ModelTaskInput
+        item={wrongModeItem}
+        answer={{}}
+        workShown=""
+        saving={false}
+        savedAt={null}
+        onSaveDraft={onSaveDraft}
+      />,
+    );
+
+    expect(container.querySelector('[data-visual-error="VALIDATION_FAILED"]')).toBeInTheDocument();
+    expect(screen.queryByText("Should not mount.")).not.toBeInTheDocument();
     assertNoJargon(container);
   });
 });
