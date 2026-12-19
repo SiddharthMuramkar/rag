@@ -187,7 +187,7 @@ def get_curriculum_overview(request: Request) -> CurriculumOverviewResponse:
                 session_overviews.append(
                     SessionOverview(
                         session=session,
-                        beat_count=len(lesson.beats),
+                        beat_count=len(lesson.rungs) if lesson.pedagogy_version == "v2_ladder" else len(lesson.beats),
                         unlocked=unlocked,
                         completed=completed,
                         locked_reason=locked_reason,

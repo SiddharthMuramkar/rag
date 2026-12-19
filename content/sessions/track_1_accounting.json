@@ -2318,257 +2318,96 @@
           "lesson": {
             "lesson_id": "lesson.1_05_accounting_inconsistencies",
             "session_id": "session.1_05_accounting_inconsistencies",
-            "beats": [
+            "pedagogy_version": "v2_ladder",
+            "beats": [],
+            "rungs": [
               {
-                "beat_id": "beat.1_05_accounting_inconsistencies_01_framing",
-                "session_id": "session.1_05_accounting_inconsistencies",
-                "order": 1,
+                "rung": 1,
+                "title": "Same Multi-Year Bet, Two Opposite Accounting Stories",
+                "guiding_question": "If a factory buys a 5-year machine for $100M while a drugmaker spends $100M on 5-year research, why do accounting rules spread the machine's cost across 5 years yet expense the entire research bill in Year 1?",
+                "summary": "Accounting rules built for factories capitalize physical equipment onto the Balance Sheet and spread depreciation over its useful life, while expensing multi-year research and development immediately because its payoff is uncertain. In the picture on screen, Amgen reports $0 Research Asset even after spending $3,030M on current R&D; capitalizing Amgen's R&D over 5 years uncovers an $8,993.6M Research Asset, raises R&D-adjusted EBIT from $5,594.0M to $6,098.2M (+$504.2M net lift, or $6,125.29M combined with +$27.09M imputed lease interest), and lifts Book Equity from $17,869.0M to $26,862.6M.",
+                "concept_ids": [
+                  "concept.rd_and_lease_capitalization",
+                  "concept.operating_income_ebit"
+                ],
+                "starter_macro": "accounting_cleanup",
+                "source_refs": []
+              },
+              {
+                "rung": 2,
+                "title": "Capitalize R&D & Convert Leases Without Double-Counting Debt",
+                "guiding_question": "When you capitalize R&D onto the Balance Sheet or treat operating leases as debt, why can Operating Income rise at the exact same time Pre-Tax Return on Invested Capital falls — and what changes after the 2019 lease rule (ASC 842)?",
+                "summary": "Capitalizing R&D adds current R&D back to EBIT and subtracts amortization of past R&D, raising profit whenever research spending grows, while adding the unamortized Research Asset to Invested Capital — which pulls Amgen's Pre-Tax ROIC down from 25.44% to 19.47% in pre-ASC 842 mode (or 19.77% post-ASC 842). Toggling the post-ASC 842 switch shows why checking the filing date matters: pre-2019 mode capitalizes $606.15M of lease commitments onto Amgen's $9,784.0M debt ($10,390.15M total), whereas post-2019 filings already include the $602M operating lease liability inside reported debt so adding footnote commitments again would double-count debt.",
+                "concept_ids": [
+                  "concept.rd_and_lease_capitalization",
+                  "concept.operating_income_ebit"
+                ],
+                "starter_macro": "accounting_cleanup",
+                "source_refs": []
+              },
+              {
+                "rung": 3,
+                "title": "Four Cleanups Before Comparing Any Company",
+                "guiding_question": "Which four accounting inconsistencies distort raw filings across modern firms — and what disciplined economic fix puts every business on a level field?",
+                "summary": "Damodaran's four cleanups turn accounting statements into comparable economic records: (1) capitalize multi-year R&D into a Research Asset; (2) treat multi-year operating leases as debt without double-counting post-ASC 842 liabilities, as seen on Nordstrom where $2,119M of leases already sit inside $4,795M total debt while reclassifying +$99.59M of imputed lease interest lifts EBIT from $784.0M to $883.59M; (3) separate accrual effective tax rates and deferred taxes from cash taxes paid and the marginal tax rate on the next dollar of profit; and (4) keep stock-based compensation as a real dilution expense instead of adding it back like depreciation.",
+                "concept_ids": [
+                  "concept.rd_and_lease_capitalization",
+                  "concept.effective_vs_marginal_tax",
+                  "concept.operating_income_ebit"
+                ],
+                "starter_macro": "accounting_cleanup",
+                "source_refs": []
+              }
+            ],
+            "learning_goals": [
+              {
+                "goal_id": "goal.1_05.rd_capitalization_effect",
+                "objective_id": "obj.1_05_accounting_inconsistencies",
                 "concept_id": "concept.rd_and_lease_capitalization",
-                "title": "Why R&D Is Really a Capital Expenditure",
-                "paragraphs": [
-                  {
-                    "text": "Modern accounting rules were invented for 20th-century factories. When a carmaker builds a $1 billion factory to sell cars for 10 years, accountants treat it as a capital asset and depreciate it over time. When a drugmaker or software company spends $1 billion on research and development (R&D) to sell products for the next 5 to 10 years, accounting rules force it to expense every dollar immediately.",
-                    "terms": [
-                      "concept.rd_and_lease_capitalization"
-                    ],
-                    "source_refs": []
-                  },
-                  {
-                    "text": "That rule breaks accounting's own first principle: capital expenses create multi-year benefits. To fix the distortion, we capitalize R&D — pick an amortizable life, sum the unamortized portion of past R&D spending onto the Balance Sheet as a Research Asset (and boost book equity by the same amount), then adjust Operating Income by adding back this year's R&D and subtracting this year's R&D amortization.",
-                    "terms": [
-                      "concept.rd_and_lease_capitalization",
-                      "concept.operating_income_ebit"
-                    ],
-                    "source_refs": []
-                  }
-                ],
-                "widgets": [
-                  {
-                    "widget": "StatementExplorer",
-                    "props": {
-                      "title": "How the Three Financial Statements Connect",
-                      "explanation": "Compare how physical CapEx sits on the Balance Sheet while brand-building or R&D gets expensed immediately.",
-                      "companies": "$real_statements",
-                      "initial_company_id": "coca_cola",
-                      "initial_statement_id": "income_statement",
-                      "initial_row_key": "sga"
-                    },
-                    "anchor": "after_text",
-                    "interactive": true,
-                    "report_events": true
-                  }
-                ],
-                "allowed_widgets": [
-                  "StatementExplorer",
-                  "AccrualVsCash"
-                ],
-                "check": {
-                  "prompt": "A fast-growing biotech spends more on R&D every year ($100M this year vs. $60M in past years). When you capitalize R&D instead of expensing it immediately, what happens to this year's adjusted Operating Income?",
-                  "concept_id": "concept.rd_and_lease_capitalization",
-                  "expected_idea": "When R&D spending is growing, current R&D exceeds amortization of prior years' R&D, so Adjusted EBIT = Reported EBIT + Current R&D − R&D Amortization increases (while actual cash is unchanged).",
-                  "choices": [
-                    "Adjusted Operating Income rises because adding back this year's $100M R&D exceeds the smaller amortization of past R&D.",
-                    "Adjusted Operating Income drops to zero because R&D is removed from the business.",
-                    "Bank cash immediately rises by $100M because the research is now an asset.",
-                    "Nothing changes on the Income Statement — capitalization only edits the Cash Flow Statement."
-                  ],
-                  "correct_choice": "Adjusted Operating Income rises because adding back this year's $100M R&D exceeds the smaller amortization of past R&D."
-                }
+                "statement": "Explain why expensing multi-year R&D understates both Operating Income (when R&D is growing) and Invested Capital, and trace how capitalizing R&D changes EBIT (+Current R&D minus Amortization) and Book Equity (+Research Asset) without changing cash.",
+                "evidence_hint": "Learner traces both the profit numerator (EBIT rises when current R&D exceeds amortization) and the capital denominator (adding the Research Asset expands Invested Capital and can lower overstated ROIC), while noting cash balance is unchanged."
               },
               {
-                "beat_id": "beat.1_05_accounting_inconsistencies_02_mechanics",
-                "session_id": "session.1_05_accounting_inconsistencies",
-                "order": 2,
-                "concept_id": "concept.effective_vs_marginal_tax",
-                "title": "Deferred Tax Liabilities, NOLs, and Why Tax Books Differ From Shareholder Books",
-                "paragraphs": [
-                  {
-                    "text": "Companies legally keep two sets of books: reporting books for shareholders (often using slow straight-line depreciation) and tax books for the government (using faster accelerated depreciation to save cash taxes today). That timing gap creates a Deferred Tax Liability (DTL) when cash taxes paid today are lower than reported tax expense — a bill postponed, not a crime.",
-                    "terms": [
-                      "concept.effective_vs_marginal_tax"
-                    ],
-                    "source_refs": []
-                  },
-                  {
-                    "text": "Similarly, when a young firm loses money for several years, those accumulated losses form a Net Operating Loss (NOL) carryforward that shelters future profits from tax until the NOL runs out. That is why a company's effective tax rate (Taxes ÷ Taxable Income) often sits well below the statutory marginal rate for years before climbing back up.",
-                    "terms": [
-                      "concept.effective_vs_marginal_tax"
-                    ],
-                    "source_refs": []
-                  }
-                ],
-                "widgets": [
-                  {
-                    "widget": "AccrualVsCash",
-                    "props": {
-                      "title": "Accrual Earnings vs. Cash Flow Over Four Quarters",
-                      "explanation": "Advance quarter by quarter through the exact same clinic transactions. Compare accrual profit against bank cash flow — then toggle Full-Year Cumulative to watch the two reconcile.",
-                      "business_label": "Harborview Outpatient Clinic — Annual Wellness & Diagnostic Cycle",
-                      "unit_label": "$ in thousands",
-                      "periods": [
-                        {
-                          "period_id": "q1",
-                          "label": "Q1 · Launch & Upfront Cash",
-                          "headline": "Annual contracts paid upfront, imaging scanner bought for cash",
-                          "transactions": [
-                            "Collect $480k upfront for 12-month corporate wellness memberships ($120k earned per quarter).",
-                            "Buy diagnostic scanner for $200k cash (depreciated evenly over 4 quarters: $50k/quarter).",
-                            "Pay $60k cash for Q1 clinical staff and supplies."
-                          ],
-                          "accrual_revenue": 120.0,
-                          "accrual_expense": 110.0,
-                          "accrual_profit": 10.0,
-                          "cash_inflow": 480.0,
-                          "cash_outflow": 260.0,
-                          "net_cash_flow": 220.0,
-                          "ending_cash": 220.0,
-                          "ending_receivables": 0.0,
-                          "ending_deferred_revenue": 360.0,
-                          "gap_explanation": "Cash jumps by +$220k because annual members paid upfront, while accrual profit is only +$10k because $360k sits in Deferred Revenue and only one quarter of the scanner ($50k) was expensed.",
-                          "consequence_note": "Mistaking upfront deferred-revenue cash for Q1 profit would lead an owner to overspend cash already obligated to deliver Q2–Q4 care."
-                        },
-                        {
-                          "period_id": "q2",
-                          "label": "Q2 · Billed Credit Growth",
-                          "headline": "Services delivered on 60-day insurance billing; cash lags behind earnings",
-                          "transactions": [
-                            "Deliver $120k of prepaid annual memberships (no new cash collected).",
-                            "Bill insurers $150k for outpatient procedures; payment arrives in Q3 (Accounts Receivable +$150k).",
-                            "Pay $90k cash for Q2 staff/supplies and record $50k scanner depreciation."
-                          ],
-                          "accrual_revenue": 270.0,
-                          "accrual_expense": 140.0,
-                          "accrual_profit": 130.0,
-                          "cash_inflow": 0.0,
-                          "cash_outflow": 90.0,
-                          "net_cash_flow": -90.0,
-                          "ending_cash": 130.0,
-                          "ending_receivables": 150.0,
-                          "ending_deferred_revenue": 240.0,
-                          "gap_explanation": "Accrual profit surges to +$130k, yet bank cash drops by -$90k because $150k of billed revenue is still waiting in Accounts Receivable and $120k was collected back in Q1.",
-                          "consequence_note": "Profitable businesses can still run out of cash when receivables grow faster than collections."
-                        },
-                        {
-                          "period_id": "q3",
-                          "label": "Q3 · Collections Catch Up",
-                          "headline": "Insurer checks clear while supplier bills wait until Q4",
-                          "transactions": [
-                            "Deliver $120k of prepaid memberships and collect the $150k Q2 insurer receivables in cash.",
-                            "Incur $85k in lab supplies billed on 45-day credit (payable in Q4); pay $55k cash wages.",
-                            "Record $50k quarterly depreciation on the scanner."
-                          ],
-                          "accrual_revenue": 120.0,
-                          "accrual_expense": 190.0,
-                          "accrual_profit": -70.0,
-                          "cash_inflow": 150.0,
-                          "cash_outflow": 55.0,
-                          "net_cash_flow": 95.0,
-                          "ending_cash": 225.0,
-                          "ending_receivables": 0.0,
-                          "ending_deferred_revenue": 120.0,
-                          "gap_explanation": "Cash rises +$95k while accrual shows a -$70k loss: old receivables finally turned into cash, and $85k of lab expenses have not left the bank account yet.",
-                          "consequence_note": "Looking only at Q3 cash flow hides an unprofitable operating quarter masked by delayed vendor bills."
-                        },
-                        {
-                          "period_id": "q4",
-                          "label": "Q4 · Full-Year Convergence",
-                          "headline": "Final quarter finishes delivery and pays remaining bills — totals converge",
-                          "transactions": [
-                            "Deliver the final $120k of annual memberships (Deferred Revenue reaches $0).",
-                            "Pay Q3's $85k lab bill plus $55k Q4 staff wages ($140k total cash out).",
-                            "Record the final $50k scanner depreciation (full $200k cost now matched over the year)."
-                          ],
-                          "accrual_revenue": 120.0,
-                          "accrual_expense": 105.0,
-                          "accrual_profit": 15.0,
-                          "cash_inflow": 0.0,
-                          "cash_outflow": 140.0,
-                          "net_cash_flow": -140.0,
-                          "ending_cash": 85.0,
-                          "ending_receivables": 0.0,
-                          "ending_deferred_revenue": 0.0,
-                          "gap_explanation": "Over the full 4 quarters, cumulative accrual profit ($10 + $130 - $70 + $15 = $85k) equals cumulative net cash flow ($220 - $90 + $95 - $140 = $85k) to the exact dollar.",
-                          "consequence_note": "Accrual and cash accounting disagree on timing every quarter, but over the full life of a completed cycle total profit equals total net cash."
-                        }
-                      ],
-                      "initial_period_index": 1
-                    },
-                    "anchor": "after_text",
-                    "interactive": true,
-                    "report_events": true
-                  }
-                ],
-                "allowed_widgets": [
-                  "AccrualVsCash",
-                  "StatementExplorer"
-                ],
-                "check": {
-                  "prompt": "A profitable manufacturer uses straight-line depreciation for shareholders and faster accelerated depreciation for the IRS, so it pays $12M in actual cash tax while reporting $18M of tax expense. What appears on the Balance Sheet?",
-                  "concept_id": "concept.effective_vs_marginal_tax",
-                  "expected_idea": "Paying less cash tax now than reported accrual tax expense creates a Deferred Tax Liability for the timing difference expected to reverse later.",
-                  "choices": [
-                    "A $6M Deferred Tax Liability, reflecting taxes legally postponed today that will reverse in later years.",
-                    "A $6M penalty payable to the IRS for keeping inconsistent books.",
-                    "A $6M Deferred Tax Asset because the company overpaid the IRS.",
-                    "A $6M increase in Goodwill to balance the extra cash kept."
-                  ],
-                  "correct_choice": "A $6M Deferred Tax Liability, reflecting taxes legally postponed today that will reverse in later years."
-                }
-              },
-              {
-                "beat_id": "beat.1_05_accounting_inconsistencies_03_synthesis",
-                "session_id": "session.1_05_accounting_inconsistencies",
-                "order": 3,
+                "goal_id": "goal.1_05.lease_debt_no_double_count",
+                "objective_id": "obj.1_05_accounting_inconsistencies",
                 "concept_id": "concept.operating_income_ebit",
-                "title": "Leases Are Debt — and Stock-Based Pay Is a Real Expense",
-                "paragraphs": [
-                  {
-                    "text": "Whenever a retailer signs a 10-year store lease, failing to pay rent can put it out of business just like defaulting on a bank loan. Since 2019, both GAAP and IFRS finally agree with finance: take the present value of future contractual lease payments at the firm's borrowing cost and put it on the Balance Sheet as lease debt with a matching right-of-use asset.",
-                    "terms": [
-                      "concept.operating_income_ebit",
-                      "concept.rd_and_lease_capitalization"
-                    ],
-                    "source_refs": []
-                  },
-                  {
-                    "text": "Finally, watch out for companies adding back Stock-Based Compensation (options and restricted shares paid to employees) to boast higher 'Adjusted EBITDA.' Damodaran is emphatic: depreciation is non-cash because you already paid for the machine; paying staff with company shares gives away real ownership in place of cash salaries, so it is a genuine operating expense — never add it back.",
-                    "terms": [
-                      "concept.operating_income_ebit"
-                    ],
-                    "source_refs": []
-                  }
+                "statement": "Explain why contractual operating leases behave like debt and why post-2019 filings (ASC 842 and IFRS 16) require verifying lease liabilities already on the Balance Sheet before adding debt.",
+                "evidence_hint": "Learner states that adding footnote lease present value on top of a post-2019 Balance Sheet double-counts debt, and explains that separating imputed lease interest out of operating expenses lifts stated EBIT."
+              },
+              {
+                "goal_id": "goal.1_05.tax_and_sbc_discipline",
+                "objective_id": "obj.1_05_accounting_inconsistencies",
+                "concept_id": "concept.effective_vs_marginal_tax",
+                "statement": "Explain why deferred taxes separate Income Statement tax expense from cash taxes paid and why effective tax rates differ from the marginal tax rate, while treating stock-based compensation as a real ownership-dilution expense rather than a non-cash addback.",
+                "evidence_hint": "Learner contrasts temporary effective tax rates and deferred tax timing with the statutory marginal rate on incremental profit, and explains that paying employees in stock dilutes owners unlike depreciation of a past asset."
+              }
+            ],
+            "optional_practice": [
+              {
+                "practice_id": "prac.1_05.software_rd_restatement",
+                "concept_id": "concept.rd_and_lease_capitalization",
+                "prompt": "A software firm reports EBIT of $120M after expensing $80M of current-year R&D. Over a 4-year amortizable life, amortization of prior R&D is $55M and the unamortized Research Asset is $150M. What is its Adjusted EBIT, and what happens to Book Equity?",
+                "expected_idea": "Adjusted EBIT equals $120M + $80M - $55M = $145M (+$25M net lift), and capitalizing unamortized prior R&D adds the $150M Research Asset directly to Book Equity and Invested Capital while leaving cash unchanged.",
+                "choices": [
+                  "Adjusted EBIT $145M; Book Equity increases by $150M",
+                  "Adjusted EBIT $95M; Book Equity decreases by $150M",
+                  "Adjusted EBIT $200M; Book Equity increases by $80M",
+                  "Adjusted EBIT $145M; Book Equity stays unchanged"
                 ],
-                "widgets": [
-                  {
-                    "widget": "StatementExplorer",
-                    "props": {
-                      "title": "How the Three Financial Statements Connect",
-                      "explanation": "Spot Peloton's $89.5M of stock-based compensation — real employee pay issued in shares instead of cash.",
-                      "companies": "$real_statements",
-                      "initial_company_id": "peloton",
-                      "initial_statement_id": "cash_flow",
-                      "initial_row_key": "sbc"
-                    },
-                    "anchor": "after_text",
-                    "interactive": true,
-                    "report_events": true
-                  }
+                "correct_choice": "Adjusted EBIT $145M; Book Equity increases by $150M"
+              },
+              {
+                "practice_id": "prac.1_05.lease_commitment_post_asc842",
+                "concept_id": "concept.operating_income_ebit",
+                "prompt": "A retailer's 2024 Balance Sheet already reports $600M in Operating Lease Liabilities alongside $900M in Long-Term Bonds. Its lease footnote shows $600M present value of future store lease commitments. What is the retailer's Total Lease-Adjusted Debt?",
+                "expected_idea": "Under post-2019 ASC 842 rules, the $600M present value of operating leases is already recognized on the Balance Sheet, so Total Lease-Adjusted Debt is $900M + $600M = $1,500M; adding the footnote figure again would double-count leases.",
+                "choices": [
+                  "$1,500M (count the $600M lease liability once)",
+                  "$2,100M (add the $600M footnote present value on top of the Balance Sheet)",
+                  "$900M (exclude operating lease liabilities from debt)",
+                  "$1,200M (count only half of lease liabilities as debt)"
                 ],
-                "allowed_widgets": [
-                  "StatementExplorer"
-                ],
-                "check": {
-                  "prompt": "Many tech companies add back Stock-Based Compensation (SBC) alongside Depreciation to report higher 'Adjusted EBITDA.' Why does Prof. Damodaran reject adding back SBC?",
-                  "concept_id": "concept.operating_income_ebit",
-                  "expected_idea": "Unlike depreciation, paying employees in stock or options dilutes existing owners in lieu of paying cash salaries, making SBC a genuine ongoing operating expense.",
-                  "choices": [
-                    "Giving employees shares or options transfers real equity ownership in place of cash wages — it is a real compensation cost, unlike depreciation.",
-                    "Stock-based compensation is legally required to be paid in cash within 30 days.",
-                    "Accounting rules forbid companies from mentioning stock options in their footnotes.",
-                    "Depreciation and stock-based compensation are both cash payments to suppliers."
-                  ],
-                  "correct_choice": "Giving employees shares or options transfers real equity ownership in place of cash wages — it is a real compensation cost, unlike depreciation."
-                }
+                "correct_choice": "$1,500M (count the $600M lease liability once)"
               }
             ]
           }
@@ -2580,7 +2419,7 @@
             "track_id": "track.1_accounting",
             "order": 10,
             "title": "5A. Accounting Inconsistencies: Illustrations",
-            "summary": "Apply cleanup adjustments to real companies: Nordstrom's store leases, Netflix's $19B content commitments and option footnotes, Google/pharma R&D, and Peloton's Adjusted EBITDA.",
+            "summary": "Apply cleanup adjustments to real companies: Amgen's 10-year R&D capitalization, Nordstrom's post-ASC 842 store leases, Peloton's stock-pay addback, Netflix's $19.49B content obligations, and global cash versus book taxes.",
             "lesson_id": "lesson.1_05a_accounting_inconsistencies_illustrations",
             "objective_ids": [
               "obj.1_05a_accounting_inconsistencies_illustrations"
@@ -2608,169 +2447,100 @@
           "lesson": {
             "lesson_id": "lesson.1_05a_accounting_inconsistencies_illustrations",
             "session_id": "session.1_05a_accounting_inconsistencies_illustrations",
-            "beats": [
+            "pedagogy_version": "v2_ladder",
+            "beats": [],
+            "rungs": [
               {
-                "beat_id": "beat.1_05a_accounting_inconsistencies_illustrations_01_framing",
-                "session_id": "session.1_05a_accounting_inconsistencies_illustrations",
-                "order": 1,
+                "rung": 1,
+                "title": "Amgen's Hidden $13.28B Research Asset",
+                "guiding_question": "Amgen spent $3,030.0M on current R&D and over $18B across the prior decade, yet its Balance Sheet shows $0 for internally built research — how large is the missing asset once capitalized over a 10-year drug life?",
+                "summary": "Focusing solely on Amgen's 10-year R&D exhibit, amortizing the prior decade of R&D spending ($663M up to $3,266M) produces $1,694.1M in current-year amortization and leaves $13,283.6M of unamortized Research Asset on the Balance Sheet. Replacing the $3,030.0M immediate expense with $1,694.1M amortization adds +$1,335.9M to Operating Income (lifting R&D-only EBIT from $5,594.0M to $6,929.9M, or $6,956.99M combined with +$27.09M of imputed lease interest on Amgen's $602M leases) and raises Book Equity from $17,869.0M to $31,152.6M.",
+                "concept_ids": [
+                  "concept.rd_and_lease_capitalization"
+                ],
+                "starter_macro": "accounting_cleanup",
+                "source_refs": []
+              },
+              {
+                "rung": 2,
+                "title": "Why Amgen's Profit Rises While Its ROIC Drops",
+                "guiding_question": "Slide Amgen's R&D amortizable life between 5 and 10 years: why does capitalizing R&D raise Amgen's operating profit by nearly a quarter yet pull Pre-Tax ROIC down from 25.44% to 19.65%?",
+                "summary": "At a 10-year life, capitalizing Amgen's R&D lifts EBIT by +23.9% ($5,594.0M to $6,929.9M) and Net Income ($4,196M to $5,532M), but adding the $13,283.6M Research Asset expands Invested Capital by +60.4% ($21,985M to $35,269M). Because the capital denominator grows much faster than the profit numerator, GAAP had overstated Amgen's profitability: Pre-Tax ROIC falls from 25.44% to 19.65% R&D-only (19.73% combined with lease reclassification) and ROE falls from 23.48% to 17.76% — a downward shift that still holds even if you shorten the life to 5 years (19.69% R&D-only Pre-Tax ROIC).",
+                "concept_ids": [
+                  "concept.rd_and_lease_capitalization"
+                ],
+                "starter_macro": "accounting_cleanup",
+                "source_refs": []
+              },
+              {
+                "rung": 3,
+                "title": "Nordstrom Post-ASC 842 Leases, Peloton Stock Pay & Global Taxes",
+                "guiding_question": "Across real filings, how do Nordstrom's $2,119M already-recognized leases, Peloton's $89.5M stock-pay addback, and Dr. Reddy's negative book tax rate each trap an uncritical reader?",
+                "summary": "On Nordstrom's FY2019 Balance Sheet, $244M current and $1,875M non-current operating lease liabilities ($2,119M total, matching $2,701M of undiscounted commitments [$333M, $353M, $327M, $300M, $252M plus $1,136M thereafter] discounted at 4.7%) already sit alongside $2,676M long-term debt for $4,795M total debt; post-ASC 842 cleanup adds zero duplicate debt and only reclassifies +$99.59M imputed lease interest, lifting EBIT from $784.0M to $883.59M (Pre-Tax ROIC 15.93% to 17.96%). Separately, Peloton's FY2019 S-1 converts a -$195.6M Net Loss into -$71.3M Reported Adjusted EBITDA only by adding back $89.5M of stock-based compensation (stripping that dilution addback leaves -$160.8M), Netflix discloses $19.49B of streaming content obligations ($7.75B on-Balance-Sheet plus $11.74B off-Balance-Sheet) beyond its $14.76B long-term debt, and global filings show wide gaps between book and cash taxes — from Peloton (0.0%), Netflix (9.47% book rate, $658M DTA), and Coca-Cola (16.70%, -$2,284M DTL) to Toyota (28.88%), HSBC (34.76%), and Dr. Reddy's (-5.83% book credit despite paying ₹4,769M in cash taxes).",
+                "concept_ids": [
+                  "concept.rd_and_lease_capitalization",
+                  "concept.effective_vs_marginal_tax"
+                ],
+                "starter_macro": "accounting_cleanup",
+                "source_refs": []
+              }
+            ],
+            "learning_goals": [
+              {
+                "goal_id": "goal.1_05a.amgen_roic_paradox",
+                "objective_id": "obj.1_05a_accounting_inconsistencies_illustrations",
+                "concept_id": "concept.rd_and_lease_capitalization",
+                "statement": "Explain why capitalizing Amgen's 10-year R&D lifts EBIT (+$1,335.9M) yet lowers ROE (23.48% to 17.76%) and Pre-Tax ROIC (25.44% to 19.65% R&D-only).",
+                "evidence_hint": "Learner explains that adding the $13,283.6M Research Asset increases Invested Capital by +60.4% ($21,985M to $35,269M), outpacing the +23.9% EBIT increase and revealing that GAAP overstated Amgen's return on capital."
+              },
+              {
+                "goal_id": "goal.1_05a.nordstrom_post_asc842",
+                "objective_id": "obj.1_05a_accounting_inconsistencies_illustrations",
+                "concept_id": "concept.rd_and_lease_capitalization",
+                "statement": "Read Nordstrom's FY2019 post-ASC 842 lease schedule ($244M current plus $1,875M non-current = $2,119M already on the Balance Sheet) alongside $2,676M long-term debt without double-counting debt.",
+                "evidence_hint": "Learner verifies that Total Lease-Adjusted Debt stays $4,795M ($2,676M + $2,119M counted once) while reclassifying +$99.59M of imputed lease interest ($2,119M at 4.7%) lifts EBIT from $784.0M to $883.59M."
+              },
+              {
+                "goal_id": "goal.1_05a.peloton_sbc_addback_trap",
+                "objective_id": "obj.1_05a_accounting_inconsistencies_illustrations",
+                "concept_id": "concept.rd_and_lease_capitalization",
+                "statement": "Isolate and critique Peloton's FY2019 stock-based compensation addback ($89.5M), explaining why stripping it shifts Adjusted EBITDA from -$71.3M to -$160.8M.",
+                "evidence_hint": "Learner states that adding back $89.5M of stock pay cuts Peloton's reported operating loss by more than half while hiding recurring share dilution paid to employees in place of cash salaries."
+              },
+              {
+                "goal_id": "goal.1_05a.book_vs_cash_taxes",
+                "objective_id": "obj.1_05a_accounting_inconsistencies_illustrations",
                 "concept_id": "concept.effective_vs_marginal_tax",
-                "title": "Real-World Cleanup: Tax Rates and What Accounting Omits",
-                "paragraphs": [
-                  {
-                    "text": "Financial statements are raw material — accounting opinion, not sacred truth. Start with taxes on Netflix's 2019 income statement in the picture: $195M of income taxes on $2,062M of pre-tax income yields a 9.5% effective rate, while mature multinationals face a blended statutory marginal rate reflecting the countries where they earn profit.",
-                    "terms": [
-                      "concept.effective_vs_marginal_tax"
-                    ],
-                    "source_refs": []
-                  },
-                  {
-                    "text": "Whenever you clean up a real company's statements, remember Damodaran's golden rule: every adjustment flows consistently across all three statements. If you move an item out of operating expenses, you must also check how debt, assets, invested capital, and taxes move — and notice that markets usually price economic reality years before accounting rules catch up.",
-                    "terms": [
-                      "concept.effective_vs_marginal_tax",
-                      "concept.rd_and_lease_capitalization"
-                    ],
-                    "source_refs": []
-                  }
+                "statement": "Compare effective book tax rates, deferred taxes, and cash taxes paid across global companies (such as Netflix, Coca-Cola, HSBC, and Dr. Reddy's) and explain why low or negative effective rates cannot be projected forever.",
+                "evidence_hint": "Learner notes that Dr. Reddy's -5.83% book rate reflects a tax credit even though it paid ₹4,769M in cash taxes, and Netflix's 9.47% rate reflects temporary timing/credits rather than its permanent marginal rate."
+              }
+            ],
+            "optional_practice": [
+              {
+                "practice_id": "prac.1_05a.fictional_rd_roic_shift",
+                "concept_id": "concept.rd_and_lease_capitalization",
+                "prompt": "Meridian Bio reports EBIT of $300M, Book Equity of $1,000M, zero debt, and zero cash (30.0% Pre-Tax ROIC) after expensing $150M of current R&D. Capitalizing its multi-year R&D yields $90M of current amortization and a $500M unamortized Research Asset. What are Meridian Bio's Adjusted EBIT and Adjusted Pre-Tax ROIC?",
+                "expected_idea": "Adjusted EBIT rises to $300M + $150M - $90M = $360M (+20%), while Adjusted Invested Capital expands to $1,000M + $500M = $1,500M (+50%), pulling Pre-Tax ROIC down from 30.0% to $360M / $1,500M = 24.0%.",
+                "choices": [
+                  "Adjusted EBIT $360M; Adjusted Pre-Tax ROIC drops to 24.0%",
+                  "Adjusted EBIT $360M; Adjusted Pre-Tax ROIC rises to 36.0%",
+                  "Adjusted EBIT $240M; Adjusted Pre-Tax ROIC drops to 16.0%",
+                  "Adjusted EBIT $450M; Adjusted Pre-Tax ROIC stays 30.0%"
                 ],
-                "widgets": [
-                  {
-                    "widget": "StatementExplorer",
-                    "props": {
-                      "title": "How the Three Financial Statements Connect",
-                      "explanation": "Compare Netflix's 9.5% effective tax rate against statutory marginal rates before projecting steady-state profits.",
-                      "companies": "$real_statements",
-                      "initial_company_id": "netflix",
-                      "initial_statement_id": "income_statement",
-                      "initial_row_key": "income_taxes"
-                    },
-                    "anchor": "after_text",
-                    "interactive": true,
-                    "report_events": true
-                  }
-                ],
-                "allowed_widgets": [
-                  "StatementExplorer"
-                ],
-                "check": {
-                  "prompt": "Why does Prof. Damodaran say financial statements should be treated as 'raw material' rather than final truth?",
-                  "concept_id": "concept.effective_vs_marginal_tax",
-                  "expected_idea": "Accounting statements reflect conservative, historical rules; analysts adjust misclassified capital outlays, debt-like commitments, and temporary tax effects to reflect true economics.",
-                  "choices": [
-                    "Legacy rules misclassify items like R&D, contractual commitments, and temporary tax rates, so analysts must restate them consistently to see economic reality.",
-                    "Public companies are allowed to invent their own revenue numbers without audits.",
-                    "Cash flow statements never match bank accounts unless an analyst rewrites them.",
-                    "Only private companies follow GAAP or IFRS rules."
-                  ],
-                  "correct_choice": "Legacy rules misclassify items like R&D, contractual commitments, and temporary tax rates, so analysts must restate them consistently to see economic reality."
-                }
+                "correct_choice": "Adjusted EBIT $360M; Adjusted Pre-Tax ROIC drops to 24.0%"
               },
               {
-                "beat_id": "beat.1_05a_accounting_inconsistencies_illustrations_02_mechanics",
-                "session_id": "session.1_05a_accounting_inconsistencies_illustrations",
-                "order": 2,
+                "practice_id": "prac.1_05a.fictional_lease_post_asc842",
                 "concept_id": "concept.rd_and_lease_capitalization",
-                "title": "Nordstrom's Store Leases & Netflix's Contractual Commitments",
-                "paragraphs": [
-                  {
-                    "text": "Take retailer Nordstrom from Damodaran's Session 5A walkthrough. Nordstrom owed billions in contractual future store rent (including $1,136M beyond Year 5, treated as a 5-year annuity of $227.2M/year and discounted at its 4.7% pre-tax borrowing cost). Converting those leases into debt raises Debt and Assets by the present value of the lease commitments.",
-                    "terms": [
-                      "concept.rd_and_lease_capitalization"
-                    ],
-                    "source_refs": []
-                  },
-                  {
-                    "text": "On the Income Statement, replacing one rent expense with depreciation on the lease asset plus implicit interest expense on the lease debt raises Operating Income (since interest sits below EBIT), while leaving Net Income virtually unchanged. And the same logic extends beyond store leases to Netflix's multi-billion-dollar binding content commitments — any unavoidable contractual payment behaves like debt.",
-                    "terms": [
-                      "concept.rd_and_lease_capitalization"
-                    ],
-                    "source_refs": []
-                  }
+                "prompt": "Harbor Outfitters' post-2019 Balance Sheet reports $800M in Long-Term Debt and $400M in Operating Lease Liabilities ($1,200M combined), alongside stated EBIT of $250M and a 5.0% pre-tax cost of debt. Under post-ASC 842 cleanup, what are its Lease-Adjusted Total Debt and Lease-Adjusted EBIT?",
+                "expected_idea": "Because the $400M operating lease liability is already on the Balance Sheet, Lease-Adjusted Total Debt stays $1,200M (zero double-count), and reclassifying $400M x 5.0% = $20M of imputed lease interest out of operating expenses lifts EBIT to $270M.",
+                "choices": [
+                  "Total Debt $1,200M; Adjusted EBIT $270M",
+                  "Total Debt $1,600M; Adjusted EBIT $270M",
+                  "Total Debt $1,200M; Adjusted EBIT $230M",
+                  "Total Debt $800M; Adjusted EBIT $250M"
                 ],
-                "widgets": [
-                  {
-                    "widget": "StatementExplorer",
-                    "props": {
-                      "title": "How the Three Financial Statements Connect",
-                      "explanation": "Inspect Netflix's long-term debt & content obligations — contractual commitments carry debt-like risk.",
-                      "companies": "$real_statements",
-                      "initial_company_id": "netflix",
-                      "initial_statement_id": "balance_sheet",
-                      "initial_row_key": "lt_debt"
-                    },
-                    "anchor": "after_text",
-                    "interactive": true,
-                    "report_events": true
-                  }
-                ],
-                "allowed_widgets": [
-                  "StatementExplorer"
-                ],
-                "check": {
-                  "prompt": "When Nordstrom's operating leases are converted into lease debt on the Balance Sheet, what happens to Operating Income (EBIT) and Total Debt?",
-                  "concept_id": "concept.rd_and_lease_capitalization",
-                  "expected_idea": "Capitalizing leases adds the present value of lease commitments to debt (and a counter-asset), and splits rent into depreciation (in EBIT) plus interest (below EBIT), raising EBIT while Net Income stays roughly unchanged.",
-                  "choices": [
-                    "Total Debt increases by the present value of lease commitments, and Operating Income rises because the financing (interest) portion moves below EBIT.",
-                    "Total Debt decreases while Operating Income drops by the full lease payment.",
-                    "Both Total Debt and Net Income double immediately.",
-                    "Total Debt rises, but Operating Income stays strictly identical because lease interest is an operating cost."
-                  ],
-                  "correct_choice": "Total Debt increases by the present value of lease commitments, and Operating Income rises because the financing (interest) portion moves below EBIT."
-                }
-              },
-              {
-                "beat_id": "beat.1_05a_accounting_inconsistencies_illustrations_03_synthesis",
-                "session_id": "session.1_05a_accounting_inconsistencies_illustrations",
-                "order": 3,
-                "concept_id": "concept.rd_and_lease_capitalization",
-                "title": "Pharma R&D, Consumer Brands, and Peloton's Adjusted EBITDA",
-                "paragraphs": [
-                  {
-                    "text": "Notice an absurd inconsistency in pharmaceutical and tech accounting: if a drugmaker buys a patented drug from another company for $5 billion, it puts a $5 billion asset on its Balance Sheet. If it spends $5 billion in its own lab (R&D) to discover the exact same molecule, accounting treats every cent as an immediate expense — making organic innovators look artificially low on assets and artificially high on Return on Invested Capital.",
-                    "terms": [
-                      "concept.rd_and_lease_capitalization"
-                    ],
-                    "source_refs": []
-                  },
-                  {
-                    "text": "Finally, inspect Peloton's FY2019 Cash Flow Statement in the picture: Peloton posted a -$195.6M net loss, yet its prospectus highlighted a much smaller 'Adjusted EBITDA' loss partly by adding back $89.5M of Stock-Based Compensation. Always check a company's Adjusted EBITDA reconciliation line by line before trusting it.",
-                    "terms": [
-                      "concept.rd_and_lease_capitalization"
-                    ],
-                    "source_refs": []
-                  }
-                ],
-                "widgets": [
-                  {
-                    "widget": "StatementExplorer",
-                    "props": {
-                      "title": "How the Three Financial Statements Connect",
-                      "explanation": "Compare Peloton's -$195.6M Net Loss with the $89.5M Stock-Based Compensation added back in its adjusted figures.",
-                      "companies": "$real_statements",
-                      "initial_company_id": "peloton",
-                      "initial_statement_id": "cash_flow",
-                      "initial_row_key": "sbc"
-                    },
-                    "anchor": "after_text",
-                    "interactive": true,
-                    "report_events": true
-                  }
-                ],
-                "allowed_widgets": [
-                  "StatementExplorer"
-                ],
-                "check": {
-                  "prompt": "Company X acquires a finished software patent for $200M, while Company Y spends $200M in internal R&D to build an identical product. Under standard GAAP rules (before analyst adjustments), how do their Balance Sheets differ?",
-                  "concept_id": "concept.rd_and_lease_capitalization",
-                  "expected_idea": "Standard accounting capitalizes acquired patents/companies but expenses internal R&D immediately — distorting invested capital and profitability comparisons unless R&D is capitalized.",
-                  "choices": [
-                    "Company X records a $200M asset on its Balance Sheet, while Company Y expenses all $200M immediately and records $0 on its Balance Sheet.",
-                    "Both companies capitalize $200M identically onto their Balance Sheets.",
-                    "Company Y records a $200M asset, while Company X must expense the acquisition immediately.",
-                    "Neither company records the $200M anywhere on its financial statements."
-                  ],
-                  "correct_choice": "Company X records a $200M asset on its Balance Sheet, while Company Y expenses all $200M immediately and records $0 on its Balance Sheet."
-                }
+                "correct_choice": "Total Debt $1,200M; Adjusted EBIT $270M"
               }
             ]
           }
@@ -2810,738 +2580,95 @@
           "lesson": {
             "lesson_id": "lesson.1_06_financial_ratios",
             "session_id": "session.1_06_financial_ratios",
-            "beats": [
+            "pedagogy_version": "v2_ladder",
+            "beats": [],
+            "rungs": [
               {
-                "beat_id": "beat.1_06_financial_ratios_01_framing",
-                "session_id": "session.1_06_financial_ratios",
-                "order": 1,
+                "rung": 1,
+                "title": "Matching Numerator & Denominator to the Question",
+                "guiding_question": "A lender asks whether a business can pay its annual interest bill safely, while an owner asks how much profit each invested dollar earns — which numerator and denominator answers each question on Coca-Cola?",
+                "summary": "Every financial ratio scales one statement line by a matching base so companies of different sizes can be compared cleanly: margins divide profit by revenue, ROE matches Net Income to Book Equity (shareholders only), ROIC matches After-Tax Operating Income to Invested Capital (lenders and owners combined, net of cash), and Interest Coverage divides EBIT by interest expense. On Coca-Cola's FY2019 filing, Operating Margin is 27.06% ($10,086M / $37,266M), After-Tax ROIC is 15.95% on ending invested capital ($52,686M; 16.10% on prior-year capital), Stated Interest Coverage is 10.66x ($10,086M / $946M, or 10.20x All-In Coverage including $48M lease interest), Debt/EBITDA is 3.73x, and Current Ratio is 0.76x.",
+                "concept_ids": [
+                  "concept.accounting_ratios",
+                  "concept.roe_and_roic"
+                ],
+                "starter_macro": "ratio_stress",
+                "source_refs": []
+              },
+              {
+                "rung": 2,
+                "title": "The Consistency Rule & Stress-Testing Coverage",
+                "guiding_question": "Why does Coca-Cola's Return on Equity (47.15% on prior-year book equity) look almost triple its After-Tax ROIC — and what happens to Operating Margin and All-In Coverage when sales dip 10% and borrowing rates jump +200 bps?",
+                "summary": "Borrowing money or repurchasing shares shrinks Book Equity and can lift ROE mechanically whenever operating returns top after-tax borrowing costs, even though core operating ROIC does not change at all. Meanwhile, fixed operating costs and fixed debt service amplify downturns: under a -10% revenue shock and +200 bps borrowing rate bump on screen, Coca-Cola's Operating Margin slips from 27.06% to 23.18% (2.29x operating leverage), After-Tax ROIC drops from 15.95% to 12.29%, Debt/EBITDA rises from 3.73x to 4.68x, and All-In Interest Coverage tightens sharply from 10.20x to 4.23x.",
+                "concept_ids": [
+                  "concept.roe_and_roic",
+                  "concept.accounting_ratios"
+                ],
+                "starter_macro": "ratio_stress",
+                "source_refs": []
+              },
+              {
+                "rung": 3,
+                "title": "Decomposing ROIC & Reading Liquidity in Context",
+                "guiding_question": "How does splitting ROIC into After-Tax Operating Margin times Capital Turnover explain two different ways to earn high returns — and why shouldn't Coca-Cola's 0.76x Current Ratio automatically trigger alarm?",
+                "summary": "After-Tax ROIC equals After-Tax Operating Margin multiplied by Invested Capital Turnover: Coca-Cola pairs a high 22.54% after-tax operating margin (27.06% EBIT margin at a 16.70% effective tax rate) with modest 0.71x capital turnover ($37,266M revenue / $52,686M invested capital) to deliver 15.95% ending-capital ROIC (16.10% on prior-year capital), whereas a low-margin grocer can reach the same ROIC through rapid turnover. Likewise, a standalone 0.76x Current Ratio looks weak only until you read it alongside Coca-Cola's 10.66x stated (10.20x all-in) interest coverage and $10,471M operating cash flow backing its short-term commercial paper.",
+                "concept_ids": [
+                  "concept.roe_and_roic",
+                  "concept.accounting_ratios"
+                ],
+                "starter_macro": "ratio_stress",
+                "source_refs": []
+              }
+            ],
+            "learning_goals": [
+              {
+                "goal_id": "goal.1_06.roe_vs_roic_consistency",
+                "objective_id": "obj.1_06_financial_ratios",
+                "concept_id": "concept.roe_and_roic",
+                "statement": "Apply numerator-denominator consistency to distinguish ROE (Net Income over Book Equity) from ROIC (After-Tax EBIT over Invested Capital) and explain how debt or buybacks can boost ROE without improving operating ROIC.",
+                "evidence_hint": "Learner explains that equity-only profit must be divided by equity while firm-wide operating profit must be divided by debt plus equity minus cash, and shows why debt-funded buybacks raise ROE while leaving ROIC flat."
+              },
+              {
+                "goal_id": "goal.1_06.roic_margin_x_turnover",
+                "objective_id": "obj.1_06_financial_ratios",
+                "concept_id": "concept.roe_and_roic",
+                "statement": "Decompose After-Tax ROIC into After-Tax Operating Margin times Invested Capital Turnover and identify whether a business wins through pricing power (margin) or capital efficiency (turnover).",
+                "evidence_hint": "Learner multiplies Coca-Cola's 22.54% after-tax margin by its 0.71x capital turnover (~16% ROIC) and contrasts that high-margin profile with a low-margin, high-turnover business earning comparable returns."
+              },
+              {
+                "goal_id": "goal.1_06.coverage_and_liquidity_context",
+                "objective_id": "obj.1_06_financial_ratios",
                 "concept_id": "concept.accounting_ratios",
-                "title": "From Raw Dollars to Comparable Margins",
-                "paragraphs": [
-                  {
-                    "text": "Coca-Cola earned $8,985M in net income while a neighborhood cafe earned $90,000 — raw dollar numbers tell you which company is bigger, not which is more profitable per dollar of sales. Financial ratios scale one statement line against another so you can compare companies of different sizes, track one firm across time, and benchmark against peers.",
-                    "terms": [
-                      "concept.accounting_ratios"
-                    ],
-                    "source_refs": []
-                  },
-                  {
-                    "text": "Start with Profit Margins in the picture: Gross Margin shows what survives direct production costs (high-margin software firms like Zoom hit ~92%), Operating Margin (EBIT ÷ Sales) captures core profitability after overhead, EBITDA Margin gives a rough pre-tax cash margin, and Net Margin shows what equity owners keep after lenders and taxes.",
-                    "terms": [
-                      "concept.accounting_ratios"
-                    ],
-                    "source_refs": []
-                  }
+                "statement": "Interpret Interest Coverage (stated and all-in), Debt/EBITDA, and Current Ratio together under revenue and rate stress instead of relying on a single cutoff rule.",
+                "evidence_hint": "Learner explains why a -10% revenue drop and +200 bps rate bump compress Coca-Cola's All-In Coverage from 10.20x to 4.23x, and why a 0.76x Current Ratio is manageable when operating cash flow and coverage remain strong."
+              }
+            ],
+            "optional_practice": [
+              {
+                "practice_id": "prac.1_06.wholesaler_lender_coverage",
+                "concept_id": "concept.accounting_ratios",
+                "prompt": "A regional food wholesaler earns EBIT of $60M, pays $20M in annual interest (3.0x interest coverage), and holds a 1.4x Current Ratio. If a downturn cuts EBIT by 40% while interest stays fixed at $20M, what is its new Interest Coverage — and why does a lender care more about that drop than the 1.4x Current Ratio?",
+                "expected_idea": "A 40% drop cuts EBIT to $36M, reducing Interest Coverage to $36M / $20M = 1.8x; because debt interest stays fixed every year while inventory in a 1.4x current ratio can stall in a downturn, coverage directly reveals the shrinking earnings buffer above default.",
+                "choices": [
+                  "1.8x coverage; fixed interest stays due every year even when operating profit drops",
+                  "3.0x coverage; interest expense falls automatically with lower EBIT",
+                  "1.2x coverage; a 1.4x current ratio always guarantees debt payments",
+                  "5.0x coverage; lower EBIT increases lender safety"
                 ],
-                "widgets": [
-                  {
-                    "widget": "RatioDrilldown",
-                    "props": {
-                      "title": "Trace Any Ratio Back to the Filing",
-                      "explanation": "Pick Coca-Cola or Netflix and select a ratio to trace its numerator and denominator straight back to the 10-K statement lines. Stress the numerator down to see where credit or liquidity risk appears.",
-                      "companies": [
-                        {
-                          "company_id": "coca_cola",
-                          "name": "The Coca-Cola Company",
-                          "ticker": "KO",
-                          "filing_label": "FY2019 Form 10-K",
-                          "unit_label": "$ in millions",
-                          "ratios": [
-                            {
-                              "ratio_key": "interest_coverage",
-                              "label": "Interest Coverage Ratio (ICR)",
-                              "formula_text": "Operating Income (EBIT) ÷ Interest Expense",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 10086.0,
-                              "denominator_label": "Interest Expense",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 946.0,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "How many times operating profit covers annual interest payments — directly drives synthetic credit rating.",
-                              "danger_threshold": 3.0,
-                              "danger_when_below": true,
-                              "danger_message": "Coverage below 3.0x pushes a large company toward speculative-grade default spreads."
-                            },
-                            {
-                              "ratio_key": "operating_margin_pct",
-                              "label": "Operating Margin (EBIT Margin)",
-                              "formula_text": "Operating Income (EBIT) ÷ Net Revenues",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 10086.0,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 37266.0,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "How many cents of core pre-financing profit survive from every dollar of sales.",
-                              "danger_threshold": 8.0,
-                              "danger_when_below": true,
-                              "danger_message": "Thin operating margins leave little cushion against cost inflation or revenue dips."
-                            },
-                            {
-                              "ratio_key": "gross_margin_pct",
-                              "label": "Gross Margin",
-                              "formula_text": "Gross Profit ÷ Net Revenues",
-                              "numerator_label": "Gross Profit",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 22647.0,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 37266.0,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Pricing power and unit economics after direct cost of goods or content delivery.",
-                              "danger_threshold": 25.0,
-                              "danger_when_below": true,
-                              "danger_message": "Low gross margin means little room to fund overhead, R&D, and capital costs."
-                            },
-                            {
-                              "ratio_key": "debt_to_capital_pct",
-                              "label": "Book Debt-to-Capital",
-                              "formula_text": "Total Debt ÷ (Total Debt + Book Equity)",
-                              "numerator_label": "Total Debt (Short-Term + Long-Term)",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 42763.0,
-                              "denominator_label": "Book Debt + Book Equity",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 63861.0,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Book financing mix — remember WACC must replace book equity with market cap!",
-                              "danger_threshold": 65.0,
-                              "danger_when_below": false,
-                              "danger_message": "High book leverage signals heavier fixed obligations; check interest coverage immediately."
-                            },
-                            {
-                              "ratio_key": "current_ratio",
-                              "label": "Current Ratio",
-                              "formula_text": "Total Current Assets ÷ Total Current Liabilities",
-                              "numerator_label": "Total Current Assets",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 20411.0,
-                              "denominator_label": "Total Current Liabilities",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 26973.0,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "Short-term liquidity buffer covering obligations coming due within 12 months.",
-                              "danger_threshold": 1.0,
-                              "danger_when_below": true,
-                              "danger_message": "A current ratio below 1.0x warrants checking whether cash flows or credit lines bridge short-term payables."
-                            }
-                          ]
-                        },
-                        {
-                          "company_id": "netflix",
-                          "name": "Netflix, Inc.",
-                          "ticker": "NFLX",
-                          "filing_label": "FY2019 Form 10-K ($M normalized)",
-                          "unit_label": "$ in millions",
-                          "ratios": [
-                            {
-                              "ratio_key": "interest_coverage",
-                              "label": "Interest Coverage Ratio (ICR)",
-                              "formula_text": "Operating Income (EBIT) ÷ Interest Expense",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 2604.3,
-                              "denominator_label": "Interest Expense",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 626.0,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "How many times operating profit covers annual interest payments — directly drives synthetic credit rating.",
-                              "danger_threshold": 3.0,
-                              "danger_when_below": true,
-                              "danger_message": "Coverage below 3.0x pushes a large company toward speculative-grade default spreads."
-                            },
-                            {
-                              "ratio_key": "operating_margin_pct",
-                              "label": "Operating Margin (EBIT Margin)",
-                              "formula_text": "Operating Income (EBIT) ÷ Net Revenues",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 2604.3,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 20156.4,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "How many cents of core pre-financing profit survive from every dollar of sales.",
-                              "danger_threshold": 8.0,
-                              "danger_when_below": true,
-                              "danger_message": "Thin operating margins leave little cushion against cost inflation or revenue dips."
-                            },
-                            {
-                              "ratio_key": "gross_margin_pct",
-                              "label": "Gross Margin",
-                              "formula_text": "Gross Profit ÷ Net Revenues",
-                              "numerator_label": "Gross Profit",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 7716.2,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 20156.4,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Pricing power and unit economics after direct cost of goods or content delivery.",
-                              "danger_threshold": 25.0,
-                              "danger_when_below": true,
-                              "danger_message": "Low gross margin means little room to fund overhead, R&D, and capital costs."
-                            },
-                            {
-                              "ratio_key": "debt_to_capital_pct",
-                              "label": "Book Debt-to-Capital",
-                              "formula_text": "Total Debt ÷ (Total Debt + Book Equity)",
-                              "numerator_label": "Total Debt (Short-Term + Long-Term)",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 19537.9,
-                              "denominator_label": "Book Debt + Book Equity",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 27120.1,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Book financing mix — remember WACC must replace book equity with market cap!",
-                              "danger_threshold": 65.0,
-                              "danger_when_below": false,
-                              "danger_message": "High book leverage signals heavier fixed obligations; check interest coverage immediately."
-                            },
-                            {
-                              "ratio_key": "current_ratio",
-                              "label": "Current Ratio",
-                              "formula_text": "Total Current Assets ÷ Total Current Liabilities",
-                              "numerator_label": "Total Current Assets",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 6178.5,
-                              "denominator_label": "Total Current Liabilities",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 6855.7,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "Short-term liquidity buffer covering obligations coming due within 12 months.",
-                              "danger_threshold": 1.0,
-                              "danger_when_below": true,
-                              "danger_message": "A current ratio below 1.0x warrants checking whether cash flows or credit lines bridge short-term payables."
-                            }
-                          ]
-                        }
-                      ],
-                      "initial_company_id": "coca_cola",
-                      "initial_ratio_key": "operating_margin_pct",
-                      "initial_stress_pct": 0.0
-                    },
-                    "anchor": "after_text",
-                    "interactive": true,
-                    "report_events": true
-                  }
-                ],
-                "allowed_widgets": [
-                  "RatioDrilldown",
-                  "StatementExplorer"
-                ],
-                "check": {
-                  "prompt": "A software firm has an 85% Gross Margin but only a 5% Operating Margin today because of fixed engineering and office overhead. What happens as its revenue scales up?",
-                  "concept_id": "concept.accounting_ratios",
-                  "expected_idea": "A wide gap between high gross margin and low operating margin signals fixed operating costs that create strong operating leverage as sales scale.",
-                  "choices": [
-                    "Operating Margin should climb quickly because fixed overhead spreads across many more high-margin sales (economies of scale).",
-                    "Gross Margin must fall toward 5% as revenue grows.",
-                    "Operating Margin can never rise above 5% unless the firm borrows money.",
-                    "High gross margin has no connection to future operating profit potential."
-                  ],
-                  "correct_choice": "Operating Margin should climb quickly because fixed overhead spreads across many more high-margin sales (economies of scale)."
-                }
+                "correct_choice": "1.8x coverage; fixed interest stays due every year even when operating profit drops"
               },
               {
-                "beat_id": "beat.1_06_financial_ratios_02_mechanics",
-                "session_id": "session.1_06_financial_ratios",
-                "order": 2,
+                "practice_id": "prac.1_06.roe_vs_roic_buyback",
                 "concept_id": "concept.roe_and_roic",
-                "title": "The Consistency Rule: Return on Equity (ROE) vs. Return on Invested Capital (ROIC)",
-                "paragraphs": [
-                  {
-                    "text": "Margins measure profit per dollar of sales; accounting returns measure profit per dollar of capital invested. Damodaran stresses one iron consistency rule: numerator and denominator must belong to the EXACT same group of investors.",
-                    "terms": [
-                      "concept.roe_and_roic"
-                    ],
-                    "source_refs": []
-                  },
-                  {
-                    "text": "Return on Equity (ROE) puts equity-only profit (Net Income) over Book Equity. Return on Invested Capital (ROIC) measures the whole operating business, putting after-tax operating profit (EBIT × (1 − tax rate), called NOPAT) over Invested Capital (Book Debt + Book Equity − Cash). Why subtract Cash? Because Cash sits outside operations, and its interest income is excluded from EBIT.",
-                    "terms": [
-                      "concept.roe_and_roic"
-                    ],
-                    "source_refs": []
-                  }
+                "prompt": "A consumer-goods company has EBIT of $200M, a 20% tax rate, zero debt, and $1,000M of Book Equity (ROIC = 16.0%, ROE = 16.0%). It borrows $500M at 5% interest ($25M per year) to repurchase $500M of shares. What happens to its ROIC and ROE?",
+                "expected_idea": "Total Invested Capital remains $500M debt + $500M equity = $1,000M and After-Tax EBIT remains $200M x 0.80 = $160M, so ROIC stays 16.0%; Net Income becomes ($200M - $25M) x 0.80 = $140M on $500M Book Equity, lifting ROE to 28.0% purely through leverage.",
+                "choices": [
+                  "ROIC stays 16.0%, while ROE jumps to 28.0%",
+                  "Both ROIC and ROE jump to 28.0%",
+                  "ROIC drops to 12.0%, while ROE stays 16.0%",
+                  "Both ROIC and ROE remain 16.0%"
                 ],
-                "widgets": [
-                  {
-                    "widget": "RatioDrilldown",
-                    "props": {
-                      "title": "Trace Any Ratio Back to the Filing",
-                      "explanation": "Pick Coca-Cola or Netflix and select a ratio to trace its numerator and denominator straight back to the 10-K statement lines. Stress the numerator down to see where credit or liquidity risk appears.",
-                      "companies": [
-                        {
-                          "company_id": "coca_cola",
-                          "name": "The Coca-Cola Company",
-                          "ticker": "KO",
-                          "filing_label": "FY2019 Form 10-K",
-                          "unit_label": "$ in millions",
-                          "ratios": [
-                            {
-                              "ratio_key": "interest_coverage",
-                              "label": "Interest Coverage Ratio (ICR)",
-                              "formula_text": "Operating Income (EBIT) ÷ Interest Expense",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 10086.0,
-                              "denominator_label": "Interest Expense",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 946.0,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "How many times operating profit covers annual interest payments — directly drives synthetic credit rating.",
-                              "danger_threshold": 3.0,
-                              "danger_when_below": true,
-                              "danger_message": "Coverage below 3.0x pushes a large company toward speculative-grade default spreads."
-                            },
-                            {
-                              "ratio_key": "operating_margin_pct",
-                              "label": "Operating Margin (EBIT Margin)",
-                              "formula_text": "Operating Income (EBIT) ÷ Net Revenues",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 10086.0,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 37266.0,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "How many cents of core pre-financing profit survive from every dollar of sales.",
-                              "danger_threshold": 8.0,
-                              "danger_when_below": true,
-                              "danger_message": "Thin operating margins leave little cushion against cost inflation or revenue dips."
-                            },
-                            {
-                              "ratio_key": "gross_margin_pct",
-                              "label": "Gross Margin",
-                              "formula_text": "Gross Profit ÷ Net Revenues",
-                              "numerator_label": "Gross Profit",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 22647.0,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 37266.0,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Pricing power and unit economics after direct cost of goods or content delivery.",
-                              "danger_threshold": 25.0,
-                              "danger_when_below": true,
-                              "danger_message": "Low gross margin means little room to fund overhead, R&D, and capital costs."
-                            },
-                            {
-                              "ratio_key": "debt_to_capital_pct",
-                              "label": "Book Debt-to-Capital",
-                              "formula_text": "Total Debt ÷ (Total Debt + Book Equity)",
-                              "numerator_label": "Total Debt (Short-Term + Long-Term)",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 42763.0,
-                              "denominator_label": "Book Debt + Book Equity",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 63861.0,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Book financing mix — remember WACC must replace book equity with market cap!",
-                              "danger_threshold": 65.0,
-                              "danger_when_below": false,
-                              "danger_message": "High book leverage signals heavier fixed obligations; check interest coverage immediately."
-                            },
-                            {
-                              "ratio_key": "current_ratio",
-                              "label": "Current Ratio",
-                              "formula_text": "Total Current Assets ÷ Total Current Liabilities",
-                              "numerator_label": "Total Current Assets",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 20411.0,
-                              "denominator_label": "Total Current Liabilities",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 26973.0,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "Short-term liquidity buffer covering obligations coming due within 12 months.",
-                              "danger_threshold": 1.0,
-                              "danger_when_below": true,
-                              "danger_message": "A current ratio below 1.0x warrants checking whether cash flows or credit lines bridge short-term payables."
-                            }
-                          ]
-                        },
-                        {
-                          "company_id": "netflix",
-                          "name": "Netflix, Inc.",
-                          "ticker": "NFLX",
-                          "filing_label": "FY2019 Form 10-K ($M normalized)",
-                          "unit_label": "$ in millions",
-                          "ratios": [
-                            {
-                              "ratio_key": "interest_coverage",
-                              "label": "Interest Coverage Ratio (ICR)",
-                              "formula_text": "Operating Income (EBIT) ÷ Interest Expense",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 2604.3,
-                              "denominator_label": "Interest Expense",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 626.0,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "How many times operating profit covers annual interest payments — directly drives synthetic credit rating.",
-                              "danger_threshold": 3.0,
-                              "danger_when_below": true,
-                              "danger_message": "Coverage below 3.0x pushes a large company toward speculative-grade default spreads."
-                            },
-                            {
-                              "ratio_key": "operating_margin_pct",
-                              "label": "Operating Margin (EBIT Margin)",
-                              "formula_text": "Operating Income (EBIT) ÷ Net Revenues",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 2604.3,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 20156.4,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "How many cents of core pre-financing profit survive from every dollar of sales.",
-                              "danger_threshold": 8.0,
-                              "danger_when_below": true,
-                              "danger_message": "Thin operating margins leave little cushion against cost inflation or revenue dips."
-                            },
-                            {
-                              "ratio_key": "gross_margin_pct",
-                              "label": "Gross Margin",
-                              "formula_text": "Gross Profit ÷ Net Revenues",
-                              "numerator_label": "Gross Profit",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 7716.2,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 20156.4,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Pricing power and unit economics after direct cost of goods or content delivery.",
-                              "danger_threshold": 25.0,
-                              "danger_when_below": true,
-                              "danger_message": "Low gross margin means little room to fund overhead, R&D, and capital costs."
-                            },
-                            {
-                              "ratio_key": "debt_to_capital_pct",
-                              "label": "Book Debt-to-Capital",
-                              "formula_text": "Total Debt ÷ (Total Debt + Book Equity)",
-                              "numerator_label": "Total Debt (Short-Term + Long-Term)",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 19537.9,
-                              "denominator_label": "Book Debt + Book Equity",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 27120.1,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Book financing mix — remember WACC must replace book equity with market cap!",
-                              "danger_threshold": 65.0,
-                              "danger_when_below": false,
-                              "danger_message": "High book leverage signals heavier fixed obligations; check interest coverage immediately."
-                            },
-                            {
-                              "ratio_key": "current_ratio",
-                              "label": "Current Ratio",
-                              "formula_text": "Total Current Assets ÷ Total Current Liabilities",
-                              "numerator_label": "Total Current Assets",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 6178.5,
-                              "denominator_label": "Total Current Liabilities",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 6855.7,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "Short-term liquidity buffer covering obligations coming due within 12 months.",
-                              "danger_threshold": 1.0,
-                              "danger_when_below": true,
-                              "danger_message": "A current ratio below 1.0x warrants checking whether cash flows or credit lines bridge short-term payables."
-                            }
-                          ]
-                        }
-                      ],
-                      "initial_company_id": "coca_cola",
-                      "initial_ratio_key": "interest_coverage",
-                      "initial_stress_pct": 0.0
-                    },
-                    "anchor": "after_text",
-                    "interactive": true,
-                    "report_events": true
-                  }
-                ],
-                "allowed_widgets": [
-                  "RatioDrilldown",
-                  "StatementExplorer"
-                ],
-                "check": {
-                  "prompt": "Why does Return on Invested Capital (ROIC) put After-Tax Operating Income in the numerator and (Debt + Equity − Cash) in the denominator?",
-                  "concept_id": "concept.roe_and_roic",
-                  "expected_idea": "Consistency requires matching operating profit earned for all capital providers (after-tax EBIT) with the operating capital supplied by all capital providers (Debt + Equity − Cash).",
-                  "choices": [
-                    "Both numerator and denominator measure the operating assets funded by lenders and owners combined, excluding idle cash.",
-                    "Net Income is always larger than Operating Income, so ROIC uses Operating Income to look conservative.",
-                    "Subtracting cash turns ROIC into a pure liquidity ratio for short-term lenders.",
-                    "Debt is added to the denominator only when a company has negative book equity."
-                  ],
-                  "correct_choice": "Both numerator and denominator measure the operating assets funded by lenders and owners combined, excluding idle cash."
-                }
-              },
-              {
-                "beat_id": "beat.1_06_financial_ratios_03_synthesis",
-                "session_id": "session.1_06_financial_ratios",
-                "order": 3,
-                "concept_id": "concept.roe_and_roic",
-                "title": "Efficiency, Leverage, and Interest Coverage Stress-Testing",
-                "paragraphs": [
-                  {
-                    "text": "Rounding out the five ratio families: Efficiency ratios (like Sales ÷ Invested Capital) ask how much revenue each reinvested dollar generates; Leverage ratios (Debt ÷ Capital or Debt ÷ EBITDA) measure how much a firm has borrowed; and Coverage & Liquidity ratios (Interest Coverage = EBIT ÷ Interest Expense; Current Ratio = Current Assets ÷ Current Liabilities) check whether a firm has enough cushion to pay its bills.",
-                    "terms": [
-                      "concept.accounting_ratios",
-                      "concept.roe_and_roic"
-                    ],
-                    "source_refs": []
-                  },
-                  {
-                    "text": "Try the stress slider in the picture on Netflix's Interest Coverage Ratio: Netflix starts near 4.2x EBIT-to-interest. Drag operating profit down by 35% and watch coverage drop below the 3.0x danger zone — showing why lenders care deeply about earnings stability, not just today's snapshot.",
-                    "terms": [
-                      "concept.accounting_ratios"
-                    ],
-                    "source_refs": []
-                  }
-                ],
-                "widgets": [
-                  {
-                    "widget": "RatioDrilldown",
-                    "props": {
-                      "title": "Trace Any Ratio Back to the Filing",
-                      "explanation": "Pick Coca-Cola or Netflix and select a ratio to trace its numerator and denominator straight back to the 10-K statement lines. Stress the numerator down to see where credit or liquidity risk appears.",
-                      "companies": [
-                        {
-                          "company_id": "coca_cola",
-                          "name": "The Coca-Cola Company",
-                          "ticker": "KO",
-                          "filing_label": "FY2019 Form 10-K",
-                          "unit_label": "$ in millions",
-                          "ratios": [
-                            {
-                              "ratio_key": "interest_coverage",
-                              "label": "Interest Coverage Ratio (ICR)",
-                              "formula_text": "Operating Income (EBIT) ÷ Interest Expense",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 10086.0,
-                              "denominator_label": "Interest Expense",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 946.0,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "How many times operating profit covers annual interest payments — directly drives synthetic credit rating.",
-                              "danger_threshold": 3.0,
-                              "danger_when_below": true,
-                              "danger_message": "Coverage below 3.0x pushes a large company toward speculative-grade default spreads."
-                            },
-                            {
-                              "ratio_key": "operating_margin_pct",
-                              "label": "Operating Margin (EBIT Margin)",
-                              "formula_text": "Operating Income (EBIT) ÷ Net Revenues",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 10086.0,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 37266.0,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "How many cents of core pre-financing profit survive from every dollar of sales.",
-                              "danger_threshold": 8.0,
-                              "danger_when_below": true,
-                              "danger_message": "Thin operating margins leave little cushion against cost inflation or revenue dips."
-                            },
-                            {
-                              "ratio_key": "gross_margin_pct",
-                              "label": "Gross Margin",
-                              "formula_text": "Gross Profit ÷ Net Revenues",
-                              "numerator_label": "Gross Profit",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 22647.0,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 37266.0,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Pricing power and unit economics after direct cost of goods or content delivery.",
-                              "danger_threshold": 25.0,
-                              "danger_when_below": true,
-                              "danger_message": "Low gross margin means little room to fund overhead, R&D, and capital costs."
-                            },
-                            {
-                              "ratio_key": "debt_to_capital_pct",
-                              "label": "Book Debt-to-Capital",
-                              "formula_text": "Total Debt ÷ (Total Debt + Book Equity)",
-                              "numerator_label": "Total Debt (Short-Term + Long-Term)",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 42763.0,
-                              "denominator_label": "Book Debt + Book Equity",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 63861.0,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Book financing mix — remember WACC must replace book equity with market cap!",
-                              "danger_threshold": 65.0,
-                              "danger_when_below": false,
-                              "danger_message": "High book leverage signals heavier fixed obligations; check interest coverage immediately."
-                            },
-                            {
-                              "ratio_key": "current_ratio",
-                              "label": "Current Ratio",
-                              "formula_text": "Total Current Assets ÷ Total Current Liabilities",
-                              "numerator_label": "Total Current Assets",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 20411.0,
-                              "denominator_label": "Total Current Liabilities",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 26973.0,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "Short-term liquidity buffer covering obligations coming due within 12 months.",
-                              "danger_threshold": 1.0,
-                              "danger_when_below": true,
-                              "danger_message": "A current ratio below 1.0x warrants checking whether cash flows or credit lines bridge short-term payables."
-                            }
-                          ]
-                        },
-                        {
-                          "company_id": "netflix",
-                          "name": "Netflix, Inc.",
-                          "ticker": "NFLX",
-                          "filing_label": "FY2019 Form 10-K ($M normalized)",
-                          "unit_label": "$ in millions",
-                          "ratios": [
-                            {
-                              "ratio_key": "interest_coverage",
-                              "label": "Interest Coverage Ratio (ICR)",
-                              "formula_text": "Operating Income (EBIT) ÷ Interest Expense",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 2604.3,
-                              "denominator_label": "Interest Expense",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 626.0,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "How many times operating profit covers annual interest payments — directly drives synthetic credit rating.",
-                              "danger_threshold": 3.0,
-                              "danger_when_below": true,
-                              "danger_message": "Coverage below 3.0x pushes a large company toward speculative-grade default spreads."
-                            },
-                            {
-                              "ratio_key": "operating_margin_pct",
-                              "label": "Operating Margin (EBIT Margin)",
-                              "formula_text": "Operating Income (EBIT) ÷ Net Revenues",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 2604.3,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 20156.4,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "How many cents of core pre-financing profit survive from every dollar of sales.",
-                              "danger_threshold": 8.0,
-                              "danger_when_below": true,
-                              "danger_message": "Thin operating margins leave little cushion against cost inflation or revenue dips."
-                            },
-                            {
-                              "ratio_key": "gross_margin_pct",
-                              "label": "Gross Margin",
-                              "formula_text": "Gross Profit ÷ Net Revenues",
-                              "numerator_label": "Gross Profit",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 7716.2,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 20156.4,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Pricing power and unit economics after direct cost of goods or content delivery.",
-                              "danger_threshold": 25.0,
-                              "danger_when_below": true,
-                              "danger_message": "Low gross margin means little room to fund overhead, R&D, and capital costs."
-                            },
-                            {
-                              "ratio_key": "debt_to_capital_pct",
-                              "label": "Book Debt-to-Capital",
-                              "formula_text": "Total Debt ÷ (Total Debt + Book Equity)",
-                              "numerator_label": "Total Debt (Short-Term + Long-Term)",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 19537.9,
-                              "denominator_label": "Book Debt + Book Equity",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 27120.1,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Book financing mix — remember WACC must replace book equity with market cap!",
-                              "danger_threshold": 65.0,
-                              "danger_when_below": false,
-                              "danger_message": "High book leverage signals heavier fixed obligations; check interest coverage immediately."
-                            },
-                            {
-                              "ratio_key": "current_ratio",
-                              "label": "Current Ratio",
-                              "formula_text": "Total Current Assets ÷ Total Current Liabilities",
-                              "numerator_label": "Total Current Assets",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 6178.5,
-                              "denominator_label": "Total Current Liabilities",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 6855.7,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "Short-term liquidity buffer covering obligations coming due within 12 months.",
-                              "danger_threshold": 1.0,
-                              "danger_when_below": true,
-                              "danger_message": "A current ratio below 1.0x warrants checking whether cash flows or credit lines bridge short-term payables."
-                            }
-                          ]
-                        }
-                      ],
-                      "initial_company_id": "netflix",
-                      "initial_ratio_key": "interest_coverage",
-                      "initial_stress_pct": 0.0
-                    },
-                    "anchor": "after_text",
-                    "interactive": true,
-                    "report_events": true
-                  }
-                ],
-                "allowed_widgets": [
-                  "RatioDrilldown"
-                ],
-                "check": {
-                  "prompt": "A company earns $300M in Operating Income (EBIT) and owes $100M in annual interest expense (3.0x coverage). If a recession cuts its EBIT in half while debt stays fixed, what happens to its Interest Coverage Ratio?",
-                  "concept_id": "concept.roe_and_roic",
-                  "expected_idea": "Interest Coverage = EBIT ÷ Interest Expense ($150M ÷ $100M = 1.5x); because interest payments are fixed contractual obligations, a drop in EBIT directly shrinks the safety buffer.",
-                  "choices": [
-                    "Interest coverage drops to 1.5x, leaving a thin safety buffer and raising default risk.",
-                    "Interest coverage rises to 6.0x because lower EBIT reduces the denominator.",
-                    "Interest coverage stays at 3.0x because interest expense automatically falls in a recession.",
-                    "Interest coverage only changes if the company pays a dividend."
-                  ],
-                  "correct_choice": "Interest coverage drops to 1.5x, leaving a thin safety buffer and raising default risk."
-                }
+                "correct_choice": "ROIC stays 16.0%, while ROE jumps to 28.0%"
               }
             ]
           }
@@ -3581,740 +2708,102 @@
           "lesson": {
             "lesson_id": "lesson.1_06a_financial_ratios_illustrations",
             "session_id": "session.1_06a_financial_ratios_illustrations",
-            "beats": [
+            "pedagogy_version": "v2_ladder",
+            "beats": [],
+            "rungs": [
               {
-                "beat_id": "beat.1_06a_financial_ratios_illustrations_01_framing",
-                "session_id": "session.1_06a_financial_ratios_illustrations",
-                "order": 1,
+                "rung": 1,
+                "title": "Coca-Cola's Complete FY2019 Diagnostic Card",
+                "guiding_question": "Reading Coca-Cola alone before comparing any rival, what full story do its FY2019 margins, ROIC, interest coverage, and near-term liquidity tell together?",
+                "summary": "Opening exclusively on Coca-Cola's FY2019 filing shows why no single metric tells the whole story: strong pricing power produces a 60.77% Gross Margin and 27.06% Operating Margin, generating 15.95% After-Tax ROIC on ending invested capital (16.10% on prior-year capital) at 0.71x turnover. On safety, Coca-Cola pairs a 0.76x Current Ratio ($20,411M current assets vs. $26,973M current liabilities, including $15,247M short-term debt) with deep solvency backing: 10.66x stated interest coverage, 10.20x All-In Coverage, 3.73x Debt/EBITDA, and +$10,471M Operating Cash Flow.",
+                "concept_ids": [
+                  "concept.accounting_ratios",
+                  "concept.roe_and_roic"
+                ],
+                "starter_macro": "ratio_stress",
+                "source_refs": []
+              },
+              {
+                "rung": 2,
+                "title": "Stress-Testing Coca-Cola in a Real Downturn",
+                "guiding_question": "If a recession cuts Coca-Cola's revenue by 15% and raises refinancing rates by +200 bps at the same time, does its coverage cushion survive?",
+                "summary": "Keeping the focus on Coca-Cola under a -15% revenue shock and +200 bps rate bump tests how operating and financial leverage compound. Because fixed costs remain sticky (2.29x operating leverage), Operating Margin narrows from 27.06% to 20.89%, After-Tax ROIC steps down from 15.95% to 10.46%, Debt/EBITDA climbs from 3.73x to 5.36x, and All-In Interest Coverage falls from 10.20x to 3.60x — tighter, yet still firmly profitable and well above 1.0x coverage.",
+                "concept_ids": [
+                  "concept.accounting_ratios",
+                  "concept.roe_and_roic"
+                ],
+                "starter_macro": "ratio_stress",
+                "source_refs": []
+              },
+              {
+                "rung": 3,
+                "title": "Lend To or Own? Coca-Cola vs. Netflix Under Stress",
+                "guiding_question": "Netflix posts a higher Current Ratio (0.90x vs. Coca-Cola's 0.76x) and faster Capital Turnover — so why does a lender worry far more about Netflix once revenue drops 20% and borrowing rates rise +200 bps?",
+                "summary": "Comparing Netflix's FY2019 filing ($20,156.5M revenue, $14,759.3M long-term debt separate from $7,747.9M on-Balance-Sheet content liabilities and $11,742.2M off-Balance-Sheet content commitments) against Coca-Cola separates near-term liquidity from real debt safety. Netflix starts with a 12.92% Operating Margin, 13.61% ending-capital After-Tax ROIC (19.98% on prior-year capital at 1.71x turnover before FY2019's debt expansion), 4.16x stated / 3.68x All-In Coverage, and -$2,887.3M Operating Cash Flow; under -20% revenue and +200 bps rates, Netflix's high fixed content costs (6.05x operating leverage) flip Operating Margin to -3.41%, ROIC to -2.87%, and All-In Coverage to -0.42x. Defending any verdict takes two concrete figures plus one honest caveat — such as Coca-Cola's 10.20x coverage and +$10.47B cash flow tempered by short-term debt rollover, or Netflix's rapid turnover tempered by negative cash flow and its temporary 9.47% effective tax rate.",
+                "concept_ids": [
+                  "concept.roe_and_roic",
+                  "concept.accounting_ratios"
+                ],
+                "starter_macro": "ratio_stress",
+                "source_refs": []
+              }
+            ],
+            "learning_goals": [
+              {
+                "goal_id": "goal.1_06a.coverage_vs_liquidity",
+                "objective_id": "obj.1_06a_financial_ratios_illustrations",
+                "concept_id": "concept.accounting_ratios",
+                "statement": "Contrast interest coverage against near-term liquidity across Coca-Cola (10.20x All-In Coverage, 0.76x Current Ratio) and Netflix (3.68x All-In Coverage, 0.90x Current Ratio), explaining why a higher Current Ratio does not automatically make a borrower safer.",
+                "evidence_hint": "Learner explains that Netflix's 0.90x current ratio masks -$2,887.3M operating cash flow and fragile 3.68x all-in coverage (which flips to -0.42x under -20% sales and +200 bps), whereas Coca-Cola's 0.76x current ratio sits atop 10.20x coverage and +$10.47B OCF."
+              },
+              {
+                "goal_id": "goal.1_06a.margin_vs_turnover_roic",
+                "objective_id": "obj.1_06a_financial_ratios_illustrations",
                 "concept_id": "concept.roe_and_roic",
-                "title": "Competitive Moats vs. Accounting Illusions in ROE and ROIC",
-                "paragraphs": [
-                  {
-                    "text": "When measured cleanly, Return on Invested Capital (ROIC) is where a company's competitive advantages show up in numbers. Brands like Coca-Cola and specialty pharma firms earn high margins and high ROIC because rivals cannot easily copy their pricing power.",
-                    "terms": [
-                      "concept.roe_and_roic"
-                    ],
-                    "source_refs": []
-                  },
-                  {
-                    "text": "Be careful with raw Return on Equity (ROE), though: a mediocre business can manufacture an eye-popping ROE simply by loading up on debt or buying back stock until book equity shrinks near zero. And never forget our Lesson 5 cleanup — expensing R&D or taking past write-offs shrinks invested capital on paper, artificially inflating reported ROIC unless you adjust.",
-                    "terms": [
-                      "concept.roe_and_roic",
-                      "concept.accounting_ratios"
-                    ],
-                    "source_refs": []
-                  }
-                ],
-                "widgets": [
-                  {
-                    "widget": "RatioDrilldown",
-                    "props": {
-                      "title": "Trace Any Ratio Back to the Filing",
-                      "explanation": "Pick Coca-Cola or Netflix and select a ratio to trace its numerator and denominator straight back to the 10-K statement lines. Stress the numerator down to see where credit or liquidity risk appears.",
-                      "companies": [
-                        {
-                          "company_id": "coca_cola",
-                          "name": "The Coca-Cola Company",
-                          "ticker": "KO",
-                          "filing_label": "FY2019 Form 10-K",
-                          "unit_label": "$ in millions",
-                          "ratios": [
-                            {
-                              "ratio_key": "interest_coverage",
-                              "label": "Interest Coverage Ratio (ICR)",
-                              "formula_text": "Operating Income (EBIT) ÷ Interest Expense",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 10086.0,
-                              "denominator_label": "Interest Expense",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 946.0,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "How many times operating profit covers annual interest payments — directly drives synthetic credit rating.",
-                              "danger_threshold": 3.0,
-                              "danger_when_below": true,
-                              "danger_message": "Coverage below 3.0x pushes a large company toward speculative-grade default spreads."
-                            },
-                            {
-                              "ratio_key": "operating_margin_pct",
-                              "label": "Operating Margin (EBIT Margin)",
-                              "formula_text": "Operating Income (EBIT) ÷ Net Revenues",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 10086.0,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 37266.0,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "How many cents of core pre-financing profit survive from every dollar of sales.",
-                              "danger_threshold": 8.0,
-                              "danger_when_below": true,
-                              "danger_message": "Thin operating margins leave little cushion against cost inflation or revenue dips."
-                            },
-                            {
-                              "ratio_key": "gross_margin_pct",
-                              "label": "Gross Margin",
-                              "formula_text": "Gross Profit ÷ Net Revenues",
-                              "numerator_label": "Gross Profit",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 22647.0,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 37266.0,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Pricing power and unit economics after direct cost of goods or content delivery.",
-                              "danger_threshold": 25.0,
-                              "danger_when_below": true,
-                              "danger_message": "Low gross margin means little room to fund overhead, R&D, and capital costs."
-                            },
-                            {
-                              "ratio_key": "debt_to_capital_pct",
-                              "label": "Book Debt-to-Capital",
-                              "formula_text": "Total Debt ÷ (Total Debt + Book Equity)",
-                              "numerator_label": "Total Debt (Short-Term + Long-Term)",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 42763.0,
-                              "denominator_label": "Book Debt + Book Equity",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 63861.0,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Book financing mix — remember WACC must replace book equity with market cap!",
-                              "danger_threshold": 65.0,
-                              "danger_when_below": false,
-                              "danger_message": "High book leverage signals heavier fixed obligations; check interest coverage immediately."
-                            },
-                            {
-                              "ratio_key": "current_ratio",
-                              "label": "Current Ratio",
-                              "formula_text": "Total Current Assets ÷ Total Current Liabilities",
-                              "numerator_label": "Total Current Assets",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 20411.0,
-                              "denominator_label": "Total Current Liabilities",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 26973.0,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "Short-term liquidity buffer covering obligations coming due within 12 months.",
-                              "danger_threshold": 1.0,
-                              "danger_when_below": true,
-                              "danger_message": "A current ratio below 1.0x warrants checking whether cash flows or credit lines bridge short-term payables."
-                            }
-                          ]
-                        },
-                        {
-                          "company_id": "netflix",
-                          "name": "Netflix, Inc.",
-                          "ticker": "NFLX",
-                          "filing_label": "FY2019 Form 10-K ($M normalized)",
-                          "unit_label": "$ in millions",
-                          "ratios": [
-                            {
-                              "ratio_key": "interest_coverage",
-                              "label": "Interest Coverage Ratio (ICR)",
-                              "formula_text": "Operating Income (EBIT) ÷ Interest Expense",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 2604.3,
-                              "denominator_label": "Interest Expense",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 626.0,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "How many times operating profit covers annual interest payments — directly drives synthetic credit rating.",
-                              "danger_threshold": 3.0,
-                              "danger_when_below": true,
-                              "danger_message": "Coverage below 3.0x pushes a large company toward speculative-grade default spreads."
-                            },
-                            {
-                              "ratio_key": "operating_margin_pct",
-                              "label": "Operating Margin (EBIT Margin)",
-                              "formula_text": "Operating Income (EBIT) ÷ Net Revenues",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 2604.3,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 20156.4,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "How many cents of core pre-financing profit survive from every dollar of sales.",
-                              "danger_threshold": 8.0,
-                              "danger_when_below": true,
-                              "danger_message": "Thin operating margins leave little cushion against cost inflation or revenue dips."
-                            },
-                            {
-                              "ratio_key": "gross_margin_pct",
-                              "label": "Gross Margin",
-                              "formula_text": "Gross Profit ÷ Net Revenues",
-                              "numerator_label": "Gross Profit",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 7716.2,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 20156.4,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Pricing power and unit economics after direct cost of goods or content delivery.",
-                              "danger_threshold": 25.0,
-                              "danger_when_below": true,
-                              "danger_message": "Low gross margin means little room to fund overhead, R&D, and capital costs."
-                            },
-                            {
-                              "ratio_key": "debt_to_capital_pct",
-                              "label": "Book Debt-to-Capital",
-                              "formula_text": "Total Debt ÷ (Total Debt + Book Equity)",
-                              "numerator_label": "Total Debt (Short-Term + Long-Term)",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 19537.9,
-                              "denominator_label": "Book Debt + Book Equity",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 27120.1,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Book financing mix — remember WACC must replace book equity with market cap!",
-                              "danger_threshold": 65.0,
-                              "danger_when_below": false,
-                              "danger_message": "High book leverage signals heavier fixed obligations; check interest coverage immediately."
-                            },
-                            {
-                              "ratio_key": "current_ratio",
-                              "label": "Current Ratio",
-                              "formula_text": "Total Current Assets ÷ Total Current Liabilities",
-                              "numerator_label": "Total Current Assets",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 6178.5,
-                              "denominator_label": "Total Current Liabilities",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 6855.7,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "Short-term liquidity buffer covering obligations coming due within 12 months.",
-                              "danger_threshold": 1.0,
-                              "danger_when_below": true,
-                              "danger_message": "A current ratio below 1.0x warrants checking whether cash flows or credit lines bridge short-term payables."
-                            }
-                          ]
-                        }
-                      ],
-                      "initial_company_id": "coca_cola",
-                      "initial_ratio_key": "operating_margin_pct",
-                      "initial_stress_pct": 0.0
-                    },
-                    "anchor": "after_text",
-                    "interactive": true,
-                    "report_events": true
-                  }
-                ],
-                "allowed_widgets": [
-                  "RatioDrilldown",
-                  "StatementExplorer"
-                ],
-                "check": {
-                  "prompt": "Two grocery chains earn the exact same Operating Margin and ROIC on their stores, yet Chain B reports double the Return on Equity (ROE) of Chain A. What most likely explains the gap?",
-                  "concept_id": "concept.roe_and_roic",
-                  "expected_idea": "Because ROE divides Net Income by Book Equity, heavy borrowing or share buybacks shrink the equity denominator and magnify ROE even when underlying store operations (ROIC) are identical.",
-                  "choices": [
-                    "Chain B uses far more financial leverage (debt) or share buybacks, leaving a smaller book equity base.",
-                    "Chain B's stores must be twice as efficient at selling groceries.",
-                    "Chain A forgot to include Cost of Goods Sold on its Income Statement.",
-                    "Chain B pays a much higher corporate tax rate than Chain A."
-                  ],
-                  "correct_choice": "Chain B uses far more financial leverage (debt) or share buybacks, leaving a smaller book equity base."
-                }
+                "statement": "Explain how Coca-Cola (27.06% Operating Margin, 0.71x Capital Turnover) and Netflix (12.92% Operating Margin, 1.16x ending / 1.71x prior-year Capital Turnover) reach double-digit ROIC via opposite economic engines.",
+                "evidence_hint": "Learner contrasts Coca-Cola's wide margin and slower turnover against Netflix's thinner margin and faster capital turnover, and notes why ending vs. prior-year invested capital shifts ROIC when a growing firm adds heavy capital mid-year."
               },
               {
-                "beat_id": "beat.1_06a_financial_ratios_illustrations_02_mechanics",
-                "session_id": "session.1_06a_financial_ratios_illustrations",
-                "order": 2,
+                "goal_id": "goal.1_06a.defend_finding_with_caveat",
+                "objective_id": "obj.1_06a_financial_ratios_illustrations",
                 "concept_id": "concept.accounting_ratios",
-                "title": "The Dark Side of Growth & Debt as a Double-Edged Sword",
-                "paragraphs": [
-                  {
-                    "text": "Growth sounds unconditionally good, but Damodaran calls attention to its dark side: growing sales requires reinvesting capital. Capital Turnover (Sales ÷ Invested Capital) exposes that trade-off — a capital-light marketplace that generates $3 of sales per $1 of capital grows cheaply, while a capital-heavy utility or automaker must pour in massive cash for every new dollar of revenue.",
-                    "terms": [
-                      "concept.accounting_ratios"
-                    ],
-                    "source_refs": []
-                  },
-                  {
-                    "text": "Debt is a similar trade-off between tax savings on interest and the risk of financial distress. When comparing leverage across peers, use total debt (including leases) and compare it to market value rather than stale book value — and be cautious about assuming today's cash pile cancels out debt forever, because cash can disappear quickly in a downturn.",
-                    "terms": [
-                      "concept.accounting_ratios",
-                      "concept.roe_and_roic"
-                    ],
-                    "source_refs": []
-                  }
-                ],
-                "widgets": [
-                  {
-                    "widget": "RatioDrilldown",
-                    "props": {
-                      "title": "Trace Any Ratio Back to the Filing",
-                      "explanation": "Pick Coca-Cola or Netflix and select a ratio to trace its numerator and denominator straight back to the 10-K statement lines. Stress the numerator down to see where credit or liquidity risk appears.",
-                      "companies": [
-                        {
-                          "company_id": "coca_cola",
-                          "name": "The Coca-Cola Company",
-                          "ticker": "KO",
-                          "filing_label": "FY2019 Form 10-K",
-                          "unit_label": "$ in millions",
-                          "ratios": [
-                            {
-                              "ratio_key": "interest_coverage",
-                              "label": "Interest Coverage Ratio (ICR)",
-                              "formula_text": "Operating Income (EBIT) ÷ Interest Expense",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 10086.0,
-                              "denominator_label": "Interest Expense",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 946.0,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "How many times operating profit covers annual interest payments — directly drives synthetic credit rating.",
-                              "danger_threshold": 3.0,
-                              "danger_when_below": true,
-                              "danger_message": "Coverage below 3.0x pushes a large company toward speculative-grade default spreads."
-                            },
-                            {
-                              "ratio_key": "operating_margin_pct",
-                              "label": "Operating Margin (EBIT Margin)",
-                              "formula_text": "Operating Income (EBIT) ÷ Net Revenues",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 10086.0,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 37266.0,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "How many cents of core pre-financing profit survive from every dollar of sales.",
-                              "danger_threshold": 8.0,
-                              "danger_when_below": true,
-                              "danger_message": "Thin operating margins leave little cushion against cost inflation or revenue dips."
-                            },
-                            {
-                              "ratio_key": "gross_margin_pct",
-                              "label": "Gross Margin",
-                              "formula_text": "Gross Profit ÷ Net Revenues",
-                              "numerator_label": "Gross Profit",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 22647.0,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 37266.0,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Pricing power and unit economics after direct cost of goods or content delivery.",
-                              "danger_threshold": 25.0,
-                              "danger_when_below": true,
-                              "danger_message": "Low gross margin means little room to fund overhead, R&D, and capital costs."
-                            },
-                            {
-                              "ratio_key": "debt_to_capital_pct",
-                              "label": "Book Debt-to-Capital",
-                              "formula_text": "Total Debt ÷ (Total Debt + Book Equity)",
-                              "numerator_label": "Total Debt (Short-Term + Long-Term)",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 42763.0,
-                              "denominator_label": "Book Debt + Book Equity",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 63861.0,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Book financing mix — remember WACC must replace book equity with market cap!",
-                              "danger_threshold": 65.0,
-                              "danger_when_below": false,
-                              "danger_message": "High book leverage signals heavier fixed obligations; check interest coverage immediately."
-                            },
-                            {
-                              "ratio_key": "current_ratio",
-                              "label": "Current Ratio",
-                              "formula_text": "Total Current Assets ÷ Total Current Liabilities",
-                              "numerator_label": "Total Current Assets",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 20411.0,
-                              "denominator_label": "Total Current Liabilities",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 26973.0,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "Short-term liquidity buffer covering obligations coming due within 12 months.",
-                              "danger_threshold": 1.0,
-                              "danger_when_below": true,
-                              "danger_message": "A current ratio below 1.0x warrants checking whether cash flows or credit lines bridge short-term payables."
-                            }
-                          ]
-                        },
-                        {
-                          "company_id": "netflix",
-                          "name": "Netflix, Inc.",
-                          "ticker": "NFLX",
-                          "filing_label": "FY2019 Form 10-K ($M normalized)",
-                          "unit_label": "$ in millions",
-                          "ratios": [
-                            {
-                              "ratio_key": "interest_coverage",
-                              "label": "Interest Coverage Ratio (ICR)",
-                              "formula_text": "Operating Income (EBIT) ÷ Interest Expense",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 2604.3,
-                              "denominator_label": "Interest Expense",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 626.0,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "How many times operating profit covers annual interest payments — directly drives synthetic credit rating.",
-                              "danger_threshold": 3.0,
-                              "danger_when_below": true,
-                              "danger_message": "Coverage below 3.0x pushes a large company toward speculative-grade default spreads."
-                            },
-                            {
-                              "ratio_key": "operating_margin_pct",
-                              "label": "Operating Margin (EBIT Margin)",
-                              "formula_text": "Operating Income (EBIT) ÷ Net Revenues",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 2604.3,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 20156.4,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "How many cents of core pre-financing profit survive from every dollar of sales.",
-                              "danger_threshold": 8.0,
-                              "danger_when_below": true,
-                              "danger_message": "Thin operating margins leave little cushion against cost inflation or revenue dips."
-                            },
-                            {
-                              "ratio_key": "gross_margin_pct",
-                              "label": "Gross Margin",
-                              "formula_text": "Gross Profit ÷ Net Revenues",
-                              "numerator_label": "Gross Profit",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 7716.2,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 20156.4,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Pricing power and unit economics after direct cost of goods or content delivery.",
-                              "danger_threshold": 25.0,
-                              "danger_when_below": true,
-                              "danger_message": "Low gross margin means little room to fund overhead, R&D, and capital costs."
-                            },
-                            {
-                              "ratio_key": "debt_to_capital_pct",
-                              "label": "Book Debt-to-Capital",
-                              "formula_text": "Total Debt ÷ (Total Debt + Book Equity)",
-                              "numerator_label": "Total Debt (Short-Term + Long-Term)",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 19537.9,
-                              "denominator_label": "Book Debt + Book Equity",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 27120.1,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Book financing mix — remember WACC must replace book equity with market cap!",
-                              "danger_threshold": 65.0,
-                              "danger_when_below": false,
-                              "danger_message": "High book leverage signals heavier fixed obligations; check interest coverage immediately."
-                            },
-                            {
-                              "ratio_key": "current_ratio",
-                              "label": "Current Ratio",
-                              "formula_text": "Total Current Assets ÷ Total Current Liabilities",
-                              "numerator_label": "Total Current Assets",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 6178.5,
-                              "denominator_label": "Total Current Liabilities",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 6855.7,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "Short-term liquidity buffer covering obligations coming due within 12 months.",
-                              "danger_threshold": 1.0,
-                              "danger_when_below": true,
-                              "danger_message": "A current ratio below 1.0x warrants checking whether cash flows or credit lines bridge short-term payables."
-                            }
-                          ]
-                        }
-                      ],
-                      "initial_company_id": "netflix",
-                      "initial_ratio_key": "operating_margin_pct",
-                      "initial_stress_pct": 0.0
-                    },
-                    "anchor": "after_text",
-                    "interactive": true,
-                    "report_events": true
-                  }
-                ],
-                "allowed_widgets": [
-                  "RatioDrilldown",
-                  "StatementExplorer"
-                ],
-                "check": {
-                  "prompt": "Why is Prof. Damodaran cautious about relying solely on Net Debt (Total Debt minus Cash) when judging a company's borrowing risk?",
-                  "concept_id": "concept.accounting_ratios",
-                  "expected_idea": "While netting cash against debt is logical today, cash can leave quickly via acquisitions, buybacks, or operating losses while debt stays owed.",
-                  "choices": [
-                    "Cash is a transient asset that can be spent or burned in a bad year, whereas contractual debt obligations remain fixed.",
-                    "Cash is not legally allowed to be subtracted from debt under GAAP.",
-                    "Net Debt always turns out higher than Gross Debt.",
-                    "Companies with cash never pay interest on their bonds."
-                  ],
-                  "correct_choice": "Cash is a transient asset that can be spent or burned in a bad year, whereas contractual debt obligations remain fixed."
-                }
+                "statement": "Defend one clear lender-versus-owner finding using at least two audited figures and one explicit accounting or risk caveat.",
+                "evidence_hint": "Learner backs a concrete claim (e.g., lending to Coca-Cola over Netflix) with two matching numbers (such as 3.60x stressed all-in coverage vs. -0.42x, or +$10.47B vs. -$2.89B OCF) and names one caveat (such as KO's short-term debt rollover or NFLX's 9.47% temporary tax rate and $11.74B off-Balance-Sheet content obligations)."
               },
               {
-                "beat_id": "beat.1_06a_financial_ratios_illustrations_03_synthesis",
-                "session_id": "session.1_06a_financial_ratios_illustrations",
-                "order": 3,
+                "goal_id": "goal.1_06a.cleanup_caveats_in_ratios",
+                "objective_id": "obj.1_06a_financial_ratios_illustrations",
+                "concept_id": "concept.roe_and_roic",
+                "statement": "Identify how unadjusted accounting items (off-Balance-Sheet obligations, temporary effective tax rates, or uncapitalized leases/R&D) can skew raw ratio comparisons before making an investment decision.",
+                "evidence_hint": "Learner flags that normalizing Netflix's 9.47% effective tax rate toward a marginal rate lowers its after-tax ROIC, and that adding $11.74B of off-Balance-Sheet content commitments raises its effective fixed-obligation burden."
+              }
+            ],
+            "optional_practice": [
+              {
+                "practice_id": "prac.1_06a.filing_strength_and_risk",
                 "concept_id": "concept.accounting_ratios",
-                "title": "Less Is More: Using Past Ratios to Ask Better Future Questions",
-                "paragraphs": [
-                  {
-                    "text": "A common beginner mistake is computing 30 ratios and drowning in noise. Damodaran's closing rule for Accounting 101 is 'less is more': pick the three or four ratios that directly test your story for the company — margin for pricing power, ROIC and turnover for capital efficiency, and interest coverage (averaged across cycles for volatile industries) for survival.",
-                    "terms": [
-                      "concept.accounting_ratios"
-                    ],
-                    "source_refs": []
-                  },
-                  {
-                    "text": "Above all, remember that every ratio looks in the rearview mirror at past accounting statements, while investing and corporate finance are about the future. You now read the language of accounting — in the courses ahead, you will turn these past numbers into probability, risk, discount rates, and real business valuations.",
-                    "terms": [
-                      "concept.accounting_ratios",
-                      "concept.roe_and_roic"
-                    ],
-                    "source_refs": []
-                  }
+                "prompt": "Apex Industrial's latest filing shows 22.0% Operating Margin, 17.5% After-Tax ROIC, 9.2x Interest Coverage, +$620M Operating Cash Flow, a 0.85x Current Ratio, and $300M of short-term debt maturing within 12 months. Which takeaway best defends one strength with two figures and one honest caveat?",
+                "expected_idea": "A disciplined diagnosis cites two aligned operating/solvency strengths (17.5% ROIC and 9.2x Interest Coverage backed by +$620M OCF) while flagging the concrete near-term liquidity caveat (0.85x Current Ratio with $300M of debt maturing inside 12 months).",
+                "choices": [
+                  "Strong returns and debt buffer (17.5% ROIC and 9.2x coverage), with the caveat that a 0.85x Current Ratio and $300M near-term debt require steady refinancing access",
+                  "Automatic default risk solely because the Current Ratio sits below 1.0x, regardless of 9.2x Interest Coverage",
+                  "Risk-free borrower because 22.0% Operating Margin eliminates any need to check short-term debt maturities",
+                  "Weak business quality because +$620M Operating Cash Flow cannot offset a 0.85x Current Ratio"
                 ],
-                "widgets": [
-                  {
-                    "widget": "RatioDrilldown",
-                    "props": {
-                      "title": "Trace Any Ratio Back to the Filing",
-                      "explanation": "Pick Coca-Cola or Netflix and select a ratio to trace its numerator and denominator straight back to the 10-K statement lines. Stress the numerator down to see where credit or liquidity risk appears.",
-                      "companies": [
-                        {
-                          "company_id": "coca_cola",
-                          "name": "The Coca-Cola Company",
-                          "ticker": "KO",
-                          "filing_label": "FY2019 Form 10-K",
-                          "unit_label": "$ in millions",
-                          "ratios": [
-                            {
-                              "ratio_key": "interest_coverage",
-                              "label": "Interest Coverage Ratio (ICR)",
-                              "formula_text": "Operating Income (EBIT) ÷ Interest Expense",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 10086.0,
-                              "denominator_label": "Interest Expense",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 946.0,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "How many times operating profit covers annual interest payments — directly drives synthetic credit rating.",
-                              "danger_threshold": 3.0,
-                              "danger_when_below": true,
-                              "danger_message": "Coverage below 3.0x pushes a large company toward speculative-grade default spreads."
-                            },
-                            {
-                              "ratio_key": "operating_margin_pct",
-                              "label": "Operating Margin (EBIT Margin)",
-                              "formula_text": "Operating Income (EBIT) ÷ Net Revenues",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 10086.0,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 37266.0,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "How many cents of core pre-financing profit survive from every dollar of sales.",
-                              "danger_threshold": 8.0,
-                              "danger_when_below": true,
-                              "danger_message": "Thin operating margins leave little cushion against cost inflation or revenue dips."
-                            },
-                            {
-                              "ratio_key": "gross_margin_pct",
-                              "label": "Gross Margin",
-                              "formula_text": "Gross Profit ÷ Net Revenues",
-                              "numerator_label": "Gross Profit",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 22647.0,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 37266.0,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Pricing power and unit economics after direct cost of goods or content delivery.",
-                              "danger_threshold": 25.0,
-                              "danger_when_below": true,
-                              "danger_message": "Low gross margin means little room to fund overhead, R&D, and capital costs."
-                            },
-                            {
-                              "ratio_key": "debt_to_capital_pct",
-                              "label": "Book Debt-to-Capital",
-                              "formula_text": "Total Debt ÷ (Total Debt + Book Equity)",
-                              "numerator_label": "Total Debt (Short-Term + Long-Term)",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 42763.0,
-                              "denominator_label": "Book Debt + Book Equity",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 63861.0,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Book financing mix — remember WACC must replace book equity with market cap!",
-                              "danger_threshold": 65.0,
-                              "danger_when_below": false,
-                              "danger_message": "High book leverage signals heavier fixed obligations; check interest coverage immediately."
-                            },
-                            {
-                              "ratio_key": "current_ratio",
-                              "label": "Current Ratio",
-                              "formula_text": "Total Current Assets ÷ Total Current Liabilities",
-                              "numerator_label": "Total Current Assets",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 20411.0,
-                              "denominator_label": "Total Current Liabilities",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 26973.0,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "Short-term liquidity buffer covering obligations coming due within 12 months.",
-                              "danger_threshold": 1.0,
-                              "danger_when_below": true,
-                              "danger_message": "A current ratio below 1.0x warrants checking whether cash flows or credit lines bridge short-term payables."
-                            }
-                          ]
-                        },
-                        {
-                          "company_id": "netflix",
-                          "name": "Netflix, Inc.",
-                          "ticker": "NFLX",
-                          "filing_label": "FY2019 Form 10-K ($M normalized)",
-                          "unit_label": "$ in millions",
-                          "ratios": [
-                            {
-                              "ratio_key": "interest_coverage",
-                              "label": "Interest Coverage Ratio (ICR)",
-                              "formula_text": "Operating Income (EBIT) ÷ Interest Expense",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 2604.3,
-                              "denominator_label": "Interest Expense",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 626.0,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "How many times operating profit covers annual interest payments — directly drives synthetic credit rating.",
-                              "danger_threshold": 3.0,
-                              "danger_when_below": true,
-                              "danger_message": "Coverage below 3.0x pushes a large company toward speculative-grade default spreads."
-                            },
-                            {
-                              "ratio_key": "operating_margin_pct",
-                              "label": "Operating Margin (EBIT Margin)",
-                              "formula_text": "Operating Income (EBIT) ÷ Net Revenues",
-                              "numerator_label": "Operating Income (EBIT)",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 2604.3,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 20156.4,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "How many cents of core pre-financing profit survive from every dollar of sales.",
-                              "danger_threshold": 8.0,
-                              "danger_when_below": true,
-                              "danger_message": "Thin operating margins leave little cushion against cost inflation or revenue dips."
-                            },
-                            {
-                              "ratio_key": "gross_margin_pct",
-                              "label": "Gross Margin",
-                              "formula_text": "Gross Profit ÷ Net Revenues",
-                              "numerator_label": "Gross Profit",
-                              "numerator_statement": "Income Statement",
-                              "numerator_value": 7716.2,
-                              "denominator_label": "Net Revenues",
-                              "denominator_statement": "Income Statement",
-                              "denominator_value": 20156.4,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Pricing power and unit economics after direct cost of goods or content delivery.",
-                              "danger_threshold": 25.0,
-                              "danger_when_below": true,
-                              "danger_message": "Low gross margin means little room to fund overhead, R&D, and capital costs."
-                            },
-                            {
-                              "ratio_key": "debt_to_capital_pct",
-                              "label": "Book Debt-to-Capital",
-                              "formula_text": "Total Debt ÷ (Total Debt + Book Equity)",
-                              "numerator_label": "Total Debt (Short-Term + Long-Term)",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 19537.9,
-                              "denominator_label": "Book Debt + Book Equity",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 27120.1,
-                              "is_percentage": true,
-                              "unit_suffix": "%",
-                              "what_it_answers": "Book financing mix — remember WACC must replace book equity with market cap!",
-                              "danger_threshold": 65.0,
-                              "danger_when_below": false,
-                              "danger_message": "High book leverage signals heavier fixed obligations; check interest coverage immediately."
-                            },
-                            {
-                              "ratio_key": "current_ratio",
-                              "label": "Current Ratio",
-                              "formula_text": "Total Current Assets ÷ Total Current Liabilities",
-                              "numerator_label": "Total Current Assets",
-                              "numerator_statement": "Balance Sheet",
-                              "numerator_value": 6178.5,
-                              "denominator_label": "Total Current Liabilities",
-                              "denominator_statement": "Balance Sheet",
-                              "denominator_value": 6855.7,
-                              "is_percentage": false,
-                              "unit_suffix": "x",
-                              "what_it_answers": "Short-term liquidity buffer covering obligations coming due within 12 months.",
-                              "danger_threshold": 1.0,
-                              "danger_when_below": true,
-                              "danger_message": "A current ratio below 1.0x warrants checking whether cash flows or credit lines bridge short-term payables."
-                            }
-                          ]
-                        }
-                      ],
-                      "initial_company_id": "coca_cola",
-                      "initial_ratio_key": "interest_coverage",
-                      "initial_stress_pct": 0.0
-                    },
-                    "anchor": "after_text",
-                    "interactive": true,
-                    "report_events": true
-                  }
+                "correct_choice": "Strong returns and debt buffer (17.5% ROIC and 9.2x coverage), with the caveat that a 0.85x Current Ratio and $300M near-term debt require steady refinancing access"
+              },
+              {
+                "practice_id": "prac.1_06a.turnover_vs_margin_roic",
+                "concept_id": "concept.roe_and_roic",
+                "prompt": "Retailer X earns a 6.0% after-tax operating margin and turns its invested capital 3.0x per year. Brand Y earns a 24.0% after-tax operating margin and turns its invested capital 0.6x per year. Which company earns the higher After-Tax ROIC?",
+                "expected_idea": "After-Tax ROIC equals After-Tax Operating Margin multiplied by Capital Turnover: Retailer X earns 6.0% x 3.0 = 18.0% ROIC, outpacing Brand Y's 24.0% x 0.6 = 14.4% ROIC through capital efficiency.",
+                "choices": [
+                  "Retailer X (18.0% ROIC vs. Brand Y's 14.4%)",
+                  "Brand Y (24.0% ROIC vs. Retailer X's 6.0%)",
+                  "Both earn the exact same 15.0% ROIC",
+                  "Cannot compare ROIC without first knowing each firm's ROE"
                 ],
-                "allowed_widgets": [
-                  "RatioDrilldown"
-                ],
-                "check": {
-                  "prompt": "When analyzing a cyclical commodity or auto company whose earnings swing sharply between booms and recessions, how should you evaluate its Interest Coverage Ratio?",
-                  "concept_id": "concept.accounting_ratios",
-                  "expected_idea": "Because cyclical operating income swings widely from year to year, normalizing across the cycle prevents overestimating safety at a peak or panicking at a temporary trough.",
-                  "choices": [
-                    "Average or normalize operating income across a full cycle rather than trusting one boom-year or bust-year snapshot.",
-                    "Look only at the single most recent quarter because older data never matters.",
-                    "Ignore Interest Coverage completely and judge risk solely from Gross Margin.",
-                    "Divide revenue by cash instead of operating income by interest expense."
-                  ],
-                  "correct_choice": "Average or normalize operating income across a full cycle rather than trusting one boom-year or bust-year snapshot."
-                }
+                "correct_choice": "Retailer X (18.0% ROIC vs. Brand Y's 14.4%)"
               }
             ]
           }

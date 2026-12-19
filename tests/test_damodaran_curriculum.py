@@ -9,6 +9,8 @@ from pathlib import Path
 from assessment.item_bank import load_seed_items
 from core.loader import load_curriculum
 from retrieval.pipeline.sources import CORE_SOURCES
+from visuals.step_openers import build_step_opener_snapshot, resolve_step_opener
+from visuals.validator import validate_snapshot
 from widgets.registry import list_widget_specs, validate_mount
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -41,20 +43,36 @@ def test_all_seven_damodaran_classes_have_exact_session_and_test_counts() -> Non
 
 
 def test_all_16_widgets_mounted_and_valid_across_curriculum() -> None:
-    """Every registered widget is mounted on at least one session beat and every mount validates against its schema."""
+    """Every v1 beat widget validates against its registry and every v2 rung opener validates against A2UI."""
     catalog = load_curriculum()
     expected_widgets = {spec.name for spec in list_widget_specs()}
     assert len(expected_widgets) == 16
 
     mounted_widgets: set[str] = set()
+    has_v2_lessons = False
     for lesson in catalog.lessons_by_session.values():
-        assert len(lesson.beats) == 3
-        for beat in lesson.beats:
-            for mount in beat.widgets:
-                validate_mount(mount)
-                mounted_widgets.add(mount.widget)
+        if lesson.pedagogy_version == "v2_ladder":
+            has_v2_lessons = True
+            assert lesson.beats == []
+            assert [r.rung for r in lesson.rungs] == [1, 2, 3]
+            for rung in lesson.rungs:
+                assert rung.starter_macro is not None
+                resolve_step_opener(lesson.session_id, rung.rung, starter_macro=rung.starter_macro)
+                validate_snapshot(
+                    build_step_opener_snapshot(lesson.session_id, rung.rung, starter_macro=rung.starter_macro)
+                )
+        else:
+            assert len(lesson.beats) == 3
+            for beat in lesson.beats:
+                for mount in beat.widgets:
+                    validate_mount(mount)
+                    mounted_widgets.add(mount.widget)
 
-    assert mounted_widgets == expected_widgets
+    if has_v2_lessons:
+        # StatementSorter appears only in Class 1 beats and migrates to the statement_sorter A2UI macro.
+        assert expected_widgets - mounted_widgets <= {"StatementSorter"}
+    else:
+        assert mounted_widgets == expected_widgets
 
 
 def test_damodaran_item_pool_and_corpus_sources_coverage_and_isolation() -> None:

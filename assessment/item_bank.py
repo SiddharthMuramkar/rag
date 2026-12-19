@@ -17,7 +17,7 @@ _ITEMS_ADAPTER: TypeAdapter[list[Item]] = TypeAdapter(list[Item])
 def _validate_item_against_catalog(
     item: Item,
     *,
-    objective_to_beats: dict[ObjectiveId, set[BeatId]],
+    objective_to_beats: dict[ObjectiveId, set[BeatId] | None],
     known_concepts: set[ConceptId],
 ) -> None:
     if item.objective_id not in objective_to_beats:
@@ -34,7 +34,7 @@ def _validate_item_against_catalog(
                 raise ValueError(
                     f"Item {item.item_id!r} distractor {d.option_id!r} unknown concept {d.remediation_concept_id!r}"
                 )
-            if d.remediation_beat_id and d.remediation_beat_id not in valid_beats:
+            if valid_beats is not None and d.remediation_beat_id and d.remediation_beat_id not in valid_beats:
                 raise ValueError(
                     f"Item {item.item_id!r} distractor {d.option_id!r} unknown beat {d.remediation_beat_id!r}"
                 )
@@ -44,7 +44,7 @@ def _validate_item_against_catalog(
                 f"Item {item.item_id!r} references unknown remediation_concept_id {item.remediation_concept_id!r}"
             )
         beat_id = getattr(item, "remediation_beat_id", None)
-        if beat_id and beat_id not in valid_beats:
+        if valid_beats is not None and beat_id and beat_id not in valid_beats:
             raise ValueError(f"Item {item.item_id!r} references unknown remediation_beat_id {beat_id!r}")
 
 
@@ -58,10 +58,13 @@ def load_seed_items(
         return []
 
     known_concepts = {c.concept_id for c in catalog.concept_graph.all_concepts()}
-    objective_to_beats: dict[ObjectiveId, set[BeatId]] = {}
+    objective_to_beats: dict[ObjectiveId, set[BeatId] | None] = {}
     for session in catalog.sessions:
         lesson = catalog.get_lesson(session.session_id)
-        beat_ids = {b.beat_id for b in lesson.beats}
+        # v2_ladder lessons replace legacy beats with rungs and remediate by concept_id; keep frozen beat IDs valid.
+        beat_ids: set[BeatId] | None = (
+            None if lesson.pedagogy_version == "v2_ladder" else {b.beat_id for b in lesson.beats}
+        )
         for obj in catalog.get_objectives(session.session_id):
             objective_to_beats[obj.objective_id] = beat_ids
 
