@@ -159,21 +159,6 @@
       ]
     },
     {
-      "concept_id": "concept.country_risk_premium",
-      "name": "Country Risk Premium (CRP)",
-      "plain_definition": "Additional equity return demanded for operating exposure to countries with higher economic or political risk than a mature market.",
-      "track_id": "track.3_foundations",
-      "introduced_in_session_id": "session.4_07_hurdle_rates_implied_country_erp",
-      "difficulty": 3,
-      "abbreviations": [
-        "CRP"
-      ],
-      "misconceptions": [
-        "Assigning country risk strictly by where a company is incorporated rather than where it actually earns its revenues and operates.",
-        "Adding a country's sovereign default spread directly to equity without recognizing that emerging-market stocks are typically more volatile than sovereign bonds."
-      ]
-    },
-    {
       "concept_id": "concept.beta_systematic_risk",
       "name": "Beta (Systematic Risk Multiplier)",
       "plain_definition": "A relative risk number comparing how sharply a business moves with the overall market: 1.0 is average, below 1.0 is steadier, above 1.0 is more cyclical or leveraged.",
@@ -202,21 +187,6 @@
       "misconceptions": [
         "Treating equity financing as free because companies are not legally forced to pay dividends, ignoring the return shareholders require to hold the stock.",
         "Measuring a public company's cost of equity through a single undiversified founder's eyes rather than the diversified marginal investor who sets the share price."
-      ]
-    },
-    {
-      "concept_id": "concept.synthetic_rating_cost_of_debt",
-      "name": "Pre-Tax Cost of Debt & Synthetic Ratings",
-      "plain_definition": "The current interest rate a business would pay to borrow today — estimated as the risk-free rate plus a default spread tied to its credit rating or interest coverage ratio.",
-      "track_id": "track.3_foundations",
-      "introduced_in_session_id": "session.4_12_hurdle_rates_debt_and_cost",
-      "difficulty": 3,
-      "abbreviations": [
-        "Kd"
-      ],
-      "misconceptions": [
-        "Using the historical coupon rate on old loans from years ago as today's cost of debt, instead of what the company would pay to borrow right now.",
-        "Assuming an unrated company has no way to estimate its default spread, when its interest coverage ratio maps cleanly to a synthetic credit rating."
       ]
     },
     {
@@ -333,6 +303,16 @@
       "reason": "Risky future cash flows require a higher discount rate only for risk that cannot be diversified away."
     },
     {
+      "prerequisite_id": "concept.distributions_skewness",
+      "dependent_id": "concept.risk_and_diversification",
+      "reason": "Cross-track link: return distributions and tail risk frame what investors diversify away versus what remains as market risk."
+    },
+    {
+      "prerequisite_id": "concept.correlation_vs_causation",
+      "dependent_id": "concept.risk_and_diversification",
+      "reason": "Cross-track link: diversification works because holding imperfectly correlated businesses averages away company-specific shocks."
+    },
+    {
       "prerequisite_id": "concept.risk_free_rate",
       "dependent_id": "concept.equity_risk_premium",
       "reason": "The equity risk premium is measured directly as the extra return demanded above the risk-free rate."
@@ -343,19 +323,14 @@
       "reason": "ERP prices the non-diversifiable market risk of owning equities."
     },
     {
-      "prerequisite_id": "concept.equity_risk_premium",
-      "dependent_id": "concept.country_risk_premium",
-      "reason": "Country risk premium builds on top of the mature-market ERP."
-    },
-    {
-      "prerequisite_id": "concept.default_spread",
-      "dependent_id": "concept.country_risk_premium",
-      "reason": "Damodaran scales a country's sovereign default spread by relative equity volatility to estimate CRP."
-    },
-    {
       "prerequisite_id": "concept.risk_and_diversification",
       "dependent_id": "concept.beta_systematic_risk",
       "reason": "Beta measures only the market-wide risk left after diversification."
+    },
+    {
+      "prerequisite_id": "concept.regression_and_beta",
+      "dependent_id": "concept.beta_systematic_risk",
+      "reason": "Cross-track link: regressing a stock's returns against the market estimates its systematic beta slope and noise."
     },
     {
       "prerequisite_id": "concept.risk_free_rate",
@@ -374,23 +349,13 @@
     },
     {
       "prerequisite_id": "concept.risk_free_rate",
-      "dependent_id": "concept.synthetic_rating_cost_of_debt",
-      "reason": "Pre-tax cost of debt starts from the currency's risk-free rate."
+      "dependent_id": "concept.after_tax_cost_of_debt",
+      "reason": "Pre-tax borrowing cost starts from the currency's risk-free rate before applying the interest tax shield."
     },
     {
       "prerequisite_id": "concept.default_spread",
-      "dependent_id": "concept.synthetic_rating_cost_of_debt",
-      "reason": "Adding the company's default spread to the risk-free rate yields pre-tax cost of debt."
-    },
-    {
-      "prerequisite_id": "concept.accounting_ratios",
-      "dependent_id": "concept.synthetic_rating_cost_of_debt",
-      "reason": "Cross-track link: interest coverage ratio (EBIT / interest) maps unrated firms to synthetic ratings."
-    },
-    {
-      "prerequisite_id": "concept.synthetic_rating_cost_of_debt",
       "dependent_id": "concept.after_tax_cost_of_debt",
-      "reason": "After-tax cost of debt adjusts pre-tax borrowing cost for the interest tax shield."
+      "reason": "A borrower's default spread adds onto the risk-free rate to determine pre-tax debt cost before tax savings."
     },
     {
       "prerequisite_id": "concept.effective_vs_marginal_tax",

@@ -583,7 +583,7 @@
                 "concept.operating_income_ebit",
                 "concept.ebitda"
               ],
-              "critical": false,
+              "critical": true,
               "outcome_ref": 1
             }
           ],
@@ -1701,7 +1701,7 @@
                 "concept.capex_and_reinvestment",
                 "concept.working_capital"
               ],
-              "critical": false,
+              "critical": true,
               "outcome_ref": 1
             }
           ],
@@ -3574,7 +3574,7 @@
                 "concept.roe_and_roic",
                 "concept.accounting_ratios"
               ],
-              "critical": false,
+              "critical": true,
               "outcome_ref": 1
             }
           ],

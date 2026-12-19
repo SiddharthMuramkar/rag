@@ -2107,7 +2107,7 @@
               "concept_ids": [
                 "concept.market_efficiency"
               ],
-              "critical": false,
+              "critical": true,
               "outcome_ref": 6
             }
           ],

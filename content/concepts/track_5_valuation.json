@@ -196,6 +196,11 @@
       "reason": "Intrinsic value discounts actual spendable cash flows, not accrual earnings."
     },
     {
+      "prerequisite_id": "concept.investment_hurdle_rate",
+      "dependent_id": "concept.intrinsic_value_foundation",
+      "reason": "Cross-track link: intrinsic valuation discounts future cash flows at the project or firm investment hurdle rate."
+    },
+    {
       "prerequisite_id": "concept.operating_income_ebit",
       "dependent_id": "concept.fcff_reinvestment",
       "reason": "FCFF begins with operating income (EBIT) before financing costs."
@@ -226,6 +231,11 @@
       "reason": "Distinguishing equity cash flows from firm cash flows rests on who owns each claim."
     },
     {
+      "prerequisite_id": "concept.dividend_buyback_policy",
+      "dependent_id": "concept.fcfe_equity_cash_flow",
+      "reason": "Cross-track link: FCFE measures the potential cash a firm could return to shareholders via dividends and buybacks."
+    },
+    {
       "prerequisite_id": "concept.fcff_reinvestment",
       "dependent_id": "concept.growth_from_reinvestment",
       "reason": "Reinvestment reduces today's FCFF in exchange for higher future revenue and profit."
@@ -234,6 +244,11 @@
       "prerequisite_id": "concept.roe_and_roic",
       "dependent_id": "concept.growth_from_reinvestment",
       "reason": "Expected growth equals reinvestment rate multiplied by return on invested capital."
+    },
+    {
+      "prerequisite_id": "concept.excess_return_spread",
+      "dependent_id": "concept.growth_from_reinvestment",
+      "reason": "Cross-track link: reinvested growth adds intrinsic value only when return on invested capital beats the cost of capital."
     },
     {
       "prerequisite_id": "concept.growth_from_reinvestment",
@@ -264,6 +279,11 @@
       "prerequisite_id": "concept.debt_vs_equity",
       "dependent_id": "concept.operating_to_equity_bridge",
       "reason": "Debt claims are subtracted from total firm value to isolate shareholder equity value."
+    },
+    {
+      "prerequisite_id": "concept.optimal_capital_structure",
+      "dependent_id": "concept.operating_to_equity_bridge",
+      "reason": "Cross-track link: financing choices determine the market value of debt claims subtracted in the equity bridge."
     },
     {
       "prerequisite_id": "concept.operating_to_equity_bridge",

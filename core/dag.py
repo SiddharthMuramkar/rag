@@ -18,6 +18,10 @@ class CycleError(ValueError):
     """Raised when ConceptEdge relations form a cycle."""
 
 
+class BackwardEdgeError(ValueError):
+    """Raised when a ConceptEdge points backward from a later Class to an earlier Class."""
+
+
 class UnknownConceptError(KeyError):
     """Raised when an edge, objective, or query references an undefined concept_id."""
 
@@ -44,6 +48,14 @@ class ConceptGraph:
             pair = (edge.prerequisite_id, edge.dependent_id)
             if pair in seen_pairs:
                 raise ValueError(f"Duplicate ConceptEdge: {pair[0]} -> {pair[1]}")
+            pre_rank = self._track_rank(self._concepts[edge.prerequisite_id].track_id)[0]
+            dep_rank = self._track_rank(self._concepts[edge.dependent_id].track_id)[0]
+            if pre_rank != 999 and dep_rank != 999 and pre_rank > dep_rank:
+                raise BackwardEdgeError(
+                    f"Backward cross-Class edge: {edge.prerequisite_id} "
+                    f"({self._concepts[edge.prerequisite_id].track_id}) -> "
+                    f"{edge.dependent_id} ({self._concepts[edge.dependent_id].track_id})"
+                )
             seen_pairs.add(pair)
             self._edges.append(edge)
             self._prereqs[edge.dependent_id].add(edge.prerequisite_id)

@@ -1,6 +1,6 @@
 """Core domain contracts, concept DAG engine, seed loader, and deterministic finance math."""
 
-from core.dag import MASTERY_RANK, ConceptGraph, CycleError, UnknownConceptError
+from core.dag import MASTERY_RANK, BackwardEdgeError, ConceptGraph, CycleError, UnknownConceptError
 from core.loader import DEFAULT_CONTENT_DIR, load_concept_graph, load_tracks
 from core.progression import (
     CurriculumProgression,
@@ -11,6 +11,7 @@ from core.progression import (
 )
 
 __all__ = [
+    "BackwardEdgeError",
     "ConceptGraph",
     "CurriculumProgression",
     "CycleError",

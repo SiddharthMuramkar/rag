@@ -182,6 +182,15 @@ def load_curriculum(content_dir: Path = DEFAULT_CONTENT_DIR) -> CurriculumCatalo
                     lessons_by_session[session.session_id] = lesson
                     objectives_by_session[session.session_id] = list(bundle.objectives)
 
+    session_tracks = {s.session_id: s.track_id for s in sessions}
+    for concept in graph.all_concepts():
+        intro_sid = concept.introduced_in_session_id
+        if intro_sid is not None and intro_sid in session_tracks and session_tracks[intro_sid] != concept.track_id:
+            raise ValueError(
+                f"Concept {concept.concept_id} belongs to {concept.track_id} "
+                f"but is introduced in {intro_sid} ({session_tracks[intro_sid]})"
+            )
+
     callback_errors = graph.validate_session_callbacks(sessions)
     if callback_errors:
         raise ValueError(f"Invalid session callbacks: {'; '.join(callback_errors)}")

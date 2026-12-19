@@ -6,7 +6,7 @@ Plain-language guide to how Diversified stores curriculum structure, learner pro
 
 - **Database connection string (DSN):** `sqlite:///data/diversified.db` or `:memory:` for local development and tests, or `postgresql://...` / `postgres://...` for Neon in production.
 - **Ordered SQL migrations:** Numbered `.sql` files in `migrations/` (`001_initial_schema.sql` defining all 20 normative §10 tables, `002_lesson_turns.sql`, `003_linear_progression.sql` adding `user_preferences` and `session_completions` with `test_passed` / `lesson_completed`, `004_entitlements.sql` adding `learner_entitlements`, `payment_events`, and `checkout_sessions`, `005_turn_idempotency.sql` adding idempotent `client_turn_id` on `lesson_turns`, `006_seed_metadata.sql` adding `seed_metadata` for content-hash startup seed skipping, `007_v2_memory_and_telemetry.sql` adding v2 `review_stage`, `model_calls` telemetry columns, `lesson_progress` ladder/visual/goal columns, and `misconception_ledger`, and `008_v2_labs_and_briefs.sql` adding `anchor_companies`, `lab_sessions`, `decision_briefs`, and `lab_completions`).
-- **Curriculum seed inputs:** Validated `Track` records, `ConceptGraph`, `CurriculumCatalog` (7 courses, 163 sessions, 76 concepts, 135 prerequisite edges, modules, objectives, beats), and baseline Damodaran post-class assessment items from `content/items/*.json` (683 items across 136 testable sessions).
+- **Curriculum seed inputs:** Validated `Track` records, `ConceptGraph`, `CurriculumCatalog` (7 courses, 163 sessions, 76 concepts, 148 prerequisite edges, modules, objectives, beats), and baseline Damodaran post-class assessment items from `content/items/*.json` (683 items across 136 testable sessions).
 - **Validated domain models:** `LessonProgress`, `TutorTurn`, `WidgetEvent`, `RemediationPath`, `Item`, `Assessment`, `Attempt`, `Response`, `ItemGrade`, `ConceptBreakdown`, `Mastery`, `MasteryEvidence`, and `ModelCallRecord`, plus a signed-in learner's `user_id` for read-only legacy history lookups.
 
 ## What comes out
@@ -40,7 +40,8 @@ Plain-language guide to how Diversified stores curriculum structure, learner pro
 | `persistence/progression.py` | `ProgressionRepository`: persisted `unlock_all` preferences and `session_completions` reads/writes (supports shared `Connection` for atomic assessment commits). |
 | `persistence/db.py` | `Database` and `Connection` adapter: dialect detection (`sqlite` / `postgres`), `?` → `%s` translation, SQLite pragmas, and transactional context manager. |
 | `persistence/migrator.py` | Concurrency-locked, idempotent numbered `.sql` migration runner and `schema_migrations` version tracker. |
-| `persistence/seed.py` | Idempotent `ensure_user()` and `seed_baseline_rows()` for curriculum tables and the `/dev/widgets` sandbox fixture. |
+| `persistence/seed.py` | Idempotent `ensure_user()` and `seed_baseline_rows()` for tracks, concepts, `concept_edges` reconciliation (deleting obsolete edges and updating reasons), and the `/dev/widgets` sandbox fixture. |
+| `persistence/seed_catalog.py` | Helper `seed_catalog_rows()` upserting `modules`, `sessions`, `objectives`, and `beats` rows from `CurriculumCatalog`. |
 | `persistence/lessons.py` | `lesson_progress` (including v2 `active_rung`, `visual_state_json`, `goal_evidence_json`), `enrollments`, `lesson_turns`, and live `merge_widget_state()` persistence for exact resume. |
 | `persistence/widget_events.py` | Validates session/beat ownership, records typed `WidgetEvent` rows to `widget_events`, and merges state into `lesson_progress`. |
 | `persistence/remediation.py` | Saves and queries adaptive decomposition `RemediationPath` records (`remediation_paths`). |
@@ -58,7 +59,7 @@ Plain-language guide to how Diversified stores curriculum structure, learner pro
 | Add a table, column, check constraint, or index | Add a new numbered `migrations/00N_*.sql` (never edit shipped migrations) |
 | Change SQLite pragmas, Postgres connection setup, or placeholder translation | `persistence/db.py` |
 | Change migration locking or SQL statement splitting | `persistence/migrator.py` |
-| Change startup curriculum seeding, `ensure_user`, or `/dev/widgets` sandbox rows | `persistence/seed.py` |
+| Change startup curriculum seeding, `ensure_user`, `concept_edges` reconciliation, or `/dev/widgets` sandbox rows | `persistence/seed.py` (and `persistence/seed_catalog.py` for modules/sessions/objectives/beats) |
 | Change linear progression `unlock_all` preferences or `session_completions` persistence | `persistence/progression.py` |
 | Change lesson resume checkpoints, track enrollments, or structured turn history | `persistence/lessons.py` |
 | Change widget event validation/storage or how widget changes merge into `lesson_progress` | `persistence/widget_events.py` (and `merge_widget_state` in `persistence/lessons.py`) |

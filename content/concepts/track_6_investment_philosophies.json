@@ -200,9 +200,19 @@
       "reason": "Value investing anchors on buying existing cash-generating assets below intrinsic value."
     },
     {
+      "prerequisite_id": "concept.dividend_buyback_policy",
+      "dependent_id": "concept.value_investing",
+      "reason": "Cross-track link: mature value investments often deliver returns through disciplined cash return via dividends and buybacks."
+    },
+    {
       "prerequisite_id": "concept.growth_from_reinvestment",
       "dependent_id": "concept.growth_investing",
       "reason": "Growth investing requires judging whether expected growth creates value above its reinvestment cost."
+    },
+    {
+      "prerequisite_id": "concept.excess_return_spread",
+      "dependent_id": "concept.growth_investing",
+      "reason": "Cross-track link: growth investing creates lasting shareholder returns only when reinvestment earns above WACC."
     },
     {
       "prerequisite_id": "concept.pe_ratio_fundamentals",
