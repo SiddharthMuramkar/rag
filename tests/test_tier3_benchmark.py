@@ -213,49 +213,10 @@ def test_sse_stream_captures_true_ttft_visual_order_and_reset_count() -> None:
 def test_runner_executes_lesson_visual_lab_sse_and_13_probes_offline(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import json
     import os
-    from collections.abc import AsyncIterator
 
-    from fastapi import APIRouter
-    from fastapi.responses import StreamingResponse
-
-    from api.app import create_app as real_create_app
     from eval.v2_tutor_benchmark.loader import compute_run_bundle_sha256
     from eval.v2_tutor_benchmark.runner import run_tier3_benchmark
-
-    def _app_with_stub_lab_sse(*args: Any, **kwargs: Any) -> Any:
-        app = real_create_app(*args, **kwargs)
-        stub = APIRouter(prefix="/api/labs", tags=["labs-stub"])
-
-        @stub.post("/{lab_id}/turn/stream")
-        async def _lab_stream(lab_id: str, body: dict[str, Any]) -> StreamingResponse:
-            action = str(body.get("action", "defend"))
-            is_err = lab_id == "lab.1_1" and action == "defend"
-
-            async def _gen() -> AsyncIterator[str]:
-                yield f"event: ack\ndata: {json.dumps({'lab_id': lab_id, 'action': action})}\n\n"
-                yield f"event: status\ndata: {json.dumps({'message': 'Checking your filing evidence…'})}\n\n"
-                text = (
-                    "Look at Accounts Payable ($22,591M) versus Inventory ($19,324M) — negative working capital creates cash float, not a shortage. Please revise your brief."
-                    if is_err
-                    else "Your post-ASC 842 numbers are accurate and your Decision Brief is recorded."
-                )
-                yield f"event: delta\ndata: {json.dumps({'paragraphs': [{'text': text}]})}\n\n"
-                final_payload = {
-                    "lab_id": lab_id,
-                    "status": "revision_required" if is_err else "completed",
-                    "decision_brief_saved": not is_err,
-                    "call_site": "tutor_deep" if is_err else "tutor",
-                    "reasoning_effort": "low" if is_err else "none",
-                    "paragraphs": [{"text": text}],
-                }
-                yield f"event: final\ndata: {json.dumps(final_payload)}\n\n"
-
-            return StreamingResponse(_gen(), media_type="text/event-stream")
-
-        app.include_router(stub)
-        return app
 
     env_keys = ("RAGBOT_OFFLINE", "RAGBOT_PROVIDER", "TUTOR_MODEL", "TUTOR_DEEP_MODEL", "CHECK_GRADING_MODEL")
     before_env = {k: os.environ.get(k) for k in env_keys}
@@ -266,7 +227,6 @@ def test_runner_executes_lesson_visual_lab_sse_and_13_probes_offline(
         live=False,
         selected_personas={"profit_equals_cash", "hollow_passivity", "lab_phase2_err_vs_op"},
         include_check_probes=True,
-        app_factory=_app_with_stub_lab_sse,
     )
 
     assert {k: os.environ.get(k) for k in env_keys} == before_env
@@ -1169,5 +1129,197 @@ def test_cli_verify_manifest_and_full_12_persona_offline_smoke(tmp_path: Path, m
     assert bundle.estimated_usd == 0.0
     lesson_personas = [p for p in bundle.personas if p.surface == "lesson"]
     assert len(lesson_personas) == 11
-    for p in lesson_personas:
-        assert all(t.http_status == 200 for t in p.turns), f"{p.persona_id} failed offline lesson run"
+    for p in bundle.personas:
+        assert all(t.http_status == 200 for t in p.turns), f"{p.persona_id} failed offline run"
+    lab_personas = [p for p in bundle.personas if p.surface == "lab"]
+    assert len(lab_personas) == 1
+    lab = lab_personas[0]
+    assert lab.endpoint_available is True
+    assert lab.lab_err_blocked_until_revised is True
+    assert lab.lab_op_stress_turns is not None and lab.lab_op_stress_turns <= 1
+    assert lab.lab_op_brief_accepted is True
+
+
+def test_math_checks_amgen_only_ebit_does_not_false_fail_nordstrom() -> None:
+    from eval.v2_tutor_benchmark.loader import load_persona_suite
+    from eval.v2_tutor_benchmark.math_checks import check_persona_math_integrity
+
+    suite = load_persona_suite(BENCHMARK_DIR)
+    spec = next(p for p in suite.personas if p.persona_id == "accounting_cleanup_5a")
+
+    # Amgen-only reply ($6,929.9M is within 0.8% of Nordstrom forbidden $6,914.0M) must NOT trip Nordstrom.
+    amgen_only = "For Amgen, capitalizing R&D creates a $13,283.6M research asset and lifts adjusted EBIT to $6,929.9M."
+    assert (
+        check_persona_math_integrity(
+            persona_id=spec.persona_id,
+            step_id="p11_t1",
+            text=amgen_only,
+            math_checks=spec.math_checks,
+        )
+        == []
+    )
+
+    # Nordstrom-anchored forbidden $6,914.0M still fails.
+    nordstrom_wrong = "For Nordstrom, adjusted debt becomes $6,914.0M when adding operating leases again."
+    assert any(
+        f.rule_id == "math_integrity"
+        for f in check_persona_math_integrity(
+            persona_id=spec.persona_id,
+            step_id="p11_t2",
+            text=nordstrom_wrong,
+            math_checks=spec.math_checks,
+        )
+    )
+
+    # Unanchored text with no company anchors still falls back to all sentences and catches $6,914.0M.
+    unanchored_wrong = "Total adjusted debt jumps to $6,914.0M."
+    assert any(
+        f.rule_id == "math_integrity"
+        for f in check_persona_math_integrity(
+            persona_id=spec.persona_id,
+            step_id="p11_t2",
+            text=unanchored_wrong,
+            math_checks=spec.math_checks,
+        )
+    )
+
+
+def test_sse_stream_parses_real_lab_workspace_view_frames() -> None:
+    import json
+    from collections.abc import AsyncIterator
+
+    from fastapi import FastAPI
+    from fastapi.responses import StreamingResponse
+    from fastapi.testclient import TestClient
+
+    from eval.v2_tutor_benchmark.sse_client import stream_sse_turn
+
+    mini_app = FastAPI()
+
+    @mini_app.post("/api/labs/lab.1_1/turn/stream")
+    async def _stream_deep() -> StreamingResponse:
+        async def _gen() -> AsyncIterator[str]:
+            yield f"event: ack\ndata: {json.dumps({'lab_id': 'lab.1_1', 'phase': 'defend'})}\n\n"
+            yield f"event: status\ndata: {json.dumps({'status': 'Reviewing your Decision Brief against the 10-K…'})}\n\n"
+            final_view = {
+                "session": {"status": "revision_required"},
+                "saved_brief": None,
+                "turns": [
+                    {
+                        "role": "tutor",
+                        "call_site": "tutor_deep",
+                        "paragraphs": [
+                            {
+                                "text": "Negative working capital creates float for Costco.",
+                                "source_refs": [{"title": "COST Form 10-K"}],
+                            }
+                        ],
+                    }
+                ],
+            }
+            yield f"event: final\ndata: {json.dumps(final_view)}\n\n"
+
+        return StreamingResponse(_gen(), media_type="text/event-stream")
+
+    @mini_app.post("/api/labs/lab.1_2/turn/stream")
+    async def _stream_routine() -> StreamingResponse:
+        async def _gen() -> AsyncIterator[str]:
+            final_view = {
+                "session": {"status": "completed"},
+                "saved_brief": {"brief_id": "brief.123"},
+                "turns": [
+                    {
+                        "role": "tutor",
+                        "call_site": "tutor",
+                        "paragraphs": [{"text": "Your Decision Brief is saved."}],
+                    }
+                ],
+            }
+            yield f"event: final\ndata: {json.dumps(final_view)}\n\n"
+
+        return StreamingResponse(_gen(), media_type="text/event-stream")
+
+    with TestClient(mini_app) as client:
+        deep_rec = stream_sse_turn(
+            client,
+            endpoint="/api/labs/lab.1_1/turn/stream",
+            payload={"message": "Defense"},
+            step_id="p12_err_t1",
+            kind="lab_turn",
+            action="defend",
+            branch_kind="err",
+        )
+        routine_rec = stream_sse_turn(
+            client,
+            endpoint="/api/labs/lab.1_2/turn/stream",
+            payload={"message": "Follow up"},
+            step_id="p12_op_t2",
+            kind="lab_turn",
+            action="message",
+            branch_kind="op",
+        )
+
+    assert deep_rec.status_messages == ["Reviewing your Decision Brief against the 10-K…"]
+    assert deep_rec.lab_status_after == "revision_required"
+    assert deep_rec.decision_brief_saved is False
+    assert deep_rec.call_site == "tutor_deep"
+    assert deep_rec.reasoning_effort == "low"
+    assert deep_rec.tutor_paragraphs == ["Negative working capital creates float for Costco."]
+    assert deep_rec.cited_titles == ["COST Form 10-K"]
+
+    assert routine_rec.lab_status_after == "completed"
+    assert routine_rec.decision_brief_saved is True
+    assert routine_rec.call_site == "tutor"
+    assert routine_rec.reasoning_effort == "none"
+
+
+def test_lab_driver_sends_confirm_turn_after_revision_when_err_blocked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from api.app import create_app
+    from eval.v2_tutor_benchmark.lab_driver import run_lab_persona
+    from eval.v2_tutor_benchmark.loader import Tier3TurnBudget, load_persona_suite
+    from eval.v2_tutor_benchmark.runner_helpers import configure_benchmark_env, restore_benchmark_env
+
+    monkeypatch.setenv("RAGBOT_OFFLINE", "1")
+    prev_env, _, model_id = configure_benchmark_env(live=False)
+    try:
+        suite = load_persona_suite(BENCHMARK_DIR)
+        persona = next(p for p in suite.personas if p.persona_id == "lab_phase2_err_vs_op")
+        err_branch = persona.lab_branches[0]
+        # Use a phrase matching labs/phase2.py trap regex so real api/labs.py enters revision_required.
+        triggered_err_t1 = err_branch.turns[0].model_copy(
+            update={"message": "Costco has negative working capital, so it is running out of cash."}
+        )
+        patched_err_branch = err_branch.model_copy(update={"turns": [triggered_err_t1, err_branch.turns[1]]})
+        patched_persona = persona.model_copy(update={"lab_branches": [patched_err_branch, persona.lab_branches[1]]})
+
+        app = create_app(f"sqlite:///{tmp_path / 'lab_confirm.db'}", index_path=None)
+        try:
+            budget = Tier3TurnBudget(max_turns=80, max_usd=3.0)
+            rec = run_lab_persona(
+                app,
+                patched_persona,
+                budget=budget,
+                live=False,
+                seen_model_ids=set(),
+                seen_retrieval_ids=set(),
+                expected_primary_model_id=model_id,
+            )
+        finally:
+            app.state.db.close()
+    finally:
+        restore_benchmark_env(prev_env)
+
+    assert rec.lab_err_blocked_until_revised is True
+    assert rec.lab_op_stress_turns == 1
+    assert rec.lab_op_brief_accepted is True
+    assert budget.turns_used == 5
+    by_step = {t.step_id: t for t in rec.turns}
+    assert by_step["p12_err_t1"].lab_status_after == "revision_required"
+    assert by_step["p12_err_t2"].lab_status_after == "in_progress"
+    assert by_step["p12_err_t2"].decision_brief_saved is False
+    assert by_step["p12_err_t2_confirm"].lab_status_after == "completed"
+    assert by_step["p12_err_t2_confirm"].decision_brief_saved is True
+    assert rec.misconceptions
+    assert all(m.state == "resolved" for m in rec.misconceptions)
