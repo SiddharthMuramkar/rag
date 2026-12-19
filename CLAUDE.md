@@ -12,3 +12,18 @@
 3. **Next.js 16 rule**: `web/next.config.ts` sets `cacheComponents: true`. Never export `runtime` or `dynamic` from App Router files.
 4. **Heavy verification**: Always run full verification through `./scripts/verify.sh` (automatically serialized via `lockf`/`flock` with zero live API spend).
 5. **Anti-requirements**: No streaks, badges, points, leaderboards, or countdown timers anywhere. No silent fallbacks or placeholder `foo`/`bar` data.
+6. **Reporting**: When reporting to me: be extremely concise. Sacrifice grammar for the sake of concision.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs are tracked in GitHub Issues on `SiddharthMuramkar/rag` via `gh`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default triage labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context repo (`GLOSSARY.md` and `docs/adr/` at the repo root). See `docs/agents/domain.md`.
