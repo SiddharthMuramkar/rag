@@ -292,12 +292,13 @@ test.describe("live /map, 7_00 Concept Map, upgraded /progress, and 17 Lab miles
     expect(mainText).not.toMatch(RAW_ID_RE);
   });
 
-  test("/learn surfaces all 17 Real-World Lab milestones while keeping Class 2 unblocked until Lab 1.2 ships", async ({
+  test("/learn surfaces all 17 Real-World Lab milestones with Class 1 Labs enabled and Classes 2-7 coming soon", async ({
     signedInPage,
   }) => {
     resetLearner();
 
-    // Curriculum API models all 17 Real-World Lab milestones across all 7 Classes.
+    // Curriculum API models all 17 Real-World Lab milestones across all 7 Classes:
+    // Class 1 Labs (Lab 1.1 & Lab 1.2) are enabled; Classes 2-7 remain coming soon.
     const res = await signedInPage.request.get(`${URLS.signedIn}/api/bff/api/curriculum`);
     expect(res.status()).toBe(200);
     const body = (await res.json()) as {
@@ -308,10 +309,11 @@ test.describe("live /map, 7_00 Concept Map, upgraded /progress, and 17 Lab miles
     };
     const allLabs = body.tracks.flatMap((t) => t.labs);
     expect(allLabs).toHaveLength(17);
-    expect(allLabs.every((lab) => lab.enabled === false)).toBe(true);
+    expect(allLabs.filter((lab) => lab.enabled).map((lab) => lab.lab_id)).toEqual(["lab.1_1", "lab.1_2"]);
+    expect(allLabs.filter((lab) => !lab.enabled)).toHaveLength(15);
     expect(allLabs.filter((lab) => lab.is_class_gate)).toHaveLength(7);
 
-    // /learn renders Course 1's Lab 1.1 (Recommended) and Lab 1.2 (Course milestone) cleanly.
+    // /learn renders Course 1's Lab 1.1 (Recommended) and Lab 1.2 (Course milestone) as Locked until their prerequisite lessons complete.
     await signedInPage.goto("/learn");
     await expect(signedInPage.getByTestId("journey-summary")).toBeVisible();
 
@@ -320,12 +322,12 @@ test.describe("live /map, 7_00 Concept Map, upgraded /progress, and 17 Lab miles
     await expect(lab11).toBeVisible();
     await expect(lab11).toContainText("Lab 1.1:");
     await expect(lab11).toContainText("Recommended");
-    await expect(lab11).toContainText("Coming soon");
+    await expect(lab11).toContainText("Locked");
 
     await expect(lab12).toBeVisible();
     await expect(lab12).toContainText("Lab 1.2:");
     await expect(lab12).toContainText("Course milestone");
-    await expect(lab12).toContainText("Coming soon");
+    await expect(lab12).toContainText("Locked");
 
     await expectQuietHeader(signedInPage, { signedIn: true, label: "/learn with labs" });
     await expectNoJargon(signedInPage, "/learn with labs");

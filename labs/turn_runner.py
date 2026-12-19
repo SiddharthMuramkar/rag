@@ -6,18 +6,20 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from core.domain import Chunk, DecisionBrief, LabDefinition, LabSessionState, UserId
+from labs.carryover import resolve_lab_carryover
+from labs.dispatch import build_workspace_data_for_lab, recall_concepts_for_lab, verify_phase1_for_lab
 from labs.errors import InvalidLabInputError
 from labs.firewall import build_lab_guide_query
 from labs.library import get_filing_traps_for_pair
 from labs.library_models import Core8CompanyEntry, FilingTrapSpec
 from labs.models import (
     LabCallSiteTag,
+    LabCarryoverContext,
     LabPhase1Inputs,
     LabPhase1Verification,
     LabWorkspaceData,
     LabWorkspaceView,
 )
-from labs.phase1 import build_lab1_1_workspace_data, verify_lab1_1_phase1
 from labs.phase2 import (
     Phase2Evaluation,
     build_final_trap_outcomes,
@@ -36,14 +38,7 @@ from labs.state import (
     append_lab_turns,
     parse_phase1_inputs,
     parse_string_set,
-    project_lab1_1_workspace_view,
-)
-
-_RECALL_CONCEPTS: tuple[str, ...] = (
-    "concept.cash_flow_statement",
-    "concept.accrual_vs_cash",
-    "concept.capex_and_reinvestment",
-    "concept.working_capital",
+    project_lab_workspace_view,
 )
 
 
@@ -65,6 +60,7 @@ class PreparedLabTurn:
     prompt_deps: LabPromptDeps
     active_traps: tuple[FilingTrapSpec, ...]
     deterministic_eval: Phase2Evaluation | None
+    carryover: LabCarryoverContext | None = None
 
 
 def _search_lab_guides(deps: LabRuntimeDeps, lab: LabDefinition, text: str) -> list[Chunk]:
@@ -92,13 +88,17 @@ def prepare_lab_turn(
         raise InvalidLabInputError("This Lab Decision Brief is already completed and saved.")
 
     inputs = parse_phase1_inputs(session.visual_state)
-    workspace = build_lab1_1_workspace_data(anchor=anchor, peer=peer)
-    verification = verify_lab1_1_phase1(anchor=anchor, peer=peer, inputs=inputs)
+    workspace = build_workspace_data_for_lab(lab_id=lab.lab_id, anchor=anchor, peer=peer, inputs=inputs)
+    verification = verify_phase1_for_lab(lab_id=lab.lab_id, anchor=anchor, peer=peer, inputs=inputs)
+    carryover = resolve_lab_carryover(
+        lab_id=lab.lab_id, anchor=anchor, briefs=deps.repository.list_decision_briefs(user_id=user_id)
+    )
 
     stress_asked = int(session.visual_state.get("stress_questions_asked") or 0)
     if session.phase == "investigate":
         guides = _search_lab_guides(deps, lab, cleaned)
         prompt = build_phase1_hint_prompt(
+            lab_id=lab.lab_id,
             anchor_ticker=anchor.ticker,
             anchor_name=anchor.name,
             peer_ticker=peer.ticker,
@@ -108,6 +108,7 @@ def prepare_lab_turn(
             verification=verification,
             guide_chunks=guides,
             learner_message=cleaned,
+            carryover=carryover,
         )
         call_site: LabCallSiteTag = "tutor"
         traps: tuple[FilingTrapSpec, ...] = ()
@@ -118,6 +119,7 @@ def prepare_lab_turn(
             lab_id=lab.lab_id, verification=verification, active_traps=traps, learner_text=cleaned
         )
         prompt = build_phase2_defense_prompt(
+            lab_id=lab.lab_id,
             anchor_ticker=anchor.ticker,
             anchor_name=anchor.name,
             peer_ticker=peer.ticker,
@@ -129,6 +131,7 @@ def prepare_lab_turn(
             evaluation=det_eval,
             stress_questions_asked=stress_asked,
             learner_message=cleaned,
+            carryover=carryover,
         )
         call_site = "tutor_deep"
 
@@ -146,6 +149,7 @@ def prepare_lab_turn(
         active_traps=traps,
         deterministic_eval=det_eval,
         stress_questions_asked=0 if session.phase == "investigate" else stress_asked,
+        carryover=carryover,
     )
 
     return PreparedLabTurn(
@@ -163,6 +167,7 @@ def prepare_lab_turn(
         prompt_deps=pdeps,
         active_traps=traps,
         deterministic_eval=det_eval,
+        carryover=carryover,
     )
 
 
@@ -174,8 +179,13 @@ def _save_and_project(
     saved_brief: DecisionBrief | None = None,
 ) -> LabWorkspaceView:
     deps.repository.save_lab_session(updated)
-    return project_lab1_1_workspace_view(
-        lab=prepared.lab, anchor=prepared.anchor, peer=prepared.peer, session=updated, saved_brief=saved_brief
+    return project_lab_workspace_view(
+        lab=prepared.lab,
+        anchor=prepared.anchor,
+        peer=prepared.peer,
+        session=updated,
+        saved_brief=saved_brief,
+        carryover=prepared.carryover,
     )
 
 
@@ -255,13 +265,13 @@ def finalize_lab_turn(
     deps.repository.record_lab_completion(
         user_id=prepared.user_id, lab_id=prepared.lab.lab_id, brief_id=final_brief.brief_id
     )
-    for cid in _RECALL_CONCEPTS:
+    for cid in recall_concepts_for_lab(prepared.lab.lab_id):
         if cid in prepared.lab.allowed_concept_ids:
             mastery.record_active_recall(
                 user_id=prepared.user_id,
                 concept_id=cid,
                 source_id=f"{prepared.lab.lab_id}:{final_brief.brief_id}",
-                summary=f"Defended {prepared.anchor.ticker} cash reality in {prepared.lab.title}.",
+                summary=f"Defended {prepared.anchor.ticker} filing decision in {prepared.lab.title}.",
             )
     vs["saved_brief_id"] = final_brief.brief_id
     completed = prepared.session.model_copy(

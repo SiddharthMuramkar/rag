@@ -15,10 +15,16 @@ from core.domain import (
     LabPhase,
     LabSessionState,
     LabSessionStatus,
-    LabVerdict,
     Paragraph,
     TickerSymbol,
     UserId,
+)
+from labs.dispatch import (
+    build_visual_surface_for_lab,
+    build_workspace_data_for_lab,
+    next_session_for_lab,
+    validate_verdict_for_lab,
+    verify_phase1_for_lab,
 )
 from labs.errors import InvalidLabInputError
 from labs.firewall import strip_trap_cards_for_client
@@ -26,19 +32,13 @@ from labs.library import get_baseline_snapshot
 from labs.library_models import Core8CompanyEntry
 from labs.models import (
     LabCallSiteTag,
+    LabCarryoverContext,
     LabConversationTurn,
     LabPhase1Inputs,
     LabRemediationNotice,
     LabWorkspaceView,
 )
-from labs.phase1 import (
-    LAB1_1_NEXT_SESSION_ID,
-    LAB1_1_VERDICT_OPTIONS,
-    build_lab1_1_workspace_data,
-    to_company_card_view,
-    verify_lab1_1_phase1,
-)
-from labs.visual_surface import build_lab1_1_visual_surface
+from labs.phase1 import to_company_card_view
 
 
 def parse_phase1_inputs(visual_state: dict[str, Any]) -> LabPhase1Inputs:
@@ -183,11 +183,10 @@ def build_committed_draft_brief(
     now: datetime,
 ) -> DecisionBrief:
     """Validate Step 3/4 commitment fields and construct (or revise) the Phase 2 draft DecisionBrief."""
-    workspace = build_lab1_1_workspace_data(anchor=anchor, peer=peer)
+    workspace = build_workspace_data_for_lab(lab_id=lab.lab_id, anchor=anchor, peer=peer, inputs=inputs)
     pills_by_path = {p.computed_path: p for p in workspace.available_evidence_pills}
     unique_paths = list(dict.fromkeys(inputs.selected_evidence_paths))
-    if inputs.primary_call not in LAB1_1_VERDICT_OPTIONS:
-        raise InvalidLabInputError("Choose Cash-Backed, Mixed — Watch Closely, or Cash Mirage before committing.")
+    verdict = validate_verdict_for_lab(lab.lab_id, inputs)
     if not (2 <= len(unique_paths) <= 3) or any(p not in pills_by_path for p in unique_paths):
         raise InvalidLabInputError("Pin 2 to 3 verified filing metrics before committing your call.")
     falsifier = " ".join(inputs.falsifier.split()).strip()
@@ -210,7 +209,7 @@ def build_committed_draft_brief(
         class_number=lab.class_number,
         ticker=anchor.ticker,
         peer_ticker=peer.ticker,
-        verdict=LabVerdict(primary_call=inputs.primary_call),
+        verdict=verdict,
         evidence_pills=[pills_by_path[p] for p in unique_paths],
         falsifier=falsifier,
         trap_outcomes=[],
@@ -220,19 +219,20 @@ def build_committed_draft_brief(
     )
 
 
-def project_lab1_1_workspace_view(
+def project_lab_workspace_view(
     *,
     lab: LabDefinition,
     anchor: Core8CompanyEntry,
     peer: Core8CompanyEntry,
     session: LabSessionState,
     saved_brief: DecisionBrief | None = None,
+    carryover: LabCarryoverContext | None = None,
 ) -> LabWorkspaceView:
     """Build a strictly client-safe LabWorkspaceView (guaranteed zero server-only Trap Cards)."""
     vs = session.visual_state
     inputs = parse_phase1_inputs(vs)
-    workspace = build_lab1_1_workspace_data(anchor=anchor, peer=peer)
-    verification = verify_lab1_1_phase1(anchor=anchor, peer=peer, inputs=inputs)
+    workspace = build_workspace_data_for_lab(lab_id=lab.lab_id, anchor=anchor, peer=peer, inputs=inputs)
+    verification = verify_phase1_for_lab(lab_id=lab.lab_id, anchor=anchor, peer=peer, inputs=inputs)
     stress_asked = int(vs.get("stress_questions_asked") or 0)
     can_revise = session.phase == "defend" and session.status in ("revision_required", "in_progress")
 
@@ -245,9 +245,14 @@ def project_lab1_1_workspace_view(
         computed_metrics=workspace.computed_metrics,
         available_evidence_pills=workspace.available_evidence_pills,
         verdict_options=workspace.verdict_options,
+        primary_verdict_label=workspace.primary_verdict_label,
+        secondary_verdict_label=workspace.secondary_verdict_label,
+        secondary_verdict_options=workspace.secondary_verdict_options,
         clinic_tieback_prompt=workspace.clinic_tieback_prompt,
         clinic_tieback_options=workspace.clinic_tieback_options,
         required_tag_line_ids=workspace.required_tag_line_ids,
+        screen_params=workspace.screen_params,
+        carryover=carryover,
         phase1_inputs=inputs,
         phase1_verification=verification,
         turns=parse_turns(vs),
@@ -256,6 +261,11 @@ def project_lab1_1_workspace_view(
         ready_to_save_brief=session.phase == "complete" and saved_brief is not None,
         saved_brief=saved_brief,
         can_revise_brief=can_revise,
-        next_lesson_session_id=LAB1_1_NEXT_SESSION_ID if lab.lab_id == "lab.1_1" else None,
-        visual_surface=build_lab1_1_visual_surface(anchor=anchor, peer=peer, workspace=workspace, inputs=inputs),
+        next_lesson_session_id=next_session_for_lab(lab.lab_id),
+        visual_surface=build_visual_surface_for_lab(
+            lab_id=lab.lab_id, anchor=anchor, peer=peer, workspace=workspace, inputs=inputs
+        ),
     )
+
+
+project_lab1_1_workspace_view = project_lab_workspace_view

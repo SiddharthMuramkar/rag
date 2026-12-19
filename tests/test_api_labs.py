@@ -90,9 +90,16 @@ def test_get_labs_lock_gate_and_anchor_selection_contract(lab_client: TestClient
     assert ws["visual_surface"]["mode"] == "lab"
     assert ws["visual_surface"]["catalog_id"] == "diversified.v2"
 
-    # Unknown lab -> 404; Lab 1.2 runtime not active yet -> 400.
+    # Unknown lab -> 404; Lab 1.2 runtime is now active -> 200 with zero Trap Card leakage.
     assert lab_client.post("/api/labs/lab.9_9/start").status_code == 404
-    assert lab_client.post("/api/labs/lab.1_2/start").status_code == 400
+    lab12_start = lab_client.post("/api/labs/lab.1_2/start")
+    assert lab12_start.status_code == 200
+    assert "trap_cards" not in lab12_start.text.lower()
+    ws12 = lab12_start.json()
+    assert ws12["anchor"]["ticker"] == "COST"
+    assert ws12["peer"]["ticker"] == "XOM"
+    assert ws12["visual_surface"] is not None
+    assert ws12["visual_surface"]["mode"] == "lab"
 
 
 def test_skip_lab_and_anchor_switch_persist_neutral_baseline_snapshots(lab_client: TestClient) -> None:

@@ -23,6 +23,15 @@ from core.domain import (
 )
 from core.domain.visuals import VisualSurfaceSnapshot
 from labs.filing_models import CompanyArchetype
+from labs.models_screen import (
+    Lab12ClientScreenParams as Lab12ClientScreenParams,
+)
+from labs.models_screen import (
+    LabCarryoverContext as LabCarryoverContext,
+)
+from labs.models_screen import (
+    LabCarryoverSource as LabCarryoverSource,
+)
 
 LabStatementKind = Literal["income_statement", "balance_sheet", "cash_flow"]
 LabMetricTone = Literal["positive", "caution", "danger", "neutral"]
@@ -105,8 +114,19 @@ class LabPhase1Inputs(BaseModel):
     user_cash_reconciled_total: float | None = None
     clinic_tieback_choice: str | None = None
     primary_call: str | None = None
+    secondary_call: str | None = None
     selected_evidence_paths: list[str] = Field(default_factory=list)
     falsifier: str = ""
+    stress_shock_pct: float = Field(default=-20.0, ge=-30.0, le=0.0)
+    include_lease_basis_b: bool = True
+    capitalize_rd: bool = True
+    rd_amort_life_years: int | None = Field(default=None, ge=1, le=20)
+    deduct_sbc_from_fcf: bool = True
+    user_basis_b_roic_pct: float | None = None
+    user_all_in_coverage: float | None = None
+    user_stressed_all_in_coverage: float | None = None
+    user_stress_breaks_coverage: bool | None = None
+    screen_diagnostic_choice: str | None = None
 
 
 class LabStepCheckItem(BaseModel):
@@ -164,7 +184,7 @@ class LabRemediationNotice(BaseModel):
 
 
 class LabWorkspaceData(BaseModel):
-    """Pure deterministic workspace rows, computed metrics, and Lab 1.1 prompt metadata."""
+    """Pure deterministic workspace rows, computed metrics, and Lab prompt metadata."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -172,9 +192,13 @@ class LabWorkspaceData(BaseModel):
     computed_metrics: list[LabComputedMetric]
     available_evidence_pills: list[EvidencePill]
     verdict_options: list[str]
+    primary_verdict_label: str = "Verdict"
+    secondary_verdict_label: str | None = None
+    secondary_verdict_options: list[str] = Field(default_factory=list)
     clinic_tieback_prompt: str
     clinic_tieback_options: list[ClinicTiebackOption]
     required_tag_line_ids: list[str]
+    screen_params: Lab12ClientScreenParams | None = None
 
 
 class LabWorkspaceView(BaseModel):
@@ -190,9 +214,14 @@ class LabWorkspaceView(BaseModel):
     computed_metrics: list[LabComputedMetric]
     available_evidence_pills: list[EvidencePill]
     verdict_options: list[str]
+    primary_verdict_label: str = "Verdict"
+    secondary_verdict_label: str | None = None
+    secondary_verdict_options: list[str] = Field(default_factory=list)
     clinic_tieback_prompt: str
     clinic_tieback_options: list[ClinicTiebackOption]
     required_tag_line_ids: list[str]
+    screen_params: Lab12ClientScreenParams | None = None
+    carryover: LabCarryoverContext | None = None
     phase1_inputs: LabPhase1Inputs
     phase1_verification: LabPhase1Verification
     turns: list[LabConversationTurn] = Field(default_factory=list)

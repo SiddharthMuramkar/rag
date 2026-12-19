@@ -6,6 +6,8 @@ from datetime import UTC, datetime
 from typing import Any
 
 from core.domain import AnchorCompanySelection, DecisionBrief, LabDefinition, LabId, LabSessionState, UserId
+from labs.carryover import resolve_lab_carryover, sync_sessions_on_anchor_switch
+from labs.dispatch import SUPPORTED_RUNTIME_LAB_IDS, next_session_for_lab
 from labs.errors import (
     AnchorRequiredError,
     InvalidLabInputError,
@@ -23,7 +25,7 @@ from labs.library import (
 )
 from labs.library_models import Core8CompanyEntry
 from labs.models import LabCatalogItem, LabListResponse, LabPhase1Inputs, LabWorkspaceView
-from labs.phase1 import LAB1_1_ID, LAB1_1_NEXT_SESSION_ID, to_company_card_view
+from labs.phase1 import LAB1_1_ID, to_company_card_view
 from labs.ports import (
     LabMasteryRecallPort,
     LabMisconceptionPort,
@@ -37,7 +39,7 @@ from labs.state import (
     build_new_lab_session,
     fresh_visual_state,
     parse_phase1_inputs,
-    project_lab1_1_workspace_view,
+    project_lab_workspace_view,
 )
 from labs.turn_runner import PreparedLabTurn, finalize_lab_turn, prepare_lab_turn
 
@@ -52,7 +54,7 @@ __all__ = [
 
 
 class RealWorldLabService:
-    """Orchestrates Anchor Company selection, Lab 1.1 Phase 1/2 state, Trap Card gating, and Decision Briefs."""
+    """Orchestrates Anchor Company selection, Class 1 Lab Phase 1/2 state, Trap Cards, and Decision Briefs."""
 
     def __init__(
         self,
@@ -77,11 +79,28 @@ class RealWorldLabService:
         except KeyError as exc:
             raise UnknownLabError(f"Unknown Real-World Lab: {lab_id}") from exc
 
-    def _require_lab1_1_runtime(self, lab_id: LabId) -> LabDefinition:
+    def _require_supported_runtime(self, lab_id: LabId) -> LabDefinition:
         lab = self._require_lab(lab_id)
-        if lab.lab_id != LAB1_1_ID:
+        if lab.lab_id not in SUPPORTED_RUNTIME_LAB_IDS:
             raise InvalidLabInputError(f"Lab {lab.lab_id} runtime is scheduled for the next milestone.")
         return lab
+
+    def _project_view(
+        self,
+        *,
+        user_id: UserId,
+        lab: LabDefinition,
+        anchor: Core8CompanyEntry,
+        peer: Core8CompanyEntry,
+        session: LabSessionState,
+        saved_brief: DecisionBrief | None = None,
+    ) -> LabWorkspaceView:
+        carryover = resolve_lab_carryover(
+            lab_id=lab.lab_id, anchor=anchor, briefs=self._deps.repository.list_decision_briefs(user_id=user_id)
+        )
+        return project_lab_workspace_view(
+            lab=lab, anchor=anchor, peer=peer, session=session, saved_brief=saved_brief, carryover=carryover
+        )
 
     def _is_unlocked(self, *, user_id: UserId, lab: LabDefinition) -> tuple[bool, str | None]:
         if self._progression.is_unlock_all(user_id):
@@ -126,7 +145,7 @@ class RealWorldLabService:
                     status=status,
                     locked_reason=reason,
                     latest_brief_id=lab_briefs[-1].brief_id if lab_briefs else None,
-                    next_lesson_session_id=LAB1_1_NEXT_SESSION_ID if lab.lab_id == LAB1_1_ID else None,
+                    next_lesson_session_id=next_session_for_lab(lab.lab_id),
                 )
             )
         return LabListResponse(
@@ -137,7 +156,7 @@ class RealWorldLabService:
         )
 
     def select_anchor(self, *, user_id: UserId, ticker: str) -> AnchorCompanySelection:
-        """Persist Anchor Company; on switch, reset active Lab 1.1 session and write neutral baseline."""
+        """Persist Anchor Company; on switch, reset active Class 1 Lab sessions and write neutral baseline."""
         try:
             company = get_company(ticker)
         except KeyError as exc:
@@ -145,22 +164,8 @@ class RealWorldLabService:
         prev = self._deps.repository.get_anchor_company(user_id)
         saved = self._deps.repository.save_anchor_company(user_id=user_id, ticker=company.ticker)
         if prev is not None and prev.ticker != company.ticker:
-            self._handle_anchor_switch(user_id=user_id, new_ticker=company.ticker)
+            sync_sessions_on_anchor_switch(repository=self._deps.repository, user_id=user_id, new_ticker=company.ticker)
         return saved
-
-    def _handle_anchor_switch(self, *, user_id: UserId, new_ticker: str) -> None:
-        peer = get_contrast_peer(new_ticker, LAB1_1_ID)
-        existing = self._deps.repository.get_lab_session(user_id=user_id, lab_id=LAB1_1_ID)
-        if existing is not None and existing.status != "completed":
-            self._deps.repository.save_lab_session(
-                build_new_lab_session(user_id=user_id, lab_id=LAB1_1_ID, anchor_ticker=new_ticker, peer_ticker=peer)
-            )
-        briefs = self._deps.repository.list_decision_briefs(user_id=user_id)
-        if not any(b.lab_id == LAB1_1_ID and b.ticker == new_ticker for b in briefs):
-            lab11 = get_lab_definition(LAB1_1_ID)
-            self._deps.repository.save_decision_brief(
-                build_baseline_decision_brief(user_id=user_id, lab=lab11, ticker=new_ticker)
-            )
 
     def skip_lab(self, *, user_id: UserId, lab_id: LabId, ticker: str | None = None) -> DecisionBrief:
         """Record a neutral baseline_snapshot when skipping an optional Lab (rejected on Class-end gates)."""
@@ -216,20 +221,20 @@ class RealWorldLabService:
 
     def start_lab(self, *, user_id: UserId, lab_id: LabId) -> LabWorkspaceView:
         """Start or resume a Real-World Lab for the Learner's active Anchor Company."""
-        lab = self._require_lab1_1_runtime(lab_id)
+        lab = self._require_supported_runtime(lab_id)
         anchor, peer, session = self._load_or_init_session(user_id=user_id, lab=lab)
-        saved_brief = self._find_saved_brief(
+        saved = self._find_saved_brief(
             user_id=user_id, lab_id=lab.lab_id, brief_id=session.visual_state.get("saved_brief_id")
         )
-        return project_lab1_1_workspace_view(
-            lab=lab, anchor=anchor, peer=peer, session=session, saved_brief=saved_brief
+        return self._project_view(
+            user_id=user_id, lab=lab, anchor=anchor, peer=peer, session=session, saved_brief=saved
         )
 
     def checkpoint_lab(
         self, *, user_id: UserId, lab_id: LabId, inputs: LabPhase1Inputs | None = None, reopen_phase1: bool = False
     ) -> LabWorkspaceView:
         """Save Phase 1 step inputs or reopen Phase 1 from Phase 2 ('Revise Brief')."""
-        lab = self._require_lab1_1_runtime(lab_id)
+        lab = self._require_supported_runtime(lab_id)
         anchor, peer, session = self._load_or_init_session(user_id=user_id, lab=lab)
         vs = dict(session.visual_state)
         phase, status = session.phase, session.status
@@ -241,11 +246,11 @@ class RealWorldLabService:
             update={"phase": phase, "status": status, "visual_state": vs, "updated_at": datetime.now(UTC)}
         )
         self._deps.repository.save_lab_session(updated)
-        return project_lab1_1_workspace_view(lab=lab, anchor=anchor, peer=peer, session=updated)
+        return self._project_view(user_id=user_id, lab=lab, anchor=anchor, peer=peer, session=updated)
 
     def commit_lab(self, *, user_id: UserId, lab_id: LabId, inputs: LabPhase1Inputs | None = None) -> LabWorkspaceView:
         """Lock Phase 1 verdict, 2-3 evidence pills, and falsifier into draft_brief and enter Phase 2 defense."""
-        lab = self._require_lab1_1_runtime(lab_id)
+        lab = self._require_supported_runtime(lab_id)
         anchor, peer, session = self._load_or_init_session(user_id=user_id, lab=lab)
         vs = dict(session.visual_state)
         active = inputs if inputs is not None else parse_phase1_inputs(vs)
@@ -265,11 +270,11 @@ class RealWorldLabService:
             }
         )
         self._deps.repository.save_lab_session(updated)
-        return project_lab1_1_workspace_view(lab=lab, anchor=anchor, peer=peer, session=updated)
+        return self._project_view(user_id=user_id, lab=lab, anchor=anchor, peer=peer, session=updated)
 
     def prepare_turn(self, *, user_id: UserId, lab_id: LabId, message: str) -> PreparedLabTurn:
         """Validate session and prepare either a Phase 1 hint or Phase 2 defense turn."""
-        lab = self._require_lab1_1_runtime(lab_id)
+        lab = self._require_supported_runtime(lab_id)
         anchor, peer, session = self._load_or_init_session(user_id=user_id, lab=lab)
         return prepare_lab_turn(
             deps=self._deps, user_id=user_id, lab=lab, anchor=anchor, peer=peer, session=session, message=message

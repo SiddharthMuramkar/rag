@@ -19,6 +19,8 @@ export type LabCallSiteTag = "tutor" | "tutor_deep";
 
 export type LabBlockerStatus = "active" | "resolved";
 
+export type LabCarryoverSource = "prior_brief" | "baseline_snapshot";
+
 /** One Session card with linear progression unlock state and saved resume progress. */
 export interface SessionOverview {
   session: Session;
@@ -635,6 +637,53 @@ export interface ClinicTiebackOption {
   label: string;
 }
 
+/** Compact Lab 1.1 context carried into Lab 1.2 (learner brief digest or neutral baseline_snapshot). */
+export interface LabCarryoverContext {
+  source: "prior_brief" | "baseline_snapshot";
+  source_lab_id: string;
+  ticker: string;
+  peer_ticker: string;
+  headline_call: string;
+  summary: string;
+  switched_from_ticker: string | null;
+  evidence_pills: EvidencePill[];
+  falsifier_or_truths: string;
+}
+
+/** Audited SEC filing inputs powering Lab 1.2's live 60 fps browser screen & stress slider. */
+export interface Lab12ClientScreenParams {
+  revenue: number;
+  ebit: number;
+  net_income: number;
+  depreciation: number;
+  interest_expense: number;
+  tax_rate: number;
+  book_equity: number;
+  headline_debt: number;
+  cash: number;
+  short_term_investments: number;
+  current_assets: number;
+  accounts_receivable: number;
+  current_liabilities: number;
+  operating_lease_liability: number;
+  hidden_finance_lease_liability: number;
+  lease_discount_rate_pct: number;
+  lease_commitments: number[];
+  thereafter_lease_commitment: number;
+  uncommenced_lease_commitments: number;
+  capitalized_interest: number;
+  operating_cash_flow: number;
+  capex: number;
+  stock_based_comp: number;
+  rsu_tax_withholdings: number;
+  rd_applicable: boolean;
+  current_rd: number;
+  past_rd_by_year: number[];
+  default_rd_amort_life: number;
+  variable_costs: number;
+  fixed_costs: number;
+}
+
 /** Learner inputs across the four deterministic Phase 1 steps (Investigate & Commit). */
 export interface LabPhase1Inputs {
   step: 1 | 2 | 3 | 4;
@@ -644,8 +693,19 @@ export interface LabPhase1Inputs {
   user_cash_reconciled_total: number | null;
   clinic_tieback_choice: string | null;
   primary_call: string | null;
+  secondary_call: string | null;
   selected_evidence_paths: string[];
   falsifier: string;
+  stress_shock_pct: number;
+  include_lease_basis_b: boolean;
+  capitalize_rd: boolean;
+  rd_amort_life_years: number | null;
+  deduct_sbc_from_fcf: boolean;
+  user_basis_b_roic_pct: number | null;
+  user_all_in_coverage: number | null;
+  user_stressed_all_in_coverage: number | null;
+  user_stress_breaks_coverage: boolean | null;
+  screen_diagnostic_choice: string | null;
 }
 
 /** Deterministic verification outcome for a single Phase 1 check. */
@@ -700,9 +760,14 @@ export interface LabWorkspaceView {
   computed_metrics: LabComputedMetric[];
   available_evidence_pills: EvidencePill[];
   verdict_options: string[];
+  primary_verdict_label: string;
+  secondary_verdict_label: string | null;
+  secondary_verdict_options: string[];
   clinic_tieback_prompt: string;
   clinic_tieback_options: ClinicTiebackOption[];
   required_tag_line_ids: string[];
+  screen_params: Lab12ClientScreenParams | null;
+  carryover: LabCarryoverContext | null;
   phase1_inputs: LabPhase1Inputs;
   phase1_verification: LabPhase1Verification;
   turns: LabConversationTurn[];

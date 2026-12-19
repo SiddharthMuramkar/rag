@@ -224,8 +224,11 @@ from labs.filing_models import CompanyArchetype  # noqa: E402
 from labs.models import (  # noqa: E402
     ClinicTiebackOption,
     CompanyCardView,
+    Lab12ClientScreenParams,
     LabBlockerStatus,
     LabCallSiteTag,
+    LabCarryoverContext,
+    LabCarryoverSource,
     LabCatalogItem,
     LabComputedMetric,
     LabConversationTurn,
@@ -417,6 +420,7 @@ API_UNIONS: tuple[tuple[str, str], ...] = (
     ("LabTurnRole", _literal_union(LabTurnRole)),
     ("LabCallSiteTag", _literal_union(LabCallSiteTag)),
     ("LabBlockerStatus", _literal_union(LabBlockerStatus)),
+    ("LabCarryoverSource", _literal_union(LabCarryoverSource)),
 )
 
 API_MODELS: tuple[type[BaseModel], ...] = (
@@ -483,6 +487,8 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     LabFilingLine,
     LabComputedMetric,
     ClinicTiebackOption,
+    LabCarryoverContext,
+    Lab12ClientScreenParams,
     LabPhase1Inputs,
     LabStepCheckItem,
     LabPhase1Verification,

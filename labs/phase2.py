@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from core.domain import ConceptId, Paragraph, TrapOutcome, TrapOutcomeStatus
+from labs.lab1_2_phase2 import LAB1_2_CONCEPT_LABELS, LAB1_2_TRAP_ERR_REGEX
 from labs.library_models import FilingTrapSpec
 from labs.models import LabPhase1Verification, LabRemediationNotice
 
@@ -19,6 +20,7 @@ CONCEPT_LABELS: dict[ConceptId, str] = {
     "concept.working_capital": "Working Capital & Cash Timing",
     "concept.cash_flow_statement": "Cash Flow Statement & Payout Funding",
     "concept.capex_and_reinvestment": "Capital Expenditures & Free Cash Flow",
+    **LAB1_2_CONCEPT_LABELS,
 }
 
 _ADVICE_PATTERNS: tuple[re.Pattern[str], ...] = (
@@ -79,6 +81,7 @@ _TRAP_ERR_REGEX: dict[str, tuple[re.Pattern[str], ...]] = {
         re.compile(r"(non-?cash|equity)\s+gain\s+(is|was)\s+(real\s+)?cash", re.IGNORECASE),
         re.compile(r"air\s+traffic\s+liability\s+is\s+(already\s+)?profit", re.IGNORECASE),
     ),
+    **LAB1_2_TRAP_ERR_REGEX,
 }
 
 
@@ -228,7 +231,7 @@ def build_final_trap_outcomes(
                 note=(
                     "Concept misconception corrected and verified after revision."
                     if err_status == "resolved"
-                    else "Cash and statement mechanics verified cleanly against the filing."
+                    else "Filing and statement mechanics verified cleanly against the filing."
                 ),
             )
         )
@@ -239,7 +242,7 @@ def build_final_trap_outcomes(
                 severity="opinion_stress",
                 status="opinion_challenged" if stress_questions_asked > 0 else "clear",
                 note=(
-                    "Learner defended their judgment against the key cash-quality counterweight."
+                    "Learner defended their judgment against the key filing counterweight."
                     if stress_questions_asked > 0
                     else "Judgment recorded with explicit falsifier."
                 ),

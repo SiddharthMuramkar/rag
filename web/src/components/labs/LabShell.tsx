@@ -32,14 +32,20 @@ export function LabShell({ labId, renderVisualSurface }: LabShellProps) {
     return <StudioLoadingSkeleton />;
   }
 
+  const isLab12 = labId === "lab.1_2";
   const activeCatalogEntry = lab.catalog?.labs.find((item) => item.lab.lab_id === labId) ?? null;
   const activeTicker = lab.workspace?.anchor.ticker ?? lab.catalog?.anchor?.ticker ?? null;
   const nextLessonHref = activeCatalogEntry?.next_lesson_session_id
     ? `/learn/${encodeURIComponent(activeCatalogEntry.next_lesson_session_id)}`
-    : "/learn/session.1_05_accounting_inconsistencies";
+    : isLab12
+      ? "/learn/session.2_00_preview"
+      : "/learn/session.1_05_accounting_inconsistencies";
   const prerequisiteHref = activeCatalogEntry?.lab.after_session_id
     ? `/learn/${encodeURIComponent(activeCatalogEntry.lab.after_session_id)}`
-    : "/learn/session.1_04a_cashflow_statements_illustrations";
+    : isLab12
+      ? "/learn/session.1_06a_financial_ratios_illustrations"
+      : "/learn/session.1_04a_cashflow_statements_illustrations";
+  const prerequisiteLabel = isLab12 ? "Lesson 1.06a" : "Lesson 1.04a";
 
   async function handleSkip() {
     await lab.skipLab();
@@ -62,14 +68,14 @@ export function LabShell({ labId, renderVisualSurface }: LabShellProps) {
             {activeCatalogEntry?.lab.title ?? "Real-World Lab"}
           </h1>
           <p className="text-[15px] leading-relaxed text-[var(--ink-muted)]">
-            {lab.lockedReason ?? "Finish Lesson 1.04a to open this lab."}
+            {lab.lockedReason ?? `Finish ${prerequisiteLabel} to open this lab.`}
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <Link
               href={prerequisiteHref}
               className="rounded-full bg-[var(--emerald-deep,#106b4f)] px-5 py-2.5 text-[14px] font-semibold text-white hover:opacity-95"
             >
-              Open Lesson 1.04a →
+              Open {prerequisiteLabel} →
             </Link>
             <Link
               href={JOURNEY_HREF}
@@ -101,6 +107,7 @@ export function LabShell({ labId, renderVisualSurface }: LabShellProps) {
   } else if ((lab.stage === "onboarding" || lab.pickerOpen) && lab.catalog) {
     body = (
       <AnchorCompanyPicker
+        labId={labId}
         starterCompanies={lab.catalog.starter_companies}
         allCompanies={lab.catalog.all_companies}
         activeTicker={activeTicker}

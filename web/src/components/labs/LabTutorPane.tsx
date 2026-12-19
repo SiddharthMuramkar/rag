@@ -42,9 +42,15 @@ export function LabTutorPane({
       ? "Work through Steps 1–4 on the left. Ask a question anytime if a line item looks confusing."
       : "Explain your verdict using the filing numbers. Watch for conceptual checks before locking in your brief.";
 
+  const isLab12 = workspace.lab.lab_id === "lab.1_2";
   const nextLessonHref = workspace.next_lesson_session_id
     ? `/learn/${encodeURIComponent(workspace.next_lesson_session_id)}`
     : "/learn";
+  const nextLessonCta = isLab12 ? "Continue to Class 2 →" : "Continue to Lesson 1.05 →";
+
+  function formatVerdict(primary: string, secondary: string | null | undefined): string {
+    return secondary ? `${primary} · ${secondary}` : primary;
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -77,7 +83,11 @@ export function LabTutorPane({
           <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-3.5 text-[13.5px]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-semibold text-[var(--ink)]">
-                Committed call: {workspace.session.draft_brief.verdict.primary_call}
+                Committed call:{" "}
+                {formatVerdict(
+                  workspace.session.draft_brief.verdict.primary_call,
+                  workspace.session.draft_brief.verdict.secondary_call,
+                )}
               </span>
               {workspace.can_revise_brief && !isCompleted ? (
                 <button
@@ -203,7 +213,11 @@ export function LabTutorPane({
               Saved Brief Summary
             </p>
             <h3 className="mt-1 font-serif text-[18px] font-semibold text-[var(--ink)]">
-              {workspace.saved_brief.ticker} · {workspace.saved_brief.verdict.primary_call}
+              {workspace.saved_brief.ticker} ·{" "}
+              {formatVerdict(
+                workspace.saved_brief.verdict.primary_call,
+                workspace.saved_brief.verdict.secondary_call,
+              )}
             </h3>
             <p className="mt-1.5 text-[13.5px] text-[var(--ink-muted)]">
               Paired with {workspace.saved_brief.peer_ticker} · Falsifier:{" "}
@@ -214,7 +228,7 @@ export function LabTutorPane({
                 href={nextLessonHref}
                 className="rounded-full bg-[var(--emerald-deep,#106b4f)] px-4 py-2 text-[13.5px] font-semibold text-white hover:opacity-95"
               >
-                Continue to Lesson 1.05 →
+                {nextLessonCta}
               </Link>
               <Link
                 href="/progress"

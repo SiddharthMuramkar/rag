@@ -23,28 +23,45 @@ from core.domain import ModelCallRecord, Paragraph, SessionId
 from labs.prompts import LabDefenseReply, LabHintReply, LabPromptDeps
 
 
-def _offline_hint_reply(deps: LabPromptDeps) -> LabHintReply:
+def _metric_summary(deps: LabPromptDeps) -> str:
     metrics = {m.path: m.formatted_value for m in deps.workspace.computed_metrics}
+    if deps.lab_id == "lab.1_2":
+        return (
+            f"Basis B ROIC {metrics.get('/computed/basis_b_roic_after_tax_pct', 'N/A')}, "
+            f"All-In Coverage {metrics.get('/computed/all_in_interest_coverage', 'N/A')}, and "
+            f"-20% Stressed Coverage {metrics.get('/computed/stressed_all_in_interest_coverage', 'N/A')}"
+        )
+    return (
+        f"OCF / Net Income {metrics.get('/computed/ocf_to_net_income_pct', 'N/A')} and "
+        f"Headline Free Cash Flow {metrics.get('/computed/free_cash_flow_m', 'N/A')}"
+    )
+
+
+def _verdict_label(deps: LabPromptDeps) -> str:
+    primary = deps.phase1_inputs.primary_call or "your call"
+    secondary = deps.phase1_inputs.secondary_call
+    return f"{primary} / {secondary}" if secondary else primary
+
+
+def _offline_hint_reply(deps: LabPromptDeps) -> LabHintReply:
     mismatches = deps.phase1_verification.mismatches
     if mismatches:
         first = mismatches[0]
         p1 = Paragraph(
-            text=(
-                f"Look closely at {deps.anchor_name} ({deps.anchor_ticker}) on Step {first.step}: {first.expected_hint}"
-            )
+            text=f"Look closely at {deps.anchor_name} ({deps.anchor_ticker}) on Step {first.step}: {first.expected_hint}"
         )
     else:
         p1 = Paragraph(
             text=(
                 f"Your checks for {deps.anchor_name} ({deps.anchor_ticker}) already line up with the filing: "
-                f"OCF / Net Income is {metrics.get('/computed/ocf_to_net_income_pct', 'N/A')} and "
-                f"Headline Free Cash Flow is {metrics.get('/computed/free_cash_flow_m', 'N/A')}."
+                f"{_metric_summary(deps)}."
             )
         )
+    focus = "lender and owner verdicts" if deps.lab_id == "lab.1_2" else "verdict"
     p2 = Paragraph(
         text=(
-            f"Compare that against {deps.peer_name} ({deps.peer_ticker}), then decide which verdict "
-            f"matches the cash evidence and write the specific number that would change your mind."
+            f"Compare that against {deps.peer_name} ({deps.peer_ticker}), then decide which {focus} "
+            f"match the filing evidence and write the specific number that would change your mind."
         )
     )
     return LabHintReply(say=[p1, p2])
@@ -52,28 +69,27 @@ def _offline_hint_reply(deps: LabPromptDeps) -> LabHintReply:
 
 def _offline_defense_reply(deps: LabPromptDeps) -> LabDefenseReply:
     ev = deps.deterministic_eval
-    verdict = deps.phase1_inputs.primary_call or "your call"
-    metrics = {m.path: m.formatted_value for m in deps.workspace.computed_metrics}
+    verdict = _verdict_label(deps)
 
     if ev is not None and ev.has_concept_errors:
         trap_ids = [t.trap_id for t in ev.triggered_error_traps]
         if ev.triggered_error_traps:
             trap = ev.triggered_error_traps[0]
-            lead = trap.concept_error_prompt
-            detail = trap.deterministic_truth
+            lead, detail = trap.concept_error_prompt, trap.deterministic_truth
         else:
             first_m = deps.phase1_verification.mismatches[0]
             lead = f"Hold on — one of your filing checks for {deps.anchor_ticker} does not match the 10-K yet."
             detail = first_m.expected_hint
-        p1 = Paragraph(text=lead)
-        p2 = Paragraph(
-            text=(
-                f"{detail} Review the linked Class 1 lesson if helpful, then click Revise Brief "
-                f"to update your numbers and re-defend your call."
-            )
-        )
         return LabDefenseReply(
-            say=[p1, p2],
+            say=[
+                Paragraph(text=lead),
+                Paragraph(
+                    text=(
+                        f"{detail} Review the linked Class 1 lesson if helpful, then click Revise Brief "
+                        f"to update your numbers and re-defend your call."
+                    )
+                ),
+            ],
             concept_error_trap_ids=trap_ids,
             asks_stress_question=False,
             verdict_accepted=False,
@@ -81,36 +97,36 @@ def _offline_defense_reply(deps: LabPromptDeps) -> LabDefenseReply:
 
     if deps.stress_questions_asked == 0 and deps.active_traps:
         trap = deps.active_traps[0]
-        p1 = Paragraph(
-            text=(
-                f"Your cash math for {deps.anchor_name} ({deps.anchor_ticker}) checks out cleanly "
-                f"(OCF / Net Income {metrics.get('/computed/ocf_to_net_income_pct', 'N/A')}, "
-                f"Headline FCF {metrics.get('/computed/free_cash_flow_m', 'N/A')}). "
-                f"Before we lock in {verdict}, let's test one counterweight."
-            )
-        )
-        p2 = Paragraph(text=trap.opinion_stress_prompt)
         return LabDefenseReply(
-            say=[p1, p2],
+            say=[
+                Paragraph(
+                    text=(
+                        f"Your filing math for {deps.anchor_name} ({deps.anchor_ticker}) checks out cleanly "
+                        f"({_metric_summary(deps)}). Before we lock in {verdict}, let's test one counterweight."
+                    )
+                ),
+                Paragraph(text=trap.opinion_stress_prompt),
+            ],
             concept_error_trap_ids=[],
             asks_stress_question=True,
             verdict_accepted=False,
         )
 
-    p1 = Paragraph(
-        text=(
-            f"Well defended. Your numbers reconcile cleanly to {deps.anchor_name}'s 10-K and your "
-            f"reasoning addresses the key cash-quality counterweight directly."
-        )
-    )
-    p2 = Paragraph(
-        text=(
-            f"Your {verdict} Decision Brief for {deps.anchor_ticker} (paired with {deps.peer_ticker}) "
-            f"and your falsifier are now saved — no buy or sell advice needed, just disciplined filing evidence."
-        )
-    )
     return LabDefenseReply(
-        say=[p1, p2],
+        say=[
+            Paragraph(
+                text=(
+                    f"Well defended. Your numbers reconcile cleanly to {deps.anchor_name}'s 10-K and your "
+                    f"reasoning addresses the key filing counterweight directly."
+                )
+            ),
+            Paragraph(
+                text=(
+                    f"Your {verdict} Decision Brief for {deps.anchor_ticker} (paired with {deps.peer_ticker}) "
+                    f"and your falsifier are now saved — no buy or sell advice needed, just disciplined filing evidence."
+                )
+            ),
+        ],
         concept_error_trap_ids=[],
         asks_stress_question=False,
         verdict_accepted=True,

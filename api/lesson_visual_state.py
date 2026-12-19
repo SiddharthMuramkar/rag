@@ -13,6 +13,7 @@ from core.domain import Lesson, Session, SessionId, VisualSurfaceSnapshot
 from core.loader import CurriculumCatalog
 from core.progression import compute_curriculum_progression
 from persistence.db import Database
+from persistence.lab_repo import LabRepository
 from persistence.progression import get_unlock_all, list_completed_session_ids
 from persistence.visual_state import load_visual_state_checkpoint, save_visual_state_checkpoint
 from visuals import VisualValidationError, validate_snapshot
@@ -59,10 +60,13 @@ def _resolve_unlocked_lesson(request: Request, *, user_id: str, lesson_id: str) 
 
     db: Database = request.app.state.db
     completed = list_completed_session_ids(db, user_id=user_id)
+    lab_repo: LabRepository = request.app.state.lab_repo
+    completed_labs = lab_repo.list_completed_lab_ids(user_id=user_id)
     unlock_all = get_unlock_all(db, user_id=user_id)
     progression = compute_curriculum_progression(
         catalog,
         completed_session_ids=completed,
+        completed_lab_ids=completed_labs,
         unlock_all=unlock_all,
     )
     session_prog = progression.get_session(session.session_id)

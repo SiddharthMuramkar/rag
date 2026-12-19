@@ -338,6 +338,9 @@ function makeWorkspace(overrides: Partial<LabWorkspaceView> = {}): LabWorkspaceV
       },
     ],
     verdict_options: ["Cash-Backed", "Mixed — Watch Closely", "Cash Mirage"],
+    primary_verdict_label: "Verdict",
+    secondary_verdict_label: null,
+    secondary_verdict_options: [],
     clinic_tieback_prompt:
       "What explains the gap between reported Net Income and cash arriving in the bank?",
     clinic_tieback_options: [
@@ -356,6 +359,8 @@ function makeWorkspace(overrides: Partial<LabWorkspaceView> = {}): LabWorkspaceV
       "line.capex",
       "line.ending_cash_and_restricted",
     ],
+    screen_params: null,
+    carryover: null,
     phase1_inputs: {
       step: 1,
       tagged_line_ids: [],
@@ -364,8 +369,19 @@ function makeWorkspace(overrides: Partial<LabWorkspaceView> = {}): LabWorkspaceV
       user_cash_reconciled_total: null,
       clinic_tieback_choice: null,
       primary_call: null,
+      secondary_call: null,
       selected_evidence_paths: [],
       falsifier: "",
+      stress_shock_pct: -20,
+      include_lease_basis_b: true,
+      capitalize_rd: true,
+      rd_amort_life_years: null,
+      deduct_sbc_from_fcf: true,
+      user_basis_b_roic_pct: null,
+      user_all_in_coverage: null,
+      user_stressed_all_in_coverage: null,
+      user_stress_breaks_coverage: null,
+      screen_diagnostic_choice: null,
     },
     phase1_verification: {
       all_passed: false,

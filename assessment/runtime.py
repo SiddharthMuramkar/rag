@@ -37,6 +37,7 @@ from core.loader import CurriculumCatalog
 from core.progression import compute_curriculum_progression, is_lesson_ready
 from mastery.decay import apply_decay, select_due_concepts_for_assessment
 from persistence.assessment_repo import AssessmentRepository
+from persistence.lab_repo import LabRepository
 from persistence.lessons import get_lesson_progress
 from persistence.mastery_repo import MasteryRepository
 from persistence.progression import get_unlock_all, list_completed_session_ids
@@ -87,9 +88,11 @@ class AssessmentRuntime:
         if get_unlock_all(self._repo.db, user_id=user_id):
             return
         completed = list_completed_session_ids(self._repo.db, user_id=user_id)
+        completed_labs = LabRepository(self._repo.db).list_completed_lab_ids(user_id=user_id)
         progression = compute_curriculum_progression(
             self._catalog,
             completed_session_ids=completed,
+            completed_lab_ids=completed_labs,
             unlock_all=False,
         )
         state = progression.get_session(session_id)

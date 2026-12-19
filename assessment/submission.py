@@ -21,6 +21,7 @@ from core.domain import (
 from core.loader import CurriculumCatalog
 from persistence.assessment_repo import AssessmentRepository
 from persistence.db import Connection
+from persistence.lab_repo import LabRepository
 from persistence.mastery_repo import MasteryRepository
 from persistence.misconception_repo import MisconceptionRepository
 from persistence.progression import get_unlock_all, list_completed_session_ids, record_session_completion
@@ -63,6 +64,7 @@ def build_result_view(
         catalog=catalog,
         session_id=assessment.session_id,
         completed_session_ids=list_completed_session_ids(repo.db, user_id=user_id),
+        completed_lab_ids=LabRepository(repo.db).list_completed_lab_ids(user_id=user_id),
         unlock_all=get_unlock_all(repo.db, user_id=user_id),
         attempt_passed=passed,
     )

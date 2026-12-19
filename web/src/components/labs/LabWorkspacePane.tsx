@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useState, type ReactNode } from "react";
-import { VisualRenderer } from "@/components/visuals";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { VisualRenderer, createFinanceOperationSync } from "@/components/visuals";
 import type {
   LabFilingLine,
   LabPhase1Inputs,
@@ -12,6 +12,12 @@ import type {
   VisualAction,
   VisualSurfaceSnapshot,
 } from "@/generated/visuals";
+import {
+  Lab12Step2Checks,
+  Lab12Step3Verdicts,
+  LabCarryoverBanner,
+  buildLab12ScreenInput,
+} from "./Lab12Steps";
 
 const STATEMENT_LABELS: Readonly<Record<LabFilingLine["statement"], string>> = {
   income_statement: "Income Statement",
@@ -41,6 +47,7 @@ export function LabWorkspacePane({
   onCommit,
   renderVisualSurface,
 }: LabWorkspacePaneProps) {
+  const isLab12 = workspace.lab.lab_id === "lab.1_2";
   const [inputs, setInputs] = useState<LabPhase1Inputs>(workspace.phase1_inputs);
   const [fcfText, setFcfText] = useState<string>(
     workspace.phase1_inputs.user_headline_fcf !== null
@@ -52,6 +59,21 @@ export function LabWorkspacePane({
       ? String(workspace.phase1_inputs.user_cash_reconciled_total)
       : "",
   );
+  const [roicText, setRoicText] = useState<string>(
+    workspace.phase1_inputs.user_basis_b_roic_pct !== null
+      ? String(workspace.phase1_inputs.user_basis_b_roic_pct)
+      : "",
+  );
+  const [covText, setCovText] = useState<string>(
+    workspace.phase1_inputs.user_all_in_coverage !== null
+      ? String(workspace.phase1_inputs.user_all_in_coverage)
+      : "",
+  );
+  const [stressCovText, setStressCovText] = useState<string>(
+    workspace.phase1_inputs.user_stressed_all_in_coverage !== null
+      ? String(workspace.phase1_inputs.user_stressed_all_in_coverage)
+      : "",
+  );
 
   const editable = workspace.session.phase === "investigate" && workspace.session.status !== "completed";
   const taggedSet = new Set(inputs.tagged_line_ids);
@@ -61,9 +83,47 @@ export function LabWorkspacePane({
     editable &&
     !busy &&
     Boolean(inputs.primary_call) &&
+    (!isLab12 || Boolean(inputs.secondary_call)) &&
     inputs.selected_evidence_paths.length >= 2 &&
     inputs.selected_evidence_paths.length <= 3 &&
     inputs.falsifier.trim().length >= 12;
+
+  const lab12Sync = useMemo(() => {
+    const screenParams = workspace.screen_params;
+    if (!isLab12 || !screenParams) return null;
+    return createFinanceOperationSync({
+      operation: "lab1_2_screen",
+      mapParams: (params) => {
+        const shockPct =
+          typeof params.shock_pct === "number" ? params.shock_pct : inputs.stress_shock_pct;
+        const includeLease =
+          typeof params.include_lease_basis_b === "boolean"
+            ? params.include_lease_basis_b
+            : inputs.include_lease_basis_b;
+        const capRd =
+          typeof params.capitalize_rd === "boolean" ? params.capitalize_rd : inputs.capitalize_rd;
+        const deductSbc =
+          typeof params.deduct_sbc_from_fcf === "boolean"
+            ? params.deduct_sbc_from_fcf
+            : inputs.deduct_sbc_from_fcf;
+        return buildLab12ScreenInput(screenParams, {
+          shockPct,
+          includeLeaseBasisB: includeLease,
+          capitalizeRd: capRd,
+          rdAmortLife: inputs.rd_amort_life_years ?? screenParams.default_rd_amort_life,
+          deductSbc,
+        });
+      },
+    });
+  }, [
+    inputs.capitalize_rd,
+    inputs.deduct_sbc_from_fcf,
+    inputs.include_lease_basis_b,
+    inputs.rd_amort_life_years,
+    inputs.stress_shock_pct,
+    isLab12,
+    workspace.screen_params,
+  ]);
 
   function toggleTag(lineId: string) {
     if (!editable) return;
@@ -104,6 +164,9 @@ export function LabWorkspacePane({
       step: 4,
       user_headline_fcf: parseOptionalNumber(fcfText),
       user_cash_reconciled_total: parseOptionalNumber(cashText),
+      user_basis_b_roic_pct: parseOptionalNumber(roicText),
+      user_all_in_coverage: parseOptionalNumber(covText),
+      user_stressed_all_in_coverage: parseOptionalNumber(stressCovText),
     };
   }
 
@@ -118,6 +181,30 @@ export function LabWorkspacePane({
           ...prev,
           step: Math.max(prev.step, 1) as LabPhase1Inputs["step"],
           tagged_line_ids: lineIds,
+        }));
+      } else if (path === "/inputs/shock_pct" && typeof value === "number") {
+        setInputs((prev) => ({
+          ...prev,
+          step: Math.max(prev.step, 2) as LabPhase1Inputs["step"],
+          stress_shock_pct: value,
+        }));
+      } else if (path === "/inputs/include_lease_basis_b" && typeof value === "boolean") {
+        setInputs((prev) => ({
+          ...prev,
+          step: Math.max(prev.step, 2) as LabPhase1Inputs["step"],
+          include_lease_basis_b: value,
+        }));
+      } else if (path === "/inputs/capitalize_rd" && typeof value === "boolean") {
+        setInputs((prev) => ({
+          ...prev,
+          step: Math.max(prev.step, 2) as LabPhase1Inputs["step"],
+          capitalize_rd: value,
+        }));
+      } else if (path === "/inputs/deduct_sbc_from_fcf" && typeof value === "boolean") {
+        setInputs((prev) => ({
+          ...prev,
+          step: Math.max(prev.step, 2) as LabPhase1Inputs["step"],
+          deduct_sbc_from_fcf: value,
         }));
       } else if (path === "/inputs/verdict" && typeof value === "string") {
         setInputs((prev) => ({
@@ -151,13 +238,28 @@ export function LabWorkspacePane({
         step: 4,
         user_headline_fcf: parseOptionalNumber(fcfText),
         user_cash_reconciled_total: parseOptionalNumber(cashText),
+        user_basis_b_roic_pct: parseOptionalNumber(roicText),
+        user_all_in_coverage: parseOptionalNumber(covText),
+        user_stressed_all_in_coverage: parseOptionalNumber(stressCovText),
         selected_evidence_paths: activePills,
       };
-      if (next.primary_call && next.falsifier.trim().length >= 12) {
+      if (next.primary_call && (!isLab12 || next.secondary_call) && next.falsifier.trim().length >= 12) {
         onCommit(next);
       }
     },
-    [busy, cashText, editable, fcfText, inputs, onCommit, workspace.available_evidence_pills],
+    [
+      busy,
+      cashText,
+      covText,
+      editable,
+      fcfText,
+      inputs,
+      isLab12,
+      onCommit,
+      roicText,
+      stressCovText,
+      workspace.available_evidence_pills,
+    ],
   );
 
   return (
@@ -191,6 +293,8 @@ export function LabWorkspacePane({
           </a>
         </div>
 
+        {workspace.carryover ? <LabCarryoverBanner carryover={workspace.carryover} /> : null}
+
         {workspace.visual_surface ? (
           <div className="rounded-2xl border border-[var(--line)] bg-[var(--paper-raised,#fffdf9)] p-4">
             {renderVisualSurface ? (
@@ -199,6 +303,8 @@ export function LabWorkspacePane({
               <VisualRenderer
                 snapshot={workspace.visual_surface}
                 interactive={editable}
+                localCalculator={lab12Sync?.localCalculator}
+                remoteCompute={lab12Sync?.remoteCompute}
                 onInputChange={handleVisualInputChange}
                 onAction={handleVisualAction}
               />
@@ -232,15 +338,18 @@ export function LabWorkspacePane({
         <div className="space-y-3 rounded-2xl border border-[var(--line)] bg-[var(--paper-raised,#fffdf9)] p-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-[15px] font-semibold text-[var(--ink)]">
-              Step 1 · Spot the cash bridge in the 10-K
+              {isLab12
+                ? "Step 1 · Spot the debt, lease, and earnings lines in the 10-K"
+                : "Step 1 · Spot the cash bridge in the 10-K"}
             </h2>
             <span className="text-[12px] text-[var(--ink-muted)]">
               Tagged {inputs.tagged_line_ids.length} lines
             </span>
           </div>
           <p className="text-[13.5px] text-[var(--ink-muted)]">
-            Mark Net Income, Operating Cash Flow, Capital Expenditures, and Ending Cash &amp;
-            Restricted Cash so you can trace accrual profit into cash.
+            {isLab12
+              ? "Mark Operating Income (EBIT), Gross Interest Expense, ASC 842 Operating Lease Liabilities, and Cash & Short-Term Investments before adjusting ratios and stress-testing coverage."
+              : "Mark Net Income, Operating Cash Flow, Capital Expenditures, and Ending Cash & Restricted Cash so you can trace accrual profit into cash."}
           </p>
 
           <div data-course-content="" className="overflow-x-auto">
@@ -293,6 +402,66 @@ export function LabWorkspacePane({
           </div>
         </div>
 
+        {/* Step 2 & Step 3: Lab 1.2 screen/dual-verdict vs Lab 1.1 cash-check/single-verdict */}
+        {isLab12 ? (
+          <>
+            <Lab12Step2Checks
+              workspace={workspace}
+              inputs={inputs}
+              editable={editable}
+              roicText={roicText}
+              covText={covText}
+              stressCovText={stressCovText}
+              onRoicChange={(raw) => {
+                setRoicText(raw);
+                setInputs((prev) => ({
+                  ...prev,
+                  step: Math.max(prev.step, 2) as LabPhase1Inputs["step"],
+                  user_basis_b_roic_pct: parseOptionalNumber(raw),
+                }));
+              }}
+              onCovChange={(raw) => {
+                setCovText(raw);
+                setInputs((prev) => ({
+                  ...prev,
+                  step: Math.max(prev.step, 2) as LabPhase1Inputs["step"],
+                  user_all_in_coverage: parseOptionalNumber(raw),
+                }));
+              }}
+              onStressCovChange={(raw) => {
+                setStressCovText(raw);
+                setInputs((prev) => ({
+                  ...prev,
+                  step: Math.max(prev.step, 2) as LabPhase1Inputs["step"],
+                  user_stressed_all_in_coverage: parseOptionalNumber(raw),
+                }));
+              }}
+              onUpdateInputs={setInputs}
+            />
+            <Lab12Step3Verdicts
+              workspace={workspace}
+              inputs={inputs}
+              editable={editable}
+              selectedPills={selectedPills}
+              onSelectLender={(option) =>
+                setInputs((prev) => ({
+                  ...prev,
+                  step: Math.max(prev.step, 3) as LabPhase1Inputs["step"],
+                  primary_call: option,
+                }))
+              }
+              onSelectOwner={(option) =>
+                setInputs((prev) => ({
+                  ...prev,
+                  step: Math.max(prev.step, 3) as LabPhase1Inputs["step"],
+                  secondary_call: option,
+                }))
+              }
+              onTogglePill={toggleEvidencePill}
+            />
+          </>
+        ) : (
+          <>
         {/* Step 2: Deterministic numerical checks + clinic tie-back */}
         <div className="space-y-4 rounded-2xl border border-[var(--line)] bg-[var(--paper-raised,#fffdf9)] p-4">
           <h2 className="text-[15px] font-semibold text-[var(--ink)]">
@@ -493,6 +662,8 @@ export function LabWorkspacePane({
             </div>
           </div>
         </div>
+          </>
+        )}
 
         {/* Step 4: Falsifier + Commit */}
         <div className="space-y-4 rounded-2xl border border-[var(--line)] bg-[var(--paper-raised,#fffdf9)] p-4">

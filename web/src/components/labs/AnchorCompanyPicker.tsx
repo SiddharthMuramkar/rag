@@ -12,6 +12,7 @@ const ARCHETYPE_LABELS: Readonly<Record<CompanyArchetype, string>> = {
 };
 
 export interface AnchorCompanyPickerProps {
+  labId?: string;
   starterCompanies: CompanyCardView[];
   allCompanies: CompanyCardView[];
   activeTicker: string | null;
@@ -25,6 +26,7 @@ export interface AnchorCompanyPickerProps {
 }
 
 export function AnchorCompanyPicker({
+  labId,
   starterCompanies,
   allCompanies,
   activeTicker,
@@ -113,7 +115,12 @@ export function AnchorCompanyPicker({
 
                 <div className="mt-4 flex items-center justify-between border-t border-[var(--line)] pt-3 text-[12.5px]">
                   <span className="text-[var(--ink-muted)]">
-                    Paired with <strong className="font-semibold text-[var(--ink)]">{company.contrast_peer_1_1}</strong>
+                    Paired with{" "}
+                    <strong className="font-semibold text-[var(--ink)]">
+                      {labId === "lab.1_2"
+                        ? company.contrast_peer_1_2
+                        : company.contrast_peer_1_1}
+                    </strong>
                   </span>
                   <span className="font-semibold text-[var(--emerald-deep,#106b4f)]">
                     {isCurrent ? "Current choice" : "Select company →"}
