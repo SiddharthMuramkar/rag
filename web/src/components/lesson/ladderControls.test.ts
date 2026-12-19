@@ -37,6 +37,7 @@ describe("ladderControls", () => {
     expect(parseRungFromBeatId("rung_1")).toBe(1);
     expect(parseRungFromBeatId("rung.2")).toBe(2);
     expect(parseRungFromBeatId("RUNG-3")).toBe(3);
+    expect(parseRungFromBeatId("beat.1_02_income_statements.rung_2")).toBe(2);
     expect(parseRungFromBeatId("beat.1_02_01_revenue")).toBeNull();
   });
 
@@ -65,15 +66,14 @@ describe("ladderControls", () => {
     expect(completedRungCount(done)).toBe(3);
   });
 
-  it("strips v2-only keys on v1_beats payloads and preserves them on v2_ladder", () => {
+  it("strips v2-only keys on v1_beats payloads and preserves valid LessonTurnRequest keys on v2_ladder", () => {
     const v1Body = buildLessonTurnPayload(
       false,
       {
         action: "message",
         message: "Hello",
         rung: 2,
-        ladder_command: "jump_rung",
-        focus_concept_id: "concept.revenue",
+        ladder_command: "wrap_up",
         visual_context: {
           surface_id: "surf.clinic_scenario",
           send_data_model: true,
@@ -96,20 +96,22 @@ describe("ladderControls", () => {
         action: "jump_beat",
         beat_id: "rung_2",
         rung: 2,
-        ladder_command: "jump_rung",
-        focus_concept_id: "concept.income_statement",
+        ladder_command: "wrap_up",
+        visual_context: {
+          surface_id: "surf.clinic_scenario",
+          send_data_model: true,
+          changed_inputs: [],
+        },
       },
       "split",
       "cid-2",
     );
     expect(v2Body).toEqual({
       action: "jump_beat",
-      beat_id: "rung_2",
       viewport: "split",
       client_turn_id: "cid-2",
       rung: 2,
-      ladder_command: "jump_rung",
-      focus_concept_id: "concept.income_statement",
+      ladder_command: "wrap_up",
     });
   });
 

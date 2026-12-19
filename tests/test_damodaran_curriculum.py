@@ -48,6 +48,11 @@ def test_all_16_widgets_mounted_and_valid_across_curriculum() -> None:
 
     mounted_widgets: set[str] = set()
     for lesson in catalog.lessons_by_session.values():
+        if lesson.pedagogy_version == "v2_ladder":
+            assert lesson.beats == []
+            assert [r.rung for r in lesson.rungs] == [1, 2, 3]
+            assert len(lesson.learning_goals) >= 1
+            continue
         assert len(lesson.beats) == 3
         for beat in lesson.beats:
             for mount in beat.widgets:

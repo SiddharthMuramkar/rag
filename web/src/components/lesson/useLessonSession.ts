@@ -28,7 +28,6 @@ import {
   reduceSseVisualFrame,
   resolveTargetBeatForConcept,
   resolveTargetRung,
-  rungBeatId,
   type V2LessonTurnPayload,
 } from "./ladderControls";
 import { formatVisualActionMessage, type TurnVisualContext } from "./visualState";
@@ -43,6 +42,7 @@ export interface UseLessonSessionOptions {
     explicitAction?: VisualAction,
     overrideSnapshot?: VisualSurfaceSnapshot | null,
   ) => TurnVisualContext | null;
+  flushVisualCheckpoint?: () => void;
   onTurnVisualContextSent?: () => void;
 }
 
@@ -276,12 +276,9 @@ export function useLessonSession(
             (next.progress.active_rung !== targetRung || Boolean(initialConceptId))
           ) {
             jumpedInitialRef.current = v2JumpKey;
-            const body: V2LessonTurnPayload = {
+            const body: LessonTurnRequest = {
               action: "jump_beat",
-              beat_id: rungBeatId(targetRung),
               rung: targetRung,
-              ladder_command: "jump_rung",
-              ...(initialConceptId ? { focus_concept_id: initialConceptId } : {}),
               viewport: detectViewport(),
             };
             try {
@@ -422,12 +419,12 @@ export function useLessonSession(
         v2Enabled && !payload.visual_context && payload.action !== "jump_beat"
           ? optionsRef.current?.getTurnVisualContext?.() ?? null
           : payload.visual_context ?? null;
+      if (v2Enabled && attachedVisualContext) {
+        optionsRef.current?.flushVisualCheckpoint?.();
+      }
       const body = buildLessonTurnPayload(
         v2Enabled,
-        {
-          ...payload,
-          ...(attachedVisualContext ? { visual_context: attachedVisualContext } : {}),
-        },
+        payload,
         detectViewport(),
         clientTurnId,
       );
@@ -565,11 +562,7 @@ export function useLessonSession(
   );
 
   const continueLesson = useCallback(
-    () =>
-      sendTurn({
-        action: "continue",
-        ...(isV2Ladder(stateRef.current) ? { ladder_command: "continue" as const } : {}),
-      }),
+    () => sendTurn({ action: "continue" }),
     [sendTurn],
   );
 
@@ -582,9 +575,7 @@ export function useLessonSession(
     (rung: RungNumber) =>
       sendTurn({
         action: "jump_beat",
-        beat_id: rungBeatId(rung),
         rung,
-        ladder_command: "jump_rung",
       }),
     [sendTurn],
   );
@@ -593,9 +584,8 @@ export function useLessonSession(
     const target = stateRef.current ? finalRungNumber(stateRef.current) : 3;
     return sendTurn({
       action: "jump_beat",
-      beat_id: rungBeatId(target),
       rung: target,
-      ladder_command: "jump_wrap_up",
+      ladder_command: "wrap_up",
       message: LADDER.jumpWrapUpMessage,
     });
   }, [sendTurn]);

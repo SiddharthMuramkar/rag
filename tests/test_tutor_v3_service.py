@@ -364,7 +364,7 @@ def test_b2_interleaved_visual_state_progress_and_turn_writes_preserve_v2_column
     user_id = "learner-b2-interleave"
     headers = {"x-learner-id": user_id}
     v2_sid = "session.1_02_income_statements"
-    v1_sid = "session.1_00_preview"
+    v1_sid = "session.3_02_structure_of_business"
     set_unlock_all(app.state.db, user_id=user_id, unlock_all=True)
     _install_v2_ladder_lesson(app, v2_sid, include_practice=True)
     try:

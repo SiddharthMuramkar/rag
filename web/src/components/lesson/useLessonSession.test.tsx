@@ -572,9 +572,10 @@ describe("useLessonSession", () => {
     expect(result.current.pendingTurn).toBeNull();
   });
 
-  it("sends v2_ladder commands and attaches changed-input visual_context without touching v1_beats payloads", async () => {
+  it("sends strict v2_ladder LessonTurnRequest commands and flushes visual checkpoints before turns", async () => {
     const v2State = makeV2LadderState();
     const onVisualSent = vi.fn();
+    const flushCheckpoint = vi.fn();
     const getVisualContext = vi.fn(() => ({
       surface_id: "surf.clinic_scenario",
       send_data_model: true as const,
@@ -586,6 +587,7 @@ describe("useLessonSession", () => {
     const { result } = renderHook(() =>
       useLessonSession(FIXTURE_SESSION_ID, null, {
         getTurnVisualContext: getVisualContext,
+        flushVisualCheckpoint: flushCheckpoint,
         onTurnVisualContextSent: onVisualSent,
       }),
     );
@@ -598,16 +600,12 @@ describe("useLessonSession", () => {
     );
 
     await act(() => result.current.sendMessage("Why did cash jump?"));
+    expect(flushCheckpoint).toHaveBeenCalledTimes(1);
     expect(bffPostStream).toHaveBeenLastCalledWith(
       TURN_STREAM,
       expect.objectContaining({
         action: "message",
         message: "Why did cash jump?",
-        visual_context: expect.objectContaining({
-          surface_id: "surf.clinic_scenario",
-          send_data_model: true,
-          changed_inputs: [{ path: "/inputs/collect_invoice", value: true }],
-        }),
       }),
       expect.any(Object),
     );
@@ -618,9 +616,7 @@ describe("useLessonSession", () => {
       TURN_STREAM,
       expect.objectContaining({
         action: "jump_beat",
-        beat_id: "rung_3",
         rung: 3,
-        ladder_command: "jump_rung",
       }),
       expect.any(Object),
     );
@@ -630,9 +626,8 @@ describe("useLessonSession", () => {
       TURN_STREAM,
       expect.objectContaining({
         action: "jump_beat",
-        beat_id: "rung_3",
         rung: 3,
-        ladder_command: "jump_wrap_up",
+        ladder_command: "wrap_up",
       }),
       expect.any(Object),
     );
@@ -660,15 +655,12 @@ describe("useLessonSession", () => {
         CLINIC_V2_SNAPSHOT,
       ),
     );
+    expect(flushCheckpoint).toHaveBeenCalledTimes(3);
     expect(bffPostStream).toHaveBeenLastCalledWith(
       TURN_STREAM,
       expect.objectContaining({
         action: "message",
         message: 'My call is "Cash lags accrual profit".',
-        visual_context: expect.objectContaining({
-          surface_id: "surf.clinic_scenario",
-          send_data_model: true,
-        }),
       }),
       expect.any(Object),
     );
@@ -692,10 +684,7 @@ describe("useLessonSession", () => {
       TURN,
       expect.objectContaining({
         action: "jump_beat",
-        beat_id: "rung_2",
         rung: 2,
-        ladder_command: "jump_rung",
-        focus_concept_id: "concept.accrual_accounting",
       }),
       expect.anything(),
     );

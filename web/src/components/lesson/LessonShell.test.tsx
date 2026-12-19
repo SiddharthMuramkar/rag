@@ -316,11 +316,6 @@ describe("LessonShell", () => {
       expect.objectContaining({
         action: "message",
         message: "Cash just matched revenue now!",
-        visual_context: expect.objectContaining({
-          surface_id: "surf.clinic_scenario",
-          send_data_model: true,
-          changed_inputs: [{ path: "/inputs/collect_invoice", value: true }],
-        }),
       }),
       expect.any(Object),
     );

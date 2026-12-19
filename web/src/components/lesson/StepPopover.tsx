@@ -11,7 +11,7 @@ import { createPortal } from "react-dom";
 import type { Beat, LadderRung, RungNumber } from "@/generated/domain";
 import { cn } from "@/lib/cn";
 import { LADDER, STEPS } from "@/copy/lesson";
-import { rungBeatId, sortedRungs } from "./ladderControls";
+import { isRungCompleted, sortedRungs } from "./ladderControls";
 
 export type StepStatus = "done" | "current" | "visited" | "available" | "future";
 
@@ -127,7 +127,7 @@ export function StepPopover({
     ? completed
       ? orderedRungs.length
       : orderedRungs.filter(
-          (item) => item.rung < activeRung || completedSet.has(rungBeatId(item.rung)),
+          (item) => item.rung < activeRung || isRungCompleted(item.rung, completedSet),
         ).length
     : ordered.filter((beat) => completedSet.has(beat.beat_id)).length;
 
@@ -294,7 +294,7 @@ export function StepPopover({
                           const isDone =
                             completed ||
                             item.rung < activeRung ||
-                            completedSet.has(rungBeatId(item.rung));
+                            isRungCompleted(item.rung, completedSet);
                           const status: StepStatus = isCurrent
                             ? "current"
                             : isDone

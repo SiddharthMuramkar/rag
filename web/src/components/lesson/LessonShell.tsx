@@ -76,12 +76,16 @@ export function LessonShell({
     | null
   >(null);
   const commitVisualBaselineRef = useRef<(() => void) | null>(null);
+  const flushVisualCheckpointRef = useRef<(() => void) | null>(null);
 
   const getTurnVisualContext = useCallback(
     (explicitAction?: VisualAction, overrideSnapshot?: VisualSurfaceSnapshot | null) =>
       consumeVisualContextRef.current?.(explicitAction, overrideSnapshot) ?? null,
     [],
   );
+  const flushVisualCheckpoint = useCallback(() => {
+    flushVisualCheckpointRef.current?.();
+  }, []);
   const onTurnVisualContextSent = useCallback(() => {
     commitVisualBaselineRef.current?.();
   }, []);
@@ -90,6 +94,7 @@ export function LessonShell({
     initialConceptId,
     initialRung,
     getTurnVisualContext,
+    flushVisualCheckpoint,
     onTurnVisualContextSent,
   });
 
@@ -112,11 +117,12 @@ export function LessonShell({
     pendingSurface: lesson.pendingTurn?.visualSurface ?? null,
   });
 
-  const { consumeTurnVisualContext, commitTurnBaseline } = visualCheckpoint;
+  const { consumeTurnVisualContext, commitTurnBaseline, flushCheckpoint } = visualCheckpoint;
   useEffect(() => {
     consumeVisualContextRef.current = consumeTurnVisualContext;
     commitVisualBaselineRef.current = () => commitTurnBaseline();
-  }, [consumeTurnVisualContext, commitTurnBaseline]);
+    flushVisualCheckpointRef.current = flushCheckpoint;
+  }, [consumeTurnVisualContext, commitTurnBaseline, flushCheckpoint]);
 
   const course = useMemo(() => {
     if (sessionTrackId) {

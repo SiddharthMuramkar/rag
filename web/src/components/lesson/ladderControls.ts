@@ -18,12 +18,10 @@ import {
 } from "@/generated/visuals";
 import type { TurnVisualContext } from "./visualState";
 
-export type LadderCommand = "continue" | "jump_rung" | "jump_wrap_up" | "skip_practice";
+export type LadderCommand = NonNullable<LessonTurnRequest["ladder_command"]>;
 
 export interface V2LessonTurnPayload extends LessonTurnRequest {
-  rung?: RungNumber | null;
-  ladder_command?: LadderCommand | null;
-  focus_concept_id?: string | null;
+  /** Client-only signal that visual inputs changed; flushed to /visual-state before /turn. */
   visual_context?: TurnVisualContext | null;
 }
 
@@ -60,9 +58,22 @@ export function parseRungParam(raw: string | null | undefined): RungNumber | nul
 
 export function parseRungFromBeatId(beatId: string | null | undefined): RungNumber | null {
   if (!beatId) return null;
-  const match = /^rung[_.-]?([123])$/i.exec(beatId.trim());
+  const trimmed = beatId.trim();
+  const match = /(?:^|\.)rung[_.-]?([123])$/i.exec(trimmed);
   if (!match?.[1]) return null;
   return parseRungParam(match[1]);
+}
+
+export function isRungCompleted(
+  rung: RungNumber,
+  completedBeatIds: Iterable<string>,
+): boolean {
+  for (const id of completedBeatIds) {
+    if (id === rungBeatId(rung) || parseRungFromBeatId(id) === rung) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export function activeRungNumber(state: LessonState): RungNumber {
@@ -91,9 +102,8 @@ export function completedRungCount(state: LessonState): number {
   if (ordered.length === 0) return 0;
   if (state.session_completed) return ordered.length;
   const active = activeRungNumber(state);
-  const doneIds = new Set(state.progress.completed_beat_ids);
   return ordered.filter(
-    (item) => item.rung < active || doneIds.has(rungBeatId(item.rung)),
+    (item) => item.rung < active || isRungCompleted(item.rung, state.progress.completed_beat_ids),
   ).length;
 }
 
@@ -126,19 +136,24 @@ export function resolveTargetBeatForConcept(
 }
 
 /**
- * Strip v2-only keys when targeting v1_beats so api/lesson.py's extra="forbid"
- * never rejects Classes 2-7 turns, while preserving v2 Ladder fields on v2_ladder lessons.
+ * Build a strictly valid api/lesson.py LessonTurnRequest (extra="forbid"):
+ * - Strips v2-only keys (rung, ladder_command) on v1_beats lessons.
+ * - Never sends client-only visual_context or synthetic non-BeatId strings.
  */
 export function buildLessonTurnPayload(
   v2Enabled: boolean,
   payload: V2LessonTurnPayload,
   viewport: "split" | "stacked",
   clientTurnId: string,
-): V2LessonTurnPayload {
+): LessonTurnRequest {
+  const validBeatId =
+    payload.beat_id && (!v2Enabled || payload.beat_id.startsWith("beat."))
+      ? payload.beat_id
+      : undefined;
   const base: LessonTurnRequest = {
     action: payload.action,
     ...(payload.message !== undefined ? { message: payload.message } : {}),
-    ...(payload.beat_id !== undefined ? { beat_id: payload.beat_id } : {}),
+    ...(validBeatId !== undefined ? { beat_id: validBeatId } : {}),
     ...(payload.selected_choice !== undefined ? { selected_choice: payload.selected_choice } : {}),
     viewport: payload.viewport ?? viewport,
     client_turn_id: clientTurnId,
@@ -151,12 +166,6 @@ export function buildLessonTurnPayload(
     ...(payload.rung !== undefined && payload.rung !== null ? { rung: payload.rung } : {}),
     ...(payload.ladder_command !== undefined && payload.ladder_command !== null
       ? { ladder_command: payload.ladder_command }
-      : {}),
-    ...(payload.focus_concept_id !== undefined && payload.focus_concept_id !== null
-      ? { focus_concept_id: payload.focus_concept_id }
-      : {}),
-    ...(payload.visual_context !== undefined && payload.visual_context !== null
-      ? { visual_context: payload.visual_context }
       : {}),
   };
 }
