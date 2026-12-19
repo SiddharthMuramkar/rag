@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 
 from core.domain import (
+    AssessmentItemRole,
     AttemptId,
     Concept,
     ConceptId,
@@ -80,6 +81,24 @@ class MasteryService:
             recorded_at=recorded_at,
         )
 
+    def record_active_recall(
+        self,
+        *,
+        user_id: UserId,
+        concept_id: ConceptId,
+        source_id: str,
+        summary: str,
+        recorded_at: datetime | None = None,
+    ) -> Mastery:
+        """Advance expanding recall interval after verified active recall (Lab defense or in-Lesson check)."""
+        return self._repo.record_active_recall(
+            user_id=user_id,
+            concept_id=concept_id,
+            source_id=source_id,
+            summary=summary,
+            recorded_at=recorded_at,
+        )
+
     def record_assessment_evidence(
         self,
         *,
@@ -90,9 +109,10 @@ class MasteryService:
         item_id: ItemId,
         source_id: str,
         summary: str,
+        role: AssessmentItemRole = "current_lesson",
         recorded_at: datetime | None = None,
     ) -> Mastery:
-        """Record isolated assessment evidence: passed grants 'solid' (§9.1)."""
+        """Record isolated assessment evidence: passed grants 'solid' (§9.1); interleaved preserves solid."""
         return self._repo.record_assessment_evidence(
             user_id=user_id,
             concept_id=concept_id,
@@ -101,6 +121,7 @@ class MasteryService:
             item_id=item_id,
             source_id=source_id,
             summary=summary,
+            role=role,
             recorded_at=recorded_at,
         )
 
@@ -119,7 +140,7 @@ class MasteryService:
         user_id: UserId,
         session: Session,
         now: datetime | None = None,
-        max_resurfaced: int = 2,
+        max_resurfaced: int = 1,
     ) -> tuple[list[Concept], list[Concept]]:
         """Return (declared_session_callbacks, decayed_resurfaced_callbacks) for one Session (§3, §9.3)."""
         graph = self._catalog.concept_graph
@@ -169,6 +190,7 @@ class MasteryService:
                     last_seen=eff.last_seen,
                     decay_due_at=eff.decay_due_at,
                     evidence_count=eff.evidence_count,
+                    review_stage=eff.review_stage,
                     is_frontier=cls.is_frontier,
                     is_locked=cls.is_locked,
                     unmet_prerequisite_ids=list(cls.unmet_prerequisite_ids),

@@ -193,7 +193,13 @@ def build_attempt_view(
         started_at=attempt.started_at,
         submitted_at=attempt.submitted_at,
         items=[
-            strip_item_answer_key(item, is_interleaved_review=(item.objective_id not in session_obj_ids))
+            strip_item_answer_key(
+                item,
+                is_interleaved_review=(
+                    assessment.role_for(item.item_id) == "interleaved_review"
+                    or item.objective_id not in session_obj_ids
+                ),
+            )
             for item in assessment.items
         ],
         draft_answers=drafts,
