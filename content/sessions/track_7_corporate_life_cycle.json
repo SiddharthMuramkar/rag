@@ -5428,7 +5428,7 @@
               "concept_ids": [
                 "concept.life_cycle_transitions"
               ],
-              "critical": false,
+              "critical": true,
               "outcome_ref": 7
             }
           ],
@@ -12756,7 +12756,7 @@
                 "concept.corporate_life_cycle",
                 "concept.narrative_and_numbers"
               ],
-              "critical": false,
+              "critical": true,
               "outcome_ref": 7
             }
           ],

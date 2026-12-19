@@ -2,7 +2,7 @@
 
 Build a finance course for adults who have never studied finance. A clinic owner should be able to open a set of accounts, explain why reported profit and bank cash differ, and eventually build and defend a range of values for a business — then repeat it with unfamiliar numbers and explain what would change their mind.
 
-The product builds on Prof. Aswath Damodaran's lectures, slides, practice questions, and valuation workbook across **7 courses, 163 lessons (136 with short tests, 27 exercise-only), 76 concepts, and 135 prerequisite edges**. The same fictional clinic connects Accounting through the Valuation workbench; real filings and unfamiliar cases test transfer.
+The product builds on Prof. Aswath Damodaran's lectures, slides, practice questions, and valuation workbook across **7 courses, 163 lessons (136 with short tests, 27 exercise-only), 76 concepts, and 148 prerequisite edges**. The same fictional clinic connects Accounting through the Valuation workbench; real filings and unfamiliar cases test transfer.
 
 ## 1. What the learner does
 
@@ -62,7 +62,7 @@ flowchart LR
 
 | Subsystem | Role in this repo | Entry points |
 | --- | --- | --- |
-| Curriculum & DAG | 7 courses, 163 lessons, 76 concepts, 135 prerequisite edges, linear progression, pure domain models, deterministic finance math | [core/loader.py](core/loader.py) · [core/progression.py](core/progression.py) · [core/dag.py](core/dag.py) · [core/domain/curriculum.py](core/domain/curriculum.py) · [core/finance/statements.py](core/finance/statements.py) |
+| Curriculum & DAG | 7 courses, 163 lessons, 76 concepts, 148 prerequisite edges, linear progression, pure domain models, deterministic finance math | [core/loader.py](core/loader.py) · [core/progression.py](core/progression.py) · [core/dag.py](core/dag.py) · [core/domain/curriculum.py](core/domain/curriculum.py) · [core/finance/statements.py](core/finance/statements.py) |
 | Tutor | Turn planning, adaptive DAG decomposition, structured `TutorTurn` generation, validation, plain-language guard, provider isolation | [agent/service.py](agent/service.py) · [agent/turn_planner.py](agent/turn_planner.py) · [agent/tutor.py](agent/tutor.py) · [agent/tutor_validation.py](agent/tutor_validation.py) · [agent/ports.py](agent/ports.py) · [agent/adapters/pydantic_ai_adapter.py](agent/adapters/pydantic_ai_adapter.py) |
 | Retrieval | 5-stage corpus ingestion, session/concept-scoped search, vector search & reranking, retrieval evaluation (strictly excludes `postclass/`) | [retrieval/service.py](retrieval/service.py) · [retrieval/ports.py](retrieval/ports.py) · [retrieval/adapters/memory_store.py](retrieval/adapters/memory_store.py) · [retrieval/adapters/pinecone_store.py](retrieval/adapters/pinecone_store.py) · [retrieval/eval.py](retrieval/eval.py) |
 | Widgets | Server- and client-validated interactive teaching pictures under the three-file rule, typed events merged into persisted lesson state | [widgets/registry.py](widgets/registry.py) · [api/widgets.py](api/widgets.py) · [web/src/components/widgets/WidgetRenderer.tsx](web/src/components/widgets/WidgetRenderer.tsx) · [web/src/components/lesson/VisualPane.tsx](web/src/components/lesson/VisualPane.tsx) |

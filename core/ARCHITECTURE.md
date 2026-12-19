@@ -3,7 +3,7 @@
 ## What Goes In
 - Curriculum seed files under `content/`:
   - `content/curriculum/tracks.json` (7 Damodaran Online classes)
-  - `content/concepts/track_*.json` (76 concepts and 135 directed prerequisite edges)
+  - `content/concepts/track_*.json` (76 concepts and 148 directed prerequisite edges)
   - `content/sessions/track_*.json` (163 sessions: 136 testable + 27 exercise-only, 489 beats, 163 objectives)
   - `content/datasets/real_statements.json` (hydrated into `$real_statements` widget tokens)
 - Per-learner `Mastery` maps (`dict[ConceptId, Mastery]`) and plain numeric financial inputs.
@@ -16,8 +16,8 @@
 - Exact deterministic financial calculations (`core/finance/`).
 
 ## Module Inventory
-- `core/__init__.py` — Re-exports `ConceptGraph`, `CycleError`, `UnknownConceptError`, `MASTERY_RANK`, `DEFAULT_CONTENT_DIR`, `load_concept_graph`, and `load_tracks`.
-- `core/dag.py` — `ConceptGraph` DAG engine: rejects cycles (`CycleError`), duplicate IDs/edges, and unknown concepts (`UnknownConceptError`); computes deterministic Kahn topological order; answers `direct_prerequisites`, `prerequisites_of`, `dependents_of`, `is_session_unlockable` (external objective prerequisites `>= working`), `find_frontier` (bottom-up unmastered path), and `validate_session_callbacks` (§3 weave rule).
+- `core/__init__.py` — Re-exports `ConceptGraph`, `BackwardEdgeError`, `CycleError`, `UnknownConceptError`, `MASTERY_RANK`, `DEFAULT_CONTENT_DIR`, `load_concept_graph`, and `load_tracks`.
+- `core/dag.py` — `ConceptGraph` DAG engine: rejects cycles (`CycleError`), backward cross-Class edges (`BackwardEdgeError`), duplicate IDs/edges, and unknown concepts (`UnknownConceptError`); computes deterministic Kahn topological order; answers `direct_prerequisites`, `prerequisites_of`, `dependents_of`, `is_session_unlockable` (external objective prerequisites `>= working`), `find_frontier` (bottom-up unmastered path), and `validate_session_callbacks` (§3 weave rule).
 - `core/progression.py` — Pure linear progression engine (`compute_curriculum_progression`, `ordered_sessions`, `next_session_id`) computing session/class lock states, completion counts, `resume_session_id`, and `unlock_all` overrides without DB or HTTP imports.
 - `core/loader.py` — Loads and cross-validates `content/curriculum/tracks.json`, `content/concepts/*.json`, and `content/sessions/*.json` (hydrating `$real_statements` tokens from `content/datasets/real_statements.json`) into a frozen `CurriculumCatalog` via `load_tracks`, `load_concept_graph`, and `load_curriculum`.
 - `core/domain/` — Pure Pydantic v2 domain contracts (see `core/domain/ARCHITECTURE.md`).

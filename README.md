@@ -2,7 +2,7 @@
 
 A guided finance curriculum built around Prof. Aswath Damodaran's teaching materials — lectures, slides, practice questions, and valuation workbook.
 
-- **Guided lessons** walk beginners through 7 courses and 163 lessons (76 concepts, 135 prerequisite edges). Each lesson combines a plain-English tutor, interactive visuals, comprehension checks, and adaptive prerequisite detours.
+- **Guided lessons** walk beginners through 7 courses and 163 lessons (76 concepts, 148 prerequisite edges). Each lesson combines a plain-English tutor, interactive visuals, comprehension checks, and adaptive prerequisite detours.
 - **Short tests** sit on an isolated surface (`/test/:assessmentId`) drawing from 681 real Damodaran post-class practice questions across 136 testable lessons (plus 27 exercise-only lessons).
 - **Progress & concept map** tracks mastery (`unseen → introduced → working → solid`) with time decay and auditable evidence at `/progress`. Only passing an isolated short test promotes a concept to `solid`.
 - **Valuation workbench** walks through a fictional clinic's cash flows, discount rate, and valuation range alongside a bridge to Damodaran's Excel workbook at `/learn/beta`.
@@ -89,7 +89,7 @@ uv run uvicorn app:app --host 127.0.0.1 --port 8000
 
 ## Architecture & core contracts
 
-- **Curriculum & DAG (`core/`):** `content/curriculum/tracks.json`, `content/concepts/*.json`, and `content/sessions/*.json` hold the 7 courses, 163 lessons, 76 concepts, and 135 prerequisite edges. `core/loader.py`, `core/progression.py`, and `core/dag.py` enforce linear unlocking and cross-track prerequisites.
+- **Curriculum & DAG (`core/`):** `content/curriculum/tracks.json`, `content/concepts/*.json`, and `content/sessions/*.json` hold the 7 courses, 163 lessons, 76 concepts, and 148 prerequisite edges. `core/loader.py`, `core/progression.py`, and `core/dag.py` enforce linear unlocking and cross-track prerequisites.
 - **Tutor (`agent/`):** `agent/service.py`, `agent/turn_planner.py`, `agent/decomposition.py`, and `agent/tutor.py` drive structured `TutorTurn` replies validated against `agent/tutor_validation.py` and `agent/plain_language.py`. Provider SDKs live strictly inside `agent/adapters/pydantic_ai_adapter.py`.
 - **Interactive pictures (`widgets/` & `web/widgets/`):** Registered in `widgets/registry.py` under the three-file rule (`widgets/schemas/*.py`, `widgets/registry.py`, `web/widgets/*.tsx`), validated server-side and client-side (`web/src/components/widgets/WidgetRenderer.tsx`). Client calculations mirror `core/finance/` in `web/src/lib/financeMath.ts` and `web/src/lib/finance/calculators.ts`.
 - **Retrieval (`retrieval/`):** Five-stage ingestion pipeline (`retrieval/pipeline/`) plus `retrieval/service.py` and adapters in `retrieval/adapters/` (`memory_store.py`, `pinecone_store.py`, `openai_embeddings.py`). Post-class test/solution files are strictly excluded from tutor search.
