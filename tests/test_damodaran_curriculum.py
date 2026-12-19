@@ -91,7 +91,7 @@ def test_damodaran_item_pool_and_corpus_sources_coverage_and_isolation() -> None
     """Item pool covers 136/136 testable sessions; tutor corpus covers 163/163 sessions with zero postclass leaks."""
     catalog = load_curriculum()
     items = load_seed_items(catalog)
-    assert len(items) == 683
+    assert len(items) == 730
     counts_by_type = Counter(it.item_type for it in items)
     assert set(counts_by_type.keys()) == {
         "multiple_choice",

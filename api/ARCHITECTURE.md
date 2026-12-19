@@ -6,11 +6,11 @@
 
 ## What Comes Out
 - Strictly typed Pydantic v2 response models mirrored into `web/src/generated/api.ts`, `web/src/generated/domain.ts`, and `web/src/generated/widgets.ts` by `scripts/generate_ts_types.py`.
-- Unauthenticated health telemetry at `GET /health` reporting database dialect and live catalog counts (7 classes, 163 sessions, 76 concepts, 148 edges, 683 active Damodaran post-class pool items).
+- Unauthenticated health telemetry at `GET /health` reporting database dialect and live catalog counts (7 classes, 163 sessions, 76 concepts, 148 edges, 730 active assessment pool items).
 
 ## Module Inventory
 - `api/__init__.py` — Re-exports `create_app`.
-- `api/app.py` — App factory (`create_app`): resolves database DSN (`DATABASE_URL`, or `DIVERSIFIED_PREVIEW_DATABASE_URL` / `/tmp/diversified-preview.db` on preview), runs SQL migrations, loads the curriculum (7 classes, 163 sessions, 76 concepts, 148 edges), seeds baseline rows and 683 assessment pool items, validates explicit provider/model routing (failing fast in production without silent `offline` fallback), verifies non-empty retrieval corpus on Vercel `production`/`preview`, configures opt-in Logfire telemetry (`api/telemetry.py`), wires services onto `app.state`, mounts learner and maintainer routers, maps exhausted provider calls to HTTP `502` with `call_id` (and retrieval outages to `503`), and serves `GET /health`.
+- `api/app.py` — App factory (`create_app`): resolves database DSN (`DATABASE_URL`, or `DIVERSIFIED_PREVIEW_DATABASE_URL` / `/tmp/diversified-preview.db` on preview), runs SQL migrations, loads the curriculum (7 classes, 163 sessions, 76 concepts, 148 edges), seeds baseline rows and 730 assessment pool items, validates explicit provider/model routing (failing fast in production without silent `offline` fallback), verifies non-empty retrieval corpus on Vercel `production`/`preview`, configures opt-in Logfire telemetry (`api/telemetry.py`), wires services onto `app.state`, mounts learner and maintainer routers, maps exhausted provider calls to HTTP `502` with `call_id` (and retrieval outages to `503`), and serves `GET /health`.
 - `api/telemetry.py` — Opt-in Logfire + Pydantic AI telemetry (`configure_telemetry`), active only when `LOGFIRE_TOKEN`/`LOGFIRE_API_KEY` is set, with PII/header scrubbing and `include_content=False` by default.
 - `api/identity.py` — Signed WorkOS BFF identity gate (`resolve_user_id`, `require_maintainer`, `is_local_offline`).
 - `api/curriculum.py` (`/api/curriculum`):

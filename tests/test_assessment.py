@@ -440,7 +440,7 @@ def test_end_to_end_isolated_assessment_critical_gate_immutability_retake_and_so
     aid_discard = attempt_view["assessment_id"]
     assert attempt_view["frozen"] is True
     assert attempt_view["status"] == "in_progress"
-    assert len(attempt_view["items"]) == 6
+    assert len(attempt_view["items"]) == 5
 
     forbidden_answer_keys = {
         "correct_option_id",
@@ -901,17 +901,17 @@ def test_fourteen_critical_objectives_enforce_100_percent_gate_while_non_critica
     assert crit_res["passed"] is False
     assert crit_res["failed_critical_objective_ids"] == ["obj.1_04_cashflow_statements"]
 
-    # Non-critical session: session.1_03_balance_sheets (6 sampled items) — 4/6 (exact 2/3) must PASS.
+    # Non-critical session: session.1_03_balance_sheets (5 Form A sampled items) — 4/5 (>= 2/3) must PASS.
     non_crit_view = client.post(
         "/api/assessment/create",
         json={"session_id": "session.1_03_balance_sheets", "resume_existing": False},
     ).json()
     non_crit_aid = non_crit_view["assessment_id"]
-    assert len(non_crit_view["items"]) == 6
+    assert len(non_crit_view["items"]) == 5
     for idx, item_view in enumerate(non_crit_view["items"]):
         full_item = app.state.assessment_repo.get_pool_item(item_view["item_id"])
         assert full_item is not None
-        ans, work = _wrong_answer_for_item(full_item) if idx < 2 else _correct_answer_for_item(full_item)
+        ans, work = _wrong_answer_for_item(full_item) if idx == 0 else _correct_answer_for_item(full_item)
         assert (
             client.post(
                 f"/api/assessment/{non_crit_aid}/save",

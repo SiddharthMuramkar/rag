@@ -4,25 +4,35 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AuthNavControl } from "@/components/auth/AuthNavControl";
 import { DiversifiedLogo } from "@/components/brand/BrandMark";
+import { ItemPoolCard, type ItemPoolPatch } from "@/components/dev/ItemPoolCard";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import type {
   DevItemGenerateResponse,
   DevItemPoolListResponse,
   DevItemPoolMetaObjective,
 } from "@/generated/api";
-import type { Item } from "@/generated/domain";
+import type { FormGroup, Item, ItemProvenance } from "@/generated/domain";
 
-async function fetchItemPool(
-  filterObjectiveId: string,
-  filterReview: "all" | "reviewed" | "unreviewed",
-  filterActive: "active" | "all" | "inactive",
-): Promise<DevItemPoolListResponse> {
+interface PoolFilters {
+  objectiveId: string;
+  review: "all" | "reviewed" | "unreviewed";
+  active: "active" | "all" | "inactive";
+  provenance: "all" | ItemProvenance;
+  formGroup: "all" | FormGroup;
+  exhibit: "all" | "ready" | "missing";
+}
+
+async function fetchItemPool(filters: PoolFilters): Promise<DevItemPoolListResponse> {
   const params = new URLSearchParams();
-  if (filterObjectiveId) params.set("objective_id", filterObjectiveId);
-  if (filterReview === "reviewed") params.set("reviewed", "true");
-  if (filterReview === "unreviewed") params.set("reviewed", "false");
-  if (filterActive === "active") params.set("active", "true");
-  if (filterActive === "inactive") params.set("active", "false");
+  if (filters.objectiveId) params.set("objective_id", filters.objectiveId);
+  if (filters.review === "reviewed") params.set("reviewed", "true");
+  if (filters.review === "unreviewed") params.set("reviewed", "false");
+  if (filters.active === "active") params.set("active", "true");
+  if (filters.active === "inactive") params.set("active", "false");
+  if (filters.provenance !== "all") params.set("provenance", filters.provenance);
+  if (filters.formGroup !== "all") params.set("form_group", filters.formGroup);
+  if (filters.exhibit === "ready") params.set("exhibit_ready", "true");
+  if (filters.exhibit === "missing") params.set("exhibit_ready", "false");
   const query = params.toString();
   const res = await fetch(`/api/bff/api/dev/items${query ? `?${query}` : ""}`, {
     cache: "no-store",
@@ -38,24 +48,46 @@ export function ItemPoolReviewer() {
   const [objectives, setObjectives] = useState<DevItemPoolMetaObjective[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [unreviewedCount, setUnreviewedCount] = useState(0);
+  const [missingExhibitCount, setMissingExhibitCount] = useState(0);
+  const [formACount, setFormACount] = useState(0);
+  const [formBCount, setFormBCount] = useState(0);
+  const [diversifiedAuthoredCount, setDiversifiedAuthoredCount] = useState(0);
+
   const [filterObjectiveId, setFilterObjectiveId] = useState("");
   const [filterReview, setFilterReview] = useState<"all" | "reviewed" | "unreviewed">("all");
   const [filterActive, setFilterActive] = useState<"active" | "all" | "inactive">("active");
+  const [filterProvenance, setFilterProvenance] = useState<"all" | ItemProvenance>("all");
+  const [filterFormGroup, setFilterFormGroup] = useState<"all" | FormGroup>("all");
+  const [filterExhibit, setFilterExhibit] = useState<"all" | "ready" | "missing">("all");
+
   const [genObjectiveId, setGenObjectiveId] = useState("");
+  const [genFormGroup, setGenFormGroup] = useState<FormGroup>("B");
   const [genCount, setGenCount] = useState(2);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editPrompt, setEditPrompt] = useState("");
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const currentFilters: PoolFilters = {
+    objectiveId: filterObjectiveId,
+    review: filterReview,
+    active: filterActive,
+    provenance: filterProvenance,
+    formGroup: filterFormGroup,
+    exhibit: filterExhibit,
+  };
 
   const applyPoolData = (data: DevItemPoolListResponse) => {
     setItems(data.items);
     setObjectives(data.objectives);
     setTotalCount(data.total_count);
     setUnreviewedCount(data.unreviewed_count);
+    setMissingExhibitCount(data.missing_exhibit_count);
+    setFormACount(data.form_a_count);
+    setFormBCount(data.form_b_count);
+    setDiversifiedAuthoredCount(data.diversified_authored_count);
     setGenObjectiveId((prev) => prev || data.objectives[0]?.objective_id || "");
   };
 
@@ -63,7 +95,7 @@ export function ItemPoolReviewer() {
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchItemPool(filterObjectiveId, filterReview, filterActive);
+      const data = await fetchItemPool(currentFilters);
       applyPoolData(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load item pool.");
@@ -74,7 +106,14 @@ export function ItemPoolReviewer() {
 
   useEffect(() => {
     let cancelled = false;
-    fetchItemPool(filterObjectiveId, filterReview, filterActive)
+    fetchItemPool({
+      objectiveId: filterObjectiveId,
+      review: filterReview,
+      active: filterActive,
+      provenance: filterProvenance,
+      formGroup: filterFormGroup,
+      exhibit: filterExhibit,
+    })
       .then((data) => {
         if (cancelled) return;
         applyPoolData(data);
@@ -90,7 +129,14 @@ export function ItemPoolReviewer() {
     return () => {
       cancelled = true;
     };
-  }, [filterActive, filterObjectiveId, filterReview]);
+  }, [
+    filterActive,
+    filterExhibit,
+    filterFormGroup,
+    filterObjectiveId,
+    filterProvenance,
+    filterReview,
+  ]);
 
   const handleGenerate = async () => {
     const obj = objectives.find((o) => o.objective_id === genObjectiveId);
@@ -106,6 +152,7 @@ export function ItemPoolReviewer() {
           session_id: obj.session_id,
           objective_id: obj.objective_id,
           count: genCount,
+          form_group: genFormGroup,
         }),
       });
       if (!res.ok) {
@@ -132,10 +179,7 @@ export function ItemPoolReviewer() {
     }
   };
 
-  const patchItem = async (
-    itemId: string,
-    patch: { reviewed?: boolean; active?: boolean; prompt?: string },
-  ) => {
+  const patchItem = async (itemId: string, patch: ItemPoolPatch) => {
     setBusyId(itemId);
     setError(null);
     try {
@@ -192,16 +236,36 @@ export function ItemPoolReviewer() {
       </header>
 
       <main className="mx-auto w-full max-w-[1140px] flex-1 space-y-6 px-5 py-8">
-        <section className="space-y-2">
+        <section className="space-y-3">
           <p className="font-mono text-[11.5px] uppercase tracking-[0.1em] text-[var(--muted)]">
             Maintainer Item Pool Review (§8.2)
           </p>
           <h1 className="font-display text-[28px] font-semibold tracking-[-0.02em]">
             Assessment item bank ({totalCount} total · {unreviewedCount} unreviewed)
           </h1>
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[11.5px]">
+            <span className="rounded-full border border-[var(--rule)] bg-[var(--pane)] px-2.5 py-0.5 text-[var(--ink-2)]">
+              Form A: {formACount}
+            </span>
+            <span className="rounded-full border border-[var(--rule)] bg-[var(--pane)] px-2.5 py-0.5 text-[var(--ink-2)]">
+              Form B: {formBCount}
+            </span>
+            <span className="rounded-full border border-[var(--rule)] bg-[var(--pane)] px-2.5 py-0.5 text-[var(--ink-2)]">
+              Diversified authored: {diversifiedAuthoredCount}
+            </span>
+            <span
+              className={`rounded-full border px-2.5 py-0.5 ${
+                missingExhibitCount > 0
+                  ? "border-[var(--fin-risk-border)] bg-[var(--fin-risk-bg)] text-[var(--fin-risk-ink)]"
+                  : "border-[var(--fin-cash-border)] bg-[var(--fin-cash-bg)] text-[var(--fin-cash-ink)]"
+              }`}
+            >
+              {missingExhibitCount} missing exhibit{missingExhibitCount === 1 ? "" : "s"}
+            </span>
+          </div>
           <p className="max-w-[740px] text-[14px] text-[var(--ink-2)]">
-            Generate grounded items ahead of time from Damodaran excerpts, then approve, edit, or
-            deactivate items before they serve on frozen assessments.
+            Audit Form A/B provenance, verify filing exhibits, generate grounded items ahead of
+            time, and approve, edit, or deactivate items before they serve on frozen assessments.
           </p>
         </section>
 
@@ -214,7 +278,7 @@ export function ItemPoolReviewer() {
             Pre-test grounded generation
           </p>
           <div className="flex flex-wrap items-end gap-3">
-            <label className="min-w-[280px] flex-1 space-y-1">
+            <label className="min-w-[260px] flex-1 space-y-1">
               <span className="block text-[12px] text-[var(--ink-2)]">Target Objective</span>
               <select
                 aria-label="Target Objective"
@@ -227,6 +291,19 @@ export function ItemPoolReviewer() {
                     {o.objective_id} — {o.session_title}
                   </option>
                 ))}
+              </select>
+            </label>
+            <label className="w-[150px] space-y-1">
+              <span className="block text-[12px] text-[var(--ink-2)]">Form group</span>
+              <select
+                aria-label="Target form group"
+                value={genFormGroup}
+                onChange={(e) => setGenFormGroup(e.target.value as FormGroup)}
+                className="w-full rounded-[8px] border border-[var(--rule)] bg-[var(--paper)] px-3 py-2 text-[13px]"
+              >
+                <option value="B">Form B (retake)</option>
+                <option value="A">Form A (first try)</option>
+                <option value="shared">Shared</option>
               </select>
             </label>
             <label className="w-[100px] space-y-1">
@@ -251,7 +328,7 @@ export function ItemPoolReviewer() {
             </button>
           </div>
           {statusMessage ? (
-            <p className="font-mono text-[12px] text-[var(--fin-gain-ink)]">{statusMessage}</p>
+            <p className="font-mono text-[12px] text-[var(--fin-cash-ink)]">{statusMessage}</p>
           ) : null}
         </section>
 
@@ -269,6 +346,40 @@ export function ItemPoolReviewer() {
                 {o.objective_id}
               </option>
             ))}
+          </select>
+
+          <select
+            aria-label="Filter by provenance"
+            value={filterProvenance}
+            onChange={(e) => setFilterProvenance(e.target.value as "all" | ItemProvenance)}
+            className="rounded-[8px] border border-[var(--rule)] bg-[var(--pane)] px-3 py-1.5 text-[13px]"
+          >
+            <option value="all">All provenance</option>
+            <option value="damodaran">Damodaran</option>
+            <option value="diversified_authored">Diversified authored</option>
+          </select>
+
+          <select
+            aria-label="Filter by form group"
+            value={filterFormGroup}
+            onChange={(e) => setFilterFormGroup(e.target.value as "all" | FormGroup)}
+            className="rounded-[8px] border border-[var(--rule)] bg-[var(--pane)] px-3 py-1.5 text-[13px]"
+          >
+            <option value="all">All forms</option>
+            <option value="A">Form A</option>
+            <option value="B">Form B</option>
+            <option value="shared">Shared</option>
+          </select>
+
+          <select
+            aria-label="Filter by exhibit readiness"
+            value={filterExhibit}
+            onChange={(e) => setFilterExhibit(e.target.value as "all" | "ready" | "missing")}
+            className="rounded-[8px] border border-[var(--rule)] bg-[var(--pane)] px-3 py-1.5 text-[13px]"
+          >
+            <option value="all">All exhibits</option>
+            <option value="ready">Exhibit ready</option>
+            <option value="missing">Missing exhibit</option>
           </select>
 
           <select
@@ -311,110 +422,17 @@ export function ItemPoolReviewer() {
           </p>
         ) : (
           <ul className="space-y-3">
-            {items.map((item) => {
-              const isEditing = editingId === item.item_id;
-              const isBusy = busyId === item.item_id;
-              return (
-                <li
-                  key={item.item_id}
-                  className="rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] p-4 space-y-3"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-[12px] font-semibold">{item.item_id}</span>
-                      <span className="rounded-full border border-[var(--rule)] px-2 py-0.5 font-mono text-[10.5px]">
-                        {item.item_type}
-                      </span>
-                      <span className="font-mono text-[11px] text-[var(--muted)]">
-                        {item.objective_id}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] ${
-                          item.reviewed
-                            ? "border-[var(--fin-gain-border)] bg-[var(--fin-gain-bg)] text-[var(--fin-gain-ink)]"
-                            : "border-[var(--rule)] text-[var(--ink-2)]"
-                        }`}
-                      >
-                        {item.reviewed ? "Reviewed" : "Unreviewed"}
-                      </span>
-                      {!item.active ? (
-                        <span className="rounded-full border border-[var(--fin-risk-border)] bg-[var(--fin-risk-bg)] px-2.5 py-0.5 font-mono text-[10.5px] text-[var(--fin-risk-ink)]">
-                          Inactive
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  {isEditing ? (
-                    <div className="space-y-2">
-                      <textarea
-                        rows={3}
-                        aria-label={`Edit prompt for ${item.item_id}`}
-                        value={editPrompt}
-                        onChange={(e) => setEditPrompt(e.target.value)}
-                        className="w-full rounded-[8px] border border-[var(--rule)] bg-[var(--paper)] p-2.5 text-[13.5px]"
-                      />
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          disabled={isBusy || !editPrompt.trim()}
-                          onClick={() => void patchItem(item.item_id, { prompt: editPrompt.trim() })}
-                          className="rounded-full bg-[var(--ink)] px-3.5 py-1 text-[12px] text-[var(--paper)]"
-                        >
-                          Save prompt
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingId(null)}
-                          className="rounded-full border border-[var(--rule)] px-3.5 py-1 text-[12px]"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="text-[14px] leading-[1.55] text-[var(--ink)]">{item.prompt}</p>
-                  )}
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--rule)] pt-2.5">
-                    <span className="font-mono text-[11px] text-[var(--muted)]">
-                      Concepts: {item.concept_ids.join(", ")}
-                    </span>
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => void patchItem(item.item_id, { reviewed: !item.reviewed })}
-                        className="rounded-full border border-[var(--rule)] px-3 py-1 text-[12px] hover:border-[var(--blue)]"
-                      >
-                        {item.reviewed ? "Mark unreviewed" : "Approve"}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => {
-                          setEditingId(item.item_id);
-                          setEditPrompt(item.prompt);
-                        }}
-                        className="rounded-full border border-[var(--rule)] px-3 py-1 text-[12px] hover:border-[var(--blue)]"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => void patchItem(item.item_id, { active: !item.active })}
-                        className="rounded-full border border-[var(--rule)] px-3 py-1 text-[12px] hover:border-[var(--fin-risk-border)]"
-                      >
-                        {item.active ? "Deactivate" : "Reactivate"}
-                      </button>
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
+            {items.map((item) => (
+              <ItemPoolCard
+                key={item.item_id}
+                item={item}
+                isEditing={editingId === item.item_id}
+                isBusy={busyId === item.item_id}
+                onStartEdit={(id) => setEditingId(id)}
+                onCancelEdit={() => setEditingId(null)}
+                onPatch={patchItem}
+              />
+            ))}
           </ul>
         )}
       </main>

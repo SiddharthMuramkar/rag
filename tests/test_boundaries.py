@@ -123,8 +123,11 @@ def test_assessment_runtime_never_imports_agent_or_retrieval() -> None:
         "assessment/submission.py",
         "assessment/sampler.py",
         "assessment/grader.py",
+        "assessment/legacy_model_metrics.py",
+        "assessment/model_task_grader.py",
         "assessment/open_graders.py",
         "assessment/remediation.py",
+        "assessment/review_handoff.py",
         "assessment/views.py",
         "api/assessment.py",
     )

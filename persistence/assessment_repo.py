@@ -15,9 +15,11 @@ from core.domain import (
     Attempt,
     AttemptId,
     ConceptBreakdown,
+    FormGroup,
     Item,
     ItemGrade,
     ItemId,
+    ItemProvenance,
     ObjectiveId,
     Response,
     SessionId,
@@ -116,8 +118,18 @@ class AssessmentRepository:
         objective_ids: Sequence[ObjectiveId] | None = None,
         reviewed: bool | None = None,
         active: bool | None = None,
+        provenance: ItemProvenance | None = None,
+        form_group: FormGroup | None = None,
+        exhibit_ready: bool | None = None,
     ) -> list[Item]:
-        return self._item_pool.list_pool_items(objective_ids=objective_ids, reviewed=reviewed, active=active)
+        return self._item_pool.list_pool_items(
+            objective_ids=objective_ids,
+            reviewed=reviewed,
+            active=active,
+            provenance=provenance,
+            form_group=form_group,
+            exhibit_ready=exhibit_ready,
+        )
 
     def create_frozen_assessment(self, assessment: Assessment, attempt: Attempt) -> None:
         """Persist an immutable frozen Assessment snapshot together with its initial in_progress Attempt."""

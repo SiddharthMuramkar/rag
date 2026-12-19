@@ -1,9 +1,13 @@
-// Builds the "review these" list on a result screen from the grader's
-// per-topic work order. Pure: no React, no fetching. Each gap points at the
-// first lesson step the grader picked for it (/learn/{lesson}?beat={step}),
-// or at the lesson itself when no step is known.
+// Builds review links and answer-key-free tutor review handoff URLs for the
+// short-test result screen. Routes missed items to /learn/{target_session_id}
+// with concept and rung query params (and optional step id on legacy lessons).
 
-import type { AssessmentResultView } from "@/generated/api";
+import type {
+  AssessmentResultView,
+  AssessmentReviewHandoffResponse,
+  ReviewHandoffView,
+} from "@/generated/api";
+import { bffPost } from "@/lib/bff";
 
 export interface ReviewLink {
   /** Stable React key (not shown). */
@@ -21,6 +25,42 @@ export function lessonHref(sessionId: string): string {
 
 export function stepHref(sessionId: string, beatId: string): string {
   return `${lessonHref(sessionId)}?beat=${encodeURIComponent(beatId)}`;
+}
+
+export function reviewHandoffHref(handoff: ReviewHandoffView): string {
+  const params = new URLSearchParams({
+    concept: handoff.concept_id,
+    rung: String(handoff.target_rung),
+  });
+  if (handoff.target_beat_id) {
+    params.set("beat", handoff.target_beat_id);
+  }
+  return `${lessonHref(handoff.target_session_id)}?${params.toString()}`;
+}
+
+export function dedupeReviewHandoffs(handoffs: readonly ReviewHandoffView[]): ReviewHandoffView[] {
+  const seen = new Set<string>();
+  const unique: ReviewHandoffView[] = [];
+  for (const handoff of handoffs) {
+    const key = `${handoff.target_session_id}::${handoff.concept_id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(handoff);
+  }
+  return unique;
+}
+
+export function recordReviewHandoff(
+  assessmentId: string,
+  handoff: Pick<ReviewHandoffView, "concept_id" | "item_id">,
+): Promise<AssessmentReviewHandoffResponse> {
+  return bffPost<AssessmentReviewHandoffResponse>(
+    `/api/assessment/${encodeURIComponent(assessmentId)}/review-handoff`,
+    {
+      concept_id: handoff.concept_id,
+      item_id: handoff.item_id,
+    },
+  );
 }
 
 export function buildReviewLinks(
