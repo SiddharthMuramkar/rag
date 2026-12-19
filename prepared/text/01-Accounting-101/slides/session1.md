@@ -1,4 +1,6 @@
+<!-- curated-backfill -->
 <!-- page 1 -->
+<!-- cover -->
 
 # SESSION 1: ACCOUNTING FIRST STEPS
 
@@ -44,6 +46,15 @@ I **The income statement** , which reports on how much a business earned in the 
 
 # 1. Balance Sheet
 
+**Balance Sheet (Two-Sided T-Account)**
+
+| Assets Category | Assets Description | Liabilities Category | Liabilities Description |
+| --- | --- | --- | --- |
+| Fixed Assets | Long Lived Physical Assets | Current Liabilities | Short term obligations |
+| Current Assets | Short Lived Assets | Debt | Long term debt |
+| Financial Assets | Investments in Securities & other business | Other Liabilities | Other long term obligations |
+| Intangible Assets | Assets which are not physical | Equity | Shareholders' Equity |
+
 5
 
 <!-- page 6 -->
@@ -68,11 +79,24 @@ I **The income statement** , which reports on how much a business earned in the 
 
 # 3. Statement of Cash Flows
 
+| Component | Description |
+| --- | --- |
+| Cash Flows From Operations | Net cash flow from operations, after taxes and interest expenses |
+| + Cash Flows From Investing | Includes divestiture and acquisition of real assets (capital expenditures), disposal and purchase of financial assets and cash spent on acquisition of other firms. |
+| + Cash Flows from Financing | Net cash flow from the issue and repurchase of equity, from the issue and repayment of debt and after dividend payments. |
+| = Net Change in Cash Balance | Net cash flow, after investing and financing |
+
 7
 
 <!-- page 8 -->
 
 # The Interconnections
+
+Triangular relationship connecting the three financial statements:
+
+- **Income Statement ↔ Balance Sheet**: Depreciation on fixed assets.
+- **Income Statement → Balance Sheet and Cash Flow Statement**: Net income or loss flows from the Income Statement into both the Balance Sheet (retained earnings) and the Cash Flow Statement (starting line of operating cash flows).
+- **Balance Sheet ↔ Cash Flow Statement**: Operating, investing & financing effects link period-to-period balance sheet changes and cash flows.
 
 8
 
@@ -93,6 +117,14 @@ q **Accounting is a rule-driven process** , and over time, those rules have been
 9
 
 <!-- page 10 -->
+
+# Global IFRS Adoption Map
+
+Interactive world map showing IFRS Standards adoption by jurisdiction (selected legend option highlighted in blue: **IFRS Standards are required for domestic public companies**).
+
+- **Required for domestic public companies (shaded blue)**: Canada, Mexico, most of South America (including Brazil, Argentina, Chile, Colombia, Peru), nearly all of Europe (UK, EU, Russia, Turkey), the Middle East (Saudi Arabia, UAE), much of Africa (South Africa, Nigeria, Kenya), South Korea, Malaysia, Singapore, Philippines, Australia, and New Zealand.
+- **Not required for domestic public companies (unshaded)**: United States (US GAAP), China, India, Japan, Indonesia, Thailand, Vietnam, and several North African jurisdictions.
+- Legend options also list jurisdictions where IFRS is permitted for domestic public companies, required or permitted for foreign listings, or where IFRS for SMEs is required/permitted/under consideration.
 
 <!-- page 11 -->
 

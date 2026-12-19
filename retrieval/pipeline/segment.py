@@ -1,28 +1,19 @@
-"""Stage 2 (Segment): slide-bounded, topic-bounded, and sheet-bounded segmentation (§7.2)."""
+"""Stage 2 (Segment): slide-bounded, overlapping-transcript, and multi-session sheet segmentation (§7.2)."""
 
 import re
 from collections.abc import Sequence
 from pathlib import Path
 
+from retrieval.pipeline.chunking import (
+    MAX_LECTURE_SEGMENT_CHARS,
+    extract_slide_pages,
+    split_transcript_units,
+    split_word_windows,
+)
 from retrieval.pipeline.models import AcquiredDocument, PipelineDropError, RawSegment, StageReport
 
-_PAGE_SPLIT_RE = re.compile(r"<!--\s*page\s+(\d+)\s*-->", re.IGNORECASE)
 _TIMESTAMP_LINE_RE = re.compile(r"\[(\d{1,2}:\d{2}(?::\d{2})?)\]")
-_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
-_DISCOURSE_RE = re.compile(
-    r"\b(?:now let's|so let's|let's talk about|let's look at|next let's|to summarize|in summary|"
-    r"one final point|second,|third,|finally,)\b",
-    re.IGNORECASE,
-)
 _SLUG_SAFE_RE = re.compile(r"[^a-z0-9]+")
-
-
-def _clean_slide_text(text: str) -> str:
-    lines = [line.rstrip() for line in text.strip().splitlines()]
-    # Remove isolated page-number footers and repeated author watermarks without losing content.
-    kept = [line for line in lines if line.strip() not in {"Aswath Damodaran", ""} or line == ""]
-    cleaned = re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
-    return cleaned
 
 
 def _format_mmss(seconds: int) -> str:
@@ -38,49 +29,17 @@ def _make_chunk_id(source_id: str, suffix: str) -> str:
     return f"chunk.{safe_base}.{safe_suffix}"[:120]
 
 
+def _doc_session_ids(doc: AcquiredDocument) -> list[str]:
+    if doc.session_ids:
+        return list(doc.session_ids)
+    return [doc.session_id] if doc.session_id else []
+
+
 def _segment_slides_or_posts(doc: AcquiredDocument) -> list[RawSegment]:
-    parts = _PAGE_SPLIT_RE.split(doc.raw_text)
-    pages: list[tuple[int, str]] = []
-    if len(parts) == 1:
-        cleaned = _clean_slide_text(doc.raw_text)
-        if cleaned:
-            pages.append((1, cleaned))
-    else:
-        for idx in range(1, len(parts), 2):
-            page_num = int(parts[idx])
-            body = _clean_slide_text(parts[idx + 1] if idx + 1 < len(parts) else "")
-            if body:
-                pages.append((page_num, body))
-
-    if not pages:
+    merged = extract_slide_pages(doc.raw_text)
+    if not merged:
         return []
-
-    # Merge tiny cover/divider slides (< 90 chars) into the next slide so no text is silently dropped.
-    merged: list[tuple[int, int, str]] = []
-    pending_start: int | None = None
-    pending_text: list[str] = []
-    for page_num, body in pages:
-        if len(body) < 90:
-            if pending_start is None:
-                pending_start = page_num
-            pending_text.append(body)
-            continue
-        if pending_start is not None:
-            combined = "\n\n".join([*pending_text, body])
-            merged.append((pending_start, page_num, combined))
-            pending_start = None
-            pending_text = []
-        else:
-            merged.append((page_num, page_num, body))
-
-    if pending_start is not None:
-        tail = "\n\n".join(pending_text)
-        if merged:
-            s_start, _, prev_body = merged[-1]
-            merged[-1] = (s_start, pages[-1][0], f"{prev_body}\n\n{tail}")
-        else:
-            merged.append((pending_start, pages[-1][0], tail))
-
+    session_ids = _doc_session_ids(doc)
     segments: list[RawSegment] = []
     unit_word = "Slide" if doc.source_kind == "slide" else "Page"
     for start_p, end_p, body in merged:
@@ -98,8 +57,10 @@ def _segment_slides_or_posts(doc: AcquiredDocument) -> list[RawSegment]:
                 source_kind=doc.source_kind,
                 track_id=doc.track_id,
                 module_id=doc.module_id,
-                session_id=doc.session_id,
+                session_id=doc.session_id or (session_ids[0] if session_ids else None),
+                session_ids=session_ids,
                 default_concept_ids=list(doc.default_concept_ids),
+                pedagogical_rung=doc.pedagogical_rung,
                 title=heading,
                 locator=f"{doc.source_path} · {page_label}",
                 text=body,
@@ -108,68 +69,13 @@ def _segment_slides_or_posts(doc: AcquiredDocument) -> list[RawSegment]:
     return segments
 
 
-_MAX_LECTURE_SEGMENT_CHARS = 1600
-
-
-def _split_word_windows(text: str) -> list[str]:
-    """Split punctuation-sparse or run-on transcript prose into bounded discourse/word windows."""
-    words = text.split()
-    if not words:
-        return []
-    units: list[str] = []
-    buf: list[str] = []
-    for word in words:
-        buf.append(word)
-        joined = " ".join(buf)
-        if len(joined) >= 1050 and _DISCOURSE_RE.search(" ".join(buf[-5:])):
-            units.append(joined)
-            buf = []
-        elif len(joined) >= 1350:
-            units.append(joined)
-            buf = []
-    if buf:
-        tail = " ".join(buf)
-        if units and len(tail) < 250 and len(units[-1]) + 1 + len(tail) <= _MAX_LECTURE_SEGMENT_CHARS:
-            units[-1] = f"{units[-1]} {tail}"
-        else:
-            units.append(tail)
-    return units
-
-
-def _split_transcript_units(text: str) -> list[str]:
-    sentences = [s.strip() for s in _SENTENCE_SPLIT_RE.split(text.strip()) if s.strip()]
-    if len(sentences) <= 1:
-        # Auto-generated transcripts often omit periods; split on discourse markers or word windows.
-        return _split_word_windows(text)
-
-    chunks: list[str] = []
-    current: list[str] = []
-    cur_len = 0
-    for sentence in sentences:
-        hits_topic_shift = cur_len >= 750 and bool(_DISCOURSE_RE.search(sentence[:80]))
-        exceeds_soft_max = cur_len > 0 and cur_len + len(sentence) > 1400
-        if hits_topic_shift or exceeds_soft_max:
-            chunks.append(" ".join(current))
-            current = [sentence]
-            cur_len = len(sentence)
-        else:
-            current.append(sentence)
-            cur_len += len(sentence) + 1
-    if current:
-        if chunks and cur_len < 250:
-            chunks[-1] = f"{chunks[-1]} {' '.join(current)}"
-        else:
-            chunks.append(" ".join(current))
-    return chunks
-
-
 def _segment_lecture(doc: AcquiredDocument) -> list[RawSegment]:
-    units = _split_transcript_units(doc.raw_text)
+    units = split_transcript_units(doc.raw_text)
     if not units:
         return []
     expanded: list[tuple[str, str]] = []
     for idx, unit in enumerate(units, start=1):
-        parts = _split_word_windows(unit) if len(unit) > _MAX_LECTURE_SEGMENT_CHARS else [unit]
+        parts = split_word_windows(unit) if len(unit) > MAX_LECTURE_SEGMENT_CHARS else [unit]
         for sub_idx, part in enumerate(parts, start=1):
             suffix = f"s{idx:02d}" if sub_idx == 1 else f"s{idx:02d}_p{sub_idx:02d}"
             expanded.append((suffix, part))
@@ -177,6 +83,7 @@ def _segment_lecture(doc: AcquiredDocument) -> list[RawSegment]:
     total_chars = max(1, sum(len(part) for _, part in expanded))
     duration = doc.duration_seconds or max(60, int(total_chars / 15))
     cursor = 0
+    session_ids = _doc_session_ids(doc)
     segments: list[RawSegment] = []
 
     for suffix, part in expanded:
@@ -193,11 +100,13 @@ def _segment_lecture(doc: AcquiredDocument) -> list[RawSegment]:
             RawSegment(
                 chunk_id=_make_chunk_id(doc.source_id, suffix),
                 source_id=doc.source_id,
-                source_kind="lecture",
+                source_kind=doc.source_kind,
                 track_id=doc.track_id,
                 module_id=doc.module_id,
-                session_id=doc.session_id,
+                session_id=doc.session_id or (session_ids[0] if session_ids else None),
+                session_ids=session_ids,
                 default_concept_ids=list(doc.default_concept_ids),
+                pedagogical_rung=doc.pedagogical_rung,
                 title=doc.title,
                 locator=f"{doc.title} · {window}{yt}",
                 text=part,
@@ -208,21 +117,27 @@ def _segment_lecture(doc: AcquiredDocument) -> list[RawSegment]:
 
 def _segment_sheet(doc: AcquiredDocument) -> list[RawSegment]:
     entries = doc.sheet_entries or []
-    return [
-        RawSegment(
-            chunk_id=_make_chunk_id(doc.source_id, str(entry["key"])),
-            source_id=doc.source_id,
-            source_kind="sheet",
-            track_id=doc.track_id,
-            module_id=doc.module_id,
-            session_id=doc.session_id,
-            default_concept_ids=list(doc.default_concept_ids),
-            title=str(entry["title"]),
-            locator=str(entry["locator"]),
-            text=str(entry["text"]),
+    segments: list[RawSegment] = []
+    for entry in entries:
+        entry_sessions = list(entry.get("session_ids") or _doc_session_ids(doc))
+        entry_concepts = list(entry.get("default_concept_ids") or doc.default_concept_ids)
+        segments.append(
+            RawSegment(
+                chunk_id=_make_chunk_id(doc.source_id, str(entry["key"])),
+                source_id=doc.source_id,
+                source_kind="sheet",
+                track_id=doc.track_id,
+                module_id=doc.module_id,
+                session_id=entry_sessions[0] if entry_sessions else doc.session_id,
+                session_ids=entry_sessions,
+                default_concept_ids=entry_concepts,
+                pedagogical_rung="exhibit",
+                title=str(entry["title"]),
+                locator=str(entry["locator"]),
+                text=str(entry["text"]),
+            )
         )
-        for entry in entries
-    ]
+    return segments
 
 
 def segment_documents(
@@ -238,7 +153,7 @@ def segment_documents(
     for doc in docs:
         if doc.source_kind == "sheet":
             doc_segments = _segment_sheet(doc)
-        elif doc.source_kind == "lecture":
+        elif doc.source_kind == "lecture" or (doc.source_kind == "lab_guide" and doc.guide_format == "webcast"):
             doc_segments = _segment_lecture(doc)
         else:
             doc_segments = _segment_slides_or_posts(doc)

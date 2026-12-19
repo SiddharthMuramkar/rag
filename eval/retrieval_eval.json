@@ -8,8 +8,8 @@
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t4_lec_06_hurdle_rates_ii.s02",
-      "chunk.t4_lec_06_hurdle_rates_ii.s03"
+      "chunk.t4_lec_06_hurdle_rates_ii.s04",
+      "chunk.t4_lec_06_hurdle_rates_ii.s05"
     ],
     "notes": "Zero default risk and zero reinvestment risk conditions for a risk-free rate."
   },
@@ -39,7 +39,7 @@
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t1_slide_session1.p01_02",
+      "chunk.t1_slide_session1.p02",
       "chunk.t1_lec_02_financial_statements_an_overview.s01"
     ],
     "notes": "Accountant is a historian chronicling past events, not forecasting or valuing."
@@ -53,8 +53,8 @@
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t1_slide_session4.p01_02",
-      "chunk.t1_lec_02_financial_statements_an_overview.s07"
+      "chunk.t1_slide_session4.p02",
+      "chunk.t1_lec_02_financial_statements_an_overview.s10"
     ],
     "notes": "Negative cash flows are shown as minuses and positive cash flows as pluses."
   },
@@ -67,8 +67,9 @@
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t1_slide_session2.p01_02",
-      "chunk.t1_lec_03_income_statements_measuring_profits.s01"
+      "chunk.t1_slide_session2.p02",
+      "chunk.t1_lec_03_income_statements_measuring_profits.s01",
+      "chunk.t1_lec_03_income_statements_measuring_profits.s02"
     ],
     "notes": "Accrual records revenues when earned and matches expenses to the period."
   },
@@ -94,7 +95,8 @@
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t3_lec_11_interest_rates.s01_p03"
+      "chunk.t3_lec_11_interest_rates.s01_p05",
+      "chunk.t3_lec_11_interest_rates.s01_p06"
     ],
     "notes": "TIPS guarantees a real return and adds realized inflation on top."
   },
@@ -108,7 +110,9 @@
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t3_lec_07_valuing_contractual_claims_bonds.s06"
+      "chunk.t3_lec_07_valuing_contractual_claims_bonds.s07",
+      "chunk.t3_lec_07_valuing_contractual_claims_bonds.s08",
+      "chunk.t3_lec_07_valuing_contractual_claims_bonds.s09"
     ],
     "notes": "Higher market yields reduce the present value of fixed coupons and face value."
   },
@@ -123,7 +127,8 @@
     "k": 5,
     "expected_chunk_ids": [
       "chunk.t3_lec_06_the_time_value_of_money.s02",
-      "chunk.t3_lec_06_the_time_value_of_money.s04"
+      "chunk.t3_lec_06_the_time_value_of_money.s03",
+      "chunk.t3_lec_06_the_time_value_of_money.s06"
     ],
     "notes": "Preference for current consumption, inflation erosion, and uncertainty."
   },
@@ -150,8 +155,8 @@
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t4_lec_11_hurdle_rates_vii.s10",
-      "chunk.t4_lec_12_hurdle_rates_viii.s02"
+      "chunk.t4_lec_11_hurdle_rates_vii.s17",
+      "chunk.t4_lec_11_hurdle_rates_vii.s18"
     ],
     "notes": "Start from comparable industry betas, unlever for business risk, re-lever for firm debt."
   },
@@ -194,8 +199,8 @@
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t4_lec_13_hurdle_rates_ix.s11",
-      "chunk.t4_lec_13_hurdle_rates_ix.s13"
+      "chunk.t4_lec_13_hurdle_rates_ix.s19",
+      "chunk.t4_lec_13_hurdle_rates_ix.s20"
     ],
     "notes": "Interest expense shields taxes at the marginal statutory tax rate."
   },
@@ -209,7 +214,7 @@
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t5_lec_06_costs_of_debt_capital.s11",
+      "chunk.t5_lec_06_costs_of_debt_capital.s19",
       "chunk.t4_lec_14_hurdle_rates_x.s07"
     ],
     "notes": "Convert book debt to market value and weight Ke and Kd(1-t) by market value weights."
@@ -308,6 +313,7 @@
     "k": 5,
     "expected_chunk_ids": [
       "chunk.t5_slide_session7.p01_02",
+      "chunk.t5_slide_session7.p12",
       "chunk.t5_slide_session7.p15"
     ],
     "notes": "Track 5 valuation: FCFF = EBIT(1-t) - Net CapEx - Change in Non-Cash WC."
@@ -336,8 +342,9 @@
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t5_lec_15_pe_ratios.s09",
-      "chunk.t5_lec_15_pe_ratios.s10"
+      "chunk.t5_lec_15_pe_ratios.s15",
+      "chunk.t5_lec_15_pe_ratios.s16",
+      "chunk.t5_lec_15_pe_ratios.s17"
     ],
     "notes": "Track 5 Valuation Session 15 (PE Ratios): P/E fundamentals expose cheap traps."
   },
@@ -352,8 +359,8 @@
     "k": 5,
     "expected_chunk_ids": [
       "chunk.t4_lec_30_valuation_first_steps.s12",
-      "chunk.t7_lec_00_class_overview.s12",
-      "chunk.t7_lec_09_valuation_and_pricing_101.s08"
+      "chunk.t7_lec_00_class_overview.s21",
+      "chunk.t7_lec_00_class_overview.s22"
     ],
     "notes": "Narrative & numbers discipline connecting business stories to valuation inputs."
   },
@@ -429,10 +436,10 @@
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t1_slide_session2.p01_02",
+      "chunk.t1_slide_session2.p02",
       "chunk.t1_slide_session2.p06",
       "chunk.t1_lec_03_income_statements_measuring_profits.s01",
-      "chunk.t1_lec_03_income_statements_measuring_profits.s05"
+      "chunk.t1_lec_03_income_statements_measuring_profits.s02"
     ],
     "notes": "Review table #1: accrual accounting records revenue when earned, before cash arrives."
   },
@@ -448,10 +455,12 @@
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t1_slide_session4.p01_02",
-      "chunk.t1_slide_session4.p03_05",
-      "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s03",
-      "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s04"
+      "chunk.t1_slide_session4.p02",
+      "chunk.t1_slide_session4.p03",
+      "chunk.t1_slide_session4.p04",
+      "chunk.t1_slide_session4.p05",
+      "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s07",
+      "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s08"
     ],
     "notes": "Review table #2: working capital, capex, and accrual timing explain profit vs bank cash."
   },
@@ -467,9 +476,10 @@
     "k": 5,
     "expected_chunk_ids": [
       "chunk.t1_slide_session1.p04",
-      "chunk.t1_slide_session2.p01_02",
-      "chunk.t1_lec_02_financial_statements_an_overview.s05",
-      "chunk.t1_lec_03_income_statements_measuring_profits.s04"
+      "chunk.t1_slide_session2.p02",
+      "chunk.t1_slide_session2.p05",
+      "chunk.t1_lec_02_financial_statements_an_overview.s08",
+      "chunk.t1_lec_02_financial_statements_an_overview.s09"
     ],
     "notes": "Review table #3: income statement measures revenues minus operating and other expenses."
   },
@@ -485,8 +495,8 @@
     "k": 5,
     "expected_chunk_ids": [
       "chunk.t1_slide_session1.p04",
-      "chunk.t1_lec_02_financial_statements_an_overview.s04",
-      "chunk.t1_lec_05_balance_sheets_asset_base_and_debt_due.s02"
+      "chunk.t1_lec_02_financial_statements_an_overview.s07",
+      "chunk.t1_lec_05_balance_sheets_asset_base_and_debt_due.s03"
     ],
     "notes": "Review table #4: balance sheet separates assets (owned), liabilities (owed), and equity."
   },
@@ -523,10 +533,10 @@
     "k": 5,
     "expected_chunk_ids": [
       "chunk.t1_slide_session2.p09",
-      "chunk.t1_lec_03_income_statements_measuring_profits.s08",
-      "chunk.t1_lec_02_financial_statements_an_overview.s06",
-      "chunk.t1_slide_session5.p12",
-      "chunk.t1_lec_03_income_statements_measuring_profits.s07"
+      "chunk.t1_lec_03_income_statements_measuring_profits.s05",
+      "chunk.t1_lec_03_income_statements_measuring_profits.s14",
+      "chunk.t1_lec_03_income_statements_measuring_profits.s15",
+      "chunk.t1_slide_session5.p12"
     ],
     "notes": "Track 1 beginner: capital expenses are spread across years via depreciation."
   },
@@ -543,9 +553,11 @@
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s04",
-      "chunk.t1_slide_session4.p03_05",
-      "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s03"
+      "chunk.t1_slide_session4.p04",
+      "chunk.t1_slide_session4.p05",
+      "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s06",
+      "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s07",
+      "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s08"
     ],
     "notes": "Track 1 beginner: working capital ties up operating cash in inventory and receivables."
   },
@@ -565,8 +577,8 @@
     "expected_chunk_ids": [
       "chunk.t1_slide_session2.p08",
       "chunk.t1_slide_session2.p03",
-      "chunk.t1_lec_03_income_statements_measuring_profits.s03",
-      "chunk.t1_lec_04_income_statements_illustrations.s04"
+      "chunk.t1_lec_03_income_statements_measuring_profits.s07",
+      "chunk.t1_lec_03_income_statements_measuring_profits.s12"
     ],
     "notes": "Track 1 beginner: cost of goods sold vs selling, general, and administrative expenses."
   },
@@ -620,9 +632,9 @@
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t2_slide_session5.p01_02",
-      "chunk.t2_lec_09_data_relationships_lead_in.s02",
-      "chunk.t2_lec_02_statistics_101_what_and_why.s10"
+      "chunk.t2_slide_session5.p02",
+      "chunk.t2_lec_09_data_relationships_lead_in.s01_p02",
+      "chunk.t2_lec_09_data_relationships_lead_in.s02"
     ],
     "notes": "Track 2 beginner: correlation measures co-movement, not causation."
   },
@@ -658,9 +670,10 @@
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
+      "chunk.t2_slide_session5.p07",
       "chunk.t2_lec_09_data_relationships_lead_in.s03",
-      "chunk.t2_lec_10_data_relationships_applications.s03",
-      "chunk.t2_lec_11_data_relationships_more_applications.s01"
+      "chunk.t2_lec_09_data_relationships_lead_in.s03_p02",
+      "chunk.t2_lec_09_data_relationships_lead_in.s03_p03"
     ],
     "notes": "Track 2 beginner: least-squares regression fits the slope linking stock and market returns."
   },
@@ -711,8 +724,9 @@
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t3_lec_07_valuing_contractual_claims_bonds.s06",
-      "chunk.t3_lec_07_valuing_contractual_claims_bonds.s07"
+      "chunk.t3_lec_07_valuing_contractual_claims_bonds.s07",
+      "chunk.t3_lec_07_valuing_contractual_claims_bonds.s08",
+      "chunk.t3_lec_07_valuing_contractual_claims_bonds.s09"
     ],
     "notes": "Track 3 beginner: higher rates discount fixed coupons more heavily, lowering bond price."
   },
@@ -726,9 +740,9 @@
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t4_lec_06_hurdle_rates_ii.s02",
-      "chunk.t4_lec_06_hurdle_rates_ii.s03",
-      "chunk.t4_lec_05_hurdle_rates_i.s04"
+      "chunk.t4_lec_06_hurdle_rates_ii.s04",
+      "chunk.t4_lec_06_hurdle_rates_ii.s05",
+      "chunk.t4_lec_05_hurdle_rates_i.s07"
     ],
     "notes": "Track 3/4 beginner: risk-free rate requires zero default risk and zero reinvestment risk."
   },
@@ -743,10 +757,9 @@
     "k": 5,
     "expected_chunk_ids": [
       "chunk.t3_lec_10_inflation.s01",
-      "chunk.t3_lec_10_inflation.s01_p07",
-      "chunk.t3_lec_10_inflation.s01_p08",
-      "chunk.t3_lec_11_interest_rates.s01_p03",
-      "chunk.t3_lec_11_interest_rates.s01_p04",
+      "chunk.t3_lec_11_interest_rates.s01_p05",
+      "chunk.t3_lec_11_interest_rates.s01_p06",
+      "chunk.t3_slide_session10.p08",
       "chunk.t3_slide_session10.p11"
     ],
     "notes": "Track 3 beginner: inflation erodes nominal returns into real purchasing power."
@@ -786,10 +799,10 @@
     "k": 5,
     "expected_chunk_ids": [
       "chunk.t5_slide_session1_2.p07",
-      "chunk.t5_lec_01_introduction_to_valuation.s02",
-      "chunk.t5_lec_10_value_enhancement.s02",
+      "chunk.t5_lec_01_introduction_to_valuation.s14",
+      "chunk.t5_lec_01_introduction_to_valuation.s15",
       "chunk.t5_lec_02_intrinsic_value_foundations.s01",
-      "chunk.t5_lec_01_introduction_to_valuation.s11"
+      "chunk.t5_lec_02_intrinsic_value_foundations.s10"
     ],
     "notes": "Track 5 beginner: intrinsic value comes from cash flows, growth, and risk vs market pricing."
   },
@@ -803,9 +816,8 @@
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t5_lec_05_betas_relative_risk_measures.s02",
-      "chunk.t4_lec_12_hurdle_rates_viii.s11",
-      "chunk.t4_lec_11_hurdle_rates_vii.s10",
+      "chunk.t5_lec_05_betas_relative_risk_measures.s03",
+      "chunk.t5_lec_05_betas_relative_risk_measures.s04",
       "chunk.t4_slide_session8.p03",
       "chunk.t6_slide_session4.p11_12"
     ],
@@ -822,10 +834,9 @@
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t4_lec_13_hurdle_rates_ix.s11",
-      "chunk.t4_lec_13_hurdle_rates_ix.s13",
-      "chunk.t4_slide_session12.p10",
-      "chunk.t4_lec_19_optimal_financing_mix_ii.s13"
+      "chunk.t4_lec_13_hurdle_rates_ix.s19",
+      "chunk.t4_lec_13_hurdle_rates_ix.s20",
+      "chunk.t4_slide_session12.p10"
     ],
     "notes": "Track 4 beginner: interest is tax-deductible at the marginal tax rate."
   },
@@ -839,8 +850,8 @@
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t5_lec_06_costs_of_debt_capital.s07",
-      "chunk.t5_lec_06_costs_of_debt_capital.s08",
+      "chunk.t5_lec_06_costs_of_debt_capital.s12",
+      "chunk.t5_lec_06_costs_of_debt_capital.s13",
       "chunk.t3_sheet_damodaran_2026.synthetic_ratings_large"
     ],
     "notes": "Track 4/5 beginner: interest coverage ratio maps to a synthetic rating and default spread."
@@ -877,9 +888,10 @@
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t4_lec_18_optimal_financing_mix_i.s03",
+      "chunk.t4_lec_18_optimal_financing_mix_i.s02",
+      "chunk.t4_lec_18_optimal_financing_mix_i.s12",
       "chunk.t4_lec_18_optimal_financing_mix_i.s16",
-      "chunk.t4_lec_23_moving_to_optimal_financing_mix.s03"
+      "chunk.t4_lec_23_moving_to_optimal_financing_mix.s05"
     ],
     "notes": "Track 4 beginner: capital structure trades tax benefits of debt against distress costs."
   },
@@ -893,9 +905,10 @@
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t4_lec_25_dividend_policy_trends_measures.s06",
+      "chunk.t4_lec_25_dividend_policy_trends_measures.s10",
       "chunk.t4_lec_25_dividend_policy_trends_measures.s11",
-      "chunk.t4_lec_27_dividend_policy_assessment.s02"
+      "chunk.t4_lec_27_dividend_policy_assessment.s01_p04",
+      "chunk.t4_lec_27_dividend_policy_assessment.s02_p05"
     ],
     "notes": "Track 4 beginner: returning free cash to equity holders via dividends vs buybacks."
   },
@@ -909,7 +922,7 @@
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t4_lec_31_valuation_cash_flows_discount_rates.s08",
+      "chunk.t4_lec_31_valuation_cash_flows_discount_rates.s13",
       "chunk.t5_slide_session7.p01_02",
       "chunk.t5_slide_session7.p15",
       "chunk.t3_slide_session3.p03"
@@ -926,7 +939,8 @@
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t4_lec_33_valuation_terminal_value.s05",
+      "chunk.t4_lec_33_valuation_terminal_value.s07",
+      "chunk.t4_lec_33_valuation_terminal_value.s08",
       "chunk.t5_lec_09_terminal_value.s05",
       "chunk.t5_slide_session9.p05"
     ],
@@ -943,8 +957,8 @@
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t5_lec_15_pe_ratios.s09",
-      "chunk.t5_lec_15_pe_ratios.s10"
+      "chunk.t5_lec_15_pe_ratios.s15",
+      "chunk.t5_lec_15_pe_ratios.s16"
     ],
     "notes": "Track 5 beginner: low P/E with low growth or high risk is a value trap."
   },
@@ -975,9 +989,8 @@
     "max_difficulty": 4,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t7_lec_09_valuation_and_pricing_101.s08",
-      "chunk.t4_lec_30_valuation_first_steps.s12",
-      "chunk.t7_lec_00_class_overview.s12"
+      "chunk.t7_lec_00_class_overview.s21",
+      "chunk.t7_lec_00_class_overview.s22"
     ],
     "notes": "Track 5/7 beginner: every valuation number needs a plausible business story."
   },
@@ -991,9 +1004,8 @@
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t4_lec_06_hurdle_rates_ii.s09",
-      "chunk.t4_lec_06_hurdle_rates_ii.s10",
-      "chunk.t4_lec_33_valuation_terminal_value.s06"
+      "chunk.t4_lec_06_hurdle_rates_ii.s17",
+      "chunk.t4_lec_33_valuation_terminal_value.s10"
     ],
     "notes": "Track 5 beginner: cash flows and discount rates must be in the same currency."
   },
@@ -1010,9 +1022,9 @@
     "max_difficulty": 4,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t6_lec_08_market_efficiency_ii_testing_market_beating_schemes.s01",
-      "chunk.t6_lec_08_market_efficiency_ii_testing_market_beating_schemes.s04",
-      "chunk.t6_lec_08_market_efficiency_ii_testing_market_beating_schemes.s08",
+      "chunk.t6_lec_08_market_efficiency_ii_testing_market_beating_schemes.s03",
+      "chunk.t6_lec_08_market_efficiency_ii_testing_market_beating_schemes.s06",
+      "chunk.t6_lec_08_market_efficiency_ii_testing_market_beating_schemes.s07",
       "chunk.t6_slide_session7.p06",
       "chunk.t6_slide_session7.p07"
     ],
@@ -1031,8 +1043,8 @@
     "max_difficulty": 4,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t6_lec_13_value_investing_the_passive_screeners.s15",
-      "chunk.t6_lec_13_value_investing_the_passive_screeners.s16",
+      "chunk.t6_lec_13_value_investing_the_passive_screeners.s26",
+      "chunk.t6_lec_13_value_investing_the_passive_screeners.s27",
       "chunk.t6_lec_12_introduction_to_value_investing.s03"
     ],
     "notes": "Track 6 beginner: passive screeners apply a margin of safety below intrinsic value."
@@ -1050,8 +1062,8 @@
     "max_difficulty": 4,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t6_lec_06_trading_costs_and_taxes.s04",
-      "chunk.t6_lec_08_market_efficiency_ii_testing_market_beating_schemes.s18"
+      "chunk.t6_lec_06_trading_costs_and_taxes.s07",
+      "chunk.t6_lec_08_market_efficiency_ii_testing_market_beating_schemes.s34"
     ],
     "notes": "Track 6 beginner: execution drag, transactions costs, and taxes erase paper alpha."
   },
@@ -1130,8 +1142,8 @@
     "k": 5,
     "expected_chunk_ids": [
       "chunk.t7_lec_19_fighting_aging.s02",
+      "chunk.t7_lec_19_fighting_aging.s03",
       "chunk.t7_lec_19_fighting_aging.s07",
-      "chunk.t7_lec_19_fighting_aging.s01",
       "chunk.t7_slide_ch19.p01_02"
     ],
     "notes": "Track 7 beginner: fighting corporate aging destroys value compared to acting your age."
