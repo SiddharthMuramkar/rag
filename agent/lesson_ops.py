@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Any
 
 from agent.check_grader import CheckGradeResult, grade_check_answer
+from agent.concept_map_hydration import hydrate_live_concept_maps
 from agent.ladder_evidence import detect_deep_tutor_escalation, init_goal_evidence
 from agent.ladder_persistence import ensure_ladder_beat_anchors
 from agent.ladder_state import (
@@ -33,6 +34,7 @@ from core.domain import BeatId, Lesson, LessonProgress, RemediationPath, RungNum
 from core.loader import CurriculumCatalog
 from core.progression import CurriculumProgression, compute_curriculum_progression
 from persistence.db import Database
+from persistence.lab_repo import LabRepository
 from persistence.lessons import (
     LessonTurnEntry,
     UserTurnAction,
@@ -63,10 +65,11 @@ def load_unlocked_session(
 
 
 def compute_user_progression(db: Database, catalog: CurriculumCatalog, user_id: UserId) -> CurriculumProgression:
-    """Compute linear progression for a learner from persisted completions and unlock preference."""
+    """Compute linear progression for a learner from persisted completions, labs, and unlock preference."""
     return compute_curriculum_progression(
         catalog,
         completed_session_ids=list_completed_session_ids(db, user_id=user_id),
+        completed_lab_ids=LabRepository(db).list_completed_lab_ids(user_id=user_id),
         unlock_all=get_unlock_all(db, user_id=user_id),
     )
 
@@ -87,12 +90,22 @@ def hydrate_lesson_state(
     active_rem = get_active_remediation_path(db, user_id=user_id, session_id=session.session_id)
     rem_history = list_remediation_paths(db, user_id=user_id, session_id=session.session_id)
     mastery, callbacks, resurfaced = resolve_lesson_weave(catalog, session, mastery_repo.get_mastery(user_id), now=now)
+    callback_ids = tuple(dict.fromkeys([*(c.concept_id for c in callbacks), *(c.concept_id for c in resurfaced)]))
+    live_lesson, live_turns = hydrate_live_concept_maps(
+        lesson,
+        turns,
+        catalog=catalog,
+        mastery_repo=mastery_repo,
+        user_id=user_id,
+        now=now,
+        callback_ids=callback_ids,
+    )
     sp = compute_user_progression(db, catalog, user_id).get_session(session.session_id)
     return build_lesson_state(
         session=session,
-        lesson=lesson,
+        lesson=live_lesson,
         progress=progress,
-        turns=turns,
+        turns=live_turns,
         active_remediation=active_rem,
         remediation_history=rem_history,
         mastery=mastery,

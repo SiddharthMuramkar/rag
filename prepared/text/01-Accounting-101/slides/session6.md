@@ -1,4 +1,6 @@
+<!-- curated-backfill -->
 <!-- page 1 -->
+<!-- cover -->
 
 SESSION 6: ACCOUNTING FINANCIAL RATIOS – PROFITABILITY MEASURES Accounting for Finance
 
@@ -17,6 +19,26 @@ q Ratios scale absolute values to each other, and allow for: q Comparisons acros
 <!-- page 3 -->
 
 # 1. Profit Margins
+
+**Profit Margin Variations (Income Statement Waterfall & Derived Margins)**
+
+| Income Statement Line | Derived Margin / Adjustment |
+| --- | --- |
+| Revenues | |
+| - Variable COGS | |
+| = Contribution Profit | Contribution Margin = Contribution Profit / Sales |
+| - Cost of Goods Sold | |
+| = Gross Profit | Gross Margin = Gross Profit / Sales |
+| - SG&A & Other Operating Expenses | |
+| = Operating Profit (EBIT) | Operating Margin = Operating Income / Sales |
+| + Add back Depreciation & Amortization | EBITDA Margin = EBITDA / Sales |
+| + Add back R&D | EBITDAR&D Margin = EBITDAR&D / Sales |
+| + Add back Stock-Based Compensation & extraordinary items | Adjusted EBITDA Margin = Adjusted EBITDA / Sales |
+| Net out Taxes (1 - t) | After-tax Operating Margin = Operating Income (1 - t) / Sales |
+| - Interest Expenses | |
+| = Taxable Income | |
+| - Taxes | |
+| = Net Income | Net Margin = Net Income / Sales |
 
 3
 
@@ -76,6 +98,14 @@ q Ratios scale absolute values to each other, and allow for: q Comparisons acros
 
 # A Life Cycle View of Margins
 
+**Lifecycle Revenue & Earnings Trajectory (vs. Time):** Revenues grow across Start-up through Mature Stable before declining; Earnings begin negative in Start-up and Young Growth, cross positive in High Growth, peak in Mature Stable, and fall in Decline.
+
+| Lifecycle Dimension | Stage 1: Start-up | Stage 2: Young Growth | Stage 3: High Growth | Stage 4: Mature Growth | Stage 5: Mature Stable | Stage 6: Decline |
+| --- | --- | --- | --- | --- | --- | --- |
+| Stage Milestone | The Lightbulb (Idea) Moment | From idea to business | The Bar Mitzvah | The Scaling up Test | The Midlife Crisis | The End Game |
+| Best Measure of Profitability | Gross Margin | Gross or EBITDA margin | Operating Margin | After-tax Operating Margin | Net Margin | EBITDA margin |
+| Why? | Money losing, and SG&A is mostly fixed costs | Still money losing. If infrastructure, depreciation is cash flow. | Scaling benefits show up as higher operating margins. | As NOLs run out, taxes come due. | Move to steady state debt ratio, and deliver for equity investors. | Use EBITDA to pay down debt & return cash to equity |
+
 8
 
 <!-- page 9 -->
@@ -100,11 +130,23 @@ q Ratios scale absolute values to each other, and allow for: q Comparisons acros
 
 # Return on Equity
 
+**Formula:** `Return on Equity (ROE) = Equity Income / Equity Capital Invested`
+
+- **Measuring Income (Numerator Choices):** Net income for the year; Net income before extraordinary items; or Normalized Net Income.
+- **Timing Choices (Denominator Choices):** Book Value of Equity at the start of the fiscal year; Average Book Value of Equity over the fiscal year; or Book Value of Equity at the end of the fiscal year.
+
 10
 
 <!-- page 11 -->
 
 # Return on Invested Capital
+
+**Formula:** `Return on Capital (ROIC) = Operating Income × (1 - tax rate) / (Book Value of Equity + Book Value of Debt - Cash & Marketable Securities)`
+
+- **Numerator Notes:** Use Operating Income (EBIT) for the most recent 12 months multiplied by `(1 - effective tax rate)`.
+- **Denominator Notes:** Start-of-period Book Value of Equity + Book Value of interest-bearing Debt, netting out Cash & Marketable Securities (and optionally Goodwill when measuring operating capital).
+- **Adjustment — Convert Leases to Debt:** `Adjusted EBIT = EBIT + Lease Expense - Depreciation on Leased Asset`; `Adjusted Debt = Book Value of Debt + PV of lease commitments`.
+- **Adjustment — Capitalize R&D:** `Adjusted EBIT = EBIT + R&D Expense - Amortization of Past R&D`; `Adjusted Book Equity = Book Equity + Capitalized Past R&D`.
 
 11
 

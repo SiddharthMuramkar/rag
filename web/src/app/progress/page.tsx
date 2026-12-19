@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BarChart3, BookOpen, ChevronLeft } from "lucide-react";
+import { BarChart3, BookOpen, ChevronLeft, Network } from "lucide-react";
 import type { AuthMenuItem } from "@/components/auth/AuthNavControl";
 import { AuthOrThemeSlot } from "@/components/auth/AuthOrThemeSlot";
 import { DiversifiedLogo } from "@/components/brand/BrandMark";
@@ -13,6 +13,7 @@ import {
   CURRICULUM_HREF,
   HISTORY_HREF,
   JOURNEY_HREF,
+  MAP_HREF,
   PROGRESS_HREF,
 } from "@/lib/curriculum/courseCatalog";
 
@@ -34,6 +35,12 @@ const PROGRESS_MENU_ITEMS: AuthMenuItem[] = [
     label: "Browse Curriculum",
     description: `All ${COURSE_STATS.courses} courses and ${COURSE_STATS.lessons} lessons`,
     href: CURRICULUM_HREF,
+  },
+  {
+    id: "concept-map",
+    label: "Concept Map",
+    description: "How all seven courses connect",
+    href: MAP_HREF,
   },
   {
     id: "valuation-workbench",
@@ -97,6 +104,14 @@ export default function ProgressPage() {
                   className="size-1.5 shrink-0 rounded-full bg-[var(--fin-cash)]"
                 />
                 <span>Valuation</span>
+              </Link>
+
+              <Link
+                href={MAP_HREF}
+                className="lg-glass-pill hidden h-8 items-center gap-1.5 px-2.5 text-[12.5px] font-medium text-[var(--ink-2)] transition-[background,color] duration-150 hover:bg-[var(--glass-bg-hover)] hover:text-[var(--ink)] min-[440px]:inline-flex sm:px-3 sm:text-[13px]"
+              >
+                <Network aria-hidden="true" className="size-3.5 shrink-0" />
+                <span>{NAV.map}</span>
               </Link>
 
               <Link

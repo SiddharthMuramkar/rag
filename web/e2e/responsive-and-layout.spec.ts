@@ -149,6 +149,14 @@ function signedInRoutes(lessonId: string, assessmentId: string): Route[] {
       },
     },
     {
+      path: "/map",
+      ready: async (page) => {
+        await expect(page.getByRole("heading", { level: 1, name: "Concept Map" })).toBeVisible();
+        await expect(page.getByTestId("map-summary")).toBeVisible();
+        await expect(page.locator('[data-widget="ConceptMap"]')).toBeVisible();
+      },
+    },
+    {
       path: "/progress",
       ready: async (page) => {
         await expect(page.getByRole("progressbar").first()).toBeVisible();

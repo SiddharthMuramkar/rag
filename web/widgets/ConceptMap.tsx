@@ -256,7 +256,7 @@ export default function ConceptMap({
                     : "border-[var(--rule)] bg-[var(--paper)] text-[var(--ink)] hover:border-[var(--ink)]"
                 }`}
               >
-                Track {track.number}: {track.title}
+                Track {track.number}: <span data-course-content="">{track.title}</span>
               </button>
             ))}
           </div>
@@ -319,7 +319,7 @@ export default function ConceptMap({
                   >
                     <div className="flex items-center justify-between border-b border-[var(--rule)] pb-2">
                       <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
-                        Track {track.number} · {track.title}
+                        Track {track.number} · <span data-course-content="">{track.title}</span>
                       </p>
                       <span className="font-mono text-[11px] text-[var(--muted)]">
                         {trackNodes.length}
@@ -348,7 +348,10 @@ export default function ConceptMap({
                             }`}
                           >
                             <div className="flex items-start justify-between gap-2">
-                              <span className="text-[13px] font-medium leading-[1.3] text-[var(--ink)]">
+                              <span
+                                data-course-content=""
+                                className="text-[13px] font-medium leading-[1.3] text-[var(--ink)]"
+                              >
                                 {renderTextWithAbbrevs(node.name)}
                               </span>
                               <span
@@ -407,7 +410,7 @@ export default function ConceptMap({
               <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
                 Track {selectedNode.track_number}
               </p>
-              <h4 className="mt-0.5 text-[16px] font-semibold text-[var(--ink)]">
+              <h4 data-course-content="" className="mt-0.5 text-[16px] font-semibold text-[var(--ink)]">
                 {renderTextWithAbbrevs(selectedNode.name)}
               </h4>
             </div>
@@ -418,7 +421,7 @@ export default function ConceptMap({
             </span>
           </div>
 
-          <p className="text-[13px] leading-[1.55] text-[var(--ink)]">
+          <p data-course-content="" className="text-[13px] leading-[1.55] text-[var(--ink)]">
             {renderTextWithAbbrevs(selectedNode.plain_definition)}
           </p>
 
@@ -449,10 +452,12 @@ export default function ConceptMap({
               </p>
               <p className="mt-1">
                 Bring{" "}
-                {selectedNode.unmet_prerequisite_ids
-                  .map((id) => nodeById.get(id)?.name)
-                  .filter((name): name is string => Boolean(name))
-                  .join(", ") || "the ideas before it"}{" "}
+                <span data-course-content="">
+                  {selectedNode.unmet_prerequisite_ids
+                    .map((id) => nodeById.get(id)?.name)
+                    .filter((name): name is string => Boolean(name))
+                    .join(", ") || "the ideas before it"}
+                </span>{" "}
                 to at least Working before unlocking this concept. Skipping prerequisites creates
                 fragile formulas without intuition.
               </p>
@@ -502,7 +507,7 @@ export default function ConceptMap({
                         className="w-full rounded-[10px] border border-[var(--rule)] bg-[var(--pane)] p-2 text-left text-[12.5px] transition-colors hover:border-[var(--ink)]"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-1">
-                          <span className="font-medium text-[var(--ink)]">
+                          <span data-course-content="" className="font-medium text-[var(--ink)]">
                             ← {renderTextWithAbbrevs(pre.name)}
                           </span>
                           <div className="flex items-center gap-1">
@@ -516,7 +521,7 @@ export default function ConceptMap({
                             </span>
                           </div>
                         </div>
-                        <p className="mt-0.5 text-[11.5px] text-[var(--muted)]">
+                        <p data-course-content="" className="mt-0.5 text-[11.5px] text-[var(--muted)]">
                           {renderTextWithAbbrevs(edge.reason)}
                         </p>
                       </button>
@@ -550,7 +555,7 @@ export default function ConceptMap({
                         className="w-full rounded-[10px] border border-[var(--rule)] bg-[var(--pane)] p-2 text-left text-[12.5px] transition-colors hover:border-[var(--ink)]"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-1">
-                          <span className="font-medium text-[var(--ink)]">
+                          <span data-course-content="" className="font-medium text-[var(--ink)]">
                             → {renderTextWithAbbrevs(dep.name)}
                           </span>
                           <div className="flex items-center gap-1">
@@ -564,7 +569,7 @@ export default function ConceptMap({
                             </span>
                           </div>
                         </div>
-                        <p className="mt-0.5 text-[11.5px] text-[var(--muted)]">
+                        <p data-course-content="" className="mt-0.5 text-[11.5px] text-[var(--muted)]">
                           {renderTextWithAbbrevs(edge.reason)}
                         </p>
                       </button>

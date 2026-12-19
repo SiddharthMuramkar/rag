@@ -104,6 +104,7 @@ def tool_retrieve_source(
     max_difficulty: int | None = None,
     k: int = 3,
     tracks: list[TrackId] | None = None,
+    source_kinds: list[SourceKind] | None = None,
     closest_fallback_concept: ConceptId | None = None,
     preview_only: bool = False,
     exclude_lab_guide: bool = False,
@@ -113,15 +114,22 @@ def tool_retrieve_source(
     concept_list = list(concepts or [])
     if not preview_only and not concept_list and not session_ids and not tracks:
         raise ValueError("retrieve_source requires at least one concept_id, session_id, or track_id filter.")
-    source_kinds = list(LESSON_SOURCE_KINDS) if (preview_only or exclude_lab_guide) else None
+    if source_kinds is not None:
+        resolved_source_kinds: list[SourceKind] | None = (
+            [sk for sk in source_kinds if sk != "lab_guide"]
+            if (preview_only or exclude_lab_guide)
+            else list(source_kinds)
+        )
+    else:
+        resolved_source_kinds = list(LESSON_SOURCE_KINDS) if (preview_only or exclude_lab_guide) else None
     query = Query(
         text=text.strip() or "explain concept",
         concepts=concept_list,
         session_ids=session_ids,
         tracks=tracks,
         max_difficulty=max_difficulty,
+        source_kinds=resolved_source_kinds,
         k=max(1, min(k, 8)),
-        source_kinds=source_kinds,
         preview_only=preview_only,
     )
     hits = retrieval.search(query)

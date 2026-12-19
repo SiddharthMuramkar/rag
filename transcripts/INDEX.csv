@@ -1,7 +1,7 @@
 folder,file,video_id,title,status,duration,channel
 01_foundations_of_finance,01_introduction.md,aK4qHbDkJ-s,Session 1: First Steps in Finance,ok,11m 5s,Aswath Damodaran
 01_foundations_of_finance,02_the-structure-of-a-business.md,TKoLoLVI_Js,Session 2: The Structure of a Business,ok,13m 13s,Aswath Damodaran
-01_foundations_of_finance,03_cash-flows.md,y_T3kubRm7Q,Session 3: Cash Flows,TranscriptsDisabled,,Aswath Damodaran
+01_foundations_of_finance,03_cash-flows.md,y_T3kubRm7Q,Session 3: Cash Flows,ok,9m 1s,Aswath Damodaran
 01_foundations_of_finance,04_what-is-risk.md,lj1qoksmKjc,Session 4: What is risk?,ok,13m 1s,Aswath Damodaran
 01_foundations_of_finance,05_measuring-risk.md,BbdbjW8Pq04,Session 5: Measuring Risk,ok,19m 25s,Aswath Damodaran
 01_foundations_of_finance,06_the-time-value-of-money.md,PMENh4UWr-Y,Session 6: The Time Value of Money,ok,15m 32s,Aswath Damodaran
@@ -49,7 +49,7 @@ folder,file,video_id,title,status,duration,channel
 04_corporate_life_cycle,09_valuation-and-pricing-101.md,EP-RSiVtwA0,Chapter/Session 9: Valuation and Pricing 101,ok,25m 54s,Aswath Damodaran
 04_corporate_life_cycle,10_valuing-and-pricing-start-ups-and-young-growth-firms.md,i80avS70k8E,Chapter/Session 10: Valuing and Pricing Start-ups and Young High Growth Firms,ok,28m 51s,Aswath Damodaran
 04_corporate_life_cycle,11_valuing-and-pricing-high-growth-firms.md,rioTguFIH3U,Chapter/Session 11: Valuing Growth Firms,ok,42m 47s,Aswath Damodaran
-04_corporate_life_cycle,12_valuing-and-pricing-mature-firms.md,rioTguFIH3U,Chapter/Session 11: Valuing Growth Firms,ok,42m 47s,Aswath Damodaran
+04_corporate_life_cycle,12_valuing-and-pricing-mature-firms.md,1esgFI00KUE,Chapter/Session 12: Valuing Mature Firms,ok,32m 24s,Aswath Damodaran
 04_corporate_life_cycle,13_valuing-and-pricing-declining-distressed-firms.md,mpx-__Trhak,Chapter/Session 13: Valuing and Pricing Declining Firms,ok,32m 3s,Aswath Damodaran
 04_corporate_life_cycle,14_investing-101.md,u8_J1Z4Mt2w,Chapter/Session 14: Investment Philosophies 101,ok,29m 24s,Aswath Damodaran
 04_corporate_life_cycle,15_investing-in-youth.md,9vMxyAL1dB0,Chapter/Session 15: Investing in Youth,ok,27m 41s,Aswath Damodaran
@@ -74,7 +74,7 @@ folder,file,video_id,title,status,duration,channel
 05_corporate_finance_online,14_hurdle-rates-x.md,G6-W2ICTgPo,Session 13: Estimating Hurdle Rates- Financing Weights & Cost of Capital,ok,12m 59s,Aswath Damodaran
 05_corporate_finance_online,15_investment-returns-i.md,w0WE8jsG-Ig,Session 14: Investment Returns I- Setting the Table,ok,23m 5s,Aswath Damodaran
 05_corporate_finance_online,16_investment-returns-ii.md,YrHfFS4u5WE,Session 15: Investment Returns II - Getting to Time Weighted Cash Flows,ok,16m 53s,Aswath Damodaran
-05_corporate_finance_online,17_investment-returns-iii.md,_3ZqmUNdzys,Session 16: Investment Returns III - Wrapping up Loose Ends,NoTranscriptFound,,Aswath Damodaran
+05_corporate_finance_online,17_investment-returns-iii.md,_3ZqmUNdzys,Session 16: Investment Returns III - Wrapping up Loose Ends,ok,18m 10s,Aswath Damodaran
 05_corporate_finance_online,18_optimal-financing-mix-i.md,pQYRAt6Z7Gw,Session 17: Optimal Financing Mix I - The Trade Off,ok,18m 44s,Aswath Damodaran
 05_corporate_finance_online,19_optimal-financing-mix-ii.md,e1JVOluxr-M,Session 18: Optimal Financing Mix II- The cost of capital approach,ok,19m 4s,Aswath Damodaran
 05_corporate_finance_online,20_optimal-financing-mix-iii.md,idSng0GyvvM,Session 19: Optimal Financing Mix III - Following up the Cost of Capital Approach,ok,17m 35s,Aswath Damodaran
@@ -124,7 +124,7 @@ folder,file,video_id,title,status,duration,channel
 07_investment_philosophies_2025,02_understanding-risk-i-defining-and-measuring-risk.md,mTGJz2AUaeY,Session 2 (of 42): Understanding Risk I: Defining and Measuring Risk,ok,15m 14s,Aswath Damodaran
 07_investment_philosophies_2025,03_understanding-risk-ii-the-risk-in-bonds.md,X8rLxfoZ4JU,Session 3 (of 42): Understanding Risk II: The Risk in Bonds,ok,13m 15s,Aswath Damodaran
 07_investment_philosophies_2025,04_understanding-risk-iii-the-risk-in-equities.md,nc6EKMUFPcc,Session 4 (of 42): Understanding Risk III: The Risk in Equities,ok,26m 59s,Aswath Damodaran
-07_investment_philosophies_2025,05_valuation-the-basics.md,nc6EKMUFPcc,Session 4 (of 42): Understanding Risk III: The Risk in Equities,ok,26m 59s,Aswath Damodaran
+07_investment_philosophies_2025,05_valuation-the-basics.md,coS6TXtKfV0,Session 5 (of 42): Valuation - The Basics,ok,23m 59s,Aswath Damodaran
 07_investment_philosophies_2025,06_trading-costs-and-taxes.md,qf_OESkvs3M,Session 6 (of 42): Trading Costs and Taxes,ok,25m 19s,Aswath Damodaran
 07_investment_philosophies_2025,07_market-efficiency-i-laying-the-groundwork.md,V8KoxUIajug,Session 7 (of 42): Market Efficiency I - Laying the Groundwork,ok,15m 48s,Aswath Damodaran
 07_investment_philosophies_2025,08_market-efficiency-ii-testing-market-beating-schemes.md,91yKnqGSb48,Session 8 (of 42): Market Efficient II - Testing market-beating schemes and strategies,ok,24m 19s,Aswath Damodaran

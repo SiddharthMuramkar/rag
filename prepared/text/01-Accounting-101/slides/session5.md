@@ -1,4 +1,6 @@
+<!-- curated-backfill -->
 <!-- page 1 -->
+<!-- cover -->
 
 SESSION 5: CLEANING UP ACCOUNTING
 

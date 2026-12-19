@@ -10,8 +10,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from agent.ports import MasteryStorePort
 from agent.tools import RetrieveSourceResult, WidgetStateSummary, tool_read_widget_state, tool_retrieve_source
 from core.dag import ConceptGraph
-from core.domain import Beat, ConceptId, RemediationPath, Session, UserId, WidgetEvent, WidgetMount
+from core.domain import Beat, ConceptId, RemediationPath, Session, SourceKind, UserId, WidgetEvent, WidgetMount
 from retrieval.ports import RetrievalPort
+
+_LESSON_PREFETCH_SOURCE_KINDS: list[SourceKind] = ["lecture", "slide", "sheet", "post"]
 
 
 class PrefetchedTurnContext(BaseModel):
@@ -69,6 +71,7 @@ def prefetch_turn_context(
             text=query_text,
             concepts=[active_concept_id],
             max_difficulty=max_difficulty,
+            source_kinds=_LESSON_PREFETCH_SOURCE_KINDS,
             k=3,
             closest_fallback_concept=active_concept_id,
             exclude_lab_guide=exclude_lab_guide,
@@ -79,6 +82,7 @@ def prefetch_turn_context(
             text=query_text,
             session_ids=[session.session_id],
             max_difficulty=max_difficulty,
+            source_kinds=_LESSON_PREFETCH_SOURCE_KINDS,
             k=3,
             closest_fallback_concept=active_concept_id,
             exclude_lab_guide=exclude_lab_guide,
@@ -90,6 +94,7 @@ def prefetch_turn_context(
                 concepts=[active_concept_id],
                 tracks=[session.track_id],
                 max_difficulty=max_difficulty,
+                source_kinds=_LESSON_PREFETCH_SOURCE_KINDS,
                 k=3,
                 closest_fallback_concept=active_concept_id,
                 exclude_lab_guide=exclude_lab_guide,
@@ -163,7 +168,7 @@ def format_prefetched_sources_block(prefetched: PrefetchedTurnContext) -> str:
     ]
     if res.found and res.hits:
         for idx, (hit, ref) in enumerate(zip(res.hits[:3], res.source_refs[:3], strict=False), start=1):
-            snippet = " ".join(hit.text.split())[:360]
+            snippet = " ".join(hit.text.split())[:950]
             lines.append(
                 f"{idx}. chunk_id={ref.chunk_id} | source_id={ref.source_id} | "
                 f"source_kind={ref.source_kind} | locator={ref.locator!r} | title={ref.title!r}\n"

@@ -24,6 +24,7 @@ import {
   GraduationCap,
   History,
   LockOpen,
+  Network,
   Sparkles,
 } from "lucide-react";
 import { JourneyLoadingSkeleton } from "@/app/learn/JourneyLoadingSkeleton";
@@ -50,6 +51,7 @@ import {
   FIRST_LESSON_HREF,
   HISTORY_HREF,
   JOURNEY_HREF,
+  MAP_HREF,
   PROGRESS_HREF,
   testHref,
 } from "@/lib/curriculum/courseCatalog";
@@ -349,6 +351,13 @@ export function CourseJourneyView() {
         icon: <BookOpen className="h-3.5 w-3.5" />,
       },
       {
+        id: "concept-map",
+        label: "Concept Map",
+        description: "How all seven courses connect",
+        href: MAP_HREF,
+        icon: <Network className="h-3.5 w-3.5" />,
+      },
+      {
         id: "progress",
         label: "Progress",
         description: "Courses, ideas, and quick refresh",
@@ -420,6 +429,15 @@ export function CourseJourneyView() {
                 className="size-1.5 shrink-0 rounded-full bg-[var(--fin-cash)]"
               />
               <span>Valuation</span>
+            </Link>
+
+            <Link
+              href={MAP_HREF}
+              aria-label={NAV.map}
+              className="lg-btn-ghost hidden h-8 items-center gap-1.5 px-2.5 text-[12.5px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)] min-[380px]:inline-flex sm:px-3 sm:text-[13px]"
+            >
+              <Network aria-hidden="true" className="size-3.5 shrink-0" />
+              <span className="hidden min-[520px]:inline">{NAV.map}</span>
             </Link>
 
             <Link

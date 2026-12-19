@@ -1,19 +1,19 @@
 # `retrieval/` — Concept-Filtered RAG Subsystem (§7)
 
 ## What Goes In
-- **Ingestion:** Raw Damodaran slide decks (`prepared/text/*/slides/`), lecture transcripts (`transcripts/*/`), and verified structured datasets (`content/datasets/real_statements.json`, `content/datasets/damodaran_2026.json`) mapped for all 163 sessions across all 7 classes via `content/curriculum/corpus_sources.json` (strictly excluding `postclass/` test and solution files); plus the Concept DAG (`content/concepts/track_*.json`) and human-reviewable tagging files (`content/concept_lexicon.json`, `content/concept_tags.json`).
-- **Queries:** Typed `Query` models (`core/domain/retrieval.py`) carrying optional `session_ids` (primary session scope), `concepts`, `tracks`, `max_difficulty` ceiling (`1..5`), `source_kinds`, and `k` (at least one of `session_ids` or `concepts` required).
+- **Ingestion:** Raw Damodaran slide decks (`prepared/text/*/slides/`), lecture transcripts (`transcripts/*/`), 28 *In-Practice*/*Tools* webcasts and 11 practical guide PDFs (`source_kind="lab_guide"`), and verified structured datasets (`content/datasets/real_statements.json`, `content/datasets/damodaran_2026.json`) mapped for all 163 sessions across all 7 classes via `content/curriculum/corpus_sources.json` (strictly excluding `postclass/` test and solution files, 16 legacy raw 10-Ks, 198 alternate MBA/UG transcripts, raw `.xls`/`.xlsx` dumps, and `real_world_lab_library.json`); plus the Concept DAG (`content/concepts/track_*.json`) and human-reviewable tagging files (`content/concept_lexicon.json`, `content/concept_tags.json`).
+- **Queries:** Typed `Query` models (`core/domain/retrieval.py`) carrying optional `session_ids` (multi-Lesson session scope), `concepts`, `tracks`, `max_difficulty` ceiling (`1..5`), `source_kinds`, and `k`.
 
 ## What Comes Out
-- **Ingestion:** Inspectable per-stage artifacts in `data/pipeline/` (`data/pipeline/01_acquired.jsonl` → `data/pipeline/02_segmented.jsonl` → `data/pipeline/03_enriched.jsonl` → `data/pipeline/04_embedded.jsonl` → `data/pipeline/05_index.jsonl`, each paired with `data/pipeline/*.stats.json`, plus `data/pipeline/pipeline_report.json`), updated `content/concept_tags.json`, and 3,848 indexed chunks covering all 163 sessions and 76 concepts (with zero `postclass/` leaks) written through `VectorStorePort`.
+- **Ingestion:** Inspectable per-stage artifacts in `data/pipeline/` (`data/pipeline/01_acquired.jsonl` → `data/pipeline/02_segmented.jsonl` → `data/pipeline/03_enriched.jsonl` → `data/pipeline/04_embedded.jsonl` → `data/pipeline/05_index.jsonl`, each paired with `data/pipeline/*.stats.json`, plus `data/pipeline/pipeline_report.json`), updated `content/concept_tags.json`, and 7,248 indexed chunks covering all 163 sessions, 39 lab guides, and 76 concepts (with zero `postclass/` or legacy-10K leaks) written through `VectorStorePort`.
 - **Queries:** Ranked `list[Hit]` above the relevance floor (`DEFAULT_RELEVANCE_FLOOR = 0.12`) after two-stage retrieval (session-/concept-filtered vector recall → rerank) and a persisted `RetrievalCallRecord` row in `retrieval_calls`.
-- **Evaluation:** Benchmark `EvalReport` over the 28 fixed cases in `eval/retrieval_eval.json` covering all 7 classes and session-scoped queries, reporting `recall@k`, `mrr`, `concept_filter_precision`, and `difficulty_compliance`.
+- **Evaluation:** Benchmark `EvalReport` over the 68 fixed cases (28 expert + 40 beginner) in `eval/retrieval_eval.json` covering all 7 classes and session-scoped queries, reporting `recall@k`, `expert_recall_at_k`, `beginner_recall_at_k`, `mrr`, `concept_filter_precision`, and `difficulty_compliance`.
 
 ## Module Inventory
 - `retrieval/__init__.py` — Re-exports `RetrievalService`, `SearchTrace`, protocol ports, and `run_retrieval_eval`.
 - `retrieval/ports.py` — Protocol contracts (`EmbeddingPort`, `VectorStorePort`, `RerankerPort`, `RetrievalPort`) and `VectorRecord` / `ScoredRecord` models.
 - `retrieval/service.py` — `RetrievalService` (defense-in-depth concept/track/difficulty/kind filtering, two-stage recall → rerank, relevance floor, `SearchTrace`, SQL `retrieval_calls` logging) and `SessionScopedRetrieval` wrapper.
-- `retrieval/eval.py` — Fixed 28-case retrieval benchmark harness (`load_eval_cases`, `run_retrieval_eval`, `EvalReport`) reading `eval/retrieval_eval.json`.
+- `retrieval/eval.py` — Fixed 68-case retrieval benchmark harness (`load_eval_cases`, `run_retrieval_eval`, `EvalReport`) reading `eval/retrieval_eval.json`.
 - `retrieval/cli.py` — CLI entrypoints (`uv run python -m retrieval.cli ingest|eval|search`).
 - `retrieval/adapters/`:
   - `__init__.py` — Adapter re-exports.
@@ -25,14 +25,17 @@
 - `retrieval/pipeline/`:
   - `__init__.py` — Pipeline re-exports.
   - `models.py` — Stage contracts (`AcquiredDocument`, `RawSegment`, `SkippedItem`, `StageReport`, `PipelineResult`) and `PipelineDropError`.
-  - `sources.py` — Declarative `CORE_SOURCES` manifest (`SourceSpec`) loaded from `content/curriculum/corpus_sources.json` mapping all 7 classes' slides, transcripts, and datasets while raising on any `postclass/` path, plus `discover_source_files()`.
+  - `sources.py` — Declarative `CORE_SOURCES` manifest (`SourceSpec`) loaded from `content/curriculum/corpus_sources.json` mapping all 7 classes' slides, transcripts, 39 `lab_guide` webcasts/PDFs, and verified datasets while rejecting `postclass/`, legacy 10-Ks, alternate transcripts, spreadsheets, and Real-World Lab library files, plus `discover_source_files()`.
+  - `sheet_entries.py` — Structured exhibit builders for `damodaran_2026.json` and 8-company `real_statements.json` (+ `1_05a` adjustment exhibits) with multi-Lesson `session_ids` binding.
   - `acquire.py` — Stage 1 (`acquire_corpus`): normalizes raw files, accounts for skips, writes `01_acquired.jsonl`.
-  - `segment.py` — Stage 2 (`segment_documents`): slide/page-bounded, transcript topic/timestamp-bounded, and sheet-bounded chunking into `02_segmented.jsonl`.
+  - `coverage.py` & `corpus_coverage_baseline.json` — Per-Class coverage ratchet enforcing Class 1 `strict` gates (`0` empty slides, `0` unpunctuated transcripts, `0` ASR blocklist hits) and Classes 2–7 non-regression ceilings plus `163/163` unique core transcript verification.
+  - `chunking.py` — Sentence-bounded 700–900 char overlapping transcript windows (~120-char overlap) and 1-slide-per-chunk parser skipping tagged `<!-- cover -->`/`<!-- decorative -->` pages.
+  - `segment.py` — Stage 2 (`segment_documents`): slide/page-bounded, overlapping transcript, `lab_guide`, and multi-session sheet chunking into `02_segmented.jsonl`.
   - `tagger.py` — Deterministic concept tagger reading `content/concept_lexicon.json` and human `manual_add` / `manual_remove` overrides in `content/concept_tags.json`.
-  - `enrich.py` — Stage 3 (`enrich_segments`): attaches DAG concept tags, direct prerequisites, difficulty (`1..5`), and `text_for_embedding`; writes `03_enriched.jsonl` and refreshes `content/concept_tags.json`.
+  - `enrich.py` — Stage 3 (`enrich_segments`): attaches DAG concept tags, multi-Lesson `session_ids`, `pedagogical_rung`, direct prerequisites, difficulty (`1..5`), and `text_for_embedding`; writes `03_enriched.jsonl` and refreshes `content/concept_tags.json`.
   - `embed.py` — Stage 4 (`embed_chunks`): embeds chunks via `EmbeddingPort` and writes `04_embedded.jsonl`.
   - `index.py` — Stage 5 (`index_records`): idempotently replaces/upserts into `VectorStorePort` and writes `05_index.jsonl` for in-memory stores.
-  - `runner.py` — `run_pipeline()` orchestrating Stages 1→5 and writing `data/pipeline/pipeline_report.json`.
+  - `runner.py` — `run_pipeline()` orchestrating Stages 1→5 + coverage ratchet and writing `data/pipeline/pipeline_report.json`.
 
 ## Which File To Edit
 | To change... | Edit |

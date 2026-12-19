@@ -377,7 +377,7 @@
         "concept.accrual_vs_cash"
       ],
       "slide_path": "prepared/text/03-Foundations-of-Finance/slides/session3.md",
-      "transcript_path": null
+      "transcript_path": "transcripts/01_foundations_of_finance/03_cash-flows.md"
     },
     {
       "session_id": "session.3_04_what_is_risk",
@@ -710,7 +710,7 @@
         "concept.excess_return_spread"
       ],
       "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session16.md",
-      "transcript_path": null
+      "transcript_path": "transcripts/05_corporate_finance_online/17_investment-returns-iii.md"
     },
     {
       "session_id": "session.4_17_financing_mix_tradeoff",
@@ -2060,6 +2060,670 @@
       ],
       "slide_path": "prepared/text/07-Corporate-Life-Cycle/slides/Ch20.md",
       "transcript_path": "transcripts/04_corporate_life_cycle/20_aging-gracefully.md"
+    }
+  ],
+  "lab_guides": [
+    {
+      "guide_id": "lg.webcast.risk_free_rate",
+      "path": "transcripts/15_lab_guides/01_in-practice-risk-free-rate.md",
+      "guide_format": "webcast",
+      "title": "Valuation Tools Webcast #2: Estimating Risk-Free Rates",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_3_hurdle_rates",
+      "session_ids": [
+        "session.4_05_hurdle_rates_risk_free",
+        "session.5_03_risk_free_rate"
+      ],
+      "default_concept_ids": [
+        "concept.risk_free_rate",
+        "concept.default_spread"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.implied_erp",
+      "path": "transcripts/15_lab_guides/02_in-practice-implied-erp.md",
+      "guide_format": "webcast",
+      "title": "Valuation Tools Webcast #3: Implied Equity Risk Premiums",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_3_hurdle_rates",
+      "session_ids": [
+        "session.4_07_hurdle_rates_implied_country_erp",
+        "session.5_04_equity_risk_premium"
+      ],
+      "default_concept_ids": [
+        "concept.equity_risk_premium",
+        "concept.country_risk_premium"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.company_erp",
+      "path": "transcripts/15_lab_guides/03_in-practice-company-erp.md",
+      "guide_format": "webcast",
+      "title": "In Practice 3a: Estimating ERP for a Company",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_3_hurdle_rates",
+      "session_ids": [
+        "session.4_07_hurdle_rates_implied_country_erp",
+        "session.5_04_equity_risk_premium"
+      ],
+      "default_concept_ids": [
+        "concept.country_risk_premium",
+        "concept.equity_risk_premium"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.roic_and_roe",
+      "path": "transcripts/15_lab_guides/04_in-practice-roic-and-roe.md",
+      "guide_format": "webcast",
+      "title": "Valuation Tools Webcast #7: Measuring Accounting Returns (ROIC & ROE)",
+      "track_id": "track.1_accounting",
+      "module_id": "module.1_1_statements_and_ratios",
+      "session_ids": [
+        "session.1_06_financial_ratios",
+        "session.1_06a_financial_ratios_illustrations",
+        "session.4_14_investment_returns_setting_table"
+      ],
+      "default_concept_ids": [
+        "concept.roe_and_roic",
+        "concept.accounting_ratios"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.debt_trade_off",
+      "path": "transcripts/15_lab_guides/05_in-practice-debt-trade-off.md",
+      "guide_format": "webcast",
+      "title": "In Practice Webcast #9: The Trade-Off on Debt",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_5_financing_mix",
+      "session_ids": [
+        "session.4_17_financing_mix_tradeoff"
+      ],
+      "default_concept_ids": [
+        "concept.financing_mix_tradeoff",
+        "concept.optimal_capital_structure"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.optimal_debt_ratio",
+      "path": "transcripts/15_lab_guides/06_in-practice-optimal-debt-ratio.md",
+      "guide_format": "webcast",
+      "title": "In Practice Webcast #10: Estimating an Optimal Debt Ratio",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_5_financing_mix",
+      "session_ids": [
+        "session.4_18_financing_mix_cost_of_capital",
+        "session.4_19_financing_mix_followup"
+      ],
+      "default_concept_ids": [
+        "concept.optimal_capital_structure",
+        "concept.wacc"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.valuation_modeling",
+      "path": "transcripts/15_lab_guides/07_in-practice-valuation-modeling.md",
+      "guide_format": "webcast",
+      "title": "Valuation Modeling: Excel as a Tool",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_1_intrinsic_foundations",
+      "session_ids": [
+        "session.4_29_valuation_first_steps",
+        "session.5_02_intrinsic_value_foundations"
+      ],
+      "default_concept_ids": [
+        "concept.intrinsic_value_foundation",
+        "concept.fcff_reinvestment"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.reading_a_10k",
+      "path": "transcripts/15_lab_guides/08_tools-reading-a-10k.md",
+      "guide_format": "webcast",
+      "title": "Valuation Tools Webcast: Reading a 10-K",
+      "track_id": "track.1_accounting",
+      "module_id": "module.1_1_statements_and_ratios",
+      "session_ids": [
+        "session.1_01_financial_statements_overview",
+        "session.1_02a_income_statements_illustrations",
+        "session.1_03a_balance_sheets_illustrations",
+        "session.5_07_estimating_cash_flows"
+      ],
+      "default_concept_ids": [
+        "concept.income_statement",
+        "concept.balance_sheet",
+        "concept.three_statement_links"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.trailing_12_month",
+      "path": "transcripts/15_lab_guides/09_tools-trailing-12-month.md",
+      "guide_format": "webcast",
+      "title": "Valuation Tools Webcast #6: Estimating Trailing 12-Month Numbers",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_1_intrinsic_foundations",
+      "session_ids": [
+        "session.5_07_estimating_cash_flows",
+        "session.1_02a_income_statements_illustrations"
+      ],
+      "default_concept_ids": [
+        "concept.fcff_reinvestment",
+        "concept.operating_income_ebit"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.terminal_value_check",
+      "path": "transcripts/15_lab_guides/10_tools-terminal-value-check.md",
+      "guide_format": "webcast",
+      "title": "Valuation Tools Webcast #8: Terminal Value",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_1_intrinsic_foundations",
+      "session_ids": [
+        "session.5_09_terminal_value",
+        "session.4_32_valuation_terminal_value"
+      ],
+      "default_concept_ids": [
+        "concept.terminal_value_gordon",
+        "concept.growth_from_reinvestment"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.ev_firm_value_equity_value",
+      "path": "transcripts/15_lab_guides/11_tools-ev-firm-value-equity-value.md",
+      "guide_format": "webcast",
+      "title": "Valuation Tools Webcast #11: Enterprise Value, Firm Value, and Equity Value",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_2_loose_ends",
+      "session_ids": [
+        "session.5_11_loose_ends_valuation",
+        "session.4_33_valuation_loose_ends"
+      ],
+      "default_concept_ids": [
+        "concept.operating_to_equity_bridge",
+        "concept.ev_ebitda_multiple"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.patents_as_options",
+      "path": "transcripts/15_lab_guides/12_tools-patents-as-options.md",
+      "guide_format": "webcast",
+      "title": "Valuation Tools Webcast #13: The Option to Delay (Valuing Patents)",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_4_real_options_and_closing",
+      "session_ids": [
+        "session.5_22_option_to_delay"
+      ],
+      "default_concept_ids": [
+        "concept.intrinsic_value_foundation",
+        "concept.sensitivity_and_value_drivers"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.distressed_equity_as_option",
+      "path": "transcripts/15_lab_guides/13_tools-distressed-equity-as-option.md",
+      "guide_format": "webcast",
+      "title": "Valuation Tools Webcast #14: Valuing Distressed Equity as an Option",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_4_real_options_and_closing",
+      "session_ids": [
+        "session.5_24_distressed_equity_option",
+        "session.5_13_distress_dilution_illiquidity"
+      ],
+      "default_concept_ids": [
+        "concept.operating_to_equity_bridge",
+        "concept.debt_vs_equity"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.corporate_governance",
+      "path": "transcripts/15_lab_guides/14_in-practice-corporate-governance.md",
+      "guide_format": "webcast",
+      "title": "In Practice Webcast #1: Corporate Governance",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_2_objective",
+      "session_ids": [
+        "session.4_02_objective_utopia",
+        "session.4_03_objective_reality"
+      ],
+      "default_concept_ids": [
+        "concept.investment_hurdle_rate",
+        "concept.financing_mix_tradeoff"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.stockholders",
+      "path": "transcripts/15_lab_guides/15_in-practice-stockholders.md",
+      "guide_format": "webcast",
+      "title": "In Practice Webcast #2: Analyzing the Stockholder Base",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_3_hurdle_rates",
+      "session_ids": [
+        "session.4_04_hurdle_rates_defining_risk"
+      ],
+      "default_concept_ids": [
+        "concept.risk_and_diversification",
+        "concept.beta_systematic_risk"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.regression_beta",
+      "path": "transcripts/15_lab_guides/16_in-practice-regression-beta.md",
+      "guide_format": "webcast",
+      "title": "In Practice Webcast #4: Reading a Regression Beta Page",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_3_hurdle_rates",
+      "session_ids": [
+        "session.4_08_hurdle_rates_regression_betas",
+        "session.5_05_betas_relative_risk"
+      ],
+      "default_concept_ids": [
+        "concept.beta_systematic_risk",
+        "concept.regression_and_beta"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.bottom_up_beta",
+      "path": "transcripts/15_lab_guides/17_in-practice-bottom-up-beta.md",
+      "guide_format": "webcast",
+      "title": "In Practice Webcast #5: Estimating a Bottom-Up Beta",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_3_hurdle_rates",
+      "session_ids": [
+        "session.4_10_hurdle_rates_bottom_up_basics",
+        "session.4_11_hurdle_rates_bottom_up_extensions",
+        "session.5_05_betas_relative_risk"
+      ],
+      "default_concept_ids": [
+        "concept.beta_systematic_risk",
+        "concept.cost_of_equity"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.debt_and_cost_of_debt",
+      "path": "transcripts/15_lab_guides/18_in-practice-debt-and-cost-of-debt.md",
+      "guide_format": "webcast",
+      "title": "In Practice Webcast #6: Debt and Its Cost",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_3_hurdle_rates",
+      "session_ids": [
+        "session.4_12_hurdle_rates_debt_and_cost",
+        "session.5_06_costs_of_debt_and_capital"
+      ],
+      "default_concept_ids": [
+        "concept.synthetic_rating_cost_of_debt",
+        "concept.after_tax_cost_of_debt"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.cost_of_capital",
+      "path": "transcripts/15_lab_guides/19_in-practice-cost-of-capital.md",
+      "guide_format": "webcast",
+      "title": "In Practice Webcast #7a: Estimating Cost of Capital for a Firm, Division, or Project",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_3_hurdle_rates",
+      "session_ids": [
+        "session.4_13_hurdle_rates_weights_and_wacc",
+        "session.5_06_costs_of_debt_and_capital"
+      ],
+      "default_concept_ids": [
+        "concept.wacc",
+        "concept.capital_structure_weights"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.typical_project",
+      "path": "transcripts/15_lab_guides/20_in-practice-typical-project.md",
+      "guide_format": "webcast",
+      "title": "In Practice Webcast #8: Analyzing a Typical Project",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_4_investment_returns",
+      "session_ids": [
+        "session.4_14_investment_returns_setting_table",
+        "session.4_15_investment_returns_cash_flows"
+      ],
+      "default_concept_ids": [
+        "concept.npv_and_irr",
+        "concept.excess_return_spread"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.debt_design",
+      "path": "transcripts/15_lab_guides/21_in-practice-debt-design.md",
+      "guide_format": "webcast",
+      "title": "In Practice Webcast #11: Designing Debt",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_5_financing_mix",
+      "session_ids": [
+        "session.4_23_right_type_of_financing"
+      ],
+      "default_concept_ids": [
+        "concept.financing_mix_tradeoff",
+        "concept.optimal_capital_structure"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.dividend_trade_off",
+      "path": "transcripts/15_lab_guides/22_in-practice-dividend-trade-off.md",
+      "guide_format": "webcast",
+      "title": "In Practice Webcast #12: The Trade-Off on Dividends",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_6_dividend_policy",
+      "session_ids": [
+        "session.4_25_dividend_tradeoff"
+      ],
+      "default_concept_ids": [
+        "concept.dividend_buyback_policy"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.dividend_assessment",
+      "path": "transcripts/15_lab_guides/23_in-practice-dividend-assessment.md",
+      "guide_format": "webcast",
+      "title": "In Practice Webcast #13: Dividend Assessment",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_6_dividend_policy",
+      "session_ids": [
+        "session.4_26_dividend_assessment",
+        "session.4_27_dividend_action_followup"
+      ],
+      "default_concept_ids": [
+        "concept.dividend_buyback_policy",
+        "concept.fcfe_equity_cash_flow"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.getting_data",
+      "path": "transcripts/15_lab_guides/24_tools-getting-data.md",
+      "guide_format": "webcast",
+      "title": "Valuation Tools Webcast #1: Getting Data",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_1_intrinsic_foundations",
+      "session_ids": [
+        "session.5_01_intro_to_valuation",
+        "session.1_01_financial_statements_overview"
+      ],
+      "default_concept_ids": [
+        "concept.intrinsic_value_foundation",
+        "concept.income_statement"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.multiples_analysis",
+      "path": "transcripts/15_lab_guides/25_tools-multiples-analysis.md",
+      "guide_format": "webcast",
+      "title": "Valuation Tools Webcast #12: Analyzing Data for Multiples",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_3_relative_and_private",
+      "session_ids": [
+        "session.5_14_relative_valuation",
+        "session.5_15_pe_ratios",
+        "session.4_35_valuation_all_relative"
+      ],
+      "default_concept_ids": [
+        "concept.peer_group_comparables",
+        "concept.companion_variables_mismatch"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.capitalizing_leases",
+      "path": "transcripts/15_lab_guides/26_tools-capitalizing-leases.md",
+      "guide_format": "webcast",
+      "title": "Valuation Tools Webcast #4: Capitalizing Leases",
+      "track_id": "track.1_accounting",
+      "module_id": "module.1_1_statements_and_ratios",
+      "session_ids": [
+        "session.1_05_accounting_inconsistencies",
+        "session.1_05a_accounting_inconsistencies_illustrations",
+        "session.5_07_estimating_cash_flows"
+      ],
+      "default_concept_ids": [
+        "concept.rd_and_lease_capitalization",
+        "concept.operating_income_ebit"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.capitalizing_rd",
+      "path": "transcripts/15_lab_guides/27_tools-capitalizing-rd.md",
+      "guide_format": "webcast",
+      "title": "Valuation Tools Webcast #5: Capitalizing R&D",
+      "track_id": "track.1_accounting",
+      "module_id": "module.1_1_statements_and_ratios",
+      "session_ids": [
+        "session.1_05_accounting_inconsistencies",
+        "session.1_05a_accounting_inconsistencies_illustrations",
+        "session.5_07_estimating_cash_flows"
+      ],
+      "default_concept_ids": [
+        "concept.rd_and_lease_capitalization",
+        "concept.operating_income_ebit"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.webcast.employee_options",
+      "path": "transcripts/15_lab_guides/28_tools-employee-options.md",
+      "guide_format": "webcast",
+      "title": "Valuation Tools Webcast #9: Dealing with Employee Options",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_2_loose_ends",
+      "session_ids": [
+        "session.5_11_loose_ends_valuation",
+        "session.5_13_distress_dilution_illiquidity",
+        "session.1_05a_accounting_inconsistencies_illustrations"
+      ],
+      "default_concept_ids": [
+        "concept.operating_to_equity_bridge",
+        "concept.rd_and_lease_capitalization"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.pdf.disney_raw",
+      "path": "prepared/text/04-Corporate-Finance-Online/slides/Disneyraw.md",
+      "guide_format": "pdf",
+      "title": "Practical Guide: Disney Weekly Historical Prices & Volumes (Bloomberg)",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_3_hurdle_rates",
+      "session_ids": [
+        "session.4_08_hurdle_rates_regression_betas"
+      ],
+      "default_concept_ids": [
+        "concept.beta_systematic_risk",
+        "concept.regression_and_beta"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.pdf.disney_regression",
+      "path": "prepared/text/04-Corporate-Finance-Online/slides/Disneyregression.md",
+      "guide_format": "pdf",
+      "title": "Practical Guide: Disney Bloomberg Beta Regression Page",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_3_hurdle_rates",
+      "session_ids": [
+        "session.4_08_hurdle_rates_regression_betas"
+      ],
+      "default_concept_ids": [
+        "concept.beta_systematic_risk",
+        "concept.regression_and_beta"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.pdf.sp500_buyback",
+      "path": "prepared/text/04-Corporate-Finance-Online/slides/SP500buyback.md",
+      "guide_format": "pdf",
+      "title": "Practical Guide: S&P 500 Share Buybacks & Dividends Report",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_6_dividend_policy",
+      "session_ids": [
+        "session.4_24_dividend_trends_measures",
+        "session.4_25_dividend_tradeoff"
+      ],
+      "default_concept_ids": [
+        "concept.dividend_buyback_policy"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.pdf.spx_raw",
+      "path": "prepared/text/04-Corporate-Finance-Online/slides/SPXraw.md",
+      "guide_format": "pdf",
+      "title": "Practical Guide: S&P 500 Index Weekly Total Return Analysis (Bloomberg)",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_3_hurdle_rates",
+      "session_ids": [
+        "session.4_08_hurdle_rates_regression_betas"
+      ],
+      "default_concept_ids": [
+        "concept.beta_systematic_risk",
+        "concept.regression_and_beta"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.pdf.wmt_fa_summary",
+      "path": "prepared/text/04-Corporate-Finance-Online/slides/WMTFAsummary.md",
+      "guide_format": "pdf",
+      "title": "Practical Guide: Walmart Financial Analysis Summary (Bloomberg)",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_4_investment_returns",
+      "session_ids": [
+        "session.4_14_investment_returns_setting_table",
+        "session.1_06a_financial_ratios_illustrations"
+      ],
+      "default_concept_ids": [
+        "concept.roe_and_roic",
+        "concept.accounting_ratios"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.pdf.dividend_tradeoff",
+      "path": "prepared/text/04-Corporate-Finance-Online/slides/dividendtradeoff.md",
+      "guide_format": "pdf",
+      "title": "Practical Guide: The Dividend Trade-Off Analysis",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_6_dividend_policy",
+      "session_ids": [
+        "session.4_25_dividend_tradeoff",
+        "session.4_26_dividend_assessment"
+      ],
+      "default_concept_ids": [
+        "concept.dividend_buyback_policy"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.pdf.reading_10k_pg",
+      "path": "prepared/text/05-Valuation-Online/slides/Reading10KPG.md",
+      "guide_format": "pdf",
+      "title": "Practical Guide: Reading a 10-K (Procter & Gamble Walkthrough)",
+      "track_id": "track.1_accounting",
+      "module_id": "module.1_1_statements_and_ratios",
+      "session_ids": [
+        "session.1_01_financial_statements_overview",
+        "session.1_02a_income_statements_illustrations",
+        "session.5_07_estimating_cash_flows"
+      ],
+      "default_concept_ids": [
+        "concept.income_statement",
+        "concept.balance_sheet",
+        "concept.three_statement_links"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.pdf.jet_india_fa",
+      "path": "prepared/text/05-Valuation-Online/slides/jetindiaFA.md",
+      "guide_format": "pdf",
+      "title": "Practical Guide: Jet Airways India Financial Statement Analysis (Bloomberg)",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_1_intrinsic_foundations",
+      "session_ids": [
+        "session.5_07_estimating_cash_flows",
+        "session.1_06a_financial_ratios_illustrations"
+      ],
+      "default_concept_ids": [
+        "concept.roe_and_roic",
+        "concept.accounting_ratios"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.pdf.multiple_analysis",
+      "path": "prepared/text/05-Valuation-Online/slides/multipleanalysis.md",
+      "guide_format": "pdf",
+      "title": "Practical Guide: Relative Valuation & Multiple Analysis",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_3_relative_and_private",
+      "session_ids": [
+        "session.5_14_relative_valuation",
+        "session.5_15_pe_ratios"
+      ],
+      "default_concept_ids": [
+        "concept.peer_group_comparables",
+        "concept.companion_variables_mismatch"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.pdf.multiple_calc",
+      "path": "prepared/text/05-Valuation-Online/slides/multiplecalc.md",
+      "guide_format": "pdf",
+      "title": "Practical Guide: Defining & Calculating Valuation Multiples",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_3_relative_and_private",
+      "session_ids": [
+        "session.5_14_relative_valuation",
+        "session.5_16_other_earnings_multiples"
+      ],
+      "default_concept_ids": [
+        "concept.ev_ebitda_multiple",
+        "concept.pe_ratio_fundamentals"
+      ],
+      "pedagogical_rung": "exhibit"
+    },
+    {
+      "guide_id": "lg.pdf.option_to_delay",
+      "path": "prepared/text/05-Valuation-Online/slides/optiontodelay.md",
+      "guide_format": "pdf",
+      "title": "Practical Guide: Valuing the Option to Delay",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_4_real_options_and_closing",
+      "session_ids": [
+        "session.5_22_option_to_delay"
+      ],
+      "default_concept_ids": [
+        "concept.intrinsic_value_foundation",
+        "concept.sensitivity_and_value_drivers"
+      ],
+      "pedagogical_rung": "exhibit"
     }
   ]
 }

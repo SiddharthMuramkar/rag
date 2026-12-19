@@ -34,6 +34,7 @@ from api.curriculum import (  # noqa: E402
     CurriculumOverviewResponse,
     CurriculumPreferencesRequest,
     CurriculumPreferencesResponse,
+    LabMilestoneOverview,
     ModuleOverview,
     SessionOverview,
     TrackOverview,
@@ -71,6 +72,7 @@ from api.finance import (  # noqa: E402
     FinanceComputeRequest,
     FinanceComputeResponse,
 )
+from api.labs import DecisionBriefsResponse  # noqa: E402
 from api.lesson import (  # noqa: E402
     LessonProgressSaveRequest,
     LessonProgressSaveResponse,
@@ -385,11 +387,13 @@ API_UNIONS: tuple[tuple[str, str], ...] = (("FinanceOperation", _literal_union(F
 API_MODELS: tuple[type[BaseModel], ...] = (
     SessionOverview,
     ModuleOverview,
+    LabMilestoneOverview,
     TrackOverview,
     CurriculumOverviewResponse,
     CurriculumPreferencesRequest,
     CurriculumPreferencesResponse,
     ConceptCardResponse,
+    DecisionBriefsResponse,
     LessonTurnEntry,
     LessonState,
     LessonTurnRequest,

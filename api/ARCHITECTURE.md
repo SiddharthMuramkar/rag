@@ -36,6 +36,8 @@
 - `api/mastery.py` (`/api/mastery`):
   - `GET /api/mastery` — live per-Concept mastery state, time-decayed confidence, due-for-refresh queue, recent evidence, and validated `ConceptMap` `WidgetMount`.
   - `GET /api/mastery/{concept_id}` — one Concept's decay schedule, DAG links, and immutable `MasteryEvidence` audit ledger.
+- `api/labs.py` (`/api/labs`):
+  - `GET /api/labs/briefs` — signed-in learner's selected Anchor Company, chronological saved `DecisionBrief` timeline (optional `?ticker=` filter), and plain-English titles for all 17 Real-World Labs.
 - `api/widgets.py` (`/api/widgets`):
   - `GET /api/widgets/catalog` — all 15 registered widgets with props and event JSON schemas.
   - `POST /api/widgets/validate` — server-side `WidgetMount` validation returning a normalized mount or explicit errors.
@@ -70,6 +72,7 @@
 | Lesson start, turn, or progress checkpoint endpoints | `api/lesson.py` (then run `scripts/generate_ts_types.py`) |
 | Isolated assessment endpoints or view payloads | `api/assessment.py` or `assessment/views.py` (then run `scripts/generate_ts_types.py`) |
 | Mastery overview, decay queue, or Concept ledger payloads | `api/mastery.py` or `mastery/views.py` (then run `scripts/generate_ts_types.py`) |
+| Anchor Company and Decision Brief timeline endpoint | `api/labs.py` or `persistence/lab_repo.py` (then run `scripts/generate_ts_types.py`) |
 | Widget catalog, mount validation, or event endpoints | `api/widgets.py` (then run `scripts/generate_ts_types.py`) |
 | Non-LLM deterministic finance compute RPC endpoint | `api/finance.py` or `visuals/calculators.py` (then run `scripts/generate_ts_types.py`) |
 | Prior-course history compatibility endpoint | `api/history.py` or `persistence/legacy_history.py` |

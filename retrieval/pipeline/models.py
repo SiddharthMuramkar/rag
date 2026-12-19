@@ -1,10 +1,10 @@
 """Typed intermediate artifact contracts for the 5-stage ingestion pipeline (§7.2)."""
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from core.domain import ChunkId, ConceptId, ModuleId, SessionId, SlugId, SourceKind, TrackId
+from core.domain import ChunkId, ConceptId, ModuleId, PedagogicalRung, SessionId, SlugId, SourceKind, TrackId
 
 
 class PipelineDropError(RuntimeError):
@@ -31,7 +31,10 @@ class AcquiredDocument(BaseModel):
     track_id: TrackId
     module_id: ModuleId
     session_id: SessionId | None = None
+    session_ids: list[SessionId] = Field(default_factory=list)
     default_concept_ids: list[ConceptId] = Field(default_factory=list)
+    pedagogical_rung: PedagogicalRung = "mechanics"
+    guide_format: Literal["webcast", "pdf"] | None = None
     title: str = Field(min_length=1)
     raw_text: str = Field(min_length=1)
     duration_seconds: int | None = None
@@ -50,7 +53,9 @@ class RawSegment(BaseModel):
     track_id: TrackId
     module_id: ModuleId
     session_id: SessionId | None = None
+    session_ids: list[SessionId] = Field(default_factory=list)
     default_concept_ids: list[ConceptId] = Field(default_factory=list)
+    pedagogical_rung: PedagogicalRung = "mechanics"
     title: str = Field(min_length=1)
     locator: str = Field(min_length=1)
     text: str = Field(min_length=1)

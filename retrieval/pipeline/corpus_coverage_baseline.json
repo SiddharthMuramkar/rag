@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "description": "Per-Class corpus coverage ratchet baseline: Class 1 is strict (0 empty slides, 0 unpunctuated transcripts, 0 ASR blocklist hits); Classes 2-7 are pending non-regression ceilings.",
+  "tracks": {
+    "track.1_accounting": {
+      "mode": "strict",
+      "slide_docs": 11,
+      "slide_pages": 142,
+      "empty_slide_pages": 0,
+      "transcript_docs": 12,
+      "unpunctuated_transcripts": 0,
+      "asr_blocklist_hits": 0
+    },
+    "track.2_statistics": {
+      "mode": "pending",
+      "slide_docs": 14,
+      "slide_pages": 189,
+      "empty_slide_pages": 45,
+      "transcript_docs": 14,
+      "unpunctuated_transcripts": 13
+    },
+    "track.3_foundations": {
+      "mode": "pending",
+      "slide_docs": 12,
+      "slide_pages": 148,
+      "empty_slide_pages": 27,
+      "transcript_docs": 12,
+      "unpunctuated_transcripts": 11
+    },
+    "track.4_corporate_finance": {
+      "mode": "pending",
+      "slide_docs": 36,
+      "slide_pages": 508,
+      "empty_slide_pages": 52,
+      "transcript_docs": 37,
+      "unpunctuated_transcripts": 23
+    },
+    "track.5_valuation": {
+      "mode": "pending",
+      "slide_docs": 25,
+      "slide_pages": 295,
+      "empty_slide_pages": 22,
+      "transcript_docs": 25,
+      "unpunctuated_transcripts": 22
+    },
+    "track.6_investment_philosophies": {
+      "mode": "pending",
+      "slide_docs": 42,
+      "slide_pages": 663,
+      "empty_slide_pages": 191,
+      "transcript_docs": 42,
+      "unpunctuated_transcripts": 0
+    },
+    "track.7_corporate_life_cycle": {
+      "mode": "pending",
+      "slide_docs": 21,
+      "slide_pages": 452,
+      "empty_slide_pages": 204,
+      "transcript_docs": 21,
+      "unpunctuated_transcripts": 21
+    }
+  }
+}
