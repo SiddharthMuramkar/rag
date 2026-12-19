@@ -13,7 +13,7 @@ import json
 import re
 import shutil
 import statistics
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent

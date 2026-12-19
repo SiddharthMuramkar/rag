@@ -135,9 +135,7 @@ def tool_retrieve_source(
         preview_only=preview_only,
     )
     if (widen_tracks or widen_concepts) and hasattr(retrieval, "search_with_trace"):
-        hits = retrieval.search_with_trace(
-            query, widen_tracks=widen_tracks, widen_concepts=widen_concepts
-        ).hits
+        hits = retrieval.search_with_trace(query, widen_tracks=widen_tracks, widen_concepts=widen_concepts).hits
     else:
         hits = retrieval.search(query)
         if not hits and not preview_only and (widen_tracks or widen_concepts):
@@ -188,11 +186,7 @@ def tool_retrieve_source(
             )
         )
     if preview_only:
-        back = (
-            f" then invite the learner back to {return_point}."
-            if return_point
-            else " then invite the learner back to the active step."
-        )
+        back = f" then invite the learner back to {return_point or 'the active step'}."
         guidance = f"Give a brief plain-English preview (1-2 short paragraphs) grounded in these excerpts,{back}"
     else:
         guidance = "Ground factual finance claims in these retrieved excerpts and cite their SourceRefs."
@@ -216,14 +210,9 @@ def tool_mount_widget(
     report_events: bool = True,
 ) -> WidgetMount:
     """Build and server-validate a registered WidgetMount from real-data fixtures (§6.2, §6.4)."""
-    validated = build_fixture_mount(
-        widget,
-        overrides=overrides,
-        anchor=anchor,
-        interactive=interactive,
-        report_events=report_events,
-    )
-    return validated.mount
+    return build_fixture_mount(
+        widget, overrides=overrides, anchor=anchor, interactive=interactive, report_events=report_events
+    ).mount
 
 
 def tool_read_widget_state(

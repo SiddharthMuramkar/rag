@@ -57,9 +57,7 @@ class AccountingRatiosResult:
     all_in_interest_coverage: float | None = None
 
 
-MAX_AMORT_LIFE = 50
-MAX_FINANCE_SERIES_LEN = 100
-MAX_LEASE_SPREAD_YEARS = 50
+MAX_AMORT_LIFE, MAX_FINANCE_SERIES_LEN, MAX_LEASE_SPREAD_YEARS = 50, 100, 50
 
 
 def _require_finite(value: float, name: str) -> float:
@@ -185,19 +183,13 @@ def compute_lease_capitalization(
     ):
         if val is not None:
             _require_finite(val, name)
-    if pre_tax_cost_of_debt_pct < 0.0:
-        raise ValueError("pre_tax_cost_of_debt_pct must be non-negative")
     if (
-        not math.isfinite(hidden_finance_lease_liability)
-        or not math.isfinite(uncommenced_lease_commitments)
+        pre_tax_cost_of_debt_pct < 0.0
         or hidden_finance_lease_liability < 0.0
         or uncommenced_lease_commitments < 0.0
+        or (reported_operating_lease_liability is not None and reported_operating_lease_liability < 0.0)
     ):
-        raise ValueError("lease liabilities and uncommenced commitments must be non-negative")
-    if reported_operating_lease_liability is not None and (
-        not math.isfinite(reported_operating_lease_liability) or reported_operating_lease_liability < 0.0
-    ):
-        raise ValueError("reported_operating_lease_liability must be non-negative")
+        raise ValueError("cost of debt, lease liabilities, and uncommenced commitments must be non-negative")
 
     expanded, spread_years = _expand_lease_commitments(annual_commitments, thereafter_commitment)
     rate = pre_tax_cost_of_debt_pct / 100.0
@@ -215,20 +207,22 @@ def compute_lease_capitalization(
     imputed_interest = effective_pv * rate
 
     if post_asc842:
-        if current_lease_expense is not None:
-            lease_dep = float(current_lease_expense) - imputed_interest
-        else:
-            lease_dep = (effective_pv / len(expanded)) if expanded else 0.0
-        op_lease_added = 0.0 if stated_debt_includes_operating_leases else effective_pv
-        adjusted_debt = stated_debt + op_lease_added + hidden_finance_lease_liability
-        ebit_uplift = imputed_interest
-        includes_op_flag = stated_debt_includes_operating_leases
+        lease_dep = (
+            float(current_lease_expense) - imputed_interest
+            if current_lease_expense is not None
+            else ((effective_pv / len(expanded)) if expanded else 0.0)
+        )
+        adjusted_debt = (
+            stated_debt
+            + (0.0 if stated_debt_includes_operating_leases else effective_pv)
+            + hidden_finance_lease_liability
+        )
+        ebit_uplift, includes_op_flag = imputed_interest, stated_debt_includes_operating_leases
     else:
         lease_dep = effective_pv / len(expanded)
         lease_exp = expanded[0] if current_lease_expense is None else float(current_lease_expense)
         adjusted_debt = stated_debt + effective_pv + hidden_finance_lease_liability
-        ebit_uplift = lease_exp - lease_dep
-        includes_op_flag = False
+        ebit_uplift, includes_op_flag = lease_exp - lease_dep, False
 
     adjusted_ebit = stated_ebit + ebit_uplift
     uplift_pct = _safe_div(ebit_uplift, stated_ebit, scale=100.0)
@@ -287,14 +281,14 @@ def compute_accounting_ratios(
     all_in_cov = _safe_div(ebit + imputed_lease_interest, all_in_int)
     debt_ebitda = _safe_div(total_debt, ebitda)
     cur = (
-        _safe_div(current_assets, current_liabilities)
-        if current_assets is not None and current_liabilities is not None
-        else None
+        None
+        if current_assets is None or current_liabilities is None
+        else _safe_div(current_assets, current_liabilities)
     )
     quick = (
-        _safe_div(total_cash + accounts_receivable, current_liabilities)
-        if accounts_receivable is not None and current_liabilities is not None
-        else None
+        None
+        if accounts_receivable is None or current_liabilities is None
+        else _safe_div(total_cash + accounts_receivable, current_liabilities)
     )
     return AccountingRatiosResult(
         roe_pct=_r(roe) if roe is not None else None,

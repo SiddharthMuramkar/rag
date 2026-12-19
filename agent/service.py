@@ -279,31 +279,9 @@ class TutorLessonService:
             client_turn_id=client_turn_id,
         )
 
-    def submit_turn(
-        self,
-        *,
-        user_id: UserId,
-        session_id: SessionId,
-        action: UserTurnAction,
-        message: str = "",
-        beat_id: BeatId | None = None,
-        rung: RungNumber | None = None,
-        ladder_command: LadderCommand | None = None,
-        selected_choice: str | None = None,
-        viewport: ViewportMode = "split",
-        client_turn_id: str | None = None,
-    ) -> LessonState:
+    def submit_turn(self, **kwargs: Any) -> LessonState:
         """Process one learner action, update mastery/decomposition/progress, and emit a structured TutorTurn."""
-        prepared = self.prepare_submitted_turn(
-            user_id=user_id,
-            session_id=session_id,
-            action=action,
-            message=message,
-            beat_id=beat_id,
-            rung=rung,
-            ladder_command=ladder_command,
-            selected_choice=selected_choice,
-            viewport=viewport,
-            client_turn_id=client_turn_id,
-        )
-        return prepared if not isinstance(prepared, PreparedTurn) else self._execute_prepared(user_id, prepared)
+        prepared = self.prepare_submitted_turn(**kwargs)
+        if not isinstance(prepared, PreparedTurn):
+            return prepared
+        return self._execute_prepared(kwargs["user_id"], prepared)
