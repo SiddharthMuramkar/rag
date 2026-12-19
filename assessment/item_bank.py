@@ -64,6 +64,7 @@ def load_seed_items(
     v2_objectives: set[ObjectiveId] = set()
     for session in catalog.sessions:
         lesson = catalog.get_lesson(session.session_id)
+        # v2_ladder lessons replace legacy beats with rungs and remediate by concept_id; keep frozen beat IDs valid.
         beat_ids = {b.beat_id for b in lesson.beats}
         for obj in catalog.get_objectives(session.session_id):
             objective_to_beats[obj.objective_id] = beat_ids

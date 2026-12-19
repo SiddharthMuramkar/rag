@@ -13,8 +13,9 @@ from agent.service import LessonState
 from api.app import create_app
 from eval.live_journeys import format_summary_report, run_live_journeys
 from persistence.model_calls import list_model_calls
+from persistence.progression import set_unlock_all
 
-SESSION_ID = "session.1_01_financial_statements_overview"
+SESSION_ID = "session.2_00_preview"
 LESSON_URL = f"/api/lesson/{SESSION_ID}"
 
 
@@ -55,6 +56,7 @@ def test_live_tutor_teaches_with_retrieved_sources_and_resumes(
         "x-learner-sig": hmac.digest(signing_key.encode(), learner_id.encode(), "sha256").hex(),
     }
     app = create_app(f"sqlite:///{tmp_path / 'live.db'}", index_path=Path("data/pipeline/05_index.jsonl"))
+    set_unlock_all(app.state.db, user_id=learner_id, unlock_all=True)
     try:
         with TestClient(app, headers=headers) as client:
             opening = client.post(f"{LESSON_URL}/start")
@@ -65,7 +67,7 @@ def test_live_tutor_teaches_with_retrieved_sources_and_resumes(
 
             reply = client.post(
                 f"{LESSON_URL}/turn",
-                json={"action": "message", "message": "What does equity mean on a balance sheet? Give me one example."},
+                json={"action": "message", "message": "What does sampling bias mean? Give me one example."},
             )
             assert reply.status_code == 200
             taught = LessonState.model_validate(reply.json())

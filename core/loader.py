@@ -19,6 +19,7 @@ from core.domain import (
     Session,
     Track,
 )
+from visuals.macros import UnknownMacroError, get_macro
 
 DEFAULT_CONTENT_DIR = Path(__file__).resolve().parent.parent / "content"
 LESSON_STARTER_MACROS: frozenset[str] = frozenset(
@@ -118,6 +119,53 @@ class CurriculumCatalog:
         return None
 
 
+def _validate_v2_lesson(
+    session: Session,
+    lesson: Lesson,
+    bundle_objective_ids: set[str],
+    graph: ConceptGraph,
+) -> None:
+    """Cross-validate v2_ladder rungs, starter @macros, learning goals, and optional practice."""
+    for rung in lesson.rungs:
+        for cid in rung.concept_ids:
+            graph.get(cid)
+        if rung.starter_macro is not None:
+            try:
+                spec = get_macro(rung.starter_macro)
+            except UnknownMacroError as exc:
+                raise ValueError(
+                    f"Lesson {lesson.lesson_id} rung {rung.rung} references unknown starter_macro {rung.starter_macro!r}"
+                ) from exc
+            if spec.mode != "lesson":
+                raise ValueError(
+                    f"Lesson {lesson.lesson_id} rung {rung.rung} starter_macro {rung.starter_macro!r} "
+                    f"has mode {spec.mode!r}, expected 'lesson'"
+                )
+    if not (2 <= len(lesson.learning_goals) <= 4):
+        raise ValueError(
+            f"Lesson {lesson.lesson_id} must declare between 2 and 4 learning_goals, got {len(lesson.learning_goals)}."
+        )
+    for goal in lesson.learning_goals:
+        if goal.objective_id not in bundle_objective_ids:
+            raise ValueError(
+                f"LearningGoal {goal.goal_id} references objective_id {goal.objective_id!r} "
+                f"outside session {session.session_id}"
+            )
+        graph.get(goal.concept_id)
+    if not session.has_test and lesson.optional_practice:
+        raise ValueError(f"Non-tested lesson {lesson.lesson_id} must not declare optional_practice.")
+    if len(lesson.optional_practice) > 2:
+        raise ValueError(
+            f"Lesson {lesson.lesson_id} optional_practice is capped at 2 questions, got {len(lesson.optional_practice)}."
+        )
+    seen_practice_ids: set[str] = set()
+    for practice in lesson.optional_practice:
+        if practice.practice_id in seen_practice_ids:
+            raise ValueError(f"Duplicate practice_id {practice.practice_id!r} in lesson {lesson.lesson_id}")
+        seen_practice_ids.add(practice.practice_id)
+        graph.get(practice.concept_id)
+
+
 def _hydrate_widget_tokens(raw: Any, *, companies: list[dict[str, Any]]) -> Any:
     if isinstance(raw, dict):
         return {
@@ -127,42 +175,6 @@ def _hydrate_widget_tokens(raw: Any, *, companies: list[dict[str, Any]]) -> Any:
     if isinstance(raw, list):
         return [_hydrate_widget_tokens(item, companies=companies) for item in raw]
     return raw
-
-
-def _validate_v2_ladder_lesson(
-    *,
-    session: Session,
-    lesson: Lesson,
-    objectives: list[Objective],
-    graph: ConceptGraph,
-) -> None:
-    """Cross-validate v2_ladder rungs, 2-4 learning goals, starter macros, and optional practice."""
-    objective_ids = {obj.objective_id for obj in objectives}
-    for rung in lesson.rungs:
-        for cid in rung.concept_ids:
-            graph.get(cid)
-        if rung.starter_macro is not None and rung.starter_macro not in LESSON_STARTER_MACROS:
-            raise ValueError(
-                f"Lesson {lesson.lesson_id} rung {rung.rung} uses invalid starter_macro {rung.starter_macro!r}."
-            )
-    if not (2 <= len(lesson.learning_goals) <= 4):
-        raise ValueError(
-            f"Lesson {lesson.lesson_id} must declare between 2 and 4 learning_goals, got {len(lesson.learning_goals)}."
-        )
-    for goal in lesson.learning_goals:
-        if goal.objective_id not in objective_ids:
-            raise ValueError(
-                f"LearningGoal {goal.goal_id} references unknown objective_id {goal.objective_id!r} for {session.session_id}."
-            )
-        graph.get(goal.concept_id)
-    if not session.has_test and lesson.optional_practice:
-        raise ValueError(f"Non-tested lesson {lesson.lesson_id} must not declare optional_practice.")
-    if len(lesson.optional_practice) > 2:
-        raise ValueError(
-            f"Lesson {lesson.lesson_id} optional_practice is capped at 2 questions, got {len(lesson.optional_practice)}."
-        )
-    for item in lesson.optional_practice:
-        graph.get(item.concept_id)
 
 
 def load_tracks(content_dir: Path = DEFAULT_CONTENT_DIR) -> list[Track]:
@@ -222,9 +234,11 @@ def load_curriculum(content_dir: Path = DEFAULT_CONTENT_DIR) -> CurriculumCatalo
                         raise ValueError(f"Unknown track_id {session.track_id!r} on session {session.session_id}")
                     if lesson.session_id != session.session_id or lesson.lesson_id != session.lesson_id:
                         raise ValueError(f"Lesson/Session mismatch for {session.session_id}")
+                    bundle_objective_ids: set[str] = set()
                     for obj in bundle.objectives:
                         if obj.session_id != session.session_id:
                             raise ValueError(f"Objective {obj.objective_id} session_id mismatch")
+                        bundle_objective_ids.add(obj.objective_id)
                         for cid in obj.concept_ids:
                             graph.get(cid)
                     for beat in lesson.beats:
@@ -237,12 +251,7 @@ def load_curriculum(content_dir: Path = DEFAULT_CONTENT_DIR) -> CurriculumCatalo
                         if beat.check is not None:
                             graph.get(beat.check.concept_id)
                     if lesson.pedagogy_version == "v2_ladder":
-                        _validate_v2_ladder_lesson(
-                            session=session,
-                            lesson=lesson,
-                            objectives=bundle.objectives,
-                            graph=graph,
-                        )
+                        _validate_v2_lesson(session, lesson, bundle_objective_ids, graph)
                     sessions.append(session)
                     lessons_by_session[session.session_id] = lesson
                     objectives_by_session[session.session_id] = list(bundle.objectives)
