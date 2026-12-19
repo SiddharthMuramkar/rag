@@ -16,6 +16,7 @@ import type { WidgetEvent, WidgetMount } from "@/generated/domain";
 import { cn } from "@/lib/cn";
 import { PICTURE } from "@/copy/lesson";
 import { hydrateMountWithSavedState } from "./hydrateMount";
+import { LiveLessonConceptMap } from "./LiveLessonConceptMap";
 import { conceptChipLabel } from "./TutorMessage";
 
 export interface VisualMounts {
@@ -242,15 +243,26 @@ export function VisualPane({
               maximized ? "max-w-[960px]" : "max-w-[760px]",
             )}
           >
-            {mounts.map((mount, index) => (
-              <WidgetRenderer
-                key={`${keyPrefix}-${mount.widget}-${index}`}
-                mount={hydrateMountWithSavedState(mount, widgetStates)}
-                sessionId={state.session.session_id}
-                beatId={beatId ?? undefined}
-                onEventRecorded={onEventRecorded}
-              />
-            ))}
+            {mounts.map((mount, index) =>
+              mount.widget === "ConceptMap" ? (
+                <LiveLessonConceptMap
+                  key={`${keyPrefix}-${mount.widget}-${index}`}
+                  mount={mount}
+                  widgetStates={widgetStates}
+                  sessionId={state.session.session_id}
+                  beatId={beatId ?? undefined}
+                  onEventRecorded={onEventRecorded}
+                />
+              ) : (
+                <WidgetRenderer
+                  key={`${keyPrefix}-${mount.widget}-${index}`}
+                  mount={hydrateMountWithSavedState(mount, widgetStates)}
+                  sessionId={state.session.session_id}
+                  beatId={beatId ?? undefined}
+                  onEventRecorded={onEventRecorded}
+                />
+              ),
+            )}
           </div>
         )}
       </div>

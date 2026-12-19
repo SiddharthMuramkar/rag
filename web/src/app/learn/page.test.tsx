@@ -149,6 +149,7 @@ describe("/learn page (CourseJourneyView)", () => {
       "href",
       "/progress",
     );
+    expect(within(nav).getByRole("link", { name: "Map" })).toHaveAttribute("href", "/map");
     expect(within(nav).queryByRole("link", { name: "History" })).toBeNull();
 
     // Signed-in Account menu contains journey shortcuts and Unlock all lessons checkbox
@@ -293,6 +294,68 @@ describe("/learn page (CourseJourneyView)", () => {
       "aria-expanded",
       "false",
     );
+    assertNoJargon(container);
+  });
+
+  it("surfaces mid-Class recommended Labs and Class-end Lab milestones without jargon or raw ids", async () => {
+    const tracksWithLabs: TrackSpec[] = THREE_TRACK_SAMPLE.map((t) =>
+      t.id === "track.1_accounting"
+        ? {
+            ...t,
+            labs: [
+              {
+                lab_id: "lab.1_1",
+                class_number: 1,
+                track_id: "track.1_accounting",
+                code: "Lab 1.1",
+                title: "Lab 1.1: Follow the Cash — Profit vs. Bank Cash",
+                summary: "Compare reported net income with real operating cash flow.",
+                after_session_id: "session.1_00_preview",
+                is_class_gate: false,
+                enabled: false,
+                unlocked: false,
+                completed: false,
+                locked_reason: "Finish the earlier lesson to unlock this lab.",
+              },
+              {
+                lab_id: "lab.1_2",
+                class_number: 1,
+                track_id: "track.1_accounting",
+                code: "Lab 1.2",
+                title: "Lab 1.2: The Reality Check — Adjusted ROIC & Debt Safety",
+                summary: "Adjust statements and stress-test debt coverage.",
+                after_session_id: "session.1_01_overview",
+                is_class_gate: true,
+                enabled: true,
+                unlocked: true,
+                completed: false,
+                locked_reason: null,
+              },
+            ],
+          }
+        : t,
+    );
+    stubCurriculumApi(buildCurriculum(tracksWithLabs));
+
+    const { container } = renderLearnPage();
+    await screen.findByRole("list", { name: "Courses in order" });
+
+    const midLab = screen.getByTestId("journey-lab-lab.1_1");
+    expect(midLab).toHaveAttribute("data-gate", "false");
+    expect(midLab).toHaveTextContent("Lab 1.1: Follow the Cash");
+    expect(midLab).toHaveTextContent("Recommended");
+    expect(midLab).toHaveTextContent("Coming soon");
+
+    const endLab = screen.getByTestId("journey-lab-lab.1_2");
+    expect(endLab).toHaveAttribute("data-gate", "true");
+    expect(endLab).toHaveTextContent("Lab 1.2: The Reality Check");
+    expect(endLab).toHaveTextContent("Course milestone");
+    expect(within(endLab).getByRole("link", { name: /Lab 1\.2/i })).toHaveAttribute(
+      "href",
+      "/learn/lab/lab.1_2",
+    );
+
+    expect(container.textContent).not.toMatch(/\blab\.1_[12]\b/);
     assertNoJargon(container);
   });
 });

@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { buildConceptMapProps, buildMastery, concept } from "@/components/progress/progressFixtures";
 import { PICTURE } from "@/copy/lesson";
 import { assertNoJargon } from "@/test/assertNoJargon";
 import { BASE_STATE, START_TURN, WACC_MOUNT, turn, withState } from "./lessonFixtures";
@@ -58,6 +59,8 @@ describe("pickVisualMounts", () => {
   });
 });
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe("VisualPane", () => {
   it("shows the plain empty message when there is no picture", () => {
     const { container } = render(<VisualPane state={BASE_STATE} onEventRecorded={vi.fn()} />);
@@ -107,6 +110,59 @@ describe("VisualPane", () => {
     });
     const { container } = render(<VisualPane state={withState({ turns: [broken] })} onEventRecorded={vi.fn()} />);
     expect(screen.getByRole("alert")).toHaveTextContent(PICTURE.error);
+    assertNoJargon(container);
+  });
+
+  it("refreshes ConceptMap mounts in lessons against live /api/mastery instead of stale fixture props", async () => {
+    const staleConcept = concept(
+      "concept.balance_sheet",
+      "The balance sheet",
+      1,
+      "Accounting",
+      "solid",
+    );
+    const liveConcept = concept(
+      "concept.balance_sheet",
+      "The balance sheet",
+      1,
+      "Accounting",
+      "unseen",
+    );
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === "/api/bff/api/mastery?current_concept_id=concept.balance_sheet") {
+        return Response.json(buildMastery([liveConcept], []));
+      }
+      return Response.json({ detail: "unexpected" }, { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const mapTurn = turn({
+      turn_id: "turn.5",
+      tutor_turn: {
+        ...START_TURN.tutor_turn,
+        mount: [
+          {
+            widget: "ConceptMap",
+            props: buildConceptMapProps([staleConcept]) as unknown as Record<string, unknown>,
+            anchor: "inline",
+            interactive: true,
+            report_events: true,
+          },
+        ],
+      },
+    });
+    const { container } = render(
+      <VisualPane state={withState({ turns: [mapTurn] })} onEventRecorded={vi.fn()} />,
+    );
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/bff/api/mastery?current_concept_id=concept.balance_sheet",
+        expect.any(Object),
+      );
+    });
+    expect(await screen.findByText("Unseen")).toBeInTheDocument();
     assertNoJargon(container);
   });
 });

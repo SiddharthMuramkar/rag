@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DiversifiedAuthContext, type DiversifiedAuthState } from "@/components/auth/authContext";
-import { buildCurriculum, buildMastery } from "@/components/progress/progressFixtures";
+import { buildBriefs, buildCurriculum, buildMastery } from "@/components/progress/progressFixtures";
 import { assertNoJargon } from "@/test/assertNoJargon";
 import ProgressPage, { metadata } from "./page";
 
@@ -21,6 +21,7 @@ beforeEach(() => {
       const url = String(input);
       if (url === "/api/bff/api/curriculum") return Response.json(buildCurriculum());
       if (url === "/api/bff/api/mastery") return Response.json(buildMastery());
+      if (url === "/api/bff/api/labs/briefs") return Response.json(buildBriefs());
       return Response.json({ detail: "unexpected" }, { status: 404 });
     }),
   );
@@ -37,6 +38,7 @@ describe("/progress page", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Your progress" })).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(within(nav).getByRole("link", { name: "Progress" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Map" })).toHaveAttribute("href", "/map");
     expect(within(nav).getByRole("link", { name: "Lessons" })).not.toHaveAttribute("aria-current");
     expect(within(nav).queryByRole("link", { name: "History" })).toBeNull();
     const main = container.querySelector("main#main-content");

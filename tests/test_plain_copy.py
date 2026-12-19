@@ -33,7 +33,8 @@ PROVIDER_KEYS = "OPENAI_API_KEY ANTHROPIC_API_KEY VERCEL_AI_GATEWAY_API_KEY AI_G
 GUARDED_IDS = {"corpus", "chunk-id", "tool-names", "tutor-turn", "widget", "widget-names", "relevance-floor"}
 LEARNER_MODULES = (
     "agent/adapters/offline_composer.py agent/adapters/widget_reactions.py agent/lesson_state.py"
-    " agent/decomposition.py core/progression.py assessment/open_graders.py assessment/remediation.py"
+    " agent/decomposition.py core/progression.py core/lab_milestones.py assessment/open_graders.py"
+    " assessment/remediation.py"
 ).split()
 LINK = re.compile(r"https?://|www\.", re.IGNORECASE)
 QUOTE_MARKER = re.compile(r"(?:^|\n|[.!?]\s+)>\s")  # "> quoted slide text", not "Price > Value"
@@ -144,6 +145,10 @@ def test_readiness_and_lock_messages_are_plain() -> None:
 
     progression = compute_curriculum_progression(catalog, completed_session_ids=())
     reasons = {state.locked_reason for state in progression.sessions.values() if state.locked_reason}
+    reasons |= {lab.locked_reason for lab in progression.labs.values() if lab.locked_reason}
+    class1_ids = [s.session_id for s in ordered_catalog_sessions(catalog) if s.track_id == "track.1_accounting"]
+    gated_prog = compute_curriculum_progression(catalog, completed_session_ids=class1_ids, enabled_lab_ids={"lab.1_2"})
+    reasons |= {state.locked_reason for state in gated_prog.sessions.values() if state.locked_reason}
     assert reasons
     for reason in reasons:
         _assert_plain(QUOTED_TITLE.sub("“title”", reason), "locked_reason", chrome=True)
