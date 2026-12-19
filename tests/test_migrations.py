@@ -145,7 +145,7 @@ def test_fastapi_app_boots_and_serves_health() -> None:
         "concepts": 76,
         "edges": 148,
         "sessions": 163,
-        "items": 683,
+        "items": 730,
     }
     app.state.db.close()
 
@@ -178,7 +178,7 @@ def test_cold_start_skips_redundant_seeding_when_content_hash_matches(
         client = TestClient(app)
         resp = client.get("/health")
         assert resp.status_code == 200
-        assert resp.json()["items"] == 683
+        assert resp.json()["items"] == 730
     finally:
         app.state.db.close()
 

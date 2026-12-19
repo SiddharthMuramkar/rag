@@ -231,6 +231,10 @@ export interface DevItemPoolListResponse {
   objectives: DevItemPoolMetaObjective[];
   total_count: number;
   unreviewed_count: number;
+  missing_exhibit_count: number;
+  form_a_count: number;
+  form_b_count: number;
+  diversified_authored_count: number;
 }
 
 /** Trigger pre-test grounded item generation for one Session Objective (always lands reviewed=False). */
@@ -238,6 +242,7 @@ export interface DevItemGenerateRequest {
   session_id: string;
   objective_id: string;
   count?: number;
+  form_group?: "A" | "B" | "shared";
 }
 
 /** Newly generated unreviewed Items persisted to item_pool. */
@@ -251,6 +256,10 @@ export interface DevItemPatchRequest {
   reviewed?: boolean | null;
   active?: boolean | null;
   prompt?: string | null;
+  artifact_excerpt?: string | null;
+  provenance?: "damodaran" | "diversified_authored" | null;
+  form_group?: "A" | "B" | "shared" | null;
+  exhibit_ready?: boolean | null;
   distractors?: Distractor[] | null;
   rubric?: RubricCriterion[] | null;
 }
