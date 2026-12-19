@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -269,6 +269,8 @@ def compute_dependent_session_gates(
     completed_session_ids: set[SessionId],
     unlock_all: bool,
     attempt_passed: bool,
+    completed_lab_ids: Collection[str] = (),
+    enabled_lab_ids: Collection[str] | None = None,
 ) -> tuple[list[SessionId], list[SessionId], SessionId | None, str | None]:
     """Compute linear next-session unlock state after a submitted Assessment Attempt."""
     effective_completed = set(completed_session_ids)
@@ -277,6 +279,8 @@ def compute_dependent_session_gates(
     progression = compute_curriculum_progression(
         catalog,
         completed_session_ids=effective_completed,
+        completed_lab_ids=completed_lab_ids,
+        enabled_lab_ids=enabled_lab_ids,
         unlock_all=unlock_all,
     )
     current = progression.get_session(session_id)

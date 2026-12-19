@@ -1165,3 +1165,183 @@ def test_static_a2ui_model_task_end_to_end_via_api(tmp_path: Path, monkeypatch: 
     assert sub.status_code == 200
     assert sub.json()["passed"] is True
     assert sub.json()["item_grades"][0]["correct"] is True
+
+
+def test_compute_dependent_session_gates_respects_completed_lab_ids() -> None:
+    """Class-end gate lab blocks next Class unlock until lab_id is in completed_lab_ids (H4)."""
+    from assessment.remediation import compute_dependent_session_gates
+
+    catalog = load_curriculum()
+    end_t1 = "session.1_06a_financial_ratios_illustrations"
+    first_t2 = "session.2_00_preview"
+    t1_sessions = {s.session_id for s in catalog.sessions if s.track_id == "track.1_accounting"}
+
+    unlocked_blocked, blocked_blocked, next_id_blocked, _ = compute_dependent_session_gates(
+        catalog=catalog,
+        session_id=end_t1,
+        completed_session_ids=t1_sessions - {end_t1},
+        completed_lab_ids=set(),
+        enabled_lab_ids={"lab.1_2"},
+        unlock_all=False,
+        attempt_passed=True,
+    )
+    assert unlocked_blocked == []
+    assert blocked_blocked == [first_t2]
+    assert next_id_blocked is None
+
+    unlocked_ok, blocked_ok, next_id_ok, next_title_ok = compute_dependent_session_gates(
+        catalog=catalog,
+        session_id=end_t1,
+        completed_session_ids=t1_sessions - {end_t1},
+        completed_lab_ids={"lab.1_2"},
+        enabled_lab_ids={"lab.1_2"},
+        unlock_all=False,
+        attempt_passed=True,
+    )
+    assert unlocked_ok == [first_t2]
+    assert blocked_ok == []
+    assert next_id_ok == first_t2
+    assert next_title_ok is not None
+
+
+def test_runtime_and_submission_read_completed_lab_ids_from_lab_repo(monkeypatch: Any) -> None:
+    """AssessmentRuntime eligibility and submission unlock gates read lab_completions via persistence.lab_repo (H4)."""
+    import core.progression as progression_mod
+    from assessment.ports import AssessmentLockedError
+    from core.domain import DecisionBrief, EvidencePill, LabVerdict, LessonProgress
+    from persistence.lab_repo import LabRepository
+    from persistence.lessons import upsert_lesson_progress
+    from persistence.progression import record_session_completion
+
+    monkeypatch.setattr(progression_mod, "default_enabled_lab_ids", lambda: frozenset({"lab.1_2", "lab.4_3"}))
+
+    catalog = load_curriculum()
+    db = Database("sqlite:///:memory:")
+    try:
+        apply_migrations(db)
+        seed_baseline_rows(db, catalog.tracks, catalog.concept_graph, catalog=catalog)
+        asmt_repo = AssessmentRepository(db)
+        mastery_repo = MasteryRepository(db)
+        lab_repo = LabRepository(db)
+        user_id = "u_lab_gate_h4"
+        t0 = datetime(2026, 12, 6, 10, 0, tzinfo=UTC)
+
+        def _finish_lesson_beats(session_id: str) -> None:
+            lesson = catalog.get_lesson(session_id)
+            upsert_lesson_progress(
+                db,
+                LessonProgress(
+                    user_id=user_id,
+                    session_id=session_id,
+                    current_beat_id=lesson.beats[-1].beat_id,
+                    completed_beat_ids=[b.beat_id for b in lesson.beats],
+                    updated_at=t0,
+                ),
+            )
+
+        def _complete_lab(lab_id: str, class_number: int, brief_id: str) -> None:
+            brief = DecisionBrief(
+                brief_id=brief_id,
+                user_id=user_id,
+                lab_id=lab_id,
+                class_number=class_number,  # type: ignore[arg-type]
+                ticker="AAPL",
+                peer_ticker="MSFT",
+                verdict=LabVerdict(primary_call="Lend and own"),
+                evidence_pills=[
+                    EvidencePill(
+                        label="Operating margin",
+                        computed_path="/computed/operating_margin",
+                        formatted_value="30%",
+                    ),
+                    EvidencePill(
+                        label="Cash coverage",
+                        computed_path="/computed/interest_coverage",
+                        formatted_value="25x",
+                    ),
+                ],
+                falsifier="Margin falling below 20% would overturn this view.",
+                created_at=t0,
+                updated_at=t0,
+            )
+            lab_repo.save_decision_brief(brief)
+            lab_repo.record_lab_completion(user_id=user_id, lab_id=lab_id, brief_id=brief_id, completed_at=t0)
+
+        # Part A: passing Class 1's final session keeps Class 2 blocked until lab.1_2 is completed.
+        end_t1 = "session.1_06a_financial_ratios_illustrations"
+        first_t2 = "session.2_00_preview"
+        for s in catalog.sessions:
+            if s.track_id == "track.1_accounting" and s.session_id != end_t1:
+                record_session_completion(db, user_id=user_id, session_id=s.session_id, completion_kind="test_passed")
+        _finish_lesson_beats(end_t1)
+        for obj in catalog.get_objectives(end_t1):
+            _replace_objective_pool(
+                asmt_repo,
+                obj.objective_id,
+                [
+                    _make_mc_item(
+                        item_id=f"item.h4_t1_{obj.objective_id}_{i}",
+                        objective_id=obj.objective_id,
+                        concept_id=obj.concept_ids[0],
+                    )
+                    for i in range(3)
+                ],
+            )
+
+        rt = AssessmentRuntime(
+            catalog=catalog,
+            repo=asmt_repo,
+            mastery_repo=mastery_repo,
+            rubric_grader=_AlwaysPassRubricGrader(),
+            clock=lambda: t0,
+        )
+        attempt_t1 = rt.create_assessment(user_id=user_id, session_id=end_t1, resume_existing=False)
+        for it in attempt_t1.items:
+            rt.save_response(
+                user_id=user_id,
+                assessment_id=attempt_t1.assessment_id,
+                item_id=it.item_id,
+                answer={"selected_option_id": "opt_a"},
+            )
+        res_before_lab = rt.submit_assessment(user_id=user_id, assessment_id=attempt_t1.assessment_id)
+        assert res_before_lab.passed is True
+        assert res_before_lab.unlocked_session_ids == []
+        assert res_before_lab.blocked_session_ids == [first_t2]
+        assert res_before_lab.next_session_id is None
+
+        _complete_lab("lab.1_2", 1, "brief.h4_lab_1_2")
+        res_after_lab = rt.get_result(user_id=user_id, assessment_id=attempt_t1.assessment_id)
+        assert res_after_lab.unlocked_session_ids == [first_t2]
+        assert res_after_lab.blocked_session_ids == []
+        assert res_after_lab.next_session_id == first_t2
+
+        # Part B: AssessmentRuntime._check_assessment_eligibility blocks Class 5 first test until lab.4_3 is completed.
+        end_t4 = "session.4_36_closing_thoughts"
+        first_t5 = "session.5_01_intro_to_valuation"
+        record_session_completion(db, user_id=user_id, session_id=end_t4, completion_kind="test_passed")
+        _finish_lesson_beats(first_t5)
+        for obj in catalog.get_objectives(first_t5):
+            _replace_objective_pool(
+                asmt_repo,
+                obj.objective_id,
+                [
+                    _make_mc_item(
+                        item_id=f"item.h4_t5_{obj.objective_id}_{i}",
+                        objective_id=obj.objective_id,
+                        concept_id=obj.concept_ids[0],
+                    )
+                    for i in range(3)
+                ],
+            )
+
+        with pytest.raises(AssessmentLockedError) as exc_info:
+            rt.create_assessment(user_id=user_id, session_id=first_t5, resume_existing=False)
+        assert exc_info.value.error_code == "session_locked"
+        assert "Lab 4.3" in exc_info.value.locked_reason
+
+        _complete_lab("lab.4_3", 4, "brief.h4_lab_4_3")
+        attempt_t5 = rt.create_assessment(user_id=user_id, session_id=first_t5, resume_existing=False)
+        assert attempt_t5.session_id == first_t5
+        assert len(attempt_t5.items) >= 1
+    finally:
+        db.close()
