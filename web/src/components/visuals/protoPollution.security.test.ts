@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { DataModelValue, VisualEnvelope, VisualSurfaceSnapshot } from "@/generated/visuals";
 import { VISUAL_CATALOG_ID } from "./catalog";
@@ -353,106 +353,104 @@ describe("Security P0: financeSync.ts prototype-pollution, depth & oversized arr
     assertPrototypeClean();
   });
 
-  // -------------------------------------------------------------------------
-  // UNFIXED P0 BUGS ON CURRENT HEAD (owned by Wave-1 Security Hardening 5998a5bc):
-  // `web/src/components/visuals/financeSync.ts:inputsRecordToParams` walks
-  // `cursor = cursor["__proto__"]` -> `Object.prototype` and assigns the final
-  // segment directly onto `Object.prototype`!
-  //
-  // Marked `it.fails` so the exact P0 vulnerability is proven on current HEAD
-  // while keeping `vitest run` green right now. Upgrade `it.fails` -> `it`
-  // immediately once `5998a5bc` lands its prototype-pollution guard.
-  // -------------------------------------------------------------------------
+  it("inputsRecordToParams blocks /inputs/__proto__/* and /inputs/nested/__proto__/* prototype pollution", () => {
+    try {
+      const params = inputsRecordToParams({
+        "/inputs/__proto__/polluted": "p0_injected",
+        "/inputs/nested/__proto__/isAdmin": true,
+        "/inputs/revenue": 90000,
+      });
+      expect(params.revenue).toBe(90000);
+      expect(Object.prototype.hasOwnProperty.call(params, "__proto__")).toBe(false);
+      assertPrototypeClean();
+    } finally {
+      scrubPrototype();
+    }
+  });
 
-  it.fails(
-    "[UNFIXED P0 pending 5998a5bc] inputsRecordToParams blocks /inputs/__proto__/* and /inputs/nested/__proto__/* prototype pollution",
-    () => {
-      try {
-        inputsRecordToParams({
+  it("VisualRenderer + createClass1LocalCalculator fail closed on /inputs/__proto__/polluted end-to-end", () => {
+    try {
+      const localCalculator = createClass1LocalCalculator("simple_pnl", {
+        baseParams: { variable_costs: 30000, fixed_costs: 20000 },
+      });
+      const poisonedSnapshot: VisualSurfaceSnapshot = {
+        surface_id: "surf.p0_e2e_proto",
+        catalog_id: VISUAL_CATALOG_ID,
+        mode: "lesson",
+        title: "Simple P&L",
+        components: [
+          {
+            component: "VisualStage",
+            id: "stage.root",
+            title: "Simple P&L",
+            subtitle: null,
+            mode: "lesson",
+            children: ["kpi.1", "ctrl.1"],
+          },
+          {
+            component: "MetricStrip",
+            id: "kpi.1",
+            items: [
+              {
+                label: "Operating Profit",
+                value: { "@path": "/computed/operating_profit" },
+                delta: null,
+                unit: "$",
+                tone: "positive",
+              },
+            ],
+          },
+          {
+            component: "ControlGroup",
+            id: "ctrl.1",
+            title: null,
+            controls: [
+              {
+                control_id: "rev",
+                control_kind: "slider",
+                label: "Revenue",
+                binding: { "@path": "/inputs/revenue" },
+                min_value: 50000,
+                max_value: 150000,
+                step: 10000,
+                unit: "$",
+                options: [],
+              },
+            ],
+          },
+        ],
+        data_model: [
+          { path: "/inputs/revenue", value: 80000 },
+          { path: "/inputs/__proto__/polluted", value: "p0_injected" },
+          { path: "/computed/operating_profit", value: 30000 },
+        ],
+      };
+
+      // VisualRenderer rejects snapshots with forbidden __proto__ data_model paths fail-closed.
+      const { unmount } = render(
+        createElement(VisualRenderer, {
+          snapshot: poisonedSnapshot,
+          localCalculator,
+        }),
+      );
+      expect(screen.getByRole("alert")).toHaveAttribute("data-visual-error", "VALIDATION_FAILED");
+      unmount();
+
+      // Even if invoked directly, createClass1LocalCalculator strips __proto__ paths safely.
+      const computed = localCalculator(
+        {
+          "/inputs/revenue": 90000,
           "/inputs/__proto__/polluted": "p0_injected",
-          "/inputs/nested/__proto__/isAdmin": true,
-        });
-        assertPrototypeClean();
-      } finally {
-        scrubPrototype();
-      }
-    },
-  );
-
-  it.fails(
-    "[UNFIXED P0 pending 5998a5bc] VisualRenderer + createClass1LocalCalculator blocks /inputs/__proto__/polluted end-to-end",
-    () => {
-      try {
-        const localCalculator = createClass1LocalCalculator("simple_pnl", {
-          baseParams: { variable_costs: 30000, fixed_costs: 20000 },
-        });
-        const poisonedSnapshot: VisualSurfaceSnapshot = {
-          surface_id: "surf.p0_e2e_proto",
-          catalog_id: VISUAL_CATALOG_ID,
-          mode: "lesson",
-          title: "Simple P&L",
-          components: [
-            {
-              component: "VisualStage",
-              id: "stage.root",
-              title: "Simple P&L",
-              subtitle: null,
-              mode: "lesson",
-              children: ["kpi.1", "ctrl.1"],
-            },
-            {
-              component: "MetricStrip",
-              id: "kpi.1",
-              items: [
-                {
-                  label: "Operating Profit",
-                  value: { "@path": "/computed/operating_profit" },
-                  delta: null,
-                  unit: "$",
-                  tone: "positive",
-                },
-              ],
-            },
-            {
-              component: "ControlGroup",
-              id: "ctrl.1",
-              title: null,
-              controls: [
-                {
-                  control_id: "rev",
-                  control_kind: "slider",
-                  label: "Revenue",
-                  binding: { "@path": "/inputs/revenue" },
-                  min_value: 50000,
-                  max_value: 150000,
-                  step: 10000,
-                  unit: "$",
-                  options: [],
-                },
-              ],
-            },
-          ],
-          data_model: [
-            { path: "/inputs/revenue", value: 80000 },
-            { path: "/inputs/__proto__/polluted", value: "p0_injected" },
-            { path: "/computed/operating_profit", value: 30000 },
-          ],
-        };
-
-        const { unmount } = render(
-          createElement(VisualRenderer, {
-            snapshot: poisonedSnapshot,
-            localCalculator,
-          }),
-        );
-        fireEvent.change(screen.getByLabelText("Revenue"), {
-          target: { value: "90000" },
-        });
-        unmount();
-        assertPrototypeClean();
-      } finally {
-        scrubPrototype();
-      }
-    },
-  );
+        },
+        new Map(),
+        "surf.p0_e2e_proto",
+      );
+      expect(computed?.some((e) => e.path === "/computed/operating_profit" && e.value === 40000)).toBe(
+        true,
+      );
+      assertPrototypeClean();
+    } finally {
+      scrubPrototype();
+    }
+  });
 });

@@ -14,7 +14,7 @@ import {
   validateSurfaceComponents,
   validateSurfaceSnapshotStructure,
 } from "./catalog";
-import { isComputedPath, isInputPath, isValidDataModelPath } from "./pointer";
+import { isAnnotationPath, isComputedPath, isInputPath, isValidDataModelPath } from "./pointer";
 
 export interface VisualSurfaceState {
   readonly surfaceId: string | null;
@@ -236,7 +236,7 @@ export function applyLocalInputChange(
   return { ...state, dataModel: nextData, dirtyInputs: nextDirty };
 }
 
-/** Apply deterministic `/computed/*` entries returned by a local mirror or server RPC. */
+/** Apply deterministic `/computed/*` and `/annotations/*` entries returned by a local mirror or server RPC. */
 export function applyComputedEntries(
   state: VisualSurfaceState,
   entries: readonly DataModelEntry[],
@@ -245,7 +245,7 @@ export function applyComputedEntries(
   const nextData = new Map(state.dataModel);
   let changed = false;
   for (const entry of entries) {
-    if (!isComputedPath(entry.path)) continue;
+    if (!isComputedPath(entry.path) && !isAnnotationPath(entry.path)) continue;
     nextData.set(entry.path, entry.value);
     changed = true;
   }

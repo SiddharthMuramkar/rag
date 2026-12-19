@@ -66,7 +66,7 @@ describe("ladderControls", () => {
     expect(completedRungCount(done)).toBe(3);
   });
 
-  it("strips v2-only keys on v1_beats payloads and preserves valid LessonTurnRequest keys on v2_ladder", () => {
+  it("strips v2-only keys on v1_beats payloads and preserves visual_context + concept_id cleanly on v2_ladder", () => {
     const v1Body = buildLessonTurnPayload(
       false,
       {
@@ -74,10 +74,11 @@ describe("ladderControls", () => {
         message: "Hello",
         rung: 2,
         ladder_command: "wrap_up",
+        concept_id: "concept.revenue_recognition",
         visual_context: {
           surface_id: "surf.clinic_scenario",
           send_data_model: true,
-          changed_inputs: [],
+          changed_inputs: [{ path: "/inputs/collect_invoice", value: true }],
         },
       },
       "split",
@@ -90,13 +91,14 @@ describe("ladderControls", () => {
       client_turn_id: "cid-1",
     });
 
-    const v2Body = buildLessonTurnPayload(
+    const v2JumpBody = buildLessonTurnPayload(
       true,
       {
         action: "jump_beat",
         beat_id: "rung_2",
         rung: 2,
         ladder_command: "wrap_up",
+        concept_id: "concept.accrual_accounting",
         visual_context: {
           surface_id: "surf.clinic_scenario",
           send_data_model: true,
@@ -106,12 +108,40 @@ describe("ladderControls", () => {
       "split",
       "cid-2",
     );
-    expect(v2Body).toEqual({
+    expect(v2JumpBody).toEqual({
       action: "jump_beat",
       viewport: "split",
       client_turn_id: "cid-2",
       rung: 2,
       ladder_command: "wrap_up",
+      concept_id: "concept.accrual_accounting",
+    });
+
+    const v2ChatWithVisual = buildLessonTurnPayload(
+      true,
+      {
+        action: "message",
+        message: "Why did cash jump?",
+        visual_context: {
+          surface_id: "surf.clinic_scenario",
+          send_data_model: true,
+          changed_inputs: [{ path: "/inputs/collect_invoice", value: true }],
+          data_model: CLINIC_V2_SNAPSHOT.data_model,
+        },
+      },
+      "split",
+      "cid-3",
+    );
+    expect(v2ChatWithVisual).toEqual({
+      action: "message",
+      message: "Why did cash jump?",
+      viewport: "split",
+      client_turn_id: "cid-3",
+      visual_context: {
+        surface_id: "surf.clinic_scenario",
+        send_data_model: true,
+        changed_inputs: [{ path: "/inputs/collect_invoice", value: true }],
+      },
     });
   });
 

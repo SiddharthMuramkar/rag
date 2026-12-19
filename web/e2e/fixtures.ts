@@ -48,7 +48,7 @@ export {
   type CheckAnswer,
   type ItemAnswerKey,
 } from "./support/answers";
-export { isLessonTurn, passCurrentCheck, passEveryStep } from "./support/lessonFlow";
+export { advanceOneStep, isLessonTurn, passCurrentCheck, passEveryStep } from "./support/lessonFlow";
 export { answerQuestion, assessmentIdFromUrl, completeTest } from "./support/testFlow";
 
 /** Resolved server URLs, published by playwright.config.ts (ports are configurable). */

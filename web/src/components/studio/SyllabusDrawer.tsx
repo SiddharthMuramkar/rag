@@ -4,8 +4,15 @@ import Link from "next/link";
 import { Check, GraduationCap, Lock, Play, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { onPreferencesChanged } from "@/components/chrome/preferencesEvent";
+import {
+  activeRungNumber,
+  isRungCompleted,
+  isV2Ladder,
+  sortedRungs,
+} from "@/components/lesson/ladderControls";
 import { stepStatus, type StepStatus } from "@/components/lesson/StepPopover";
 import type { CurriculumOverviewResponse, LessonState, SessionOverview } from "@/generated/api";
+import type { RungNumber } from "@/generated/domain";
 import { bffGet } from "@/lib/bff";
 import { cn } from "@/lib/cn";
 import {
@@ -31,6 +38,7 @@ export interface SyllabusDrawerProps {
   visitedBeatIds?: readonly string[];
   busy?: boolean;
   onSelectStep?: (beatId: string) => void;
+  onSelectRung?: (rung: RungNumber) => void;
   onStartTest?: () => void;
   onClose: () => void;
 }
@@ -48,6 +56,7 @@ export function SyllabusDrawer({
   visitedBeatIds = [],
   busy = false,
   onSelectStep,
+  onSelectRung,
   onStartTest,
   onClose,
 }: SyllabusDrawerProps) {
@@ -196,6 +205,11 @@ export function SyllabusDrawer({
     unlocked: true,
   };
 
+  const v2Ladder = activeLessonState ? isV2Ladder(activeLessonState) : false;
+  const orderedRungs =
+    activeLessonState && v2Ladder ? sortedRungs(activeLessonState.lesson.rungs) : [];
+  const activeRung =
+    activeLessonState && v2Ladder ? activeRungNumber(activeLessonState) : 1;
   const orderedBeats = activeLessonState
     ? [...activeLessonState.lesson.beats].sort((a, b) => a.order - b.order)
     : [];
@@ -325,7 +339,11 @@ export function SyllabusDrawer({
 
                   if (isCurrentLesson && activeLessonState) {
                     const testReady =
-                      activeLessonState.has_test && activeLessonState.ready_for_assessment;
+                      activeLessonState.has_test &&
+                      (activeLessonState.ready_for_assessment || v2Ladder);
+                    const hasSteps = v2Ladder
+                      ? orderedRungs.length > 0
+                      : orderedBeats.length > 0;
                     return (
                       <li key={lesson.id}>
                         <div className="lg-glass-tile lg-glass-tile-active overflow-hidden rounded-[14px]">
@@ -347,56 +365,106 @@ export function SyllabusDrawer({
                             </span>
                           </div>
 
-                          {orderedBeats.length > 0 ? (
+                          {hasSteps ? (
                             <div className="lg-glass-divider border-t px-2 py-2">
                               <ol className="flex flex-col gap-0.5" aria-label="Active lesson steps">
-                                {orderedBeats.map((beat, beatIdx) => {
-                                  const status = stepStatus(
-                                    beat.beat_id,
-                                    activeLessonState.progress.current_beat_id,
-                                    completedBeats,
-                                    visitedBeats,
-                                    orderedBeats,
-                                    Boolean(activeLessonState.active_remediation),
-                                  );
-                                  const isCurrent = status === "current";
-                                  const isCurrentDone = isCurrent && completedBeats.has(beat.beat_id);
-                                  const isDisabled = status === "future" || busy || !onSelectStep;
+                                {v2Ladder
+                                  ? orderedRungs.map((item, rungIdx) => {
+                                      const isCurrent = item.rung === activeRung;
+                                      const isDone =
+                                        activeLessonState.session_completed ||
+                                        item.rung < activeRung ||
+                                        isRungCompleted(item.rung, completedBeats);
+                                      const status: StepStatus = isCurrent
+                                        ? "current"
+                                        : isDone
+                                          ? "done"
+                                          : "available";
+                                      const isDisabled = busy || !onSelectRung;
 
-                                  return (
-                                    <li key={beat.beat_id}>
-                                      <button
-                                        type="button"
-                                        data-step-status={status}
-                                        aria-current={isCurrent ? "step" : undefined}
-                                        disabled={isDisabled}
-                                        onClick={() => {
-                                          if (!isCurrent) onSelectStep?.(beat.beat_id);
-                                          onClose();
-                                        }}
-                                        className={cn(
-                                          "flex w-full items-start gap-2 rounded-[10px] px-2 py-1.5 text-left transition-colors duration-150 motion-reduce:transition-none",
-                                          isCurrent
-                                            ? "bg-[var(--blue-wash)] text-[var(--ink)]"
-                                            : "enabled:cursor-pointer enabled:hover:bg-[var(--glass-tile-hover)]",
-                                          isDisabled && "cursor-not-allowed opacity-55",
-                                        )}
-                                      >
-                                        <SyllabusStepBadge
-                                          index={beatIdx}
-                                          status={status}
-                                          isCompleted={isCurrentDone}
-                                        />
-                                        <span
-                                          data-course-content=""
-                                          className="min-w-0 flex-1 pt-0.5 text-[12.5px] font-medium leading-snug text-[var(--ink)]"
-                                        >
-                                          {beat.title}
-                                        </span>
-                                      </button>
-                                    </li>
-                                  );
-                                })}
+                                      return (
+                                        <li key={item.rung}>
+                                          <button
+                                            type="button"
+                                            data-step-status={status}
+                                            aria-current={isCurrent ? "step" : undefined}
+                                            disabled={isDisabled}
+                                            onClick={() => {
+                                              if (!isCurrent) onSelectRung?.(item.rung);
+                                              onClose();
+                                            }}
+                                            className={cn(
+                                              "flex w-full items-start gap-2 rounded-[10px] px-2 py-1.5 text-left transition-colors duration-150 motion-reduce:transition-none",
+                                              isCurrent
+                                                ? "bg-[var(--blue-wash)] text-[var(--ink)]"
+                                                : "enabled:cursor-pointer enabled:hover:bg-[var(--glass-tile-hover)]",
+                                              isDisabled && "cursor-not-allowed opacity-55",
+                                            )}
+                                          >
+                                            <SyllabusStepBadge
+                                              index={rungIdx}
+                                              status={status}
+                                              isCompleted={isCurrent && isDone}
+                                            />
+                                            <span
+                                              data-course-content=""
+                                              className="min-w-0 flex-1 pt-0.5 text-[12.5px] font-medium leading-snug text-[var(--ink)]"
+                                            >
+                                              {item.title}
+                                            </span>
+                                          </button>
+                                        </li>
+                                      );
+                                    })
+                                  : orderedBeats.map((beat, beatIdx) => {
+                                      const status = stepStatus(
+                                        beat.beat_id,
+                                        activeLessonState.progress.current_beat_id,
+                                        completedBeats,
+                                        visitedBeats,
+                                        orderedBeats,
+                                        Boolean(activeLessonState.active_remediation),
+                                      );
+                                      const isCurrent = status === "current";
+                                      const isCurrentDone =
+                                        isCurrent && completedBeats.has(beat.beat_id);
+                                      const isDisabled =
+                                        status === "future" || busy || !onSelectStep;
+
+                                      return (
+                                        <li key={beat.beat_id}>
+                                          <button
+                                            type="button"
+                                            data-step-status={status}
+                                            aria-current={isCurrent ? "step" : undefined}
+                                            disabled={isDisabled}
+                                            onClick={() => {
+                                              if (!isCurrent) onSelectStep?.(beat.beat_id);
+                                              onClose();
+                                            }}
+                                            className={cn(
+                                              "flex w-full items-start gap-2 rounded-[10px] px-2 py-1.5 text-left transition-colors duration-150 motion-reduce:transition-none",
+                                              isCurrent
+                                                ? "bg-[var(--blue-wash)] text-[var(--ink)]"
+                                                : "enabled:cursor-pointer enabled:hover:bg-[var(--glass-tile-hover)]",
+                                              isDisabled && "cursor-not-allowed opacity-55",
+                                            )}
+                                          >
+                                            <SyllabusStepBadge
+                                              index={beatIdx}
+                                              status={status}
+                                              isCompleted={isCurrentDone}
+                                            />
+                                            <span
+                                              data-course-content=""
+                                              className="min-w-0 flex-1 pt-0.5 text-[12.5px] font-medium leading-snug text-[var(--ink)]"
+                                            >
+                                              {beat.title}
+                                            </span>
+                                          </button>
+                                        </li>
+                                      );
+                                    })}
 
                                 {testReady && onStartTest ? (
                                   <li className="mt-1 border-t border-[var(--glass-divider-color)] pt-1">

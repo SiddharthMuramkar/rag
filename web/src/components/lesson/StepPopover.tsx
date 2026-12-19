@@ -231,17 +231,11 @@ export function StepPopover({
             <span>{STEPS.done}</span>
           </span>
         ) : (
-          <span className="tabular-nums">
-            <span className="sr-only">
-              Step {currentIndex + 1} of {totalCount}
-            </span>
-            <span aria-hidden="true">
-              <span className="font-semibold text-[var(--ink)]">{currentIndex + 1}</span>
-              <span aria-hidden="true" className="mx-1 text-[var(--faint)]">
-                /
-              </span>
-              <span className="text-[var(--muted)]">{totalCount}</span>
-            </span>
+          <span className="whitespace-nowrap tabular-nums">
+            <span>Step </span>
+            <span className="font-semibold text-[var(--ink)]">{currentIndex + 1}</span>
+            <span> of </span>
+            <span className="text-[var(--muted)]">{totalCount}</span>
           </span>
         )}
         <ChevronDown

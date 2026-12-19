@@ -5,12 +5,20 @@
  * scrolling.
  */
 import { expect, resetLearner, test, type E2EFixtures } from "./fixtures";
-import { firstTwoLessons, openLesson, openStepPopover, stepPill } from "./helpers/lesson";
+import {
+  firstTwoLessons,
+  firstV1Lesson,
+  openLesson,
+  openStepPopover,
+  stepPill,
+  unlockAll,
+} from "./helpers/lesson";
 
 type Page = E2EFixtures["signedInPage"];
 type Locator = ReturnType<Page["locator"]>;
 
 const [FIRST] = firstTwoLessons();
+const FIRST_V1 = firstV1Lesson();
 /** The reduced-motion stylesheet sets 0.001ms; allow float noise, nothing a person could see. */
 const STILL_MS = 0.01;
 
@@ -105,7 +113,7 @@ test.describe("prefers-reduced-motion: reduce", () => {
     await expectStill(stepPill(page), "step pill");
     await expectStill(page.getByRole("form", { name: "Ask a question" }), "composer");
     await expectStill(page.getByTestId("still-confused-btn"), "still confused button");
-    await expectStill(page.getByTestId("check-card"), "check card");
+    await expectStill(page.getByTestId("continue-button"), "continue button");
     await expectStill(page.getByTestId("tutor-message").first(), "tutor message");
 
     const popover = await openStepPopover(page);
@@ -113,6 +121,11 @@ test.describe("prefers-reduced-motion: reduce", () => {
     expect(await visibleAnimations(page)).toEqual([]);
     await page.keyboard.press("Escape");
     await expect(popover).toBeHidden();
+
+    await unlockAll(page);
+    await openLesson(page, FIRST_V1.sessionId);
+    await expectStill(page.getByTestId("check-card"), "check card");
+    expect(await visibleAnimations(page)).toEqual([]);
   });
 });
 
