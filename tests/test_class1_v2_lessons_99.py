@@ -236,11 +236,12 @@ def test_amgen_rd_capitalization_and_nordstrom_post_asc842_match_core_finance_an
     assert snap_105a_r1["/computed/research_asset"] == 13283.6
     assert snap_105a_r1["/computed/rd_current_amort"] == 1694.1
     assert snap_105a_r1["/computed/rd_adjusted_ebit"] == 6929.9
-    assert snap_105a_r1["/computed/combined_adjusted_ebit"] == 6956.99
+    assert snap_105a_r1["/computed/combined_adjusted_ebit"] == 6929.9
+    assert snap_105a_r1["/computed/lease_pv"] == 0.0
     assert snap_105a_r1["/computed/adjusted_book_equity"] == 31152.6
     assert snap_105a_r1["/computed/stated_roic_pretax_pct"] == 25.44
     assert snap_105a_r1["/computed/rd_only_roic_pretax_pct"] == 19.65
-    assert snap_105a_r1["/computed/adjusted_roic_pretax_pct"] == 19.73
+    assert snap_105a_r1["/computed/adjusted_roic_pretax_pct"] == 19.65
 
     text_105a_r12 = f"{l_105a.rungs[0].summary} {l_105a.rungs[1].summary}"
     for token in (
@@ -248,11 +249,9 @@ def test_amgen_rd_capitalization_and_nordstrom_post_asc842_match_core_finance_an
         "$1,694.1M",
         "$13,283.6M",
         "$6,929.9M",
-        "$6,956.99M",
         "$31,152.6M",
         "25.44%",
         "19.65%",
-        "19.73%",
         "23.48%",
         "17.76%",
     ):
@@ -263,15 +262,16 @@ def test_amgen_rd_capitalization_and_nordstrom_post_asc842_match_core_finance_an
     snap_105_r2 = _data_map(build_step_opener_snapshot("session.1_05_accounting_inconsistencies", 2))
     assert snap_105_r1["/computed/research_asset"] == 8993.6
     assert snap_105_r1["/computed/rd_adjusted_ebit"] == 6098.2
-    assert snap_105_r1["/computed/combined_adjusted_ebit"] == 6125.29
+    assert snap_105_r1["/computed/combined_adjusted_ebit"] == 6098.2
     assert snap_105_r1["/computed/adjusted_book_equity"] == 26862.6
-    assert snap_105_r1["/computed/adjusted_roic_pretax_pct"] == 19.77
-    assert snap_105_r2["/computed/lease_pv"] == 606.15
-    assert snap_105_r2["/computed/adjusted_debt"] == 10390.15
-    assert snap_105_r2["/computed/adjusted_roic_pretax_pct"] == 19.47
+    assert snap_105_r1["/computed/adjusted_roic_pretax_pct"] == 19.69
+    assert snap_105_r2["/inputs/post_asc842"] is False
+    assert snap_105_r2["/computed/lease_pv"] == 0.0
+    assert snap_105_r2["/computed/adjusted_debt"] == 9784.0
+    assert snap_105_r2["/computed/adjusted_roic_pretax_pct"] == 19.69
 
     text_105_r12 = f"{l_105.rungs[0].summary} {l_105.rungs[1].summary}"
-    for token in ("$8,993.6M", "$6,098.2M", "$6,125.29M", "$26,862.6M", "19.77%", "19.47%", "$606.15M", "$10,390.15M"):
+    for token in ("$8,993.6M", "$6,098.2M", "$26,862.6M", "25.44%", "19.69%"):
         assert token in text_105_r12, f"Missing verified Amgen 5-yr figure {token} in 1_05 R1/R2"
 
     # --- Nordstrom post-ASC 842 leases (zero double-count) ---
@@ -389,11 +389,11 @@ def test_ko_and_nflx_ratio_stress_numbers_match_core_finance_and_real_statements
 
     # Verify core.finance compute_accounting_ratios & compute_revenue_stress match ratio_stress snapshots.
     for ticker, shock_pct, bump_bps, expected in (
-        ("KO", 0.0, 0.0, (27.06, 15.95, 10.66, 10.2, 3.73, 2.29)),
-        ("KO", -10.0, 200.0, (23.18, 12.29, 10.66, 4.23, 4.68, 2.29)),
-        ("KO", -15.0, 200.0, (20.89, 10.46, 10.66, 3.6, 5.36, 2.29)),
-        ("NFLX", 0.0, 0.0, (12.92, 13.61, 4.16, 3.68, 5.45, 6.05)),
-        ("NFLX", -20.0, 200.0, (-3.41, -2.87, 4.16, -0.42, -33.1, 6.05)),
+        ("KO", 0.0, 0.0, (27.06, 15.95, 10.66, 10.66, 3.73, 2.29)),
+        ("KO", -10.0, 200.0, (23.18, 12.29, 10.66, 4.32, 4.68, 2.29)),
+        ("KO", -15.0, 200.0, (20.89, 10.46, 10.66, 3.67, 5.36, 2.29)),
+        ("NFLX", 0.0, 0.0, (12.92, 13.61, 4.16, 4.16, 5.45, 6.05)),
+        ("NFLX", -20.0, 200.0, (-3.41, -2.87, 4.16, -0.6, -33.1, 6.05)),
     ):
         b = STATEMENT_BASELINES[ticker]
         is_r, bs_r = compute_baseline_income_and_bs(b)
@@ -401,6 +401,7 @@ def test_ko_and_nflx_ratio_stress_numbers_match_core_finance_and_real_statements
         var = round(costs * b.variable_cost_share, 2)
         fix = round(costs - var, 2)
         stressed_int = b.interest_expense + bs_r.total_debt * (bump_bps / 10000.0)
+        total_cash = b.cash + b.short_term_investments
         stress = compute_revenue_stress(
             b.revenue,
             var,
@@ -418,7 +419,7 @@ def test_ko_and_nflx_ratio_stress_numbers_match_core_finance_and_real_statements
             tax_rate=b.tax_rate,
             book_equity=bs_r.book_equity,
             total_debt=bs_r.total_debt,
-            cash=b.cash,
+            cash=total_cash,
             imputed_lease_interest=b.lease_imputed_interest,
         )
         taxable = stress.stressed_ebit - stressed_int
@@ -432,7 +433,7 @@ def test_ko_and_nflx_ratio_stress_numbers_match_core_finance_and_real_statements
             tax_rate=b.tax_rate,
             book_equity=bs_r.book_equity,
             total_debt=bs_r.total_debt,
-            cash=b.cash,
+            cash=total_cash,
             imputed_lease_interest=b.lease_imputed_interest,
         )
         assert (
@@ -448,29 +449,29 @@ def test_ko_and_nflx_ratio_stress_numbers_match_core_finance_and_real_statements
     dm_106_r2 = _data_map(build_step_opener_snapshot("session.1_06_financial_ratios", 2))
     assert dm_106_r2["/computed/stressed_op_margin_pct"] == 23.18
     assert dm_106_r2["/computed/stressed_roic_pct"] == 12.29
-    assert dm_106_r2["/computed/stressed_all_in_coverage"] == 4.23
+    assert dm_106_r2["/computed/stressed_all_in_coverage"] == 4.32
     assert dm_106_r2["/computed/stressed_debt_to_ebitda"] == 4.68
-    for token in ("27.06%", "23.18%", "15.95%", "12.29%", "3.73x", "4.68x", "10.20x", "4.23x", "2.29x"):
+    for token in ("27.06%", "23.18%", "15.95%", "12.29%", "3.73x", "4.68x", "10.66x", "4.32x", "2.29x"):
         assert token in l_106.rungs[1].summary
 
     dm_106a_r2 = _data_map(build_step_opener_snapshot("session.1_06a_financial_ratios_illustrations", 2))
     assert dm_106a_r2["/computed/stressed_op_margin_pct"] == 20.89
     assert dm_106a_r2["/computed/stressed_roic_pct"] == 10.46
-    assert dm_106a_r2["/computed/stressed_all_in_coverage"] == 3.6
+    assert dm_106a_r2["/computed/stressed_all_in_coverage"] == 3.67
     assert dm_106a_r2["/computed/stressed_debt_to_ebitda"] == 5.36
-    for token in ("20.89%", "10.46%", "5.36x", "3.60x", "2.29x"):
+    for token in ("20.89%", "10.46%", "5.36x", "3.67x", "2.29x"):
         assert token in l_106a.rungs[1].summary
 
     dm_106a_r3 = _data_map(build_step_opener_snapshot("session.1_06a_financial_ratios_illustrations", 3))
     assert dm_106a_r3["/computed/base_op_margin_pct"] == 12.92
     assert dm_106a_r3["/computed/base_roic_pct"] == 13.61
-    assert dm_106a_r3["/computed/base_all_in_coverage"] == 3.68
+    assert dm_106a_r3["/computed/base_all_in_coverage"] == 4.16
     assert dm_106a_r3["/computed/stated_interest_coverage"] == 4.16
     assert dm_106a_r3["/computed/stressed_op_margin_pct"] == -3.41
     assert dm_106a_r3["/computed/stressed_roic_pct"] == -2.87
-    assert dm_106a_r3["/computed/stressed_all_in_coverage"] == -0.42
+    assert dm_106a_r3["/computed/stressed_all_in_coverage"] == -0.6
     assert dm_106a_r3["/computed/degree_of_operating_leverage"] == 6.05
-    for token in ("12.92%", "13.61%", "19.98%", "4.16x", "3.68x", "-$2,887.3M", "6.05x", "-3.41%", "-2.87%", "-0.42x"):
+    for token in ("12.92%", "13.61%", "19.98%", "4.16x", "-$2,887.3M", "6.05x", "-3.41%", "-2.87%", "-0.60x"):
         assert token in l_106a.rungs[2].summary
 
 

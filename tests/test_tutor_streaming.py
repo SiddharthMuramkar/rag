@@ -47,7 +47,7 @@ def test_deterministic_mastery_recorded_without_llm_record_evidence_tool() -> No
     """Even with a single-shot zero-tool model, step entry records introduced and check pass records working."""
     app = create_app(":memory:")
     set_unlock_all(app.state.db, user_id="learner-prefetch", unlock_all=True)
-    session_id = "session.1_01_financial_statements_overview"
+    session_id = "session.2_00_preview"
     service = app.state.lesson_service
     real_port = service.model_port
 

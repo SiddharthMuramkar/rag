@@ -117,7 +117,7 @@ test.describe("Class 1 v2_ladder lessons (#99): 1_05, 1_05a, 1_06, 1_06a", () =>
     const visualPane = page.getByTestId("visual-pane");
     await expectValidLessonVisualStage(page, "1_05a R1");
     await expect(visualPane).toContainText(/Amgen/i);
-    await expect(visualPane).toContainText(/13,283\.6|6,929\.9|6,956\.99/);
+    await expect(visualPane).toContainText(/13,283\.6|6,929\.9/);
     await expectNoAssessmentLeaks(page, "1_05a R1");
 
     // Advance R1 -> R2 -> R3 through the lesson actions control.
@@ -146,20 +146,20 @@ test.describe("Class 1 v2_ladder lessons (#99): 1_05, 1_05a, 1_06, 1_06a", () =>
     const visualPane = page.getByTestId("visual-pane");
     await expectValidLessonVisualStage(page, "1_06a R1");
     await expect(visualPane).toContainText(/Coca-Cola/i);
-    await expect(visualPane).toContainText(/27\.06|15\.95|10\.2/);
+    await expect(visualPane).toContainText(/27\.06|15\.95|10\.66/);
 
     const nextButton = page.getByTestId("continue-button");
     await nextButton.click();
     await expect(stepPill(page)).toHaveText(/Step 2 of 3/);
     await expectValidLessonVisualStage(page, "1_06a R2");
     await expect(visualPane).toContainText(/Coca-Cola/i);
-    await expect(visualPane).toContainText(/20\.89|10\.46|3\.6/);
+    await expect(visualPane).toContainText(/20\.89|10\.46|3\.67/);
 
     await nextButton.click();
     await expect(stepPill(page)).toHaveText(/Step 3 of 3/);
     await expectValidLessonVisualStage(page, "1_06a R3");
     await expect(visualPane).toContainText(/Netflix/i);
-    await expect(visualPane).toContainText(/-3\.41|-2\.87|-0\.42/);
+    await expect(visualPane).toContainText(/-3\.41|-2\.87|-0\.6/);
     await expect(page.getByTestId("actions-start-test")).toBeVisible();
     await expectNoJargon(page, "1_06a R3");
     await expectNoAssessmentLeaks(page, "1_06a R3");

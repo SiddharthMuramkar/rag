@@ -26,7 +26,7 @@ CONTENT_DIR = REPO_ROOT / "content"
 FIXTURE = REPO_ROOT / "tests" / "fixtures" / "curriculum_fingerprint.json"
 
 WORDING_KEYS = frozenset({"text", "title", "prompt", "artifact_excerpt", "summary"})
-EXPECTED_COUNTS = {"tracks": 7, "sessions": 163, "tests": 136, "steps": 489}
+EXPECTED_COUNTS = {"tracks": 7, "sessions": 163, "tests": 136, "steps": 489, "beats": 459, "rungs": 30}
 
 # Fields that decide whether an answer is right, per item type.
 _ANSWER_KEY_FIELDS: dict[str, tuple[str, ...]] = {
@@ -114,22 +114,6 @@ def _practice_fingerprint(practice: dict[str, Any]) -> dict[str, Any]:
 def _session_fingerprint(bundle: dict[str, Any]) -> dict[str, Any]:
     session = bundle["session"]
     lesson = bundle["lesson"]
-    pedagogy_version = lesson.get("pedagogy_version", "v1_beats")
-    if pedagogy_version == "v2_ladder":
-        lesson_fp: dict[str, Any] = {
-            "lesson_id": lesson["lesson_id"],
-            "session_id": lesson["session_id"],
-            "pedagogy_version": pedagogy_version,
-            "rungs": [_rung_fingerprint(r) for r in lesson.get("rungs", [])],
-            "learning_goals": [_goal_fingerprint(g) for g in lesson.get("learning_goals", [])],
-            "optional_practice": [_practice_fingerprint(p) for p in lesson.get("optional_practice", [])],
-        }
-    else:
-        lesson_fp = {
-            "lesson_id": lesson["lesson_id"],
-            "session_id": lesson["session_id"],
-            "beats": [_beat_fingerprint(b) for b in lesson["beats"]],
-        }
     return {
         "session_id": session["session_id"],
         "module_id": session["module_id"],
@@ -151,7 +135,15 @@ def _session_fingerprint(bundle: dict[str, Any]) -> dict[str, Any]:
             }
             for o in bundle["objectives"]
         ],
-        "lesson": lesson_fp,
+        "lesson": {
+            "lesson_id": lesson["lesson_id"],
+            "session_id": lesson["session_id"],
+            "pedagogy_version": lesson.get("pedagogy_version", "v1_beats"),
+            "beats": [_beat_fingerprint(b) for b in lesson.get("beats", [])],
+            "rungs": [_rung_fingerprint(r) for r in lesson.get("rungs", [])],
+            "learning_goals": [_goal_fingerprint(g) for g in lesson.get("learning_goals", [])],
+            "optional_practice": [_practice_fingerprint(p) for p in lesson.get("optional_practice", [])],
+        },
     }
 
 
@@ -189,22 +181,21 @@ def compute_fingerprint(content_dir: Path = CONTENT_DIR) -> dict[str, Any]:
     for path in sorted((content_dir / "items").glob("*.json")):
         items.extend(_item_fingerprint(item) for item in _load(path)["items"])
     corpus_sources = _load(content_dir / "curriculum" / "corpus_sources.json")
-    beats_count = sum(len(s["lesson"].get("beats", [])) for s in sessions)
-    rungs_count = sum(len(s["lesson"].get("rungs", [])) for s in sessions)
     return {
-        "version": 1,
+        "version": 2,
         "counts": {
             "tracks": len(tracks),
             "modules": len(modules),
             "sessions": len(sessions),
             "tests": sum(1 for s in sessions if s["has_test"]),
-            "steps": beats_count + rungs_count,
-            "beats": beats_count,
-            "rungs": rungs_count,
-            "widget_mounts": sum(len(b["widgets"]) for s in sessions for b in s["lesson"].get("beats", [])),
-            "checks": sum(1 for s in sessions for b in s["lesson"].get("beats", []) if b["check"] is not None),
-            "learning_goals": sum(len(s["lesson"].get("learning_goals", [])) for s in sessions),
-            "optional_practice": sum(len(s["lesson"].get("optional_practice", [])) for s in sessions),
+            "steps": sum(len(s["lesson"]["beats"]) + len(s["lesson"]["rungs"]) for s in sessions),
+            "beats": sum(len(s["lesson"]["beats"]) for s in sessions),
+            "rungs": sum(len(s["lesson"]["rungs"]) for s in sessions),
+            "v2_lessons": sum(1 for s in sessions if s["lesson"]["pedagogy_version"] == "v2_ladder"),
+            "learning_goals": sum(len(s["lesson"]["learning_goals"]) for s in sessions),
+            "optional_practice": sum(len(s["lesson"]["optional_practice"]) for s in sessions),
+            "widget_mounts": sum(len(b["widgets"]) for s in sessions for b in s["lesson"]["beats"]),
+            "checks": sum(1 for s in sessions for b in s["lesson"]["beats"] if b["check"] is not None),
             "items": len(items),
         },
         "tracks": [{"track_id": t["track_id"], "number": t["number"], "module_ids": t["module_ids"]} for t in tracks],
