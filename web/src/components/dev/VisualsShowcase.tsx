@@ -1,16 +1,21 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   INITIAL_MACRO_NAMES,
   VisualRenderer,
-  type InitialMacroName,
 } from "@/components/visuals";
+import type {
+  DevVisualMacroPreview,
+  DevVisualMacroPreviewRequest,
+  DevVisualMacrosResponse,
+} from "@/generated/api";
 import type {
   ChartMode,
   VisualAction,
   VisualSurfaceSnapshot,
 } from "@/generated/visuals";
+import { buildMacroPreviewParams, readMacroApiError } from "./macroPreviewParams";
 import {
   CLINIC_INTERACTIVE_SNAPSHOT,
   FILING_AND_FLOW_SNAPSHOT,
@@ -28,63 +33,234 @@ const CHART_MODES: ReadonlyArray<{ mode: ChartMode; label: string }> = [
   { mode: "line_curve", label: "Line curve" },
 ];
 
+type MacroSelection = "all" | string;
+type WireRenderMode = "snapshot" | "envelopes";
+
 export interface VisualsShowcaseProps {
-  /** Backend macro preview endpoint prefix (connected when #94 merges). */
+  /** Backend macro catalog & preview endpoint prefix (#94). */
   macroEndpointBase?: string;
+  /** Debounce delay (ms) for interactive POST /{macro_name}/preview updates. */
+  previewDebounceMs?: number;
 }
 
 export function VisualsShowcase({
   macroEndpointBase = "/api/bff/api/dev/visuals/macros",
+  previewDebounceMs = 150,
 }: VisualsShowcaseProps) {
   const [chartMode, setChartMode] = useState<ChartMode>("grouped");
   const [actions, setActions] = useState<VisualAction[]>([]);
 
-  const [selectedMacro, setSelectedMacro] = useState<InitialMacroName | null>(null);
-  const [macroLoading, setMacroLoading] = useState(false);
-  const [macroSnapshot, setMacroSnapshot] = useState<VisualSurfaceSnapshot | null>(null);
+  const [catalogMeta, setCatalogMeta] = useState<{
+    catalogId: string;
+    primitiveCount: number;
+    caps: DevVisualMacrosResponse["cognitive_caps"];
+  } | null>(null);
+  const [macroOrder, setMacroOrder] = useState<string[]>([...INITIAL_MACRO_NAMES]);
+  const [macrosByName, setMacrosByName] = useState<Record<string, DevVisualMacroPreview>>({});
+  const [selectedMacro, setSelectedMacro] = useState<MacroSelection>(INITIAL_MACRO_NAMES[0]);
+  const [renderMode, setRenderMode] = useState<WireRenderMode>("snapshot");
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [previewPendingFor, setPreviewPendingFor] = useState<string | null>(null);
   const [macroError, setMacroError] = useState<string | null>(null);
+
+  const debounceTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const requestSeqRef = useRef<Map<string, number>>(new Map());
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    const timers = debounceTimersRef.current;
+    return () => {
+      mountedRef.current = false;
+      for (const timer of timers.values()) {
+        clearTimeout(timer);
+      }
+      timers.clear();
+    };
+  }, []);
 
   const chartSnapshot = useMemo(
     () => makeChartShowcaseSnapshot(chartMode),
     [chartMode],
   );
 
-  const handleLoadMacro = async (macroName: InitialMacroName) => {
-    setSelectedMacro(macroName);
-    setMacroLoading(true);
-    setMacroError(null);
-    setMacroSnapshot(null);
+  const applyCatalogResponse = useCallback((data: DevVisualMacrosResponse) => {
+    const nextByName: Record<string, DevVisualMacroPreview> = {};
+    const nextOrder: string[] = [];
+    for (const item of data.macros ?? []) {
+      nextByName[item.name] = item;
+      nextOrder.push(item.name);
+    }
+    setCatalogMeta({
+      catalogId: data.catalog_id,
+      primitiveCount: data.primitives?.length ?? 0,
+      caps: data.cognitive_caps ?? [],
+    });
+    setMacrosByName(nextByName);
+    if (nextOrder.length > 0) {
+      setMacroOrder(nextOrder);
+      setSelectedMacro((prev) =>
+        prev === "all" || nextByName[prev] ? prev : nextOrder[0],
+      );
+    }
+  }, []);
 
+  const fetchCatalogFromServer = useCallback(async () => {
     try {
-      const response = await fetch(
-        `${macroEndpointBase}/${encodeURIComponent(macroName)}`,
-        { cache: "no-store" },
-      );
+      const response = await fetch(macroEndpointBase, { cache: "no-store" });
       if (!response.ok) {
-        setMacroError(
-          `Macro "${macroName}" returned HTTP ${response.status}. Connect #94 backend macro endpoint to preview live server output.`,
+        const message = await readMacroApiError(
+          response,
+          `GET ${macroEndpointBase}`,
         );
+        if (mountedRef.current) setMacroError(message);
         return;
       }
-      const payload = (await response.json()) as {
-        snapshot?: VisualSurfaceSnapshot;
-      } & Partial<VisualSurfaceSnapshot>;
-      const candidate =
-        payload.snapshot ??
-        (payload.surface_id ? (payload as VisualSurfaceSnapshot) : null);
-      if (!candidate) {
-        setMacroError(`Macro "${macroName}" returned an unrecognized response shape.`);
-        return;
-      }
-      setMacroSnapshot(candidate);
+      const data = (await response.json()) as DevVisualMacrosResponse;
+      if (!mountedRef.current) return;
+      applyCatalogResponse(data);
+      setMacroError(null);
     } catch (err) {
-      setMacroError(
-        err instanceof Error ? err.message : `Failed to fetch macro "${macroName}".`,
-      );
+      if (mountedRef.current) {
+        setMacroError(
+          err instanceof Error
+            ? err.message
+            : `Failed to fetch server macros from ${macroEndpointBase}.`,
+        );
+      }
     } finally {
-      setMacroLoading(false);
+      if (mountedRef.current) setCatalogLoading(false);
+    }
+  }, [applyCatalogResponse, macroEndpointBase]);
+
+  useEffect(() => {
+    let active = true;
+    async function loadInitialCatalog() {
+      try {
+        const response = await fetch(macroEndpointBase, { cache: "no-store" });
+        if (!active) return;
+        if (!response.ok) {
+          const message = await readMacroApiError(
+            response,
+            `GET ${macroEndpointBase}`,
+          );
+          if (active) setMacroError(message);
+          return;
+        }
+        const data = (await response.json()) as DevVisualMacrosResponse;
+        if (!active) return;
+        applyCatalogResponse(data);
+        setMacroError(null);
+      } catch (err) {
+        if (active) {
+          setMacroError(
+            err instanceof Error
+              ? err.message
+              : `Failed to fetch server macros from ${macroEndpointBase}.`,
+          );
+        }
+      } finally {
+        if (active) setCatalogLoading(false);
+      }
+    }
+    void loadInitialCatalog();
+    return () => {
+      active = false;
+    };
+  }, [applyCatalogResponse, macroEndpointBase]);
+
+  const handleReloadCatalog = () => {
+    setCatalogLoading(true);
+    setMacroError(null);
+    void fetchCatalogFromServer();
+  };
+
+  const fetchMacroPreview = useCallback(
+    async (macroName: string, params: Record<string, unknown>) => {
+      const nextSeq = (requestSeqRef.current.get(macroName) ?? 0) + 1;
+      requestSeqRef.current.set(macroName, nextSeq);
+      setPreviewPendingFor(macroName);
+      setMacroError(null);
+
+      try {
+        const body: DevVisualMacroPreviewRequest = { params };
+        const response = await fetch(
+          `${macroEndpointBase}/${encodeURIComponent(macroName)}/preview`,
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(body),
+            cache: "no-store",
+          },
+        );
+        if (!response.ok) {
+          const message = await readMacroApiError(
+            response,
+            `Macro "${macroName}" preview`,
+          );
+          if (mountedRef.current && requestSeqRef.current.get(macroName) === nextSeq) {
+            setMacroError(message);
+          }
+          return;
+        }
+        const preview = (await response.json()) as DevVisualMacroPreview;
+        if (!mountedRef.current || requestSeqRef.current.get(macroName) !== nextSeq) {
+          return;
+        }
+        setMacrosByName((prev) => ({ ...prev, [preview.name]: preview }));
+      } catch (err) {
+        if (mountedRef.current && requestSeqRef.current.get(macroName) === nextSeq) {
+          setMacroError(
+            err instanceof Error
+              ? err.message
+              : `Failed to preview macro "${macroName}".`,
+          );
+        }
+      } finally {
+        if (mountedRef.current && requestSeqRef.current.get(macroName) === nextSeq) {
+          setPreviewPendingFor((curr) => (curr === macroName ? null : curr));
+        }
+      }
+    },
+    [macroEndpointBase],
+  );
+
+  const handleSelectMacro = (macroName: MacroSelection) => {
+    setSelectedMacro(macroName);
+    setMacroError(null);
+    if (macroName !== "all" && !macrosByName[macroName]) {
+      void fetchMacroPreview(macroName, {});
     }
   };
+
+  const handleLiveMacroInputChange = useCallback(
+    (
+      preview: DevVisualMacroPreview,
+      path: string,
+      updatedSnapshot: VisualSurfaceSnapshot | null,
+    ) => {
+      const nextParams = buildMacroPreviewParams(preview, updatedSnapshot, path);
+      const existingTimer = debounceTimersRef.current.get(preview.name);
+      if (existingTimer) clearTimeout(existingTimer);
+
+      const timer = setTimeout(() => {
+        debounceTimersRef.current.delete(preview.name);
+        void fetchMacroPreview(preview.name, nextParams);
+      }, previewDebounceMs);
+      debounceTimersRef.current.set(preview.name, timer);
+    },
+    [fetchMacroPreview, previewDebounceMs],
+  );
+
+  const visibleMacros = useMemo<DevVisualMacroPreview[]>(() => {
+    if (selectedMacro === "all") {
+      return macroOrder
+        .map((name) => macrosByName[name])
+        .filter((item): item is DevVisualMacroPreview => Boolean(item));
+    }
+    const single = macrosByName[selectedMacro];
+    return single ? [single] : [];
+  }, [macroOrder, macrosByName, selectedMacro]);
 
   return (
     <section
@@ -189,29 +365,93 @@ export function VisualsShowcase({
         <VisualRenderer snapshot={INVALID_VISUAL_SURFACE_DEMO} />
       </div>
 
-      {/* 6. Live Backend @macro Preview Panel (ready for #94) */}
-      <div className="space-y-3 rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] p-4">
-        <div className="space-y-1">
-          <h3 className="font-mono text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--muted)]">
-            Server @macro Live Preview ({INITIAL_MACRO_NAMES.length} Class 1 &amp; Lab Macros)
-          </h3>
-          <p className="text-[13px] text-[var(--ink-2)]">
-            Click any registered macro name to fetch its live server-generated surface from{" "}
-            <span className="font-mono">{macroEndpointBase}/:name</span>.
-          </p>
+      {/* 6. Live Backend @macro Preview Panel (#94 GET /macros + POST /{name}/preview) */}
+      <div className="space-y-4 rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <h3 className="font-mono text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--muted)]">
+              Server @macro Live Preview ({macroOrder.length} Class 1 &amp; Lab Macros)
+            </h3>
+            <p className="text-[13px] text-[var(--ink-2)]">
+              Hydrated from <span className="font-mono">GET {macroEndpointBase}</span>; moving
+              controls re-runs server math via{" "}
+              <span className="font-mono">POST {macroEndpointBase}/:name/preview</span>.
+            </p>
+            {catalogMeta ? (
+              <p className="font-mono text-[11px] text-[var(--muted)]">
+                catalog {catalogMeta.catalogId} · {catalogMeta.primitiveCount} primitives ·{" "}
+                {catalogMeta.caps
+                  .map(
+                    (cap) =>
+                      `${cap.mode} ≤${cap.max_stage_blocks}b/${cap.max_controls}c`,
+                  )
+                  .join(" · ")}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div
+              className="inline-flex rounded-full border border-[var(--rule)] bg-[var(--paper)] p-0.5"
+              role="group"
+              aria-label="Macro wire render mode"
+            >
+              {(
+                [
+                  { id: "snapshot", label: "Snapshot" },
+                  { id: "envelopes", label: "Wire Envelopes" },
+                ] as const
+              ).map(({ id, label }) => {
+                const active = renderMode === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setRenderMode(id)}
+                    className="rounded-full px-2.5 py-0.5 font-mono text-[11px] transition-colors"
+                    style={{
+                      backgroundColor: active ? "var(--fin-equity)" : "transparent",
+                      color: active ? "#ffffff" : "var(--ink-2)",
+                    }}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={handleReloadCatalog}
+              className="rounded-full border border-[var(--rule)] bg-[var(--paper)] px-2.5 py-1 font-mono text-[11px] text-[var(--ink-2)] hover:border-[var(--blue)]"
+            >
+              Reload Catalog
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          {INITIAL_MACRO_NAMES.map((macroName) => {
+          <button
+            type="button"
+            aria-pressed={selectedMacro === "all"}
+            onClick={() => handleSelectMacro("all")}
+            className="rounded-full border px-3 py-1 font-mono text-[11.5px] transition-colors"
+            style={{
+              backgroundColor: selectedMacro === "all" ? "var(--fin-equity)" : "var(--paper)",
+              borderColor: selectedMacro === "all" ? "var(--fin-equity)" : "var(--rule)",
+              color: selectedMacro === "all" ? "#ffffff" : "var(--ink-2)",
+            }}
+          >
+            All {macroOrder.length}
+          </button>
+          {macroOrder.map((macroName) => {
             const active = selectedMacro === macroName;
             return (
               <button
                 key={macroName}
                 type="button"
                 aria-pressed={active}
-                onClick={() => {
-                  void handleLoadMacro(macroName);
-                }}
+                onClick={() => handleSelectMacro(macroName)}
                 className="rounded-full border px-3 py-1 font-mono text-[11.5px] transition-colors"
                 style={{
                   backgroundColor: active ? "var(--fin-equity)" : "var(--paper)",
@@ -225,19 +465,69 @@ export function VisualsShowcase({
           })}
         </div>
 
-        {macroLoading ? (
-          <p className="font-mono text-[12px] text-[var(--muted)]">
-            Loading {selectedMacro}...
-          </p>
-        ) : macroError ? (
+        {macroError ? (
           <p
             role="status"
             className="rounded-[10px] border border-[var(--fin-debt-border)] bg-[var(--fin-debt-bg)] px-3 py-2 font-mono text-[12px] text-[var(--fin-debt-ink)]"
           >
             {macroError}
           </p>
-        ) : macroSnapshot ? (
-          <VisualRenderer snapshot={macroSnapshot} />
+        ) : null}
+
+        {catalogLoading && visibleMacros.length === 0 ? (
+          <p className="font-mono text-[12px] text-[var(--muted)]">
+            Loading live server @macros...
+          </p>
+        ) : visibleMacros.length > 0 ? (
+          <div className="space-y-6">
+            {visibleMacros.map((macro) => (
+              <article
+                key={macro.name}
+                data-server-macro={macro.name}
+                className="space-y-2.5 rounded-[12px] border border-[var(--rule)] bg-[var(--paper)] p-3.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h4 className="font-mono text-[13px] font-semibold text-[var(--ink)]">
+                        {macro.name}
+                      </h4>
+                      <span className="rounded-full border border-[var(--rule)] bg-[var(--pane)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--muted)]">
+                        {macro.mode} · {macro.envelopes.length} envelopes
+                      </span>
+                      {previewPendingFor === macro.name ? (
+                        <span className="font-mono text-[11px] text-[var(--fin-equity-ink)]">
+                          updating…
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-[12.5px] text-[var(--ink-2)]">{macro.summary}</p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void fetchMacroPreview(macro.name, {});
+                    }}
+                    className="rounded-full border border-[var(--rule)] bg-[var(--pane)] px-2.5 py-1 font-mono text-[11px] text-[var(--ink-2)] hover:border-[var(--blue)]"
+                  >
+                    Reset defaults
+                  </button>
+                </div>
+
+                <VisualRenderer
+                  snapshot={renderMode === "snapshot" ? macro.snapshot : null}
+                  envelopes={renderMode === "envelopes" ? macro.envelopes : undefined}
+                  onInputChange={(path, _value, nextSnap) => {
+                    handleLiveMacroInputChange(macro, path, nextSnap);
+                  }}
+                  onAction={(action) =>
+                    setActions((prev) => [action, ...prev].slice(0, 5))
+                  }
+                />
+              </article>
+            ))}
+          </div>
         ) : null}
       </div>
     </section>

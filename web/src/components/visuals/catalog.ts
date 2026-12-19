@@ -184,6 +184,10 @@ function validateComponentInternals(component: VisualComponent, issues: string[]
         issues.push(
           `ComparisonTable "${component.id}" flow_link references unknown row "${link.from_row_id}" -> "${link.to_row_id}"`,
         );
+      } else if (link.from_row_id === link.to_row_id) {
+        issues.push(
+          `ComparisonTable "${component.id}" flow_link self-loop on "${link.from_row_id}"`,
+        );
       }
     }
   } else if (component.component === "FlowDiagram") {
@@ -299,6 +303,11 @@ export function validateSurfaceSnapshotStructure(
   if (!treeResult.ok) return treeResult;
 
   const issues: string[] = [];
+  if (snapshot.catalog_id !== VISUAL_CATALOG_ID) {
+    issues.push(
+      `snapshot catalog_id "${snapshot.catalog_id}" must match "${VISUAL_CATALOG_ID}"`,
+    );
+  }
   const presentPaths = new Set<string>();
   for (const entry of snapshot.data_model) {
     if (presentPaths.has(entry.path)) {
@@ -315,6 +324,15 @@ export function validateSurfaceSnapshotStructure(
             `component "${comp.id}" binds missing computed path "${boundPath}"`,
           );
         }
+      }
+      if (
+        comp.component === "Callout" &&
+        typeof comp.body !== "string" &&
+        !presentPaths.has(comp.body["@path"])
+      ) {
+        issues.push(
+          `Callout "${comp.id}" binds missing annotation path "${comp.body["@path"]}"`,
+        );
       }
     }
   }

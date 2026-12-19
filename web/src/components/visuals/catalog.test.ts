@@ -243,4 +243,69 @@ describe("visual catalog rules and structural validator", () => {
     });
     expect(relaxedRes.ok).toBe(true);
   });
+
+  it("enforces VISUAL_CATALOG_ID, missing Callout annotation bindings, and ComparisonTable flow_link self-loops", () => {
+    const wrongCatalog: VisualSurfaceSnapshot = {
+      surface_id: "surf.catalog_check",
+      catalog_id: "other.v1",
+      mode: "lesson",
+      title: "Wrong Catalog",
+      components: [
+        {
+          component: "VisualStage",
+          id: "stage.root",
+          title: "Wrong Catalog",
+          subtitle: null,
+          mode: "lesson",
+          children: ["note.ann"],
+        },
+        {
+          component: "Callout",
+          id: "note.ann",
+          tone: "info",
+          title: "Hint",
+          body: { "@path": "/annotations/missing_hint" },
+        },
+      ],
+      data_model: [],
+    };
+    const snapRes = validateSurfaceSnapshotStructure(wrongCatalog, { requireBoundPaths: true });
+    expect(snapRes.ok).toBe(false);
+    if (!snapRes.ok) {
+      expect(snapRes.errors.some((e) => e.includes("catalog_id"))).toBe(true);
+      expect(snapRes.errors.some((e) => e.includes("/annotations/missing_hint"))).toBe(true);
+    }
+
+    const selfLoopTable: VisualComponent[] = [
+      {
+        component: "VisualStage",
+        id: "stage.root",
+        title: "Self Loop",
+        subtitle: null,
+        mode: "lesson",
+        children: ["tbl.loop"],
+      },
+      {
+        component: "ComparisonTable",
+        id: "tbl.loop",
+        title: "Filing",
+        columns: ["Line", "FY25"],
+        rows: [
+          {
+            row_id: "row.rev",
+            label: "Revenue",
+            cells: [{ "@path": "/computed/rev" }],
+            taggable: false,
+            highlight: null,
+          },
+        ],
+        flow_links: [{ from_row_id: "row.rev", to_row_id: "row.rev", label: "Loop" }],
+      },
+    ];
+    const loopRes = validateSurfaceComponents(selfLoopTable);
+    expect(loopRes.ok).toBe(false);
+    if (!loopRes.ok) {
+      expect(loopRes.errors.some((e) => e.includes("self-loop"))).toBe(true);
+    }
+  });
 });
