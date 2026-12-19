@@ -185,7 +185,7 @@ def compose_widget_reaction(widget_summary: WidgetStateSummary, deps: TutorDeps)
         payload=ev.output_snapshot,
         widget_state=deps.widget_states.get(ev.widget),
         preset_id=preset_override,
-        mounts=(*deps.previous_step_mounts, *deps.beat.widgets),
+        mounts=(*deps.beat.widgets, *deps.previous_step_mounts),
     )
     control_label, is_pct = _humanize_key(ev.control)
     old_str = _format_value(ev.old_value, is_pct=is_pct, key=ev.control, unit_scale=unit_scale)

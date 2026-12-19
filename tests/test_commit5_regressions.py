@@ -25,7 +25,8 @@ from core.domain import Beat, ModelCallRecord, Paragraph, WidgetEvent, WidgetMou
 from core.loader import load_curriculum
 from persistence.lessons import list_lesson_turns
 from persistence.progression import set_unlock_all
-from retrieval.ports import PUBLIC_RETRIEVAL_ERROR_MESSAGE
+from retrieval.adapters.pinecone_store import _metadata_to_chunk
+from retrieval.ports import PUBLIC_RETRIEVAL_ERROR_MESSAGE, RetrievalBackendError
 from retrieval.service import RetrievalService
 from widgets.schemas.valuation_model import build_fixture as build_valuation_fixture
 
@@ -85,6 +86,33 @@ def test_def0016_prefetch_reads_unit_scale_from_previous_step_mounts() -> None:
         formatted = prefetched.widget_summary.widget_states["ValuationModel"]
         assert formatted["base_revenue"] == "$1.9M"
         assert formatted["equity_value"].endswith("M") and formatted["equity_value"].startswith("$10.")
+
+        # When beat.widgets explicitly mounts a ValuationModel with $M, it takes precedence over previous_step_mounts.
+        override_beat = follow_up_beat.model_copy(
+            update={
+                "widgets": [
+                    WidgetMount(
+                        widget="ValuationModel",
+                        props=build_valuation_fixture().model_dump(mode="json") | {"unit_label": "$ in millions"},
+                    )
+                ]
+            }
+        )
+        prefetched_override = prefetch_turn_context(
+            retrieval=app.state.retrieval,
+            session=session,
+            beat=override_beat,
+            concept_graph=catalog.concept_graph,
+            active_concept_id=override_beat.concept_id,
+            max_difficulty=3,
+            user_action="message",
+            user_message="Check millions override",
+            active_remediation=None,
+            widget_states={"ValuationModel": {"base_revenue": 1_850.0}},
+            recent_widget_events=[],
+            previous_step_mounts=[prev_mount],
+        )
+        assert prefetched_override.widget_summary.widget_states["ValuationModel"]["base_revenue"] == "$1.85B"
     finally:
         app.state.db.close()
 
@@ -133,6 +161,14 @@ def test_def0026_offline_preset_switch_uses_target_preset_defaults_and_unit_labe
         assert params["share_unit_label"] == "per share"
         assert params["unit_scale"] == "$ in millions"
         assert params["shares_outstanding"] == pytest.approx(4_314.0)
+
+        # Round-trip back to harborview_clinic restores $ in thousands and per 1% stake.
+        deps_back = deps.model_copy(update={"widget_states": {"ValuationModel": {"preset_id": "harborview_clinic"}}})
+        resolved_back = _resolve_finance_tool_call(deps_back)
+        assert resolved_back is not None
+        _, params_back = resolved_back
+        assert params_back["share_unit_label"] == "per 1% stake"
+        assert params_back["unit_scale"] == "$ in thousands"
     finally:
         app.state.db.close()
 
@@ -216,7 +252,7 @@ def test_def0027_model_errors_hide_provider_internals_on_http_and_sse() -> None:
         def run_structured(self, **_kwargs: Any) -> Any:
             raise self._err()
 
-        async def stream_structured(self, **_kwargs: Any) -> Any:
+        async def run_structured_stream(self, **_kwargs: Any) -> Any:
             raise self._err()
             yield  # pragma: no cover
 
@@ -475,6 +511,80 @@ def test_def0030_retrieval_backend_errors_map_to_http_503(monkeypatch: pytest.Mo
             assert r_search.json()["detail"]["error"] == "retrieval_unavailable"
     finally:
         app.state.db.close()
+
+    # Corrupted Pinecone metadata (JSONDecodeError, ValidationError, missing chunk_json) raises RetrievalBackendError.
+    for bad_meta in ({}, {"chunk_json": "{not-json"}, {"chunk_json": '{"bad": 1}'}, {"chunk_json": "[]"}):
+        with pytest.raises(RetrievalBackendError):
+            _metadata_to_chunk(bad_meta)
+
+    # Also verify store.query() and reranker.rerank() failures map to HTTP 503 and post-ack SSE emits retrieval_unavailable.
+    class _WorkingEmbeddings:
+        dimension = 4
+        model_id = "ok-embed"
+
+        def embed_texts(self, texts: Any) -> list[list[float]]:
+            return [[0.1, 0.2, 0.3, 0.4] for _ in texts]
+
+        def embed_query(self, text: str) -> list[float]:
+            return [0.1, 0.2, 0.3, 0.4]
+
+    class _FailingReranker:
+        model_id = "broken-rerank"
+
+        def rerank(self, query: str, candidates: Any, top_k: int) -> list[Any]:
+            raise RuntimeError("reranker upstream 503")
+
+    store_broken_svc = RetrievalService(
+        embeddings=_WorkingEmbeddings(),  # type: ignore[arg-type]
+        store=_BrokenStore(),  # type: ignore[arg-type]
+        reranker=_NoopReranker(),  # type: ignore[arg-type]
+    )
+    app_store = create_app(":memory:", retrieval_service=store_broken_svc)
+    try:
+        with TestClient(app_store) as client:
+            r = client.post("/api/dev/retrieval/search", json={"text": "wacc", "concepts": ["concept.wacc"], "k": 3})
+            assert r.status_code == 503
+            assert r.json()["detail"]["error"] == "retrieval_unavailable"
+    finally:
+        app_store.state.db.close()
+
+    app_rerank = create_app(":memory:")
+    try:
+        app_rerank.state.retrieval._reranker = _FailingReranker()
+        with TestClient(app_rerank) as client:
+            r = client.post("/api/dev/retrieval/search", json={"text": "wacc", "concepts": ["concept.wacc"], "k": 3})
+            assert r.status_code == 503
+            assert r.json()["detail"]["error"] == "retrieval_unavailable"
+    finally:
+        app_rerank.state.db.close()
+
+    # Post-ack SSE RetrievalBackendError emits structured retrieval_unavailable error frame.
+    app_sse = create_app(":memory:")
+    try:
+        with TestClient(app_sse) as client:
+            assert client.post("/api/lesson/session.1_00_preview/start").status_code == 200
+
+            class _RetrievalFailStreamPort:
+                def run_structured(self, **_kwargs: Any) -> Any:
+                    raise RetrievalBackendError("tool retrieval unavailable")
+
+                async def run_structured_stream(self, **_kwargs: Any) -> Any:
+                    raise RetrievalBackendError("tool retrieval unavailable")
+                    yield  # pragma: no cover
+
+            app_sse.state.lesson_service._model_port = _RetrievalFailStreamPort()
+            r_sse = client.post(
+                "/api/lesson/session.1_00_preview/turn/stream",
+                json={"action": "message", "message": "explain accounting"},
+            )
+            assert r_sse.status_code == 200
+            frames = _parse_sse(r_sse.text)
+            err_frames = [p for name, p in frames if name == "error"]
+            assert len(err_frames) == 1
+            assert err_frames[0]["error"] == "retrieval_unavailable"
+            assert err_frames[0]["message"] == PUBLIC_RETRIEVAL_ERROR_MESSAGE
+    finally:
+        app_sse.state.db.close()
 
 
 def test_def0031_logfire_telemetry_silent_offline_and_configured_when_token_present(

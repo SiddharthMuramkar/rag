@@ -87,7 +87,7 @@ def _build_tutor_instructions(ctx: RunContext[TutorDeps]) -> str:
         total_beats=deps.total_beats,
         visible_widgets=visible_widgets,
         widget_states=deps.widget_states,
-        mounted_widgets=(*deps.previous_step_mounts, *deps.beat.widgets),
+        mounted_widgets=(*deps.beat.widgets, *deps.previous_step_mounts),
     )
     allowed_widgets = deps.prefetched.allowed_widgets if deps.prefetched is not None else None
     parts = [load_tutor_prompt(), describe_catalog_for_agent(allowed_widgets), context_block]
@@ -178,7 +178,7 @@ def read_widget_state(
         ctx.deps.widget_states,
         ctx.deps.recent_widget_events,
         widget=widget,
-        mounts=(*ctx.deps.previous_step_mounts, *ctx.deps.beat.widgets),
+        mounts=(*ctx.deps.beat.widgets, *ctx.deps.previous_step_mounts),
     )
 
 
@@ -226,7 +226,7 @@ def compute_finance(
 ) -> dict[str, Any]:
     """Compute exact finance math via core/finance/ so the model never performs arithmetic (§7.5)."""
     raw = tool_compute_finance(operation, params)
-    mounts = (*ctx.deps.previous_step_mounts, *ctx.deps.beat.widgets)
+    mounts = (*ctx.deps.beat.widgets, *ctx.deps.previous_step_mounts)
     unit_scale = raw.get("unit_scale")
     if not isinstance(unit_scale, str) or not unit_scale.strip():
         if operation == "cash_flow_waterfall":

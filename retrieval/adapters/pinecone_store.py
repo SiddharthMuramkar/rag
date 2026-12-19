@@ -61,13 +61,20 @@ def _chunk_to_metadata(chunk: Chunk) -> dict[str, Any]:
 
 def _metadata_to_chunk(metadata: dict[str, Any]) -> Chunk:
     raw = metadata.get("chunk_json")
-    if isinstance(raw, str) and raw:
+    if not isinstance(raw, str) or not raw:
+        raise RetrievalBackendError("Pinecone vector metadata missing serialized chunk_json")
+    try:
         data = json.loads(raw)
+        if not isinstance(data, dict):
+            raise RetrievalBackendError("Pinecone vector metadata chunk_json is not a JSON object")
         if "text_for_embedding" not in data and "embed_prefix" in data:
             prefix = str(data.pop("embed_prefix"))
             data["text_for_embedding"] = f"{prefix}{data['text']}"
         return Chunk.model_validate(data)
-    raise ValueError("Pinecone vector metadata missing serialized chunk_json")
+    except RetrievalBackendError:
+        raise
+    except Exception as exc:
+        raise RetrievalBackendError("Pinecone vector metadata contains invalid chunk_json") from exc
 
 
 class PineconeVectorStore:

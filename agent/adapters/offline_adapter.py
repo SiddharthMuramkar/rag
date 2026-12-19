@@ -117,7 +117,7 @@ def _resolve_finance_tool_call(deps: TutorDeps) -> tuple[str, dict[str, Any]] | 
         merged["unit_scale"] = resolve_widget_unit_scale(
             "ValuationModel",
             widget_state=saved if isinstance(saved, dict) else None,
-            mounts=(*deps.previous_step_mounts, *deps.beat.widgets),
+            mounts=(*deps.beat.widgets, *deps.previous_step_mounts),
         )
         if "sensitivity" in deps.beat.beat_id:
             return ("fcff_tornado", merged)

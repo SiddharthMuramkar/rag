@@ -92,7 +92,7 @@ def prefetch_turn_context(
             )
 
     widget_summary = tool_read_widget_state(
-        widget_states, list(recent_widget_events), mounts=(*previous_step_mounts, *beat.widgets)
+        widget_states, list(recent_widget_events), mounts=(*beat.widgets, *previous_step_mounts)
     )
     allowed = resolve_allowed_widgets_for_beat(beat, recommended_widget)
     return PrefetchedTurnContext(

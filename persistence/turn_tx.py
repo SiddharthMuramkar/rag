@@ -30,7 +30,7 @@ def _acquire_session_turn_lock(conn: Connection, *, user_id: UserId, session_id:
         (user_id, user_id, now_iso, now_iso),
     )
     if conn.dialect == "postgres":
-        conn.execute("SELECT pg_advisory_xact_lock(hashtext(?))", (f"lesson:{user_id}:{session_id}",))
+        conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", (f"lesson:{user_id}:{session_id}",))
 
 
 def _upsert_progress_on(conn: Connection, progress: LessonProgress) -> None:

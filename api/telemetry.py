@@ -11,10 +11,12 @@ from fastapi import FastAPI, Request, Response
 
 _LOGGER = logging.getLogger(__name__)
 _SCRUB_PATTERNS = (
+    "x-learner-id",
     "x-learner-sig",
     "x-billing-signature",
     "authorization",
     "cookie",
+    "email",
     "hmac",
     "workos",
 )
