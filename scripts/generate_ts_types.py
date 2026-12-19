@@ -58,10 +58,12 @@ from api.dev_items import (  # noqa: E402
     DevItemPoolMetaObjective,
 )
 from api.dev_traces import (  # noqa: E402
+    CallSiteTelemetry,
     DevCallsResponse,
     DevSessionTraceResponse,
     DevTracesSummary,
     SessionTraceEvent,
+    TelemetryGateCheck,
 )
 from api.dev_visuals import (  # noqa: E402
     DevVisualCognitiveCapInfo,
@@ -474,6 +476,8 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     DevVisualMacroPreview,
     DevVisualMacrosResponse,
     DevVisualMacroPreviewRequest,
+    CallSiteTelemetry,
+    TelemetryGateCheck,
     DevTracesSummary,
     DevCallsResponse,
     SessionTraceEvent,

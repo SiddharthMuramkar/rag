@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
-import math
-from collections.abc import Sequence
 from datetime import datetime
 from typing import Literal
 
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from api.dev_telemetry import (
+    CallSiteTelemetry,
+    DevTracesSummary,
+    OverallGatesStatus,
+    TelemetryGateCheck,
+    TelemetryGateStatus,
+    summarize_model_calls,
+)
 from api.identity import resolve_user_id
 from core.domain import (
     LessonProgress,
@@ -41,44 +47,17 @@ TraceEventKind = Literal[
 ]
 
 
-class DevTracesSummary(BaseModel):
-    """Aggregate TTFT, prompt-cache hit rate, and fallback health telemetry across model calls (§6.6)."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    total_calls: int = Field(default=0, ge=0)
-    error_count: int = Field(default=0, ge=0)
-    fallback_count: int = Field(default=0, ge=0)
-    fallback_rate: float = Field(default=0.0, ge=0.0, le=1.0)
-    avg_ttft_ms: int | None = Field(default=None, ge=0)
-    p90_ttft_ms: int | None = Field(default=None, ge=0)
-    total_input_tokens: int = Field(default=0, ge=0)
-    total_cached_input_tokens: int = Field(default=0, ge=0)
-    cache_hit_rate: float = Field(default=0.0, ge=0.0, le=1.0)
-
-
-def _summarize_model_calls(calls: Sequence[ModelCallRecord]) -> DevTracesSummary:
-    total = len(calls)
-    error_count = sum(1 for c in calls if c.error is not None)
-    fallback_count = sum(1 for c in calls if c.fallback_used)
-    ttfts = sorted(c.ttft_ms for c in calls if c.ttft_ms is not None)
-    avg_ttft_ms = round(sum(ttfts) / len(ttfts)) if ttfts else None
-    p90_ttft_ms = ttfts[min(len(ttfts) - 1, max(0, math.ceil(0.9 * len(ttfts)) - 1))] if ttfts else None
-    total_input = sum(c.input_tokens for c in calls)
-    total_cached = sum(c.cached_input_tokens for c in calls)
-    cache_hit_rate = round(min(1.0, total_cached / total_input), 4) if total_input else 0.0
-    fallback_rate = round(fallback_count / total, 4) if total else 0.0
-    return DevTracesSummary(
-        total_calls=total,
-        error_count=error_count,
-        fallback_count=fallback_count,
-        fallback_rate=fallback_rate,
-        avg_ttft_ms=avg_ttft_ms,
-        p90_ttft_ms=p90_ttft_ms,
-        total_input_tokens=total_input,
-        total_cached_input_tokens=total_cached,
-        cache_hit_rate=cache_hit_rate,
-    )
+__all__ = [
+    "CallSiteTelemetry",
+    "DevCallsResponse",
+    "DevSessionTraceResponse",
+    "DevTracesSummary",
+    "OverallGatesStatus",
+    "SessionTraceEvent",
+    "TelemetryGateCheck",
+    "TelemetryGateStatus",
+    "router",
+]
 
 
 class DevCallsResponse(BaseModel):
@@ -132,7 +111,7 @@ def get_dev_calls(
     retrieval: RetrievalService = request.app.state.retrieval
     model_calls = list_model_calls(db, session_id=session_id, call_site=call_site, limit=limit)
     return DevCallsResponse(
-        summary=_summarize_model_calls(model_calls),
+        summary=summarize_model_calls(model_calls),
         model_calls=model_calls,
         retrieval_calls=retrieval.recent_calls(limit=limit, session_id=session_id),
     )
@@ -231,7 +210,7 @@ def get_dev_session_trace(
         session_id=session_id,
         user_id=resolved_user,
         progress=progress,
-        summary=_summarize_model_calls(model_calls),
+        summary=summarize_model_calls(model_calls),
         turns=turns,
         model_calls=model_calls,
         retrieval_calls=retrieval_calls,

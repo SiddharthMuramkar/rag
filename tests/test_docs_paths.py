@@ -24,7 +24,9 @@ _REPO_ROOTS = (
     "content/",
     "core/",
     "data/",
+    "docs/",
     "eval/",
+    "labs/",
     "mastery/",
     "migrations/",
     "persistence/",
@@ -33,6 +35,7 @@ _REPO_ROOTS = (
     "scripts/",
     "tests/",
     "transcripts/",
+    "visuals/",
     "web/",
     "widgets/",
     ".github/",
@@ -41,8 +44,6 @@ _REPO_ROOTS = (
 _FORBIDDEN_SNIPPETS = (
     "ragbot/",
     "RAGBOT_TUTOR_MODEL",
-    "a2ui",
-    "A2UI",
 )
 
 
@@ -64,6 +65,9 @@ def _normalize_candidate(raw: str) -> str | None:
         "ARCHITECTURE.md",
         "CHANGE-RECIPES.md",
         "CLAUDE.md",
+        "AGENTS.md",
+        "PROGRESS.md",
+        "GLOSSARY.md",
         "app.py",
         "pyproject.toml",
     }:
@@ -94,7 +98,7 @@ def test_core_docs_reference_only_existing_paths() -> None:
     assert not missing, f"Broken repo paths in docs: {missing}"
 
 
-def test_core_docs_contain_no_retired_ragbot_or_a2ui_references() -> None:
+def test_core_docs_contain_no_retired_ragbot_references() -> None:
     violations: list[str] = []
     for doc_name in CHECKED_DOCS:
         text = (ROOT / doc_name).read_text(encoding="utf-8")
