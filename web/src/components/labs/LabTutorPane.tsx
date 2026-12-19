@@ -91,7 +91,7 @@ export function LabTutorPane({
               ) : null}
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {workspace.session.draft_brief.verdict.evidence_pills.map((pill) => (
+              {workspace.session.draft_brief.evidence_pills.map((pill) => (
                 <span
                   key={pill.computed_path}
                   className="rounded-full bg-[var(--surface-subtle,#f3efe7)] px-2.5 py-0.5 text-[12px] text-[var(--ink)]"
@@ -100,9 +100,9 @@ export function LabTutorPane({
                 </span>
               ))}
             </div>
-            {workspace.session.draft_brief.verdict.falsifier ? (
+            {workspace.session.draft_brief.falsifier ? (
               <p className="mt-2 text-[12.5px] text-[var(--ink-muted)]">
-                Falsifier: {workspace.session.draft_brief.verdict.falsifier}
+                Falsifier: {workspace.session.draft_brief.falsifier}
               </p>
             ) : null}
           </div>
@@ -207,7 +207,7 @@ export function LabTutorPane({
             </h3>
             <p className="mt-1.5 text-[13.5px] text-[var(--ink-muted)]">
               Paired with {workspace.saved_brief.peer_ticker} · Falsifier:{" "}
-              {workspace.saved_brief.verdict.falsifier}
+              {workspace.saved_brief.falsifier}
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <Link

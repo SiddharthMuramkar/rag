@@ -1,12 +1,17 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
+import { VisualRenderer } from "@/components/visuals";
 import type {
   LabFilingLine,
   LabPhase1Inputs,
   LabWorkspaceView,
 } from "@/generated/api";
-import type { VisualSurfaceSnapshot } from "@/generated/visuals";
+import type {
+  DataModelValue,
+  VisualAction,
+  VisualSurfaceSnapshot,
+} from "@/generated/visuals";
 
 const STATEMENT_LABELS: Readonly<Record<LabFilingLine["statement"], string>> = {
   income_statement: "Income Statement",
@@ -102,6 +107,59 @@ export function LabWorkspacePane({
     };
   }
 
+  const handleVisualInputChange = useCallback(
+    (path: string, value: DataModelValue) => {
+      if (!editable) return;
+      if (path === "/inputs/tagged_rows" && Array.isArray(value)) {
+        const lineIds = value
+          .filter((item): item is string => typeof item === "string")
+          .map((rowId) => (rowId.startsWith("row.") ? `line.${rowId.slice(4)}` : rowId));
+        setInputs((prev) => ({
+          ...prev,
+          step: Math.max(prev.step, 1) as LabPhase1Inputs["step"],
+          tagged_line_ids: lineIds,
+        }));
+      } else if (path === "/inputs/verdict" && typeof value === "string") {
+        setInputs((prev) => ({
+          ...prev,
+          step: Math.max(prev.step, 3) as LabPhase1Inputs["step"],
+          primary_call: value || null,
+        }));
+      } else if (path === "/inputs/falsifier" && typeof value === "string") {
+        setInputs((prev) => ({
+          ...prev,
+          step: 4,
+          falsifier: value,
+        }));
+      }
+    },
+    [editable],
+  );
+
+  const handleVisualAction = useCallback(
+    (action: VisualAction) => {
+      if (!editable || busy || action.action_name !== "commit_lab_verdict") return;
+      const defaultPills = workspace.available_evidence_pills
+        .slice(0, 3)
+        .map((pill) => pill.computed_path);
+      const activePills =
+        inputs.selected_evidence_paths.length >= 2 && inputs.selected_evidence_paths.length <= 3
+          ? inputs.selected_evidence_paths
+          : defaultPills;
+      const next: LabPhase1Inputs = {
+        ...inputs,
+        step: 4,
+        user_headline_fcf: parseOptionalNumber(fcfText),
+        user_cash_reconciled_total: parseOptionalNumber(cashText),
+        selected_evidence_paths: activePills,
+      };
+      if (next.primary_call && next.falsifier.trim().length >= 12) {
+        onCommit(next);
+      }
+    },
+    [busy, cashText, editable, fcfText, inputs, onCommit, workspace.available_evidence_pills],
+  );
+
   return (
     <section
       data-testid="lab-workspace-pane"
@@ -133,9 +191,18 @@ export function LabWorkspacePane({
           </a>
         </div>
 
-        {workspace.visual_surface && renderVisualSurface ? (
+        {workspace.visual_surface ? (
           <div className="rounded-2xl border border-[var(--line)] bg-[var(--paper-raised,#fffdf9)] p-4">
-            {renderVisualSurface(workspace.visual_surface)}
+            {renderVisualSurface ? (
+              renderVisualSurface(workspace.visual_surface)
+            ) : (
+              <VisualRenderer
+                snapshot={workspace.visual_surface}
+                interactive={editable}
+                onInputChange={handleVisualInputChange}
+                onAction={handleVisualAction}
+              />
+            )}
           </div>
         ) : (
           <div

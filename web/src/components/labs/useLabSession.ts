@@ -2,13 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
-  AnchorCompanySelection,
-  DecisionBrief,
   LabListResponse,
   LabPhase1Inputs,
   LabWorkspaceView,
 } from "@/generated/api";
-import type { Paragraph } from "@/generated/domain";
+import type {
+  AnchorCompanySelection,
+  DecisionBrief,
+  Paragraph,
+} from "@/generated/domain";
 import type { VisualSurfaceSnapshot } from "@/generated/visuals";
 import { bffErrorMessage, bffGet, bffPost, bffPostStream, isBffError } from "@/lib/bff";
 
@@ -76,14 +78,14 @@ export function useLabSession(labId: string): UseLabSessionResult {
   const [reloadNonce, setReloadNonce] = useState(0);
   const streamAbortRef = useRef<AbortController | null>(null);
 
-  const loadLab = useCallback(
-    async (signal?: AbortSignal) => {
-      setStage("loading");
-      setLoadError(null);
-      setActionError(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    async function run() {
       try {
         const list = await bffGet<LabListResponse>("/api/labs", { signal });
-        if (signal?.aborted) return;
+        if (signal.aborted) return;
         setCatalog(list);
 
         const entry = list.labs.find((item) => item.lab.lab_id === labId);
@@ -108,12 +110,12 @@ export function useLabSession(labId: string): UseLabSessionResult {
           undefined,
           { signal },
         );
-        if (signal?.aborted) return;
+        if (signal.aborted) return;
         setWorkspace(ws);
         setPickerOpen(false);
         setStage("ready");
       } catch (err) {
-        if (signal?.aborted) return;
+        if (signal.aborted) return;
         if (isBffError(err) && err.code === "lesson_locked") {
           const detail = err.detail;
           const msg =
@@ -127,18 +129,14 @@ export function useLabSession(labId: string): UseLabSessionResult {
         setLoadError(extractUserError(err));
         setStage("error");
       }
-    },
-    [labId],
-  );
+    }
 
-  useEffect(() => {
-    const controller = new AbortController();
-    void loadLab(controller.signal);
+    void run();
     return () => {
       controller.abort();
       streamAbortRef.current?.abort();
     };
-  }, [loadLab, reloadNonce]);
+  }, [labId, reloadNonce]);
 
   const selectAnchor = useCallback(
     async (ticker: string) => {
@@ -179,7 +177,7 @@ export function useLabSession(labId: string): UseLabSessionResult {
     } finally {
       setBusy(false);
     }
-  }, [catalog?.anchor, labId]);
+  }, [catalog, labId]);
 
   const saveCheckpoint = useCallback(
     async (inputs: LabPhase1Inputs) => {
@@ -325,6 +323,9 @@ export function useLabSession(labId: string): UseLabSessionResult {
   );
 
   const retry = useCallback(() => {
+    setStage("loading");
+    setLoadError(null);
+    setActionError(null);
     setReloadNonce((n) => n + 1);
   }, []);
 

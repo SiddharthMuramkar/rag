@@ -6,6 +6,8 @@ import type {
   LabListResponse,
   LabWorkspaceView,
 } from "@/generated/api";
+import type { VisualSurfaceSnapshot } from "@/generated/visuals";
+import { VISUAL_CATALOG_ID } from "@/components/visuals";
 import { assertNoJargon } from "@/test/assertNoJargon";
 import { LabShell } from "./LabShell";
 
@@ -84,13 +86,14 @@ function makeLabList(overrides: Partial<LabListResponse> = {}): LabListResponse 
       {
         lab: {
           lab_id: "lab.1_1",
+          track_id: "track.1_accounting",
           class_number: 1,
-          title: "Lab 1.1: Follow the Cash",
           after_session_id: "session.1_04a_cashflow_statements_illustrations",
+          title: "Lab 1.1: Follow the Cash",
+          summary: "Compare reported profit against audited cash flow.",
           is_class_gate: false,
           allowed_concept_ids: ["concept.cash_flow_statement"],
-          contrast_peer_map: { CMG: "COST", COST: "NVDA" },
-          prompt_summary: "Compare reported profit against audited cash flow.",
+          starter_macro: "lab_workspace",
         },
         unlocked: true,
         offered: true,
@@ -103,6 +106,127 @@ function makeLabList(overrides: Partial<LabListResponse> = {}): LabListResponse 
       },
     ],
     ...overrides,
+  };
+}
+
+function makeValidVisualSurface(): VisualSurfaceSnapshot {
+  return {
+    surface_id: "surf.lab_1_1_cmg_cost",
+    catalog_id: VISUAL_CATALOG_ID,
+    mode: "lab",
+    title: "Follow the Cash — Chipotle Mexican Grill (CMG) vs. COST",
+    components: [
+      {
+        id: "stage_lab1_1",
+        component: "VisualStage",
+        title: "Follow the Cash — Chipotle Mexican Grill (CMG) vs. Costco Wholesale (COST)",
+        subtitle: "FY2025 · USD millions",
+        mode: "lab",
+        children: ["metrics_lab1_1", "tbl_lab1_1", "chart_lab1_1", "decision_lab1_1"],
+      },
+      {
+        id: "metrics_lab1_1",
+        component: "MetricStrip",
+        items: [
+          {
+            label: "OCF / Net Income",
+            value: { "@path": "/computed/ocf_to_net_income_pct" },
+            unit: "%",
+            delta: null,
+            tone: "positive",
+          },
+          {
+            label: "Headline FCF ($M)",
+            value: { "@path": "/computed/free_cash_flow_m" },
+            unit: "$M",
+            delta: null,
+            tone: "positive",
+          },
+        ],
+      },
+      {
+        id: "tbl_lab1_1",
+        component: "ComparisonTable",
+        title: "Audited SEC Form 10-K Lines",
+        columns: ["10-K Line Item ($M)", "CMG", "COST"],
+        rows: [
+          {
+            row_id: "row.net_income",
+            label: "Net Income (Consolidated)",
+            cells: [
+              { "@path": "/computed/line_net_income_anchor_m" },
+              { "@path": "/computed/line_net_income_peer_m" },
+            ],
+            highlight: null,
+            taggable: true,
+          },
+          {
+            row_id: "row.operating_cash_flow",
+            label: "Operating Cash Flow",
+            cells: [
+              { "@path": "/computed/line_ocf_anchor_m" },
+              { "@path": "/computed/line_ocf_peer_m" },
+            ],
+            highlight: null,
+            taggable: true,
+          },
+        ],
+        flow_links: [
+          {
+            from_row_id: "row.net_income",
+            to_row_id: "row.operating_cash_flow",
+            label: "Working Capital & Non-Cash Bridge",
+          },
+        ],
+      },
+      {
+        id: "chart_lab1_1",
+        component: "ChartSeries",
+        title: "CMG Cash Reality Bridge ($M)",
+        chart_mode: "waterfall",
+        points: [
+          { label: "Net Income", value: { "@path": "/computed/net_income_m" }, series: null },
+          {
+            label: "Operating Cash Flow",
+            value: { "@path": "/computed/operating_cash_flow_m" },
+            series: null,
+          },
+          {
+            label: "Headline FCF",
+            value: { "@path": "/computed/free_cash_flow_m" },
+            series: null,
+          },
+        ],
+      },
+      {
+        id: "decision_lab1_1",
+        component: "DecisionPrompt",
+        prompt: "Commit your Follow the Cash verdict for CMG and name what would change your mind:",
+        verdict_options: ["Cash-Backed", "Mixed — Watch Closely", "Cash Mirage"],
+        verdict_binding: { "@path": "/inputs/verdict" },
+        evidence_paths: [
+          { "@path": "/computed/ocf_to_net_income_pct" },
+          { "@path": "/computed/free_cash_flow_m" },
+        ],
+        falsifier_binding: { "@path": "/inputs/falsifier" },
+        action_name: "commit_lab_verdict",
+      },
+    ],
+    data_model: [
+      { path: "/inputs/verdict", value: "" },
+      { path: "/inputs/falsifier", value: "" },
+      { path: "/inputs/tagged_rows", value: [] },
+      { path: "/annotations/labels/ocf_to_net_income_pct", value: "OCF / Net Income (%)" },
+      { path: "/annotations/labels/free_cash_flow_m", value: "Headline Free Cash Flow ($M)" },
+      { path: "/computed/ocf_to_net_income_pct", value: 137.65 },
+      { path: "/computed/free_cash_flow_m", value: 1447.59 },
+      { path: "/computed/net_income_m", value: 1535.76 },
+      { path: "/computed/operating_cash_flow_m", value: 2113.93 },
+      { path: "/computed/line_net_income_anchor_m", value: 1535.76 },
+      { path: "/computed/line_net_income_peer_m", value: 7367.0 },
+      { path: "/computed/line_ocf_anchor_m", value: 2113.93 },
+      { path: "/computed/line_ocf_peer_m", value: 11339.0 },
+    ],
   };
 }
 
@@ -259,14 +383,7 @@ function makeWorkspace(overrides: Partial<LabWorkspaceView> = {}): LabWorkspaceV
     saved_brief: null,
     can_revise_brief: false,
     next_lesson_session_id: "session.1_05_accounting_inconsistencies",
-    visual_surface: {
-      surface_id: "surface.lab.1_1.cmg",
-      catalog_id: "diversified.v2",
-      mode: "lab",
-      root_id: "stage.root",
-      components: [],
-      data_model: [],
-    },
+    visual_surface: makeValidVisualSurface(),
     ...overrides,
   };
 }
@@ -300,6 +417,7 @@ describe("LabShell", () => {
         user_id: "offline-learner",
         ticker: "CMG",
         selected_at: "2026-03-01T12:00:00Z",
+        updated_at: "2026-03-01T12:00:00Z",
       })
       .mockResolvedValueOnce(makeWorkspace());
     bffGet.mockResolvedValueOnce(
@@ -308,6 +426,7 @@ describe("LabShell", () => {
           user_id: "offline-learner",
           ticker: "CMG",
           selected_at: "2026-03-01T12:00:00Z",
+          updated_at: "2026-03-01T12:00:00Z",
         },
       }),
     );
@@ -316,6 +435,10 @@ describe("LabShell", () => {
     await screen.findByTestId("lab-workspace-pane");
     expect(bffPost).toHaveBeenCalledWith("/api/labs/anchor", { ticker: "CMG" });
     expect(bffPost).toHaveBeenCalledWith("/api/labs/lab.1_1/start");
+    // Verify native #96 VisualRenderer mounted cleanly in the left pane with zero errors.
+    expect(container.querySelector('[data-visual-surface-id="surf.lab_1_1_cmg_cost"]')).not.toBeNull();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    assertNoJargon(container);
   });
 
   it("renders a calm locked state before Lesson 1.04a is completed", async () => {
@@ -349,6 +472,7 @@ describe("LabShell", () => {
           user_id: "offline-learner",
           ticker: "CMG",
           selected_at: "2026-03-01T12:00:00Z",
+          updated_at: "2026-03-01T12:00:00Z",
         },
       }),
     );
@@ -446,7 +570,11 @@ describe("LabShell", () => {
           role: "tutor",
           phase: "defend",
           paragraphs: [
-            { text: "Chipotle's buybacks exceeded Headline Free Cash Flow this year." },
+            {
+              text: "Chipotle's buybacks exceeded Headline Free Cash Flow this year.",
+              terms: [],
+              source_refs: [],
+            },
           ],
           created_at: "2026-03-01T12:01:00Z",
           call_site: "tutor_deep",
@@ -493,6 +621,57 @@ describe("LabShell", () => {
     assertNoJargon(container);
   });
 
+  it("syncs VisualRenderer row tagging and DecisionPrompt commit action into the Lab workspace", async () => {
+    bffGet.mockResolvedValueOnce(
+      makeLabList({
+        anchor: {
+          user_id: "offline-learner",
+          ticker: "CMG",
+          selected_at: "2026-03-01T12:00:00Z",
+          updated_at: "2026-03-01T12:00:00Z",
+        },
+      }),
+    );
+    bffPost.mockResolvedValueOnce(makeWorkspace());
+
+    const { container } = renderLab();
+    await screen.findByTestId("lab-workspace-pane");
+
+    // Tagging a row inside #96 ComparisonTable syncs into LabWorkspacePane Step 1 count.
+    fireEvent.click(screen.getByRole("button", { name: "Mark Net Income (Consolidated)" }));
+    expect(screen.getByText("Tagged 1 lines")).toBeInTheDocument();
+
+    // Selecting verdict + falsifier inside #96 DecisionPrompt and clicking "Commit decision" calls /commit.
+    fireEvent.click(screen.getByRole("radio", { name: "Cash-Backed" }));
+    fireEvent.change(screen.getByLabelText(/what evidence would change your mind/i), {
+      target: { value: "Operating cash flow falling below reported net income next year." },
+    });
+
+    bffPost.mockResolvedValueOnce(
+      makeWorkspace({
+        session: {
+          ...makeWorkspace().session,
+          phase: "defend",
+        },
+        can_revise_brief: true,
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Commit decision" }));
+    await waitFor(() => {
+      expect(bffPost).toHaveBeenCalledWith(
+        "/api/labs/lab.1_1/commit",
+        expect.objectContaining({
+          inputs: expect.objectContaining({
+            primary_call: "Cash-Backed",
+            tagged_line_ids: ["line.net_income"],
+          }),
+        }),
+      );
+    });
+    assertNoJargon(container);
+  });
+
   it("displays the saved Decision Brief card with links to Lesson 1.05 and Progress", async () => {
     bffGet.mockResolvedValueOnce(
       makeLabList({
@@ -500,6 +679,7 @@ describe("LabShell", () => {
           user_id: "offline-learner",
           ticker: "CMG",
           selected_at: "2026-03-01T12:00:00Z",
+          updated_at: "2026-03-01T12:00:00Z",
         },
       }),
     );
@@ -519,24 +699,26 @@ describe("LabShell", () => {
           peer_ticker: "COST",
           verdict: {
             primary_call: "Mixed — Watch Closely",
-            evidence_pills: [
-              {
-                computed_path: "/computed/ocf_to_net_income_pct",
-                label: "OCF / Net Income",
-                formatted_value: "137.7%",
-              },
-              {
-                computed_path: "/computed/free_cash_flow_m",
-                label: "Headline Free Cash Flow",
-                formatted_value: "$1,447.6M",
-              },
-            ],
-            falsifier: "Operating cash flow dropping below net income for two years.",
+            secondary_call: null,
             is_baseline_snapshot: false,
           },
+          evidence_pills: [
+            {
+              computed_path: "/computed/ocf_to_net_income_pct",
+              label: "OCF / Net Income",
+              formatted_value: "137.7%",
+            },
+            {
+              computed_path: "/computed/free_cash_flow_m",
+              label: "Headline Free Cash Flow",
+              formatted_value: "$1,447.6M",
+            },
+          ],
+          falsifier: "Operating cash flow dropping below net income for two years.",
           trap_outcomes: [],
-          remediation_triggered: false,
+          revision_count: 0,
           created_at: "2026-03-01T12:05:00Z",
+          updated_at: "2026-03-01T12:05:00Z",
         },
       }),
     );

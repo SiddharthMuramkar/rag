@@ -56,6 +56,13 @@ def build_lab1_1_visual_surface(
         DataModelEntry(path="/inputs/verdict", value=inputs.primary_call or ""),
         DataModelEntry(path="/inputs/falsifier", value=inputs.falsifier),
         DataModelEntry(path="/inputs/tagged_line_ids", value=list(inputs.tagged_line_ids)),
+        DataModelEntry(
+            path="/inputs/tagged_rows",
+            value=[f"row.{lid.removeprefix('line.')}" for lid in inputs.tagged_line_ids],
+        ),
+        DataModelEntry(path="/annotations/labels/ocf_to_net_income_pct", value="OCF / Net Income (%)"),
+        DataModelEntry(path="/annotations/labels/free_cash_flow_m", value="Headline Free Cash Flow ($M)"),
+        DataModelEntry(path="/annotations/labels/payout_pct_of_fcf", value="Payout % of FCF"),
     ]
 
     seen_paths: set[str] = set()
