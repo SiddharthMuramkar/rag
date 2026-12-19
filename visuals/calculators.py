@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, is_dataclass
 from typing import Any, cast
@@ -85,6 +86,8 @@ def _to_json_value(value: Any) -> Any:
         return [_to_json_value(v) for v in value]
     if isinstance(value, dict):
         return {str(k): _to_json_value(v) for k, v in value.items()}
+    if isinstance(value, float) and not math.isfinite(value):
+        raise ValueError("Calculation produced non-finite value")
     return value
 
 
@@ -155,6 +158,7 @@ def _run_validated(operation: FinanceOperation, model: BaseModel) -> dict[str, A
             depreciation=p.depreciation,
             rd=p.rd,
             interest_expense=p.interest_expense,
+            non_operating_income=p.non_operating_income,
             tax_rate=p.tax_rate,
         ),
         "balance_sheet": lambda p: compute_balance_sheet(**p.model_dump()),

@@ -29,7 +29,7 @@ const MOCK_CALLS: DevCallsResponse = {
       latency_ms: 540,
       first_attempt_valid: true,
       error: null,
-      session_id: "session.1_1_three_statements",
+      session_id: "session.1_00_preview",
       provider: "lithosai",
       reasoning_effort: "none",
       cached_input_tokens: 600,
@@ -47,7 +47,7 @@ const MOCK_CALLS: DevCallsResponse = {
       latency_ms: 910,
       first_attempt_valid: false,
       error: "ModelHTTPError: 503",
-      session_id: "session.1_1_three_statements",
+      session_id: "session.1_00_preview",
       provider: "lithosai",
       reasoning_effort: "low",
       cached_input_tokens: 150,
@@ -60,7 +60,7 @@ const MOCK_CALLS: DevCallsResponse = {
 };
 
 const MOCK_TRACE: DevSessionTraceResponse = {
-  session_id: "session.1_1_three_statements",
+  session_id: "session.1_00_preview",
   user_id: "offline-learner",
   progress: null,
   summary: MOCK_SUMMARY,
@@ -131,11 +131,11 @@ describe("SessionTraceViewer (/dev/traces)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
     fireEvent.change(screen.getByLabelText("Session"), {
-      target: { value: "session.3_3_wacc" },
+      target: { value: "session.1_06_financial_ratios" },
     });
     await waitFor(() => {
       expect(spy).toHaveBeenCalledWith(
-        expect.stringContaining("session.3_3_wacc/trace"),
+        expect.stringContaining("session.1_06_financial_ratios/trace"),
         expect.anything(),
       );
     });
