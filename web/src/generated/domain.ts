@@ -1,13 +1,43 @@
 // AUTO-GENERATED from Python Pydantic models via scripts/generate_ts_types.py.
 // Do not edit by hand — run `uv run python scripts/generate_ts_types.py` instead.
 
-export type SourceKind = "lecture" | "slide" | "sheet" | "post";
+export type SourceKind = "lecture" | "slide" | "sheet" | "post" | "lab_guide";
+
+export type PedagogicalRung = "intuition" | "mechanics" | "exhibit";
+
+export type ReasoningEffort = "none" | "low" | "medium" | "high" | "max";
+
+export type PedagogyVersion = "v1_beats" | "v2_ladder";
+
+export type RungNumber = 1 | 2 | 3;
+
+export type GoalEvidenceStatus = "not_yet" | "observed" | "verified";
 
 export type BeatAnchor = "before_text" | "inline" | "after_text";
+
+export type ItemProvenance = "damodaran" | "diversified_authored";
+
+export type FormGroup = "A" | "B" | "shared";
+
+export type AssessmentItemRole = "current_lesson" | "interleaved_review";
 
 export type MasteryLevel = "unseen" | "introduced" | "working" | "solid";
 
 export type EvidenceKind = "lesson_ack" | "beat_check" | "widget_event" | "assessment_item";
+
+export type MisconceptionState = "active" | "reviewed" | "resolved";
+
+export type MisconceptionSourceKind = "assessment_item" | "lab_trap" | "lesson_check";
+
+export type LabPhase = "investigate" | "defend" | "complete";
+
+export type LabSessionStatus = "not_started" | "in_progress" | "revision_required" | "completed";
+
+export type TrapCardSeverity = "concept_error" | "opinion_stress";
+
+export type TrapOutcomeStatus = "clear" | "error_flagged" | "opinion_challenged" | "resolved";
+
+export type ClassNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export type Item = MultipleChoiceItem | NumericItem | ClassificationItem | InterpretationItem | ModelTaskItem;
 
@@ -15,7 +45,7 @@ export type Item = MultipleChoiceItem | NumericItem | ClassificationItem | Inter
 export interface SourceRef {
   chunk_id: string;
   source_id: string;
-  source_kind: "lecture" | "slide" | "sheet" | "post";
+  source_kind: "lecture" | "slide" | "sheet" | "post" | "lab_guide";
   locator: string;
   title: string;
 }
@@ -24,14 +54,16 @@ export interface SourceRef {
 export interface Chunk {
   chunk_id: string;
   source_id: string;
-  source_kind: "lecture" | "slide" | "sheet" | "post";
+  source_kind: "lecture" | "slide" | "sheet" | "post" | "lab_guide";
   track_id: string;
   module_id: string;
   session_id: string | null;
+  session_ids: string[];
   concept_ids: string[];
   locator: string;
   prerequisites: string[];
   difficulty: number;
+  pedagogical_rung: "intuition" | "mechanics" | "exhibit";
   text: string;
   text_for_embedding: string;
 }
@@ -44,7 +76,8 @@ export interface Query {
   tracks: string[] | null;
   max_difficulty: number | null;
   k: number;
-  source_kinds: Array<"lecture" | "slide" | "sheet" | "post"> | null;
+  source_kinds: Array<"lecture" | "slide" | "sheet" | "post" | "lab_guide"> | null;
+  preview_only: boolean;
 }
 
 /** A scored chunk returned from either recall or rerank retrieval stages, written by the retrieval service. */
@@ -60,10 +93,15 @@ export interface ModelCallRecord {
   call_site: string;
   model_id: string;
   prompt_version: string;
+  provider: string | null;
+  reasoning_effort: "none" | "low" | "medium" | "high" | "max" | null;
   input_tokens: number;
+  cached_input_tokens: number;
   output_tokens: number;
   latency_ms: number;
+  ttft_ms: number | null;
   first_attempt_valid: boolean;
+  fallback_used: boolean;
   error: string | null;
   session_id: string | null;
   created_at: string;
@@ -175,11 +213,60 @@ export interface Beat {
   check: CheckQuestion | null;
 }
 
-/** The ordered sequence of Beats taught within one Session, authored in session content files. */
+/** An optional ungraded wrap-up question with fresh inputs offered before starting an isolated Mastery Test. */
+export interface PracticeQuestion {
+  practice_id: string;
+  concept_id: string;
+  prompt: string;
+  expected_idea: string;
+  choices: string[] | null;
+  correct_choice: string | null;
+}
+
+/** One rung on a v2 Lesson's three-step Abstraction Ladder from everyday question to sourced exhibit. */
+export interface LadderRung {
+  rung: 1 | 2 | 3;
+  title: string;
+  guiding_question: string;
+  summary: string;
+  concept_ids: string[];
+  starter_macro: string | null;
+  source_refs: SourceRef[];
+}
+
+/** An observable statement of what a Learner should explain, predict, or demonstrate during a v2 Lesson. */
+export interface LearningGoal {
+  goal_id: string;
+  objective_id: string;
+  concept_id: string;
+  statement: string;
+  evidence_hint: string;
+}
+
+/** An observed or verified update against one authored LearningGoal during a v2 Tutor turn. */
+export interface GoalEvidenceUpdate {
+  goal_id: string;
+  status: "not_yet" | "observed" | "verified";
+  evidence_note: string;
+}
+
+/** Lean strict-schema v2 Tutor output streamed via NativeOutput without untyped widget mounts or inline checks. */
+export interface TutorReply {
+  say: Paragraph[];
+  cited_chunk_ids: string[];
+  goal_evidence_updates: GoalEvidenceUpdate[];
+  advance_suggestion: boolean;
+}
+
+/** A Session's structured teaching plan supporting both frozen v1_beats and v2_ladder Abstraction Ladders. */
 export interface Lesson {
   lesson_id: string;
   session_id: string;
+  pedagogy_version: "v1_beats" | "v2_ladder";
   beats: Beat[];
+  rungs: LadderRung[];
+  learning_goals: LearningGoal[];
+  optional_practice: PracticeQuestion[];
 }
 
 /** One self-contained sitting pairing exactly one Lesson with one Assessment surface, authored in curriculum content. */
@@ -216,7 +303,7 @@ export interface Track {
   module_ids: string[];
 }
 
-/** The complete structured output emitted by the tutor agent for one learner turn, written by agent/tutor.py. */
+/** The legacy v1 structured output emitted by the tutor agent for one learner turn, written by agent/tutor.py. */
 export interface TutorTurn {
   say: Paragraph[];
   mount: WidgetMount[];
@@ -257,6 +344,9 @@ export interface MultipleChoiceItem {
   source_refs: SourceRef[];
   reviewed: boolean;
   active: boolean;
+  provenance: "damodaran" | "diversified_authored";
+  form_group: "A" | "B" | "shared";
+  exhibit_ready: boolean;
   item_type: "multiple_choice";
   options: ChoiceOption[];
   correct_option_id: string;
@@ -273,6 +363,9 @@ export interface NumericItem {
   source_refs: SourceRef[];
   reviewed: boolean;
   active: boolean;
+  provenance: "damodaran" | "diversified_authored";
+  form_group: "A" | "B" | "shared";
+  exhibit_ready: boolean;
   item_type: "numeric";
   expected_value: number;
   tolerance: number;
@@ -292,6 +385,9 @@ export interface ClassificationItem {
   source_refs: SourceRef[];
   reviewed: boolean;
   active: boolean;
+  provenance: "damodaran" | "diversified_authored";
+  form_group: "A" | "B" | "shared";
+  exhibit_ready: boolean;
   item_type: "classification";
   prompt_items: string[];
   categories: string[];
@@ -310,6 +406,9 @@ export interface InterpretationItem {
   source_refs: SourceRef[];
   reviewed: boolean;
   active: boolean;
+  provenance: "damodaran" | "diversified_authored";
+  form_group: "A" | "B" | "shared";
+  exhibit_ready: boolean;
   item_type: "interpretation";
   artifact_excerpt: string;
   rubric: RubricCriterion[];
@@ -326,11 +425,20 @@ export interface ModelTaskItem {
   source_refs: SourceRef[];
   reviewed: boolean;
   active: boolean;
+  provenance: "damodaran" | "diversified_authored";
+  form_group: "A" | "B" | "shared";
+  exhibit_ready: boolean;
   item_type: "model_task";
   initial_props: Record<string, unknown>;
   expected_assertions: Record<string, number>;
   tolerance: number;
   remediation_concept_id: string;
+}
+
+/** One frozen Assessment Item paired with its grading role (current lesson vs. interleaved spaced review). */
+export interface AssessmentItem {
+  item: MultipleChoiceItem | NumericItem | ClassificationItem | InterpretationItem | ModelTaskItem;
+  role: "current_lesson" | "interleaved_review";
 }
 
 /** A frozen set of sampled Items persisted before a learner starts an isolated test, written by assessment/sampler.py. */
@@ -339,6 +447,7 @@ export interface Assessment {
   user_id: string;
   session_id: string;
   items: Array<MultipleChoiceItem | NumericItem | ClassificationItem | InterpretationItem | ModelTaskItem>;
+  item_roles: Record<string, "current_lesson" | "interleaved_review">;
   created_at: string;
   frozen: true;
 }
@@ -377,6 +486,7 @@ export interface ItemGrade {
   justification: string;
   criterion_scores: CriterionScore[];
   remediation: RemediationTarget | null;
+  role: "current_lesson" | "interleaved_review";
 }
 
 /** A per-Concept diagnostic work order displayed on the assessment result page, written by assessment/remediation.py. */
@@ -427,6 +537,21 @@ export interface Mastery {
   last_seen: string | null;
   decay_due_at: string | null;
   evidence_count: number;
+  review_stage: number;
+}
+
+/** A three-state misconception record owned by persistence and cleared only after re-verification. */
+export interface MisconceptionEntry {
+  misconception_id: string;
+  user_id: string;
+  concept_id: string;
+  source_kind: "assessment_item" | "lab_trap" | "lesson_check";
+  source_id: string;
+  summary: string;
+  state: "active" | "reviewed" | "resolved";
+  created_at: string;
+  updated_at: string;
+  resolved_at: string | null;
 }
 
 /** A learner's active resume pointer inside one of the seven Tracks, maintained by the curriculum and lesson services. */
@@ -445,6 +570,9 @@ export interface LessonProgress {
   current_beat_id: string;
   completed_beat_ids: string[];
   widget_states: Record<string, Record<string, unknown>>;
+  active_rung: number;
+  visual_state: Record<string, unknown>;
+  goal_evidence: Record<string, "not_yet" | "observed" | "verified">;
   updated_at: string;
 }
 
@@ -466,4 +594,78 @@ export interface RemediationPath {
   steps: RemediationStep[];
   reassembled: boolean;
   created_at: string;
+}
+
+/** The persistent Anchor Company chosen by a Learner from the curated library across all seven Classes. */
+export interface AnchorCompanySelection {
+  user_id: string;
+  ticker: string;
+  selected_at: string;
+  updated_at: string;
+}
+
+/** Client-safe Real-World Lab metadata omitting server-only Trap Cards. */
+export interface LabClientView {
+  lab_id: string;
+  track_id: string;
+  class_number: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  after_session_id: string;
+  title: string;
+  summary: string;
+  is_class_gate: boolean;
+  allowed_concept_ids: string[];
+  starter_macro: string;
+}
+
+/** One verified deterministic metric pinned to a Decision Brief strictly via a /computed/* JSON Pointer path. */
+export interface EvidencePill {
+  label: string;
+  computed_path: string;
+  formatted_value: string;
+}
+
+/** The concrete judgment call(s) recorded by a Learner or deterministic baseline snapshot in a Decision Brief. */
+export interface LabVerdict {
+  primary_call: string;
+  secondary_call: string | null;
+  is_baseline_snapshot: boolean;
+}
+
+/** The recorded Phase 2 evaluation result for one Trap Card during a Real-World Lab defense. */
+export interface TrapOutcome {
+  trap_id: string;
+  concept_id: string;
+  severity: "concept_error" | "opinion_stress";
+  status: "clear" | "error_flagged" | "opinion_challenged" | "resolved";
+  note: string;
+}
+
+/** The structured judgment artifact saved by a Learner to complete a Real-World Lab. */
+export interface DecisionBrief {
+  brief_id: string;
+  user_id: string;
+  lab_id: string;
+  class_number: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  ticker: string;
+  peer_ticker: string;
+  verdict: LabVerdict;
+  evidence_pills: EvidencePill[];
+  falsifier: string;
+  trap_outcomes: TrapOutcome[];
+  revision_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+/** In-progress or completed Real-World Lab checkpoint persisted for one Learner and Lab. */
+export interface LabSessionState {
+  user_id: string;
+  lab_id: string;
+  anchor_ticker: string;
+  peer_ticker: string;
+  phase: "investigate" | "defend" | "complete";
+  status: "not_started" | "in_progress" | "revision_required" | "completed";
+  visual_state: Record<string, unknown>;
+  draft_brief: DecisionBrief | null;
+  updated_at: string;
 }

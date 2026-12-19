@@ -167,6 +167,7 @@ export const FAILED_RESULT: AssessmentResultView = {
         beat_id: "beat.3_3_02_cost_of_debt",
         reason: "Missed forward-looking marginal debt rate.",
       },
+      role: "current_lesson",
     },
   ],
   unlocked_session_ids: [],

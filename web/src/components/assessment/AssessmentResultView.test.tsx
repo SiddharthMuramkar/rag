@@ -102,6 +102,7 @@ describe("AssessmentResultView", () => {
                 },
               ],
               remediation: null,
+              role: "current_lesson",
             },
           ],
         }}

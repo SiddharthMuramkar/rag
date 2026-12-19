@@ -48,6 +48,7 @@ def _row_to_mastery(row: dict[str, Any]) -> Mastery:
         last_seen=datetime.fromisoformat(str(row["last_seen"])) if row["last_seen"] else None,
         decay_due_at=datetime.fromisoformat(str(row["decay_due_at"])) if row["decay_due_at"] else None,
         evidence_count=int(row["evidence_count"]),
+        review_stage=int(row.get("review_stage") or 0),
     )
 
 
@@ -78,7 +79,7 @@ class MasteryRepository:
         """Return all stored Mastery records keyed by concept_id for one learner."""
         with self._db.transaction() as conn:
             rows = conn.fetch_all(
-                "SELECT user_id, concept_id, level, confidence, last_seen, decay_due_at, evidence_count "
+                "SELECT user_id, concept_id, level, confidence, last_seen, decay_due_at, evidence_count, review_stage "
                 "FROM mastery WHERE user_id = ?",
                 (user_id,),
             )
@@ -104,13 +105,14 @@ class MasteryRepository:
         now = recorded_at.astimezone(UTC) if recorded_at is not None else datetime.now(UTC)
         with nullcontext(connection) if connection is not None else self._db.transaction() as conn:
             existing = conn.fetch_one(
-                "SELECT user_id, concept_id, level, confidence, last_seen, decay_due_at, evidence_count "
+                "SELECT user_id, concept_id, level, confidence, last_seen, decay_due_at, evidence_count, review_stage "
                 "FROM mastery WHERE user_id = ? AND concept_id = ?",
                 (user_id, concept_id),
             )
             from_level: MasteryLevel = existing["level"] if existing is not None else "unseen"
             prev_count = int(existing["evidence_count"]) if existing is not None else 0
             prev_conf = float(existing["confidence"]) if existing is not None else 0.0
+            review_stage = int(existing.get("review_stage") or 0) if existing is not None else 0
 
             to_level, new_conf = compute_next(from_level, prev_conf)
             decay_due = now + timedelta(days=_DECAY_DAYS_FOR_LEVEL[to_level])
@@ -119,17 +121,27 @@ class MasteryRepository:
             conn.execute(
                 """
                 INSERT INTO mastery (
-                    user_id, concept_id, level, confidence, last_seen, decay_due_at, evidence_count
+                    user_id, concept_id, level, confidence, last_seen, decay_due_at, evidence_count, review_stage
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (user_id, concept_id) DO UPDATE SET
                     level = excluded.level,
                     confidence = excluded.confidence,
                     last_seen = excluded.last_seen,
                     decay_due_at = excluded.decay_due_at,
-                    evidence_count = excluded.evidence_count
+                    evidence_count = excluded.evidence_count,
+                    review_stage = excluded.review_stage
                 """,
-                (user_id, concept_id, to_level, new_conf, now.isoformat(), decay_due.isoformat(), new_count),
+                (
+                    user_id,
+                    concept_id,
+                    to_level,
+                    new_conf,
+                    now.isoformat(),
+                    decay_due.isoformat(),
+                    new_count,
+                    review_stage,
+                ),
             )
             conn.execute(
                 """
@@ -163,6 +175,7 @@ class MasteryRepository:
             last_seen=now,
             decay_due_at=decay_due,
             evidence_count=new_count,
+            review_stage=review_stage,
         )
 
     def record_lesson_evidence(
