@@ -3,7 +3,9 @@
 
 import type { ChoiceOption, ClassificationItem, Concept, ConceptBreakdown, Distractor, Hit, InterpretationItem, ItemGrade, Lesson, LessonProgress, Mastery, MasteryEvidence, ModelCallRecord, ModelTaskItem, Module, MultipleChoiceItem, NumericItem, Query, RemediationPath, RetrievalCallRecord, RubricCriterion, Session, Track, TutorTurn, Widget, WidgetEvent, WidgetMount } from "./domain";
 
-import type { CreateSurface, DeleteSurface, UpdateComponents, UpdateDataModel, VisualSurfaceSnapshot } from "./visuals";
+import type { CreateSurface, DataModelEntry, DeleteSurface, UpdateComponents, UpdateDataModel, VisualSurfaceSnapshot } from "./visuals";
+
+export type FinanceOperation = "simple_pnl" | "revenue_stress" | "income_statement" | "balance_sheet" | "cash_flow_statement" | "rd_capitalization" | "lease_capitalization" | "accounting_ratios" | "lab1_1_cash_check" | "lab1_2_stress_test" | "lab1_2_screen" | "present_value" | "future_value" | "price_bond" | "clean_risk_free_rate" | "cost_of_equity" | "wacc" | "cash_flow_waterfall" | "fcff_valuation" | "fcff_tornado" | "multiples";
 
 /** One Session card with linear progression unlock state and saved resume progress. */
 export interface SessionOverview {
@@ -436,6 +438,7 @@ export interface ConceptMasteryStatus {
   last_seen: string | null;
   decay_due_at: string | null;
   evidence_count: number;
+  review_stage: number;
   is_frontier: boolean;
   is_locked: boolean;
   unmet_prerequisite_ids: string[];
@@ -515,6 +518,21 @@ export interface WidgetEventCreateResponse {
 /** Recent persisted WidgetEvent records for inspection or tutor replay. */
 export interface WidgetEventListResponse {
   events: WidgetEvent[];
+}
+
+/** Typed request payload for POST /api/finance/compute. */
+export interface FinanceComputeRequest {
+  operation: "simple_pnl" | "revenue_stress" | "income_statement" | "balance_sheet" | "cash_flow_statement" | "rd_capitalization" | "lease_capitalization" | "accounting_ratios" | "lab1_1_cash_check" | "lab1_2_stress_test" | "lab1_2_screen" | "present_value" | "future_value" | "price_bond" | "clean_risk_free_rate" | "cost_of_equity" | "wacc" | "cash_flow_waterfall" | "fcff_valuation" | "fcff_tornado" | "multiples";
+  params?: Record<string, unknown>;
+  unit_scale?: string | null;
+}
+
+/** Deterministic calculation output plus flattened A2UI /computed/* data-model entries. */
+export interface FinanceComputeResponse {
+  operation: "simple_pnl" | "revenue_stress" | "income_statement" | "balance_sheet" | "cash_flow_statement" | "rd_capitalization" | "lease_capitalization" | "accounting_ratios" | "lab1_1_cash_check" | "lab1_2_stress_test" | "lab1_2_screen" | "present_value" | "future_value" | "price_bond" | "clean_risk_free_rate" | "cost_of_equity" | "wacc" | "cash_flow_waterfall" | "fcff_valuation" | "fcff_tornado" | "multiples";
+  result: Record<string, unknown>;
+  computed_entries: DataModelEntry[];
+  unit_scale: string | null;
 }
 
 /** Read-only summary of one lesson from the previous course catalog. */

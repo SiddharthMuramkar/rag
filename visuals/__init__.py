@@ -1,5 +1,11 @@
-"""Pure A2UI v1.0 Visual catalog, pointers, envelopes, @macro builders, and validation facade (ADR-0001)."""
+"""Pure A2UI v1.0 Visual catalog, pointers, envelopes, finance dispatch, @macro builders & validation (ADR-0001)."""
 
+from visuals.calculators import (
+    FinanceComputeResult,
+    FinanceOperation,
+    dispatch_finance_calculation,
+    flatten_computed_entries,
+)
 from visuals.catalog import (
     COGNITIVE_CAPS,
     INITIAL_MACRO_NAMES,
@@ -60,6 +66,8 @@ __all__ = [
     "VALID_NAMESPACES",
     "VISUAL_CATALOG_ID",
     "CognitiveCap",
+    "FinanceComputeResult",
+    "FinanceOperation",
     "MacroBuilder",
     "MacroSpec",
     "PointerNamespace",
@@ -74,7 +82,9 @@ __all__ = [
     "build_macro_snapshot",
     "build_update_components",
     "build_update_data_model",
+    "dispatch_finance_calculation",
     "escape_pointer_token",
+    "flatten_computed_entries",
     "get_cognitive_cap",
     "get_macro",
     "get_primitive_rule",

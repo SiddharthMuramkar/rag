@@ -14,11 +14,14 @@ Plain-language guide to how Diversified defines, validates, compiles, and builds
 - 7 registered `@macro` server builders covering Class 1 and Real-World Labs (`clinic_scenario`, `three_statements`, `accrual_vs_cash`, `statement_sorter`, `accounting_cleanup`, `ratio_stress`, `lab_workspace`) backed by audited real-company baselines.
 
 ## Module Inventory
-- `visuals/__init__.py` — Public re-export facade for catalog metadata, RFC 6901 pointers, validators, wire envelopes, and `@macro` registry.
+- `visuals/__init__.py` — Public re-export facade for catalog metadata, RFC 6901 pointers, validators, wire envelopes, unified finance dispatch, and `@macro` registry.
 - `visuals/catalog.py` — Defines the 10 allowed primitive rules (`allowed_parents` / `allowed_children`), mode cognitive caps, and canonical macro names.
 - `visuals/pointers.py` — RFC 6901 JSON Pointer encoder/decoder (`~1`/`~0`), namespace classifier, and typed binding walker.
 - `visuals/validator.py` — Validates flat component trees, bidirectional parent/child rules, control bounds/uniqueness, cognitive caps, and complete `/computed/*` coverage.
 - `visuals/envelopes.py` — A2UI v1.0 envelope builders (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`), `VisualAction` validator, and pure `apply_envelopes()` reducer (including `value=None` deletion).
+- `visuals/calculator_class1_models.py` — Strict Pydantic input models for Rung 1, Class 1, and Lab 1.1/1.2 operations.
+- `visuals/calculator_core_models.py` — Strict Pydantic input models for Classes 2–5 operations plus the authoritative `FinanceOperation` union and `FINANCE_PARAM_MODELS` registry.
+- `visuals/calculators.py` — Unified deterministic dispatcher (`dispatch_finance_calculation`, `FinanceComputeResult`, `flatten_computed_entries`) shared by Visual macros, `POST /api/finance/compute`, and `agent/finance_tool.py`.
 - `visuals/macros.py` — `@macro` decorator registry, `MacroSpec`, `list_macros()`, `get_macro()`, `build_macro_snapshot()`, `build_macro_envelopes()`.
 - `visuals/builders/` — Deterministic macro implementations and audited company baselines:
   - `company_data.py` — Audited FY2019 KO/NFLX/PTON & AMGN/NVDA R&D/lease baselines (pure Python, zero I/O).
@@ -31,13 +34,6 @@ Plain-language guide to how Diversified defines, validates, compiles, and builds
   - `ratios.py` — `ratio_stress` (KO/NFLX/CMG operating leverage shock & all-in interest coverage).
   - `lab.py` — `lab_workspace` (`mode="lab"` workspace with presets, taggable table, waterfall, and `DecisionPrompt`).
 
-## Pending `#89` Finance Calculator Hooks
-Once `#89` merges into `core/finance/`, swap these 4 isolated helper functions (tracked in `MacroSpec.pending_hooks`):
-1. `visuals/builders/clinic.py::_compute_clinic_pnl` → `core.finance.statements.simple_pnl`
-2. `visuals/builders/cleanup.py::_compute_lease_cleanup` → `core.finance.adjustments.compute_lease_capitalization(post_asc842=...)`
-3. `visuals/builders/ratios.py::_compute_stressed_ratios` → `core.finance.adjustments.revenue_stress` + all-in coverage helper
-4. `visuals/builders/lab.py::_compute_lab_diagnostics` → `core.finance.lab_checks`
-
 ## Which File To Edit
 | To change... | Edit |
 | --- | --- |
@@ -45,6 +41,8 @@ Once `#89` merges into `core/finance/`, swap these 4 isolated helper functions (
 | RFC 6901 JSON Pointer escaping or namespace checks | `visuals/pointers.py` |
 | Structural tree checks, control counting, or `/computed/*` binding coverage | `visuals/validator.py` |
 | Wire envelope compilation, `VisualAction` `/inputs/*` guard, or `apply_envelopes()` | `visuals/envelopes.py` |
+| Strict input validation schemas for deterministic finance operations | `visuals/calculator_class1_models.py`, `visuals/calculator_core_models.py` |
+| Unified deterministic finance dispatch or `/computed/*` data-model flattening | `visuals/calculators.py` |
 | `@macro` decorator registration or lookup behavior | `visuals/macros.py` |
 | Individual Class 1 / Lab visual macro builders or audited company baselines | `visuals/builders/*.py` |
 | Public package exports | `visuals/__init__.py` |

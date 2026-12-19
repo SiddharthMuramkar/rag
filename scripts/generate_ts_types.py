@@ -66,6 +66,10 @@ from api.dev_visuals import (  # noqa: E402
     DevVisualMacrosResponse,
     DevVisualPrimitiveInfo,
 )
+from api.finance import (  # noqa: E402
+    FinanceComputeRequest,
+    FinanceComputeResponse,
+)
 from api.lesson import (  # noqa: E402
     LessonProgressSaveRequest,
     LessonProgressSaveResponse,
@@ -216,6 +220,7 @@ from mastery.views import (  # noqa: E402
 from persistence.legacy_history import LegacyAttempt, LegacyHistory, LegacyLesson  # noqa: E402
 from persistence.lessons import LessonTurnEntry  # noqa: E402
 from scripts.course_outline_ts import render_course_outline_ts  # noqa: E402
+from visuals.calculators import FinanceOperation  # noqa: E402
 from widgets.registry import list_widget_specs  # noqa: E402
 
 HEADER = (
@@ -374,6 +379,8 @@ VISUAL_UNIONS: tuple[tuple[str, str], ...] = (
     ("DataModelValue", "VisualScalar | VisualScalar[]"),
 )
 
+API_UNIONS: tuple[tuple[str, str], ...] = (("FinanceOperation", _literal_union(FinanceOperation)),)
+
 API_MODELS: tuple[type[BaseModel], ...] = (
     SessionOverview,
     ModuleOverview,
@@ -429,6 +436,8 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     WidgetEventCreateRequest,
     WidgetEventCreateResponse,
     WidgetEventListResponse,
+    FinanceComputeRequest,
+    FinanceComputeResponse,
     LegacyLesson,
     LegacyAttempt,
     LegacyHistory,
@@ -756,6 +765,8 @@ def render_api_ts() -> str:
     if visual_imports:
         joined = ", ".join(visual_imports)
         blocks.append(f'import type {{ {joined} }} from "./visuals";')
+    for alias, expr in API_UNIONS:
+        blocks.append(f"export type {alias} = {expr};")
     blocks.extend(interfaces)
     return "\n\n".join(blocks) + "\n"
 

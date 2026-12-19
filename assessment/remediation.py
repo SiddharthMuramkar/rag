@@ -175,6 +175,8 @@ def evaluate_attempt_outcome(
 
     grades_by_obj: dict[ObjectiveId, list[ItemGrade]] = {}
     for grade in enriched_grades:
+        if grade.role == "interleaved_review":
+            continue
         grades_by_obj.setdefault(grade.objective_id, []).append(grade)
 
     objective_outcomes = [

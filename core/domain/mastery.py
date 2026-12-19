@@ -1,10 +1,11 @@
 """Per-learner mastery state, auditable evidence records, enrollment pointers, and remediation paths."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from core.domain.assessment import AssessmentItemRole
 from core.domain.curriculum import GoalEvidenceStatus
 from core.domain.ids import (
     AttemptId,
@@ -23,6 +24,133 @@ MasteryLevel = Literal["unseen", "introduced", "working", "solid"]
 EvidenceKind = Literal["lesson_ack", "beat_check", "widget_event", "assessment_item"]
 MisconceptionState = Literal["active", "reviewed", "resolved"]
 MisconceptionSourceKind = Literal["assessment_item", "lab_trap", "lesson_check"]
+
+EXPANDING_DECAY_WINDOWS_DAYS: dict[MasteryLevel, tuple[int, ...]] = {
+    "unseen": (0,),
+    "introduced": (3,),
+    "working": (10, 21),
+    "solid": (21, 45, 90, 180),
+}
+_MASTERY_RANK: dict[MasteryLevel, int] = {"unseen": 0, "introduced": 1, "working": 2, "solid": 3}
+_LEVEL_CONFIDENCE: dict[MasteryLevel, float] = {"unseen": 0.0, "introduced": 0.4, "working": 0.75, "solid": 0.95}
+MasteryTransition = tuple[MasteryLevel, float, int, datetime | None, datetime | None]
+
+
+def max_review_stage(level: MasteryLevel) -> int:
+    """Return the maximum expanding active-recall review_stage for one MasteryLevel."""
+    return len(EXPANDING_DECAY_WINDOWS_DAYS[level]) - 1
+
+
+def decay_window_days(level: MasteryLevel, review_stage: int = 0) -> int:
+    """Return the spaced-recall interval in days for (level, review_stage)."""
+    windows = EXPANDING_DECAY_WINDOWS_DAYS[level]
+    idx = max(0, min(review_stage, len(windows) - 1))
+    return windows[idx]
+
+
+def compute_lesson_transition(
+    *,
+    kind: Literal["lesson_ack", "beat_check", "widget_event"],
+    target_level: Literal["introduced", "working"],
+    from_level: MasteryLevel,
+    prev_conf: float,
+    prev_stage: int,
+    prev_seen: datetime | None,
+    prev_due: datetime | None,
+    now: datetime,
+) -> MasteryTransition:
+    """Compute next (level, confidence, review_stage, last_seen, decay_due_at) for lesson-side evidence."""
+    if kind == "lesson_ack":
+        if from_level == "unseen":
+            return (
+                target_level,
+                _LEVEL_CONFIDENCE[target_level],
+                0,
+                now,
+                now + timedelta(days=decay_window_days(target_level, 0)),
+            )
+        return from_level, prev_conf, prev_stage, prev_seen, prev_due
+
+    if _MASTERY_RANK[target_level] > _MASTERY_RANK[from_level]:
+        return (
+            target_level,
+            max(prev_conf, _LEVEL_CONFIDENCE[target_level]),
+            0,
+            now,
+            now + timedelta(days=decay_window_days(target_level, 0)),
+        )
+    if kind == "beat_check":
+        stage = min(prev_stage + 1, max_review_stage(from_level)) if from_level in ("working", "solid") else 0
+        return (
+            from_level,
+            max(prev_conf, _LEVEL_CONFIDENCE[from_level]),
+            stage,
+            now,
+            now + timedelta(days=decay_window_days(from_level, stage)),
+        )
+    due = prev_due if prev_due is not None else now + timedelta(days=decay_window_days(from_level, prev_stage))
+    return from_level, max(prev_conf, _LEVEL_CONFIDENCE[from_level]), prev_stage, prev_seen or now, due
+
+
+def compute_active_recall_transition(
+    *,
+    from_level: MasteryLevel,
+    prev_conf: float,
+    prev_stage: int,
+    now: datetime,
+) -> MasteryTransition:
+    """Advance expanding review_stage after active recall (Lab defense or verified check); never grants solid."""
+    if from_level in ("working", "solid"):
+        stage = min(prev_stage + 1, max_review_stage(from_level))
+        return (
+            from_level,
+            max(prev_conf, _LEVEL_CONFIDENCE[from_level]),
+            stage,
+            now,
+            now + timedelta(days=decay_window_days(from_level, stage)),
+        )
+    return (
+        "working",
+        max(prev_conf, _LEVEL_CONFIDENCE["working"]),
+        0,
+        now,
+        now + timedelta(days=decay_window_days("working", 0)),
+    )
+
+
+def compute_assessment_transition(
+    *,
+    role: AssessmentItemRole,
+    passed: bool,
+    from_level: MasteryLevel,
+    prev_conf: float,
+    prev_stage: int,
+    now: datetime,
+) -> MasteryTransition:
+    """Compute next mastery state for current_lesson vs. interleaved_review assessment items."""
+    if role == "interleaved_review":
+        if passed:
+            to_level: MasteryLevel = from_level if from_level != "unseen" else "working"
+            stage = min(prev_stage + 1, max_review_stage(to_level))
+            return (
+                to_level,
+                max(prev_conf, _LEVEL_CONFIDENCE[to_level]),
+                stage,
+                now,
+                now + timedelta(days=decay_window_days(to_level, stage)),
+            )
+        keep_level: MasteryLevel = from_level if from_level != "unseen" else "introduced"
+        return keep_level, 0.35, 0, now, now
+    if passed:
+        stage = min(prev_stage + 1, max_review_stage("solid")) if from_level == "solid" else 0
+        return (
+            "solid",
+            max(prev_conf, _LEVEL_CONFIDENCE["solid"]),
+            stage,
+            now,
+            now + timedelta(days=decay_window_days("solid", stage)),
+        )
+    return "introduced", 0.35, 0, now, now + timedelta(days=decay_window_days("introduced", 0))
 
 
 class MasteryEvidence(BaseModel):
