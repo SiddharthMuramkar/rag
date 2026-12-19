@@ -7,7 +7,7 @@ from datetime import datetime
 
 from assessment.ports import AttemptImmutableError
 from assessment.remediation import AttemptEvaluation, compute_dependent_session_gates, evaluate_attempt_outcome
-from assessment.review_handoff import build_review_handoffs
+from assessment.review_handoff import build_post_test_milestone, build_review_handoffs
 from assessment.views import AssessmentResultView
 from core.domain import (
     Assessment,
@@ -61,11 +61,12 @@ def build_result_view(
 ) -> AssessmentResultView:
     """Assemble the immutable per-Concept diagnostic work order and linear next-session unlock gates (§4.3)."""
     session = catalog.get_session(assessment.session_id)
+    completed_labs = LabRepository(repo.db).list_completed_lab_ids(user_id=user_id)
     unlocked, blocked, next_session_id, next_session_title = compute_dependent_session_gates(
         catalog=catalog,
         session_id=assessment.session_id,
         completed_session_ids=list_completed_session_ids(repo.db, user_id=user_id),
-        completed_lab_ids=LabRepository(repo.db).list_completed_lab_ids(user_id=user_id),
+        completed_lab_ids=completed_labs,
         unlock_all=get_unlock_all(repo.db, user_id=user_id),
         attempt_passed=passed,
     )
@@ -87,6 +88,9 @@ def build_result_view(
         blocked_session_ids=blocked,
         next_session_id=next_session_id,
         next_session_title=next_session_title,
+        next_lab_milestone=build_post_test_milestone(
+            session_id=assessment.session_id, passed=passed, completed_lab_ids=completed_labs
+        ),
     )
 
 

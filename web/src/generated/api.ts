@@ -242,6 +242,16 @@ export interface ReviewHandoffView {
   summary: string;
 }
 
+/** Static post-test Real-World Lab offer or Class-end gate CTA derived from core.lab_milestones. */
+export interface PostTestMilestoneView {
+  lab_id: string;
+  title: string;
+  summary: string;
+  is_class_gate: boolean;
+  unlocks_class_number: number | null;
+  href: string;
+}
+
 /** Confirmation returned after marking a missed concept's misconception as reviewed on tutor handoff. */
 export interface AssessmentReviewHandoffResponse {
   handoff: ReviewHandoffView;
@@ -266,6 +276,7 @@ export interface AssessmentResultView {
   blocked_session_ids: string[];
   next_session_id: string | null;
   next_session_title: string | null;
+  next_lab_milestone: PostTestMilestoneView | null;
 }
 
 /** Compact summary of one past or in-progress Assessment Attempt for a Session. */

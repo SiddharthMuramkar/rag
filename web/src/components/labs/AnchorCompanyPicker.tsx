@@ -159,12 +159,12 @@ export function AnchorCompanyPicker({
           </div>
 
           {canSkip && nextLessonHref ? (
-            activeTicker && onSkip ? (
+            onSkip ? (
               <button
                 type="button"
                 disabled={busy}
                 onClick={onSkip}
-                className="text-[13.5px] font-medium text-[var(--ink-muted)] underline decoration-[var(--line)] underline-offset-4 hover:text-[var(--ink)]"
+                className="text-[13.5px] font-medium text-[var(--ink-muted)] underline decoration-[var(--line)] underline-offset-4 hover:text-[var(--ink)] disabled:opacity-60"
               >
                 Skip Lab 1.1 for now
               </button>

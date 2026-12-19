@@ -233,6 +233,7 @@ REAL_WORLD_LAB_MILESTONES: tuple[LabMilestone, ...] = (
 )
 
 _BY_ID: dict[str, LabMilestone] = {m.lab_id: m for m in REAL_WORLD_LAB_MILESTONES}
+_BY_AFTER_SESSION: dict[SessionId, LabMilestone] = {m.after_session_id: m for m in REAL_WORLD_LAB_MILESTONES}
 _BY_TRACK: dict[str, tuple[LabMilestone, ...]] = {
     track_id: tuple(m for m in REAL_WORLD_LAB_MILESTONES if m.track_id == track_id)
     for track_id in dict.fromkeys(m.track_id for m in REAL_WORLD_LAB_MILESTONES)
@@ -242,6 +243,11 @@ _BY_TRACK: dict[str, tuple[LabMilestone, ...]] = {
 def lab_milestone_by_id(lab_id: str) -> LabMilestone | None:
     """Return one Real-World Lab milestone definition by LabId, or None if unknown."""
     return _BY_ID.get(lab_id)
+
+
+def lab_milestone_after_session(session_id: SessionId) -> LabMilestone | None:
+    """Return the Real-World Lab milestone anchored directly after one Session, if any."""
+    return _BY_AFTER_SESSION.get(session_id)
 
 
 def lab_milestones_for_track(track_id: TrackId) -> tuple[LabMilestone, ...]:

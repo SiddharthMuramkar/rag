@@ -186,6 +186,7 @@ export const FAILED_RESULT: AssessmentResultView = {
   blocked_session_ids: ["session.5_1_fcff"],
   next_session_id: null,
   next_session_title: null,
+  next_lab_milestone: null,
 };
 
 export const PASSED_RESULT: AssessmentResultView = {
@@ -208,6 +209,7 @@ export const PASSED_RESULT: AssessmentResultView = {
   blocked_session_ids: [],
   next_session_id: "session.3_4_next",
   next_session_title: "Reading the Balance Sheet",
+  next_lab_milestone: null,
 };
 
 /** Raw ids and internal labels that must never be visible to a learner. */

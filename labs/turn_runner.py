@@ -265,14 +265,16 @@ def finalize_lab_turn(
     deps.repository.record_lab_completion(
         user_id=prepared.user_id, lab_id=prepared.lab.lab_id, brief_id=final_brief.brief_id
     )
-    for cid in recall_concepts_for_lab(prepared.lab.lab_id):
-        if cid in prepared.lab.allowed_concept_ids:
-            mastery.record_active_recall(
-                user_id=prepared.user_id,
-                concept_id=cid,
-                source_id=f"{prepared.lab.lab_id}:{final_brief.brief_id}",
-                summary=f"Defended {prepared.anchor.ticker} filing decision in {prepared.lab.title}.",
-            )
+    error_free_defense = not flagged_traps and not flagged_concepts and final_brief.revision_count == 0
+    if error_free_defense:
+        for cid in recall_concepts_for_lab(prepared.lab.lab_id):
+            if cid in prepared.lab.allowed_concept_ids:
+                mastery.record_active_recall(
+                    user_id=prepared.user_id,
+                    concept_id=cid,
+                    source_id=f"{prepared.lab.lab_id}:{final_brief.brief_id}",
+                    summary=f"Defended {prepared.anchor.ticker} filing decision in {prepared.lab.title}.",
+                )
     vs["saved_brief_id"] = final_brief.brief_id
     completed = prepared.session.model_copy(
         update={

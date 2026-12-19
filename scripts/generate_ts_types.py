@@ -108,6 +108,7 @@ from assessment.views import (  # noqa: E402
     AssessmentResultView,
     AssessmentReviewHandoffResponse,
     DraftAnswerView,
+    PostTestMilestoneView,
     ReviewHandoffView,
     SessionAttemptSummary,
 )
@@ -451,6 +452,7 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     DraftAnswerView,
     AssessmentAttemptView,
     ReviewHandoffView,
+    PostTestMilestoneView,
     AssessmentReviewHandoffResponse,
     AssessmentResultView,
     SessionAttemptSummary,
