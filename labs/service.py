@@ -175,11 +175,10 @@ class RealWorldLabService:
         if ticker is not None:
             self.select_anchor(user_id=user_id, ticker=ticker)
         anchor = self._deps.repository.get_anchor_company(user_id)
-        if anchor is None:
-            raise AnchorRequiredError("Select an Anchor Company before recording a baseline snapshot.")
-        baseline = build_baseline_decision_brief(user_id=user_id, lab=lab, ticker=anchor.ticker)
+        baseline_ticker = anchor.ticker if anchor is not None else list_starter_companies()[0].ticker
+        baseline = build_baseline_decision_brief(user_id=user_id, lab=lab, ticker=baseline_ticker)
         self._deps.repository.save_decision_brief(baseline)
-        peer = get_contrast_peer(anchor.ticker, lab.lab_id)
+        peer = get_contrast_peer(baseline_ticker, lab.lab_id)
         existing = self._deps.repository.get_lab_session(user_id=user_id, lab_id=lab.lab_id)
         if existing is None or existing.status != "completed":
             vs = dict(existing.visual_state) if existing is not None else fresh_visual_state(skipped=True)
@@ -188,7 +187,7 @@ class RealWorldLabService:
                 build_new_lab_session(
                     user_id=user_id,
                     lab_id=lab.lab_id,
-                    anchor_ticker=anchor.ticker,
+                    anchor_ticker=baseline_ticker,
                     peer_ticker=peer,
                     status="not_started",
                     visual_state=vs,

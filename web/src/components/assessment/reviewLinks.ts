@@ -19,6 +19,13 @@ export interface ReviewLink {
   toStep: boolean;
 }
 
+const RUBRIC_POINTS_RE =
+  /[ \t]*(?:\(\s*\d+\s*\/\s*\d+(?:\s*(?:pts?|points?))?\s*\)|\b\d+\s*\/\s*\d+\s*(?:pts?|points?)\b)/gi;
+
+export function stripRubricPoints(text: string): string {
+  return text.replace(RUBRIC_POINTS_RE, "").replace(/[ \t]{2,}/g, " ").trim();
+}
+
 export function lessonHref(sessionId: string): string {
   return `/learn/${encodeURIComponent(sessionId)}`;
 }
@@ -70,14 +77,14 @@ export function buildReviewLinks(
   const links: ReviewLink[] = [];
   for (const entry of result.concept_breakdown) {
     if (entry.status !== "gap") continue;
-    const summary = entry.summary.trim();
+    const summary = stripRubricPoints(entry.summary);
     const dedupKey = summary.toLowerCase();
     if (dedupKey && seenSummaries.has(dedupKey)) continue;
     if (dedupKey) seenSummaries.add(dedupKey);
     const beat = entry.remediation_beat_ids[0];
     links.push({
       key: entry.concept_id,
-      summary: entry.summary,
+      summary,
       href: beat ? stepHref(result.session_id, beat) : lessonHref(result.session_id),
       toStep: Boolean(beat),
     });

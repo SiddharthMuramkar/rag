@@ -51,6 +51,7 @@ export type DecisionBriefRow = {
   evidencePills: DecisionBriefEvidenceItem[];
   falsifier: string;
   isBaselineSnapshot: boolean;
+  revisionCount: number;
 };
 
 export function classBars(curriculum: Pick<CurriculumOverviewResponse, "tracks">): ClassBar[] {
@@ -143,5 +144,6 @@ export function decisionBriefRows(
     })),
     falsifier: brief.falsifier,
     isBaselineSnapshot: brief.verdict.is_baseline_snapshot,
+    revisionCount: brief.revision_count,
   }));
 }

@@ -165,7 +165,6 @@ export function useLabSession(labId: string): UseLabSessionResult {
     setBusy(true);
     setActionError(null);
     try {
-      if (!catalog?.anchor) return null;
       const brief = await bffPost<DecisionBrief>(
         `/api/labs/${encodeURIComponent(labId)}/skip`,
         {},
@@ -177,7 +176,7 @@ export function useLabSession(labId: string): UseLabSessionResult {
     } finally {
       setBusy(false);
     }
-  }, [catalog, labId]);
+  }, [labId]);
 
   const saveCheckpoint = useCallback(
     async (inputs: LabPhase1Inputs) => {

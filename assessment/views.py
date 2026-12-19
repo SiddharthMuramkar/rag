@@ -21,6 +21,7 @@ from core.domain import (
     Item,
     ItemGrade,
     ItemId,
+    LabId,
     ObjectiveId,
     Response,
     RungNumber,
@@ -106,6 +107,19 @@ class AssessmentReviewHandoffResponse(BaseModel):
     reviewed_count: int = Field(ge=0)
 
 
+class PostTestMilestoneView(BaseModel):
+    """Static post-test Real-World Lab offer or Class-end gate CTA derived from core.lab_milestones."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    lab_id: LabId
+    title: str = Field(min_length=1)
+    summary: str = Field(min_length=1)
+    is_class_gate: bool = False
+    unlocks_class_number: int | None = Field(default=None, ge=2, le=7)
+    href: str = Field(min_length=1)
+
+
 class AssessmentResultView(BaseModel):
     """Per-Concept diagnostic work order and objective gating outcome shown after Submit (§4.3, §8.4)."""
 
@@ -127,6 +141,7 @@ class AssessmentResultView(BaseModel):
     blocked_session_ids: list[SessionId] = Field(default_factory=list)
     next_session_id: SessionId | None = None
     next_session_title: str | None = None
+    next_lab_milestone: PostTestMilestoneView | None = None
 
 
 class SessionAttemptSummary(BaseModel):

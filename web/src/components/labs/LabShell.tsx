@@ -48,8 +48,10 @@ export function LabShell({ labId, renderVisualSurface }: LabShellProps) {
   const prerequisiteLabel = isLab12 ? "Lesson 1.06a" : "Lesson 1.04a";
 
   async function handleSkip() {
-    await lab.skipLab();
-    router.push(nextLessonHref);
+    const saved = await lab.skipLab();
+    if (saved) {
+      router.push(nextLessonHref);
+    }
   }
 
   let body: ReactNode;
@@ -116,7 +118,7 @@ export function LabShell({ labId, renderVisualSurface }: LabShellProps) {
         canSkip={!activeCatalogEntry?.lab.is_class_gate}
         nextLessonHref={nextLessonHref}
         onSelect={(ticker) => void lab.selectAnchor(ticker)}
-        onSkip={activeTicker ? () => void handleSkip() : undefined}
+        onSkip={!activeCatalogEntry?.lab.is_class_gate ? () => void handleSkip() : undefined}
         onCancel={lab.pickerOpen && lab.workspace ? lab.closeAnchorPicker : undefined}
       />
     );
@@ -139,6 +141,7 @@ export function LabShell({ labId, renderVisualSurface }: LabShellProps) {
               busy={lab.busy || lab.streaming}
               onSaveCheckpoint={(inputs) => void lab.saveCheckpoint(inputs)}
               onCommit={(inputs) => void lab.commitBrief(inputs)}
+              onSkip={!ws.lab.is_class_gate ? () => void handleSkip() : undefined}
               renderVisualSurface={renderVisualSurface}
             />
           }

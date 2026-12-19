@@ -30,6 +30,7 @@ export interface LabWorkspacePaneProps {
   busy: boolean;
   onSaveCheckpoint: (inputs: LabPhase1Inputs) => void;
   onCommit: (inputs: LabPhase1Inputs) => void;
+  onSkip?: () => void;
   renderVisualSurface?: (surface: VisualSurfaceSnapshot) => ReactNode;
 }
 
@@ -45,6 +46,7 @@ export function LabWorkspacePane({
   busy,
   onSaveCheckpoint,
   onCommit,
+  onSkip,
   renderVisualSurface,
 }: LabWorkspacePaneProps) {
   const isLab12 = workspace.lab.lab_id === "lab.1_2";
@@ -283,14 +285,26 @@ export function LabWorkspacePane({
             </p>
           </div>
 
-          <a
-            href={workspace.anchor.edgar_url}
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-full border border-[var(--line)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--ink)] hover:border-[var(--ink-muted)]"
-          >
-            View SEC filing ↗
-          </a>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={workspace.anchor.edgar_url}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full border border-[var(--line)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--ink)] hover:border-[var(--ink-muted)]"
+            >
+              View SEC filing ↗
+            </a>
+            {editable && !workspace.lab.is_class_gate && onSkip ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={onSkip}
+                className="rounded-full px-3 py-1.5 text-[12.5px] font-medium text-[var(--ink-muted)] underline decoration-[var(--line)] underline-offset-4 hover:text-[var(--ink)] disabled:opacity-60"
+              >
+                Skip Lab 1.1 for now
+              </button>
+            ) : null}
+          </div>
         </div>
 
         {workspace.carryover ? <LabCarryoverBanner carryover={workspace.carryover} /> : null}

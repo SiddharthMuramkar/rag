@@ -6,22 +6,19 @@
 
 import { useId, type CSSProperties } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Loader2, RotateCcw } from "lucide-react";
+import { ArrowRight, RotateCcw } from "lucide-react";
 import type {
   AssessmentItemView,
   AssessmentResultView as ResultData,
   ReviewHandoffView,
 } from "@/generated/api";
 import { COURSE_OUTLINE } from "@/generated/courseOutline";
-import { RESULT_COPY } from "@/copy/assessment";
+import { classLabUnlockNote, RESULT_COPY } from "@/copy/assessment";
 import { cn } from "@/lib/cn";
 import { ItemFeedbackCard } from "./ItemFeedbackCard";
-import {
-  buildReviewLinks,
-  dedupeReviewHandoffs,
-  lessonHref,
-  reviewHandoffHref,
-} from "./reviewLinks";
+import { PostTestMilestoneCard } from "./PostTestMilestoneCard";
+import { ReviewHandoffList } from "./ReviewHandoffList";
+import { buildReviewLinks, dedupeReviewHandoffs, lessonHref } from "./reviewLinks";
 
 export interface AssessmentResultViewProps {
   result: ResultData;
@@ -41,8 +38,6 @@ const BTN_PRIMARY =
   "lg-btn-primary inline-flex h-10 items-center justify-center gap-2 px-5 text-[14px] font-medium disabled:cursor-not-allowed disabled:opacity-60";
 const BTN_GLASS =
   "lg-btn-glass inline-flex h-10 items-center justify-center gap-1.5 px-5 text-[14px] font-medium";
-const BTN_REVIEW =
-  "lg-btn-glass inline-flex h-9 shrink-0 items-center justify-center gap-1.5 px-3.5 text-[13px] font-medium text-[var(--blue)] disabled:cursor-not-allowed disabled:opacity-60";
 
 function PassRingEmblem() {
   return (
@@ -95,6 +90,8 @@ export function AssessmentResultView({
   const handoffByItem = new Map(handoffs.map((h) => [h.item_id, h]));
   const uniqueHandoffs = dedupeReviewHandoffs(handoffs);
   const legacyReviews = result.passed || uniqueHandoffs.length > 0 ? [] : buildReviewLinks(result);
+  const milestone = result.passed ? (result.next_lab_milestone ?? null) : null;
+  const milestoneBlocksNext = Boolean(milestone?.is_class_gate && !result.next_session_id);
   const nextTitle = result.next_session_id
     ? (result.next_session_title?.trim() || resolveLessonTitle(result.next_session_id))
     : null;
@@ -104,7 +101,9 @@ export function AssessmentResultView({
     : "border-fin-debt-border/60 bg-fin-debt-bg/35";
   const heroInk = result.passed ? "text-fin-cash-ink" : "text-fin-debt-ink";
   const heroBody = result.passed
-    ? `${RESULT_COPY.passedBody}${result.next_session_id && nextTitle ? ` ${RESULT_COPY.nextLessonOpen}` : ""}`
+    ? milestoneBlocksNext && milestone?.unlocks_class_number
+      ? `${RESULT_COPY.passedBody} ${classLabUnlockNote(milestone.unlocks_class_number)}`
+      : `${RESULT_COPY.passedBody}${result.next_session_id && nextTitle ? ` ${RESULT_COPY.nextLessonOpen}` : ""}`
     : RESULT_COPY.notYetBody;
 
   return (
@@ -161,77 +160,24 @@ export function AssessmentResultView({
               {retaking ? RESULT_COPY.retaking : RESULT_COPY.retake}
             </button>
           )}
-          <Link href="/learn" className={result.passed && !result.next_session_id ? BTN_PRIMARY : BTN_GLASS}>
+          <Link
+            href="/learn"
+            className={result.passed && !result.next_session_id && !milestoneBlocksNext ? BTN_PRIMARY : BTN_GLASS}
+          >
             {RESULT_COPY.backToLessons}
           </Link>
         </div>
       </section>
 
-      {uniqueHandoffs.length > 0 ? (
-        <ul
-          aria-label={result.passed ? RESULT_COPY.optionalReviewHeading : RESULT_COPY.reviewListLabel}
-          className="space-y-3"
-        >
-          {uniqueHandoffs.map((handoff) => {
-            const busy = reviewingItemId === handoff.item_id;
-            return (
-              <li
-                key={`${handoff.target_session_id}:${handoff.concept_id}`}
-                className="fin-metric-tile flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="flex min-w-0 items-start gap-3">
-                  <BookOpen aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-fin-debt-ink" />
-                  <div className="min-w-0 space-y-1">
-                    {handoff.is_earlier_lesson ? (
-                      <p className="text-[12.5px] font-medium text-fin-debt-ink">
-                        {RESULT_COPY.earlierLessonReviewPrefix}
-                        <span data-course-content="">{handoff.target_session_title}</span>
-                      </p>
-                    ) : null}
-                    <p data-course-content="" className="text-[14.5px] leading-[1.55] text-[var(--ink)]">
-                      {handoff.summary}
-                    </p>
-                  </div>
-                </div>
-                {onStartReview ? (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void onStartReview(handoff)}
-                    className={BTN_REVIEW}
-                  >
-                    {busy ? <Loader2 aria-hidden="true" className="size-3.5 shrink-0 animate-spin" /> : null}
-                    {busy ? RESULT_COPY.openingTutor : RESULT_COPY.reviewWithTutor}
-                    {busy ? null : <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />}
-                  </button>
-                ) : (
-                  <Link href={reviewHandoffHref(handoff)} className={BTN_REVIEW}>
-                    {RESULT_COPY.reviewWithTutor}
-                    <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
-                  </Link>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
+      {milestone ? <PostTestMilestoneCard milestone={milestone} isPrimary={milestoneBlocksNext} /> : null}
 
-      {legacyReviews.length > 0 ? (
-        <ul aria-label={RESULT_COPY.reviewListLabel} className="space-y-3">
-          {legacyReviews.map((review) => (
-            <li key={review.key} className="fin-metric-tile flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex min-w-0 items-start gap-3">
-                <BookOpen aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-fin-debt-ink" />
-                <p data-course-content="" className="text-[14.5px] leading-[1.55] text-[var(--ink)]">{review.summary}</p>
-              </div>
-              <Link href={review.href} className={BTN_REVIEW}>
-                {review.toStep ? RESULT_COPY.reviewStep : RESULT_COPY.reviewLesson}
-                <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <ReviewHandoffList
+        passed={result.passed}
+        handoffs={uniqueHandoffs}
+        legacyReviews={legacyReviews}
+        reviewingItemId={reviewingItemId}
+        onStartReview={onStartReview}
+      />
 
       {result.objective_outcomes.length > 0 ? (
         <section
