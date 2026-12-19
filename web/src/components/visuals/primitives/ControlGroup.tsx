@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type CSSProperties } from "react";
+import { useId, useRef, type CSSProperties, type KeyboardEvent } from "react";
 import type { ControlGroup as ControlGroupSpec, VisualControl } from "@/generated/visuals";
 import { PlainText } from "../PlainText";
 import { asFiniteNumber, formatVisualValue, resolveInput } from "../pointer";
@@ -13,26 +13,41 @@ export interface ControlGroupProps {
 
 function SliderControl({ control, ctx }: { control: VisualControl; ctx: PrimitiveRenderContext }) {
   const inputId = useId();
-  const min = control.min_value ?? 0;
-  const max = control.max_value ?? 100;
-  const step = control.step ?? 1;
+  const rawMin = control.min_value ?? 0;
+  const rawMax = control.max_value ?? 100;
+  const safeMin = Number.isFinite(rawMin) ? rawMin : 0;
+  const safeMax = Number.isFinite(rawMax) ? rawMax : 100;
+  const min = Math.min(safeMin, safeMax);
+  const max = Math.max(safeMin, safeMax);
+  const rawStep = control.step ?? 1;
+  const step = Number.isFinite(rawStep) && rawStep > 0 ? rawStep : 1;
   const raw = resolveInput(ctx.dataModel, control.binding);
   const numeric = asFiniteNumber(raw) ?? min;
+  const clamped = Math.min(max, Math.max(min, numeric));
   const span = max - min;
-  const pct = span > 0 ? Math.min(100, Math.max(0, ((numeric - min) / span) * 100)) : 0;
-  const displayValue = formatVisualValue(numeric, control.unit);
+  let pct = 0;
+  if (Number.isFinite(span) && span > 0) {
+    pct = Math.min(100, Math.max(0, ((clamped - min) / span) * 100));
+  } else if (!Number.isFinite(span)) {
+    const halfSpan = max / 2 - min / 2;
+    pct =
+      Number.isFinite(halfSpan) && halfSpan > 0
+        ? Math.min(100, Math.max(0, ((clamped / 2 - min / 2) / halfSpan) * 100))
+        : 0;
+  }
+  const displayValue = formatVisualValue(clamped, control.unit);
   const sliderStyle = {
     "--slider-accent": "var(--fin-equity)",
     "--slider-pct": `${pct}%`,
   } as CSSProperties;
 
   return (
-    <div className="space-y-1.5">
+    <div className="min-w-0 space-y-1.5">
       <div className="flex items-baseline justify-between gap-2">
         <label
           htmlFor={inputId}
           data-course-content
-          className="min-w-0 text-[13px] font-medium text-[var(--ink)]"
+          className="min-w-0 break-words text-[13px] font-medium text-[var(--ink)]"
         >
           <PlainText text={control.label} />
         </label>
@@ -44,16 +59,22 @@ function SliderControl({ control, ctx }: { control: VisualControl; ctx: Primitiv
         id={inputId}
         type="range"
         aria-label={control.label}
+        aria-valuemin={min}
+        aria-valuemax={max}
+        aria-valuenow={clamped}
         aria-valuetext={displayValue}
         min={min}
         max={max}
         step={step}
-        value={numeric}
+        value={clamped}
         disabled={!ctx.interactive}
         style={sliderStyle}
         className="fin-slider"
         onChange={(event) => {
-          ctx.onInputChange(control.binding["@path"], Number(event.target.value));
+          if (!ctx.interactive) return;
+          const next = Number(event.target.value);
+          if (!Number.isFinite(next)) return;
+          ctx.onInputChange(control.binding["@path"], Math.min(max, Math.max(min, next)));
         }}
       />
     </div>
@@ -66,8 +87,12 @@ function ToggleControl({ control, ctx }: { control: VisualControl; ctx: Primitiv
   const checked = Boolean(raw);
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-[12px] border border-[var(--rule)] bg-[var(--paper)] px-3.5 py-2.5">
-      <span id={labelId} data-course-content className="text-[13px] font-medium text-[var(--ink)]">
+    <div className="flex min-w-0 items-center justify-between gap-3 rounded-[12px] border border-[var(--rule)] bg-[var(--paper)] px-3.5 py-2.5">
+      <span
+        id={labelId}
+        data-course-content
+        className="min-w-0 break-words text-[13px] font-medium text-[var(--ink)]"
+      >
         <PlainText text={control.label} />
       </span>
       <button
@@ -76,7 +101,10 @@ function ToggleControl({ control, ctx }: { control: VisualControl; ctx: Primitiv
         aria-checked={checked}
         aria-labelledby={labelId}
         disabled={!ctx.interactive}
-        onClick={() => ctx.onInputChange(control.binding["@path"], !checked)}
+        onClick={() => {
+          if (!ctx.interactive) return;
+          ctx.onInputChange(control.binding["@path"], !checked);
+        }}
         className="relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] disabled:cursor-not-allowed disabled:opacity-50"
         style={{
           backgroundColor: checked ? "var(--fin-equity)" : "var(--pane)",
@@ -102,35 +130,70 @@ function SegmentedControl({
   ctx: PrimitiveRenderContext;
 }) {
   const groupId = useId();
+  const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const current = String(resolveInput(ctx.dataModel, control.binding) ?? control.options[0] ?? "");
+  const activeIdx = Math.max(0, control.options.indexOf(current));
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (!ctx.interactive || control.options.length === 0) return;
+    let nextIdx: number | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      nextIdx = (index + 1) % control.options.length;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      nextIdx = (index - 1 + control.options.length) % control.options.length;
+    } else if (event.key === "Home") {
+      nextIdx = 0;
+    } else if (event.key === "End") {
+      nextIdx = control.options.length - 1;
+    }
+    if (nextIdx === null) return;
+    event.preventDefault();
+    const nextOption = control.options[nextIdx];
+    if (nextOption !== undefined) {
+      ctx.onInputChange(control.binding["@path"], nextOption);
+      buttonRefs.current[nextIdx]?.focus();
+    }
+  };
 
   return (
-    <div className="space-y-1.5">
-      <div id={groupId} data-course-content className="text-[13px] font-medium text-[var(--ink)]">
+    <div className="min-w-0 space-y-1.5">
+      <div
+        id={groupId}
+        data-course-content
+        className="min-w-0 break-words text-[13px] font-medium text-[var(--ink)]"
+      >
         <PlainText text={control.label} />
       </div>
       <div
         role="radiogroup"
         aria-labelledby={groupId}
-        className="lg-glass-segment inline-flex flex-wrap gap-1 rounded-[12px] p-1"
+        className="lg-glass-segment inline-flex max-w-full flex-wrap gap-1 rounded-[12px] p-1"
       >
-        {control.options.map((option) => {
+        {control.options.map((option, idx) => {
           const selected = current === option;
           return (
             <button
               key={option}
+              ref={(el) => {
+                buttonRefs.current[idx] = el;
+              }}
               type="button"
               role="radio"
               aria-checked={selected}
+              tabIndex={idx === activeIdx ? 0 : -1}
               disabled={!ctx.interactive}
-              onClick={() => ctx.onInputChange(control.binding["@path"], option)}
-              className={`min-h-[32px] rounded-[9px] px-3 py-1 text-[12.5px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--blue)] disabled:cursor-not-allowed disabled:opacity-50 ${
+              onClick={() => {
+                if (!ctx.interactive) return;
+                ctx.onInputChange(control.binding["@path"], option);
+              }}
+              onKeyDown={(event) => handleKeyDown(event, idx)}
+              className={`min-h-[32px] max-w-full break-words rounded-[9px] px-3 py-1 text-[12.5px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--blue)] disabled:cursor-not-allowed disabled:opacity-50 ${
                 selected
                   ? "lg-glass-segment-active text-[var(--ink)]"
                   : "text-[var(--ink-2)] hover:text-[var(--ink)]"
               }`}
             >
-              <PlainText text={option} />
+              <PlainText text={option} interactive={false} />
             </button>
           );
         })}
@@ -144,8 +207,12 @@ function PresetControl({ control, ctx }: { control: VisualControl; ctx: Primitiv
   const current = String(resolveInput(ctx.dataModel, control.binding) ?? "");
 
   return (
-    <div className="space-y-1.5">
-      <div id={groupId} data-course-content className="text-[13px] font-medium text-[var(--ink)]">
+    <div className="min-w-0 space-y-1.5">
+      <div
+        id={groupId}
+        data-course-content
+        className="min-w-0 break-words text-[13px] font-medium text-[var(--ink)]"
+      >
         <PlainText text={control.label} />
       </div>
       <div role="group" aria-labelledby={groupId} className="flex flex-wrap gap-2">
@@ -157,14 +224,17 @@ function PresetControl({ control, ctx }: { control: VisualControl; ctx: Primitiv
               type="button"
               aria-pressed={active}
               disabled={!ctx.interactive}
-              onClick={() => ctx.onInputChange(control.binding["@path"], option)}
-              className={`min-h-[34px] rounded-full border px-3.5 py-1 text-[12.5px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--blue)] disabled:cursor-not-allowed disabled:opacity-50 ${
+              onClick={() => {
+                if (!ctx.interactive) return;
+                ctx.onInputChange(control.binding["@path"], option);
+              }}
+              className={`min-h-[34px] max-w-full break-words rounded-full border px-3.5 py-1 text-[12.5px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--blue)] disabled:cursor-not-allowed disabled:opacity-50 ${
                 active
                   ? "border-[var(--fin-equity)] bg-[var(--fin-equity-bg)] text-[var(--fin-equity-ink)]"
                   : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink-2)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]"
               }`}
             >
-              <PlainText text={option} />
+              <PlainText text={option} interactive={false} />
             </button>
           );
         })}
@@ -179,7 +249,7 @@ export function ControlGroup({ component, ctx }: ControlGroupProps) {
     <fieldset
       data-visual-primitive="ControlGroup"
       data-visual-id={component.id}
-      className="space-y-3 rounded-[16px] border border-[var(--rule)] bg-[var(--pane)] p-4"
+      className="min-w-0 space-y-3 rounded-[16px] border border-[var(--rule)] bg-[var(--pane)] p-4"
     >
       {component.title ? (
         <legend

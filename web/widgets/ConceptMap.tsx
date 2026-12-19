@@ -235,9 +235,9 @@ export default function ConceptMap({
               disabled={!interactive}
               aria-pressed={trackFilter === "all"}
               onClick={() => handleTrackFilter("all")}
-              className={`rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors ${
+              className={`rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] ${
                 trackFilter === "all"
-                  ? "border-[var(--ink)] bg-[var(--ink)] text-white"
+                  ? "border-[var(--fill)] bg-[var(--fill)] text-[var(--on-fill)]"
                   : "border-[var(--rule)] bg-[var(--paper)] text-[var(--ink)] hover:border-[var(--ink)]"
               }`}
             >
@@ -250,9 +250,9 @@ export default function ConceptMap({
                 disabled={!interactive}
                 aria-pressed={trackFilter === track.track_id}
                 onClick={() => handleTrackFilter(track.track_id)}
-                className={`rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors ${
+                className={`rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] ${
                   trackFilter === track.track_id
-                    ? "border-[var(--ink)] bg-[var(--ink)] text-white"
+                    ? "border-[var(--fill)] bg-[var(--fill)] text-[var(--on-fill)]"
                     : "border-[var(--rule)] bg-[var(--paper)] text-[var(--ink)] hover:border-[var(--ink)]"
                 }`}
               >
@@ -266,9 +266,9 @@ export default function ConceptMap({
             disabled={!interactive}
             aria-pressed={crossTrackOnly}
             onClick={handleToggleCrossTrack}
-            className={`rounded-full border px-3 py-1 font-mono text-[11.5px] transition-colors ${
+            className={`rounded-full border px-3 py-1 font-mono text-[11.5px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] ${
               crossTrackOnly
-                ? "border-[var(--fin-equity)] bg-[var(--fin-equity)] text-white"
+                ? "border-[var(--btn-primary-solid)] bg-[var(--btn-primary-solid)] text-white"
                 : "border-[var(--fin-equity-border)] bg-[var(--fin-equity-bg)] text-[var(--fin-equity-ink)] hover:border-[var(--fin-equity)]"
             }`}
           >
@@ -284,9 +284,9 @@ export default function ConceptMap({
               disabled={!interactive}
               aria-pressed={statusFilter === opt.key}
               onClick={() => handleStatusFilter(opt.key)}
-              className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition-colors ${
+              className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] ${
                 statusFilter === opt.key
-                  ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                  ? "border-[var(--btn-primary-solid)] bg-[var(--btn-primary-solid)] text-white"
                   : "border-[var(--rule)] bg-[var(--paper)] text-[var(--muted)] hover:text-[var(--ink)]"
               }`}
             >
@@ -305,7 +305,7 @@ export default function ConceptMap({
         <div className="space-y-3">
           {visibleNodes.length === 0 ? (
             <div className="rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-5 text-[13px] text-[var(--muted)]">
-              No concepts match this combination of filters. Reset a filter pill above to inspect the full DAG.
+              No concepts match this combination of filters. Reset a filter pill above to inspect the full concept map.
             </div>
           ) : (
             <div className="grid gap-3 @md:grid-cols-2">
@@ -337,7 +337,7 @@ export default function ConceptMap({
                             disabled={!interactive}
                             aria-pressed={isSelected}
                             onClick={() => handleSelectConcept(node.concept_id)}
-                            className={`w-full rounded-[11px] border p-2.5 text-left transition-all ${
+                            className={`w-full rounded-[11px] border p-2.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] ${
                               isSelected
                                 ? "border-[var(--ink)] bg-[var(--pane)] ring-1 ring-[var(--ink)]"
                                 : isPrereq
@@ -350,9 +350,9 @@ export default function ConceptMap({
                             <div className="flex items-start justify-between gap-2">
                               <span
                                 data-course-content=""
-                                className="text-[13px] font-medium leading-[1.3] text-[var(--ink)]"
+                                className="min-w-0 break-words text-[13px] font-medium leading-[1.3] text-[var(--ink)]"
                               >
-                                {renderTextWithAbbrevs(node.name)}
+                                {renderTextWithAbbrevs(node.name, { interactive: false })}
                               </span>
                               <span
                                 className={`shrink-0 rounded-full border px-2 py-0.5 font-mono text-[10.5px] ${STATUS_STYLES[node.status]}`}
@@ -426,19 +426,19 @@ export default function ConceptMap({
           </p>
 
           <div className="grid grid-cols-3 gap-2 rounded-[12px] border border-[var(--rule)] bg-[var(--pane)] p-2.5 font-mono text-[11.5px]">
-            <div>
+            <div className="min-w-0">
               <span className="block text-[10px] uppercase text-[var(--muted)]">Confidence</span>
               <strong className="text-[var(--ink)]">
                 {Math.round(selectedNode.effective_confidence * 100)}%
               </strong>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="block text-[10px] uppercase text-[var(--muted)]">Evidence</span>
               <strong className="text-[var(--ink)]">{selectedNode.evidence_count}</strong>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="block text-[10px] uppercase text-[var(--muted)]">Retention</span>
-              <strong className="text-[var(--ink)]">
+              <strong className="break-words text-[var(--ink)]">
                 {DECAY_LABELS[selectedNode.decay_status]}
               </strong>
             </div>
@@ -504,11 +504,11 @@ export default function ConceptMap({
                         type="button"
                         disabled={!interactive}
                         onClick={() => handleSelectConcept(pre.concept_id)}
-                        className="w-full rounded-[10px] border border-[var(--rule)] bg-[var(--pane)] p-2 text-left text-[12.5px] transition-colors hover:border-[var(--ink)]"
+                        className="w-full rounded-[10px] border border-[var(--rule)] bg-[var(--pane)] p-2 text-left text-[12.5px] transition-colors hover:border-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-1">
-                          <span data-course-content="" className="font-medium text-[var(--ink)]">
-                            ← {renderTextWithAbbrevs(pre.name)}
+                          <span data-course-content="" className="min-w-0 break-words font-medium text-[var(--ink)]">
+                            ← {renderTextWithAbbrevs(pre.name, { interactive: false })}
                           </span>
                           <div className="flex items-center gap-1">
                             {edge.cross_track ? (
@@ -521,8 +521,8 @@ export default function ConceptMap({
                             </span>
                           </div>
                         </div>
-                        <p data-course-content="" className="mt-0.5 text-[11.5px] text-[var(--muted)]">
-                          {renderTextWithAbbrevs(edge.reason)}
+                        <p data-course-content="" className="mt-0.5 break-words text-[11.5px] text-[var(--muted)]">
+                          {renderTextWithAbbrevs(edge.reason, { interactive: false })}
                         </p>
                       </button>
                     </li>
@@ -552,11 +552,11 @@ export default function ConceptMap({
                         type="button"
                         disabled={!interactive}
                         onClick={() => handleSelectConcept(dep.concept_id)}
-                        className="w-full rounded-[10px] border border-[var(--rule)] bg-[var(--pane)] p-2 text-left text-[12.5px] transition-colors hover:border-[var(--ink)]"
+                        className="w-full rounded-[10px] border border-[var(--rule)] bg-[var(--pane)] p-2 text-left text-[12.5px] transition-colors hover:border-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-1">
-                          <span data-course-content="" className="font-medium text-[var(--ink)]">
-                            → {renderTextWithAbbrevs(dep.name)}
+                          <span data-course-content="" className="min-w-0 break-words font-medium text-[var(--ink)]">
+                            → {renderTextWithAbbrevs(dep.name, { interactive: false })}
                           </span>
                           <div className="flex items-center gap-1">
                             {edge.cross_track ? (
@@ -569,8 +569,8 @@ export default function ConceptMap({
                             </span>
                           </div>
                         </div>
-                        <p data-course-content="" className="mt-0.5 text-[11.5px] text-[var(--muted)]">
-                          {renderTextWithAbbrevs(edge.reason)}
+                        <p data-course-content="" className="mt-0.5 break-words text-[11.5px] text-[var(--muted)]">
+                          {renderTextWithAbbrevs(edge.reason, { interactive: false })}
                         </p>
                       </button>
                     </li>
@@ -584,7 +584,7 @@ export default function ConceptMap({
             <div className="border-t border-[var(--rule)] pt-2.5">
               <Link
                 href={`/learn/${selectedNode.introduced_in_session_id}`}
-                className="inline-flex items-center rounded-full border border-[var(--ink)] px-3 py-1 text-[12px] font-medium text-[var(--ink)] transition-colors hover:bg-[var(--ink)] hover:text-white"
+                className="inline-flex items-center rounded-full border border-[var(--ink)] px-3 py-1 text-[12px] font-medium text-[var(--ink)] transition-colors hover:bg-[var(--fill)] hover:text-[var(--on-fill)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
               >
                 Open the lesson →
               </Link>

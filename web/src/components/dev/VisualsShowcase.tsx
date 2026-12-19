@@ -320,10 +320,10 @@ export function VisualsShowcase({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setChartMode(mode)}
-                  className="rounded-full border px-3 py-1 text-[12px] font-medium transition-colors"
+                  className="rounded-full border px-3 py-1 text-[12px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
                   style={{
-                    backgroundColor: active ? "var(--fin-equity)" : "var(--pane)",
-                    borderColor: active ? "var(--fin-equity)" : "var(--rule)",
+                    backgroundColor: active ? "var(--btn-primary-solid)" : "var(--pane)",
+                    borderColor: active ? "var(--btn-primary-solid)" : "var(--rule)",
                     color: active ? "#ffffff" : "var(--ink-2)",
                   }}
                 >
@@ -350,7 +350,7 @@ export function VisualsShowcase({
             <p className="mb-1.5 text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]">
               Emitted A2UI Actions ({actions.length})
             </p>
-            <pre className="overflow-x-auto whitespace-pre-wrap">
+            <pre className="overflow-x-auto whitespace-pre-wrap break-words">
               {JSON.stringify(actions[0], null, 2)}
             </pre>
           </div>
@@ -366,13 +366,13 @@ export function VisualsShowcase({
       </div>
 
       {/* 6. Live Backend @macro Preview Panel (#94 GET /macros + POST /{name}/preview) */}
-      <div className="space-y-4 rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] p-4">
+      <div className="min-w-0 space-y-4 rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <h3 className="font-mono text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--muted)]">
               Server @macro Live Preview ({macroOrder.length} Class 1 &amp; Lab Macros)
             </h3>
-            <p className="text-[13px] text-[var(--ink-2)]">
+            <p className="break-words text-[13px] text-[var(--ink-2)]">
               Hydrated from <span className="font-mono">GET {macroEndpointBase}</span>; moving
               controls re-runs server math via{" "}
               <span className="font-mono">POST {macroEndpointBase}/:name/preview</span>.
@@ -409,9 +409,9 @@ export function VisualsShowcase({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setRenderMode(id)}
-                    className="rounded-full px-2.5 py-0.5 font-mono text-[11px] transition-colors"
+                    className="rounded-full px-2.5 py-0.5 font-mono text-[11px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
                     style={{
-                      backgroundColor: active ? "var(--fin-equity)" : "transparent",
+                      backgroundColor: active ? "var(--btn-primary-solid)" : "transparent",
                       color: active ? "#ffffff" : "var(--ink-2)",
                     }}
                   >
@@ -435,10 +435,10 @@ export function VisualsShowcase({
             type="button"
             aria-pressed={selectedMacro === "all"}
             onClick={() => handleSelectMacro("all")}
-            className="rounded-full border px-3 py-1 font-mono text-[11.5px] transition-colors"
+            className="rounded-full border px-3 py-1 font-mono text-[11.5px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
             style={{
-              backgroundColor: selectedMacro === "all" ? "var(--fin-equity)" : "var(--paper)",
-              borderColor: selectedMacro === "all" ? "var(--fin-equity)" : "var(--rule)",
+              backgroundColor: selectedMacro === "all" ? "var(--btn-primary-solid)" : "var(--paper)",
+              borderColor: selectedMacro === "all" ? "var(--btn-primary-solid)" : "var(--rule)",
               color: selectedMacro === "all" ? "#ffffff" : "var(--ink-2)",
             }}
           >
@@ -452,10 +452,10 @@ export function VisualsShowcase({
                 type="button"
                 aria-pressed={active}
                 onClick={() => handleSelectMacro(macroName)}
-                className="rounded-full border px-3 py-1 font-mono text-[11.5px] transition-colors"
+                className="rounded-full border px-3 py-1 font-mono text-[11.5px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
                 style={{
-                  backgroundColor: active ? "var(--fin-equity)" : "var(--paper)",
-                  borderColor: active ? "var(--fin-equity)" : "var(--rule)",
+                  backgroundColor: active ? "var(--btn-primary-solid)" : "var(--paper)",
+                  borderColor: active ? "var(--btn-primary-solid)" : "var(--rule)",
                   color: active ? "#ffffff" : "var(--ink-2)",
                 }}
               >
@@ -484,7 +484,7 @@ export function VisualsShowcase({
               <article
                 key={macro.name}
                 data-server-macro={macro.name}
-                className="space-y-2.5 rounded-[12px] border border-[var(--rule)] bg-[var(--paper)] p-3.5"
+                className="min-w-0 space-y-2.5 rounded-[12px] border border-[var(--rule)] bg-[var(--paper)] p-3.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>

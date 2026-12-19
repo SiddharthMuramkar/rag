@@ -24,9 +24,16 @@ export function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
+function clampFinite(value: number): number {
+  if (!Number.isFinite(value)) {
+    return value > 0 ? Number.MAX_VALUE : value < 0 ? -Number.MAX_VALUE : 0;
+  }
+  return Math.max(-Number.MAX_VALUE, Math.min(Number.MAX_VALUE, value));
+}
+
 /**
  * Builds a safe non-degenerate numeric domain with gentle breathing room.
- * Never returns `min === max` or non-finite bounds.
+ * Never returns `min === max` or non-finite bounds, even for extreme ±1e308 inputs.
  */
 export function computeSafeDomain(
   values: readonly number[],
@@ -39,25 +46,27 @@ export function computeSafeDomain(
   let min = includeZero ? Math.min(0, ...finite) : Math.min(...finite);
   let max = includeZero ? Math.max(0, ...finite) : Math.max(...finite);
 
-  if (Math.abs(max - min) < 1e-9) {
+  const span = max - min;
+  if (Number.isFinite(span) && Math.abs(span) < 1e-9) {
     if (Math.abs(max) < 1e-9) {
       return { min: 0, max: 1 };
     }
     const pad = Math.abs(max) * 0.25;
-    min = includeZero ? Math.min(0, min - pad) : min - pad;
-    max = includeZero ? Math.max(0, max + pad) : max + pad;
-  } else {
-    const span = max - min;
+    const nextMin = clampFinite(min - pad);
+    const nextMax = clampFinite(max + pad);
+    min = includeZero ? Math.min(0, nextMin) : nextMin;
+    max = includeZero ? Math.max(0, nextMax) : nextMax;
+  } else if (Number.isFinite(span)) {
     const pad = span * 0.12;
-    if (max > 0) max += pad;
-    if (min < 0) min -= pad;
+    if (max > 0) max = clampFinite(max + pad);
+    if (min < 0) min = clampFinite(min - pad);
     if (!includeZero) {
-      min -= pad * 0.5;
-      max += pad * 0.5;
+      min = clampFinite(min - pad * 0.5);
+      max = clampFinite(max + pad * 0.5);
     }
   }
 
-  return { min, max };
+  return { min: clampFinite(min), max: clampFinite(max) };
 }
 
 export function scaleLinear(
@@ -67,11 +76,28 @@ export function scaleLinear(
   rangeStart: number,
   rangeEnd: number,
 ): number {
-  const span = domainMax - domainMin;
-  if (!Number.isFinite(value) || !Number.isFinite(span) || Math.abs(span) < 1e-12) {
+  if (!Number.isFinite(value) || !Number.isFinite(domainMin) || !Number.isFinite(domainMax)) {
     return round2((rangeStart + rangeEnd) / 2);
   }
-  const t = (value - domainMin) / span;
+  const span = domainMax - domainMin;
+  let t: number;
+  if (!Number.isFinite(span)) {
+    const halfSpan = domainMax / 2 - domainMin / 2;
+    if (!Number.isFinite(halfSpan) || Math.abs(halfSpan) < 1e-12) {
+      return round2((rangeStart + rangeEnd) / 2);
+    }
+    t = (value / 2 - domainMin / 2) / halfSpan;
+  } else if (Math.abs(span) < 1e-12) {
+    return round2((rangeStart + rangeEnd) / 2);
+  } else {
+    const delta = value - domainMin;
+    t = Number.isFinite(delta)
+      ? delta / span
+      : (value / 2 - domainMin / 2) / (span / 2);
+  }
+  if (!Number.isFinite(t)) {
+    return round2((rangeStart + rangeEnd) / 2);
+  }
   return round2(rangeStart + t * (rangeEnd - rangeStart));
 }
 
@@ -85,19 +111,22 @@ export function computeWaterfallSteps(
     const tag = (point.rawSeries ?? "").trim().toLowerCase();
     const explicitTotal =
       tag === "total" || tag === "subtotal" || tag === "anchor" || tag === "start";
+    const diff = point.value - running;
     const looksLikeClosingTotal =
       idx === points.length - 1 &&
       points.length > 1 &&
-      Math.abs(point.value - running) <= Math.max(1e-6, Math.abs(running) * 1e-4);
+      Number.isFinite(diff) &&
+      Math.abs(diff) <= Math.max(1e-6, Math.abs(running) * 1e-4);
 
     const isTotal = idx === 0 || explicitTotal || looksLikeClosingTotal;
 
     if (isTotal) {
-      steps.push({ point, start: 0, end: point.value, isTotal: true });
-      running = point.value;
+      const safeVal = clampFinite(point.value);
+      steps.push({ point, start: 0, end: safeVal, isTotal: true });
+      running = safeVal;
     } else {
       const start = running;
-      const end = running + point.value;
+      const end = clampFinite(running + point.value);
       steps.push({ point, start, end, isTotal: false });
       running = end;
     }

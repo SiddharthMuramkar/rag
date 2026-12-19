@@ -86,14 +86,14 @@ export function ComparisonTable({ component, ctx }: ComparisonTableProps) {
   return (
     <section
       aria-label={component.title ?? "Comparison table"}
-      className="rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] overflow-hidden"
+      className="min-w-0 rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] overflow-hidden"
     >
       {(component.title || (hasTaggableRows && taggedRows.length > 0)) ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rule)] px-4 py-3">
           {component.title ? (
             <h4
               data-course-content="true"
-              className="text-[14px] font-medium text-[var(--ink)]"
+              className="min-w-0 break-words text-[14px] font-medium text-[var(--ink)]"
             >
               <PlainText text={component.title} />
             </h4>
@@ -143,7 +143,7 @@ export function ComparisonTable({ component, ctx }: ComparisonTableProps) {
                 onMouseLeave={() => setHoveredLinkIdx(null)}
                 onFocus={() => setHoveredLinkIdx(idx)}
                 onBlur={() => setHoveredLinkIdx(null)}
-                className="inline-flex min-h-[28px] items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] leading-[1.3] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fin-equity)]"
+                className="inline-flex min-h-[28px] max-w-full flex-wrap items-center gap-1.5 break-words rounded-full border px-2.5 py-1 text-left text-[12px] leading-[1.3] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fin-equity)]"
                 style={{
                   backgroundColor: isActive
                     ? "var(--fin-growth-bg)"
@@ -155,7 +155,7 @@ export function ComparisonTable({ component, ctx }: ComparisonTableProps) {
                 }}
               >
                 <span data-course-content="true" className="font-medium">
-                  <PlainText text={fromLabel} />
+                  <PlainText text={fromLabel} interactive={false} />
                 </span>
                 <svg
                   width="14"
@@ -183,14 +183,14 @@ export function ComparisonTable({ component, ctx }: ComparisonTableProps) {
                   />
                 </svg>
                 <span data-course-content="true" className="font-medium">
-                  <PlainText text={toLabel} />
+                  <PlainText text={toLabel} interactive={false} />
                 </span>
                 {link.label ? (
                   <span
                     data-course-content="true"
                     className="text-[11px] opacity-80"
                   >
-                    — <PlainText text={link.label} />
+                    — <PlainText text={link.label} interactive={false} />
                   </span>
                 ) : null}
               </button>
@@ -208,7 +208,7 @@ export function ComparisonTable({ component, ctx }: ComparisonTableProps) {
                   key={`${column}-${colIdx}`}
                   scope="col"
                   data-course-content="true"
-                  className={`px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--ink-soft)] ${
+                  className={`px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--muted)] ${
                     colIdx === 0 ? "text-left" : "text-right"
                   }`}
                 >
@@ -271,12 +271,12 @@ export function ComparisonTable({ component, ctx }: ComparisonTableProps) {
                           className="mt-0.5 inline-flex h-[24px] w-[24px] shrink-0 items-center justify-center rounded-[6px] border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fin-equity)] disabled:cursor-not-allowed disabled:opacity-50"
                           style={{
                             backgroundColor: isTagged
-                              ? "var(--fin-equity)"
+                              ? "var(--btn-primary-solid)"
                               : "var(--paper)",
                             borderColor: isTagged
-                              ? "var(--fin-equity)"
-                              : "var(--rule-strong)",
-                            color: isTagged ? "#ffffff" : "var(--ink-soft)",
+                              ? "var(--btn-primary-solid)"
+                              : "var(--line-strong)",
+                            color: isTagged ? "#ffffff" : "var(--muted)",
                           }}
                         >
                           <svg
@@ -312,7 +312,7 @@ export function ComparisonTable({ component, ctx }: ComparisonTableProps) {
                         <div className="flex flex-wrap items-center gap-2">
                           <span
                             data-course-content="true"
-                            className="font-medium leading-[1.4]"
+                            className="break-words font-medium leading-[1.4]"
                           >
                             <PlainText text={row.label} />
                           </span>
