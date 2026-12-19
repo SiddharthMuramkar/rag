@@ -95,6 +95,7 @@ from core.domain.labs import (
     TrapOutcomeStatus,
 )
 from core.domain.mastery import (
+    EXPANDING_DECAY_WINDOWS_DAYS,
     Enrollment,
     EvidenceKind,
     LessonProgress,
@@ -106,6 +107,8 @@ from core.domain.mastery import (
     MisconceptionState,
     RemediationPath,
     RemediationStep,
+    decay_window_days,
+    max_review_stage,
 )
 from core.domain.retrieval import (
     Chunk,
@@ -185,6 +188,7 @@ __all__ = [
     "DecisionPrompt",
     "DeleteSurface",
     "Distractor",
+    "EXPANDING_DECAY_WINDOWS_DAYS",
     "Enrollment",
     "EntitlementAccessDecision",
     "EntitlementStatus",
@@ -280,5 +284,7 @@ __all__ = [
     "WidgetMount",
     "WidgetName",
     "apply_payment_event",
+    "decay_window_days",
     "evaluate_course_access",
+    "max_review_stage",
 ]

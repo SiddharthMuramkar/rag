@@ -11,10 +11,11 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCall
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 import agent.adapters.pydantic_ai_adapter as adapter_mod
+import agent.weave as weave_mod
 from agent.adapters.pydantic_ai_adapter import PydanticAIModelAdapter
 from agent.ports import ModelRoutingConfig
 from agent.tutor import TutorDeps, run_tutor_turn
-from agent.weave import resolve_lesson_weave, validate_callback_weave
+from agent.weave import resolve_lesson_weave
 from api.app import create_app
 from core.domain import (
     Chunk,
@@ -227,6 +228,7 @@ def test_decayed_earlier_concept_resurfaces_inside_later_track_lesson(monkeypatc
         body = res.json()
 
         resurfaced_ids = [c["concept_id"] for c in body["resurfaced_callbacks"]]
+        assert len(resurfaced_ids) <= 1
         assert "concept.income_statement" in resurfaced_ids
 
         opening_turn = body["turns"][0]["tutor_turn"]
@@ -236,10 +238,12 @@ def test_decayed_earlier_concept_resurfaces_inside_later_track_lesson(monkeypatc
         assert "concept.income_statement" in all_terms
 
 
-def test_tutor_output_validator_retries_when_model_omits_cross_track_callbacks(
+def test_beat1_callback_name_drop_validator_is_retired_without_retry(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """_validate_tutor_turn triggers ModelRetry if an opening turn skips required cross-track callbacks (§3, §5.4)."""
+    """Rigid Beat-1 callback name-drop validation is retired; organic opening turns pass on attempt 1 (#93)."""
+    assert not hasattr(weave_mod, "validate_callback_weave")
+
     catalog = load_curriculum()
     session = catalog.get_session("session.5_25_closing_thoughts")
     lesson = catalog.get_lesson(session.session_id)
@@ -256,10 +260,15 @@ def test_tutor_output_validator_retries_when_model_omits_cross_track_callbacks(
     resurfaced_ids = [c.concept_id for c in resurfaced_callbacks]
     assert "concept.balance_sheet" in declared_ids
     assert "concept.cost_of_equity" in declared_ids
+    assert len(resurfaced_ids) <= 1
 
-    # Direct unit verification of validate_callback_weave
-    missing_turn = TutorTurn(
-        say=[Paragraph(text="Let us wrap up valuation directly.", terms=["concept.narrative_and_numbers"])],
+    organic_turn = TutorTurn(
+        say=[
+            Paragraph(
+                text="Good valuation connects a clear business story to disciplined cash-flow numbers.",
+                terms=["concept.narrative_and_numbers"],
+            )
+        ],
         mount=[],
         check=None,
         advance=False,
@@ -273,55 +282,21 @@ def test_tutor_output_validator_retries_when_model_omits_cross_track_callbacks(
             )
         ],
     )
-    errors = validate_callback_weave(
-        session=session,
-        beat=opening_beat,
-        user_action="start",
-        active_remediation=None,
-        callbacks=all_callbacks,
-        declared_ids=declared_ids,
-        resurfaced_ids=resurfaced_ids,
-        output=missing_turn,
-    )
-    assert errors, "Expected weave validation error when opening turn omits cross-track callbacks"
 
-    # End-to-end Pydantic AI FunctionModel proving ModelRetry fires on attempt 1 and succeeds on attempt 2
     calls = {"count": 0}
 
-    def flaky_weave_model(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+    def organic_opening_model(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        _ = messages
         calls["count"] += 1
         tool_name = info.output_tools[0].name if info.output_tools else "final_result"
-        if calls["count"] == 1:
-            payload = missing_turn.model_dump(mode="json")
-            return ModelResponse(parts=[ToolCallPart(tool_name=tool_name, args=payload)])
-        # Attempt 2 satisfies the retry feedback by weaving Track 1 & Track 3 callbacks explicitly in prose & terms
-        woven_turn = TutorTurn(
-            say=[
-                Paragraph(
-                    text=(
-                        "Before closing valuation, tie back across tracks: the Balance Sheet anchors capital invested, "
-                        "and Cost of Equity sets the equity hurdle rate for narrative and numbers."
-                    ),
-                    terms=[
-                        "concept.balance_sheet",
-                        "concept.cost_of_equity",
-                        "concept.narrative_and_numbers",
-                    ],
-                )
-            ],
-            mount=[],
-            check=opening_beat.check,
-            advance=False,
-            cited=missing_turn.cited,
-        )
         if not info.output_tools:
-            return ModelResponse(parts=[TextPart(content=woven_turn.model_dump_json())])
-        return ModelResponse(parts=[ToolCallPart(tool_name=tool_name, args=woven_turn.model_dump(mode="json"))])
+            return ModelResponse(parts=[TextPart(content=organic_turn.model_dump_json())])
+        return ModelResponse(parts=[ToolCallPart(tool_name=tool_name, args=organic_turn.model_dump(mode="json"))])
 
     monkeypatch.setattr(
         adapter_mod,
         "_construct_provider_model",
-        lambda site, *, call_site, deps: FunctionModel(flaky_weave_model),
+        lambda site, *, call_site, deps: FunctionModel(organic_opening_model),
     )
 
     store = InMemoryVectorStore()
@@ -335,7 +310,7 @@ def test_tutor_output_validator_retries_when_model_omits_cross_track_callbacks(
         apply_migrations(db)
         seed_baseline_rows(db, catalog.tracks, catalog.concept_graph, catalog=catalog)
         deps = TutorDeps(
-            user_id="learner_retry_weave",
+            user_id="learner_organic_opening",
             session=session,
             beat=opening_beat,
             concept_graph=catalog.concept_graph,
@@ -353,8 +328,57 @@ def test_tutor_output_validator_retries_when_model_omits_cross_track_callbacks(
     finally:
         db.close()
 
-    assert calls["count"] == 2
-    assert execution.retry_count >= 1
-    assert execution.call_record.first_attempt_valid is False
-    assert "concept.balance_sheet" in execution.turn.say[0].terms
-    assert "concept.cost_of_equity" in execution.turn.say[0].terms
+    assert calls["count"] == 1
+    assert execution.retry_count == 0
+    assert execution.call_record.first_attempt_valid is True
+
+
+def test_classes_2_to_7_v1_beats_lessons_start_cleanly_without_beat1_validator(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Classes 2-7 v1_beats Lessons start cleanly with declared callbacks and <= 1 resurfaced overdue cue."""
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///:memory:")
+    app = create_app()
+    sample_sessions = (
+        "session.2_01_statistics_101",
+        "session.3_02_structure_of_business",
+        "session.4_01_what_is_corporate_finance",
+        "session.5_02_intrinsic_value_foundations",
+        "session.6_02_understanding_risk_defining",
+        "session.7_01_search_unifying_theory",
+    )
+    with TestClient(app) as client:
+        _seed_weave_retrieval(app)
+        user_id = "learner_v1_beats_regression"
+        t_old = datetime(2026, 10, 1, 9, 0, tzinfo=UTC)
+        t_now = t_old + timedelta(days=40)
+        assert (
+            client.put(
+                "/api/curriculum/preferences", json={"unlock_all": True}, headers={"x-learner-id": user_id}
+            ).status_code
+            == 200
+        )
+        repo = MasteryRepository(app.state.db)
+        for cid in ("concept.income_statement", "concept.balance_sheet", "concept.cash_flow_statement"):
+            repo.record_lesson_evidence(
+                user_id=user_id,
+                concept_id=cid,
+                target_level="working",
+                kind="beat_check",
+                source_id="session.1_02_income_statements",
+                summary=f"Earlier Class 1 check on {cid}.",
+                recorded_at=t_old,
+            )
+        app.state.lesson_service._clock = lambda: t_now
+
+        for session_id in sample_sessions:
+            res = client.post(
+                f"/api/lesson/{session_id}/start",
+                json={},
+                headers={"x-learner-id": user_id},
+            )
+            assert res.status_code == 200, f"{session_id} failed: {res.text}"
+            body = res.json()
+            assert body["callbacks"], f"Expected declared callbacks on {session_id}"
+            assert len(body["resurfaced_callbacks"]) <= 1, f"Expected <= 1 resurfaced cue on {session_id}"
+            assert body["turns"] and body["turns"][0]["tutor_turn"]["say"]

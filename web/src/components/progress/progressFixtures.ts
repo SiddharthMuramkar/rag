@@ -50,6 +50,7 @@ export function concept(
     last_seen: seen ? "2026-12-01T09:30:00Z" : null,
     decay_due_at: seen ? "2026-12-10T09:30:00Z" : null,
     evidence_count: seen ? 3 : 0,
+    review_stage: 0,
     is_frontier: !seen,
     is_locked: false,
     unmet_prerequisite_ids: [],
