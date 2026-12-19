@@ -40,6 +40,7 @@ from persistence.mastery_repo import MasteryRepository
 from persistence.migrator import apply_migrations
 from persistence.misconception_repo import MisconceptionRepository
 from retrieval.adapters.factory import build_adapters
+from retrieval.llm_rewrite import build_llm_rewriter
 from retrieval.ports import PUBLIC_RETRIEVAL_ERROR_MESSAGE, RetrievalBackendError
 from retrieval.service import RetrievalService
 
@@ -85,9 +86,11 @@ def create_app(
             raise RuntimeError("The deployed retrieval corpus is missing or empty.")
         retrieval_service = RetrievalService(
             embeddings=adapters.embeddings,
+            sparse_embeddings=adapters.sparse_embeddings,
             store=adapters.store,
             reranker=adapters.reranker,
             db=db,
+            llm_rewriter=build_llm_rewriter(),
         )
 
     mastery_repo = MasteryRepository(db)

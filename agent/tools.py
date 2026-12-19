@@ -99,11 +99,14 @@ def tool_retrieve_source(
     k: int = 3,
     tracks: list[TrackId] | None = None,
     source_kinds: list[SourceKind] | None = None,
+    widen_tracks: list[TrackId] | None = None,
+    widen_concepts: list[ConceptId] | None = None,
+    preview_only: bool = False,
     closest_fallback_concept: ConceptId | None = None,
 ) -> RetrieveSourceResult:
     """Search Damodaran corpus filtered by session_ids, concept_ids, or tracks (§7.4, §7.5)."""
     concept_list = list(concepts or [])
-    if not concept_list and not session_ids and not tracks:
+    if not preview_only and not concept_list and not session_ids and not tracks:
         raise ValueError("retrieve_source requires at least one concept_id, session_id, or track_id filter.")
     query = Query(
         text=text.strip() or "explain concept",
@@ -112,9 +115,26 @@ def tool_retrieve_source(
         tracks=tracks,
         max_difficulty=max_difficulty,
         source_kinds=source_kinds,
+        preview_only=preview_only,
         k=max(1, min(k, 8)),
     )
-    hits = retrieval.search(query)
+    if (widen_tracks or widen_concepts) and hasattr(retrieval, "search_with_trace"):
+        hits = retrieval.search_with_trace(
+            query, widen_tracks=widen_tracks, widen_concepts=widen_concepts
+        ).hits
+    else:
+        hits = retrieval.search(query)
+        if not hits and not preview_only and (widen_tracks or widen_concepts):
+            hits = retrieval.search(
+                Query(
+                    text=query.text,
+                    concepts=list(widen_concepts or ()),
+                    tracks=widen_tracks,
+                    max_difficulty=max_difficulty,
+                    source_kinds=source_kinds,
+                    k=query.k,
+                )
+            )
     if not hits:
         closest = closest_fallback_concept or (concept_list[0] if concept_list else None)
         return RetrieveSourceResult(

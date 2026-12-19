@@ -306,31 +306,54 @@ export interface DevRetrievalConceptOption {
   difficulty: number;
 }
 
-/** Index status, active adapter IDs, and selectable concepts/tracks for /dev/retrieval. */
+/** Selectable lesson/session filter option exposed to the /dev/retrieval playground. */
+export interface DevRetrievalSessionOption {
+  session_id: string;
+  title: string;
+  track_id: string;
+}
+
+/** Index status, active adapter IDs, hybrid/cascade config, and selectable filters for /dev/retrieval. */
 export interface DevRetrievalMetaResponse {
   indexed_chunks: number;
   vector_store: string;
   embeddings: string;
+  sparse_embeddings: string | null;
+  hybrid_enabled: boolean;
   reranker: string;
+  llm_rewriter: string | null;
+  cascade_widen_floor: number;
   source_kinds: Array<"lecture" | "slide" | "sheet" | "post" | "lab_guide">;
   concepts: DevRetrievalConceptOption[];
+  sessions: DevRetrievalSessionOption[];
   tracks: Track[];
 }
 
-/** Payload posted by the /dev/retrieval playground to test concept-filtered retrieval. */
+/** Payload posted by the /dev/retrieval playground to test scoped or preview-only hybrid retrieval. */
 export interface DevRetrievalSearchRequest {
   text: string;
-  concepts: string[];
+  concepts?: string[];
+  session_ids?: string[] | null;
   tracks?: string[] | null;
+  widen_tracks?: string[] | null;
+  preview_only?: boolean;
   max_difficulty?: number | null;
   k?: number;
   source_kinds?: Array<"lecture" | "slide" | "sheet" | "post" | "lab_guide"> | null;
   min_score?: number | null;
 }
 
-/** Full diagnostic retrieval response showing filters, candidates, hits, and logged call. */
+/** Full diagnostic retrieval response showing hybrid/cascade tier, rewrites, scores, hits, and logged call. */
 export interface DevRetrievalSearchResponse {
   query: Query;
+  rewritten_query: string | null;
+  rewrite_tier: "none" | "lexicon" | "llm";
+  cascade_tier: "lesson" | "class_widen" | "tangent_preview" | "direct";
+  hybrid_used: boolean;
+  llm_rewrite_used: boolean;
+  llm_rewrite_ms: number;
+  top_recall_score: number | null;
+  top_rerank_score: number | null;
   candidate_count: number;
   filtered_below_floor: number;
   relevance_floor: number;
