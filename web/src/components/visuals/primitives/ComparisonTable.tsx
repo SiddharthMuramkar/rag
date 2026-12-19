@@ -208,7 +208,7 @@ export function ComparisonTable({ component, ctx }: ComparisonTableProps) {
                   key={`${column}-${colIdx}`}
                   scope="col"
                   data-course-content="true"
-                  className={`px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--ink-soft)] ${
+                  className={`px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--muted)] ${
                     colIdx === 0 ? "text-left" : "text-right"
                   }`}
                 >
@@ -275,8 +275,8 @@ export function ComparisonTable({ component, ctx }: ComparisonTableProps) {
                               : "var(--paper)",
                             borderColor: isTagged
                               ? "var(--fin-equity)"
-                              : "var(--rule-strong)",
-                            color: isTagged ? "#ffffff" : "var(--ink-soft)",
+                              : "var(--line-strong)",
+                            color: isTagged ? "#ffffff" : "var(--muted)",
                           }}
                         >
                           <svg

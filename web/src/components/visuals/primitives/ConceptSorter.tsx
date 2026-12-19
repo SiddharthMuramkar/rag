@@ -79,7 +79,7 @@ export function ConceptSorter({ component, ctx }: ConceptSorterProps) {
                     className="inline-flex min-h-[28px] items-center rounded-full border px-3 py-1 text-[12px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fin-equity)] disabled:cursor-not-allowed disabled:opacity-55"
                     style={{
                       backgroundColor: isSelected ? accent : "var(--pane)",
-                      borderColor: isSelected ? accent : "var(--rule-strong)",
+                      borderColor: isSelected ? accent : "var(--line-strong)",
                       color: isSelected ? "#ffffff" : "var(--ink)",
                     }}
                   >
@@ -112,13 +112,13 @@ export function ConceptSorter({ component, ctx }: ConceptSorterProps) {
                 >
                   <PlainText text={bucketName} />
                 </h5>
-                <span className="text-[11px] tabular-nums text-[var(--ink-soft)]">
+                <span className="text-[11px] tabular-nums text-[var(--muted)]">
                   {placed.length}
                 </span>
               </div>
 
               {placed.length === 0 ? (
-                <p className="text-[12px] text-[var(--ink-soft)]">
+                <p className="text-[12px] text-[var(--muted)]">
                   No items placed yet
                 </p>
               ) : (
@@ -132,7 +132,7 @@ export function ConceptSorter({ component, ctx }: ConceptSorterProps) {
                         onClick={() =>
                           ctx.onInputChange(card.binding["@path"], null)
                         }
-                        className="inline-flex min-h-[26px] items-center gap-1 rounded-[8px] border border-[var(--rule)] bg-[var(--pane)] px-2 py-0.5 text-[12px] text-[var(--ink)] transition-colors hover:border-[var(--rule-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fin-equity)] disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex min-h-[26px] items-center gap-1 rounded-[8px] border border-[var(--rule)] bg-[var(--pane)] px-2 py-0.5 text-[12px] text-[var(--ink)] transition-colors hover:border-[var(--line-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fin-equity)] disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         <span data-course-content="true">
                           <PlainText text={card.label} />
@@ -140,7 +140,7 @@ export function ConceptSorter({ component, ctx }: ConceptSorterProps) {
                         {ctx.interactive ? (
                           <span
                             aria-hidden="true"
-                            className="text-[11px] text-[var(--ink-soft)]"
+                            className="text-[11px] text-[var(--muted)]"
                           >
                             ×
                           </span>
