@@ -8,23 +8,96 @@ from typing import Any
 from agent.lesson_state import LessonState, build_lesson_state, merge_widget_states
 from agent.turn_planner import find_beat
 from agent.weave import resolve_lesson_weave
-from core.domain import BeatId, Lesson, LessonProgress, Session, UserId
+from core.domain import BeatId, ConceptId, Lesson, LessonProgress, Session, UserId, WidgetMount
 from core.loader import CurriculumCatalog
 from core.progression import CurriculumProgression, compute_curriculum_progression
+from mastery.service import MasteryService
 from persistence.db import Database
-from persistence.lessons import list_lesson_turns, upsert_enrollment, upsert_lesson_progress
+from persistence.lab_repo import LabRepository
+from persistence.lessons import LessonTurnEntry, list_lesson_turns, upsert_enrollment, upsert_lesson_progress
 from persistence.mastery_repo import MasteryRepository
 from persistence.progression import get_unlock_all, list_completed_session_ids, record_session_completion
 from persistence.remediation import get_active_remediation_path, list_remediation_paths
 
 
 def compute_user_progression(db: Database, catalog: CurriculumCatalog, user_id: UserId) -> CurriculumProgression:
-    """Compute linear progression for a learner from persisted completions and unlock preference."""
+    """Compute linear progression for a learner from persisted completions, labs, and unlock preference."""
     return compute_curriculum_progression(
         catalog,
         completed_session_ids=list_completed_session_ids(db, user_id=user_id),
+        completed_lab_ids=LabRepository(db).list_completed_lab_ids(user_id=user_id),
         unlock_all=get_unlock_all(db, user_id=user_id),
     )
+
+
+def _hydrate_live_concept_maps(
+    lesson: Lesson,
+    turns: list[LessonTurnEntry],
+    *,
+    catalog: CurriculumCatalog,
+    mastery_repo: MasteryRepository,
+    user_id: UserId,
+    now: datetime,
+    callback_ids: tuple[ConceptId, ...],
+) -> tuple[Lesson, list[LessonTurnEntry]]:
+    """Replace any static ConceptMap fixture mounts in a lesson or its turns with live MasteryService mounts."""
+    has_lesson_map = any(w.widget == "ConceptMap" for beat in lesson.beats for w in beat.widgets)
+    has_turn_map = any(w.widget == "ConceptMap" for entry in turns for w in entry.tutor_turn.mount)
+    if not has_lesson_map and not has_turn_map:
+        return lesson, turns
+
+    service = MasteryService(catalog=catalog, repo=mastery_repo)
+    beat_concepts = {beat.beat_id: beat.concept_id for beat in lesson.beats}
+    cache: dict[ConceptId | None, WidgetMount] = {}
+
+    def _live_mount(concept_id: ConceptId | None, template: WidgetMount) -> WidgetMount:
+        base = cache.get(concept_id)
+        if base is None:
+            base = service.get_overview(
+                user_id,
+                now=now,
+                current_concept_id=concept_id,
+                callback_concept_ids=callback_ids,
+            ).concept_map_mount
+            cache[concept_id] = base
+        return base.model_copy(
+            update={
+                "anchor": template.anchor,
+                "interactive": template.interactive,
+                "report_events": template.report_events,
+            }
+        )
+
+    hydrated_beats = [
+        beat.model_copy(
+            update={
+                "widgets": [_live_mount(beat.concept_id, w) if w.widget == "ConceptMap" else w for w in beat.widgets]
+            }
+        )
+        if any(w.widget == "ConceptMap" for w in beat.widgets)
+        else beat
+        for beat in lesson.beats
+    ]
+    hydrated_lesson = lesson.model_copy(update={"beats": hydrated_beats}) if has_lesson_map else lesson
+
+    hydrated_turns = [
+        entry.model_copy(
+            update={
+                "tutor_turn": entry.tutor_turn.model_copy(
+                    update={
+                        "mount": [
+                            _live_mount(beat_concepts.get(entry.beat_id), w) if w.widget == "ConceptMap" else w
+                            for w in entry.tutor_turn.mount
+                        ]
+                    }
+                )
+            }
+        )
+        if any(w.widget == "ConceptMap" for w in entry.tutor_turn.mount)
+        else entry
+        for entry in turns
+    ]
+    return hydrated_lesson, hydrated_turns
 
 
 def hydrate_lesson_state(
@@ -43,12 +116,22 @@ def hydrate_lesson_state(
     active_rem = get_active_remediation_path(db, user_id=user_id, session_id=session.session_id)
     rem_history = list_remediation_paths(db, user_id=user_id, session_id=session.session_id)
     mastery, callbacks, resurfaced = resolve_lesson_weave(catalog, session, mastery_repo.get_mastery(user_id), now=now)
+    callback_ids = tuple(dict.fromkeys([*(c.concept_id for c in callbacks), *(c.concept_id for c in resurfaced)]))
+    live_lesson, live_turns = _hydrate_live_concept_maps(
+        lesson,
+        turns,
+        catalog=catalog,
+        mastery_repo=mastery_repo,
+        user_id=user_id,
+        now=now,
+        callback_ids=callback_ids,
+    )
     sp = compute_user_progression(db, catalog, user_id).get_session(session.session_id)
     return build_lesson_state(
         session=session,
-        lesson=lesson,
+        lesson=live_lesson,
         progress=progress,
-        turns=turns,
+        turns=live_turns,
         active_remediation=active_rem,
         remediation_history=rem_history,
         mastery=mastery,

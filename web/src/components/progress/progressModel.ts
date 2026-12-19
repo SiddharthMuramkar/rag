@@ -5,6 +5,7 @@
 import type {
   ConceptMasteryStatus,
   CurriculumOverviewResponse,
+  DecisionBriefsResponse,
   MasteryOverviewResponse,
 } from "@/generated/api";
 import { MASTERY_LEVELS, type MasteryLevel } from "@/copy/labels";
@@ -25,6 +26,32 @@ export type ClassIdeas = { key: string; number: number; title: string; ideas: Id
 export type RefreshRow = { key: string; name: string; classNumber: number; lessonId: string | null };
 
 export type LevelCount = { level: MasteryLevel; count: number };
+
+export type ConceptMapSummaryData = {
+  totalIdeas: number;
+  mastered: number;
+  practicing: number;
+  newIdeas: number;
+  refreshCount: number;
+};
+
+export type DecisionBriefEvidenceItem = {
+  label: string;
+  value: string;
+};
+
+export type DecisionBriefRow = {
+  key: string;
+  classNumber: number;
+  labTitle: string;
+  ticker: string;
+  peerTicker: string | null;
+  primaryCall: string;
+  secondaryCall: string | null;
+  evidencePills: DecisionBriefEvidenceItem[];
+  falsifier: string;
+  isBaselineSnapshot: boolean;
+};
 
 export function classBars(curriculum: Pick<CurriculumOverviewResponse, "tracks">): ClassBar[] {
   return [...curriculum.tracks]
@@ -84,5 +111,37 @@ export function refreshRows(mastery: Pick<MasteryOverviewResponse, "due_for_refr
     name: concept.name,
     classNumber: concept.track_number,
     lessonId: concept.introduced_in_session_id,
+  }));
+}
+
+export function conceptMapSummary(
+  mastery: Pick<MasteryOverviewResponse, "summary">,
+): ConceptMapSummaryData {
+  return {
+    totalIdeas: mastery.summary.total_concepts,
+    mastered: mastery.summary.solid_count,
+    practicing: mastery.summary.working_count,
+    newIdeas: mastery.summary.introduced_count,
+    refreshCount: mastery.summary.due_for_refresh_count,
+  };
+}
+
+export function decisionBriefRows(
+  data: Pick<DecisionBriefsResponse, "briefs" | "lab_titles">,
+): DecisionBriefRow[] {
+  return data.briefs.map((brief) => ({
+    key: brief.brief_id,
+    classNumber: brief.class_number,
+    labTitle: data.lab_titles[brief.lab_id] ?? "Real-World Lab",
+    ticker: brief.ticker,
+    peerTicker: brief.peer_ticker ?? null,
+    primaryCall: brief.verdict.primary_call,
+    secondaryCall: brief.verdict.secondary_call ?? null,
+    evidencePills: brief.evidence_pills.map((pill) => ({
+      label: pill.label,
+      value: pill.formatted_value,
+    })),
+    falsifier: brief.falsifier,
+    isBaselineSnapshot: brief.verdict.is_baseline_snapshot,
   }));
 }

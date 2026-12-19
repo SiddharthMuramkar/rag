@@ -12,17 +12,21 @@ from core.domain import (
     BeatId,
     Concept,
     ConceptId,
+    LabId,
     Mastery,
     Module,
     Session,
     SessionId,
     Track,
+    TrackId,
 )
+from core.domain.labs import ClassNumber
 from core.loader import CurriculumCatalog
 from core.progression import compute_curriculum_progression
 from mastery.service import MasteryService
 from persistence.assessment_repo import AssessmentRepository
 from persistence.db import Database
+from persistence.lab_repo import LabRepository
 from persistence.lessons import list_lesson_progress_for_user
 from persistence.progression import get_unlock_all, list_completed_session_ids, set_unlock_all
 
@@ -56,13 +60,32 @@ class ModuleOverview(BaseModel):
     sessions: list[SessionOverview] = Field(default_factory=list)
 
 
+class LabMilestoneOverview(BaseModel):
+    """One Real-World Lab milestone anchored inside a Class (recommended mid-Class or Class-end gate)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    lab_id: LabId
+    track_id: TrackId
+    class_number: ClassNumber
+    after_session_id: SessionId
+    title: str = Field(min_length=1)
+    summary: str = Field(min_length=1)
+    is_class_gate: bool = False
+    enabled: bool = False
+    unlocked: bool = False
+    completed: bool = False
+    locked_reason: str | None = None
+
+
 class TrackOverview(BaseModel):
-    """One of the seven top-level Classes paired with its authored Modules, Sessions, and completion progress."""
+    """One of the seven top-level Classes paired with its authored Modules, Sessions, and Real-World Labs."""
 
     model_config = ConfigDict(extra="forbid")
 
     track: Track
     modules: list[ModuleOverview] = Field(default_factory=list)
+    labs: list[LabMilestoneOverview] = Field(default_factory=list)
     completed_count: int = Field(default=0, ge=0)
     total_count: int = Field(default=0, ge=0)
     unlocked: bool = True
@@ -119,11 +142,14 @@ def get_curriculum_overview(request: Request) -> CurriculumOverviewResponse:
     mastery = mastery_service.get_effective_mastery(user_id)
     progress_by_session = list_lesson_progress_for_user(db, user_id=user_id)
     completed_ids = list_completed_session_ids(db, user_id=user_id)
+    lab_repo: LabRepository = request.app.state.lab_repo
+    completed_lab_ids = lab_repo.list_completed_lab_ids(user_id=user_id)
     unlock_all = get_unlock_all(db, user_id=user_id)
     progression = compute_curriculum_progression(
         catalog,
         completed_session_ids=completed_ids,
         started_session_ids=progress_by_session.keys(),
+        completed_lab_ids=completed_lab_ids,
         unlock_all=unlock_all,
     )
 
@@ -175,10 +201,27 @@ def get_curriculum_overview(request: Request) -> CurriculumOverviewResponse:
                 )
             module_overviews.append(ModuleOverview(module=mod, sessions=session_overviews))
         track_prog = progression.tracks.get(track.track_id)
+        track_labs = [
+            LabMilestoneOverview(
+                lab_id=lab.lab_id,
+                track_id=lab.track_id,
+                class_number=lab.class_number,
+                after_session_id=lab.after_session_id,
+                title=lab.title,
+                summary=lab.summary,
+                is_class_gate=lab.is_class_gate,
+                enabled=lab.enabled,
+                unlocked=lab.unlocked,
+                completed=lab.completed,
+                locked_reason=lab.locked_reason,
+            )
+            for lab in progression.labs_for_track(track.track_id)
+        ]
         track_overviews.append(
             TrackOverview(
                 track=track,
                 modules=module_overviews,
+                labs=track_labs,
                 completed_count=track_prog.completed_count if track_prog is not None else 0,
                 total_count=track_prog.total_count if track_prog is not None else 0,
                 unlocked=track_prog.unlocked if track_prog is not None else True,

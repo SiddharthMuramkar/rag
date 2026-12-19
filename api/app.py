@@ -18,6 +18,7 @@ from api.dev_traces import router as dev_traces_router
 from api.entitlements import router as entitlements_router
 from api.history import router as history_router
 from api.identity import require_maintainer, resolve_user_id
+from api.labs import router as labs_router
 from api.lesson import router as lesson_router
 from api.mastery import router as mastery_router
 from api.telemetry import configure_telemetry
@@ -147,6 +148,7 @@ def create_app(
     learner_routers = (
         curriculum_router,
         lesson_router,
+        labs_router,
         assessment_router,
         mastery_router,
         widgets_router,

@@ -182,8 +182,8 @@ def build_concept_map_mount(
     props = ConceptMapProps(
         title="Your Concept Map — Mastery & Cross-Track Weave",
         explanation=(
-            "Every node reflects real evidence from your lessons and isolated tests. "
-            "Click any concept to inspect prerequisites, dependents, decay status, and why Diversified knows what you know."
+            "Every concept reflects real progress from your lessons and short tests. "
+            "Click any concept to inspect prerequisites, dependents, and what is ready for a refresh."
         ),
         tracks=tracks,
         nodes=nodes,

@@ -34,6 +34,7 @@ from api.curriculum import (  # noqa: E402
     CurriculumOverviewResponse,
     CurriculumPreferencesRequest,
     CurriculumPreferencesResponse,
+    LabMilestoneOverview,
     ModuleOverview,
     SessionOverview,
     TrackOverview,
@@ -59,6 +60,7 @@ from api.dev_traces import (  # noqa: E402
     DevSessionTraceResponse,
     SessionTraceEvent,
 )
+from api.labs import DecisionBriefsResponse  # noqa: E402
 from api.lesson import (  # noqa: E402
     LessonProgressSaveRequest,
     LessonProgressSaveResponse,
@@ -366,11 +368,13 @@ VISUAL_UNIONS: tuple[tuple[str, str], ...] = (
 API_MODELS: tuple[type[BaseModel], ...] = (
     SessionOverview,
     ModuleOverview,
+    LabMilestoneOverview,
     TrackOverview,
     CurriculumOverviewResponse,
     CurriculumPreferencesRequest,
     CurriculumPreferencesResponse,
     ConceptCardResponse,
+    DecisionBriefsResponse,
     LessonTurnEntry,
     LessonState,
     LessonTurnRequest,

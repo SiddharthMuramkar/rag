@@ -1,7 +1,7 @@
 // AUTO-GENERATED from Python Pydantic models via scripts/generate_ts_types.py.
 // Do not edit by hand — run `uv run python scripts/generate_ts_types.py` instead.
 
-import type { ChoiceOption, ClassificationItem, Concept, ConceptBreakdown, Distractor, Hit, InterpretationItem, ItemGrade, Lesson, LessonProgress, Mastery, MasteryEvidence, ModelCallRecord, ModelTaskItem, Module, MultipleChoiceItem, NumericItem, Query, RemediationPath, RetrievalCallRecord, RubricCriterion, Session, Track, TutorTurn, Widget, WidgetEvent, WidgetMount } from "./domain";
+import type { AnchorCompanySelection, ChoiceOption, ClassificationItem, Concept, ConceptBreakdown, DecisionBrief, Distractor, Hit, InterpretationItem, ItemGrade, Lesson, LessonProgress, Mastery, MasteryEvidence, ModelCallRecord, ModelTaskItem, Module, MultipleChoiceItem, NumericItem, Query, RemediationPath, RetrievalCallRecord, RubricCriterion, Session, Track, TutorTurn, Widget, WidgetEvent, WidgetMount } from "./domain";
 
 /** One Session card with linear progression unlock state and saved resume progress. */
 export interface SessionOverview {
@@ -24,10 +24,26 @@ export interface ModuleOverview {
   sessions: SessionOverview[];
 }
 
-/** One of the seven top-level Classes paired with its authored Modules, Sessions, and completion progress. */
+/** One Real-World Lab milestone anchored inside a Class (recommended mid-Class or Class-end gate). */
+export interface LabMilestoneOverview {
+  lab_id: string;
+  track_id: string;
+  class_number: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  after_session_id: string;
+  title: string;
+  summary: string;
+  is_class_gate: boolean;
+  enabled: boolean;
+  unlocked: boolean;
+  completed: boolean;
+  locked_reason: string | null;
+}
+
+/** One of the seven top-level Classes paired with its authored Modules, Sessions, and Real-World Labs. */
 export interface TrackOverview {
   track: Track;
   modules: ModuleOverview[];
+  labs: LabMilestoneOverview[];
   completed_count: number;
   total_count: number;
   unlocked: boolean;
@@ -59,6 +75,13 @@ export interface ConceptCardResponse {
   prerequisites: Concept[];
   dependents: Concept[];
   introduced_in_session_title: string | null;
+}
+
+/** Chronological Anchor Company Decision Brief timeline for /progress and cross-Class carry-over. */
+export interface DecisionBriefsResponse {
+  anchor_company: AnchorCompanySelection | null;
+  briefs: DecisionBrief[];
+  lab_titles: Record<string, string>;
 }
 
 /** One persisted learner-tutor exchange inside a Session, restored on resume and inspected in /dev/traces. */
