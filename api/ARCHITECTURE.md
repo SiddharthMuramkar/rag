@@ -39,6 +39,8 @@
   - `POST /api/widgets/validate` — server-side `WidgetMount` validation returning a normalized mount or explicit errors.
   - `POST /api/widgets/events` — validates typed `WidgetEvent` payloads against widget schemas, persists to `widget_events`, and merges state into `lesson_progress.widget_states`.
   - `GET /api/widgets/events` — lists recent persisted `WidgetEvent` rows.
+- `api/finance.py` (`/api/finance` — non-LLM, zero `agent`/`retrieval`/`persistence` imports):
+  - `POST /api/finance/compute` — validates typed `FinanceComputeRequest` (`operation`, `params`, optional `unit_scale`), dispatches deterministically through `visuals.calculators.dispatch_finance_calculation`, returns `FinanceComputeResponse` with structured `result` plus flattened `/computed/*` `DataModelEntry` rows, and rejects invalid inputs with HTTP 422.
 - `api/history.py` (`/api/course/history`):
   - `GET /api/course/history` — read-only compatibility endpoint returning the signed-in learner's previous-course lessons and paginated `test_attempts` via `persistence/legacy_history.py` (`Cache-Control: private, no-store`; rejects `offline-learner` with 401).
 - `api/entitlements.py` (`/api/entitlements`, feature-flagged by `DIVERSIFIED_BILLING_ENABLED`, default `0`):
@@ -64,6 +66,7 @@
 | Isolated assessment endpoints or view payloads | `api/assessment.py` or `assessment/views.py` (then run `scripts/generate_ts_types.py`) |
 | Mastery overview, decay queue, or Concept ledger payloads | `api/mastery.py` or `mastery/views.py` (then run `scripts/generate_ts_types.py`) |
 | Widget catalog, mount validation, or event endpoints | `api/widgets.py` (then run `scripts/generate_ts_types.py`) |
+| Non-LLM deterministic finance compute RPC endpoint | `api/finance.py` or `visuals/calculators.py` (then run `scripts/generate_ts_types.py`) |
 | Prior-course history compatibility endpoint | `api/history.py` or `persistence/legacy_history.py` |
 | Feature-flagged purchase entitlements, checkout gate, or signed reconciliation endpoints | `api/entitlements.py`, `persistence/entitlement_repo.py`, or `core/domain/entitlements.py` |
 | Maintainer retrieval playground or widget gallery fixtures | `api/dev.py` (then run `scripts/generate_ts_types.py`) |

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
@@ -15,12 +16,20 @@ from agent.lesson_state import (
 )
 from agent.ports import ModelPort
 from agent.turn_planner import find_beat, resolve_pending_check
+from agent.tutor_types import PlannedTurn
 from agent.weave import resolve_lesson_weave
 from core.domain import BeatId, Lesson, LessonProgress, RemediationPath, Session, SessionId, UserId
 from core.loader import CurriculumCatalog
 from core.progression import CurriculumProgression, compute_curriculum_progression
 from persistence.db import Database
-from persistence.lessons import get_lesson_progress, list_lesson_turns, upsert_enrollment, upsert_lesson_progress
+from persistence.lessons import (
+    LessonTurnEntry,
+    UserTurnAction,
+    get_lesson_progress,
+    list_lesson_turns,
+    upsert_enrollment,
+    upsert_lesson_progress,
+)
 from persistence.mastery_repo import MasteryRepository
 from persistence.progression import get_unlock_all, list_completed_session_ids, record_session_completion
 from persistence.remediation import get_active_remediation_path, list_remediation_paths
@@ -140,6 +149,22 @@ def persist_non_test_completion(
         db, user_id=user_id, session_id=session.session_id, completion_kind="lesson_completed", completed_at=now
     )
     return progress
+
+
+def should_escalate_to_deep_tutor(
+    action: UserTurnAction,
+    plan: PlannedTurn,
+    prior_turns: Sequence[LessonTurnEntry],
+) -> bool:
+    """Deterministically route consecutive confusion or deep-dive requests to `tutor_deep` (§6.1)."""
+    msg_lower = plan.user_message.lower()
+    if "tell me more" in msg_lower or "dig deeper" in msg_lower:
+        return True
+    if action == "confused" and prior_turns:
+        last = prior_turns[-1]
+        if last.user_action == "confused" and last.beat_id == plan.beat.beat_id:
+            return True
+    return False
 
 
 def grade_pending_check(

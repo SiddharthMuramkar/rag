@@ -1,4 +1,4 @@
-"""Server-side TutorReply & TutorTurn validation and deterministic TutorTurn assembly (§5.1-§5.3, §6.3)."""
+"""Server-side TutorReply & TutorTurn validation (reassembly, pacing, inline plain-language scrub) and assembly (§5.1-§5.3, §6.3)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ from pydantic_ai import ModelRetry
 
 from agent.plain_language import find_internal_terms, replace_internal_terms
 from agent.prefetch import resolve_allowed_widgets_for_beat
-from agent.weave import validate_callback_weave
 from core.domain import SourceRef, TutorReply, TutorTurn, WidgetMount
 from widgets.registry import (
     UnknownWidgetError,
@@ -172,20 +171,8 @@ def validate_plain_language[T: (TutorTurn, TutorReply)](output: T, *, final_atte
 
 
 def validate_tutor_reply(deps: TutorDeps, output: TutorReply, *, final_attempt: bool = False) -> TutorReply:
-    """Run server-side semantic checks on strict NativeOutput TutorReply (reassembly, weave, pacing, inline scrub)."""
+    """Run server-side semantic checks on strict NativeOutput TutorReply (reassembly, pacing, inline scrub)."""
     validate_reassembly(deps, output)
-    weave_errors = validate_callback_weave(
-        session=deps.session,
-        beat=deps.beat,
-        user_action=deps.user_action,
-        active_remediation=deps.active_remediation,
-        callbacks=deps.callbacks,
-        declared_ids=deps.declared_callback_ids,
-        resurfaced_ids=deps.resurfaced_callback_ids,
-        output=output,
-    )
-    if weave_errors:
-        raise ModelRetry(" ".join(weave_errors))
     output = validate_plain_language(output, final_attempt=final_attempt)
     validate_brevity_and_pacing(deps, output, final_attempt=final_attempt)
     return output
@@ -247,19 +234,6 @@ def validate_tutor_turn(deps: TutorDeps, output: TutorTurn, *, final_attempt: bo
                 final_attempt=True,
             )
     validate_reassembly(deps, output)
-
-    weave_errors = validate_callback_weave(
-        session=deps.session,
-        beat=deps.beat,
-        user_action=deps.user_action,
-        active_remediation=deps.active_remediation,
-        callbacks=deps.callbacks,
-        declared_ids=deps.declared_callback_ids,
-        resurfaced_ids=deps.resurfaced_callback_ids,
-        output=output,
-    )
-    if weave_errors:
-        raise ModelRetry(" ".join(weave_errors))
 
     output = validate_plain_language(output, final_attempt=final_attempt)
     validate_brevity_and_pacing(deps, output, final_attempt=final_attempt)

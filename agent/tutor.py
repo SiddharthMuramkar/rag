@@ -255,7 +255,7 @@ def compute_finance(
 
 @tutor_agent.output_validator
 def _validate_tutor_turn(ctx: RunContext[TutorDeps], output: TutorReply) -> TutorReply:
-    """Enforce server-side reassembly, callback weaving, pacing, and inline plain-language scrubbing."""
+    """Enforce server-side reassembly, pacing, and inline plain-language scrubbing."""
     if ctx.partial_output:
         return output
     return validate_tutor_reply(ctx.deps, output, final_attempt=ctx.last_attempt)

@@ -8,11 +8,21 @@ from datetime import datetime
 from assessment.ports import AttemptImmutableError
 from assessment.remediation import AttemptEvaluation, compute_dependent_session_gates, evaluate_attempt_outcome
 from assessment.views import AssessmentResultView
-from core.domain import Assessment, Attempt, ConceptBreakdown, ConceptId, ItemGrade, SessionId, UserId
+from core.domain import (
+    Assessment,
+    AssessmentItemRole,
+    Attempt,
+    ConceptBreakdown,
+    ConceptId,
+    ItemGrade,
+    SessionId,
+    UserId,
+)
 from core.loader import CurriculumCatalog
 from persistence.assessment_repo import AssessmentRepository
 from persistence.db import Connection
 from persistence.mastery_repo import MasteryRepository
+from persistence.misconception_repo import MisconceptionRepository
 from persistence.progression import get_unlock_all, list_completed_session_ids, record_session_completion
 
 
@@ -74,16 +84,23 @@ def build_result_view(
     )
 
 
-def _find_probing_grade(concept_id: ConceptId, grades: Sequence[ItemGrade]) -> ItemGrade:
-    """Return the first ItemGrade probing or remediating concept_id, falling back to the first grade."""
-    return next(
-        (
-            g
-            for g in grades
-            if concept_id in g.concept_ids or (g.remediation is not None and g.remediation.concept_id == concept_id)
-        ),
-        grades[0],
-    )
+def _find_probing_grade_and_role(
+    concept_id: ConceptId,
+    grades: Sequence[ItemGrade],
+    assessment: Assessment,
+) -> tuple[ItemGrade, AssessmentItemRole]:
+    """Return (probing_grade, role) for concept_id, treating interleaved-only concepts as interleaved_review."""
+    matching = [
+        g
+        for g in grades
+        if concept_id in g.concept_ids or (g.remediation is not None and g.remediation.concept_id == concept_id)
+    ]
+    if not matching:
+        return grades[0], assessment.role_for(grades[0].item_id)
+    current = [g for g in matching if g.role == "current_lesson" and assessment.role_for(g.item_id) == "current_lesson"]
+    if current:
+        return current[0], "current_lesson"
+    return matching[0], "interleaved_review"
 
 
 def write_attempt_mastery_evidence(
@@ -95,22 +112,42 @@ def write_attempt_mastery_evidence(
     attempt: Attempt,
     evaluation: AttemptEvaluation,
     submitted_at: datetime,
+    misconception_repo: MisconceptionRepository | None = None,
 ) -> None:
-    """Record immutable assessment_item MasteryEvidence rows inside the active submission transaction (§9.1)."""
-    # Only isolated test-surface evidence may grant 'solid' (§9.1); gaps step below 'working'.
+    """Record mastery evidence and misconception_ledger transitions inside the active submission transaction."""
     for entry in evaluation.concept_breakdown:
-        probing = _find_probing_grade(entry.concept_id, evaluation.enriched_grades)
+        probing, role = _find_probing_grade_and_role(entry.concept_id, evaluation.enriched_grades, assessment)
+        passed = entry.status == "solid"
         mastery_repo.record_assessment_evidence(
             user_id=user_id,
             concept_id=entry.concept_id,
-            passed=(entry.status == "solid"),
+            passed=passed,
             attempt_id=attempt.attempt_id,
             item_id=probing.item_id,
             source_id=assessment.assessment_id,
             summary=entry.summary,
+            role=role,
             recorded_at=submitted_at,
             connection=conn,
         )
+        if misconception_repo is not None:
+            if passed:
+                misconception_repo.resolve_for_concept(
+                    user_id=user_id,
+                    concept_id=entry.concept_id,
+                    resolved_at=submitted_at,
+                    connection=conn,
+                )
+            else:
+                misconception_repo.record_misconception(
+                    user_id=user_id,
+                    concept_id=entry.concept_id,
+                    source_kind="assessment_item",
+                    source_id=probing.item_id,
+                    summary=entry.summary,
+                    recorded_at=submitted_at,
+                    connection=conn,
+                )
 
 
 def finalize_submission(
@@ -126,6 +163,7 @@ def finalize_submission(
 ) -> AssessmentResultView:
     """Evaluate grades, atomically seal the Attempt + write Mastery evidence, and build the result view."""
     evaluation = evaluate_session_grades(catalog=catalog, session_id=assessment.session_id, grades=raw_grades)
+    misconception_repo = MisconceptionRepository(repo.db)
 
     def write_mastery(conn: Connection) -> None:
         write_attempt_mastery_evidence(
@@ -136,6 +174,7 @@ def finalize_submission(
             attempt=attempt,
             evaluation=evaluation,
             submitted_at=submitted_at,
+            misconception_repo=misconception_repo,
         )
         if evaluation.passed:
             record_session_completion(
