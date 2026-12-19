@@ -21,6 +21,7 @@ import {
   isAuthEnforced,
   isWorkosAuthConfigured,
   OFFLINE_MOCK_COOKIE_NAME,
+  parseCookieValues,
   resolveOfflineLearnerId,
 } from "@/lib/auth/config";
 
@@ -71,12 +72,12 @@ function relay(upstream: Response): Response {
     });
   }
 
-  if (contentType.startsWith("image/png")) {
+  if (upstream.status === 200 && contentType.startsWith("image/png")) {
     return new Response(upstream.body, {
       status: upstream.status,
       headers: {
         "content-type": "image/png",
-        "cache-control": "public, max-age=86400",
+        "cache-control": "private, max-age=86400",
       },
     });
   }
@@ -90,16 +91,6 @@ function relay(upstream: Response): Response {
   });
 }
 
-function cookieValue(request: Request, name: string): string | undefined {
-  for (const part of (request.headers.get("cookie") ?? "").split(";")) {
-    const separator = part.indexOf("=");
-    if (separator !== -1 && part.slice(0, separator).trim() === name) {
-      return part.slice(separator + 1).trim();
-    }
-  }
-  return undefined;
-}
-
 function setLearnerIdentity(
   headers: Headers,
   request: Request,
@@ -107,8 +98,14 @@ function setLearnerIdentity(
   secret: string,
 ): void {
   if (userId === null) {
-    const mockCookie = cookieValue(request, OFFLINE_MOCK_COOKIE_NAME);
-    headers.set(LEARNER_ID_HEADER, resolveOfflineLearnerId(mockCookie));
+    const mockCookies = parseCookieValues(
+      request.headers.get("cookie"),
+      OFFLINE_MOCK_COOKIE_NAME,
+    );
+    headers.set(
+      LEARNER_ID_HEADER,
+      resolveOfflineLearnerId(mockCookies.length > 0 ? mockCookies : undefined),
+    );
     return;
   }
   headers.set(LEARNER_ID_HEADER, userId);

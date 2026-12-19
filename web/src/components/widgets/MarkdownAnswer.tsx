@@ -10,9 +10,33 @@ import { normalizeDamodaranMarkdown } from "@/lib/markdown";
 import { safeHref } from "@/lib/safeHref";
 
 const BFF_ASSET_PREFIX = "/api/bff/api/assets/";
+const UNSAFE_ASSET_PATTERN = /(?:[\x00-\x1f\x7f\\]|\/\/|\.\.|%2e|%2f|%5c)/i;
+
+function sanitizeBffAssetSrc(src: unknown): string | null {
+  if (typeof src !== "string") return null;
+  const trimmed = src.trim();
+  if (!trimmed.startsWith(BFF_ASSET_PREFIX) || UNSAFE_ASSET_PATTERN.test(trimmed)) {
+    return null;
+  }
+  try {
+    const parsed = new URL(trimmed, "http://diversified.local");
+    if (
+      parsed.origin !== "http://diversified.local" ||
+      !parsed.pathname.startsWith(BFF_ASSET_PREFIX) ||
+      parsed.pathname.length <= BFF_ASSET_PREFIX.length ||
+      parsed.search.length > 0 ||
+      parsed.hash.length > 0
+    ) {
+      return null;
+    }
+    return parsed.pathname;
+  } catch {
+    return null;
+  }
+}
 
 // No rehype-raw: raw HTML is never rendered. Math goes through KaTeX.
-// Links open safely via safeHref. Images load only from our BFF asset prefix.
+// Links open safely via safeHref. Images load only from our normalized BFF asset prefix.
 const COMPONENTS: Components = {
   a({ href, children }) {
     const safe = href === undefined ? undefined : safeHref(href);
@@ -29,13 +53,14 @@ const COMPONENTS: Components = {
     );
   },
   img({ src, alt }) {
-    if (typeof src !== "string" || !src.startsWith(BFF_ASSET_PREFIX)) {
+    const safeSrc = sanitizeBffAssetSrc(src);
+    if (!safeSrc) {
       return alt ? <>{alt}</> : null;
     }
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={src}
+        src={safeSrc}
         alt={alt ?? ""}
         loading="lazy"
         className="my-3 max-w-full rounded-[8px] border border-[var(--line)] bg-[var(--paper)]"

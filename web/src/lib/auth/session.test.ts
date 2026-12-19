@@ -67,7 +67,7 @@ describe("getServerAuthSession", () => {
     expect(withAuthMock).not.toHaveBeenCalled();
   });
 
-  it("respects the signed-out offline mock cookie (B6)", async () => {
+  it("respects the signed-out offline mock cookie and duplicate/malformed values (B6)", async () => {
     process.env.RAGBOT_OFFLINE = "1";
     process.env.RAGBOT_OFFLINE_MOCK_USER = "1";
     cookiesMock.mockResolvedValueOnce({
@@ -77,6 +77,13 @@ describe("getServerAuthSession", () => {
     const session = await getServerAuthSession();
     expect(session).toEqual({ enabled: true, user: null, isOfflineMock: true });
     expect(withAuthMock).not.toHaveBeenCalled();
+
+    cookiesMock.mockResolvedValueOnce({
+      getAll: (name: string) =>
+        name === "diversified_offline_mock" ? [{ value: "1" }, { value: "0" }] : [],
+    });
+    const dupSession = await getServerAuthSession();
+    expect(dupSession).toEqual({ enabled: true, user: null, isOfflineMock: true });
   });
 
   it("returns disabled auth in standard offline bypass mode", async () => {

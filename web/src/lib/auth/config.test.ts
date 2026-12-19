@@ -45,6 +45,8 @@ describe("auth config", () => {
     expect(resolveOfflineLearnerId(undefined)).toBe(OFFLINE_MOCK_USER.id);
     expect(resolveOfflineLearnerId("1")).toBe(OFFLINE_MOCK_USER.id);
     expect(resolveOfflineLearnerId("0")).toBe(OFFLINE_ANONYMOUS_LEARNER_ID);
+    expect(resolveOfflineLearnerId("invalid")).toBe(OFFLINE_ANONYMOUS_LEARNER_ID);
+    expect(resolveOfflineLearnerId("")).toBe(OFFLINE_ANONYMOUS_LEARNER_ID);
 
     vi.stubEnv("RAGBOT_OFFLINE_MOCK_USER", "");
     expect(resolveOfflineLearnerId("1")).toBe(OFFLINE_ANONYMOUS_LEARNER_ID);
@@ -100,6 +102,16 @@ describe("auth config", () => {
     expect(sanitizeReturnTo("/sign-up")).toBe(DEFAULT_POST_LOGIN_PATH);
     expect(sanitizeReturnTo("/auth/callback?code=123")).toBe(DEFAULT_POST_LOGIN_PATH);
     expect(sanitizeReturnTo("/api/auth/magic-auth/send")).toBe(DEFAULT_POST_LOGIN_PATH);
+    // Dot-segment / backslash / control-char open-redirect bypasses (DEF-0022)
+    expect(sanitizeReturnTo("/..//evil.example")).toBe(DEFAULT_POST_LOGIN_PATH);
+    expect(sanitizeReturnTo("/.//evil.example")).toBe(DEFAULT_POST_LOGIN_PATH);
+    expect(sanitizeReturnTo("/learn/../../..//evil.example")).toBe(DEFAULT_POST_LOGIN_PATH);
+    expect(sanitizeReturnTo("/login/..//evil.example")).toBe(DEFAULT_POST_LOGIN_PATH);
+    expect(sanitizeReturnTo("/..\\\\evil.example")).toBe(DEFAULT_POST_LOGIN_PATH);
+    expect(sanitizeReturnTo("/learn/%2e%2e/..//evil.example")).toBe(DEFAULT_POST_LOGIN_PATH);
+    expect(sanitizeReturnTo("/learn\x07bad")).toBe(DEFAULT_POST_LOGIN_PATH);
+    expect(sanitizeReturnTo("/learn\x1fbad")).toBe(DEFAULT_POST_LOGIN_PATH);
+    expect(sanitizeReturnTo("/learn\x7fbad")).toBe(DEFAULT_POST_LOGIN_PATH);
   });
 
   it("resolves dynamic callback origins strictly for ragbot Vercel Preview hosts", () => {

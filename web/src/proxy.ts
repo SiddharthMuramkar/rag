@@ -3,11 +3,14 @@ import { authkit, handleAuthkitProxy } from "@workos-inc/authkit-nextjs";
 import {
   getOfflineMockUser,
   isOfflineAuthBypassEnabled,
+  isOfflineMockSignedOutValues,
   isWorkosAuthConfigured,
   OFFLINE_MOCK_COOKIE_NAME,
   OFFLINE_MOCK_SESSION_PATH,
-  OFFLINE_MOCK_SIGNED_OUT_VALUE,
+  OFFLINE_MOCK_SIGNED_IN_VALUE,
+  parseCookieValues,
   resolvePreviewRedirectUri,
+  resolveSameOriginRedirect,
   sanitizeReturnTo,
 } from "@/lib/auth/config";
 
@@ -50,8 +53,19 @@ function clearStaleOfflineMockCookie(request: NextRequest, response: NextRespons
   return response;
 }
 
+function isOfflineMockRequestSignedOut(request: NextRequest): boolean {
+  const headerValues = parseCookieValues(request.headers.get("cookie"), OFFLINE_MOCK_COOKIE_NAME);
+  if (headerValues.length > 0) {
+    return isOfflineMockSignedOutValues(headerValues);
+  }
+  const cookieValues = request.cookies
+    .getAll(OFFLINE_MOCK_COOKIE_NAME)
+    .map((cookie) => cookie.value);
+  return isOfflineMockSignedOutValues(cookieValues);
+}
+
 function withOfflineMockCookie(response: NextResponse): NextResponse {
-  response.cookies.set(OFFLINE_MOCK_COOKIE_NAME, "1", {
+  response.cookies.set(OFFLINE_MOCK_COOKIE_NAME, OFFLINE_MOCK_SIGNED_IN_VALUE, {
     path: "/",
     sameSite: "lax",
     httpOnly: false,
@@ -75,6 +89,12 @@ export async function proxy(request: NextRequest) {
         { status: 404, headers: { "Cache-Control": "no-store" } },
       );
     }
+    if (isOfflineMockRequestSignedOut(request)) {
+      return NextResponse.json(
+        { enabled: true, user: null },
+        { status: 200, headers: { "Cache-Control": "no-store" } },
+      );
+    }
     return NextResponse.json(
       { enabled: true, user: mockUser },
       { status: 200, headers: { "Cache-Control": "no-store" } },
@@ -85,14 +105,14 @@ export async function proxy(request: NextRequest) {
     const mockUser = getOfflineMockUser();
     if (mockUser) {
       if (shouldRedirectSignedInFromLogin(request)) {
-        const destination = new URL(
-          sanitizeReturnTo(request.nextUrl.searchParams.get("returnTo")),
+        const destination = resolveSameOriginRedirect(
+          request.nextUrl.searchParams.get("returnTo"),
           request.url,
         );
         return withOfflineMockCookie(NextResponse.redirect(destination, 307));
       }
-      // After "Sign out" the mock learner browses as signed out until they visit /login.
-      if (request.cookies.get(OFFLINE_MOCK_COOKIE_NAME)?.value === OFFLINE_MOCK_SIGNED_OUT_VALUE) {
+      // After "Sign out" (or duplicate/malformed mock cookie), stay signed out until /login.
+      if (isOfflineMockRequestSignedOut(request)) {
         if (!isProtectedPagePath(pathname)) return NextResponse.next();
         const loginUrl = new URL("/login", request.url);
         loginUrl.searchParams.set("returnTo", sanitizeReturnTo(`${pathname}${search}`));
@@ -151,8 +171,8 @@ export async function proxy(request: NextRequest) {
   }
 
   if (session.user && shouldRedirectSignedInFromLogin(request)) {
-    const destination = new URL(
-      sanitizeReturnTo(request.nextUrl.searchParams.get("returnTo")),
+    const destination = resolveSameOriginRedirect(
+      request.nextUrl.searchParams.get("returnTo"),
       request.url,
     );
     return handleAuthkitProxy(request, headers, { redirect: destination.toString() });
@@ -165,7 +185,14 @@ export const config = {
   matcher: [
     // Always protect every BFF route, including proxied slide PNG assets under /api/bff/api/assets/*.png.
     "/api/bff/:path*",
-    // Run on all app routes while excluding Next.js static assets, crawler metadata, OG images, and public image/font files.
-    "/((?!_next/static|_next/image|robots\\.txt|sitemap\\.xml|favicon\\.ico|icon\\.svg|apple-icon\\.png|opengraph-image|curriculum/opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|woff2?)$).*)",
+    // Run on all app routes while excluding Next.js static assets, anchored crawler/OG metadata, and public static files.
+    "/((?!_next/static|_next/image|(?:robots\\.txt|sitemap\\.xml|favicon\\.ico|icon\\.svg|apple-icon\\.png|opengraph-image(?:-[a-z0-9]+)?|curriculum/opengraph-image(?:-[a-z0-9]+)?)$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|woff2?)$).*)",
+    // Explicitly match protected dynamic routes even if the final segment ends with a static file extension or double slash.
+    "/api/bff/(.*)",
+    "/learn/:path*",
+    "/test/:path*",
+    "/progress/:path*",
+    "/history/:path*",
+    "/dev/:path*",
   ],
 };

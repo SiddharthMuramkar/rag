@@ -91,12 +91,16 @@ describe("MarkdownAnswer", () => {
     expect(container.querySelectorAll("a")).toHaveLength(2);
   });
 
-  it("only renders images served from the /api/bff/api/assets/ prefix", () => {
+  it("only renders images served from the /api/bff/api/assets/ prefix and blocks path traversal", () => {
     const markdown = [
       "![Cash flow bridge](/api/bff/api/assets/01/bridge.png)",
       "![Legacy path](/api/rag/api/assets/01/old.png)",
       "![External tracker](https://evil.example.com/pixel.png)",
       "![](https://evil.example.com/empty-alt.png)",
+      "![Dot traversal](/api/bff/api/assets/../../api/mastery)",
+      "![Encoded traversal](/api/bff/api/assets/%2e%2e/%2e%2e/api/mastery)",
+      "![Double slash](/api/bff/api/assets//evil.png)",
+      "![Query string](/api/bff/api/assets/01/bridge.png?leak=1)",
     ].join("\n\n");
 
     const { container } = render(<MarkdownAnswer text={markdown} />);
@@ -109,6 +113,10 @@ describe("MarkdownAnswer", () => {
 
     expect(screen.getByText("Legacy path")).toBeInTheDocument();
     expect(screen.getByText("External tracker")).toBeInTheDocument();
+    expect(screen.getByText("Dot traversal")).toBeInTheDocument();
+    expect(screen.getByText("Encoded traversal")).toBeInTheDocument();
+    expect(screen.getByText("Double slash")).toBeInTheDocument();
+    expect(screen.getByText("Query string")).toBeInTheDocument();
   });
 
   it("applies size variants and custom className on the markdown container", () => {

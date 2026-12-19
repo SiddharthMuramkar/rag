@@ -4,6 +4,7 @@ import {
   isAuthEnforced,
   isWorkosAuthConfigured,
   resolvePreviewRedirectUri,
+  resolveSameOriginRedirect,
   sanitizeReturnTo,
 } from "@/lib/auth/config";
 
@@ -11,7 +12,7 @@ export async function GET(request: NextRequest) {
   const returnTo = sanitizeReturnTo(request.nextUrl.searchParams.get("returnTo"));
 
   if (!isAuthEnforced()) {
-    return NextResponse.redirect(new URL(returnTo, request.url), {
+    return NextResponse.redirect(resolveSameOriginRedirect(returnTo, request.url), {
       status: 307,
       headers: { "cache-control": "no-store" },
     });
