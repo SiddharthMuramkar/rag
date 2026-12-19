@@ -90,7 +90,7 @@ def prefetch_turn_context(
                 closest_fallback_concept=active_concept_id,
             )
 
-    widget_summary = tool_read_widget_state(widget_states, list(recent_widget_events))
+    widget_summary = tool_read_widget_state(widget_states, list(recent_widget_events), mounts=beat.widgets)
     allowed = resolve_allowed_widgets_for_beat(beat, recommended_widget)
     return PrefetchedTurnContext(
         query=query_text,

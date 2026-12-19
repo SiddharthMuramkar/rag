@@ -10,6 +10,7 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart, Tool
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from agent.adapters.offline_composer import compose_offline_turn
+from agent.formatting import resolve_widget_unit_scale
 from agent.tutor import TutorDeps
 
 _KO_FCFF_PARAMS: dict[str, Any] = {
@@ -25,6 +26,7 @@ _KO_FCFF_PARAMS: dict[str, Any] = {
     "debt": 42763.0,
     "shares_outstanding": 4314.0,
     "current_market_price": 55.35,
+    "unit_scale": "$ in millions",
 }
 
 _FINANCE_DEMO_BY_CONCEPT: dict[str, tuple[str, dict[str, Any]]] = {
@@ -64,6 +66,7 @@ _FINANCE_DEMO_BY_CONCEPT: dict[str, tuple[str, dict[str, Any]]] = {
             "da_pct_of_revenue": 3.66,
             "capex_pct_of_revenue": 5.51,
             "wc_change_pct_of_revenue": 0.98,
+            "unit_scale": "$ in millions",
         },
     ),
     "concept.terminal_value_gordon": ("fcff_valuation", _KO_FCFF_PARAMS),
@@ -71,7 +74,7 @@ _FINANCE_DEMO_BY_CONCEPT: dict[str, tuple[str, dict[str, Any]]] = {
     "concept.sensitivity_and_value_drivers": ("fcff_tornado", _KO_FCFF_PARAMS),
 }
 
-_FCFF_KEYS = set(_KO_FCFF_PARAMS.keys())
+_FCFF_KEYS = {k for k in _KO_FCFF_PARAMS if k != "unit_scale"}
 
 
 def _resolve_finance_tool_call(deps: TutorDeps) -> tuple[str, dict[str, Any]] | None:
@@ -82,12 +85,19 @@ def _resolve_finance_tool_call(deps: TutorDeps) -> tuple[str, dict[str, Any]] | 
                 for key, val in mount.props.items():
                     if key in _FCFF_KEYS and isinstance(val, (int, float)) and not isinstance(val, bool):
                         merged[key] = float(val)
+                if isinstance(mount.props.get("share_unit_label"), str):
+                    merged["share_unit_label"] = mount.props["share_unit_label"]
                 break
         saved = deps.widget_states.get("ValuationModel", {})
         if isinstance(saved, dict):
             for key, val in saved.items():
                 if key in _FCFF_KEYS and isinstance(val, (int, float)) and not isinstance(val, bool):
                     merged[key] = float(val)
+        merged["unit_scale"] = resolve_widget_unit_scale(
+            "ValuationModel",
+            widget_state=saved if isinstance(saved, dict) else None,
+            mounts=(*deps.previous_step_mounts, *deps.beat.widgets),
+        )
         if "sensitivity" in deps.beat.beat_id:
             return ("fcff_tornado", merged)
         return ("fcff_valuation", merged)

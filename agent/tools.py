@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from agent.finance_tool import FinanceOperation, tool_compute_finance
-from agent.formatting import normalize_excerpt_money, normalize_snapshot_money
+from agent.formatting import normalize_excerpt_money, normalize_snapshot_money, resolve_widget_unit_scale
 from agent.ports import LessonEvidenceKind, LessonMasteryTarget, MasteryStorePort
 from core.domain import (
     BeatAnchor,
@@ -178,25 +179,39 @@ def tool_read_widget_state(
     recent_events: list[WidgetEvent],
     *,
     widget: str | None = None,
+    mounts: Sequence[WidgetMount] = (),
 ) -> WidgetStateSummary:
     """Return current saved widget control values and recent learner interaction events (§6.5)."""
-    filtered_states = (
-        {k: normalize_snapshot_money(v) for k, v in widget_states.items() if k == widget}
-        if widget
-        else {k: normalize_snapshot_money(v) for k, v in widget_states.items()}
-    )
-    filtered_events = [
-        WidgetEventDigest(
-            event_id=ev.event_id,
-            widget=ev.widget,
-            control=ev.control,
-            old_value=ev.old_value,
-            new_value=ev.new_value,
-            output_snapshot=normalize_snapshot_money(ev.output_snapshot),
+    filtered_states = {
+        k: normalize_snapshot_money(
+            v,
+            default_unit_scale=resolve_widget_unit_scale(k, payload=v, widget_state=v, mounts=mounts),
         )
-        for ev in recent_events
-        if widget is None or ev.widget == widget
-    ]
+        for k, v in widget_states.items()
+        if widget is None or k == widget
+    }
+    filtered_events: list[WidgetEventDigest] = []
+    for ev in recent_events:
+        if widget is not None and ev.widget != widget:
+            continue
+        preset_override = ev.new_value if ev.control == "preset_id" and isinstance(ev.new_value, str) else None
+        scale = resolve_widget_unit_scale(
+            ev.widget,
+            payload=ev.output_snapshot,
+            widget_state=widget_states.get(ev.widget),
+            preset_id=preset_override,
+            mounts=mounts,
+        )
+        filtered_events.append(
+            WidgetEventDigest(
+                event_id=ev.event_id,
+                widget=ev.widget,
+                control=ev.control,
+                old_value=ev.old_value,
+                new_value=ev.new_value,
+                output_snapshot=normalize_snapshot_money(ev.output_snapshot, default_unit_scale=scale),
+            )
+        )
     return WidgetStateSummary(
         widget_states=filtered_states,
         recent_events=filtered_events,
