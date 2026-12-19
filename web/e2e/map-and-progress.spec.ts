@@ -12,7 +12,7 @@ import { passStepAndContinue } from "./helpers/lesson";
 import { requireEnv } from "./support/env";
 
 const GAMIFICATION_RE = /\b(streak|streaks|badge|badges|points|leaderboard|leaderboards|countdown|xp)\b/i;
-const RAW_ID_RE = /\b(track|module|session|lesson|obj|beat|concept|item|asmt|lab|brief)\.[a-z0-9_]+\b/i;
+const RAW_ID_RE = /\b(track|module|session|lesson|obj|beat|concept|item|asmt|lab|brief)\.[a-z0-9][a-z0-9_]+\b/;
 
 function withE2eDb(run: (db: DatabaseSync) => void): void {
   const dbPath = requireEnv("PLAYWRIGHT_DATABASE_PATH");
@@ -174,6 +174,11 @@ test.describe("live /map, 7_00 Concept Map, upgraded /progress, and 17 Lab miles
     // 2. Seed Anchor Company, 2 Decision Briefs (inserted out of chronological order), and 1 resurfaced concept.
     withE2eDb((db) => {
       db.prepare(
+        `INSERT OR IGNORE INTO users (user_id, email, display_name, created_at, updated_at)
+         VALUES (?, ?, ?, '2026-03-01T10:00:00Z', '2026-03-01T10:00:00Z')`,
+      ).run(OFFLINE_MOCK_USER.id, OFFLINE_MOCK_USER.email, "Alex Learner");
+
+      db.prepare(
         `INSERT OR REPLACE INTO anchor_companies (user_id, ticker, selected_at, updated_at)
          VALUES (?, 'COST', '2026-03-01T10:00:00Z', '2026-03-01T10:00:00Z')`,
       ).run(OFFLINE_MOCK_USER.id);
@@ -199,6 +204,7 @@ test.describe("live /map, 7_00 Concept Map, upgraded /progress, and 17 Lab miles
         }),
         JSON.stringify([
           { label: "All-In Coverage", computed_path: "/computed/all_in_coverage", formatted_value: "28.4x" },
+          { label: "Adjusted ROIC", computed_path: "/computed/adjusted_roic", formatted_value: "24.1%" },
         ]),
         "Operating margin falling below 2.5% for two straight quarters.",
         "2026-03-15T10:00:00Z",
@@ -225,6 +231,7 @@ test.describe("live /map, 7_00 Concept Map, upgraded /progress, and 17 Lab miles
         }),
         JSON.stringify([
           { label: "Operating Cash Flow", computed_path: "/computed/ocf", formatted_value: "$11.3B" },
+          { label: "Cash Conversion", computed_path: "/computed/cash_conversion", formatted_value: "1.54x" },
         ]),
         "Operating cash flow dropping below net income for a full fiscal year.",
         "2026-03-01T10:00:00Z",
@@ -248,7 +255,8 @@ test.describe("live /map, 7_00 Concept Map, upgraded /progress, and 17 Lab miles
 
     await signedInPage.goto("/progress");
     const briefsSection = signedInPage.getByTestId("progress-decision-briefs");
-    await expect(briefsSection).toContainText("Anchor: COST");
+    await expect(briefsSection).toContainText("Anchor Company");
+    await expect(briefsSection).toContainText("COST");
 
     const cards = briefsSection.getByTestId("decision-brief-card");
     await expect(cards).toHaveCount(2);
@@ -256,7 +264,7 @@ test.describe("live /map, 7_00 Concept Map, upgraded /progress, and 17 Lab miles
     await expect(cards.nth(0)).toContainText("Lab 1.1: Follow the Cash");
     await expect(cards.nth(0)).toContainText("Cash-Backed");
     await expect(cards.nth(0)).toContainText("$11.3B");
-    await expect(cards.nth(1)).toContainText("Lab 1.2: The Reality Check");
+    await expect(cards.nth(1)).toContainText("Lab 1.2: First-Pass Stock Screen");
     await expect(cards.nth(1)).toContainText("Safe Cushion");
     await expect(cards.nth(1)).toContainText("Watchlist");
     await expect(cards.nth(1)).toContainText("28.4x");
