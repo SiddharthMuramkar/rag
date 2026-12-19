@@ -47,10 +47,14 @@ def _sample_chunk(
     text: str = "Coca-Cola FY2019 net operating revenues $37,266M and operating income $10,086M.",
     locator: str = "real_statements.json · KO!income_statement",
 ) -> Chunk:
-    sids = session_ids if session_ids is not None else [
-        "session.1_02_income_statements",
-        "session.1_02a_income_statements_illustrations",
-    ]
+    sids = (
+        session_ids
+        if session_ids is not None
+        else [
+            "session.1_02_income_statements",
+            "session.1_02a_income_statements_illustrations",
+        ]
+    )
     cids = concept_ids or ["concept.income_statement", "concept.operating_income_ebit"]
     tfe = f"Concepts: Income Statement, Operating Income (EBIT)\nTitle: Coca-Cola Income Statement\nLocator: {locator}\n\n{text}"
     return Chunk(
@@ -181,7 +185,10 @@ def test_pinecone_hybrid_store_reranker_and_sparse_embeddings_with_fakes() -> No
     )
     assert len(hits) == 1 and hits[0].chunk.chunk_id == chunk.chunk_id
     assert captured["query"]["vector"] == [pytest.approx(0.75), pytest.approx(0.0)]
-    assert captured["query"]["sparse_vector"] == {"indices": [3, 8], "values": [pytest.approx(0.25), pytest.approx(0.5)]}
+    assert captured["query"]["sparse_vector"] == {
+        "indices": [3, 8],
+        "values": [pytest.approx(0.25), pytest.approx(0.5)],
+    }
     assert captured["query"]["filter"]["$and"][1] == {"source_kind": {"$ne": "lab_guide"}}
 
     # preview_only query omits filter when none specified
@@ -274,9 +281,7 @@ def test_query_rewrite_has_zero_regex_expansion_table() -> None:
     re_compiles = [
         node
         for node in ast.walk(tree)
-        if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Attribute)
-        and node.func.attr == "compile"
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "compile"
     ]
     assert len(re_compiles) <= 2
 
@@ -591,6 +596,7 @@ def test_agent_history_strict_max_difficulty_and_prefetch_cascade() -> None:
     from datetime import UTC, datetime
 
     from agent.history import build_tutor_deps, prepare_planned_turn_deps
+    from agent.ladder_planner import initial_step_beat_id
     from agent.prefetch import resolve_allowed_tracks
     from agent.tools import tool_retrieve_source
     from agent.turn_planner import plan_start_turn
@@ -616,11 +622,10 @@ def test_agent_history_strict_max_difficulty_and_prefetch_cascade() -> None:
 
         mastery_repo = MasteryRepository(db)
         now = datetime(2026, 4, 1, 12, 0, tzinfo=UTC)
-        first_beat = sorted(lesson.beats, key=lambda b: b.order)[0]
         progress = LessonProgress(
             user_id="offline-learner",
             session_id=session.session_id,
-            current_beat_id=first_beat.beat_id,
+            current_beat_id=initial_step_beat_id(lesson),
             completed_beat_ids=[],
             updated_at=now,
         )
@@ -793,9 +798,7 @@ def test_beginner_unseen_sha256_lock_and_golden_set_retired() -> None:
     )
 
     assert not (REPO_ROOT / "eval" / "golden_set.json").exists()
-    ok, expected, actual = verify_unseen_sha256(
-        REPO_ROOT / DEFAULT_UNSEEN_PATH, REPO_ROOT / DEFAULT_UNSEEN_SHA256_PATH
-    )
+    ok, expected, actual = verify_unseen_sha256(REPO_ROOT / DEFAULT_UNSEEN_PATH, REPO_ROOT / DEFAULT_UNSEEN_SHA256_PATH)
     assert ok, f"SHA-256 mismatch: expected {expected}, got {actual}"
 
     cases = load_eval_cases(REPO_ROOT / DEFAULT_UNSEEN_PATH)
@@ -822,9 +825,7 @@ def test_query_rewrite_zero_case_specific_regex_lists() -> None:
     re_compiles = [
         node
         for node in ast.walk(tree)
-        if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Attribute)
-        and node.func.attr == "compile"
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "compile"
     ]
     assert len(re_compiles) == 1
 
@@ -859,9 +860,7 @@ def test_eval_calibration_floor_sweep_and_gate_checks() -> None:
             )
         ]
     )
-    svc = RetrievalService(
-        embeddings=dense, sparse_embeddings=sparse, store=store, reranker=LexicalHybridReranker()
-    )
+    svc = RetrievalService(embeddings=dense, sparse_embeddings=sparse, store=store, reranker=LexicalHybridReranker())
     import json
     import tempfile
 
@@ -911,3 +910,67 @@ def test_eval_calibration_floor_sweep_and_gate_checks() -> None:
     )
     assert summary.gates_passed is True
     assert summary.sparse_embeddings == sparse.model_id
+
+
+def test_retrieval_call_record_persists_and_round_trips_preview_only() -> None:
+    """#106-G2: RetrievalCallRecord.preview_only is populated from Query and round-trips through SQL persistence."""
+    from types import SimpleNamespace
+
+    from core.domain import Query
+    from eval.v2_tutor_benchmark.db_snapshots import snapshot_new_retrieval_calls
+    from persistence.db import Database
+    from persistence.migrator import apply_migrations
+    from retrieval.adapters.memory_store import LexicalHybridReranker
+    from retrieval.service import RetrievalService
+
+    c_ok = _sample_chunk(
+        "chunk.t1_preview_ok",
+        source_kind="lecture",
+        difficulty=1,
+        text="Operating cash flow reconciles net income with cash collected from customers.",
+    )
+    dense, sparse = LocalHashEmbeddings(), LocalSparseEmbeddings()
+    store = InMemoryVectorStore(
+        [
+            VectorRecord(
+                chunk=c_ok,
+                vector=dense.embed_query(c_ok.text_for_embedding),
+                sparse_vector=sparse.embed_sparse_query(c_ok.text_for_embedding),
+            )
+        ]
+    )
+    db = Database(":memory:")
+    try:
+        apply_migrations(db)
+        svc = RetrievalService(
+            embeddings=dense,
+            sparse_embeddings=sparse,
+            store=store,
+            reranker=LexicalHybridReranker(),
+            db=db,
+        )
+
+        tangent_trace = svc.search_with_trace(Query(text="how does DCF terminal value work", preview_only=True, k=3))
+        scoped_trace = svc.search_with_trace(
+            Query(
+                text="operating cash flow",
+                concepts=["concept.income_statement"],
+                preview_only=False,
+                k=3,
+            )
+        )
+        assert tangent_trace.call_record.preview_only is True
+        assert scoped_trace.call_record.preview_only is False
+
+        persisted = {r.call_id: r for r in svc.recent_calls(limit=10)}
+        assert persisted[tangent_trace.call_record.call_id].preview_only is True
+        assert persisted[scoped_trace.call_record.call_id].preview_only is False
+
+        # Verify benchmark snapshot helper observes persisted preview_only=True cleanly.
+        fake_app = SimpleNamespace(state=SimpleNamespace(retrieval=svc))
+        snaps = snapshot_new_retrieval_calls(fake_app, seen_ids=set(), persona_id="p_tangent", session_id=None)
+        by_id = {s.call_id: s for s in snaps}
+        assert by_id[tangent_trace.call_record.call_id].preview_only is True
+        assert by_id[scoped_trace.call_record.call_id].preview_only is False
+    finally:
+        db.close()
