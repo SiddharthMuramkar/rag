@@ -68,6 +68,7 @@ class ConceptMasteryStatus(BaseModel):
     last_seen: datetime | None = None
     decay_due_at: datetime | None = None
     evidence_count: int = Field(default=0, ge=0)
+    review_stage: int = Field(default=0, ge=0, le=5)
     is_frontier: bool = False
     is_locked: bool = False
     unmet_prerequisite_ids: list[ConceptId] = Field(default_factory=list)

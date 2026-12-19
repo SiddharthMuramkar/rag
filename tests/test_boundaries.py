@@ -394,6 +394,7 @@ def test_tutor_agent_and_tools_have_no_db_http_or_web_imports() -> None:
         "agent/decomposition.py",
         "agent/checks.py",
         "agent/weave.py",
+        "agent/memory_envelope.py",
     ):
         path = REPO_ROOT / rel
         assert path.is_file(), f"Missing core tutor module: {rel}"

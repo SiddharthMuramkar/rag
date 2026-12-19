@@ -1,4 +1,4 @@
-"""Server-side TutorTurn output validation: widget mounts, reassembly, callback weave, plain words (§5.1-§5.3)."""
+"""Server-side TutorTurn output validation: widget mounts, reassembly, pacing, and plain words (§5.1-§5.3)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ from pydantic_ai import ModelRetry
 
 from agent.plain_language import find_internal_terms, replace_internal_terms
 from agent.prefetch import resolve_allowed_widgets_for_beat
-from agent.weave import validate_callback_weave
 from core.domain import TutorTurn, WidgetMount
 from widgets.registry import (
     UnknownWidgetError,
@@ -153,7 +152,7 @@ def validate_plain_language(output: TutorTurn, *, final_attempt: bool = False) -
 
 
 def validate_tutor_turn(deps: TutorDeps, output: TutorTurn, *, final_attempt: bool = False) -> TutorTurn:
-    """Run all server-side TutorTurn checks (widget mounts, reassembly chain, callback weave, pacing, plain words).
+    """Run all server-side TutorTurn checks (widget mounts, reassembly chain, pacing, plain words).
 
     ``final_attempt`` should be True on the model's last allowed retry so a stray internal word or slight
     overrun is logged instead of failing the learner's turn.
@@ -177,19 +176,6 @@ def validate_tutor_turn(deps: TutorDeps, output: TutorTurn, *, final_attempt: bo
                 final_attempt=True,
             )
     validate_reassembly(deps, output)
-
-    weave_errors = validate_callback_weave(
-        session=deps.session,
-        beat=deps.beat,
-        user_action=deps.user_action,
-        active_remediation=deps.active_remediation,
-        callbacks=deps.callbacks,
-        declared_ids=deps.declared_callback_ids,
-        resurfaced_ids=deps.resurfaced_callback_ids,
-        output=output,
-    )
-    if weave_errors:
-        raise ModelRetry(" ".join(weave_errors))
 
     output = validate_plain_language(output, final_attempt=final_attempt)
     validate_brevity_and_pacing(deps, output, final_attempt=final_attempt)

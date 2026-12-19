@@ -3,6 +3,7 @@
 from persistence.assessment_repo import AssessmentRepository
 from persistence.db import Connection, Database
 from persistence.item_pool import ItemPoolRepository
+from persistence.lab_repo import LabRepository
 from persistence.lessons import (
     LessonTurnEntry,
     UserTurnAction,
@@ -16,6 +17,7 @@ from persistence.lessons import (
 )
 from persistence.mastery_repo import LessonEvidenceKind, LessonMasteryTarget, MasteryRepository
 from persistence.migrator import applied_versions, apply_migrations
+from persistence.misconception_repo import MisconceptionRepository
 from persistence.model_calls import list_model_calls, record_model_call
 from persistence.progression import (
     CompletionKind,
@@ -53,10 +55,12 @@ __all__ = [
     "DEV_WIDGETS_SESSION_ID",
     "Database",
     "ItemPoolRepository",
+    "LabRepository",
     "LessonEvidenceKind",
     "LessonMasteryTarget",
     "LessonTurnEntry",
     "MasteryRepository",
+    "MisconceptionRepository",
     "MissingSessionOrBeatError",
     "UserTurnAction",
     "append_lesson_turn",
