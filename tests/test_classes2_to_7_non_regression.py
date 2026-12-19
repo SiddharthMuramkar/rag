@@ -488,17 +488,32 @@ def test_representative_classes_2_to_7_mastery_tests_and_progression(tmp_path: P
                 assert by_sid[session_id]["assessment_passed"] is True
             assert by_sid["session.7_00_class_overview"]["completed"] is True
 
-        # Pure progression across Classes 1 -> 7 transitions cleanly across every Class boundary
-        # while Class-end labs remain disabled.
+        # Pure progression across Classes 1 -> 7 transitions cleanly across every Class boundary:
+        # Class 1 -> Class 2 requires enabled Lab 1.2 (or unlock_all); Classes 2 -> 7 gates remain disabled.
         catalog = app.state.catalog
         ordered = ordered_catalog_sessions(catalog)
         completed_so_far: list[str] = []
+        completed_labs: set[str] = set()
         for track in catalog.tracks[:-1]:
             track_sids = [s.session_id for s in ordered if s.track_id == track.track_id]
             completed_so_far.extend(track_sids)
             next_track = catalog.tracks[track.number]
             next_first = next(s for s in ordered if s.track_id == next_track.track_id)
-            prog = compute_curriculum_progression(catalog, completed_session_ids=completed_so_far)
+            if track.track_id == "track.1_accounting":
+                gated = compute_curriculum_progression(catalog, completed_session_ids=completed_so_far)
+                assert gated.get_track(next_track.track_id).unlocked is False
+                assert gated.get_session(next_first.session_id).unlocked is False
+                assert "Lab 1.2" in (gated.get_session(next_first.session_id).locked_reason or "")
+                unlocked_override = compute_curriculum_progression(
+                    catalog, completed_session_ids=completed_so_far, unlock_all=True
+                )
+                assert unlocked_override.get_track(next_track.track_id).unlocked is True
+                completed_labs.add("lab.1_2")
+            prog = compute_curriculum_progression(
+                catalog,
+                completed_session_ids=completed_so_far,
+                completed_lab_ids=completed_labs,
+            )
             assert prog.get_track(next_track.track_id).unlocked is True
             assert prog.get_session(next_first.session_id).unlocked is True
             assert prog.resume_session_id == next_first.session_id

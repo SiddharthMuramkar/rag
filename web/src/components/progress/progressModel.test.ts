@@ -124,6 +124,7 @@ describe("progressModel", () => {
         evidencePills: [{ label: "Operating Cash Flow", value: "$11.3B" }],
         falsifier: "Cash flow falling below net income for a year.",
         isBaselineSnapshot: false,
+        revisionCount: 0,
       },
       {
         key: "brief.cost_1_2",
@@ -136,6 +137,7 @@ describe("progressModel", () => {
         evidencePills: [{ label: "Adjusted ROIC", value: "24.1%" }],
         falsifier: "Operating margin dropping under 2.5%.",
         isBaselineSnapshot: true,
+        revisionCount: 1,
       },
     ]);
   });

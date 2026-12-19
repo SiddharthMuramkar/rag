@@ -26,6 +26,7 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
 from api.app import create_app
 from core.domain import (
@@ -128,15 +129,32 @@ class TestFinanceBoundsAndFiniteness:
             ([1e-6], 1e12),
             ([1e-300], 1e300),  # ratio overflows to +inf
             ([1.0], 1e308),  # huge finite ratio
-            ([0.0, 0.0], 500.0),  # zero average base
         ],
     )
-    def test_lease_spread_years_is_strictly_capped_and_finite(self, annual: list[float], thereafter: float) -> None:
+    def test_lease_spread_years_excessive_ratio_fails_closed(self, annual: list[float], thereafter: float) -> None:
+        with pytest.raises(ValueError, match=str(_MAX_LEASE_SPREAD_YEARS)):
+            compute_lease_capitalization(
+                annual,
+                pre_tax_cost_of_debt_pct=5.0,
+                thereafter_commitment=thereafter,
+            )
+
+    @pytest.mark.parametrize(
+        ("annual", "thereafter", "expected_spread"),
+        [
+            ([20.0], 1000.0, _MAX_LEASE_SPREAD_YEARS),  # exact upper bound
+            ([0.0, 0.0], 500.0, 1),  # zero average base
+        ],
+    )
+    def test_lease_spread_years_valid_boundary_is_bounded_and_finite(
+        self, annual: list[float], thereafter: float, expected_spread: int
+    ) -> None:
         result = compute_lease_capitalization(
             annual,
             pre_tax_cost_of_debt_pct=5.0,
             thereafter_commitment=thereafter,
         )
+        assert result.spread_years_after == expected_spread
         assert 1 <= result.spread_years_after <= _MAX_LEASE_SPREAD_YEARS
         assert len(result.annual_commitments) == len(annual) + result.spread_years_after
         assert math.isfinite(result.pv_leases)
@@ -200,11 +218,16 @@ class TestFinanceBoundsAndFiniteness:
             price_bond(face_value=1000.0, coupon_rate_pct=5.0, maturity_years=5, yield_pct=bad_rate)
 
     def test_tvm_handles_extreme_exponents_and_non_finite_cash_flows(self) -> None:
-        # Huge positive discount rate overflows denominator -> PV safely decays to 0.0
-        assert present_value(1000.0, 1e6, 1000.0) == 0.0
-        # Compounding overflow raises ValueError rather than returning inf
-        with pytest.raises(ValueError, match="overflowed"):
+        # Horizon beyond MAX_TVM_YEARS (200) fails closed with ValueError
+        with pytest.raises(ValueError, match="years"):
+            present_value(1000.0, 1e6, 1000.0)
+        with pytest.raises(ValueError, match="years"):
             future_value(1000.0, 1e6, 1000.0)
+        # Huge positive discount rate within valid horizon overflows denominator -> PV safely decays to 0.0
+        assert present_value(1000.0, 1e6, 200.0) == 0.0
+        # Compounding overflow within valid horizon raises OverflowError rather than returning inf
+        with pytest.raises(OverflowError, match="overflowed"):
+            future_value(1000.0, 1e6, 200.0)
         for bad in (float("nan"), float("inf"), float("-inf")):
             with pytest.raises(ValueError):
                 present_value(bad, 5.0, 5.0)
@@ -237,26 +260,35 @@ class TestFinanceBoundsAndFiniteness:
 
     def test_dcf_overflow_and_non_finite_inputs_never_leak_nan_or_inf(self) -> None:
         for bad in (float("nan"), float("inf"), float("-inf")):
-            tv = compute_terminal_value(
-                final_year_fcff=bad,
-                wacc_pct=9.0,
-                terminal_growth_pct=2.5,
-                years_to_terminal=5.0,
-            )
-            assert tv.terminal_value is None and tv.pv_terminal_value is None
+            with pytest.raises(ValueError, match="finite"):
+                compute_terminal_value(
+                    final_year_fcff=bad,
+                    wacc_pct=9.0,
+                    terminal_growth_pct=2.5,
+                    years_to_terminal=5.0,
+                )
 
-        # Extreme exponent in terminal discount factor -> PV decays to 0.0 cleanly
+        # Horizon beyond MAX_TERMINAL_YEARS (200) fails closed
+        with pytest.raises(ValueError, match="years_to_terminal"):
+            compute_terminal_value(
+                final_year_fcff=100.0,
+                wacc_pct=1e6,
+                terminal_growth_pct=2.0,
+                years_to_terminal=1000.0,
+            )
+
+        # Extreme exponent in terminal discount factor within valid horizon -> PV decays to 0.0 cleanly
         extreme_tv = compute_terminal_value(
             final_year_fcff=100.0,
             wacc_pct=1e6,
             terminal_growth_pct=2.0,
-            years_to_terminal=1000.0,
+            years_to_terminal=200.0,
         )
         assert extreme_tv.terminal_value is not None and math.isfinite(extreme_tv.terminal_value)
         assert extreme_tv.pv_terminal_value == 0.0
 
-        # Revenue compounding past IEEE-754 max raises ValueError cleanly
-        with pytest.raises(ValueError, match="overflowed"):
+        # Revenue compounding past IEEE-754 max raises OverflowError cleanly
+        with pytest.raises(OverflowError, match="overflowed"):
             compute_simple_fcff_valuation(
                 base_revenue=1e305,
                 annual_growth_rates_pct=[500.0, 500.0, 500.0, 500.0],
@@ -352,8 +384,8 @@ class TestFinanceBoundsAndFiniteness:
         assert r_subnormal.status_code == 200, r_subnormal.text
         _assert_all_floats_finite(r_subnormal.json())
 
-        # Huge lease thereafter ratio -> 200 with capped spread_years_after <= 50 and finite JSON
-        r_lease = hosted_client.post(
+        # Huge lease thereafter ratio -> fail-closed 422 (DoS guard)
+        r_lease_dos = hosted_client.post(
             "/api/finance/compute",
             headers=headers,
             json={
@@ -365,9 +397,24 @@ class TestFinanceBoundsAndFiniteness:
                 },
             },
         )
-        assert r_lease.status_code == 200, r_lease.text
-        lease_json = r_lease.json()
-        assert lease_json["result"]["spread_years_after"] <= _MAX_LEASE_SPREAD_YEARS
+        assert r_lease_dos.status_code == 422
+
+        # Valid upper-boundary lease spread -> 200 with spread_years_after == 50 and finite JSON
+        r_lease_ok = hosted_client.post(
+            "/api/finance/compute",
+            headers=headers,
+            json={
+                "operation": "lease_capitalization",
+                "params": {
+                    "annual_commitments": [20.0],
+                    "pre_tax_cost_of_debt_pct": 5.0,
+                    "thereafter_commitment": 1000.0,
+                },
+            },
+        )
+        assert r_lease_ok.status_code == 200, r_lease_ok.text
+        lease_json = r_lease_ok.json()
+        assert lease_json["result"]["spread_years_after"] == _MAX_LEASE_SPREAD_YEARS
         _assert_all_floats_finite(lease_json)
 
 
@@ -376,7 +423,12 @@ class TestFinanceBoundsAndFiniteness:
 # ---------------------------------------------------------------------------
 
 
-def _minimal_snapshot_with_value(value: Any) -> VisualSurfaceSnapshot:
+def _minimal_snapshot_with_value(value: Any, *, bypass_model_validation: bool = False) -> VisualSurfaceSnapshot:
+    entry = (
+        DataModelEntry.model_construct(path="/computed/cash", value=value)
+        if bypass_model_validation
+        else DataModelEntry(path="/computed/cash", value=value)
+    )
     return VisualSurfaceSnapshot(
         surface_id="surf.p0_nan_check",
         catalog_id=VISUAL_CATALOG_ID,
@@ -389,12 +441,12 @@ def _minimal_snapshot_with_value(value: Any) -> VisualSurfaceSnapshot:
                 items=[MetricItem(label="Cash", value=ComputedBinding(path="/computed/cash"))],
             ),
         ],
-        data_model=[DataModelEntry(path="/computed/cash", value=value)],
+        data_model=[entry],
     )
 
 
 class TestVisualValidatorNonFiniteRejection:
-    """`visuals/validator.py` must reject NaN, +Inf, and -Inf in both scalar and list data_model values."""
+    """`core.domain.visuals` and `visuals/validator.py` must reject NaN, +Inf, and -Inf in scalar and list values."""
 
     @pytest.mark.parametrize(
         "bad_value",
@@ -408,12 +460,18 @@ class TestVisualValidatorNonFiniteRejection:
         ],
     )
     def test_validate_and_parse_snapshot_reject_non_finite_values(self, bad_value: Any) -> None:
-        snap = _minimal_snapshot_with_value(bad_value)
+        # 1. Domain model rejects non-finite values immediately at construction time
+        with pytest.raises(ValidationError, match="finite"):
+            DataModelEntry(path="/computed/cash", value=bad_value)
+
+        # 2. Defense-in-depth: validate_snapshot still rejects unvalidated/constructed entries
+        snap = _minimal_snapshot_with_value(bad_value, bypass_model_validation=True)
         with pytest.raises(VisualValidationError, match="non-finite"):
             validate_snapshot(snap)
 
+        # 3. parse_visual_snapshot rejects raw dict payloads with non-finite values
         raw = snap.model_dump(by_alias=True)
-        with pytest.raises(VisualValidationError, match="non-finite"):
+        with pytest.raises(VisualValidationError, match="finite"):
             parse_visual_snapshot(raw)
 
     def test_validate_snapshot_accepts_finite_values(self) -> None:

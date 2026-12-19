@@ -145,9 +145,28 @@ describe("ProgressDashboard", () => {
           ],
           falsifier: "Operating margin dipping below 2.5%.",
           trap_outcomes: [],
-          revision_count: 0,
+          revision_count: 2,
           created_at: "2026-03-15T10:00:00Z",
           updated_at: "2026-03-15T10:00:00Z",
+        },
+        {
+          brief_id: "brief.cmg_1_1",
+          user_id: "u1",
+          lab_id: "lab.1_1",
+          class_number: 1,
+          ticker: "CMG",
+          peer_ticker: "LLY",
+          verdict: {
+            primary_call: "Mixed — Watch Closely",
+            secondary_call: null,
+            is_baseline_snapshot: false,
+          },
+          evidence_pills: [],
+          falsifier: "Buybacks dropping below free cash flow.",
+          trap_outcomes: [],
+          revision_count: 1,
+          created_at: "2026-03-20T10:00:00Z",
+          updated_at: "2026-03-20T10:00:00Z",
         },
       ],
     });
@@ -155,14 +174,18 @@ describe("ProgressDashboard", () => {
     const rendered = render(<ProgressDashboard />);
     const timeline = await screen.findByTestId("progress-decision-briefs");
     const cards = within(timeline).getAllByTestId("decision-brief-card");
-    expect(cards).toHaveLength(2);
+    expect(cards).toHaveLength(3);
     expect(cards[0]).toHaveTextContent("Lab 1.1: Follow the Cash");
     expect(cards[0]).toHaveTextContent("Cash-Backed");
     expect(cards[0]).toHaveTextContent("$11.3B");
+    expect(cards[0]).toHaveTextContent("No revisions");
     expect(cards[1]).toHaveTextContent("Lab 1.2: The Reality Check");
     expect(cards[1]).toHaveTextContent("Safe Cushion");
     expect(cards[1]).toHaveTextContent("Watchlist");
+    expect(cards[1]).toHaveTextContent("2 revisions");
+    expect(cards[2]).toHaveTextContent("1 revision");
     expect(timeline.textContent).not.toMatch(/2026|brief\.|lab\.1_/);
+    expect(timeline.textContent).not.toMatch(/streak|badge|leaderboard|point|countdown/i);
     expect(timeline.querySelector("time")).toBeNull();
     assertNoJargon(rendered.container);
   });

@@ -12,10 +12,13 @@
 ## Module Inventory
 - `retrieval/__init__.py` — Re-exports `RetrievalService`, `SearchTrace`, protocol ports, and `run_retrieval_eval`.
 - `retrieval/ports.py` — Protocol contracts (`EmbeddingPort`, `SparseEmbeddingPort`, `VectorStorePort`, `RerankerPort`, `RetrievalPort`) and `SparseVector` / `VectorRecord` / `ScoredRecord` models.
-- `retrieval/query_rewrite.py` — `< 2 ms` deterministic data-driven plain-English lexicon rewriter (reading `glossary.json`, `content/concepts/track_*.json`, and `content/concept_lexicon.json`; zero case-specific regexes) + bounded-timeout `expand_query_with_llm`.
+- `retrieval/lexicon_index.py` — Tokenizer, stemmer, and cached plain-English lexicon index built from `glossary.json`, `content/concepts/track_*.json`, and `content/concept_lexicon.json`.
+- `retrieval/query_rewrite.py` — `< 2 ms` deterministic data-driven plain-English lexicon rewriter + bounded-timeout `expand_query_with_llm`.
 - `retrieval/llm_rewrite.py` — Conditional `<= 600 ms` `DeepSeek-V4.1-Flash-ultra` (`reasoning_effort="none"`) query expander over stdlib `urllib.request` (zero provider SDK imports; rejects `OUT_OF_CORPUS`).
-- `retrieval/cascade.py` — Defense-in-depth `filter_safe_candidates`, `resolve_exclude_source_kinds` (blocks `lab_guide` from routine queries), `merge_reranked_hits`, `SearchTrace`, and SQL `retrieval_calls` helpers.
-- `retrieval/service.py` — `RetrievalService` (hybrid dense+sparse search, confidence-tiered `lesson` → `class_widen` → `tangent_preview` cascade, conditional LLM rewrite, relevance floor, SQL logging) and `SessionScopedRetrieval` wrapper.
+- `retrieval/call_log.py` — SQL `retrieval_calls` persistence/hydration helpers (`persist_retrieval_call`, `read_recent_calls`) and `SessionScopedRetrieval` wrapper.
+- `retrieval/cascade.py` — Defense-in-depth `filter_safe_candidates`, `resolve_exclude_source_kinds` (blocks `lab_guide` from routine queries), `merge_reranked_hits`, `run_cascade_widening`, and `SearchTrace`.
+- `retrieval/service.py` — `RetrievalService` (hybrid dense+sparse search, confidence-tiered `lesson` → `class_widen` → `tangent_preview` cascade, conditional LLM rewrite, relevance floor, SQL logging) and `SessionScopedRetrieval` re-export.
+- `retrieval/eval_models.py` — Pydantic contracts (`EvalTier`, `EvalCase`, `EvalCaseResult`, `EvalReport`) for the two-tier benchmark harness.
 - `retrieval/eval.py` — Benchmark loader, `verify_unseen_sha256`, and `run_retrieval_eval_with_traces` tracking recall@k, MRR, filter precision, difficulty compliance, negative rejection, zero-hit, exhibit top-3, LLM rewrite rate/p95, and leak invariants.
 - `retrieval/eval_calibration.py` — Zero-extra-API-call `sweep_relevance_floors` (`0.05..0.40`), `recommend_floors`, Tier 1/Tier 2 `check_eval_gates`, and `CalibrationSummary` builder.
 - `retrieval/cli.py` — CLI entrypoints (`uv run python -m retrieval.cli ingest|eval|search`, including `--live`, `--sweep-floor`, `--report-out`).

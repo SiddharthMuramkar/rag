@@ -75,6 +75,9 @@ export const RESULT_COPY = {
   retake: "Take the test again",
   retaking: "Starting your retake…",
   backToLessons: "Back to lessons",
+  optionalLabBadge: "Optional Real-World Lab",
+  optionalLabNote: "Apply this lesson to a real company filing, or move straight to the next lesson.",
+  startLabPrefix: "Start ",
 } as const;
 
 export type TestCopy = typeof TEST_COPY;
@@ -95,4 +98,13 @@ export function questionNavLabel(n: number, answered: boolean, earlierLesson = f
 /** "Unit, for example %" when the item names its unit. */
 export function unitPlaceholder(unit: string | null): string {
   return unit ? `For example, ${unit}` : ANSWER_COPY.unitPlaceholderDefault;
+}
+
+/** Plain explanation for a Class-end Real-World Lab that unlocks the next Class. */
+export function classLabUnlockBadge(classNumber: number): string {
+  return `Unlocks Class ${classNumber}`;
+}
+
+export function classLabUnlockNote(classNumber: number): string {
+  return `Complete this real-filing lab to unlock Class ${classNumber}.`;
 }

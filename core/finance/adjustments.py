@@ -58,6 +58,7 @@ class AccountingRatiosResult:
 
 
 MAX_AMORT_LIFE, MAX_FINANCE_SERIES_LEN, MAX_LEASE_SPREAD_YEARS = 50, 100, 50
+_MAX_LEASE_SPREAD_YEARS = MAX_LEASE_SPREAD_YEARS
 
 
 def _require_finite(value: float, name: str) -> float:
@@ -75,11 +76,19 @@ def _r(value: float, digits: int = 2) -> float:
     return 0.0 if rounded == 0.0 else rounded
 
 
+def _ro(value: float | None, digits: int = 2) -> float | None:
+    return None if value is None else _r(value, digits)
+
+
 def _safe_div(num: float, den: float, scale: float = 1.0) -> float | None:
     if not math.isfinite(num) or not math.isfinite(den) or abs(den) < 1e-12:
         return None
     quotient = (num / den) * scale
     return _r(quotient, 4) if math.isfinite(quotient) else None
+
+
+def _opt_div(num: float | None, den: float | None) -> float | None:
+    return None if num is None or den is None else _safe_div(num, den)
 
 
 def _pv_term(commitment: float, rate: float, year: int) -> float:
@@ -183,13 +192,14 @@ def compute_lease_capitalization(
     ):
         if val is not None:
             _require_finite(val, name)
+    if pre_tax_cost_of_debt_pct < 0.0:
+        raise ValueError("pre_tax_cost_of_debt_pct must be non-negative")
     if (
-        pre_tax_cost_of_debt_pct < 0.0
-        or hidden_finance_lease_liability < 0.0
+        hidden_finance_lease_liability < 0.0
         or uncommenced_lease_commitments < 0.0
         or (reported_operating_lease_liability is not None and reported_operating_lease_liability < 0.0)
     ):
-        raise ValueError("cost of debt, lease liabilities, and uncommenced commitments must be non-negative")
+        raise ValueError("lease liabilities and uncommenced commitments must be non-negative")
 
     expanded, spread_years = _expand_lease_commitments(annual_commitments, thereafter_commitment)
     rate = pre_tax_cost_of_debt_pct / 100.0
@@ -238,12 +248,12 @@ def compute_lease_capitalization(
         adjusted_ebit=_r(adjusted_ebit),
         post_asc842=post_asc842,
         stated_debt_includes_operating_leases=includes_op_flag,
-        discounted_pv_leases=_r(discounted_pv) if discounted_pv is not None else None,
+        discounted_pv_leases=_ro(discounted_pv),
         spread_years_after=spread_years,
         hidden_finance_lease_liability=_r(hidden_finance_lease_liability),
         uncommenced_lease_commitments=_r(uncommenced_lease_commitments),
         ebit_uplift=_r(ebit_uplift),
-        ebit_uplift_pct=_r(uplift_pct) if uplift_pct is not None else None,
+        ebit_uplift_pct=_ro(uplift_pct),
     )
 
 
@@ -267,41 +277,21 @@ def compute_accounting_ratios(
 ) -> AccountingRatiosResult:
     """Compute profitability, efficiency, leverage, all-in coverage, and liquidity ratios."""
     total_cash = cash + short_term_investments
-    net_debt = total_debt - total_cash
     invested_capital = book_equity + total_debt - total_cash
-    nopat = ebit * (1.0 - tax_rate)
-    ebitda = ebit + depreciation
-    roe = _safe_div(net_income, book_equity, scale=100.0)
-    roic_pre = _safe_div(ebit, invested_capital, scale=100.0)
-    roic_after = _safe_div(nopat, invested_capital, scale=100.0)
-    op_margin = _safe_div(ebit, revenue, scale=100.0)
-    turnover = _safe_div(revenue, invested_capital)
-    coverage = _safe_div(ebit, interest_expense)
     all_in_int = interest_expense + capitalized_interest + imputed_lease_interest
-    all_in_cov = _safe_div(ebit + imputed_lease_interest, all_in_int)
-    debt_ebitda = _safe_div(total_debt, ebitda)
-    cur = (
-        None
-        if current_assets is None or current_liabilities is None
-        else _safe_div(current_assets, current_liabilities)
-    )
-    quick = (
-        None
-        if accounts_receivable is None or current_liabilities is None
-        else _safe_div(total_cash + accounts_receivable, current_liabilities)
-    )
+    quick_num = None if accounts_receivable is None else total_cash + accounts_receivable
     return AccountingRatiosResult(
-        roe_pct=_r(roe) if roe is not None else None,
-        roic_pretax_pct=_r(roic_pre) if roic_pre is not None else None,
-        roic_after_tax_pct=_r(roic_after) if roic_after is not None else None,
+        roe_pct=_ro(_safe_div(net_income, book_equity, scale=100.0)),
+        roic_pretax_pct=_ro(_safe_div(ebit, invested_capital, scale=100.0)),
+        roic_after_tax_pct=_ro(_safe_div(ebit * (1.0 - tax_rate), invested_capital, scale=100.0)),
         invested_capital=_r(invested_capital),
-        operating_margin_pct=_r(op_margin) if op_margin is not None else None,
-        capital_turnover=_r(turnover) if turnover is not None else None,
-        interest_coverage=_r(coverage) if coverage is not None else None,
-        debt_to_ebitda=_r(debt_ebitda) if debt_ebitda is not None else None,
-        current_ratio=_r(cur) if cur is not None else None,
-        quick_ratio=_r(quick) if quick is not None else None,
-        net_debt=_r(net_debt),
+        operating_margin_pct=_ro(_safe_div(ebit, revenue, scale=100.0)),
+        capital_turnover=_ro(_safe_div(revenue, invested_capital)),
+        interest_coverage=_ro(_safe_div(ebit, interest_expense)),
+        debt_to_ebitda=_ro(_safe_div(total_debt, ebit + depreciation)),
+        current_ratio=_ro(_opt_div(current_assets, current_liabilities)),
+        quick_ratio=_ro(_opt_div(quick_num, current_liabilities)),
+        net_debt=_r(total_debt - total_cash),
         all_in_interest=_r(all_in_int),
-        all_in_interest_coverage=_r(all_in_cov) if all_in_cov is not None else None,
+        all_in_interest_coverage=_ro(_safe_div(ebit + imputed_lease_interest, all_in_int)),
     )

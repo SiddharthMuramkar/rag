@@ -138,6 +138,35 @@ def test_skip_lab_and_anchor_switch_persist_neutral_baseline_snapshots(lab_clien
     assert all(b["ticker"] == "COST" for b in filtered.json()["briefs"])
 
 
+def test_skip_optional_lab1_1_before_selecting_anchor_persists_neutral_baseline_snapshot(
+    lab_client: TestClient,
+) -> None:
+    """Skipping optional Lab 1.1 before picking an Anchor Company persists a neutral baseline_snapshot (#104-G2)."""
+    assert lab_client.put("/api/curriculum/preferences", json={"unlock_all": True}).status_code == 200
+    assert lab_client.get("/api/labs").json()["anchor"] is None
+
+    skip_res = lab_client.post("/api/labs/lab.1_1/skip", json={})
+    assert skip_res.status_code == 200
+    brief = skip_res.json()
+    assert brief["lab_id"] == "lab.1_1"
+    assert brief["verdict"]["is_baseline_snapshot"] is True
+    assert brief["verdict"]["primary_call"] == "baseline_snapshot"
+
+    # Anchor remains unselected so the learner still gets to choose their own company later.
+    catalog = lab_client.get("/api/labs").json()
+    assert catalog["anchor"] is None
+    lab11 = next(item for item in catalog["labs"] if item["lab"]["lab_id"] == "lab.1_1")
+    assert lab11["skipped"] is True
+    assert lab11["completed"] is False
+    assert lab11["latest_brief_id"] == brief["brief_id"]
+
+    briefs = lab_client.get("/api/labs/briefs").json()["briefs"]
+    assert any(b["brief_id"] == brief["brief_id"] and b["verdict"]["is_baseline_snapshot"] for b in briefs)
+
+    # Class-end gate Lab 1.2 still cannot be skipped even before choosing an Anchor Company.
+    assert lab_client.post("/api/labs/lab.1_2/skip", json={}).status_code == 400
+
+
 def test_lab1_1_sse_hint_commit_err_revise_and_clean_defense_cycle(lab_client: TestClient) -> None:
     """Full HTTP + SSE cycle: Phase 1 hint -> checkpoint -> commit -> [ERR] blocker -> Revise Brief -> [OP] -> Brief."""
     assert lab_client.put("/api/curriculum/preferences", json={"unlock_all": True}).status_code == 200

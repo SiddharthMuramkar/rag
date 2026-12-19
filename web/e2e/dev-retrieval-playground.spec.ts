@@ -109,9 +109,9 @@ test.describe("Retrieval Playground (/dev/retrieval)", () => {
     await page.setViewportSize(DESKTOP_VIEWPORT);
     await openPlaygroundAndWaitReady(page);
 
-    // Scope to Track 1 (Accounting) and select the R&D & Operating Leases concept (difficulty 3).
-    await page.getByLabel("Track filter").selectOption(CLASS_1_TRACK_ID);
+    // Clear default scope, then scope to Track 1 (Accounting) and select the R&D & Operating Leases concept (difficulty 3).
     await page.getByRole("button", { name: "Clear", exact: true }).click();
+    await page.getByLabel("Track filter").selectOption(CLASS_1_TRACK_ID);
 
     const leaseConceptBtn = page.locator(`button[title="${CLASS_1_LEASE_CONCEPT_ID}"]`);
     await expect(leaseConceptBtn).toBeVisible();

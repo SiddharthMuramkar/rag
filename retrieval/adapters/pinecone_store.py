@@ -58,10 +58,7 @@ class PineconeVectorStore:
         self._namespace = namespace
         self._batch_size = batch_size
         self._index_name: str = (
-            index_name
-            or os.getenv("PINECONE_INDEX")
-            or os.getenv("PINECONE_INDEX_NAME")
-            or "diversified"
+            index_name or os.getenv("PINECONE_INDEX") or os.getenv("PINECONE_INDEX_NAME") or "diversified"
         )
         if index is not None:
             self._index = index
