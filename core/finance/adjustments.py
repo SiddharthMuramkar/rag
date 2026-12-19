@@ -57,6 +57,9 @@ class AccountingRatiosResult:
     all_in_interest_coverage: float | None = None
 
 
+_MAX_LEASE_SPREAD_YEARS = 50
+
+
 def _r(value: float, digits: int = 2) -> float:
     rounded = round(float(value), digits)
     return 0.0 if rounded == 0.0 else rounded
@@ -65,7 +68,20 @@ def _r(value: float, digits: int = 2) -> float:
 def _safe_div(num: float, den: float, scale: float = 1.0) -> float | None:
     if not math.isfinite(num) or not math.isfinite(den) or abs(den) < 1e-12:
         return None
-    return _r((num / den) * scale, 4)
+    res = (num / den) * scale
+    return _r(res, 4) if math.isfinite(res) else None
+
+
+def _pv_term(commitment: float, rate: float, year: int) -> float:
+    if commitment == 0.0:
+        return 0.0
+    try:
+        factor = (1.0 + rate) ** year
+    except OverflowError:
+        return 0.0
+    if not math.isfinite(factor):
+        return 0.0
+    return commitment / factor
 
 
 def compute_rd_capitalization(
@@ -105,16 +121,22 @@ def _expand_lease_commitments(
     thereafter_commitment: float,
 ) -> tuple[list[float], int]:
     base = [float(c) for c in annual_commitments]
-    if any(c < 0.0 for c in base):
-        raise ValueError("annual_commitments must be non-negative")
-    if thereafter_commitment < 0.0:
-        raise ValueError("thereafter_commitment must be non-negative")
+    if any(not math.isfinite(c) or c < 0.0 for c in base):
+        raise ValueError("annual_commitments must be finite and non-negative")
+    if not math.isfinite(thereafter_commitment) or thereafter_commitment < 0.0:
+        raise ValueError("thereafter_commitment must be finite and non-negative")
     if thereafter_commitment == 0.0:
         return base, 0
     if not base:
         return [float(thereafter_commitment)], 1
     avg_base = sum(base) / len(base)
-    spread_years = max(1, round(thereafter_commitment / avg_base)) if avg_base > 0.0 else 1
+    if avg_base > 0.0 and math.isfinite(avg_base):
+        ratio = thereafter_commitment / avg_base
+        spread_years = (
+            _MAX_LEASE_SPREAD_YEARS if not math.isfinite(ratio) else min(_MAX_LEASE_SPREAD_YEARS, max(1, round(ratio)))
+        )
+    else:
+        spread_years = 1
     per_year = thereafter_commitment / spread_years
     return [*base, *([per_year] * spread_years)], spread_years
 
@@ -140,18 +162,25 @@ def compute_lease_capitalization(
     finance leases are added, EBIT receives the imputed lease-interest uplift, and uncommenced lease
     commitments remain strictly informational.
     """
-    if pre_tax_cost_of_debt_pct < 0.0:
+    if not math.isfinite(pre_tax_cost_of_debt_pct) or pre_tax_cost_of_debt_pct < 0.0:
         raise ValueError("pre_tax_cost_of_debt_pct must be non-negative")
-    if hidden_finance_lease_liability < 0.0 or uncommenced_lease_commitments < 0.0:
+    if (
+        not math.isfinite(hidden_finance_lease_liability)
+        or not math.isfinite(uncommenced_lease_commitments)
+        or hidden_finance_lease_liability < 0.0
+        or uncommenced_lease_commitments < 0.0
+    ):
         raise ValueError("lease liabilities and uncommenced commitments must be non-negative")
-    if reported_operating_lease_liability is not None and reported_operating_lease_liability < 0.0:
+    if reported_operating_lease_liability is not None and (
+        not math.isfinite(reported_operating_lease_liability) or reported_operating_lease_liability < 0.0
+    ):
         raise ValueError("reported_operating_lease_liability must be non-negative")
 
     expanded, spread_years = _expand_lease_commitments(annual_commitments, thereafter_commitment)
     rate = pre_tax_cost_of_debt_pct / 100.0
     discounted_pv: float | None = None
     if expanded:
-        discounted_pv = sum(c / ((1.0 + rate) ** yr) for yr, c in enumerate(expanded, start=1))
+        discounted_pv = sum(_pv_term(c, rate, yr) for yr, c in enumerate(expanded, start=1))
     elif not (post_asc842 and reported_operating_lease_liability is not None):
         raise ValueError("annual_commitments must not be empty")
 

@@ -292,6 +292,7 @@ export interface IncomeStatementInput {
   depreciation?: number;
   rd?: number;
   interest_expense?: number;
+  non_operating_income?: number;
   tax_rate?: number;
 }
 
@@ -312,6 +313,7 @@ export interface IncomeStatementResult {
   gross_margin_pct: number;
   operating_margin_pct: number;
   net_margin_pct: number;
+  non_operating_income: number;
 }
 
 export function computeIncomeStatement(input: IncomeStatementInput): IncomeStatementResult {
@@ -321,12 +323,13 @@ export function computeIncomeStatement(input: IncomeStatementInput): IncomeState
   const depreciation = input.depreciation ?? 0;
   const rd = input.rd ?? 0;
   const interestExpense = input.interest_expense ?? 0;
+  const nonOperatingIncome = input.non_operating_income ?? 0;
   const taxRate = input.tax_rate ?? 0.25;
 
   const grossProfit = revenue - cogs;
   const operatingExpenses = sga + depreciation + rd;
   const operatingIncome = grossProfit - operatingExpenses;
-  const taxableIncome = operatingIncome - interestExpense;
+  const taxableIncome = operatingIncome - interestExpense + nonOperatingIncome;
   const incomeTaxes = Math.max(0, taxableIncome * taxRate);
   const netIncome = taxableIncome - incomeTaxes;
   const grossMargin = revenue !== 0 ? (grossProfit / revenue) * 100 : 0;
@@ -350,6 +353,7 @@ export function computeIncomeStatement(input: IncomeStatementInput): IncomeState
     gross_margin_pct: r(grossMargin),
     operating_margin_pct: r(opMargin),
     net_margin_pct: r(netMargin),
+    non_operating_income: r(nonOperatingIncome),
   };
 }
 
@@ -374,6 +378,7 @@ export interface BalanceSheetInput {
   operating_lease_noncurrent?: number;
   finance_lease_liabilities?: number;
   other_long_term_liabilities?: number;
+  mezzanine_equity?: number;
   book_equity?: number | null;
   noncontrolling_interest?: number;
 }
@@ -411,6 +416,7 @@ export interface BalanceSheetResult {
   operating_lease_current: number;
   operating_lease_noncurrent: number;
   finance_lease_liabilities: number;
+  mezzanine_equity: number;
   noncontrolling_interest: number;
   parent_book_equity: number;
   headline_debt: number;
@@ -441,6 +447,7 @@ export function computeBalanceSheet(input: BalanceSheetInput): BalanceSheetResul
   const operatingLeaseNoncurrent = input.operating_lease_noncurrent ?? 0;
   const financeLeaseLiabilities = input.finance_lease_liabilities ?? 0;
   const otherLongTermLiabilities = input.other_long_term_liabilities ?? 0;
+  const mezzanineEquity = input.mezzanine_equity ?? 0;
   const noncontrollingInterest = input.noncontrolling_interest ?? 0;
 
   const cashSt = cash + shortTermInvestments;
@@ -455,15 +462,16 @@ export function computeBalanceSheet(input: BalanceSheetInput): BalanceSheetResul
     operatingLeaseNoncurrent +
     financeLeaseLiabilities +
     otherLongTermLiabilities;
-  const equity = input.book_equity == null ? totalAssets - totalLiabilities : input.book_equity;
-  const totalLe = totalLiabilities + equity;
+  const equity =
+    input.book_equity == null ? totalAssets - totalLiabilities - mezzanineEquity : input.book_equity;
+  const totalLe = totalLiabilities + mezzanineEquity + equity;
   const ncwc =
     accountsReceivable + inventory + otherCurrentAssets - (accountsPayable + deferredRevenue + otherCurrentLiabilities);
   const headlineDebt = shortTermDebt + longTermDebt;
   const leaseLiabs = operatingLeaseCurrent + operatingLeaseNoncurrent + financeLeaseLiabilities;
   const totalDebt = headlineDebt + leaseLiabs;
   const netDebt = totalDebt - cashSt;
-  const investedCapital = equity + totalDebt - cashSt;
+  const investedCapital = equity + mezzanineEquity + totalDebt - cashSt;
   const cur = safeDiv(currentAssets, currentLiabilities, 1, 4);
   const quick = safeDiv(cashSt + accountsReceivable, currentLiabilities, 1, 4);
 
@@ -500,6 +508,7 @@ export function computeBalanceSheet(input: BalanceSheetInput): BalanceSheetResul
     operating_lease_current: r(operatingLeaseCurrent),
     operating_lease_noncurrent: r(operatingLeaseNoncurrent),
     finance_lease_liabilities: r(financeLeaseLiabilities),
+    mezzanine_equity: r(mezzanineEquity),
     noncontrolling_interest: r(noncontrollingInterest),
     parent_book_equity: r(equity - noncontrollingInterest),
     headline_debt: r(headlineDebt),

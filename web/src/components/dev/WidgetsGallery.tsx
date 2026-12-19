@@ -6,6 +6,7 @@ import { AuthNavControl } from "@/components/auth/AuthNavControl";
 import { DiversifiedLogo } from "@/components/brand/BrandMark";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { WidgetRenderer } from "@/components/widgets/WidgetRenderer";
+import { VisualsShowcase } from "./VisualsShowcase";
 import type { DevWidgetsFixturesResponse, WidgetEventListResponse } from "@/generated/api";
 import type { WidgetEvent, WidgetMount } from "@/generated/domain";
 
@@ -199,6 +200,12 @@ export function WidgetsGallery() {
 
           {fixtures ? (
             <nav aria-label="Jump to widget" className="flex flex-wrap gap-1.5">
+              <a
+                href="#visual-primitives"
+                className="rounded-full border border-[var(--fin-equity-border)] bg-[var(--fin-equity-bg)] px-3 py-1 font-mono text-[11.5px] text-[var(--fin-equity-ink)] hover:border-[var(--blue)]"
+              >
+                v2 Primitives (10)
+              </a>
               {fixtures.widgets.map((item) => (
                 <a
                   key={item.spec.name}
@@ -217,6 +224,8 @@ export function WidgetsGallery() {
             </nav>
           ) : null}
         </section>
+
+        <VisualsShowcase />
 
         {loading ? (
           <p className="font-mono text-[13px] text-[var(--muted)]">

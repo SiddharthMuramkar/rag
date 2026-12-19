@@ -33,6 +33,7 @@ class IncomeStatementResult:
     gross_margin_pct: float
     operating_margin_pct: float
     net_margin_pct: float
+    non_operating_income: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -69,6 +70,7 @@ class BalanceSheetResult:
     operating_lease_current: float = 0.0
     operating_lease_noncurrent: float = 0.0
     finance_lease_liabilities: float = 0.0
+    mezzanine_equity: float = 0.0
     noncontrolling_interest: float = 0.0
     parent_book_equity: float = 0.0
     headline_debt: float = 0.0
@@ -86,7 +88,8 @@ def _r(value: float, digits: int = 2) -> float:
 def _safe_div(num: float, den: float, scale: float = 1.0) -> float | None:
     if not math.isfinite(num) or not math.isfinite(den) or abs(den) < 1e-12:
         return None
-    return _r((num / den) * scale, 4)
+    res = (num / den) * scale
+    return _r(res, 4) if math.isfinite(res) else None
 
 
 def compute_income_statement(
@@ -97,17 +100,18 @@ def compute_income_statement(
     depreciation: float = 0.0,
     rd: float = 0.0,
     interest_expense: float = 0.0,
+    non_operating_income: float = 0.0,
     tax_rate: float = 0.25,
 ) -> IncomeStatementResult:
     gross_profit = revenue - cogs
     operating_expenses = sga + depreciation + rd
     operating_income = gross_profit - operating_expenses
-    taxable_income = operating_income - interest_expense
+    taxable_income = operating_income - interest_expense + non_operating_income
     income_taxes = max(0.0, taxable_income * tax_rate)
     net_income = taxable_income - income_taxes
-    gross_margin = (gross_profit / revenue * 100.0) if revenue else 0.0
-    op_margin = (operating_income / revenue * 100.0) if revenue else 0.0
-    net_margin = (net_income / revenue * 100.0) if revenue else 0.0
+    gross_margin = _safe_div(gross_profit, revenue, 100.0) or 0.0
+    op_margin = _safe_div(operating_income, revenue, 100.0) or 0.0
+    net_margin = _safe_div(net_income, revenue, 100.0) or 0.0
     return IncomeStatementResult(
         revenue=_r(revenue),
         cogs=_r(cogs),
@@ -125,6 +129,7 @@ def compute_income_statement(
         gross_margin_pct=_r(gross_margin),
         operating_margin_pct=_r(op_margin),
         net_margin_pct=_r(net_margin),
+        non_operating_income=_r(non_operating_income),
     )
 
 
@@ -150,6 +155,7 @@ def compute_balance_sheet(
     operating_lease_noncurrent: float = 0.0,
     finance_lease_liabilities: float = 0.0,
     other_long_term_liabilities: float = 0.0,
+    mezzanine_equity: float = 0.0,
     book_equity: float | None = None,
     noncontrolling_interest: float = 0.0,
 ) -> BalanceSheetResult:
@@ -168,8 +174,8 @@ def compute_balance_sheet(
         + finance_lease_liabilities
         + other_long_term_liabilities
     )
-    equity = (total_assets - total_liabilities) if book_equity is None else book_equity
-    total_le = total_liabilities + equity
+    equity = (total_assets - total_liabilities - mezzanine_equity) if book_equity is None else book_equity
+    total_le = total_liabilities + mezzanine_equity + equity
     ncwc = (accounts_receivable + inventory + other_current_assets) - (
         accounts_payable + deferred_revenue + other_current_liabilities
     )
@@ -177,7 +183,7 @@ def compute_balance_sheet(
     lease_liabs = operating_lease_current + operating_lease_noncurrent + finance_lease_liabilities
     total_debt = headline_debt + lease_liabs
     net_debt = total_debt - cash_st
-    invested_capital = equity + total_debt - cash_st
+    invested_capital = equity + mezzanine_equity + total_debt - cash_st
     cur = _safe_div(current_assets, current_liabilities)
     quick = _safe_div(cash_st + accounts_receivable, current_liabilities)
     return BalanceSheetResult(
@@ -213,6 +219,7 @@ def compute_balance_sheet(
         operating_lease_current=_r(operating_lease_current),
         operating_lease_noncurrent=_r(operating_lease_noncurrent),
         finance_lease_liabilities=_r(finance_lease_liabilities),
+        mezzanine_equity=_r(mezzanine_equity),
         noncontrolling_interest=_r(noncontrolling_interest),
         parent_book_equity=_r(equity - noncontrolling_interest),
         headline_debt=_r(headline_debt),
