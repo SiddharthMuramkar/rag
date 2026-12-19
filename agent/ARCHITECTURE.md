@@ -18,7 +18,7 @@
 - `agent/tutor_validation.py` — Server-side `TutorTurn` output validator enforcing widget mount validation/fixture hydration, mandatory reassembly chains, pacing limits, and the plain-language guard (`validate_plain_language`). Rigid Beat-1 callback name-drop enforcement is retired (#93) in favor of organic prerequisite/Anchor bridges.
 - `agent/plain_language.py` — The internal words that must never reach a learner (`INTERNAL_TERMS`, `find_internal_terms`, `replace_internal_terms`), mirroring the "system" tier of `web/src/copy/bannedJargon.json`.
 - `agent/tools.py` — Pure, independently testable tool implementations (`retrieve_source`, `mount_widget`, `read_widget_state`, `get_mastery`, `record_evidence`) with zero DB or HTTP coupling.
-- `agent/finance_tool.py` — Deterministic `compute_finance` dispatcher delegating all financial math to `core/finance/` so the model never computes arithmetic in prose.
+- `agent/finance_tool.py` — Deterministic `compute_finance` adapter delegating all financial math through `visuals/calculators.py` → `core/finance/` so the model never computes arithmetic in prose.
 - `agent/decomposition.py` — Unbounded DAG frontier walking (`advance_decomposition`), widget selection per prerequisite, remediation probe generation, and explicit reassembly statements.
 - `agent/checks.py` — Deterministic authored multiple-choice matching (`evaluate_choice_answer`, `find_expected_choice`) and confusion signal detection (`is_confusion_signal`).
 - `agent/check_grader.py` — Free-text in-lesson check grading (`grade_check_answer`, `check_grader_agent`, `agent/prompts/check_grader_v1.md`).
