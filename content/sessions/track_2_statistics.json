@@ -986,7 +986,7 @@
                 "concept.sampling_and_bias",
                 "concept.comparable_peer_selection"
               ],
-              "critical": false,
+              "critical": true,
               "outcome_ref": 2
             }
           ],
@@ -3341,7 +3341,7 @@
                 "concept.correlation_vs_causation",
                 "concept.regression_and_beta"
               ],
-              "critical": false,
+              "critical": true,
               "outcome_ref": 2
             }
           ],

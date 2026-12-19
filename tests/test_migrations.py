@@ -130,7 +130,7 @@ def test_fastapi_app_boots_and_serves_health() -> None:
         "dialect": "sqlite",
         "tracks": 7,
         "concepts": 76,
-        "edges": 135,
+        "edges": 148,
         "sessions": 163,
         "items": 683,
     }
@@ -190,3 +190,70 @@ def test_seed_cli_if_configured_is_noop_without_database_url(monkeypatch: pytest
     monkeypatch.delenv("VERCEL_ENV", raising=False)
     monkeypatch.delenv("DIVERSIFIED_PREVIEW_DATABASE_URL", raising=False)
     assert persistence_cli.main(["seed", "--if-configured"]) == 0
+
+
+def test_seed_baseline_rows_reconciles_obsolete_concept_edges_and_updated_tracks(tmp_path: Path) -> None:
+    """Re-seeding an existing DB removes obsolete concept_edges, syncs reasons, and updates moved track_ids."""
+    from core.loader import load_curriculum
+    from persistence.seed import seed_baseline_rows
+
+    catalog = load_curriculum()
+    db = Database(f"sqlite:///{tmp_path / 'reconcile.db'}")
+    try:
+        apply_migrations(db)
+        seed_baseline_rows(db, catalog.tracks, catalog.concept_graph, catalog=catalog)
+
+        # Simulate a pre-repair DB: stale Class 4 -> Class 3 edge, old track_id, stale reason, missing new edge.
+        with db.transaction() as conn:
+            conn.execute(
+                "INSERT INTO concept_edges (prerequisite_id, dependent_id, reason) VALUES (?, ?, ?)",
+                (
+                    "concept.synthetic_rating_cost_of_debt",
+                    "concept.after_tax_cost_of_debt",
+                    "stale pre-repair backward edge",
+                ),
+            )
+            conn.execute(
+                "UPDATE concepts SET track_id = 'track.3_foundations' "
+                "WHERE concept_id IN ('concept.country_risk_premium', 'concept.synthetic_rating_cost_of_debt')"
+            )
+            conn.execute(
+                "UPDATE concept_edges SET reason = 'stale reason' "
+                "WHERE prerequisite_id = 'concept.risk_free_rate' AND dependent_id = 'concept.after_tax_cost_of_debt'"
+            )
+            conn.execute(
+                "DELETE FROM concept_edges "
+                "WHERE prerequisite_id = 'concept.income_statement' AND dependent_id = 'concept.mean_vs_median'"
+            )
+
+        # Re-seeding reconciles every drift cleanly.
+        seed_baseline_rows(db, catalog.tracks, catalog.concept_graph, catalog=catalog)
+
+        with db.transaction() as conn:
+            edges = {
+                (str(r["prerequisite_id"]), str(r["dependent_id"])): str(r["reason"])
+                for r in conn.fetch_all("SELECT prerequisite_id, dependent_id, reason FROM concept_edges")
+            }
+            track_rows = {
+                str(r["concept_id"]): str(r["track_id"])
+                for r in conn.fetch_all(
+                    "SELECT concept_id, track_id FROM concepts "
+                    "WHERE concept_id IN ('concept.country_risk_premium', 'concept.synthetic_rating_cost_of_debt')"
+                )
+            }
+
+        assert ("concept.synthetic_rating_cost_of_debt", "concept.after_tax_cost_of_debt") not in edges
+        assert ("concept.income_statement", "concept.mean_vs_median") in edges
+        assert len(edges) == 148
+        expected_reason = next(
+            e.reason
+            for e in catalog.concept_graph.all_edges()
+            if e.prerequisite_id == "concept.risk_free_rate" and e.dependent_id == "concept.after_tax_cost_of_debt"
+        )
+        assert edges[("concept.risk_free_rate", "concept.after_tax_cost_of_debt")] == expected_reason
+        assert track_rows == {
+            "concept.country_risk_premium": "track.4_corporate_finance",
+            "concept.synthetic_rating_cost_of_debt": "track.4_corporate_finance",
+        }
+    finally:
+        db.close()

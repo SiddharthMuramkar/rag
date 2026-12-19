@@ -15,6 +15,36 @@
       ]
     },
     {
+      "concept_id": "concept.country_risk_premium",
+      "name": "Country Risk Premium (CRP)",
+      "plain_definition": "Additional equity return demanded for operating exposure to countries with higher economic or political risk than a mature market.",
+      "track_id": "track.4_corporate_finance",
+      "introduced_in_session_id": "session.4_07_hurdle_rates_implied_country_erp",
+      "difficulty": 3,
+      "abbreviations": [
+        "CRP"
+      ],
+      "misconceptions": [
+        "Assigning country risk strictly by where a company is incorporated rather than where it actually earns its revenues and operates.",
+        "Adding a country's sovereign default spread directly to equity without recognizing that emerging-market stocks are typically more volatile than sovereign bonds."
+      ]
+    },
+    {
+      "concept_id": "concept.synthetic_rating_cost_of_debt",
+      "name": "Pre-Tax Cost of Debt & Synthetic Ratings",
+      "plain_definition": "The current interest rate a business would pay to borrow today — estimated as the risk-free rate plus a default spread tied to its credit rating or interest coverage ratio.",
+      "track_id": "track.4_corporate_finance",
+      "introduced_in_session_id": "session.4_12_hurdle_rates_debt_and_cost",
+      "difficulty": 3,
+      "abbreviations": [
+        "Kd"
+      ],
+      "misconceptions": [
+        "Using the historical coupon rate on old loans from years ago as today's cost of debt, instead of what the company would pay to borrow right now.",
+        "Assuming an unrated company has no way to estimate its default spread, when its interest coverage ratio maps cleanly to a synthetic credit rating."
+      ]
+    },
+    {
       "concept_id": "concept.npv_and_irr",
       "name": "Net Present Value & Internal Rate of Return",
       "plain_definition": "Net Present Value sums discounted project cash flows minus initial outlay; positive NPV means the project beats its hurdle rate and creates real value.",
@@ -107,6 +137,36 @@
       "prerequisite_id": "concept.roe_and_roic",
       "dependent_id": "concept.investment_hurdle_rate",
       "reason": "You compare earned returns on capital (ROIC) directly against the hurdle rate."
+    },
+    {
+      "prerequisite_id": "concept.regression_and_beta",
+      "dependent_id": "concept.investment_hurdle_rate",
+      "reason": "Cross-track link: estimating regression betas and their standard errors feeds directly into project hurdle-rate inputs."
+    },
+    {
+      "prerequisite_id": "concept.equity_risk_premium",
+      "dependent_id": "concept.country_risk_premium",
+      "reason": "Cross-track link: country risk premium builds on top of the mature-market ERP."
+    },
+    {
+      "prerequisite_id": "concept.default_spread",
+      "dependent_id": "concept.country_risk_premium",
+      "reason": "Cross-track link: Damodaran scales a country's sovereign default spread by relative equity volatility to estimate CRP."
+    },
+    {
+      "prerequisite_id": "concept.risk_free_rate",
+      "dependent_id": "concept.synthetic_rating_cost_of_debt",
+      "reason": "Cross-track link: pre-tax cost of debt starts from the currency's risk-free rate."
+    },
+    {
+      "prerequisite_id": "concept.default_spread",
+      "dependent_id": "concept.synthetic_rating_cost_of_debt",
+      "reason": "Cross-track link: adding the company's default spread to the risk-free rate yields pre-tax cost of debt."
+    },
+    {
+      "prerequisite_id": "concept.accounting_ratios",
+      "dependent_id": "concept.synthetic_rating_cost_of_debt",
+      "reason": "Cross-track link: interest coverage ratio (EBIT / interest) maps unrated firms to synthetic ratings."
     },
     {
       "prerequisite_id": "concept.discounting_compounding",

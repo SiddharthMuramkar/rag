@@ -440,3 +440,56 @@ def test_mastery_api_endpoints_and_404_handling(monkeypatch: pytest.MonkeyPatch)
 
         missing_res = client.get("/api/mastery/concept.does_not_exist", headers=headers)
         assert missing_res.status_code == 404
+
+
+def test_concept_map_projection_reflects_repaired_seven_class_dag(monkeypatch: pytest.MonkeyPatch) -> None:
+    """ConceptMap projection (/api/mastery and widget fixture) exposes 76 nodes, 148 forward edges, and 12 cross-Class bridges."""
+    from widgets.schemas.concept_map import build_fixture
+
+    expected_bridges = {
+        ("concept.income_statement", "concept.mean_vs_median"),
+        ("concept.accounting_ratios", "concept.comparable_peer_selection"),
+        ("concept.distributions_skewness", "concept.risk_and_diversification"),
+        ("concept.correlation_vs_causation", "concept.risk_and_diversification"),
+        ("concept.regression_and_beta", "concept.beta_systematic_risk"),
+        ("concept.regression_and_beta", "concept.investment_hurdle_rate"),
+        ("concept.investment_hurdle_rate", "concept.intrinsic_value_foundation"),
+        ("concept.excess_return_spread", "concept.growth_from_reinvestment"),
+        ("concept.optimal_capital_structure", "concept.operating_to_equity_bridge"),
+        ("concept.dividend_buyback_policy", "concept.fcfe_equity_cash_flow"),
+        ("concept.excess_return_spread", "concept.growth_investing"),
+        ("concept.dividend_buyback_policy", "concept.value_investing"),
+    }
+
+    monkeypatch.setenv("RAGBOT_OFFLINE", "1")
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///:memory:")
+    app = create_app()
+    with TestClient(app) as client:
+        overview = client.get("/api/mastery", headers={"x-learner-id": "dag_map_learner"}).json()
+        props = overview["concept_map_mount"]["props"]
+
+    fixture_props = build_fixture().model_dump(mode="json")
+
+    for label, map_props in (("api", props), ("fixture", fixture_props)):
+        nodes = {n["concept_id"]: n for n in map_props["nodes"]}
+        edges = {(e["prerequisite_id"], e["dependent_id"]): e for e in map_props["edges"]}
+
+        assert len(map_props["tracks"]) == 7, label
+        assert len(nodes) == 76, label
+        assert len(edges) == 148, label
+
+        assert nodes["concept.country_risk_premium"]["track_id"] == "track.4_corporate_finance", label
+        assert nodes["concept.country_risk_premium"]["track_number"] == 4, label
+        assert nodes["concept.synthetic_rating_cost_of_debt"]["track_id"] == "track.4_corporate_finance", label
+        assert nodes["concept.synthetic_rating_cost_of_debt"]["track_number"] == 4, label
+        assert ("concept.synthetic_rating_cost_of_debt", "concept.after_tax_cost_of_debt") not in edges, label
+
+        for (pre, dep), edge in edges.items():
+            pre_num = nodes[pre]["track_number"]
+            dep_num = nodes[dep]["track_number"]
+            assert pre_num <= dep_num, f"{label}: backward edge {pre} (T{pre_num}) -> {dep} (T{dep_num})"
+            assert edge["cross_track"] is (pre_num != dep_num), f"{label}: bad cross_track on {pre} -> {dep}"
+
+        for bridge in expected_bridges:
+            assert bridge in edges, f"{label}: missing bridge {bridge}"
+            assert edges[bridge]["cross_track"] is True, f"{label}: bridge {bridge} not cross_track"
