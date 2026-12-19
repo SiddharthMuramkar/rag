@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
+from typing import Any
 from uuid import uuid4
 
 from core.domain import (
@@ -33,19 +34,56 @@ def _acquire_session_turn_lock(conn: Connection, *, user_id: UserId, session_id:
         conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", (f"lesson:{user_id}:{session_id}",))
 
 
-def _upsert_progress_on(conn: Connection, progress: LessonProgress) -> None:
+def _merge_goal_evidence(existing: Mapping[str, str], incoming: Mapping[str, str]) -> dict[str, str]:
+    merged = dict(existing)
+    for goal_id, status in incoming.items():
+        if merged.get(goal_id) == "verified" and status != "verified":
+            continue
+        merged[goal_id] = status
+    return merged
+
+
+def _upsert_progress_on(
+    conn: Connection,
+    progress: LessonProgress,
+    *,
+    preserve_existing_surface: bool = False,
+) -> None:
+    existing = conn.fetch_one(
+        "SELECT active_rung, visual_state_json, goal_evidence_json "
+        "FROM lesson_progress WHERE user_id = ? AND session_id = ?",
+        (progress.user_id, progress.session_id),
+    )
+    existing_visual: dict[str, Any] = (
+        json.loads(str(existing["visual_state_json"])) if existing and existing.get("visual_state_json") else {}
+    )
+    existing_goals: dict[str, str] = (
+        json.loads(str(existing["goal_evidence_json"])) if existing and existing.get("goal_evidence_json") else {}
+    )
+    merged_visual = {**existing_visual, **progress.visual_state}
+    if preserve_existing_surface and existing_visual:
+        for surface_key in ("active_surface", "history"):
+            if surface_key in existing_visual:
+                merged_visual[surface_key] = existing_visual[surface_key]
+    merged_goals = _merge_goal_evidence(existing_goals, progress.goal_evidence)
     conn.execute(
         "INSERT INTO lesson_progress "
-        "(user_id, session_id, current_beat_id, completed_beat_ids_json, widget_states_json, updated_at) "
-        "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, session_id) DO UPDATE SET "
+        "(user_id, session_id, current_beat_id, completed_beat_ids_json, widget_states_json, "
+        "active_rung, visual_state_json, goal_evidence_json, updated_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, session_id) DO UPDATE SET "
         "current_beat_id = excluded.current_beat_id, completed_beat_ids_json = excluded.completed_beat_ids_json, "
-        "widget_states_json = excluded.widget_states_json, updated_at = excluded.updated_at",
+        "widget_states_json = excluded.widget_states_json, active_rung = excluded.active_rung, "
+        "visual_state_json = excluded.visual_state_json, goal_evidence_json = excluded.goal_evidence_json, "
+        "updated_at = excluded.updated_at",
         (
             progress.user_id,
             progress.session_id,
             progress.current_beat_id,
             json.dumps(progress.completed_beat_ids),
             json.dumps(progress.widget_states),
+            progress.active_rung,
+            json.dumps(merged_visual),
+            json.dumps(merged_goals),
             progress.updated_at.isoformat(),
         ),
     )
@@ -99,6 +137,7 @@ def persist_turn_atomically(
     remediation_path_id: SlugId | None = None,
     model_call_id: SlugId | None = None,
     client_turn_id: str | None = None,
+    preserve_existing_surface: bool = False,
     on_turn_inserted: Callable[[Connection], None] | None = None,
 ) -> LessonTurnEntry | None:
     """Persist turn, progress, enrollment, remediation, and mastery in one serialized transaction.
@@ -122,7 +161,7 @@ def persist_turn_atomically(
                 return None
 
         if progress_changed:
-            _upsert_progress_on(conn, progress)
+            _upsert_progress_on(conn, progress, preserve_existing_surface=preserve_existing_surface)
         if enrollment_changed:
             _upsert_enrollment_on(
                 conn, user_id=user_id, track_id=track_id, session_id=session_id, beat_id=beat_id, now_iso=now_iso

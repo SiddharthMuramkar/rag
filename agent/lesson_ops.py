@@ -160,7 +160,7 @@ def persist_progress_checkpoint(
             current_beat_id=beat_id,
             completed_beat_ids=list(existing.completed_beat_ids) if existing else [],
             widget_states=merge_widget_states(existing, widget_states),
-            active_rung=existing.active_rung if existing else 1,
+            active_rung=active_rung if active_rung is not None else (existing.active_rung if existing else 1),
             visual_state=dict(existing.visual_state) if existing else {},
             goal_evidence=dict(existing.goal_evidence) if existing else {},
             updated_at=now,

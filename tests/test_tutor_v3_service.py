@@ -349,3 +349,162 @@ def test_v1_beats_regression_unchanged() -> None:
         assert calls and calls[-1].prompt_version == "tutor_v2"
     finally:
         app.state.db.close()
+
+
+def test_b2_interleaved_visual_state_progress_and_turn_writes_preserve_v2_columns() -> None:
+    """Audit B2: visual-state, lesson progress, and turn writes NEVER wipe active_rung/visual_state/goal_evidence."""
+    from datetime import UTC, datetime
+
+    from core.domain import LessonProgress, Paragraph, TutorTurn
+    from persistence.lessons import get_lesson_progress, upsert_lesson_progress
+    from persistence.turn_tx import persist_turn_atomically
+    from visuals import build_macro_snapshot
+
+    app = create_app(":memory:")
+    user_id = "learner-b2-interleave"
+    headers = {"x-learner-id": user_id}
+    v2_sid = "session.1_02_income_statements"
+    v1_sid = "session.1_00_preview"
+    set_unlock_all(app.state.db, user_id=user_id, unlock_all=True)
+    _install_v2_ladder_lesson(app, v2_sid, include_practice=True)
+    try:
+        with TestClient(app) as client:
+            # --- 1) v2_ladder interleaving: start -> verify goal -> continue -> visual-state -> progress -> turn ---
+            started_v2 = client.post(f"/api/lesson/{v2_sid}/start", headers=headers)
+            assert started_v2.status_code == 200
+            goal1_id = started_v2.json()["lesson"]["learning_goals"][0]["goal_id"]
+            verified = client.post(
+                f"/api/lesson/{v2_sid}/turn",
+                headers=headers,
+                json={
+                    "action": "message",
+                    "message": (
+                        "Revenue is counted when the clinic finishes the treatment because accrual accounting "
+                        "tracks earned work instead of when cash arrives, so profit can rise before cash does."
+                    ),
+                },
+            )
+            assert verified.status_code == 200
+            assert verified.json()["progress"]["goal_evidence"][goal1_id] == "verified"
+            r2 = client.post(f"/api/lesson/{v2_sid}/turn", headers=headers, json={"action": "continue"})
+            assert r2.status_code == 200
+            assert r2.json()["progress"]["active_rung"] == 2
+            assert r2.json()["progress"]["goal_evidence"][goal1_id] == "verified"
+
+            # Interleaved POST /visual-state must NOT wipe ladder metadata or goal_evidence.
+            snap_clinic = build_macro_snapshot("clinic_scenario", {"collect_invoice": True})
+            vs_res = client.post(
+                f"/api/lesson/{v2_sid}/visual-state",
+                headers=headers,
+                json={"snapshot": snap_clinic.model_dump(mode="json", by_alias=True)},
+            )
+            assert vs_res.status_code == 200, vs_res.text
+            prog_after_vs = get_lesson_progress(app.state.db, user_id=user_id, session_id=v2_sid)
+            assert prog_after_vs is not None
+            assert prog_after_vs.active_rung == 2
+            assert prog_after_vs.goal_evidence[goal1_id] == "verified"
+            assert prog_after_vs.visual_state["active_surface"]["surface_id"] == "surf.clinic_scenario"
+            assert prog_after_vs.visual_state["ladder"]["rungs_visited"] == [1, 2]
+
+            # Interleaved POST /progress (omitting active_rung) must preserve all 3 v2 columns.
+            prog_res = client.post(
+                f"/api/lesson/{v2_sid}/progress",
+                headers=headers,
+                json={"widget_states": {"note": {"open": True}}},
+            )
+            assert prog_res.status_code == 200
+            prog_after_cp = get_lesson_progress(app.state.db, user_id=user_id, session_id=v2_sid)
+            assert prog_after_cp is not None
+            assert prog_after_cp.active_rung == 2
+            assert prog_after_cp.goal_evidence[goal1_id] == "verified"
+            assert prog_after_cp.visual_state["active_surface"]["surface_id"] == "surf.clinic_scenario"
+            assert prog_after_cp.visual_state["ladder"]["rungs_visited"] == [1, 2]
+
+            # Mid-turn concurrent POST /visual-state before finalize_prepared_turn must NOT be overwritten.
+            service = app.state.lesson_service
+            prepared = service.prepare_submitted_turn(
+                user_id=user_id,
+                session_id=v2_sid,
+                action="message",
+                message="Can you summarize why invoices create receivables?",
+            )
+            assert not isinstance(prepared, LessonState)
+            snap_accrual = build_macro_snapshot("accrual_vs_cash", {"view_mode": "waterfall"})
+            mid_vs = client.post(
+                f"/api/lesson/{v2_sid}/visual-state",
+                headers=headers,
+                json={"snapshot": snap_accrual.model_dump(mode="json", by_alias=True)},
+            )
+            assert mid_vs.status_code == 200
+            final_state = service._execute_prepared(user_id, prepared)
+            assert final_state.progress.active_rung == 2
+            assert final_state.progress.goal_evidence[goal1_id] == "verified"
+            assert final_state.progress.visual_state["active_surface"]["surface_id"] == "surf.accrual_vs_cash"
+            assert final_state.progress.visual_state["ladder"]["rungs_visited"] == [1, 2]
+
+            # --- 2) v1_beats interleaving: start -> visual-state -> progress -> turn (progress_changed=True) ---
+            assert client.post(f"/api/lesson/{v1_sid}/start", headers=headers).status_code == 200
+            v1_vs = client.post(
+                f"/api/lesson/{v1_sid}/visual-state",
+                headers=headers,
+                json={"snapshot": snap_clinic.model_dump(mode="json", by_alias=True), "active_rung": 2},
+            )
+            assert v1_vs.status_code == 200
+            v1_prog = get_lesson_progress(app.state.db, user_id=user_id, session_id=v1_sid)
+            assert v1_prog is not None
+            upsert_lesson_progress(
+                app.state.db,
+                v1_prog.model_copy(update={"goal_evidence": {"goal.v1.preserved": "verified"}}),
+            )
+            v1_cp = client.post(
+                f"/api/lesson/{v1_sid}/progress",
+                headers=headers,
+                json={"widget_states": {"StatementExplorer": {"company": "KO"}}},
+            )
+            assert v1_cp.status_code == 200
+            v1_turn = client.post(
+                f"/api/lesson/{v1_sid}/turn",
+                headers=headers,
+                json={"action": "continue"},
+            )
+            assert v1_turn.status_code == 200
+            v1_final = get_lesson_progress(app.state.db, user_id=user_id, session_id=v1_sid)
+            assert v1_final is not None
+            assert v1_final.active_rung == 2
+            assert v1_final.visual_state["active_surface"]["surface_id"] == "surf.clinic_scenario"
+            assert v1_final.goal_evidence == {"goal.v1.preserved": "verified"}
+
+        # --- 3) Direct persist_turn_atomically fresh INSERT writes all 3 v2 columns ---
+        fresh_user = "learner-b2-tx-direct"
+        v1_session = app.state.catalog.get_session(v1_sid)
+        v1_beat0 = app.state.catalog.get_lesson(v1_sid).beats[0].beat_id
+        persist_turn_atomically(
+            app.state.db,
+            user_id=fresh_user,
+            track_id=v1_session.track_id,
+            session_id=v1_sid,
+            beat_id=v1_beat0,
+            user_action="start",
+            user_message="",
+            tutor_turn=TutorTurn(say=[Paragraph(text="Welcome to the lesson.")]),
+            progress=LessonProgress(
+                user_id=fresh_user,
+                session_id=v1_sid,
+                current_beat_id=v1_beat0,
+                completed_beat_ids=[],
+                widget_states={},
+                active_rung=3,
+                visual_state={"active_surface": snap_clinic.model_dump(mode="json", by_alias=True), "history": []},
+                goal_evidence={"goal.tx": "verified"},
+                updated_at=datetime.now(UTC),
+            ),
+            progress_changed=True,
+            enrollment_changed=True,
+        )
+        tx_prog = get_lesson_progress(app.state.db, user_id=fresh_user, session_id=v1_sid)
+        assert tx_prog is not None
+        assert tx_prog.active_rung == 3
+        assert tx_prog.visual_state["active_surface"]["surface_id"] == "surf.clinic_scenario"
+        assert tx_prog.goal_evidence == {"goal.tx": "verified"}
+    finally:
+        app.state.db.close()

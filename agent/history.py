@@ -10,6 +10,7 @@ from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, Text
 from agent.ladder_persistence import (
     apply_post_turn_updates,
     configure_v3_deps_and_prompt,
+    did_turn_change_visual_surface,
     load_lesson_memory_envelope,
 )
 from agent.lesson_ops import should_escalate_to_deep_tutor
@@ -260,6 +261,7 @@ def finalize_turn_persistence(
             recent_events=recent_events,
         )
 
+    preserve_surface = not (lesson.pedagogy_version == "v2_ladder" and did_turn_change_visual_surface(plan, deps))
     return persist_turn_atomically(
         db,
         user_id=user_id,
@@ -276,5 +278,6 @@ def finalize_turn_persistence(
         remediation_path_id=plan.active_remediation.path_id if plan.active_remediation else None,
         model_call_id=execution.call_record.call_id,
         client_turn_id=client_turn_id,
+        preserve_existing_surface=preserve_surface,
         on_turn_inserted=_after_turn_inserted,
     )

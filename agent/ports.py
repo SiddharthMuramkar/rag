@@ -55,7 +55,7 @@ __all__ = [
     "parse_prefixed_site",
 ]
 
-StreamEventKind = Literal["status", "visual", "delta", "reset", "final"]
+StreamEventKind = Literal["status", "visual", "delta", "reset", "error", "final"]
 LessonEvidenceKind = Literal["lesson_ack", "beat_check", "widget_event"]
 LessonMasteryTarget = Literal["introduced", "working"]
 

@@ -13,7 +13,17 @@ from agent.memory_envelope import VolatileMemoryEnvelope, assemble_memory_envelo
 from agent.prefetch import record_deterministic_mastery
 from agent.tutor_types import PlannedTurn, TutorDeps, TutorTurnExecution
 from agent.tutor_v3 import build_v3_user_turn_prompt
-from core.domain import ConceptId, Lesson, LessonProgress, Mastery, Session, UserId, VisualSurfaceSnapshot, WidgetEvent
+from core.domain import (
+    ConceptId,
+    GoalEvidenceStatus,
+    Lesson,
+    LessonProgress,
+    Mastery,
+    Session,
+    UserId,
+    VisualSurfaceSnapshot,
+    WidgetEvent,
+)
 from core.loader import CurriculumCatalog
 from core.progression import is_lesson_ready
 from persistence.db import Connection, Database
@@ -27,6 +37,7 @@ from persistence.visual_state import MAX_VISUAL_HISTORY, extract_visual_state
 __all__ = [
     "apply_post_turn_updates",
     "configure_v3_deps_and_prompt",
+    "did_turn_change_visual_surface",
     "ensure_ladder_beat_anchors",
     "load_lesson_memory_envelope",
     "merge_visual_snapshot_into_state",
@@ -145,6 +156,19 @@ def configure_v3_deps_and_prompt(
     return deps, build_v3_user_turn_prompt(deps, memory_envelope_block=memory_block)
 
 
+def did_turn_change_visual_surface(plan: PlannedTurn, deps: TutorDeps | None) -> bool:
+    """Return True when this turn explicitly emitted or changed the active A2UI visual surface."""
+    if deps is None:
+        return False
+    if deps.emitted_visual_results:
+        return True
+    active_snap = deps.active_visual_snapshot
+    if active_snap is None:
+        return False
+    pre_snap, _ = extract_visual_state(plan.progress.visual_state)
+    return pre_snap is None or active_snap != pre_snap
+
+
 def persist_ladder_turn_extras(
     conn: Connection,
     *,
@@ -157,11 +181,26 @@ def persist_ladder_turn_extras(
     now: datetime,
 ) -> LessonProgress:
     """Atomically validate goal evidence, merge active A2UI surface, and update v2_ladder progress columns."""
+    row = conn.fetch_one(
+        "SELECT visual_state_json, goal_evidence_json FROM lesson_progress WHERE user_id = ? AND session_id = ?",
+        (plan.progress.user_id, plan.progress.session_id),
+    )
+    db_visual: dict[str, Any] = (
+        json.loads(str(row["visual_state_json"])) if row and row.get("visual_state_json") else {}
+    )
+    raw_db_goals: dict[str, Any] = (
+        json.loads(str(row["goal_evidence_json"])) if row and row.get("goal_evidence_json") else {}
+    )
+    base_goals: dict[str, GoalEvidenceStatus] = dict(plan.progress.goal_evidence)
+    for gid, raw_status in raw_db_goals.items():
+        if raw_status == "verified" or (gid not in base_goals and raw_status in ("not_yet", "observed")):
+            base_goals[gid] = raw_status
+
     ladder_state = read_ladder_state(plan.progress)
     proposed = execution.reply.goal_evidence_updates if execution.reply is not None else ()
     updated_goals = evaluate_goal_evidence_updates(
         lesson=lesson,
-        current_evidence=plan.progress.goal_evidence,
+        current_evidence=base_goals,
         proposed_updates=proposed,
         user_action=action,
         user_message=plan.user_message,
@@ -169,8 +208,14 @@ def persist_ladder_turn_extras(
         last_revealed_answer=ladder_state.last_revealed_answer,
         check_passed=plan.check_passed,
     )
+    latest_visual = dict(db_visual) if db_visual else dict(plan.progress.visual_state)
+    if "ladder" in plan.progress.visual_state:
+        latest_visual["ladder"] = plan.progress.visual_state["ladder"]
     active_snap = deps.active_visual_snapshot if deps is not None else None
-    merged_visual = merge_visual_snapshot_into_state(plan.progress.visual_state, active_snap)
+    should_merge_snap = active_snap is not None and (
+        did_turn_change_visual_surface(plan, deps) or "active_surface" not in latest_visual
+    )
+    merged_visual = merge_visual_snapshot_into_state(latest_visual, active_snap) if should_merge_snap else latest_visual
     active_rung = plan.active_rung or plan.progress.active_rung
     conn.execute(
         "UPDATE lesson_progress SET active_rung = ?, visual_state_json = ?, goal_evidence_json = ?, updated_at = ? "
