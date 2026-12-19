@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 
 from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, TextPart, UserPromptPart
 
+from agent.ladder_evidence import detect_confusion_escalation
 from agent.ladder_persistence import (
     apply_post_turn_updates,
     configure_v3_deps_and_prompt,
@@ -17,7 +18,7 @@ from agent.lesson_ops import should_escalate_to_deep_tutor
 from agent.memory_envelope import attach_volatile_memory_envelope
 from agent.ports import MasteryStorePort
 from agent.prefetch import PrefetchedTurnContext, prefetch_turn_context, resolve_allowed_tracks
-from agent.tutor_types import PlannedTurn, TutorDeps, TutorTurnExecution, ViewportMode
+from agent.tutor_types import PlannedTurn, TurnVisualContext, TutorDeps, TutorTurnExecution, ViewportMode
 from agent.weave import resolve_lesson_weave
 from core.dag import ConceptGraph
 from core.domain import Concept, Lesson, Mastery, Session, UserId, WidgetEvent, WidgetMount
@@ -105,9 +106,13 @@ def build_tutor_deps(
     prefetched: PrefetchedTurnContext | None = None,
     viewport: ViewportMode = "split",
     total_beats: int = 3,
+    visual_context: TurnVisualContext | None = None,
 ) -> TutorDeps:
     """Assemble stateless TutorDeps with fresh events and check-input context for one turn."""
     max_diff = graph.get(plan.active_concept_id).difficulty
+    confusion_escalated = detect_confusion_escalation(
+        action=action, user_message=plan.user_message, beat_id=plan.beat.beat_id, prior_turns=prior_turns
+    )
     return TutorDeps(
         user_id=user_id,
         session=session,
@@ -135,11 +140,14 @@ def build_tutor_deps(
         reassembly_statement=plan.reassembly_statement,
         recommended_widget=plan.recommended_widget,
         previous_step_mounts=latest_step_mounts(prior_turns, plan.beat.beat_id),
-        use_deep_tutor=should_escalate_to_deep_tutor(action, plan, prior_turns),
+        use_deep_tutor=confusion_escalated or should_escalate_to_deep_tutor(action, plan, prior_turns),
         prefetched=prefetched,
         max_difficulty=max_diff,
         viewport=viewport,
         total_beats=total_beats,
+        visual_context=visual_context,
+        review_handoff=plan.review_handoff,
+        confusion_escalated=confusion_escalated,
     )
 
 
@@ -157,6 +165,7 @@ def prepare_planned_turn_deps(
     lesson: Lesson | None = None,
     viewport: ViewportMode = "split",
     total_beats: int = 3,
+    visual_context: TurnVisualContext | None = None,
 ) -> tuple[TutorDeps, str, list[ModelMessage]]:
     """Assemble prefetched TutorDeps, prompt, and bounded message history for a planned turn."""
     graph = catalog.concept_graph
@@ -217,6 +226,7 @@ def prepare_planned_turn_deps(
         prefetched=prefetched,
         viewport=viewport,
         total_beats=total_beats,
+        visual_context=visual_context,
     )
     if is_v2 and active_lesson is not None:
         deps, prompt = configure_v3_deps_and_prompt(

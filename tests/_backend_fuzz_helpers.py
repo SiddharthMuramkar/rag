@@ -121,7 +121,9 @@ def assert_finance_algebraic_identities() -> None:
         ).terminal_value
         is None
     )
-    assert compute_lease_capitalization([1e-6], 5.0, thereafter_commitment=1000.0).spread_years_after <= 50
+    with pytest.raises(ValueError, match="maximum of 50 years"):
+        compute_lease_capitalization([1e-6], 5.0, thereafter_commitment=1000.0)
+    assert compute_lease_capitalization([20.0], 5.0, thereafter_commitment=1000.0).spread_years_after == 50
     with pytest.raises(ValueError, match="maturity_years"):
         price_bond(face_value=1000.0, coupon_rate_pct=5.0, maturity_years=500, yield_pct=6.0)
     with pytest.raises(ValueError, match="wacc_pct"):

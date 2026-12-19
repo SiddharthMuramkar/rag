@@ -116,14 +116,13 @@ def tool_retrieve_source(
     concept_list = list(concepts or [])
     if not preview_only and not concept_list and not session_ids and not tracks:
         raise ValueError("retrieve_source requires at least one concept_id, session_id, or track_id filter.")
+    strip_lab_guide = exclude_lab_guide and not preview_only
     if source_kinds is not None:
         resolved_source_kinds: list[SourceKind] | None = (
-            [sk for sk in source_kinds if sk != "lab_guide"]
-            if (preview_only or exclude_lab_guide)
-            else list(source_kinds)
+            [sk for sk in source_kinds if sk != "lab_guide"] if strip_lab_guide else list(source_kinds)
         )
     else:
-        resolved_source_kinds = list(LESSON_SOURCE_KINDS) if (preview_only or exclude_lab_guide) else None
+        resolved_source_kinds = list(LESSON_SOURCE_KINDS) if strip_lab_guide else None
     query = Query(
         text=text.strip() or "explain concept",
         concepts=concept_list,

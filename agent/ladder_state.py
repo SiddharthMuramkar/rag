@@ -119,14 +119,21 @@ def build_practice_check(item: PracticeQuestion) -> CheckQuestion:
     )
 
 
-def build_rung_beat(lesson: Lesson, rung_number: RungNumber, *, practice: PracticeQuestion | None = None) -> Beat:
+def build_rung_beat(
+    lesson: Lesson,
+    rung_number: RungNumber,
+    *,
+    practice: PracticeQuestion | None = None,
+    concept_id: ConceptId | None = None,
+) -> Beat:
     """Project a v2_ladder LadderRung into a virtual Beat for shared turn/telemetry interfaces."""
     rung = get_rung(lesson, rung_number)
+    resolved_cid = practice.concept_id if practice is not None else (concept_id or rung.concept_ids[0])
     return Beat(
         beat_id=ladder_rung_beat_id(lesson.session_id, rung.rung),
         session_id=lesson.session_id,
         order=rung.rung,
-        concept_id=practice.concept_id if practice is not None else rung.concept_ids[0],
+        concept_id=resolved_cid,
         title=rung.title,
         paragraphs=[
             Paragraph(text=rung.guiding_question, terms=list(rung.concept_ids)),
@@ -180,6 +187,8 @@ def make_ladder_plan(
     check_passed: bool | None = None,
     check_grade_reason: str | None = None,
     demonstrated_cid: ConceptId | None = None,
+    active_concept_id: ConceptId | None = None,
+    review_handoff: bool = False,
 ) -> PlannedTurn:
     """Construct a `PlannedTurn` with synchronized rung progress and visual_state metadata."""
     updated = progress.model_copy(
@@ -192,7 +201,7 @@ def make_ladder_plan(
             "updated_at": datetime.now(UTC),
         }
     )
-    beat = build_rung_beat(lesson, rung_num, practice=practice)
+    beat = build_rung_beat(lesson, rung_num, practice=practice, concept_id=active_concept_id)
     return PlannedTurn(
         beat=beat,
         progress=updated,
@@ -209,6 +218,7 @@ def make_ladder_plan(
         ladder_command=command,
         active_practice=practice,
         practice_passed=check_passed if practice is not None else None,
+        review_handoff=review_handoff,
     )
 
 

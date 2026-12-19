@@ -110,19 +110,17 @@ def test_sse_turn_stream_emits_ack_delta_and_final_lesson_state() -> None:
             assert len(final_state.turns) == 2
             assert final_state.turns[-1].user_message == "What is the balance sheet for?"
 
-            # Check answer grading inside async SSE route must not collide with the running event loop
-            beat0 = final_state.lesson.beats[0]
-            check_ans = beat0.check.expected_idea if beat0.check else "preview"
-            check_stream = client.post(
+            # Stepping across rungs on v2_ladder streams ack -> visual -> delta -> final cleanly.
+            cont_stream = client.post(
                 f"/api/lesson/{session_id}/turn/stream",
-                json={"action": "answer_check", "message": check_ans},
+                json={"action": "continue"},
             )
-            assert check_stream.status_code == 200
-            check_frames = _parse_sse_frames(check_stream.text)
-            assert check_frames[0][0] == "ack"
-            assert check_frames[-1][0] == "final"
-            after_check = LessonState.model_validate(check_frames[-1][1])
-            assert after_check.can_continue is True
+            assert cont_stream.status_code == 200
+            cont_frames = _parse_sse_frames(cont_stream.text)
+            assert cont_frames[0][0] == "ack"
+            assert cont_frames[-1][0] == "final"
+            after_cont = LessonState.model_validate(cont_frames[-1][1])
+            assert after_cont.progress.active_rung == 2
 
             # Unknown session returns standard 404 before streaming headers
             missing_res = client.post(
@@ -137,6 +135,26 @@ def test_sse_turn_stream_emits_ack_delta_and_final_lesson_state() -> None:
                 json={"action": "message", "message": "hi"},
             )
             assert locked_res.status_code == 403
+
+            # Check answer grading inside async SSE route on a v1_beats lesson must not collide with the running loop.
+            from api.identity import DEFAULT_OFFLINE_USER_ID
+            from persistence.progression import set_unlock_all
+
+            set_unlock_all(app.state.db, user_id=DEFAULT_OFFLINE_USER_ID, unlock_all=True)
+            v1_sid = "session.2_00_preview"
+            v1_start = LessonState.model_validate(client.post(f"/api/lesson/{v1_sid}/start").json())
+            beat0 = v1_start.lesson.beats[0]
+            check_ans = beat0.check.expected_idea if beat0.check else "preview"
+            check_stream = client.post(
+                f"/api/lesson/{v1_sid}/turn/stream",
+                json={"action": "answer_check", "message": check_ans},
+            )
+            assert check_stream.status_code == 200
+            check_frames = _parse_sse_frames(check_stream.text)
+            assert check_frames[0][0] == "ack"
+            assert check_frames[-1][0] == "final"
+            after_check = LessonState.model_validate(check_frames[-1][1])
+            assert after_check.can_continue is True
     finally:
         app.state.db.close()
 

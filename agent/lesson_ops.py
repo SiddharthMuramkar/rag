@@ -86,7 +86,6 @@ __all__ = [
 ]
 
 
-
 def hydrate_lesson_state(
     db: Database,
     *,

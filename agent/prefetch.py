@@ -27,11 +27,7 @@ def resolve_allowed_tracks(
     for track in sorted(catalog.tracks, key=lambda t: t.number):
         if track.track_id == session.track_id:
             continue
-        track_sessions = [
-            s.session_id
-            for s in catalog.sessions
-            if s.track_id == track.track_id
-        ]
+        track_sessions = [s.session_id for s in catalog.sessions if s.track_id == track.track_id]
         if track_sessions and all(sid in completed_session_ids for sid in track_sessions):
             allowed.append(track.track_id)
     return allowed
@@ -111,7 +107,6 @@ def prefetch_turn_context(
             closest_fallback_concept=active_concept_id,
             exclude_lab_guide=exclude_lab_guide,
         )
-
 
     widget_summary = tool_read_widget_state(
         widget_states, list(recent_widget_events), mounts=(*beat.widgets, *previous_step_mounts)
@@ -194,27 +189,19 @@ def format_prefetched_sources_block(prefetched: PrefetchedTurnContext) -> str:
 
 
 def format_v3_prefetched_excerpts(prefetched: PrefetchedTurnContext, *, max_chars: int = 950) -> str:
-    """Format compact volatile RAG excerpts for Tutor v3 user prompt, strictly capped at `max_chars`."""
+    """Format compact volatile RAG excerpts for Tutor v3 user prompt, capping each hit excerpt at `max_chars`."""
     res = prefetched.retrieve_result
     header = "<volatile_rag_excerpts>"
     footer = "</volatile_rag_excerpts>"
     if not (res.found and res.hits):
         closest = res.closest_covered_concept or "none"
-        body = f"No direct hit (closest={closest})."
-        return f"{header}\n{body}\n{footer}"[:max_chars]
+        return f"{header}\nNo direct hit (closest={closest}).\n{footer}"
 
-    budget = max(80, max_chars - len(header) - len(footer) - 2)
+    per_hit_cap = max(24, max_chars)
     lines: list[str] = []
-    used = 0
     for hit, ref in zip(res.hits[:3], res.source_refs[:3], strict=False):
-        prefix = f"- [{ref.chunk_id} | {ref.source_kind} {ref.locator}] "
-        remaining = budget - used - len(prefix) - (1 if lines else 0)
-        if remaining <= 24:
-            break
         snippet = " ".join(hit.text.split())
-        if len(snippet) > remaining:
-            snippet = snippet[: max(1, remaining - 1)].rstrip() + "…"
-        line = f"{prefix}{snippet}"
-        lines.append(line)
-        used += len(line) + (1 if len(lines) > 1 else 0)
+        if len(snippet) > per_hit_cap:
+            snippet = snippet[: max(1, per_hit_cap - 1)].rstrip() + "…"
+        lines.append(f"- [{ref.chunk_id} | {ref.source_kind} {ref.locator}] {snippet}")
     return f"{header}\n" + "\n".join(lines) + f"\n{footer}"

@@ -287,8 +287,20 @@ def test_retrieve_source_preview_only_handles_out_of_class_tangents_and_excludes
     assert len(retrieval.queries) == 1
     q = retrieval.queries[0]
     assert q.preview_only is True
-    assert q.source_kinds == ["lecture", "slide", "sheet", "post"]
-    assert "lab_guide" not in q.source_kinds
+    # Aligned with retrieval/cascade.py: preview_only=True allows lab_guide (source_kinds=None)
+    assert q.source_kinds is None
+
+    # Routine Lesson retrieval with exclude_lab_guide=True strips lab_guide
+    tool_retrieve_source(
+        retrieval,
+        text="Explain accrual profit",
+        session_ids=["session.1_02_income_statements"],
+        exclude_lab_guide=True,
+        preview_only=False,
+    )
+    q_routine = retrieval.queries[1]
+    assert q_routine.source_kinds == ["lecture", "slide", "sheet", "post"]
+    assert "lab_guide" not in q_routine.source_kinds
 
     # Without preview_only, omitting all filters must still raise ValueError
     with pytest.raises(ValueError, match="requires at least one"):

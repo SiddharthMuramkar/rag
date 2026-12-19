@@ -159,7 +159,12 @@ def _plan_continue(ctx: _Ctx, message: str) -> PlannedTurn:
 
 
 def _plan_command_or_jump(
-    ctx: _Ctx, action: str, message: str, beat_id: BeatId | None, rung: RungNumber | None
+    ctx: _Ctx,
+    action: str,
+    message: str,
+    beat_id: BeatId | None,
+    rung: RungNumber | None,
+    concept_id: ConceptId | None = None,
 ) -> PlannedTurn | None:
     if ctx.command in ("wrap_up", "skip_practice"):
         skipped = ctx.state.practice_skipped or (ctx.command == "skip_practice")
@@ -172,13 +177,26 @@ def _plan_command_or_jump(
             return ctx.plan(3, ns, message or "Start optional practice.", practice=ctx.lesson.optional_practice[0])
         ns = ctx.state.model_copy(update={"phase": "wrap_up", "wrap_up_reached": True})
         return ctx.plan(ctx.rung, ns, message or "Wrap up this lesson.", command="wrap_up")
-    target = rung or (ladder_rung_from_beat_id(beat_id) if action == "jump_beat" else None)
-    if action == "jump_beat" and target is not None:
+    valid_cid = concept_id if (concept_id is not None and concept_id in ctx.graph) else None
+    concept_rung = next((r.rung for r in ctx.lesson.rungs if valid_cid in r.concept_ids), None) if valid_cid else None
+    target = rung or (ladder_rung_from_beat_id(beat_id) if action == "jump_beat" else None) or concept_rung
+    if action == "jump_beat" and (target is not None or valid_cid is not None):
+        resolved_rung = target or ctx.rung
         ns = ctx.state.model_copy(
-            update={"phase": "rung", "rungs_visited": add_visited_rung(ctx.state.rungs_visited, target)}
+            update={"phase": "rung", "rungs_visited": add_visited_rung(ctx.state.rungs_visited, resolved_rung)}
+        )
+        default_msg = (
+            f"Review {ctx.graph.get(valid_cid).name} in {get_rung(ctx.lesson, resolved_rung).title}"
+            if valid_cid is not None
+            else f"Jumped to {get_rung(ctx.lesson, resolved_rung).title}"
         )
         return ctx.plan(
-            target, ns, message or f"Jumped to {get_rung(ctx.lesson, target).title}", enrollment_changed=True
+            resolved_rung,
+            ns,
+            message or default_msg,
+            enrollment_changed=True,
+            active_concept_id=valid_cid,
+            review_handoff=valid_cid is not None,
         )
     return None
 
@@ -197,6 +215,7 @@ def plan_ladder_turn(
     message: str = "",
     beat_id: BeatId | None = None,
     rung: RungNumber | None = None,
+    concept_id: ConceptId | None = None,
     ladder_command: LadderCommand | None = None,
     selected_choice: str | None = None,
     check_grade: CheckGradeResult | None = None,
@@ -214,7 +233,7 @@ def plan_ladder_turn(
         mastery=mastery,
         command=ladder_command,
     )
-    if (cmd_plan := _plan_command_or_jump(ctx, action, message, beat_id, rung)) is not None:
+    if (cmd_plan := _plan_command_or_jump(ctx, action, message, beat_id, rung, concept_id)) is not None:
         return cmd_plan
     if action == "continue" and active_remediation is None:
         return _plan_continue(ctx, message)

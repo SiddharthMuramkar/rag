@@ -24,6 +24,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from agent.service import LessonState  # noqa: E402
+from agent.tutor_types import TurnVisualContext  # noqa: E402
 from api.assessment import (  # noqa: E402
     AssessmentCreateRequest,
     AssessmentResponseSaveRequest,
@@ -442,6 +443,7 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     DecisionBriefsResponse,
     LessonTurnEntry,
     LessonState,
+    TurnVisualContext,
     LessonTurnRequest,
     LessonProgressSaveRequest,
     LessonProgressSaveResponse,
@@ -831,7 +833,7 @@ def render_api_ts() -> str:
     refs_seen: set[str] = set()
     interfaces: list[str] = []
     for model in API_MODELS:
-        mode = "validation" if model.__name__.endswith("Request") else "serialization"
+        mode = "validation" if (model.__name__.endswith("Request") or model is TurnVisualContext) else "serialization"
         interfaces.append(_emit_interface(model, mode=mode, refs_seen=refs_seen))
 
     domain_imports = sorted(refs_seen.intersection(DOMAIN_SYMBOL_NAMES))

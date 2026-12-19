@@ -59,11 +59,33 @@ def _seed_test_retrieval(app: Any) -> None:
             source_kind="lecture",
             track_id="track.1_accounting",
             module_id="module.1_1_statements_and_ratios",
-            concept_ids=["concept.cash_flow_statement", "concept.three_statement_links", "concept.accrual_vs_cash"],
+            concept_ids=[
+                "concept.cash_flow_statement",
+                "concept.cash_flows_vs_earnings",
+                "concept.three_statement_links",
+                "concept.accrual_vs_cash",
+            ],
             locator="Accounting Lecture 2 · 14:20",
             difficulty=1,
             text="The cash flow statement reconciles accounting net income to real cash inflows and outflows across operating, investing, and financing activities.",
-            text_for_embedding="cash flow statement operating investing financing net income",
+            text_for_embedding="cash flow statement cash flows vs earnings operating investing financing net income",
+        ),
+        Chunk(
+            chunk_id="chunk.t3_cf",
+            source_id="src.corp_fin_cf",
+            source_kind="slide",
+            track_id="track.3_foundations",
+            module_id="module.3_1_tvm_and_rates",
+            session_id="session.3_03_cash_flows",
+            concept_ids=[
+                "concept.cash_flows_vs_earnings",
+                "concept.accrual_vs_cash",
+                "concept.cash_flow_statement",
+            ],
+            locator="Foundations Deck · Cash Flows Slide 3",
+            difficulty=1,
+            text="Cash flows measure actual money arriving and leaving the business, whereas accounting earnings spread capital outlays over time through depreciation and accruals.",
+            text_for_embedding="cash flows vs accounting earnings profit and cash tell different stories accrual cash flow statement",
         ),
         Chunk(
             chunk_id="chunk.t3_tvm",
@@ -171,19 +193,15 @@ def test_full_session_flow_with_midway_decomposition_reassembly_and_exact_resume
     client = TestClient(app)
     headers = {"x-learner-id": "learner.dr_patel"}
 
-    # Complete the two exercise-only intro sessions linearly to unlock session.1_02_income_statements.
-    assert client.post("/api/lesson/session.1_00_preview/complete", headers=headers).status_code == 200
-    assert (
-        client.post("/api/lesson/session.1_01_financial_statements_overview/complete", headers=headers).status_code
-        == 200
-    )
+    # Unlock Track 3 v1_beats lesson (session.3_03_cash_flows) via unlock_all; restore lock check at step 7.
+    assert client.put("/api/curriculum/preferences", json={"unlock_all": True}, headers=headers).status_code == 200
 
-    session_id = "session.1_02_income_statements"
-    # 1. Start Session 1.02 (Beat 1: Framing / Income Statement).
+    session_id = "session.3_03_cash_flows"
+    # 1. Start Session 3.03 (Beat 1: Framing / Cash Flows vs Earnings).
     s1 = client.post(f"/api/lesson/{session_id}/start", headers=headers)
     assert s1.status_code == 200
     state = s1.json()
-    assert state["progress"]["current_beat_id"] == "beat.1_02_income_statements_01_framing"
+    assert state["progress"]["current_beat_id"] == "beat.3_03_cash_flows_01_framing"
     assert len(state["turns"]) == 1
     first_turn = state["turns"][0]["tutor_turn"]
     assert first_turn["say"]
@@ -193,8 +211,8 @@ def test_full_session_flow_with_midway_decomposition_reassembly_and_exact_resume
     # 2. Pass Beat 1 via free-text (exercises model grader) and Beat 2 via authored choice (deterministic MCQ).
     for step_idx, expected_next in enumerate(
         (
-            "beat.1_02_income_statements_02_mechanics",
-            "beat.1_02_income_statements_03_synthesis",
+            "beat.3_03_cash_flows_02_mechanics",
+            "beat.3_03_cash_flows_03_synthesis",
         )
     ):
         cur_check = state["turns"][-1]["tutor_turn"]["check"]
@@ -226,7 +244,7 @@ def test_full_session_flow_with_midway_decomposition_reassembly_and_exact_resume
         "/api/widgets/events",
         json={
             "session_id": session_id,
-            "beat_id": "beat.1_02_income_statements_03_synthesis",
+            "beat_id": "beat.3_03_cash_flows_03_synthesis",
             "widget": "StatementExplorer",
             "control": "statement_tab",
             "old_value": "income_statement",
@@ -242,7 +260,7 @@ def test_full_session_flow_with_midway_decomposition_reassembly_and_exact_resume
     )
     assert ev_resp.status_code == 201
 
-    # 4. Learner clicks "I don't get this" on Beat 3 (concept.revenue_recognition -> frontier walks from unmastered cash_flow_statement -> revenue_recognition).
+    # 4. Learner clicks "I don't get this" on Beat 3 (concept.accrual_vs_cash -> walks unmastered prereqs).
     confused = client.post(
         f"/api/lesson/{session_id}/turn",
         json={"action": "confused", "message": "I don't get how accrual revenue differs from cash"},
@@ -252,7 +270,7 @@ def test_full_session_flow_with_midway_decomposition_reassembly_and_exact_resume
     state = confused.json()
     rem = state["active_remediation"]
     assert rem is not None
-    assert rem["target_concept_id"] == "concept.revenue_recognition"
+    assert rem["target_concept_id"] == "concept.accrual_vs_cash"
     assert rem["reassembled"] is False
     assert len(rem["steps"]) >= 2
     turns_before_close = len(state["turns"])
@@ -266,10 +284,10 @@ def test_full_session_flow_with_midway_decomposition_reassembly_and_exact_resume
     resumed = client2.post(f"/api/lesson/{session_id}/start", headers=headers)
     assert resumed.status_code == 200
     r_state = resumed.json()
-    assert r_state["progress"]["current_beat_id"] == "beat.1_02_income_statements_03_synthesis"
+    assert r_state["progress"]["current_beat_id"] == "beat.3_03_cash_flows_03_synthesis"
     assert r_state["progress"]["completed_beat_ids"] == [
-        "beat.1_02_income_statements_01_framing",
-        "beat.1_02_income_statements_02_mechanics",
+        "beat.3_03_cash_flows_01_framing",
+        "beat.3_03_cash_flows_02_mechanics",
     ]
     assert len(r_state["turns"]) == turns_before_close  # Exact resume without duplicating turns
     assert r_state["active_remediation"]["path_id"] == rem["path_id"]
@@ -296,16 +314,17 @@ def test_full_session_flow_with_midway_decomposition_reassembly_and_exact_resume
     assert cur_state["ready_for_assessment"] is True
 
     # 7. Verify mastery reached 'working' (never 'solid' in lessons); next session stays locked until post-class test is passed!
-    assert cur_state["mastery"]["concept.revenue_recognition"]["level"] == "working"
+    assert cur_state["mastery"]["concept.accrual_vs_cash"]["level"] == "working"
     assert all(m["level"] != "solid" for m in cur_state["mastery"].values())
 
+    assert client2.put("/api/curriculum/preferences", json={"unlock_all": False}, headers=headers).status_code == 200
     ov2 = client2.get("/api/curriculum", headers=headers).json()
     s_next = [
         s
         for t in ov2["tracks"]
         for m in t["modules"]
         for s in m["sessions"]
-        if s["session"]["session_id"] == "session.1_02a_income_statements_illustrations"
+        if s["session"]["session_id"] == "session.3_04_what_is_risk"
     ][0]
     assert s_next["unlocked"] is False
 
@@ -516,8 +535,8 @@ def test_validate_tutor_turn_pins_active_check_verbatim() -> None:
 
     app = create_app(":memory:")
     catalog = app.state.catalog
-    session = catalog.get_session("session.1_00_preview")
-    beat = catalog.get_lesson("session.1_00_preview").beats[0]
+    session = catalog.get_session("session.2_00_preview")
+    beat = catalog.get_lesson("session.2_00_preview").beats[0]
     planned_check = CheckQuestion(
         prompt="Planned check question?",
         concept_id=beat.concept_id,
@@ -587,8 +606,8 @@ def test_output_validator_retries_then_swaps_on_last_attempt() -> None:
 
     app = create_app(":memory:")
     catalog = app.state.catalog
-    session = catalog.get_session("session.1_00_preview")
-    beat = catalog.get_lesson("session.1_00_preview").beats[0]
+    session = catalog.get_session("session.2_00_preview")
+    beat = catalog.get_lesson("session.2_00_preview").beats[0]
     db = Database("sqlite:///:memory:")
     try:
         apply_migrations(db)
@@ -640,10 +659,13 @@ def test_output_validator_retries_then_swaps_on_last_attempt() -> None:
 
 def test_b1_can_continue_persists_after_followup_and_completed_check_not_reshown() -> None:
     """B1: Passing step 1's check keeps can_continue=True across follow-up turns and never re-shows step 1's check."""
+    from persistence.progression import set_unlock_all
+
     app = create_app(":memory:")
     client = TestClient(app)
     headers = {"x-learner-id": "learner_b1_regression"}
-    sid = "session.1_00_preview"
+    sid = "session.2_00_preview"
+    set_unlock_all(app.state.db, user_id="learner_b1_regression", unlock_all=True)
     try:
         started = client.post(f"/api/lesson/{sid}/start", headers=headers)
         assert started.status_code == 200

@@ -406,8 +406,37 @@ def test_prefetch_v3_caps_rag_excerpts_at_950_chars_and_excludes_lab_guide() -> 
     assert "lab_guide" not in (retrieval.queries[0].source_kinds or [])
 
     compact = format_v3_prefetched_excerpts(pref, max_chars=950)
-    assert len(compact) <= 950
     assert "chunk.acc_1" in compact
+    assert "chunk.acc_2" in compact
+    assert "chunk.acc_3" in compact
+    excerpt_lines = [ln for ln in compact.splitlines() if ln.startswith("- [chunk.acc_")]
+    assert len(excerpt_lines) == 3
+    for ln in excerpt_lines:
+        body = ln.split("] ", 1)[1]
+        assert len(body) <= 950
+
+
+def test_v3_user_turn_prompt_includes_immediate_visual_context_and_review_handoff() -> None:
+    from agent.tutor_types import TurnVisualContext
+    from agent.tutor_v3 import build_v3_user_turn_prompt
+
+    deps = _make_deps(active_rung=2)
+    deps.visual_context = TurnVisualContext.model_validate(
+        {
+            "surface_id": "surf.accrual_vs_cash",
+            "sendDataModel": True,
+            "changed_inputs": {"/inputs/collection_lag_quarters": 2, "/inputs/view_mode": "waterfall"},
+            "action_name": "slider_change",
+        }
+    )
+    deps.review_handoff = True
+    assert deps.visual_context.send_data_model is True
+
+    prompt = build_v3_user_turn_prompt(deps)
+    assert "Changed Visual Inputs (surf.accrual_vs_cash):" in prompt
+    assert "/inputs/collection_lag_quarters=2" in prompt
+    assert "Visual Action Triggered: slider_change" in prompt
+    assert "Review with Tutor Focus:" in prompt
 
 
 def test_tutor_v3_usage_limits_and_a2ui_sse_event_mapping(monkeypatch: pytest.MonkeyPatch) -> None:

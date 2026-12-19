@@ -319,11 +319,14 @@ def test_def0027_model_errors_hide_provider_internals_on_http_and_sse() -> None:
 
 def test_def0029_atomic_turn_dedup_concurrent_writes_and_stream_persist_failure(tmp_path: Path) -> None:
     """DEF-0029: duplicate client_turn_id writes once (zero double mastery), concurrent threads serialize, SSE emits error frame on DB failure."""
+    from persistence.progression import set_unlock_all
+
     db_file = tmp_path / "concurrent.db"
     app = create_app(str(db_file))
-    session_id = "session.1_00_preview"
+    session_id = "session.2_00_preview"
     user_id = "learner-atomic"
     try:
+        set_unlock_all(app.state.db, user_id=user_id, unlock_all=True)
         service = app.state.lesson_service
         started = service.start_or_resume(user_id=user_id, session_id=session_id)
         beat0 = started.lesson.beats[0]

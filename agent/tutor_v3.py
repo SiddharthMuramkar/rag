@@ -14,7 +14,7 @@ from agent.ladder_state import get_rung
 from agent.ports import CallSite, ModelPort
 from agent.prefetch import format_v3_prefetched_excerpts
 from agent.tools import RetrieveSourceResult, tool_retrieve_source
-from agent.tutor_types import TutorDeps, TutorTurnExecution
+from agent.tutor_types import TutorDeps, TutorTurnExecution, summarize_visual_context_lines
 from agent.tutor_validation import assemble_tutor_turn, validate_tutor_reply
 from agent.visual_tools import (
     ComposeVisualRequest,
@@ -84,24 +84,6 @@ def build_v3_static_instructions(deps: TutorDeps) -> str:
     return "\n\n".join([load_tutor_v3_prompt(), _STATIC_TOOL_AND_VISUAL_CONTRACT, "\n".join(lines)])
 
 
-def _summarize_visual_inputs(deps: TutorDeps) -> str:
-    snap = deps.active_visual_snapshot
-    if snap is not None:
-        inputs = [f"{e.path}={e.value!r}" for e in snap.data_model if e.path.startswith("/inputs/")]
-        return f"Surface {snap.surface_id} ({snap.title}): " + (", ".join(inputs[:8]) if inputs else "default inputs")
-    raw = deps.visual_state.get("active_surface")
-    if isinstance(raw, dict):
-        title = raw.get("title", "active visual")
-        dm = raw.get("data_model") or raw.get("dataModel") or []
-        inputs = [
-            f"{e.get('path')}={e.get('value')!r}"
-            for e in dm
-            if isinstance(e, dict) and str(e.get("path", "")).startswith("/inputs/")
-        ]
-        return f"Surface ({title}): " + (", ".join(inputs[:8]) if inputs else "default inputs")
-    return "None"
-
-
 def build_v3_user_turn_prompt(deps: TutorDeps, *, memory_envelope_block: str = "") -> str:
     """Place ALL volatile per-turn context strictly in the trailing user message to preserve static prefix cache."""
     placement = "in the Visual panel beside the chat" if deps.viewport == "split" else "under the Visual tab"
@@ -111,9 +93,17 @@ def build_v3_user_turn_prompt(deps: TutorDeps, *, memory_envelope_block: str = "
         f"Active Rung: {deps.active_rung} | Phase: {deps.ladder_phase} | Action: {deps.user_action}",
         f"Active Concept: {deps.concept_graph.get(deps.active_concept_id).name} ({deps.active_concept_id})",
         f"Visual Placement: {placement}",
-        f"Active Visual Inputs: {_summarize_visual_inputs(deps)}",
+        *summarize_visual_context_lines(
+            active_snapshot=deps.active_visual_snapshot,
+            visual_state=deps.visual_state,
+            visual_context=deps.visual_context,
+        ),
         f"Learning Goal Evidence: {goals_txt}",
     ]
+    if deps.review_handoff:
+        state_lines.append(
+            "Review with Tutor Focus: Reteach the active concept with a fresh everyday example; never reveal test answers."
+        )
     if deps.ladder_command:
         state_lines.append(f"Learner Command: {deps.ladder_command}")
     if deps.recent_widget_events:
@@ -255,7 +245,7 @@ def retrieve_source(ctx: RunContext[TutorDeps], request: RetrieveSourceRequest) 
         k=request.k,
         closest_fallback_concept=deps.active_concept_id,
         preview_only=request.preview_only,
-        exclude_lab_guide=True,
+        exclude_lab_guide=not request.preview_only,
         return_point=return_point if request.preview_only else None,
     )
     for ref in res.source_refs:

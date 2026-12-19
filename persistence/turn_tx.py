@@ -57,6 +57,12 @@ def _upsert_progress_on(
         "FROM lesson_progress WHERE user_id = ? AND session_id = ?",
         (progress.user_id, progress.session_id),
     )
+    existing_rung = int(existing["active_rung"]) if existing and existing.get("active_rung") is not None else 1
+    next_rung = (
+        existing_rung
+        if progress.active_rung == 1 and existing_rung > 1 and not progress.visual_state and not progress.goal_evidence
+        else progress.active_rung
+    )
     existing_visual: dict[str, Any] = (
         json.loads(str(existing["visual_state_json"])) if existing and existing.get("visual_state_json") else {}
     )
@@ -84,7 +90,7 @@ def _upsert_progress_on(
             progress.current_beat_id,
             json.dumps(progress.completed_beat_ids),
             json.dumps(progress.widget_states),
-            progress.active_rung,
+            next_rung,
             json.dumps(merged_visual),
             json.dumps(merged_goals),
             progress.updated_at.isoformat(),

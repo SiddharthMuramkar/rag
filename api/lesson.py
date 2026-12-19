@@ -12,9 +12,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from agent.ports import PUBLIC_MODEL_ERROR_MESSAGE, ModelExecutionError
 from agent.service import LessonState, SessionLockedError, TutorLessonService, UnknownSessionError
 from agent.tutor_stream import stream_lesson_turn_sse
-from agent.tutor_types import LadderCommand, ViewportMode
+from agent.tutor_types import LadderCommand, TurnVisualContext, ViewportMode
 from api.identity import resolve_user_id
-from core.domain import BeatId, LessonProgress, RungNumber, SessionId
+from core.domain import BeatId, ConceptId, LessonProgress, RungNumber, SessionId
 from persistence.lessons import UserTurnAction
 from retrieval.ports import PUBLIC_RETRIEVAL_ERROR_MESSAGE, RetrievalBackendError
 
@@ -30,10 +30,12 @@ class LessonTurnRequest(BaseModel):
     message: str = ""
     beat_id: BeatId | None = None
     rung: RungNumber | None = None
+    concept_id: ConceptId | None = None
     ladder_command: LadderCommand | None = None
     selected_choice: str | None = None
     viewport: ViewportMode = "split"
     client_turn_id: str | None = Field(default=None, max_length=128)
+    visual_context: TurnVisualContext | None = None
 
 
 class LessonProgressSaveRequest(BaseModel):
@@ -118,10 +120,12 @@ def post_lesson_turn(session_id: SessionId, body: LessonTurnRequest, request: Re
             message=body.message,
             beat_id=body.beat_id,
             rung=body.rung,
+            concept_id=body.concept_id,
             ladder_command=body.ladder_command,
             selected_choice=body.selected_choice,
             viewport=body.viewport,
             client_turn_id=body.client_turn_id,
+            visual_context=body.visual_context,
         )
     except UnknownSessionError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -150,10 +154,12 @@ async def post_lesson_turn_stream(
             message=body.message,
             beat_id=body.beat_id,
             rung=body.rung,
+            concept_id=body.concept_id,
             ladder_command=body.ladder_command,
             selected_choice=body.selected_choice,
             viewport=body.viewport,
             client_turn_id=body.client_turn_id,
+            visual_context=body.visual_context,
         )
         first_frame = await anext(gen)
     except UnknownSessionError as exc:

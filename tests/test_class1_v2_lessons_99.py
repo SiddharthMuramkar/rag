@@ -541,7 +541,7 @@ def test_ticket_99_copy_hygiene_zero_jargon_zero_leaks_zero_item_overlap_zero_fo
     item_prompts_norm = {
         re.sub(r"\s+", " ", it.prompt.strip().lower()) for it in items if it.objective_id in target_objectives
     }
-    assert len(item_prompts_norm) == 20
+    assert len(item_prompts_norm) == 40
 
     for sid in TICKET_99_SESSIONS:
         bundle = bundles[sid]

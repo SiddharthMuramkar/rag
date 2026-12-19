@@ -216,7 +216,7 @@ def test_visual_state_preserves_existing_progress_fields_and_decodes_flat_snapsh
     client, app = _make_client(tmp_path, monkeypatch)
     headers = {"x-learner-id": "learner-visual-preserve"}
     lesson = app.state.catalog.get_lesson("session.1_00_preview")
-    first_beat = lesson.beats[0].beat_id
+    first_beat = lesson.beats[0].beat_id if lesson.beats else "beat.1_00_preview.rung_1"
 
     # Seed pre-existing lesson_progress with completed_beat_ids, widget_states, goal_evidence.
     upsert_lesson_progress(
@@ -271,6 +271,9 @@ def test_visual_state_checkpoint_supports_v2_ladder_lesson_with_empty_beats(
     ensure_user(app.state.db, user_id="learner-v2-ladder")
     session = app.state.catalog.get_session("session.1_00_preview")
     v2_lesson = app.state.catalog.get_lesson("session.1_00_preview").model_copy(update={"beats": []})
+    # Also strip pre-seeded beat rows to prove checkpoint persistence works before /start with zero FK errors.
+    with app.state.db.transaction() as conn:
+        conn.execute("DELETE FROM beats WHERE session_id = ?", (session.session_id,))
     snap = build_macro_snapshot("clinic_scenario")
     prog, history = save_visual_state_checkpoint(
         app.state.db,
@@ -280,7 +283,7 @@ def test_visual_state_checkpoint_supports_v2_ladder_lesson_with_empty_beats(
         snapshot=snap,
         active_rung=1,
     )
-    assert prog.current_beat_id == app.state.catalog.get_lesson("session.1_00_preview").beats[0].beat_id
+    assert prog.current_beat_id == "beat.1_00_preview.rung_1"
     assert prog.active_rung == 1
     assert history == []
     assert prog.visual_state["active_surface"]["surface_id"] == "surf.clinic_scenario"

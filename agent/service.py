@@ -22,9 +22,9 @@ from agent.ports import ModelPort
 from agent.turn_planner import PlannedTurn, plan_lesson_turn, plan_start_turn
 from agent.tutor import run_tutor_turn
 from agent.tutor_stream import PreparedTurn
-from agent.tutor_types import LadderCommand, TutorTurnExecution, ViewportMode
+from agent.tutor_types import LadderCommand, TurnVisualContext, TutorTurnExecution, ViewportMode
 from agent.tutor_v3 import run_tutor_v3_turn
-from core.domain import BeatId, Lesson, LessonProgress, RungNumber, Session, SessionId, UserId, WidgetMount
+from core.domain import BeatId, ConceptId, Lesson, LessonProgress, RungNumber, Session, SessionId, UserId, WidgetMount
 from core.loader import CurriculumCatalog
 from persistence.db import Database
 from persistence.lessons import UserTurnAction, get_lesson_progress, has_client_turn_id, list_lesson_turns
@@ -96,6 +96,7 @@ class TutorLessonService:
         plan: PlannedTurn,
         viewport: ViewportMode = "split",
         client_turn_id: str | None = None,
+        visual_context: TurnVisualContext | None = None,
     ) -> PreparedTurn:
         ensure_ladder_beat_anchors(self._db, lesson)
         deps, prompt, history = prepare_planned_turn_deps(
@@ -111,6 +112,7 @@ class TutorLessonService:
             lesson=lesson,
             viewport=viewport,
             total_beats=len(lesson.rungs) if lesson.pedagogy_version == "v2_ladder" else len(lesson.beats),
+            visual_context=visual_context,
         )
         return PreparedTurn(session, lesson, action, plan, deps, prompt, history, client_turn_id)
 
@@ -222,10 +224,12 @@ class TutorLessonService:
         message: str = "",
         beat_id: BeatId | None = None,
         rung: RungNumber | None = None,
+        concept_id: ConceptId | None = None,
         ladder_command: LadderCommand | None = None,
         selected_choice: str | None = None,
         viewport: ViewportMode = "split",
         client_turn_id: str | None = None,
+        visual_context: TurnVisualContext | None = None,
     ) -> PreparedTurn | LessonState:
         """Validate access, grade pending check, plan step/rung transition, and prefetch context for one turn."""
         session, lesson, progress = self._load_unlocked_session(user_id, session_id)
@@ -265,6 +269,7 @@ class TutorLessonService:
             message=message,
             beat_id=beat_id,
             rung=rung,
+            concept_id=concept_id,
             ladder_command=ladder_command,
             selected_choice=selected_choice,
             check_grade=check_grade,
@@ -277,6 +282,7 @@ class TutorLessonService:
             plan=plan,
             viewport=viewport,
             client_turn_id=client_turn_id,
+            visual_context=visual_context,
         )
 
     def submit_turn(self, **kwargs: Any) -> LessonState:
