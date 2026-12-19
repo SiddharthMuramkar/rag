@@ -49,12 +49,124 @@ function jsonResponse(status: number, body: unknown): Response {
   });
 }
 
-function targetUrl(path: string[], search: string): string | null {
-  if (path.length === 0 || path.some((segment) => segment === "." || segment === "..")) {
+const ENCODED_UNSAFE_QUERY_RE = /%(?:00|0a|0d)/i;
+const ENCODED_UNSAFE_PATH_RE = /%(?:00|0a|0d|2f|5c|40)/i;
+const SCHEME_PREFIX_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
+const BFF_PATH_PREFIX = "/api/bff/";
+
+function hasControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
+function isSafePathSegment(segment: string): boolean {
+  if (!segment) return false;
+  let current = segment;
+  for (let depth = 0; depth < 4; depth += 1) {
+    if (
+      !current ||
+      current === "." ||
+      current === ".." ||
+      current.includes("..") ||
+      hasControlChar(current) ||
+      /[/\\@?#]/.test(current) ||
+      SCHEME_PREFIX_RE.test(current)
+    ) {
+      return false;
+    }
+    if (!current.includes("%")) return true;
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(current);
+    } catch {
+      return false;
+    }
+    if (decoded === current) return true;
+    current = decoded;
+  }
+  // Reject excessively nested percent-encoding (e.g. >3 encoding layers).
+  return !current.includes("%");
+}
+
+function hasUnsafeRawPathname(pathname: string): boolean {
+  if (!pathname.startsWith(BFF_PATH_PREFIX)) return false;
+  const suffix = pathname.slice(BFF_PATH_PREFIX.length);
+  if (
+    !suffix ||
+    suffix.startsWith("/") ||
+    suffix.includes("//") ||
+    /[\\@]/.test(suffix) ||
+    hasControlChar(suffix) ||
+    ENCODED_UNSAFE_PATH_RE.test(suffix)
+  ) {
+    return true;
+  }
+  return suffix.split("/").some((segment) => !isSafePathSegment(segment));
+}
+
+function extractRawPathname(requestUrlString: string): string | null {
+  const schemeEnd = requestUrlString.indexOf("://");
+  if (schemeEnd === -1) return null;
+  const pathStart = requestUrlString.indexOf("/", schemeEnd + 3);
+  if (pathStart === -1) return "/";
+  const queryStart = requestUrlString.indexOf("?", pathStart);
+  const hashStart = requestUrlString.indexOf("#", pathStart);
+  let pathEnd = requestUrlString.length;
+  if (queryStart !== -1 && queryStart < pathEnd) pathEnd = queryStart;
+  if (hashStart !== -1 && hashStart < pathEnd) pathEnd = hashStart;
+  return requestUrlString.slice(pathStart, pathEnd);
+}
+
+function targetUrl(path: string[], requestUrlString: string): string | null {
+  if (path.length === 0 || path.some((segment) => !isSafePathSegment(segment))) {
     return null;
   }
+  if (hasControlChar(requestUrlString)) {
+    return null;
+  }
+  const rawPathname = extractRawPathname(requestUrlString);
+  if (rawPathname !== null && hasUnsafeRawPathname(rawPathname)) {
+    return null;
+  }
+  let parsedRequestUrl: URL;
+  try {
+    parsedRequestUrl = new URL(requestUrlString);
+  } catch {
+    return null;
+  }
+  if (hasUnsafeRawPathname(parsedRequestUrl.pathname)) {
+    return null;
+  }
+  const { search } = parsedRequestUrl;
+  if (hasControlChar(search) || ENCODED_UNSAFE_QUERY_RE.test(search)) {
+    return null;
+  }
+
+  let base: URL;
+  let candidate: URL;
   const joined = path.map((segment) => encodeURIComponent(segment)).join("/");
-  return `${backendBaseUrl()}/${joined}${search}`;
+  try {
+    base = new URL(`${backendBaseUrl()}/`);
+    if (base.protocol !== "http:" && base.protocol !== "https:") {
+      return null;
+    }
+    candidate = new URL(`${joined}${search}`, base);
+  } catch {
+    return null;
+  }
+  if (
+    candidate.origin !== base.origin ||
+    candidate.username !== "" ||
+    candidate.password !== "" ||
+    !candidate.pathname.startsWith(base.pathname) ||
+    candidate.pathname.startsWith("//")
+  ) {
+    return null;
+  }
+  return candidate.href;
 }
 
 function relay(upstream: Response): Response {
@@ -133,7 +245,7 @@ async function proxyRequest(request: Request, context: ProxyContext): Promise<Re
   }
 
   const { path } = await context.params;
-  const target = targetUrl(path, new URL(request.url).search);
+  const target = targetUrl(path, request.url);
   if (target === null) {
     return jsonResponse(400, { message: "Invalid path." });
   }
@@ -156,6 +268,7 @@ async function proxyRequest(request: Request, context: ProxyContext): Promise<Re
       headers,
       body,
       cache: "no-store",
+      redirect: "manual",
       signal: request.signal,
     });
   } catch {
