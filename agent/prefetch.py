@@ -53,6 +53,7 @@ def prefetch_turn_context(
     recent_widget_events: Sequence[WidgetEvent],
     previous_step_mounts: Sequence[WidgetMount] = (),
     recommended_widget: str | None = None,
+    exclude_lab_guide: bool = False,
 ) -> PrefetchedTurnContext:
     """Prefetch grounded course excerpts and formatted widget state before invoking the tutor LLM."""
     concept = concept_graph.get(active_concept_id)
@@ -70,6 +71,7 @@ def prefetch_turn_context(
             max_difficulty=max_difficulty,
             k=3,
             closest_fallback_concept=active_concept_id,
+            exclude_lab_guide=exclude_lab_guide,
         )
     else:
         res = tool_retrieve_source(
@@ -79,6 +81,7 @@ def prefetch_turn_context(
             max_difficulty=max_difficulty,
             k=3,
             closest_fallback_concept=active_concept_id,
+            exclude_lab_guide=exclude_lab_guide,
         )
         if not res.found:
             res = tool_retrieve_source(
@@ -89,6 +92,7 @@ def prefetch_turn_context(
                 max_difficulty=max_difficulty,
                 k=3,
                 closest_fallback_concept=active_concept_id,
+                exclude_lab_guide=exclude_lab_guide,
             )
 
     widget_summary = tool_read_widget_state(
@@ -169,3 +173,30 @@ def format_prefetched_sources_block(prefetched: PrefetchedTurnContext) -> str:
         closest = res.closest_covered_concept or "none"
         lines.append(f"No direct hit above relevance floor (closest_covered_concept={closest}). {res.guidance}")
     return "\n".join(lines)
+
+
+def format_v3_prefetched_excerpts(prefetched: PrefetchedTurnContext, *, max_chars: int = 950) -> str:
+    """Format compact volatile RAG excerpts for Tutor v3 user prompt, strictly capped at `max_chars`."""
+    res = prefetched.retrieve_result
+    header = "<volatile_rag_excerpts>"
+    footer = "</volatile_rag_excerpts>"
+    if not (res.found and res.hits):
+        closest = res.closest_covered_concept or "none"
+        body = f"No direct hit (closest={closest})."
+        return f"{header}\n{body}\n{footer}"[:max_chars]
+
+    budget = max(80, max_chars - len(header) - len(footer) - 2)
+    lines: list[str] = []
+    used = 0
+    for hit, ref in zip(res.hits[:3], res.source_refs[:3], strict=False):
+        prefix = f"- [{ref.chunk_id} | {ref.source_kind} {ref.locator}] "
+        remaining = budget - used - len(prefix) - (1 if lines else 0)
+        if remaining <= 24:
+            break
+        snippet = " ".join(hit.text.split())
+        if len(snippet) > remaining:
+            snippet = snippet[: max(1, remaining - 1)].rstrip() + "…"
+        line = f"{prefix}{snippet}"
+        lines.append(line)
+        used += len(line) + (1 if len(lines) > 1 else 0)
+    return f"{header}\n" + "\n".join(lines) + f"\n{footer}"

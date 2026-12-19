@@ -20,9 +20,10 @@ from agent.ports import (
     StreamingModelPort,
 )
 from agent.tutor import PROMPT_VERSION, run_tutor_turn, tutor_agent
-from agent.tutor_types import PlannedTurn, TutorDeps, TutorTurnExecution, ViewportMode
+from agent.tutor_types import LadderCommand, PlannedTurn, TutorDeps, TutorTurnExecution, ViewportMode
+from agent.tutor_v3 import PROMPT_V3_VERSION, build_pre_prose_visual_payload, run_tutor_v3_turn, tutor_v3_agent
 from agent.tutor_validation import assemble_tutor_turn, resolve_step_visual_mounts
-from core.domain import BeatId, Lesson, Session, SessionId, TutorReply, UserId
+from core.domain import BeatId, Lesson, RungNumber, Session, SessionId, TutorReply, UserId
 from persistence.lessons import UserTurnAction
 from retrieval.ports import PUBLIC_RETRIEVAL_ERROR_MESSAGE, RetrievalBackendError
 
@@ -72,13 +73,16 @@ async def stream_tutor_turn(
 ) -> AsyncIterator[tuple[StreamChunk[TutorReply] | None, TutorTurnExecution | None]]:
     """Yield `(stream_chunk, None)` events followed by `(None, final_execution)`."""
     call_site: CallSite = "tutor_deep" if deps.use_deep_tutor else "tutor"
+    is_v3 = deps.pedagogy_version == "v2_ladder"
+    active_agent = tutor_v3_agent if is_v3 else tutor_agent
+    prompt_ver = PROMPT_V3_VERSION if is_v3 else PROMPT_VERSION
     if isinstance(model_port, StreamingModelPort):
         async for chunk in model_port.run_structured_stream(
-            agent=tutor_agent,
+            agent=active_agent,
             user_prompt=user_prompt,
             deps=deps,
             call_site=call_site,
-            prompt_version=PROMPT_VERSION,
+            prompt_version=prompt_ver,
             session_id=deps.session.session_id,
             message_history=message_history,
         ):
@@ -94,7 +98,8 @@ async def stream_tutor_turn(
                 yield (chunk, None)
         return
 
-    execution = run_tutor_turn(
+    runner = run_tutor_v3_turn if is_v3 else run_tutor_turn
+    execution = runner(
         deps=deps,
         user_prompt=user_prompt,
         model_port=model_port,
@@ -111,6 +116,8 @@ async def stream_lesson_turn_sse(
     action: UserTurnAction,
     message: str = "",
     beat_id: BeatId | None = None,
+    rung: RungNumber | None = None,
+    ladder_command: LadderCommand | None = None,
     selected_choice: str | None = None,
     viewport: ViewportMode = "split",
     client_turn_id: str | None = None,
@@ -140,6 +147,8 @@ async def stream_lesson_turn_sse(
             action=action,
             message=message,
             beat_id=beat_id,
+            rung=rung,
+            ladder_command=ladder_command,
             selected_choice=selected_choice,
             viewport=viewport,
             client_turn_id=client_turn_id,
@@ -177,11 +186,17 @@ async def stream_lesson_turn_sse(
 
     prepared = prepared_or_state
     last_visual_key = ""
-    step_mounts = resolve_step_visual_mounts(prepared.deps)
-    if step_mounts:
-        mounts_json = [m.model_dump(mode="json") for m in step_mounts]
-        last_visual_key = json.dumps(mounts_json, sort_keys=True)
-        yield format_sse_frame("visual", {"mounts": mounts_json})
+    if prepared.deps.pedagogy_version == "v2_ladder":
+        a2ui_visual = build_pre_prose_visual_payload(prepared.deps)
+        if a2ui_visual is not None:
+            last_visual_key = json.dumps(a2ui_visual, sort_keys=True)
+            yield format_sse_frame("visual", a2ui_visual)
+    else:
+        step_mounts = resolve_step_visual_mounts(prepared.deps)
+        if step_mounts:
+            mounts_json = [m.model_dump(mode="json") for m in step_mounts]
+            last_visual_key = json.dumps(mounts_json, sort_keys=True)
+            yield format_sse_frame("visual", {"mounts": mounts_json})
 
     last_sent_key = ""
     final_execution: TutorTurnExecution | None = None

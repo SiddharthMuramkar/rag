@@ -121,12 +121,27 @@ def validate_brevity_and_pacing(
     *,
     final_attempt: bool = False,
 ) -> None:
-    """Enforce response length and one-new-term pacing limits with exact measured counts (T1, T2)."""
-    if "tell me more" in deps.user_message.lower():
+    """Enforce response pacing: adaptive brevity for v2_ladder, fixed word caps for v1_beats."""
+    lower_msg = deps.user_message.lower()
+    if "tell me more" in lower_msg or "dig deeper" in lower_msg:
         return
 
     para_count = len(output.say)
     word_count = sum(len(p.text.split()) for p in output.say)
+
+    if deps.pedagogy_version == "v2_ladder":
+        if deps.user_action == "confused" or deps.use_deep_tutor or deps.ladder_command == "dig_deeper":
+            return
+        if para_count <= 4 and word_count <= 320:
+            return
+        msg = (
+            f"Reply is too dense for a scannable lesson turn: {para_count} paragraphs and {word_count} words "
+            "(keep routine turns to 1-3 crisp paragraphs unless the learner asks to dig deeper)."
+        )
+        if not final_attempt:
+            raise ModelRetry(msg)
+        logger.warning("Adaptive brevity guard allowed reply on final attempt: %s", msg)
+        return
 
     if deps.user_action == "confused":
         max_paras, max_words, label = 2, 85, "confused recap"

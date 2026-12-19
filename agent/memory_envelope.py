@@ -103,6 +103,7 @@ def _lesson_and_prereq_scope(
         lesson_concepts.add(active_concept_id)
     if (lesson := catalog.lessons_by_session.get(session.session_id)) is not None:
         lesson_concepts.update(b.concept_id for b in lesson.beats)
+        lesson_concepts.update(cid for r in lesson.rungs for cid in r.concept_ids)
     in_scope = set(lesson_concepts)
     for cid in list(lesson_concepts):
         in_scope.update(graph.prerequisites_of(cid, recursive=True))

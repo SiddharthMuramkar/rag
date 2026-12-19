@@ -33,6 +33,9 @@ from core.domain import Paragraph, SourceRef, TutorReply, TutorTurn, WidgetMount
 TOOL_STATUS_COPY: dict[str, str] = {
     "retrieve_source": "Checking the course notes…",
     "compute_finance": "Running the numbers…",
+    "show_scene": "Opening the interactive visual…",
+    "compose_visual": "Building a custom visual…",
+    "patch_visual": "Updating the visual…",
     "mount_widget": "Preparing the interactive picture…",
     "read_widget_state": "Checking your latest picture inputs…",
     "get_mastery": "Reviewing your progress…",
@@ -57,13 +60,32 @@ def plain_tool_status(tool_name: str) -> str:
 
 
 def extract_visual_payload(tool_name: str, content: Any) -> dict[str, Any] | None:
-    """Extract a learner-safe visual mount payload when a visual tool completes."""
-    if tool_name != "mount_widget":
+    """Extract a learner-safe visual payload when a v1 widget or v3 A2UI visual tool completes."""
+    if tool_name == "mount_widget":
+        if isinstance(content, WidgetMount):
+            return {"mounts": [content.model_dump(mode="json")]}
+        if isinstance(content, dict) and isinstance(content.get("widget"), str):
+            return {"mounts": [content]}
         return None
-    if isinstance(content, WidgetMount):
-        return {"mounts": [content.model_dump(mode="json")]}
-    if isinstance(content, dict) and isinstance(content.get("widget"), str):
-        return {"mounts": [content]}
+    if tool_name in ("show_scene", "compose_visual", "patch_visual"):
+        if isinstance(content, BaseModel):
+            dumped = content.model_dump(mode="json", by_alias=True)
+            if isinstance(dumped.get("surface_id"), str) and isinstance(dumped.get("envelopes"), list):
+                payload: dict[str, Any] = {
+                    "surface_id": dumped["surface_id"],
+                    "envelopes": dumped["envelopes"],
+                }
+                if dumped.get("macro") is not None:
+                    payload["macro"] = dumped["macro"]
+                if dumped.get("snapshot") is not None:
+                    payload["snapshot"] = dumped["snapshot"]
+                return payload
+        if (
+            isinstance(content, dict)
+            and isinstance(content.get("surface_id"), str)
+            and isinstance(content.get("envelopes"), list)
+        ):
+            return content
     return None
 
 
@@ -146,6 +168,8 @@ async def stream_agent_events(
             usage_limits=usage_limits,
         )
         sync_ttft_ms = max(0, int((time.perf_counter() - t0) * 1000))
+        for visual_payload in getattr(deps, "emitted_visual_results", ()):
+            yield StreamChunk(kind="visual", visual=visual_payload, is_final=False)
         for partial in _offline_fallback_partials(result.output):
             yield StreamChunk(kind="delta", output=partial, is_final=False)
         outcome_box.append(StreamRunOutcome(result=result, ttft_ms=sync_ttft_ms))

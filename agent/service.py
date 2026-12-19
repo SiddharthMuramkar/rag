@@ -7,6 +7,8 @@ from datetime import UTC, datetime
 from typing import Any
 
 from agent.history import finalize_turn_persistence, prepare_planned_turn_deps
+from agent.ladder_persistence import ensure_ladder_beat_anchors
+from agent.ladder_state import initial_step_beat_id
 from agent.lesson_ops import (
     grade_pending_check,
     hydrate_lesson_state,
@@ -19,8 +21,9 @@ from agent.ports import ModelPort
 from agent.turn_planner import PlannedTurn, plan_lesson_turn, plan_start_turn
 from agent.tutor import run_tutor_turn
 from agent.tutor_stream import PreparedTurn
-from agent.tutor_types import TutorTurnExecution, ViewportMode
-from core.domain import BeatId, Lesson, LessonProgress, Session, SessionId, UserId
+from agent.tutor_types import LadderCommand, TutorTurnExecution, ViewportMode
+from agent.tutor_v3 import run_tutor_v3_turn
+from core.domain import BeatId, Lesson, LessonProgress, RungNumber, Session, SessionId, UserId
 from core.loader import CurriculumCatalog
 from persistence.db import Database
 from persistence.lessons import UserTurnAction, get_lesson_progress, has_client_turn_id, list_lesson_turns
@@ -84,6 +87,7 @@ class TutorLessonService:
         viewport: ViewportMode = "split",
         client_turn_id: str | None = None,
     ) -> PreparedTurn:
+        ensure_ladder_beat_anchors(self._db, lesson)
         deps, prompt, history = prepare_planned_turn_deps(
             self._db,
             catalog=self._catalog,
@@ -94,8 +98,9 @@ class TutorLessonService:
             session=session,
             action=action,
             plan=plan,
+            lesson=lesson,
             viewport=viewport,
-            total_beats=len(lesson.beats),
+            total_beats=len(lesson.rungs) if lesson.pedagogy_version == "v2_ladder" else len(lesson.beats),
         )
         return PreparedTurn(session, lesson, action, plan, deps, prompt, history, client_turn_id)
 
@@ -105,10 +110,8 @@ class TutorLessonService:
         """Persist turn outcome, deterministic mastery updates, and session completion after model succeeds."""
         cid = prepared.client_turn_id
         sid = prepared.session.session_id
-        entry = (
-            None
-            if (cid and has_client_turn_id(self._db, user_id=user_id, session_id=sid, client_turn_id=cid))
-            else finalize_turn_persistence(
+        if not (cid and has_client_turn_id(self._db, user_id=user_id, session_id=sid, client_turn_id=cid)):
+            finalize_turn_persistence(
                 self._db,
                 catalog=self._catalog,
                 mastery_repo=self._mastery_repo,
@@ -119,18 +122,16 @@ class TutorLessonService:
                 action=prepared.action,
                 plan=prepared.plan,
                 execution=execution,
+                deps=prepared.deps,
+                recent_events=prepared.deps.recent_widget_events,
                 client_turn_id=cid,
             )
-        )
-        progress = (
-            prepared.plan.progress
-            if entry is not None
-            else (get_lesson_progress(self._db, user_id=user_id, session_id=sid) or prepared.plan.progress)
-        )
+        progress = get_lesson_progress(self._db, user_id=user_id, session_id=sid) or prepared.plan.progress
         return self._build_state(user_id, prepared.session, prepared.lesson, progress)
 
     def _execute_prepared(self, user_id: UserId, prepared: PreparedTurn) -> LessonState:
-        execution = run_tutor_turn(
+        runner = run_tutor_v3_turn if prepared.lesson.pedagogy_version == "v2_ladder" else run_tutor_turn
+        execution = runner(
             deps=prepared.deps,
             user_prompt=prepared.prompt,
             model_port=self._model_port,
@@ -139,14 +140,14 @@ class TutorLessonService:
         return self.finalize_prepared_turn(user_id=user_id, prepared=prepared, execution=execution)
 
     def start_or_resume(self, *, user_id: UserId, session_id: SessionId) -> LessonState:
-        """Start a Session at Beat 1 or restore exact beat, turns, remediation, and widget state (§4.1)."""
+        """Start a Session at Step/Rung 1 or restore exact position, turns, remediation, and visual state (§4.1)."""
         session, lesson, existing = self._load_unlocked_session(user_id, session_id)
         if existing is not None and list_lesson_turns(self._db, user_id=user_id, session_id=session_id):
             return self._build_state(user_id, session, lesson, existing)
         progress = existing or LessonProgress(
             user_id=user_id,
             session_id=session_id,
-            current_beat_id=lesson.beats[0].beat_id,
+            current_beat_id=initial_step_beat_id(lesson),
             completed_beat_ids=[],
             widget_states={},
             updated_at=self._clock(),
@@ -163,8 +164,9 @@ class TutorLessonService:
         session_id: SessionId,
         current_beat_id: BeatId | None = None,
         widget_states: dict[str, dict[str, Any]] | None = None,
+        active_rung: RungNumber | None = None,
     ) -> LessonProgress:
-        """Persist beat position and widget control states continuously for one-click resume (§4.1)."""
+        """Persist beat/rung position and widget control states continuously for one-click resume (§4.1)."""
         session, lesson, existing = self._load_unlocked_session(user_id, session_id)
         return persist_progress_checkpoint(
             self._db,
@@ -175,6 +177,7 @@ class TutorLessonService:
             existing=existing,
             current_beat_id=current_beat_id,
             widget_states=widget_states,
+            active_rung=active_rung,
         )
 
     def complete_non_test_session(self, *, user_id: UserId, session_id: SessionId) -> LessonState:
@@ -198,7 +201,7 @@ class TutorLessonService:
             and has_client_turn_id(self._db, user_id=user_id, session_id=session_id, client_turn_id=client_turn_id)
         ):
             return self._build_state(user_id, session, lesson, progress)
-        return progress.current_beat_id if progress is not None else lesson.beats[0].beat_id
+        return progress.current_beat_id if progress is not None else initial_step_beat_id(lesson)
 
     def prepare_submitted_turn(
         self,
@@ -208,11 +211,13 @@ class TutorLessonService:
         action: UserTurnAction,
         message: str = "",
         beat_id: BeatId | None = None,
+        rung: RungNumber | None = None,
+        ladder_command: LadderCommand | None = None,
         selected_choice: str | None = None,
         viewport: ViewportMode = "split",
         client_turn_id: str | None = None,
     ) -> PreparedTurn | LessonState:
-        """Validate access, grade pending check, plan beat transition, and prefetch context for one turn."""
+        """Validate access, grade pending check, plan step/rung transition, and prefetch context for one turn."""
         session, lesson, progress = self._load_unlocked_session(user_id, session_id)
         if progress is None:
             return self.start_or_resume(user_id=user_id, session_id=session_id)
@@ -249,6 +254,8 @@ class TutorLessonService:
             action=action,
             message=message,
             beat_id=beat_id,
+            rung=rung,
+            ladder_command=ladder_command,
             selected_choice=selected_choice,
             check_grade=check_grade,
         )
@@ -270,6 +277,8 @@ class TutorLessonService:
         action: UserTurnAction,
         message: str = "",
         beat_id: BeatId | None = None,
+        rung: RungNumber | None = None,
+        ladder_command: LadderCommand | None = None,
         selected_choice: str | None = None,
         viewport: ViewportMode = "split",
         client_turn_id: str | None = None,
@@ -281,6 +290,8 @@ class TutorLessonService:
             action=action,
             message=message,
             beat_id=beat_id,
+            rung=rung,
+            ladder_command=ladder_command,
             selected_choice=selected_choice,
             viewport=viewport,
             client_turn_id=client_turn_id,

@@ -15,21 +15,29 @@ from core.domain import (
     CheckQuestion,
     Concept,
     ConceptId,
+    GoalEvidenceStatus,
+    Lesson,
     LessonProgress,
     Mastery,
     ModelCallRecord,
+    PedagogyVersion,
+    PracticeQuestion,
     RemediationPath,
+    RungNumber,
     Session,
     SourceRef,
     TutorReply,
     TutorTurn,
     UserId,
+    VisualSurfaceSnapshot,
     WidgetEvent,
     WidgetMount,
 )
 from retrieval.ports import RetrievalPort
 
 ViewportMode = Literal["split", "stacked"]
+LadderPhase = Literal["rung", "practice", "wrap_up"]
+LadderCommand = Literal["wrap_up", "start_practice", "skip_practice", "dig_deeper"]
 
 
 @dataclass(frozen=True)
@@ -52,6 +60,11 @@ class PlannedTurn:
     reassembly_completed: bool = False
     reassembly_statement: str | None = None
     recommended_widget: str | None = None
+    active_rung: RungNumber | None = None
+    ladder_phase: LadderPhase | None = None
+    ladder_command: LadderCommand | None = None
+    active_practice: PracticeQuestion | None = None
+    practice_passed: bool | None = None
 
 
 class TutorDeps(BaseModel):
@@ -84,6 +97,7 @@ class TutorDeps(BaseModel):
     reassembly_completed: bool = False
     reassembly_statement: str | None = None
     recommended_widget: str | None = None
+    practice_passed: bool | None = None
     previous_step_mounts: list[WidgetMount] = Field(default_factory=list)
     tool_mounted_widgets: list[WidgetMount] = Field(default_factory=list)
     retrieved_sources: dict[str, SourceRef] = Field(default_factory=dict)
@@ -92,6 +106,16 @@ class TutorDeps(BaseModel):
     max_difficulty: int = Field(default=3, ge=1, le=5)
     viewport: ViewportMode = "split"
     total_beats: int = Field(default=3, ge=1)
+    lesson: Lesson | None = None
+    pedagogy_version: PedagogyVersion = "v1_beats"
+    active_rung: RungNumber = 1
+    ladder_phase: LadderPhase = "rung"
+    ladder_command: LadderCommand | None = None
+    goal_evidence: dict[str, GoalEvidenceStatus] = Field(default_factory=dict)
+    visual_state: dict[str, Any] = Field(default_factory=dict)
+    active_visual_snapshot: VisualSurfaceSnapshot | None = None
+    emitted_visual_results: list[dict[str, Any]] = Field(default_factory=list)
+    active_practice: PracticeQuestion | None = None
 
 
 class TutorTurnExecution(BaseModel):
