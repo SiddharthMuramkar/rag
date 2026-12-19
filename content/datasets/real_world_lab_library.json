@@ -1200,8 +1200,8 @@
           "short_term_debt": 9513.0,
           "current_liabilities": 36058.0,
           "long_term_debt": 24995.0,
-          "operating_lease_current": 265.0,
-          "operating_lease_noncurrent": 691.0,
+          "operating_lease_current": 255.0,
+          "operating_lease_noncurrent": 701.0,
           "finance_lease_current": 0.0,
           "finance_lease_noncurrent": 0.0,
           "finance_lease_in_headline_debt": true,
@@ -1319,7 +1319,7 @@
         ],
         "thereafter_commitment": 198.0,
         "uncommenced_lease_commitments": 0.0,
-        "variable_lease_cost": 0.0,
+        "variable_lease_cost": 85.0,
         "bs_location_note": "Op leases ($887M) sit inside Accrued & other current ($246M) and Other noncurrent liabilities ($641M) (R13/R93)."
       },
       "revenue_shock_split": {
@@ -1652,8 +1652,8 @@
           "short_term_debt": 2999.0,
           "current_liabilities": 141218.0,
           "long_term_debt": 40152.0,
-          "operating_lease_current": 5495.0,
-          "operating_lease_noncurrent": 17366.0,
+          "operating_lease_current": 5424.0,
+          "operating_lease_noncurrent": 17437.0,
           "finance_lease_current": 3172.0,
           "finance_lease_noncurrent": 43000.0,
           "finance_lease_in_headline_debt": false,
@@ -1770,7 +1770,7 @@
         "thereafter_commitment": 6216.0,
         "uncommenced_lease_commitments": 329100.0,
         "variable_lease_cost": 0.0,
-        "bs_location_note": "Op leases ($21,925M) in Other current ($5,393M) + LT line ($16,532M); Finance leases ($66,594M) in Other current ($4,290M) + Other LT ($62,304M) outside headline debt; $329.1B uncommenced off-BS (Note 14 R89/R92)."
+        "bs_location_note": "Op leases ($21,925M) in Other current ($5,393M) + LT line ($16,532M); Finance leases ($66,594M) in Other current ($4,290M) + Other LT ($62,304M) outside headline debt; $329.1B uncommenced off-BS (Note 13 R89/R92)."
       },
       "revenue_shock_split": {
         "variable_cost": 106374.0,
@@ -4022,11 +4022,11 @@
         "R6.htm",
         "R38.htm"
       ],
-      "deterministic_truth": "Current Ratio is 0.68x (Quick 0.41x) because $16,306M AP creates -$10,886M negative NCWC (-12.5% rev) alongside $11,296M commercial paper, yet Debt/EBITDA is 1.53x and all-in coverage stays 21.36x baseline / 11.94x stressed (-20% rev).",
+      "deterministic_truth": "Current Ratio is 0.68x (Quick 0.41x) because $16,306M AP creates -$10,886M negative NCWC (-12.5% rev) alongside $11,296M debt due within one year ($4,837M commercial paper + $6,457M current long-term debt), yet Debt/EBITDA is 1.53x and all-in coverage stays 21.36x baseline / 11.94x stressed (-20% rev).",
       "concept_error_trigger": "Learner flags PG's 0.68x Current Ratio as automatic liquidity distress or treats it identically to Delta's 0.40x refundable-ticket Current Ratio.",
       "concept_error_prompt": "Both P&G (0.68x) and Delta (0.40x) sit well below a 1.0x Current Ratio. Look at P&G's Balance Sheet (R6) and stressed coverage (11.94x vs. Delta's -1.52x): why is a sub-1.0x Current Ratio benign supplier float for P&G but dangerous for an airline?",
       "opinion_stress_trigger": "Learner contrasts PG's supplier float and 11.94x stressed coverage against fragile liquidity.",
-      "opinion_stress_prompt": "P&G continuously rolls $11.3B of short-term commercial paper while paying out 100.7% of FCF. Are you comfortable with that short-term refinancing posture for an AA-caliber staple, or would you want a larger cash buffer?"
+      "opinion_stress_prompt": "P&G carries $11.3B of debt due within one year ($4.8B commercial paper + $6.5B current long-term debt maturities) while paying out 100.7% of FCF. Are you comfortable with that short-term refinancing posture for an AA-caliber staple, or would you want a larger cash buffer?"
     },
     {
       "trap_id": "trap.lab1_2.pg.goodwill_intangibles_roe_roic",
@@ -4038,7 +4038,8 @@
       "remediation_session_id": "session.1_06a_financial_ratios_illustrations",
       "filing_refs": [
         "R3.htm",
-        "R6.htm"
+        "R6.htm",
+        "R14.htm"
       ],
       "deterministic_truth": "Goodwill ($41,276M) plus Trademarks/Intangibles ($21,444M) equal $62,720M (49.6% of Total Assets; FY24 took a $1,341M non-cash Gillette impairment); buybacks and debt lift ROE to 29.73% while Basis B After-Tax ROIC isolates underlying business return at 19.71%.",
       "concept_error_trigger": "Learner treats Goodwill as liquid tangible collateral, strips Goodwill out of Invested Capital (inflating ROIC above 100%), or conflates buyback-boosted 29.7% ROE with operating ROIC.",
@@ -4061,7 +4062,7 @@
       ],
       "deterministic_truth": "Adding $66,594M footnote finance leases (in Other current/LT liabilities) and $21,925M op leases lifts debt from $40,294M to $128,813M \u2014 flipping Net Debt by +$88.5B (-$36.5B -> +$52.0B), dropping ROIC 30.83% -> 25.31%, and tripling D/EBITDA 0.21x -> 0.66x; $329.1B uncommenced leases remain informational off-BS.",
       "concept_error_trigger": "Learner calls Microsoft '$36.5B net cash' using headline debt alone, OR adds $329.1B of not-yet-commenced future leases straight into current Balance Sheet debt.",
-      "concept_error_prompt": "Headline debt makes Microsoft look $36.5B net cash, yet Note 14 (R92) lists $66.6B of finance leases inside Other liabilities plus $21.9B of operating leases \u2014 AND $329.1B of not-yet-commenced datacenter leases (R89). Which leases belong in current Basis B debt, and why are uncommenced leases tracked separately?",
+      "concept_error_prompt": "Headline debt makes Microsoft look $36.5B net cash, yet Note 13 (R92) lists $66.6B of finance leases inside Other liabilities plus $21.9B of operating leases \u2014 AND $329.1B of not-yet-commenced datacenter leases (R89). Which leases belong in current Basis B debt, and why are uncommenced leases tracked separately?",
       "opinion_stress_trigger": "Learner correctly separates active $88.5B leases in Basis B from $329.1B uncommenced disclosure.",
       "opinion_stress_prompt": "Even though $329.1B of signed AI datacenter leases haven't commenced yet, they will hit Microsoft's Balance Sheet over the coming decade. Do you read that pipeline as high-conviction pre-sold Azure demand or a fixed-obligation overhang if AI monetization slows?"
     },
