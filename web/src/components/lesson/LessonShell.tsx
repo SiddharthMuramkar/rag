@@ -76,16 +76,17 @@ export function LessonShell({
     | null
   >(null);
   const commitVisualBaselineRef = useRef<(() => void) | null>(null);
-  const flushVisualCheckpointRef = useRef<(() => void) | null>(null);
+  const flushVisualCheckpointRef = useRef<(() => Promise<void>) | null>(null);
 
   const getTurnVisualContext = useCallback(
     (explicitAction?: VisualAction, overrideSnapshot?: VisualSurfaceSnapshot | null) =>
       consumeVisualContextRef.current?.(explicitAction, overrideSnapshot) ?? null,
     [],
   );
-  const flushVisualCheckpoint = useCallback(() => {
-    flushVisualCheckpointRef.current?.();
-  }, []);
+  const flushVisualCheckpoint = useCallback(
+    () => flushVisualCheckpointRef.current?.() ?? Promise.resolve(),
+    [],
+  );
   const onTurnVisualContextSent = useCallback(() => {
     commitVisualBaselineRef.current?.();
   }, []);
@@ -325,6 +326,7 @@ export function LessonShell({
         visitedBeatIds={visited}
         busy={busy}
         onSelectStep={(beatId) => void lesson.jumpTo(beatId)}
+        onSelectRung={v2 ? (rung) => void lesson.jumpToRung(rung) : undefined}
         onStartTest={() => void lesson.startTest()}
         onClose={() => setSyllabusOpen(false)}
       />

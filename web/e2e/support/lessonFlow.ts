@@ -51,6 +51,31 @@ function allStepsDone(state: LessonState): boolean {
   return state.lesson.beats.every((beat) => done.has(beat.beat_id));
 }
 
+function isV2LadderState(state: LessonState): boolean {
+  return state.lesson.pedagogy_version === "v2_ladder" && (state.lesson.rungs?.length ?? 0) > 0;
+}
+
+function isV2LessonDone(state: LessonState): boolean {
+  return Boolean(state.session_completed || (state.has_test && state.ready_for_assessment));
+}
+
+/**
+ * Advances one step of the open lesson through the real UI: passes the check first on v1_beats,
+ * then presses Continue (directly on v2_ladder). Returns the updated lesson state.
+ */
+export async function advanceOneStep(page: Page, sessionId: string): Promise<LessonState> {
+  await expect(page.getByTestId("tutor-message").filter({ visible: true }).first()).toBeVisible();
+  const before = await fetchLessonState(page.request, sessionId);
+  if (!isV2LadderState(before)) {
+    await passCurrentCheck(page, sessionId);
+  }
+  const next = page.getByTestId("continue-button").filter({ visible: true });
+  await expect(next, `${sessionId}: Continue button enabled`).toBeEnabled();
+  const turn = page.waitForResponse(isLessonTurn(sessionId));
+  await next.click();
+  return turnState(await turn, `${sessionId}: continue one step`);
+}
+
 /**
  * Answers the check on screen correctly and returns the lesson state the tutor replied with.
  * Call it once the page shows the check card (the page has already started the lesson).
@@ -80,10 +105,28 @@ export async function passCurrentCheck(page: Page, sessionId: string): Promise<L
 }
 
 /**
- * Passes every step of the open lesson, pressing Continue between steps.
- * Returns the final lesson state (every step done).
+ * Passes every remaining step of the open lesson, pressing Continue between steps.
+ * Supports both v2_ladder (Class 1 rungs -> wrap-up/readiness) and v1_beats (Classes 2-7).
  */
 export async function passEveryStep(page: Page, sessionId: string): Promise<LessonState> {
+  await expect(page.getByTestId("tutor-message").filter({ visible: true }).first()).toBeVisible();
+  const initial = await fetchLessonState(page.request, sessionId);
+  if (isV2LadderState(initial)) {
+    let state = initial;
+    const maxClicks = Math.max((initial.lesson.rungs?.length ?? 3) + 2, 6);
+    for (let click = 0; !isV2LessonDone(state); click += 1) {
+      if (click >= maxClicks) {
+        throw new Error(`${sessionId}: v2_ladder lesson did not finish after ${maxClicks} continues.`);
+      }
+      const next = page.getByTestId("continue-button").filter({ visible: true });
+      await expect(next, `${sessionId}: Continue on rung ${state.progress.active_rung ?? click + 1}`).toBeEnabled();
+      const turn = page.waitForResponse(isLessonTurn(sessionId));
+      await next.click();
+      state = await turnState(await turn, `${sessionId}: continue rung ${click + 1}`);
+    }
+    return state;
+  }
+
   let state = await passCurrentCheck(page, sessionId);
   const maxSteps = state.lesson.beats.length;
   for (let step = 1; !allStepsDone(state); step += 1) {

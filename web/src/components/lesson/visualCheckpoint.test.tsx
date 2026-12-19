@@ -243,4 +243,44 @@ describe("useVisualCheckpoint", () => {
       }),
     );
   });
+
+  it("returns a Promise from flushCheckpoint that settles only after the checkpoint request completes", async () => {
+    const deferred = Promise.withResolvers<Response>();
+    const fetchMock = vi.fn(() => deferred.promise);
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { result } = renderHook(() =>
+      useVisualCheckpoint({
+        sessionId: FIXTURE_SESSION_ID,
+        enabled: true,
+        activeRung: 1,
+        persistedVisualState: { active_surface: CLINIC_V2_SNAPSHOT, history: [] },
+        pendingSurface: null,
+        checkpointDelayMs: 500,
+      }),
+    );
+
+    const updated: VisualSurfaceSnapshot = {
+      ...CLINIC_V2_SNAPSHOT,
+      data_model: CLINIC_V2_SNAPSHOT.data_model.map((entry) =>
+        entry.path === "/inputs/collect_invoice" ? { ...entry, value: true } : entry,
+      ),
+    };
+
+    act(() => {
+      result.current.handleInputChange("/inputs/collect_invoice", true, updated);
+    });
+
+    let settled = false;
+    const flushPromise = Promise.resolve(result.current.flushCheckpoint()).then(() => {
+      settled = true;
+    });
+    await Promise.resolve();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(settled).toBe(false);
+
+    deferred.resolve(new Response("{}", { status: 200 }));
+    await flushPromise;
+    expect(settled).toBe(true);
+  });
 });

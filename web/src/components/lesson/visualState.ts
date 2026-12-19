@@ -11,20 +11,11 @@ import {
   type VisualAction,
   type VisualSurfaceSnapshot,
 } from "@/generated/visuals";
-import {
-  computeBalanceSheet,
-  computeCashFlowStatement,
-  computeIncomeStatement,
-  computeSimplePnl,
-  roundHalfToEven,
-} from "@/lib/finance/class1Math";
+import { CLASS1_MACRO_CALCULATORS } from "./class1MacroCalculators";
 
 export const MAX_VISUAL_HISTORY = 5;
 
 const INPUTS_PREFIX = "/inputs/";
-
-const QUARTER_REVENUES = [30000, 35000, 40000, 45000] as const;
-const QUARTER_OPEX = [12000, 14000, 16000, 18000] as const;
 
 const KNOWN_FINANCE_OPERATIONS: ReadonlySet<FinanceOperationName> = new Set<FinanceOperationName>([
   "simple_pnl",
@@ -160,146 +151,15 @@ export function diffInputEntries(
   return deltas;
 }
 
-function readNum(
-  inputs: Readonly<Record<string, DataModelValue>>,
-  dataModel: ReadonlyMap<string, DataModelValue>,
-  path: string,
-  fallback: number,
-): number {
-  const raw = inputs[path] ?? dataModel.get(path);
-  if (typeof raw === "number" && Number.isFinite(raw) && raw >= 0) return raw;
-  return fallback;
-}
-
-function readBool(
-  inputs: Readonly<Record<string, DataModelValue>>,
-  dataModel: ReadonlyMap<string, DataModelValue>,
-  path: string,
-  fallback: boolean,
-): boolean {
-  const raw = inputs[path] ?? dataModel.get(path);
-  return typeof raw === "boolean" ? raw : fallback;
-}
-
-/** 60 fps local browser mirror of `visuals/builders/clinic.py`. */
-const computeClinicSurfaceLocal: LocalVisualCalculator = (inputs, dataModel) => {
-  try {
-    const startingCash = readNum(inputs, dataModel, "/inputs/starting_cash", 100000);
-    const bankLoan = readNum(inputs, dataModel, "/inputs/bank_loan", 0);
-    const cashSales = readNum(inputs, dataModel, "/inputs/cash_sales", 10000);
-    const billedInvoice = readNum(inputs, dataModel, "/inputs/billed_invoice", 20000);
-    const variableCosts = readNum(inputs, dataModel, "/inputs/variable_costs", 0);
-    const operatingExpenses = readNum(inputs, dataModel, "/inputs/operating_expenses", 12000);
-    const equipmentPurchase = readNum(inputs, dataModel, "/inputs/equipment_purchase", 15000);
-    const collectInvoice = readBool(inputs, dataModel, "/inputs/collect_invoice", false);
-
-    const pnl = computeSimplePnl({
-      revenue: cashSales + billedInvoice,
-      variable_costs: variableCosts,
-      fixed_costs: operatingExpenses,
-      tax_rate: 0,
-    });
-    const accountsReceivable = collectInvoice ? 0 : billedInvoice;
-    const cf = computeCashFlowStatement({
-      net_income: pnl.net_profit,
-      delta_ncwc: accountsReceivable,
-      capex: equipmentPurchase,
-      debt_issued: bankLoan,
-    });
-    const endingCash = roundHalfToEven(startingCash + cf.change_in_cash, 2);
-    const bs = computeBalanceSheet({
-      cash: endingCash,
-      accounts_receivable: accountsReceivable,
-      ppe_net: equipmentPurchase,
-      long_term_debt: bankLoan,
-      book_equity: roundHalfToEven(startingCash + pnl.net_profit, 2),
-    });
-
-    return [
-      { path: "/computed/revenue", value: pnl.revenue },
-      { path: "/computed/contribution_margin", value: pnl.contribution_margin },
-      { path: "/computed/breakeven_revenue", value: pnl.breakeven_revenue ?? 0 },
-      { path: "/computed/net_income", value: pnl.net_profit },
-      { path: "/computed/accounts_receivable", value: bs.accounts_receivable },
-      { path: "/computed/operating_cash_flow", value: cf.operating_cash_flow },
-      { path: "/computed/ending_cash", value: endingCash },
-      { path: "/computed/total_assets", value: bs.total_assets },
-      { path: "/computed/total_liabilities", value: bs.total_liabilities },
-      { path: "/computed/book_equity", value: bs.book_equity },
-      { path: "/computed/bs_balanced", value: bs.balances },
-    ];
-  } catch {
-    return null;
-  }
-};
-
-/** 60 fps local browser mirror of `visuals/builders/accrual.py`. */
-const computeAccrualSurfaceLocal: LocalVisualCalculator = (inputs, dataModel) => {
-  try {
-    const upfrontEquipment = readNum(inputs, dataModel, "/inputs/upfront_equipment", 15000);
-    const rawLag = inputs["/inputs/collection_lag_quarters"] ?? dataModel.get("/inputs/collection_lag_quarters");
-    const lag = rawLag === 0 || rawLag === "0" ? 0 : 1;
-    const quarterlyDep = upfrontEquipment / 4;
-    let priorAr = 0;
-    const niList: number[] = [];
-    const fcfList: number[] = [];
-
-    for (let i = 0; i < QUARTER_REVENUES.length; i += 1) {
-      const rev = QUARTER_REVENUES[i]!;
-      const opex = QUARTER_OPEX[i]!;
-      const endingAr = lag === 1 && i < 3 ? rev * 0.5 : 0;
-      const deltaAr = endingAr - priorAr;
-      priorAr = endingAr;
-      const capex = i === 0 ? upfrontEquipment : 0;
-
-      const pnl = computeIncomeStatement({
-        revenue: rev,
-        cogs: 0,
-        sga: opex,
-        depreciation: quarterlyDep,
-        tax_rate: 0,
-      });
-      const cf = computeCashFlowStatement({
-        net_income: pnl.net_income,
-        depreciation: quarterlyDep,
-        delta_ncwc: deltaAr,
-        capex,
-      });
-      niList.push(pnl.net_income);
-      fcfList.push(cf.free_cash_flow);
-    }
-
-    const cumNi = roundHalfToEven(niList.reduce((acc, v) => acc + v, 0), 2);
-    const cumFcf = roundHalfToEven(fcfList.reduce((acc, v) => acc + v, 0), 2);
-
-    return [
-      { path: "/computed/q1_net_income", value: niList[0]! },
-      { path: "/computed/q2_net_income", value: niList[1]! },
-      { path: "/computed/q3_net_income", value: niList[2]! },
-      { path: "/computed/q4_net_income", value: niList[3]! },
-      { path: "/computed/q1_fcf", value: fcfList[0]! },
-      { path: "/computed/q2_fcf", value: fcfList[1]! },
-      { path: "/computed/q3_fcf", value: fcfList[2]! },
-      { path: "/computed/q4_fcf", value: fcfList[3]! },
-      { path: "/computed/cum_net_income", value: cumNi },
-      { path: "/computed/cum_fcf", value: cumFcf },
-    ];
-  } catch {
-    return null;
-  }
-};
-
 /** Resolve 60 fps local math & optional remote finance fallback for any active v2 surface. */
 export function resolveSurfaceMathSync(snapshot: VisualSurfaceSnapshot | null): {
   localCalculator?: LocalVisualCalculator;
   remoteCompute?: RemoteComputeConfig;
 } {
   if (!snapshot) return {};
-  if (snapshot.surface_id === "surf.clinic_scenario") {
-    return { localCalculator: computeClinicSurfaceLocal };
-  }
-  if (snapshot.surface_id === "surf.accrual_vs_cash") {
-    return { localCalculator: computeAccrualSurfaceLocal };
+  const macroCalc = CLASS1_MACRO_CALCULATORS[snapshot.surface_id];
+  if (macroCalc) {
+    return { localCalculator: macroCalc };
   }
 
   const annotatedOp = snapshot.data_model.find(

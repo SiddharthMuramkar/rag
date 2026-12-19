@@ -20,6 +20,7 @@ import {
   pendingTurnStorageKey,
   useLessonSession,
 } from "./useLessonSession";
+import type { TurnVisualContext } from "./visualState";
 
 const bffPost = vi.fn();
 const bffPostStream = vi.fn();
@@ -572,11 +573,16 @@ describe("useLessonSession", () => {
     expect(result.current.pendingTurn).toBeNull();
   });
 
-  it("sends strict v2_ladder LessonTurnRequest commands and flushes visual checkpoints before turns", async () => {
+  it("awaits visual checkpoint flush before /turn/stream, attaches visual_context deltas, and sends v2_ladder commands", async () => {
     const v2State = makeV2LadderState();
     const onVisualSent = vi.fn();
-    const flushCheckpoint = vi.fn();
-    const getVisualContext = vi.fn(() => ({
+    const order: string[] = [];
+    const flushCheckpoint = vi.fn(async () => {
+      order.push("flush:start");
+      await Promise.resolve();
+      order.push("flush:done");
+    });
+    const getVisualContext = vi.fn<() => TurnVisualContext | null>(() => ({
       surface_id: "surf.clinic_scenario",
       send_data_model: true as const,
       changed_inputs: [{ path: "/inputs/collect_invoice", value: true }],
@@ -595,17 +601,24 @@ describe("useLessonSession", () => {
 
     bffPostStream.mockImplementation(
       async (_path: string, _body: unknown, opts: { onEvent: (event: string, data: unknown) => void }) => {
+        order.push("stream:start");
         opts.onEvent("final", v2State);
       },
     );
 
     await act(() => result.current.sendMessage("Why did cash jump?"));
     expect(flushCheckpoint).toHaveBeenCalledTimes(1);
+    expect(order).toEqual(["flush:start", "flush:done", "stream:start"]);
     expect(bffPostStream).toHaveBeenLastCalledWith(
       TURN_STREAM,
       expect.objectContaining({
         action: "message",
         message: "Why did cash jump?",
+        visual_context: {
+          surface_id: "surf.clinic_scenario",
+          send_data_model: true,
+          changed_inputs: [{ path: "/inputs/collect_invoice", value: true }],
+        },
       }),
       expect.any(Object),
     );
@@ -642,6 +655,12 @@ describe("useLessonSession", () => {
       expect.any(Object),
     );
 
+    getVisualContext.mockReturnValueOnce({
+      surface_id: "surf.clinic_scenario",
+      send_data_model: true as const,
+      changed_inputs: [{ path: "/inputs/verdict", value: "Cash lags accrual profit" }],
+      data_model: CLINIC_V2_SNAPSHOT.data_model,
+    });
     await act(() =>
       result.current.sendVisualAction(
         {
@@ -661,12 +680,17 @@ describe("useLessonSession", () => {
       expect.objectContaining({
         action: "message",
         message: 'My call is "Cash lags accrual profit".',
+        visual_context: {
+          surface_id: "surf.clinic_scenario",
+          send_data_model: true,
+          changed_inputs: [{ path: "/inputs/verdict", value: "Cash lags accrual profit" }],
+        },
       }),
       expect.any(Object),
     );
   });
 
-  it("deep-links to ?concept= and ?rung= on v2_ladder lessons after start", async () => {
+  it("deep-links to ?concept= and ?rung= on v2_ladder lessons after start and forwards concept_id", async () => {
     const baseV2 = makeV2LadderState();
     const started = makeV2LadderState({ progress: { ...baseV2.progress, active_rung: 1 } });
     const jumped = makeV2LadderState({ progress: { ...baseV2.progress, active_rung: 2 } });
@@ -685,6 +709,7 @@ describe("useLessonSession", () => {
       expect.objectContaining({
         action: "jump_beat",
         rung: 2,
+        concept_id: "concept.accrual_accounting",
       }),
       expect.anything(),
     );

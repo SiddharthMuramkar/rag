@@ -7,16 +7,19 @@
 import { expect, resetLearner, test, VIEWPORTS, type E2EFixtures } from "./fixtures";
 import {
   firstTwoLessons,
+  firstV1Lesson,
   openAccountMenu,
   openLesson,
   openStepPopover,
   passStepAndContinue,
+  unlockAll,
 } from "./helpers/lesson";
 
 type Page = E2EFixtures["signedInPage"];
 type Locator = ReturnType<Page["locator"]>;
 
 const [FIRST] = firstTwoLessons();
+const FIRST_V1 = firstV1Lesson();
 const MIN = 24;
 const CONTROLS =
   'a[href], button, input:not([type="hidden"]), textarea, select, [role="tab"], ' +
@@ -83,7 +86,6 @@ for (const [name, viewport] of [
     await expectTargets(page.locator("header.lg-glass-bar"), `header (${name})`);
     await expectTargets(page.getByTestId("lesson-actions"), `lesson actions (${name})`);
     await expectTargets(page.getByRole("form", { name: "Ask a question" }), `composer (${name})`);
-    await expectTargets(page.getByTestId("check-card"), `check card (${name})`);
     if (name === "desktop") {
       await expectTargets(page.getByTestId("split-handle"), "split handle (desktop)");
     }
@@ -107,6 +109,10 @@ for (const [name, viewport] of [
     await expectTargets(menu, `Account menu (${name})`);
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
+
+    await unlockAll(page);
+    await openLesson(page, FIRST_V1.sessionId);
+    await expectTargets(page.getByTestId("check-card"), `check card (${name})`);
   });
 
   test(`landing controls are at least 24px on a ${name}`, async ({ page }) => {

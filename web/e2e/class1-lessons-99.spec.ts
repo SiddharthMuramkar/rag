@@ -87,12 +87,12 @@ test.describe("Class 1 v2_ladder lessons (#99): 1_05, 1_05a, 1_06, 1_06a", () =>
       await unlockAll(page);
       await openV2Lesson(page, lesson.sessionId);
 
-      // Two-pane desktop geometry: chat left of split handle left of visual stage.
-      const chat = await boxOf(page, "chat-pane");
-      const handle = await boxOf(page, "split-handle");
+      // Flipped two-pane desktop geometry: visual stage left of split handle left of chat pane.
       const visual = await boxOf(page, "visual-pane");
-      expect(chat.x + chat.width).toBeLessThanOrEqual(handle.x + 1);
-      expect(handle.x + handle.width).toBeLessThanOrEqual(visual.x + 1);
+      const handle = await boxOf(page, "split-handle");
+      const chat = await boxOf(page, "chat-pane");
+      expect(visual.x + visual.width).toBeLessThanOrEqual(handle.x + 1);
+      expect(handle.x + handle.width).toBeLessThanOrEqual(chat.x + 1);
 
       await expectValidLessonVisualStage(page, lesson.label);
       await expect(page.getByTestId("lesson-breadcrumb-trigger")).toContainText(lesson.expectedHeading);
@@ -160,7 +160,14 @@ test.describe("Class 1 v2_ladder lessons (#99): 1_05, 1_05a, 1_06, 1_06a", () =>
     await expectValidLessonVisualStage(page, "1_06a R3");
     await expect(visualPane).toContainText(/Netflix/i);
     await expect(visualPane).toContainText(/-3\.41|-2\.87|-0\.6/);
-    await expect(page.getByTestId("actions-start-test")).toBeVisible();
+
+    // Complete Rung 3 into wrap-up to unlock the Mastery Test handoff card.
+    await expect(nextButton).toBeEnabled();
+    await nextButton.click();
+    const readiness = page.getByTestId("readiness-card").filter({ visible: true });
+    await expect(readiness).toBeVisible();
+    await expect(readiness.getByRole("heading", { name: "You're ready for a short test" })).toBeVisible();
+    await expect(readiness.getByRole("button", { name: "Take the test", exact: true })).toBeEnabled();
     await expectNoJargon(page, "1_06a R3");
     await expectNoAssessmentLeaks(page, "1_06a R3");
   });

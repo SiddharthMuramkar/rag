@@ -14,6 +14,7 @@ import {
   composerInput,
   expectNoRatioText,
   firstTwoLessons,
+  firstV1Lesson,
   lessonBeats,
   lessonWithWidgetOnStep,
   openConceptSheet,
@@ -30,6 +31,7 @@ const SPLIT_KEY = "diversified-split-ratio";
 const TURN_URL = /\/api\/bff\/api\/lesson\/[^/]+\/turn(\/stream)?$/;
 const [FIRST, SECOND] = firstTwoLessons();
 const FIRST_ID = FIRST.sessionId;
+const FIRST_V1 = firstV1Lesson();
 
 test.beforeEach(() => {
   resetLearner();
@@ -327,14 +329,34 @@ test.describe("two-pane lesson at 1440", () => {
     await expect(slider).toHaveValue(moved);
   });
 
-  test("step popover: visited steps jump back, future steps are disabled", async ({
+  test("step popover: visited steps jump back, future steps are disabled on v1_beats and open on v2_ladder", async ({
     signedInPage: page,
   }) => {
+    // v2_ladder: visited step jumps back and future rungs remain open for free ladder jumping.
     await openLesson(page, FIRST_ID);
     await passStepAndContinue(page, FIRST_ID, 0);
+    const v2Popover = await openStepPopover(page);
+    const v2Steps = v2Popover.locator("button[data-step-status]");
+    await expect(v2Steps).toHaveCount(lessonBeats(FIRST_ID).length);
+    await expect(v2Steps.nth(1)).toHaveAttribute("data-step-status", "current");
+    await expect(v2Steps.nth(1)).toBeFocused();
+    await expect(v2Steps.nth(0)).toHaveAttribute("data-step-status", /done|visited/);
+    await expect(v2Steps.nth(0)).toBeEnabled();
+    await expect(v2Steps.nth(2)).toHaveAttribute("data-step-status", "available");
+    await expect(v2Steps.nth(2)).toBeEnabled();
+
+    await v2Steps.nth(0).click();
+    await expect(v2Popover).toBeHidden();
+    await expect(stepPill(page)).toHaveText(/Step 1 of/);
+    await expect(stepPill(page)).toBeFocused();
+
+    // v1_beats: visited steps jump back, future steps are disabled.
+    await unlockAll(page);
+    await openLesson(page, FIRST_V1.sessionId);
+    await passStepAndContinue(page, FIRST_V1.sessionId, 0);
     const popover = await openStepPopover(page);
     const steps = popover.locator("button[data-step-status]");
-    await expect(steps).toHaveCount(lessonBeats(FIRST_ID).length);
+    await expect(steps).toHaveCount(lessonBeats(FIRST_V1.sessionId).length);
     await expect(steps.nth(1)).toHaveAttribute("data-step-status", "current");
     await expect(steps.nth(1)).toBeFocused();
     await expect(steps.nth(0)).toHaveAttribute("data-step-status", /done|visited/);
@@ -636,7 +658,7 @@ test.describe("two-pane lesson at 1440", () => {
       .getByTestId("visual-history-strip")
       .getByRole("button", { name: /Accrual Profit vs\. Cash Flow Over 4 Quarters/i })
       .click();
-    await expect(visualPane.getByText("Viewing earlier visual")).toBeVisible();
+    await expect(visualPane.getByText("Viewing an earlier visual")).toBeVisible();
     await visualPane.getByTestId("visual-history-return").click();
     await expect(visualPane.getByText("103,000 USD")).toBeVisible();
 
@@ -645,7 +667,7 @@ test.describe("two-pane lesson at 1440", () => {
     await expect(popover.locator("button[data-step-status]")).toHaveCount(3);
     await expect(popover.locator("button[data-step-status]").nth(2)).toBeEnabled();
     await expect(popover.getByTestId("step-popover-wrap-up")).toBeVisible();
-    await expect(popover.getByRole("link", { name: /Short test/i })).toBeVisible();
+    await expect(popover.getByRole("button", { name: /Short test/i })).toBeVisible();
     await page.keyboard.press("Escape");
 
     // Reload hydrates saved checkpoint via GET /visual-state with zero LLM turn calls.

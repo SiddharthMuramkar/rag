@@ -23,6 +23,7 @@ export interface ContentBeat {
   beatId: string;
   widgets: string[];
   expectedIdea: string | null;
+  pedagogyVersion: "v1_beats" | "v2_ladder";
 }
 
 type JsonRecord = Record<string, unknown>;
@@ -44,7 +45,20 @@ function toBeat(raw: unknown): ContentBeat {
     .filter((name): name is string => name !== null);
   const check = isRecord(raw.check) ? raw.check : null;
   const idea = check && typeof check.expected_idea === "string" ? check.expected_idea : null;
-  return { beatId: raw.beat_id, widgets, expectedIdea: idea };
+  return { beatId: raw.beat_id, widgets, expectedIdea: idea, pedagogyVersion: "v1_beats" };
+}
+
+function toRungBeat(sessionId: string, raw: unknown): ContentBeat {
+  if (!isRecord(raw) || typeof raw.rung !== "number") {
+    throw new Error(`Unexpected rung shape for ${sessionId}: ${JSON.stringify(raw)?.slice(0, 120)}`);
+  }
+  const slug = sessionId.replace(/^session\./, "");
+  return {
+    beatId: `beat.${slug}.rung_${raw.rung}`,
+    widgets: [],
+    expectedIdea: null,
+    pedagogyVersion: "v2_ladder",
+  };
 }
 
 let beatsCache: Map<string, ContentBeat[]> | null = null;
@@ -59,7 +73,19 @@ function allBeats(): Map<string, ContentBeat[]> {
       for (const bundle of asArray(isRecord(moduleEntry) ? moduleEntry.sessions : null)) {
         if (!isRecord(bundle) || !isRecord(bundle.session) || !isRecord(bundle.lesson)) continue;
         const id = bundle.session.session_id;
-        if (typeof id === "string") map.set(id, asArray(bundle.lesson.beats).map(toBeat));
+        if (typeof id !== "string") continue;
+        const rawBeats = asArray(bundle.lesson.beats);
+        const rawRungs = asArray(bundle.lesson.rungs);
+        if (bundle.lesson.pedagogy_version === "v2_ladder" && rawBeats.length === 0 && rawRungs.length > 0) {
+          const orderedRungs = [...rawRungs].sort((a, b) => {
+            const ra = isRecord(a) && typeof a.rung === "number" ? a.rung : 0;
+            const rb = isRecord(b) && typeof b.rung === "number" ? b.rung : 0;
+            return ra - rb;
+          });
+          map.set(id, orderedRungs.map((rung) => toRungBeat(id, rung)));
+        } else {
+          map.set(id, rawBeats.map(toBeat));
+        }
       }
     }
   }
@@ -67,11 +93,26 @@ function allBeats(): Map<string, ContentBeat[]> {
   return map;
 }
 
-/** The authored steps of one lesson, in order. */
+/** The authored steps (beats or v2_ladder rungs) of one lesson, in order. */
 export function lessonBeats(sessionId: string): ContentBeat[] {
   const beats = allBeats().get(sessionId);
   if (!beats || beats.length === 0) throw new Error(`No authored beats for ${sessionId}`);
   return beats;
+}
+
+/** True when `sessionId` is authored as a v2_ladder session (e.g. Class 1). */
+export function isV2LadderSession(sessionId: string): boolean {
+  return lessonBeats(sessionId)[0]?.pedagogyVersion === "v2_ladder";
+}
+
+/** First v1_beats lesson in learner order that opens with an authored check (e.g. Class 2 preview). */
+export function firstV1Lesson(): ContentLesson {
+  const found = orderedLessons().find((lesson) => {
+    const firstStep = allBeats().get(lesson.sessionId)?.[0];
+    return firstStep?.pedagogyVersion === "v1_beats" && firstStep.expectedIdea !== null;
+  });
+  if (!found) throw new Error("Content needs at least one v1_beats lesson with a step-1 check.");
+  return found;
 }
 
 /** First lesson in learner order whose step `stepIndex` (0-based) mounts `widget`. */
@@ -119,18 +160,22 @@ export async function openLesson(page: Page, sessionId: string): Promise<void> {
   await expect(stepPill(page)).toHaveText(new RegExp(`Step \\d+ of ${lessonBeats(sessionId).length}`));
 }
 
-/** Answers step `stepIndex`'s check with its authored idea, then presses Continue. */
+/** Advances step `stepIndex` to `stepIndex + 1` (passes the check first on v1_beats). */
 export async function passStepAndContinue(
   page: Page,
   sessionId: string,
   stepIndex: number,
 ): Promise<void> {
   const beats = lessonBeats(sessionId);
-  const idea = beats[stepIndex]?.expectedIdea;
-  if (!idea) throw new Error(`${sessionId} step ${stepIndex + 1} has no check to pass`);
-  const card = page.getByTestId("check-card");
-  await card.getByRole("textbox", { name: "Your answer" }).fill(idea);
-  await card.getByRole("button", { name: "Check", exact: true }).click();
+  const current = beats[stepIndex];
+  if (!current) throw new Error(`${sessionId} has no step ${stepIndex + 1}`);
+  if (current.pedagogyVersion !== "v2_ladder") {
+    const idea = current.expectedIdea;
+    if (!idea) throw new Error(`${sessionId} step ${stepIndex + 1} has no check to pass`);
+    const card = page.getByTestId("check-card");
+    await card.getByRole("textbox", { name: "Your answer" }).fill(idea);
+    await card.getByRole("button", { name: "Check", exact: true }).click();
+  }
   const next = page.getByTestId("continue-button");
   await expect(next).toBeEnabled();
   await next.click();

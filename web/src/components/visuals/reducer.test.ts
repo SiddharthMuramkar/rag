@@ -215,13 +215,17 @@ describe("A2UI v1.0 wire message reducer", () => {
     expect(state.dataModel.get("/inputs/revenue_shock_pct")).toBe(-20);
     expect(state.dirtyInputs.has("/inputs/revenue_shock_pct")).toBe(true);
 
-    // Legal /computed/* update
+    // Legal /computed/* and /annotations/* update; /inputs/* and forbidden paths ignored
     state = applyComputedEntries(state, [
       { path: "/computed/ebit", value: 320 },
+      { path: "/annotations/status_note", value: "Updated live" },
       { path: "/inputs/illegal_overwrite", value: 99 }, // ignored!
+      { path: "/annotations/__proto__/polluted", value: "bad" }, // ignored!
     ]);
     expect(state.dataModel.get("/computed/ebit")).toBe(320);
+    expect(state.dataModel.get("/annotations/status_note")).toBe("Updated live");
     expect(state.dataModel.has("/inputs/illegal_overwrite")).toBe(false);
+    expect(state.dataModel.has("/annotations/__proto__/polluted")).toBe(false);
 
     // Validated VisualAction carries changed_inputs
     const actionRes = buildVisualAction(state, {

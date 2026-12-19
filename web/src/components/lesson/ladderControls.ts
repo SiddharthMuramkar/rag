@@ -13,6 +13,7 @@ import type { Beat, LadderRung, RungNumber, WidgetMount } from "@/generated/doma
 import {
   validateVisualEnvelope,
   validateVisualSurfaceSnapshot,
+  type DataModelEntry,
   type VisualEnvelope,
   type VisualSurfaceSnapshot,
 } from "@/generated/visuals";
@@ -20,8 +21,21 @@ import type { TurnVisualContext } from "./visualState";
 
 export type LadderCommand = NonNullable<LessonTurnRequest["ladder_command"]>;
 
+export interface LessonTurnVisualContextPayload {
+  surface_id: string;
+  send_data_model: true;
+  changed_inputs: DataModelEntry[];
+}
+
+export interface V2LessonTurnRequest extends LessonTurnRequest {
+  concept_id?: string | null;
+  visual_context?: LessonTurnVisualContextPayload | null;
+}
+
 export interface V2LessonTurnPayload extends LessonTurnRequest {
-  /** Client-only signal that visual inputs changed; flushed to /visual-state before /turn. */
+  /** Optional concept focus on Review-with-Tutor jump_beat deep links. */
+  concept_id?: string | null;
+  /** Visual surface change context sent on v2 turns and explicit visual actions. */
   visual_context?: TurnVisualContext | null;
 }
 
@@ -137,15 +151,17 @@ export function resolveTargetBeatForConcept(
 
 /**
  * Build a strictly valid api/lesson.py LessonTurnRequest (extra="forbid"):
- * - Strips v2-only keys (rung, ladder_command) on v1_beats lessons.
- * - Never sends client-only visual_context or synthetic non-BeatId strings.
+ * - Strips v2-only keys (rung, ladder_command, concept_id, visual_context) on v1_beats lessons.
+ * - Preserves minimal wire visual_context ({ surface_id, send_data_model: true, changed_inputs })
+ *   on v2 chat/action turns (omitted on jump_beat), plus optional concept_id on jump_beat.
+ * - Never sends client-only snapshot copies or synthetic non-BeatId strings.
  */
 export function buildLessonTurnPayload(
   v2Enabled: boolean,
   payload: V2LessonTurnPayload,
   viewport: "split" | "stacked",
   clientTurnId: string,
-): LessonTurnRequest {
+): V2LessonTurnRequest {
   const validBeatId =
     payload.beat_id && (!v2Enabled || payload.beat_id.startsWith("beat."))
       ? payload.beat_id
@@ -161,12 +177,23 @@ export function buildLessonTurnPayload(
   if (!v2Enabled) {
     return base;
   }
+  const conceptId = payload.concept_id?.trim() || null;
+  const visualContext: LessonTurnVisualContextPayload | null =
+    payload.action !== "jump_beat" && payload.visual_context
+      ? {
+          surface_id: payload.visual_context.surface_id,
+          send_data_model: true,
+          changed_inputs: payload.visual_context.changed_inputs,
+        }
+      : null;
   return {
     ...base,
     ...(payload.rung !== undefined && payload.rung !== null ? { rung: payload.rung } : {}),
     ...(payload.ladder_command !== undefined && payload.ladder_command !== null
       ? { ladder_command: payload.ladder_command }
       : {}),
+    ...(conceptId ? { concept_id: conceptId } : {}),
+    ...(visualContext ? { visual_context: visualContext } : {}),
   };
 }
 
