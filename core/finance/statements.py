@@ -86,7 +86,8 @@ def _r(value: float, digits: int = 2) -> float:
 def _safe_div(num: float, den: float, scale: float = 1.0) -> float | None:
     if not math.isfinite(num) or not math.isfinite(den) or abs(den) < 1e-12:
         return None
-    return _r((num / den) * scale, 4)
+    res = (num / den) * scale
+    return _r(res, 4) if math.isfinite(res) else None
 
 
 def compute_income_statement(
@@ -105,9 +106,9 @@ def compute_income_statement(
     taxable_income = operating_income - interest_expense
     income_taxes = max(0.0, taxable_income * tax_rate)
     net_income = taxable_income - income_taxes
-    gross_margin = (gross_profit / revenue * 100.0) if revenue else 0.0
-    op_margin = (operating_income / revenue * 100.0) if revenue else 0.0
-    net_margin = (net_income / revenue * 100.0) if revenue else 0.0
+    gross_margin = _safe_div(gross_profit, revenue, 100.0) or 0.0
+    op_margin = _safe_div(operating_income, revenue, 100.0) or 0.0
+    net_margin = _safe_div(net_income, revenue, 100.0) or 0.0
     return IncomeStatementResult(
         revenue=_r(revenue),
         cogs=_r(cogs),

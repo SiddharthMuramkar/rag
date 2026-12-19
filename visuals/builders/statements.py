@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from typing import Any
 
@@ -107,6 +108,8 @@ def build_three_statements(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
     if isinstance(raw_delta, bool) or not isinstance(raw_delta, (int, float)):
         raise VisualValidationError(["three_statements revenue_delta_pct must be numeric"])
     revenue_delta_pct = float(raw_delta)
+    if not math.isfinite(revenue_delta_pct) or not (-100.0 <= revenue_delta_pct <= 1000.0):
+        raise VisualValidationError(["three_statements revenue_delta_pct must be between -100.0 and 1000.0"])
 
     primary = STATEMENT_BASELINES[company]
     p_is, p_bs, p_cf = _compute_company_statements(primary, revenue_delta_pct)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from typing import Any
 
@@ -53,8 +54,14 @@ def build_accrual_vs_cash(params: Mapping[str, Any]) -> VisualSurfaceSnapshot:
     chart_mode: ChartMode = view_mode  # type: ignore[assignment]
 
     raw_eq = params["upfront_equipment"]
-    if isinstance(raw_eq, bool) or not isinstance(raw_eq, (int, float)) or float(raw_eq) < 0:
-        raise VisualValidationError(["accrual_vs_cash upfront_equipment must be a non-negative number"])
+    if (
+        isinstance(raw_eq, bool)
+        or not isinstance(raw_eq, (int, float))
+        or not math.isfinite(float(raw_eq))
+        or float(raw_eq) < 0
+        or float(raw_eq) > 1e15
+    ):
+        raise VisualValidationError(["accrual_vs_cash upfront_equipment must be finite and in [0, 1e15]"])
     upfront_equipment = float(raw_eq)
 
     raw_lag = params["collection_lag_quarters"]
