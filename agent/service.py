@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from typing import Any
 
@@ -10,6 +10,7 @@ from agent.history import finalize_turn_persistence, prepare_planned_turn_deps
 from agent.lesson_ops import (
     grade_pending_check,
     hydrate_lesson_state,
+    hydrate_live_mounts,
     load_unlocked_session,
     persist_non_test_completion,
     persist_progress_checkpoint,
@@ -20,7 +21,7 @@ from agent.turn_planner import PlannedTurn, plan_lesson_turn, plan_start_turn
 from agent.tutor import run_tutor_turn
 from agent.tutor_stream import PreparedTurn
 from agent.tutor_types import TutorTurnExecution, ViewportMode
-from core.domain import BeatId, Lesson, LessonProgress, Session, SessionId, UserId
+from core.domain import BeatId, Lesson, LessonProgress, Session, SessionId, UserId, WidgetMount
 from core.loader import CurriculumCatalog
 from persistence.db import Database
 from persistence.lessons import UserTurnAction, get_lesson_progress, has_client_turn_id, list_lesson_turns
@@ -55,6 +56,15 @@ class TutorLessonService:
     @property
     def model_port(self) -> ModelPort:
         return self._model_port
+
+    def hydrate_stream_mounts(
+        self, user_id: UserId, prepared: PreparedTurn, mounts: Sequence[WidgetMount]
+    ) -> list[WidgetMount]:
+        """Hydrate live ConceptMap mounts before SSE pre-prose visual frames emit."""
+        callbacks = tuple(dict.fromkeys((*prepared.deps.declared_callback_ids, *prepared.deps.resurfaced_callback_ids)))
+        return hydrate_live_mounts(
+            mounts, self._catalog, self._mastery_repo, user_id, self._clock(), prepared.deps.beat.concept_id, callbacks
+        )
 
     def _load_unlocked_session(
         self, user_id: UserId, session_id: SessionId

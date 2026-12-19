@@ -179,6 +179,7 @@ async def stream_lesson_turn_sse(
     last_visual_key = ""
     step_mounts = resolve_step_visual_mounts(prepared.deps)
     if step_mounts:
+        step_mounts = await asyncio.to_thread(service.hydrate_stream_mounts, user_id, prepared, step_mounts)
         mounts_json = [m.model_dump(mode="json") for m in step_mounts]
         last_visual_key = json.dumps(mounts_json, sort_keys=True)
         yield format_sse_frame("visual", {"mounts": mounts_json})

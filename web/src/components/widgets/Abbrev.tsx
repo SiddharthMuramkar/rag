@@ -76,7 +76,9 @@ export function Abbrev({ term, expansion, className = "" }: AbbrevProps) {
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onClick={(event) => {
-          event.stopPropagation();
+          if (!event.currentTarget.closest("button")) {
+            event.stopPropagation();
+          }
           setOpen((prev) => !prev);
         }}
         onKeyDown={(event) => {
