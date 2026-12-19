@@ -164,7 +164,14 @@ export function TelemetryGatesPanel({ initialSummary }: { initialSummary?: DevTr
               </p>
             </div>
 
-            <div className="rounded-[12px] border border-[var(--rule)] bg-[var(--paper)] p-3.5">
+            <div
+              data-testid="telemetry-fallbacks-card"
+              className={
+                summary.unlogged_fallback_count > 0
+                  ? "rounded-[12px] border border-[var(--fin-risk-border)] bg-[var(--fin-risk-bg)] p-3.5"
+                  : "rounded-[12px] border border-[var(--rule)] bg-[var(--paper)] p-3.5"
+              }
+            >
               <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
                 Logged fallbacks
               </p>
@@ -172,7 +179,9 @@ export function TelemetryGatesPanel({ initialSummary }: { initialSummary?: DevTr
                 {summary.fallback_count} / {summary.total_calls}
               </p>
               <p className="mt-1 font-mono text-[11px] text-[var(--muted)]">
-                {formatPct(summary.fallback_rate)} fallback rate · {summary.error_count} errors
+                {formatPct(summary.fallback_rate)} fallback rate · {summary.error_count} errors ·{" "}
+                {summary.unlogged_fallback_count} unlogged{" "}
+                {summary.unlogged_fallback_count === 1 ? "fallback" : "fallbacks"}
               </p>
             </div>
 

@@ -115,6 +115,7 @@ def test_summarize_per_call_site_p50_p90_and_turn2plus_cache_hit() -> None:
     assert summary.reset_count == 0
     assert summary.reset_rate == 0.0
     assert summary.usage_limit_breach_count == 0
+    assert summary.unlogged_fallback_count == 0
     assert summary.gates_status == "pass"
     assert summary.gates_passed is True
 
@@ -129,6 +130,7 @@ def test_summarize_per_call_site_p50_p90_and_turn2plus_cache_hit() -> None:
     assert by_site["check_grading"].total_calls == 1
 
     checks = {c.gate_id: c for c in summary.gate_checks}
+    assert len(checks) == 9
     assert checks["routine_p50_ttft"].status == "pass"
     assert checks["routine_p90_ttft"].status == "pass"
     assert checks["routine_p90_latency"].status == "pass"
@@ -137,6 +139,7 @@ def test_summarize_per_call_site_p50_p90_and_turn2plus_cache_hit() -> None:
     assert checks["turn2plus_cache_hit"].status == "pass"
     assert checks["reset_rate"].status == "pass"
     assert checks["usage_limit_breaches"].status == "pass"
+    assert checks["unlogged_fallbacks"].status == "pass"
 
 
 def test_summarize_detects_sla_breaches_reset_rate_and_usage_limits() -> None:
@@ -202,6 +205,80 @@ def test_summarize_empty_calls_returns_pending_not_false_pass() -> None:
     assert all(c.status == "insufficient_data" for c in summary.gate_checks)
 
 
+def test_summarize_without_tutor_deep_stays_pending() -> None:
+    """Passing routine gates alone remain pending until escalated tutor_deep samples exist."""
+    sid = "session.1_00_preview"
+    calls = [
+        _call(
+            "m.r1", call_site="tutor", session_id=sid, ttft_ms=500, latency_ms=1400, cached_input_tokens=0, offset_s=0
+        ),
+        _call(
+            "m.r2", call_site="tutor", session_id=sid, ttft_ms=700, latency_ms=1800, cached_input_tokens=920, offset_s=5
+        ),
+    ]
+
+    summary = summarize_model_calls(calls)
+
+    assert summary.gates_status == "pending"
+    assert summary.gates_passed is False
+    checks = {c.gate_id: c for c in summary.gate_checks}
+    assert checks["routine_p50_ttft"].status == "pass"
+    assert checks["turn2plus_cache_hit"].status == "pass"
+    assert checks["escalated_p90_ttft"].status == "insufficient_data"
+    assert checks["escalated_p90_latency"].status == "insufficient_data"
+    assert checks["unlogged_fallbacks"].status == "pass"
+
+
+def test_summarize_detects_unlogged_fallback_excluding_offline_and_logged() -> None:
+    """Flags non-offline model_id mismatches with fallback_used=False as unlogged fallbacks."""
+    sid = "session.1_00_preview"
+    expected = {"tutor": "DeepSeek-V4.1-Flash-ultra", "tutor_deep": "DeepSeek-V4.1-Flash-ultra"}
+    calls = [
+        _call("m.ok1", session_id=sid, ttft_ms=500, latency_ms=1400, cached_input_tokens=0, offset_s=0),
+        # Unlogged fallback: non-offline provider, fallback_used=False, wrong model_id
+        _call(
+            "m.unlogged",
+            session_id=sid,
+            ttft_ms=700,
+            latency_ms=1800,
+            cached_input_tokens=900,
+            fallback_used=False,
+            offset_s=5,
+        ).model_copy(update={"model_id": "gpt-4o-mini"}),
+        # Logged fallback must NOT count as unlogged
+        _call(
+            "m.logged",
+            call_site="tutor_deep",
+            session_id=sid,
+            ttft_ms=2000,
+            latency_ms=5000,
+            cached_input_tokens=900,
+            fallback_used=True,
+            offset_s=10,
+        ).model_copy(update={"model_id": "gpt-4o-mini"}),
+        # Offline provider must NOT count as unlogged
+        _call(
+            "m.offline",
+            session_id=sid,
+            ttft_ms=10,
+            latency_ms=20,
+            cached_input_tokens=900,
+            fallback_used=False,
+            offset_s=15,
+        ).model_copy(update={"provider": "offline", "model_id": "offline/diversified-tutor-v2"}),
+    ]
+
+    summary = summarize_model_calls(calls, expected_primary_by_site=expected)
+
+    assert summary.unlogged_fallback_count == 1
+    assert summary.fallback_count == 1
+    assert summary.gates_status == "fail"
+    assert summary.gates_passed is False
+    checks = {c.gate_id: c for c in summary.gate_checks}
+    assert checks["unlogged_fallbacks"].status == "fail"
+    assert checks["unlogged_fallbacks"].actual_display == "1"
+
+
 def test_dev_calls_and_session_trace_api_expose_operational_gates() -> None:
     """GET /api/dev/calls and /api/dev/sessions/{id}/trace return full operational telemetry gates."""
     app = create_app(":memory:")
@@ -243,6 +320,43 @@ def test_dev_calls_and_session_trace_api_expose_operational_gates() -> None:
             assert calls_summary["turn2plus_sample_count"] == 2
             assert calls_summary["turn2plus_cache_hit_rate"] == pytest.approx(0.905, abs=0.001)
             assert len(calls_summary["by_call_site"]) == 2
-            assert len(calls_summary["gate_checks"]) == 8
+            assert len(calls_summary["gate_checks"]) == 9
+            assert calls_summary["unlogged_fallback_count"] == 0
+    finally:
+        app.state.db.close()
+
+
+def test_dev_calls_wires_expected_primary_models_from_config() -> None:
+    """GET /api/dev/calls compares non-offline rows against configured ModelRoutingConfig primary IDs."""
+    from types import SimpleNamespace
+
+    from agent.routing import ModelRoutingConfig, ModelSiteConfig
+
+    app = create_app(":memory:")
+    sid = "session.1_00_preview"
+    try:
+        app.state.model_port = SimpleNamespace(
+            config=ModelRoutingConfig(
+                tutor=ModelSiteConfig(provider="lithos", model_id="DeepSeek-V4.1-Flash-ultra"),
+                tutor_deep=ModelSiteConfig(provider="lithos", model_id="DeepSeek-V4.1-Flash-ultra"),
+                check_grading=ModelSiteConfig(provider="offline", model_id="offline/check-grader-v1"),
+                rubric_grading=ModelSiteConfig(provider="offline", model_id="offline/rubric-grader-v1"),
+                item_generation=ModelSiteConfig(provider="offline", model_id="offline/item-gen-v1"),
+            )
+        )
+        record_model_call(
+            app.state.db,
+            _call(
+                "m.mismatch", session_id=sid, ttft_ms=500, latency_ms=1400, cached_input_tokens=0, offset_s=0
+            ).model_copy(update={"model_id": "unexpected-model"}),
+        )
+        with TestClient(app) as client:
+            res = client.get(f"/api/dev/calls?session_id={sid}&limit=200")
+            assert res.status_code == 200
+            summary = res.json()["summary"]
+            assert summary["unlogged_fallback_count"] == 1
+            assert summary["gates_status"] == "fail"
+            checks = {c["gate_id"]: c for c in summary["gate_checks"]}
+            assert checks["unlogged_fallbacks"]["status"] == "fail"
     finally:
         app.state.db.close()

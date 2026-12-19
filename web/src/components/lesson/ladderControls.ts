@@ -27,12 +27,12 @@ export interface LessonTurnVisualContextPayload {
   changed_inputs: DataModelEntry[];
 }
 
-export interface V2LessonTurnRequest extends LessonTurnRequest {
+export interface V2LessonTurnRequest extends Omit<LessonTurnRequest, "visual_context" | "concept_id"> {
   concept_id?: string | null;
   visual_context?: LessonTurnVisualContextPayload | null;
 }
 
-export interface V2LessonTurnPayload extends LessonTurnRequest {
+export interface V2LessonTurnPayload extends Omit<LessonTurnRequest, "visual_context" | "concept_id"> {
   /** Optional concept focus on Review-with-Tutor jump_beat deep links. */
   concept_id?: string | null;
   /** Visual surface change context sent on v2 turns and explicit visual actions. */
@@ -166,7 +166,7 @@ export function buildLessonTurnPayload(
     payload.beat_id && (!v2Enabled || payload.beat_id.startsWith("beat."))
       ? payload.beat_id
       : undefined;
-  const base: LessonTurnRequest = {
+  const base: Omit<LessonTurnRequest, "visual_context" | "concept_id"> = {
     action: payload.action,
     ...(payload.message !== undefined ? { message: payload.message } : {}),
     ...(validBeatId !== undefined ? { beat_id: validBeatId } : {}),
