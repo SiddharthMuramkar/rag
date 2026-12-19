@@ -13,11 +13,15 @@ from core.domain import Lesson, Session, SessionId, VisualSurfaceSnapshot
 from core.loader import CurriculumCatalog
 from core.progression import compute_curriculum_progression
 from persistence.db import Database
+from persistence.lab_repo import LabRepository
+from persistence.lessons import get_lesson_progress
 from persistence.progression import get_unlock_all, list_completed_session_ids
 from persistence.visual_state import load_visual_state_checkpoint, save_visual_state_checkpoint
 from visuals import VisualValidationError, validate_snapshot
 
 router = APIRouter(prefix="/api/lesson", tags=["lesson"])
+
+MAX_VISUAL_HISTORY_INPUT = 10
 
 
 class LessonVisualStateSaveRequest(BaseModel):
@@ -27,7 +31,7 @@ class LessonVisualStateSaveRequest(BaseModel):
 
     snapshot: VisualSurfaceSnapshot
     active_rung: Annotated[int, Field(ge=1, le=3)] | None = None
-    history: list[VisualSurfaceSnapshot] | None = None
+    history: list[VisualSurfaceSnapshot] | None = Field(default=None, max_length=MAX_VISUAL_HISTORY_INPUT)
 
 
 class LessonVisualStateResponse(BaseModel):
@@ -38,7 +42,7 @@ class LessonVisualStateResponse(BaseModel):
     session_id: SessionId
     active_rung: Annotated[int, Field(ge=1, le=3)] = 1
     snapshot: VisualSurfaceSnapshot | None = None
-    history: list[VisualSurfaceSnapshot] = Field(default_factory=list)
+    history: list[VisualSurfaceSnapshot] = Field(default_factory=list, max_length=MAX_VISUAL_HISTORY_INPUT)
     updated_at: datetime | None = None
 
 
@@ -58,26 +62,30 @@ def _resolve_unlocked_lesson(request: Request, *, user_id: str, lesson_id: str) 
         raise HTTPException(status_code=404, detail=f"Unknown lesson or session {lesson_id!r}")
 
     db: Database = request.app.state.db
-    completed = list_completed_session_ids(db, user_id=user_id)
-    unlock_all = get_unlock_all(db, user_id=user_id)
-    progression = compute_curriculum_progression(
-        catalog,
-        completed_session_ids=completed,
-        unlock_all=unlock_all,
-    )
-    session_prog = progression.get_session(session.session_id)
-    if not session_prog.unlocked:
-        missing = [session_prog.previous_session_id] if session_prog.previous_session_id else []
-        raise HTTPException(
-            status_code=403,
-            detail={
-                "error": "session_locked",
-                "session_id": session.session_id,
-                "missing_prerequisites": missing,
-                "locked_reason": session_prog.locked_reason,
-                "message": session_prog.locked_reason or f"Session {session.session_id} is locked.",
-            },
+    existing = get_lesson_progress(db, user_id=user_id, session_id=session.session_id)
+    if existing is None:
+        completed = list_completed_session_ids(db, user_id=user_id)
+        completed_labs = LabRepository(db).list_completed_lab_ids(user_id=user_id)
+        unlock_all = get_unlock_all(db, user_id=user_id)
+        progression = compute_curriculum_progression(
+            catalog,
+            completed_session_ids=completed,
+            completed_lab_ids=completed_labs,
+            unlock_all=unlock_all,
         )
+        session_prog = progression.get_session(session.session_id)
+        if not session_prog.unlocked:
+            missing = [session_prog.previous_session_id] if session_prog.previous_session_id else []
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "error": "session_locked",
+                    "session_id": session.session_id,
+                    "missing_prerequisites": missing,
+                    "locked_reason": session_prog.locked_reason,
+                    "message": session_prog.locked_reason or f"Session {session.session_id} is locked.",
+                },
+            )
     return session, lesson
 
 
@@ -122,15 +130,25 @@ def post_lesson_visual_state(
         ) from exc
 
     db: Database = request.app.state.db
-    saved, merged_history = save_visual_state_checkpoint(
-        db,
-        user_id=user_id,
-        session=session,
-        lesson=lesson,
-        snapshot=body.snapshot,
-        active_rung=body.active_rung,
-        history=body.history,
-    )
+    try:
+        saved, merged_history = save_visual_state_checkpoint(
+            db,
+            user_id=user_id,
+            session=session,
+            lesson=lesson,
+            snapshot=body.snapshot,
+            active_rung=body.active_rung,
+            history=body.history,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "error": "invalid_visual_state",
+                "issues": [str(exc)],
+                "message": str(exc),
+            },
+        ) from exc
     return LessonVisualStateResponse(
         session_id=session.session_id,
         active_rung=saved.active_rung,

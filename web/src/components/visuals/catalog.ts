@@ -5,7 +5,7 @@ import type {
   VisualStage,
   VisualSurfaceSnapshot,
 } from "@/generated/visuals";
-import { isComputedPath } from "./pointer";
+import { isComputedPath, isValidDataModelPath } from "./pointer";
 
 export const VISUAL_CATALOG_ID = "diversified.v2";
 
@@ -310,6 +310,10 @@ export function validateSurfaceSnapshotStructure(
   }
   const presentPaths = new Set<string>();
   for (const entry of snapshot.data_model) {
+    if (!isValidDataModelPath(entry.path)) {
+      issues.push(`invalid or forbidden data_model path "${entry.path}"`);
+      continue;
+    }
     if (presentPaths.has(entry.path)) {
       issues.push(`duplicate data_model path "${entry.path}"`);
     }

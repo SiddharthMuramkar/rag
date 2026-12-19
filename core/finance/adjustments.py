@@ -57,15 +57,31 @@ class AccountingRatiosResult:
     all_in_interest_coverage: float | None = None
 
 
+MAX_AMORT_LIFE = 50
+MAX_FINANCE_SERIES_LEN = 100
+MAX_LEASE_SPREAD_YEARS = 50
+
+
+def _require_finite(value: float, name: str) -> float:
+    f = float(value)
+    if not math.isfinite(f):
+        raise ValueError(f"{name} must be finite")
+    return f
+
+
 def _r(value: float, digits: int = 2) -> float:
-    rounded = round(float(value), digits)
+    f = float(value)
+    if not math.isfinite(f):
+        raise OverflowError("financial calculation produced a non-finite value")
+    rounded = round(f, digits)
     return 0.0 if rounded == 0.0 else rounded
 
 
 def _safe_div(num: float, den: float, scale: float = 1.0) -> float | None:
     if not math.isfinite(num) or not math.isfinite(den) or abs(den) < 1e-12:
         return None
-    return _r((num / den) * scale, 4)
+    quotient = (num / den) * scale
+    return _r(quotient, 4) if math.isfinite(quotient) else None
 
 
 def compute_rd_capitalization(
@@ -77,9 +93,14 @@ def compute_rd_capitalization(
     stated_book_equity: float = 0.0,
 ) -> RdCapitalizationResult:
     """Capitalize R&D spending over amort_life years (Damodaran adjustment)."""
-    if amort_life <= 0:
-        raise ValueError("amort_life must be positive")
-    relevant = tuple(float(v) for v in past_rd_by_year[-amort_life:])
+    if amort_life <= 0 or amort_life > MAX_AMORT_LIFE:
+        raise ValueError(f"amort_life must be between 1 and {MAX_AMORT_LIFE}")
+    if len(past_rd_by_year) > MAX_FINANCE_SERIES_LEN:
+        raise ValueError(f"past_rd_by_year cannot exceed {MAX_FINANCE_SERIES_LEN} entries")
+    current_rd = _require_finite(current_rd, "current_rd")
+    stated_ebit = _require_finite(stated_ebit, "stated_ebit")
+    stated_book_equity = _require_finite(stated_book_equity, "stated_book_equity")
+    relevant = tuple(_require_finite(v, "past_rd_by_year") for v in past_rd_by_year[-amort_life:])
     current_amort = sum(v / amort_life for v in relevant)
     unamortized = float(current_rd)
     for years_ago, prior in enumerate(reversed(relevant), start=1):
@@ -104,7 +125,10 @@ def _expand_lease_commitments(
     annual_commitments: Sequence[float],
     thereafter_commitment: float,
 ) -> tuple[list[float], int]:
-    base = [float(c) for c in annual_commitments]
+    if len(annual_commitments) > MAX_FINANCE_SERIES_LEN:
+        raise ValueError(f"annual_commitments cannot exceed {MAX_FINANCE_SERIES_LEN} entries")
+    base = [_require_finite(c, "annual_commitments") for c in annual_commitments]
+    thereafter_commitment = _require_finite(thereafter_commitment, "thereafter_commitment")
     if any(c < 0.0 for c in base):
         raise ValueError("annual_commitments must be non-negative")
     if thereafter_commitment < 0.0:
@@ -114,7 +138,13 @@ def _expand_lease_commitments(
     if not base:
         return [float(thereafter_commitment)], 1
     avg_base = sum(base) / len(base)
-    spread_years = max(1, round(thereafter_commitment / avg_base)) if avg_base > 0.0 else 1
+    if avg_base > 0.0:
+        ratio = thereafter_commitment / avg_base
+        if not math.isfinite(ratio) or ratio > MAX_LEASE_SPREAD_YEARS + 0.5:
+            raise ValueError(f"thereafter lease spread exceeds maximum of {MAX_LEASE_SPREAD_YEARS} years")
+        spread_years = max(1, round(ratio))
+    else:
+        spread_years = 1
     per_year = thereafter_commitment / spread_years
     return [*base, *([per_year] * spread_years)], spread_years
 
@@ -133,13 +163,18 @@ def compute_lease_capitalization(
     hidden_finance_lease_liability: float = 0.0,
     uncommenced_lease_commitments: float = 0.0,
 ) -> LeaseCapitalizationResult:
-    """Convert operating lease commitments into debt and adjusted EBIT.
-
-    When ``post_asc842=True`` (post-2019 US GAAP), already-recognized operating lease liabilities are
-    never double-counted when ``stated_debt_includes_operating_leases=True``, while hidden footnote
-    finance leases are added, EBIT receives the imputed lease-interest uplift, and uncommenced lease
-    commitments remain strictly informational.
-    """
+    """Convert operating lease commitments into debt and adjusted EBIT (supports post-ASC 842 US GAAP)."""
+    for name, val in (
+        ("pre_tax_cost_of_debt_pct", pre_tax_cost_of_debt_pct),
+        ("stated_debt", stated_debt),
+        ("stated_ebit", stated_ebit),
+        ("hidden_finance_lease_liability", hidden_finance_lease_liability),
+        ("uncommenced_lease_commitments", uncommenced_lease_commitments),
+        ("current_lease_expense", current_lease_expense),
+        ("reported_operating_lease_liability", reported_operating_lease_liability),
+    ):
+        if val is not None:
+            _require_finite(val, name)
     if pre_tax_cost_of_debt_pct < 0.0:
         raise ValueError("pre_tax_cost_of_debt_pct must be non-negative")
     if hidden_finance_lease_liability < 0.0 or uncommenced_lease_commitments < 0.0:

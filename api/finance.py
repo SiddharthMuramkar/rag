@@ -51,6 +51,11 @@ def compute_finance_endpoint(req: FinanceComputeRequest) -> FinanceComputeRespon
         ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (OverflowError, ZeroDivisionError) as exc:
+        raise HTTPException(
+            status_code=422,
+            detail="Calculation overflowed numeric bounds or divided by zero; check input values.",
+        ) from exc
 
     return FinanceComputeResponse(
         operation=computed.operation,

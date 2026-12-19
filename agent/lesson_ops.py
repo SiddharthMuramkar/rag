@@ -197,17 +197,24 @@ def persist_progress_checkpoint(
     current_beat_id: BeatId | None,
     widget_states: dict[str, dict[str, Any]] | None,
 ) -> LessonProgress:
-    """Save beat position and merged widget states continuously for one-click resume."""
+    """Save beat position and merged widget states while preserving v2 rung, visual state, and goal evidence."""
     beat = find_beat(lesson, current_beat_id or (existing.current_beat_id if existing else lesson.beats[0].beat_id))
-    progress = LessonProgress(
-        user_id=user_id,
-        session_id=session.session_id,
-        current_beat_id=beat.beat_id,
-        completed_beat_ids=list(existing.completed_beat_ids) if existing else [],
-        widget_states=merge_widget_states(existing, widget_states),
-        updated_at=now,
+    merged_widgets = merge_widget_states(existing, widget_states)
+    progress = (
+        existing.model_copy(
+            update={"current_beat_id": beat.beat_id, "widget_states": merged_widgets, "updated_at": now}
+        )
+        if existing is not None
+        else LessonProgress(
+            user_id=user_id,
+            session_id=session.session_id,
+            current_beat_id=beat.beat_id,
+            completed_beat_ids=[],
+            widget_states=merged_widgets,
+            updated_at=now,
+        )
     )
-    upsert_lesson_progress(db, progress)
+    upsert_lesson_progress(db, progress, preserve_v2=True)
     upsert_enrollment(
         db, user_id=user_id, track_id=session.track_id, session_id=session.session_id, beat_id=beat.beat_id
     )
@@ -237,7 +244,7 @@ def persist_non_test_completion(
             updated_at=now,
         )
     )
-    upsert_lesson_progress(db, progress)
+    upsert_lesson_progress(db, progress, preserve_v2=True)
     record_session_completion(
         db, user_id=user_id, session_id=session.session_id, completion_kind="lesson_completed", completed_at=now
     )

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, is_dataclass
 from typing import Any, cast
@@ -77,6 +78,8 @@ def _is_scalar(value: Any) -> bool:
 
 
 def _to_json_value(value: Any) -> Any:
+    if isinstance(value, float) and not math.isfinite(value):
+        raise OverflowError("Calculation produced a non-finite numeric output")
     if is_dataclass(value) and not isinstance(value, type):
         return _to_json_value(asdict(value))
     if isinstance(value, tuple):

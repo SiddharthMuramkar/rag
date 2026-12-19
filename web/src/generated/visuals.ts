@@ -447,13 +447,13 @@ export const CreateSurfaceSchema = z.object({
 export const UpdateComponentsSchema = z.object({
   kind: z.literal("updateComponents"),
   surface_id: z.string().regex(new RegExp("^surf\\.[a-z0-9][a-z0-9._-]{1,95}$")),
-  components: z.array(z.discriminatedUnion("component", [VisualStageSchema, MetricStripSchema, EquationBarSchema, ComparisonTableSchema, ChartSeriesSchema, ConceptSorterSchema, ControlGroupSchema, CalloutSchema, FlowDiagramSchema, DecisionPromptSchema])).min(1),
+  components: z.array(z.discriminatedUnion("component", [VisualStageSchema, MetricStripSchema, EquationBarSchema, ComparisonTableSchema, ChartSeriesSchema, ConceptSorterSchema, ControlGroupSchema, CalloutSchema, FlowDiagramSchema, DecisionPromptSchema])).min(1).max(64),
 }).strict();
 
 export const UpdateDataModelSchema = z.object({
   kind: z.literal("updateDataModel"),
   surface_id: z.string().regex(new RegExp("^surf\\.[a-z0-9][a-z0-9._-]{1,95}$")),
-  entries: z.array(DataModelEntrySchema).min(1),
+  entries: z.array(DataModelEntrySchema).min(1).max(256),
 }).strict();
 
 export const DeleteSurfaceSchema = z.object({
@@ -470,7 +470,7 @@ export const VisualActionSchema: z.ZodType<VisualAction, z.ZodTypeDef, unknown> 
   surface_id: z.string().regex(new RegExp("^surf\\.[a-z0-9][a-z0-9._-]{1,95}$")),
   component_id: z.string().regex(new RegExp("^[a-z][a-z0-9._-]{1,63}$")),
   action_name: z.string().min(1),
-  changed_inputs: z.array(DataModelEntrySchema).default([]),
+  changed_inputs: z.array(DataModelEntrySchema).max(64).default([]),
   send_data_model: z.boolean().default(true),
 }).strict();
 
@@ -479,8 +479,8 @@ export const VisualSurfaceSnapshotSchema: z.ZodType<VisualSurfaceSnapshot, z.Zod
   catalog_id: z.string().min(1).default("diversified.v2"),
   mode: z.enum(["lesson", "lab", "assessment"]).default("lesson"),
   title: z.string().min(1),
-  components: z.array(z.discriminatedUnion("component", [VisualStageSchema, MetricStripSchema, EquationBarSchema, ComparisonTableSchema, ChartSeriesSchema, ConceptSorterSchema, ControlGroupSchema, CalloutSchema, FlowDiagramSchema, DecisionPromptSchema])).min(1),
-  data_model: z.array(DataModelEntrySchema).default([]),
+  components: z.array(z.discriminatedUnion("component", [VisualStageSchema, MetricStripSchema, EquationBarSchema, ComparisonTableSchema, ChartSeriesSchema, ConceptSorterSchema, ControlGroupSchema, CalloutSchema, FlowDiagramSchema, DecisionPromptSchema])).min(1).max(64),
+  data_model: z.array(DataModelEntrySchema).max(256).default([]),
 }).strict();
 
 export function isVisualPrimitiveName(name: string): name is VisualPrimitiveName {

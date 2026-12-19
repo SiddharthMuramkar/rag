@@ -155,11 +155,20 @@ def test_lab_repository_roundtrip_protocol_and_postgres_dialect() -> None:
             description: tuple[tuple[str], ...] = ()
             rowcount = 1
 
+            def __init__(self) -> None:
+                self._row: tuple[object, ...] | None = None
+
             def execute(self, sql: str, params: tuple[object, ...]) -> None:
                 recorded_sql.append((sql, params))
+                if "SELECT user_id FROM decision_briefs" in sql:
+                    self.description = (("user_id",),)
+                    self._row = ("u_pg",)
+                else:
+                    self.description = ()
+                    self._row = None
 
-            def fetchone(self) -> None:
-                return None
+            def fetchone(self) -> tuple[object, ...] | None:
+                return self._row
 
             def fetchall(self) -> list[object]:
                 return []
@@ -611,7 +620,7 @@ def test_volatile_envelope_keeps_system_prompt_static_and_injects_into_trailing_
         assert turns[0].user_message == "How do weights work in WACC?"
         assert "<volatile_memory_envelope>" not in turns[0].user_message
 
-        updated_misc = misc_repo.get_misconception(misc_entry.misconception_id)
+        updated_misc = misc_repo.get_misconception(misc_entry.misconception_id, user_id=user_b)
         assert updated_misc is not None
         assert updated_misc.state == "reviewed"
         assert updated_misc.resolved_at is None

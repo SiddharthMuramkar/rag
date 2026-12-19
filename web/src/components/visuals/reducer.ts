@@ -14,7 +14,7 @@ import {
   validateSurfaceComponents,
   validateSurfaceSnapshotStructure,
 } from "./catalog";
-import { isComputedPath, isInputPath } from "./pointer";
+import { isComputedPath, isInputPath, isValidDataModelPath } from "./pointer";
 
 export interface VisualSurfaceState {
   readonly surfaceId: string | null;
@@ -122,6 +122,12 @@ export function applyVisualEnvelope(
       }
       const nextData = new Map(state.dataModel);
       for (const entry of envelope.entries) {
+        if (!isValidDataModelPath(entry.path)) {
+          return {
+            ...state,
+            errors: [`Invalid or forbidden data_model path "${entry.path}".`],
+          };
+        }
         if (entry.value === null) {
           nextData.delete(entry.path);
         } else {

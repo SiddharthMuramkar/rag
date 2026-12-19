@@ -26,6 +26,12 @@ FiniteFloat = Annotated[float, BeforeValidator(_reject_bool_float), Field(allow_
 NonNegFloat = Annotated[float, BeforeValidator(_reject_bool_float), Field(ge=0.0, allow_inf_nan=False)]
 TaxRateFloat = Annotated[float, BeforeValidator(_reject_bool_float), Field(ge=0.0, le=1.0, allow_inf_nan=False)]
 PosInt = Annotated[int, BeforeValidator(_reject_bool_int), Field(ge=1)]
+AmortLifeInt = Annotated[int, BeforeValidator(_reject_bool_int), Field(ge=1, le=50)]
+TvmYearsFloat = Annotated[float, BeforeValidator(_reject_bool_float), Field(ge=0.0, le=200.0, allow_inf_nan=False)]
+MaturityYearsInt = Annotated[int, BeforeValidator(_reject_bool_int), Field(ge=1, le=100)]
+ProjectionYearsInt = Annotated[int, BeforeValidator(_reject_bool_int), Field(ge=1, le=50)]
+
+MAX_FINANCE_SERIES_LEN = 100
 
 
 class StrictCalcParams(BaseModel):
@@ -114,14 +120,14 @@ class CashFlowStatementParams(StrictCalcParams):
 
 class RdCapitalizationParams(StrictCalcParams):
     current_rd: NonNegFloat
-    past_rd_by_year: list[NonNegFloat]
-    amort_life: PosInt
+    past_rd_by_year: list[NonNegFloat] = Field(max_length=MAX_FINANCE_SERIES_LEN)
+    amort_life: AmortLifeInt
     stated_ebit: FiniteFloat = 0.0
     stated_book_equity: FiniteFloat = 0.0
 
 
 class LeaseCapitalizationParams(StrictCalcParams):
-    annual_commitments: list[NonNegFloat]
+    annual_commitments: list[NonNegFloat] = Field(max_length=MAX_FINANCE_SERIES_LEN)
     pre_tax_cost_of_debt_pct: NonNegFloat
     stated_debt: FiniteFloat = 0.0
     stated_ebit: FiniteFloat = 0.0
@@ -197,7 +203,7 @@ class Lab12ScreenParams(StrictCalcParams):
     operating_lease_liability: NonNegFloat = 0.0
     hidden_finance_lease_liability: NonNegFloat = 0.0
     lease_discount_rate_pct: NonNegFloat = 0.0
-    lease_commitments: list[NonNegFloat] = Field(default_factory=list)
+    lease_commitments: list[NonNegFloat] = Field(default_factory=list, max_length=MAX_FINANCE_SERIES_LEN)
     thereafter_lease_commitment: NonNegFloat = 0.0
     uncommenced_lease_commitments: NonNegFloat = 0.0
     capitalized_interest: NonNegFloat = 0.0
@@ -206,8 +212,8 @@ class Lab12ScreenParams(StrictCalcParams):
     stock_based_comp: NonNegFloat = 0.0
     rsu_tax_withholdings: NonNegFloat = 0.0
     current_rd: NonNegFloat = 0.0
-    past_rd_by_year: list[NonNegFloat] = Field(default_factory=list)
-    rd_amort_life: PosInt = 5
+    past_rd_by_year: list[NonNegFloat] = Field(default_factory=list, max_length=MAX_FINANCE_SERIES_LEN)
+    rd_amort_life: AmortLifeInt = 5
     variable_costs: NonNegFloat | None = None
     fixed_costs: NonNegFloat | None = None
     shock_pct: Annotated[

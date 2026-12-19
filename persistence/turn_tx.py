@@ -21,8 +21,8 @@ from persistence.db import Connection, Database
 from persistence.lessons import LessonTurnEntry, UserTurnAction
 
 
-def _acquire_session_turn_lock(conn: Connection, *, user_id: UserId, session_id: SessionId, now_iso: str) -> None:
-    """Ensure user exists and serialize concurrent turn writes for (user_id, session_id)."""
+def acquire_session_turn_lock(conn: Connection, *, user_id: UserId, session_id: SessionId, now_iso: str) -> None:
+    """Ensure user exists and serialize concurrent writes for (user_id, session_id)."""
     # Executing a write first acquires SQLite's RESERVED write lock (honoring busy_timeout) before any SELECT.
     conn.execute(
         "INSERT INTO users (user_id, email, display_name, created_at, updated_at) "
@@ -33,19 +33,36 @@ def _acquire_session_turn_lock(conn: Connection, *, user_id: UserId, session_id:
         conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", (f"lesson:{user_id}:{session_id}",))
 
 
+_acquire_session_turn_lock = acquire_session_turn_lock
+
+
 def _upsert_progress_on(conn: Connection, progress: LessonProgress) -> None:
     conn.execute(
-        "INSERT INTO lesson_progress "
-        "(user_id, session_id, current_beat_id, completed_beat_ids_json, widget_states_json, updated_at) "
-        "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, session_id) DO UPDATE SET "
+        "INSERT INTO lesson_progress ("
+        "user_id, session_id, current_beat_id, completed_beat_ids_json, widget_states_json, "
+        "active_rung, visual_state_json, goal_evidence_json, updated_at"
+        ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, session_id) DO UPDATE SET "
         "current_beat_id = excluded.current_beat_id, completed_beat_ids_json = excluded.completed_beat_ids_json, "
-        "widget_states_json = excluded.widget_states_json, updated_at = excluded.updated_at",
+        "widget_states_json = excluded.widget_states_json, "
+        "active_rung = CASE WHEN excluded.active_rung > 1 THEN excluded.active_rung "
+        "WHEN lesson_progress.active_rung > 1 AND excluded.visual_state_json = '{}' "
+        "THEN lesson_progress.active_rung ELSE excluded.active_rung END, "
+        "visual_state_json = CASE WHEN excluded.visual_state_json = '{}' "
+        "AND lesson_progress.visual_state_json <> '{}' "
+        "THEN lesson_progress.visual_state_json ELSE excluded.visual_state_json END, "
+        "goal_evidence_json = CASE WHEN excluded.goal_evidence_json = '{}' "
+        "AND lesson_progress.goal_evidence_json <> '{}' "
+        "THEN lesson_progress.goal_evidence_json ELSE excluded.goal_evidence_json END, "
+        "updated_at = excluded.updated_at",
         (
             progress.user_id,
             progress.session_id,
             progress.current_beat_id,
             json.dumps(progress.completed_beat_ids),
             json.dumps(progress.widget_states),
+            progress.active_rung,
+            json.dumps(progress.visual_state),
+            json.dumps(progress.goal_evidence),
             progress.updated_at.isoformat(),
         ),
     )

@@ -7,6 +7,7 @@ from typing import Literal, cast
 
 from pydantic import BaseModel
 
+from core.domain.visual_bindings import FORBIDDEN_POINTER_SEGMENTS
 from core.domain.visuals import (
     AnnotationBinding,
     ComputedBinding,
@@ -26,6 +27,8 @@ def escape_pointer_token(token: str) -> str:
     """Escape a single RFC 6901 reference token (`~` -> `~0`, `/` -> `~1`)."""
     if not token:
         raise ValueError("RFC 6901 pointer token must not be empty")
+    if token in FORBIDDEN_POINTER_SEGMENTS:
+        raise ValueError(f"RFC 6901 pointer token {token!r} is forbidden")
     escaped = token.replace("~", "~0").replace("/", "~1")
     if not _SEGMENT_RE.match(escaped):
         raise ValueError(f"RFC 6901 pointer token contains unsupported characters: {token!r}")
@@ -63,7 +66,10 @@ def parse_json_pointer(path: str) -> tuple[PointerNamespace, tuple[str, ...]]:
                 f"invalid RFC 6901 pointer {path!r}: invalid '~' escape in segment {raw!r} (only ~0 and ~1 allowed)"
             )
         # RFC 6901 §4: decode ~1 before ~0 so ~01 becomes ~1 instead of /.
-        unescaped.append(raw.replace("~1", "/").replace("~0", "~"))
+        decoded = raw.replace("~1", "/").replace("~0", "~")
+        if raw in FORBIDDEN_POINTER_SEGMENTS or decoded in FORBIDDEN_POINTER_SEGMENTS:
+            raise ValueError(f"invalid RFC 6901 pointer {path!r}: forbidden segment {raw!r}")
+        unescaped.append(decoded)
     return cast(PointerNamespace, ns_token), tuple(unescaped)
 
 

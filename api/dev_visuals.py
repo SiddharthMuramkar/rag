@@ -156,3 +156,12 @@ def post_dev_visual_macro_preview(
                 "message": str(exc),
             },
         ) from exc
+    except (ValueError, TypeError, OverflowError, ZeroDivisionError) as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "error": "invalid_macro_params",
+                "issues": [str(exc)],
+                "message": str(exc),
+            },
+        ) from exc
