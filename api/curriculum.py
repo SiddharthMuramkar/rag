@@ -184,17 +184,23 @@ def get_curriculum_overview(request: Request) -> CurriculumOverviewResponse:
                 in_prog_id = next((aid for aid, st, _ in sess_attempts if st == "in_progress"), None)
                 submitted_results = [p for _, st, p in sess_attempts if st == "submitted" and p is not None]
                 asmt_passed: bool | None = True if any(submitted_results) else (False if submitted_results else None)
+                is_v2 = lesson.pedagogy_version == "v2_ladder"
+                step_count = len(lesson.rungs) if is_v2 else len(lesson.beats)
+                completed_steps = (
+                    step_count if completed else (min(len(prog.completed_beat_ids), step_count) if prog else 0)
+                )
+                current_beat = (prog.current_beat_id or None) if prog else None
                 session_overviews.append(
                     SessionOverview(
                         session=session,
-                        beat_count=len(lesson.beats),
+                        beat_count=step_count,
                         unlocked=unlocked,
                         completed=completed,
                         locked_reason=locked_reason,
                         missing_prerequisites=[],
                         started=prog is not None,
-                        completed_beat_count=len(prog.completed_beat_ids) if prog else 0,
-                        current_beat_id=prog.current_beat_id if prog else None,
+                        completed_beat_count=completed_steps,
+                        current_beat_id=current_beat,
                         assessment_passed=asmt_passed,
                         in_progress_assessment_id=in_prog_id,
                     )

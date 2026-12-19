@@ -64,11 +64,11 @@ def test_authored_tracks_meet_content_quality_bar() -> None:
                 f"Internal terms in {concept.concept_id} misconception: {misconception!r}"
             )
 
-    # 2. Session, beat, paragraph, widget, and check quality gates (all 163 sessions / 489 beats)
+    # 2. Session, beat/rung, paragraph, widget, and check quality gates (all 163 sessions / 489 steps)
     authored_sessions = [s for s in catalog.sessions if s.track_id in AUTHORED_TRACKS]
     assert len(authored_sessions) == 163
 
-    total_beats = 0
+    total_steps = 0
     for session in authored_sessions:
         assert "cashflow" not in session.title.lower(), (
             f"Use 'Cash Flow' (two words) in session title: {session.session_id}: {session.title!r}"
@@ -86,8 +86,60 @@ def test_authored_tracks_meet_content_quality_bar() -> None:
             )
 
         lesson = catalog.get_lesson(session.session_id)
+        if lesson.pedagogy_version == "v2_ladder":
+            from visuals.step_openers import resolve_step_opener
+
+            assert lesson.beats == [], f"v2_ladder lesson {lesson.lesson_id} must have beats=[]"
+            assert [r.rung for r in lesson.rungs] == [1, 2, 3], (
+                f"v2_ladder lesson {lesson.lesson_id} must author rungs 1..3"
+            )
+            assert lesson.learning_goals, f"v2_ladder lesson {lesson.lesson_id} needs learning_goals"
+            for rung in lesson.rungs:
+                total_steps += 1
+                title = rung.title.strip()
+                assert not title.isupper(), f"ALL-CAPS rung title on {lesson.lesson_id} rung {rung.rung}: {title!r}"
+                assert not find_internal_terms(title), (
+                    f"Internal term in {lesson.lesson_id} rung {rung.rung} title: {title!r}"
+                )
+                assert resolve_step_opener(session.session_id, rung.rung) is not None, (
+                    f"Missing step opener for {session.session_id} rung {rung.rung}"
+                )
+                for field_name, text in (
+                    ("guiding_question", rung.guiding_question),
+                    ("summary", rung.summary),
+                ):
+                    assert not LIGATURE_OR_CORRUPTION_RE.search(text)
+                    assert not RAW_PDF_BULLET_RE.search(text)
+                    assert not SLIDE_DEBRIS_RE.search(text)
+                    assert not find_internal_terms(text), (
+                        f"Internal terms in {lesson.lesson_id} rung {rung.rung} {field_name}: {text[:120]!r}"
+                    )
+            for goal in lesson.learning_goals:
+                assert not find_internal_terms(goal.statement), (
+                    f"Internal terms in {lesson.lesson_id} goal {goal.goal_id}: {goal.statement!r}"
+                )
+                assert not find_internal_terms(goal.evidence_hint), (
+                    f"Internal terms in {lesson.lesson_id} goal {goal.goal_id}: {goal.evidence_hint!r}"
+                )
+            for practice in lesson.optional_practice:
+                for pat in TEMPLATE_CHECK_PATTERNS:
+                    assert not pat.search(practice.prompt), (
+                        f"Template check pattern {pat.pattern!r} found in {practice.practice_id}: {practice.prompt!r}"
+                    )
+                assert not find_internal_terms(practice.prompt), (
+                    f"Internal terms in {practice.practice_id} prompt: {practice.prompt!r}"
+                )
+                if practice.choices is not None:
+                    assert len(practice.choices) >= 3
+                    assert practice.correct_choice in practice.choices
+                    for choice in practice.choices:
+                        assert not find_internal_terms(choice), (
+                            f"Internal terms in {practice.practice_id} choice: {choice!r}"
+                        )
+            continue
+
         for beat in lesson.beats:
-            total_beats += 1
+            total_steps += 1
             title = beat.title.strip()
             assert title.lower() not in {"key takeaways", "applied exercise & synthesis"}, (
                 f"Generic beat title on {beat.beat_id}: {title!r}"
@@ -142,13 +194,21 @@ def test_authored_tracks_meet_content_quality_bar() -> None:
             for choice in beat.check.choices:
                 assert not find_internal_terms(choice), f"Internal terms in {beat.beat_id} choice: {choice!r}"
 
-    assert total_beats == 489
+    assert total_steps == 489
 
 
 def test_accounting_lesson_1_starts_with_clinic_invoice_and_no_sec_filings() -> None:
-    """Course 1 Step 1 opens with the ClinicInvoice demo matching /how-it-works — zero SEC filings."""
+    """Course 1 Step 1 opens with the Clinic scenario matching /how-it-works — zero SEC filings."""
     catalog = load_curriculum()
     lesson = catalog.get_lesson("session.1_00_preview")
+    if lesson.pedagogy_version == "v2_ladder":
+        rung1 = lesson.rungs[0]
+        assert rung1.starter_macro == "clinic_scenario"
+        rung1_text = f"{rung1.title} {rung1.guiding_question} {rung1.summary}".lower()
+        assert "clinic" in rung1_text
+        all_rung_text = " ".join(f"{r.title} {r.guiding_question} {r.summary}" for r in lesson.rungs).lower()
+        assert "10-k" not in all_rung_text and "sec filing" not in all_rung_text
+        return
     beat1 = lesson.beats[0]
     assert [m.widget for m in beat1.widgets] == ["ClinicInvoice"]
     assert beat1.allowed_widgets == ["ClinicInvoice"]

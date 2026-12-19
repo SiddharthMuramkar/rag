@@ -6,6 +6,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from agent.ladder_state import ladder_rung_beat_id, read_ladder_state
 from core.domain import (
     Concept,
     ConceptId,
@@ -75,6 +76,8 @@ def compute_can_continue(
     """Server-authoritative Continue gate: true once the current step is complete and another step follows."""
     if active_remediation is not None:
         return False
+    if lesson.pedagogy_version == "v2_ladder":
+        return read_ladder_state(progress).phase != "wrap_up"
     ordered = sorted(lesson.beats, key=lambda beat: beat.order)
     idx = next((i for i, beat in enumerate(ordered) if beat.beat_id == progress.current_beat_id), -1)
     if idx < 0 or idx >= len(ordered) - 1:
@@ -93,7 +96,11 @@ def compute_readiness(
 ) -> tuple[bool, str]:
     """Compute the honest assessment readiness flag and learner-facing status message (§4.1)."""
     completed = set(progress.completed_beat_ids)
-    remaining = sum(1 for beat in lesson.beats if beat.beat_id not in completed)
+    if lesson.pedagogy_version == "v2_ladder":
+        rung_ids = [ladder_rung_beat_id(lesson.session_id, r.rung) for r in lesson.rungs]
+        remaining = sum(1 for bid in rung_ids if bid not in completed)
+    else:
+        remaining = sum(1 for beat in lesson.beats if beat.beat_id not in completed)
     steps_ready = is_lesson_ready(lesson, progress, active_remediation)
     if not has_test:
         if session_completed:

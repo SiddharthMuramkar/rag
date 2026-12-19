@@ -11,6 +11,7 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCall
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 
 from agent.adapters.offline_composer import compose_offline_turn
+from agent.adapters.offline_v3 import build_offline_v3_tutor_model
 from agent.formatting import resolve_widget_unit_scale
 from agent.tutor import TutorDeps
 from core.domain import TutorReply
@@ -240,6 +241,8 @@ def _compose_offline_reply(deps: TutorDeps, returns: dict[str, Any]) -> TutorRep
 
 def build_offline_tutor_model(deps: TutorDeps) -> FunctionModel:
     """Create a deterministic FunctionModel exercising real tools and native event streaming."""
+    if deps.pedagogy_version == "v2_ladder":
+        return build_offline_v3_tutor_model(deps)
 
     def _model_fn(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
         calls, returns = _plan_offline_round(deps, messages)

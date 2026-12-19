@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { stepOf } from "@/copy/strings";
-import { STEPS } from "@/copy/lesson";
+import { LADDER, STEPS } from "@/copy/lesson";
 import { assertNoJargon } from "@/test/assertNoJargon";
-import { BEATS } from "./lessonFixtures";
+import { BEATS, V2_RUNGS } from "./lessonFixtures";
 import { StepPopover, stepStatus } from "./StepPopover";
 
 // Four steps: 1 done, 2 visited (not done), 3 current, 4 not reached yet.
@@ -129,5 +129,53 @@ describe("StepPopover", () => {
     expect(next).not.toBeDisabled();
     fireEvent.click(next);
     expect(onJump).toHaveBeenCalledWith("beat.1_02_02_expenses");
+  });
+
+  it("supports v2_ladder rungs with free jump ahead/revisit, Jump to wrap-up, and early Short test", () => {
+    const onJumpRung = vi.fn();
+    const onJumpWrapUp = vi.fn();
+    const onStartTest = vi.fn();
+
+    render(
+      <StepPopover
+        beats={[]}
+        rungs={V2_RUNGS}
+        activeRung={1}
+        currentBeatId="rung_1"
+        completedBeatIds={[]}
+        visitedBeatIds={[]}
+        hasTest
+        readyForAssessment={false}
+        allowEarlyTest
+        onJump={vi.fn()}
+        onJumpRung={onJumpRung}
+        onJumpWrapUp={onJumpWrapUp}
+        onStartTest={onStartTest}
+      />,
+    );
+
+    const pill = screen.getByTestId("step-pill");
+    expect(pill).toHaveTextContent(stepOf(1, 3));
+    fireEvent.click(pill);
+
+    // Every rung is clickable — learner can jump ahead to step 3 directly.
+    const step3 = screen.getByRole("button", { name: /Coca-Cola FY2019 income statement/i });
+    expect(step3).not.toBeDisabled();
+    fireEvent.click(step3);
+    expect(onJumpRung).toHaveBeenCalledWith(3);
+
+    // Re-open to verify Jump to wrap-up and early Short test (even when readyForAssessment=false).
+    fireEvent.click(pill);
+    const wrapUp = screen.getByTestId("step-popover-wrap-up");
+    expect(wrapUp).toHaveTextContent(LADDER.jumpWrapUp);
+    fireEvent.click(wrapUp);
+    expect(onJumpWrapUp).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(pill);
+    const shortTest = screen.getByTestId("step-popover-test-action");
+    expect(shortTest).not.toBeDisabled();
+    fireEvent.click(shortTest);
+    expect(onStartTest).toHaveBeenCalledTimes(1);
+    assertNoJargon(document.body);
   });
 });

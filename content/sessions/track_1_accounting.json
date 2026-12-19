@@ -54,179 +54,67 @@
           "lesson": {
             "lesson_id": "lesson.1_00_preview",
             "session_id": "session.1_00_preview",
-            "beats": [
+            "pedagogy_version": "v2_ladder",
+            "beats": [],
+            "rungs": [
               {
-                "beat_id": "beat.1_00_preview_01_framing",
-                "session_id": "session.1_00_preview",
-                "order": 1,
-                "concept_id": "concept.accounting_identity",
-                "title": "Your Clinic Made a Profit — Where Did the Cash Go?",
-                "paragraphs": [
-                  {
-                    "text": "Imagine you open a neighborhood clinic with $100,000 in the bank. In your first month, patients pay $10,000 in cash, and you bill a corporate partner another $20,000 for care you already delivered. You pay $12,000 in rent and staff wages, and you spend $15,000 on an exam machine.",
-                    "terms": [
-                      "concept.accounting_identity"
-                    ],
-                    "source_refs": []
-                  },
-                  {
-                    "text": "Your profit for the month is $18,000 ($30,000 earned minus $12,000 in running costs), yet your bank account dropped from $100,000 to $83,000. Use the picture to switch when the customer pays — notice what moves and what refuses to budge.",
-                    "terms": [
-                      "concept.accounting_identity"
-                    ],
-                    "source_refs": []
-                  }
+                "rung": 1,
+                "title": "Opening day at the clinic",
+                "guiding_question": "You open the Neighborhood Clinic with $50,000 of your own cash and a $30,000 bank loan. Why do the clinic's resources always match who funded them?",
+                "summary": "Start from Opening Day with zero filings or formulas: $50,000 in founder cash plus a $30,000 bank loan gives the clinic $80,000 in bank cash (Total Assets = $80,000), balanced exactly by $30,000 owed to the lender (Total Liabilities) plus $50,000 belonging to the founder (Owner Equity). Establish that Assets = Liabilities + Equity is not a rule memorized for bookkeeping — it is two views of the exact same pool of resources.",
+                "concept_ids": [
+                  "concept.accounting_identity"
                 ],
-                "widgets": [
-                  {
-                    "widget": "ClinicInvoice",
-                    "props": {
-                      "title": "Your Clinic Made a Profit — Where Did the Cash Go?",
-                      "explanation": "Start with $100,000 in the bank, $10,000 in cash visits, a $20,000 billed invoice, $12,000 in running costs, and $15,000 spent on equipment. Switch when the customer pays.",
-                      "business_label": "Neighborhood Clinic · Month 1",
-                      "opening_cash": 100000.0,
-                      "cash_sales": 10000.0,
-                      "billed_invoice": 20000.0,
-                      "operating_expenses": 12000.0,
-                      "equipment_purchase": 15000.0,
-                      "initial_paid": false
-                    },
-                    "anchor": "after_text",
-                    "interactive": true,
-                    "report_events": true
-                  }
-                ],
-                "allowed_widgets": [
-                  "ClinicInvoice"
-                ],
-                "check": {
-                  "prompt": "In the clinic example, you switch the $20,000 bill from paid next month to paid this month. What happens to profit and bank cash?",
-                  "concept_id": "concept.accounting_identity",
-                  "expected_idea": "Profit stays $18,000 because the work was already earned; collecting the bill converts $20,000 owed into $20,000 of bank cash, lifting ending cash from $83,000 to $103,000.",
-                  "choices": [
-                    "Profit stays at $18,000, while bank cash rises by $20,000 to $103,000.",
-                    "Profit jumps by $20,000 to $38,000 because the check arrived in the bank.",
-                    "Both profit and bank cash stay unchanged because the equipment cost $15,000.",
-                    "Bank cash stays at $83,000 while profit falls by $20,000."
-                  ],
-                  "correct_choice": "Profit stays at $18,000, while bank cash rises by $20,000 to $103,000."
-                }
+                "starter_macro": "clinic_scenario",
+                "source_refs": []
               },
               {
-                "beat_id": "beat.1_00_preview_02_mechanics",
-                "session_id": "session.1_00_preview",
-                "order": 2,
-                "concept_id": "concept.accounting_identity",
-                "title": "Why Every Dollar Still Balances",
-                "paragraphs": [
-                  {
-                    "text": "Notice that nothing vanished from your clinic. Whether the bill is paid or unpaid, everything the clinic owns adds up to $118,000: $83,000 in cash plus $20,000 owed by the customer plus $15,000 of equipment (or $103,000 cash plus $0 owed plus $15,000 of equipment).",
-                    "terms": [
-                      "concept.accounting_identity"
-                    ],
-                    "source_refs": []
-                  },
-                  {
-                    "text": "That $118,000 equals the $100,000 you put in at the start plus the $18,000 profit the clinic earned. In accounting, every resource a business owns (assets) was funded either by borrowing (liabilities) or by owners (equity): Assets = Liabilities + Equity.",
-                    "terms": [
-                      "concept.accounting_identity"
-                    ],
-                    "source_refs": []
-                  }
+                "rung": 2,
+                "title": "Send a bill, buy gear, and watch both sides stay balanced",
+                "guiding_question": "When the clinic buys $12,000 of exam equipment for cash and finishes a $1,000 checkup billed on credit, why does profit rise even though cash drops to $68,000 — and why does the balance never break?",
+                "summary": "Let the learner test the clinic's first two real events: spending $12,000 of cash on exam equipment swaps one asset for another (cash falls from $80,000 to $68,000 while equipment rises by $12,000, leaving Total Assets unchanged), and completing a $1,000 checkup on credit adds $1,000 of Accounts Receivable and $1,000 of profit inside Owner Equity ($51,000) so Total Assets ($81,000) still equal Liabilities ($30,000) plus Owner Equity ($51,000). Toggle collecting the $1,000 bill to show cash rising from $68,000 to $69,000 while Accounts Receivable drops to $0 and profit remains unchanged at $1,000.",
+                "concept_ids": [
+                  "concept.accounting_identity"
                 ],
-                "widgets": [
-                  {
-                    "widget": "ClinicInvoice",
-                    "props": {
-                      "title": "Your Clinic Made a Profit — Where Did the Cash Go?",
-                      "explanation": "Start with $100,000 in the bank, $10,000 in cash visits, a $20,000 billed invoice, $12,000 in running costs, and $15,000 spent on equipment. Switch when the customer pays.",
-                      "business_label": "Neighborhood Clinic · Month 1",
-                      "opening_cash": 100000.0,
-                      "cash_sales": 10000.0,
-                      "billed_invoice": 20000.0,
-                      "operating_expenses": 12000.0,
-                      "equipment_purchase": 15000.0,
-                      "initial_paid": false
-                    },
-                    "anchor": "after_text",
-                    "interactive": true,
-                    "report_events": true
-                  }
-                ],
-                "allowed_widgets": [
-                  "ClinicInvoice"
-                ],
-                "check": {
-                  "prompt": "Why did spending $15,000 of bank cash on clinic equipment leave total assets at $118,000 instead of reducing them?",
-                  "concept_id": "concept.accounting_identity",
-                  "expected_idea": "Buying equipment with cash swaps one asset (cash) for another asset of equal value (equipment), leaving total assets and owner's equity unchanged.",
-                  "choices": [
-                    "Cash dropped by $15,000, and equipment rose by $15,000 — one asset turned into another.",
-                    "The equipment was paid for out of next month's invoice rather than bank cash.",
-                    "Equipment counts as a liability, which canceled out the drop in cash.",
-                    "Profit automatically rose by $15,000 to offset the purchase."
-                  ],
-                  "correct_choice": "Cash dropped by $15,000, and equipment rose by $15,000 — one asset turned into another."
-                }
+                "starter_macro": "clinic_scenario",
+                "source_refs": []
               },
               {
-                "beat_id": "beat.1_00_preview_03_synthesis",
-                "session_id": "session.1_00_preview",
-                "order": 3,
-                "concept_id": "concept.accounting_identity",
-                "title": "Just Enough Accounting to Read Any Business",
-                "paragraphs": [
-                  {
-                    "text": "Prof. Damodaran opens Accounting 101 with a candid promise: you do not need to memorize debits, credits, or bookkeeping trivia to analyze a company. You need just enough accounting to read the raw data that finance and valuation rely on.",
-                    "terms": [
-                      "concept.accounting_identity"
-                    ],
-                    "source_refs": []
-                  },
-                  {
-                    "text": "Every business boils down to three plain questions: how much did you make (income statement), what do you own and owe (balance sheet), and what cash actually came in and went out (cash flow statement). Over the next 11 lessons we will walk through those three statements, fix the biggest places accounting rules mislead investors, and finish with the few ratios that actually matter.",
-                    "terms": [
-                      "concept.accounting_identity"
-                    ],
-                    "source_refs": []
-                  }
+                "rung": 3,
+                "title": "Accounting as a record of events — and your 12-lesson map",
+                "guiding_question": "Once that $1,000 check clears into the clinic's bank account ($69,000 cash, $12,000 equipment, $81,000 total assets), which three plain questions anchor every financial statement we will study next?",
+                "summary": "Step back from the completed clinic cycle ($69,000 cash + $12,000 equipment = $81,000 Assets; $30,000 bank loan + $51,000 Owner Equity; $1,000 earned profit and $1,000 operating cash flow) to frame Prof. Damodaran's promise: you do not need to memorize debits and credits to analyze a business. Accounting simply records real events so anyone can answer three plain questions — how much profit did the business earn (Income Statement), what does it own and owe on one date (Balance Sheet), and what cash actually moved in and out (Cash Flow Statement) — setting up the 11 lessons ahead.",
+                "concept_ids": [
+                  "concept.accounting_identity"
                 ],
-                "widgets": [
-                  {
-                    "widget": "ClinicInvoice",
-                    "props": {
-                      "title": "Your Clinic Made a Profit — Where Did the Cash Go?",
-                      "explanation": "Start with $100,000 in the bank, $10,000 in cash visits, a $20,000 billed invoice, $12,000 in running costs, and $15,000 spent on equipment. Switch when the customer pays.",
-                      "business_label": "Neighborhood Clinic · Month 1",
-                      "opening_cash": 100000.0,
-                      "cash_sales": 10000.0,
-                      "billed_invoice": 20000.0,
-                      "operating_expenses": 12000.0,
-                      "equipment_purchase": 15000.0,
-                      "initial_paid": false
-                    },
-                    "anchor": "after_text",
-                    "interactive": true,
-                    "report_events": true
-                  }
-                ],
-                "allowed_widgets": [
-                  "ClinicInvoice"
-                ],
-                "check": {
-                  "prompt": "Which three plain questions do a company's three core financial statements answer?",
-                  "concept_id": "concept.accounting_identity",
-                  "expected_idea": "The income statement measures profit earned, the balance sheet lists what is owned and owed, and the cash flow statement tracks cash moving in and out.",
-                  "choices": [
-                    "How much profit you earned, what you own and owe, and what cash moved in and out.",
-                    "What the stock price will be next year, how many staff you employ, and how much tax is owed.",
-                    "Whether customers like the brand, how fast competitors grow, and what interest rates will do.",
-                    "How to book debits and credits, how to audit invoices, and how to file payroll forms."
-                  ],
-                  "correct_choice": "How much profit you earned, what you own and owe, and what cash moved in and out."
-                }
+                "starter_macro": "clinic_scenario",
+                "source_refs": []
               }
-            ]
+            ],
+            "learning_goals": [
+              {
+                "goal_id": "goal.1_00_balance_identity",
+                "objective_id": "obj.1_00_preview",
+                "concept_id": "concept.accounting_identity",
+                "statement": "Explain in plain English why Assets always equal Liabilities plus Owner Equity as two views of the same pool of resources.",
+                "evidence_hint": "Explains that every dollar of the clinic's $80,000 opening resources came either from the $30,000 bank lender or the $50,000 owner, rather than treating equity as a separate pile of cash."
+              },
+              {
+                "goal_id": "goal.1_00_transaction_keeps_balance",
+                "objective_id": "obj.1_00_preview",
+                "concept_id": "concept.accounting_identity",
+                "statement": "Predict how a single business event such as buying equipment or billing a patient changes at least two lines so the accounting equation still holds.",
+                "evidence_hint": "Predicts both sides of a clinic event — for example, buying $12,000 of exam gear swaps cash for equipment with no drop in total assets, or billing $1,000 raises receivables and equity together."
+              },
+              {
+                "goal_id": "goal.1_00_bill_not_cash",
+                "objective_id": "obj.1_00_preview",
+                "concept_id": "concept.accounting_identity",
+                "statement": "Distinguish earning $1,000 of profit when care is delivered from collecting $1,000 into the bank account.",
+                "evidence_hint": "States that sending the $1,000 bill creates a receivable and $1,000 of profit immediately, while collecting cash later only turns the receivable into bank cash ($68,000 to $69,000) with zero new profit."
+              }
+            ],
+            "optional_practice": []
           }
         },
         {
@@ -590,350 +478,106 @@
           "lesson": {
             "lesson_id": "lesson.1_02_income_statements",
             "session_id": "session.1_02_income_statements",
-            "beats": [
+            "pedagogy_version": "v2_ladder",
+            "beats": [],
+            "rungs": [
               {
-                "beat_id": "beat.1_02_income_statements_01_framing",
-                "session_id": "session.1_02_income_statements",
-                "order": 1,
-                "concept_id": "concept.income_statement",
-                "title": "Why Every Expense Has One Specific Home",
-                "paragraphs": [
-                  {
-                    "text": "An income statement walks down a ladder from sales to final profit. Start with Revenue, subtract direct production costs (Cost of Goods Sold) to get Gross Profit, then subtract office and selling overhead (SG&A) and depreciation to reach Operating Income (EBIT) — profit from running the core business before lenders or tax collectors take a cut.",
-                    "terms": [
-                      "concept.income_statement",
-                      "concept.operating_income_ebit"
-                    ],
-                    "source_refs": []
-                  },
-                  {
-                    "text": "From Operating Income, subtract interest paid to lenders (financing expenses) and income taxes to land on Net Income. Notice what is missing from that ladder: buying a multi-year machine is a capital expense, so instead of hitting profit all at once, its cost gets spread across future years as depreciation (and adding depreciation back to EBIT gives EBITDA, a rough pre-tax cash proxy).",
-                    "terms": [
-                      "concept.income_statement",
-                      "concept.ebitda"
-                    ],
-                    "source_refs": []
-                  }
+                "rung": 1,
+                "title": "A busy clinic earns $40,000 in profit while bank cash drops $5,000",
+                "guiding_question": "In one month, the Neighborhood Clinic delivers $120,000 of care, spends $80,000 on supplies and staff, and collects only $75,000 so far. Did the clinic earn a profit or lose money?",
+                "summary": "Open with the Neighborhood Clinic's busy month: $75,000 in cash visits plus $45,000 in billed insurer invoices deliver $120,000 of earned revenue. Subtracting $36,000 in direct clinical supplies leaves $84,000 in contribution before $44,000 of rent and staff salaries, producing $40,000 of accrual profit — yet operating cash flow is -$5,000 ($75,000 cash in minus $80,000 cash out), pulling bank cash from $100,000 down to $95,000 while $45,000 sits in Accounts Receivable. Introduce accrual revenue recognition cleanly: revenue is recorded when service is delivered, not when the check arrives, and upfront prepaid fees sit as deferred revenue until earned.",
+                "concept_ids": [
+                  "concept.income_statement",
+                  "concept.accrual_vs_cash",
+                  "concept.revenue_recognition"
                 ],
-                "widgets": [
-                  {
-                    "widget": "ClinicInvoice",
-                    "props": {
-                      "title": "Your Clinic Made a Profit — Where Did the Cash Go?",
-                      "explanation": "Start with $100,000 in the bank, $10,000 in cash visits, a $20,000 billed invoice, $12,000 in running costs, and $15,000 spent on equipment. Switch when the customer pays.",
-                      "business_label": "Neighborhood Clinic · Month 1",
-                      "opening_cash": 100000.0,
-                      "cash_sales": 10000.0,
-                      "billed_invoice": 20000.0,
-                      "operating_expenses": 12000.0,
-                      "equipment_purchase": 15000.0,
-                      "initial_paid": false
-                    },
-                    "anchor": "after_text",
-                    "interactive": true,
-                    "report_events": true
-                  }
-                ],
-                "allowed_widgets": [
-                  "ClinicInvoice",
-                  "AccrualVsCash",
-                  "StatementExplorer"
-                ],
-                "check": {
-                  "prompt": "A coffee roastery spends $200,000 on a commercial roasting machine expected to last 10 years. How does the income statement treat that purchase in Year 1?",
-                  "concept_id": "concept.income_statement",
-                  "expected_idea": "Multi-year equipment is a capital expense capitalized on the balance sheet and spread onto the income statement over its useful life via depreciation.",
-                  "choices": [
-                    "Only one year of depreciation ($20,000) hits Year 1 operating expenses, not the full $200,000.",
-                    "The entire $200,000 is deducted from Year 1 Cost of Goods Sold immediately.",
-                    "The purchase is recorded as a financing expense alongside bank loan interest.",
-                    "Nothing ever appears on the income statement because machines are non-cash items."
-                  ],
-                  "correct_choice": "Only one year of depreciation ($20,000) hits Year 1 operating expenses, not the full $200,000."
-                }
+                "starter_macro": "clinic_scenario",
+                "source_refs": []
               },
               {
-                "beat_id": "beat.1_02_income_statements_02_mechanics",
-                "session_id": "session.1_02_income_statements",
-                "order": 2,
+                "rung": 2,
+                "title": "Shift collection timing and upfront equipment across four quarters",
+                "guiding_question": "When the clinic buys $15,000 of equipment up front and waits a quarter to collect customer bills, why do quarterly profit and cash flow diverge sharply — yet land on the exact same $75,000 total?",
+                "summary": "Manipulate upfront equipment outlay ($15,000) and collection lag (0 to 2 quarters) across four quarters. In Q1, the full $15,000 equipment check and a one-quarter collection lag push free cash flow to -$12,000 even while accrual profit is +$14,250 because capital equipment is spread over its useful life through depreciation rather than expensed all at once. As receivables clear in Q2 (+$18,500 cash vs +$17,250 profit), Q3 (+$21,500 vs +$20,250), and Q4 (+$47,000 vs +$23,250), cumulative four-quarter accrual profit ($75,000) equals cumulative free cash flow ($75,000) to the dollar. Contrast this with prepaid customer fees, which boost bank cash immediately but remain deferred revenue until service is performed.",
+                "concept_ids": [
+                  "concept.accrual_vs_cash",
+                  "concept.revenue_recognition",
+                  "concept.cogs_and_gross_margin"
+                ],
+                "starter_macro": "accrual_vs_cash",
+                "source_refs": []
+              },
+              {
+                "rung": 3,
+                "title": "Trace Coca-Cola's FY2019 income statement from revenue to net income",
+                "guiding_question": "On Coca-Cola's FY2019 Form 10-K, how do Gross Profit, Operating Income (EBIT), EBITDA, and Net Income separate beverage economics from corporate overhead, lender interest, and taxes?",
+                "summary": "Walk down Coca-Cola's audited FY2019 Form 10-K income ladder: Net Operating Revenues of $37,266M minus Cost of Goods Sold of $14,619M leave $22,647M Gross Profit (60.8% gross margin). Subtracting $12,103M in Selling, General, and Administrative overhead and $458M in other operating charges yields $10,086M Operating Income (EBIT, 27.1% operating margin) — core business profit before financing or taxes. Below EBIT sit interest income ($563M), interest expense ($946M, a financing cost), equity income ($1,049M), and other income ($34M), producing $10,786M pretax income and $8,985M audited Consolidated Net Income (24.1% net margin) after $1,801M income taxes. Adding $1,365M Depreciation and Amortization back to $10,086M EBIT gives $11,451M EBITDA — a pre-tax operating proxy, never free cash flow, because it omits interest, taxes, working capital, and $2,054M of capital expenditures.",
+                "concept_ids": [
+                  "concept.income_statement",
+                  "concept.cogs_and_gross_margin",
+                  "concept.operating_income_ebit",
+                  "concept.ebitda"
+                ],
+                "starter_macro": "three_statements",
+                "source_refs": []
+              }
+            ],
+            "learning_goals": [
+              {
+                "goal_id": "goal.1_02_accrual_vs_cash_timing",
+                "objective_id": "obj.1_02_income_statements",
                 "concept_id": "concept.accrual_vs_cash",
-                "title": "Accrual vs. Cash Accounting Across Four Quarters",
-                "paragraphs": [
-                  {
-                    "text": "Cash accounting is simple: count sales when money hits the register and expenses when you pay a bill. Accrual accounting — required for almost every serious business — records revenue when you deliver the product or service and matches the related costs in that exact same period, even if cash moved months earlier or later.",
-                    "terms": [
-                      "concept.accrual_vs_cash"
-                    ],
-                    "source_refs": []
-                  },
-                  {
-                    "text": "Step through Q1 to Q4 in the picture for Harborview Clinic. In Q1, upfront annual memberships push cash up +$220k while accrual profit is just +$10k; in Q2, billed insurance work lifts accrual profit to +$130k even as bank cash drops -$90k. Toggle Cumulative Totals in Q4 to see the punchline: over a completed cycle, total accrual profit ($85k) and total net cash flow ($85k) match to the exact dollar.",
-                    "terms": [
-                      "concept.accrual_vs_cash",
-                      "concept.income_statement"
-                    ],
-                    "source_refs": []
-                  }
-                ],
-                "widgets": [
-                  {
-                    "widget": "AccrualVsCash",
-                    "props": {
-                      "title": "Accrual Earnings vs. Cash Flow Over Four Quarters",
-                      "explanation": "Advance quarter by quarter through the exact same clinic transactions. Compare accrual profit against bank cash flow — then toggle Full-Year Cumulative to watch the two reconcile.",
-                      "business_label": "Harborview Outpatient Clinic — Annual Wellness & Diagnostic Cycle",
-                      "unit_label": "$ in thousands",
-                      "periods": [
-                        {
-                          "period_id": "q1",
-                          "label": "Q1 · Launch & Upfront Cash",
-                          "headline": "Annual contracts paid upfront, imaging scanner bought for cash",
-                          "transactions": [
-                            "Collect $480k upfront for 12-month corporate wellness memberships ($120k earned per quarter).",
-                            "Buy diagnostic scanner for $200k cash (depreciated evenly over 4 quarters: $50k/quarter).",
-                            "Pay $60k cash for Q1 clinical staff and supplies."
-                          ],
-                          "accrual_revenue": 120.0,
-                          "accrual_expense": 110.0,
-                          "accrual_profit": 10.0,
-                          "cash_inflow": 480.0,
-                          "cash_outflow": 260.0,
-                          "net_cash_flow": 220.0,
-                          "ending_cash": 220.0,
-                          "ending_receivables": 0.0,
-                          "ending_deferred_revenue": 360.0,
-                          "gap_explanation": "Cash jumps by +$220k because annual members paid upfront, while accrual profit is only +$10k because $360k sits in Deferred Revenue and only one quarter of the scanner ($50k) was expensed.",
-                          "consequence_note": "Mistaking upfront deferred-revenue cash for Q1 profit would lead an owner to overspend cash already obligated to deliver Q2–Q4 care."
-                        },
-                        {
-                          "period_id": "q2",
-                          "label": "Q2 · Billed Credit Growth",
-                          "headline": "Services delivered on 60-day insurance billing; cash lags behind earnings",
-                          "transactions": [
-                            "Deliver $120k of prepaid annual memberships (no new cash collected).",
-                            "Bill insurers $150k for outpatient procedures; payment arrives in Q3 (Accounts Receivable +$150k).",
-                            "Pay $90k cash for Q2 staff/supplies and record $50k scanner depreciation."
-                          ],
-                          "accrual_revenue": 270.0,
-                          "accrual_expense": 140.0,
-                          "accrual_profit": 130.0,
-                          "cash_inflow": 0.0,
-                          "cash_outflow": 90.0,
-                          "net_cash_flow": -90.0,
-                          "ending_cash": 130.0,
-                          "ending_receivables": 150.0,
-                          "ending_deferred_revenue": 240.0,
-                          "gap_explanation": "Accrual profit surges to +$130k, yet bank cash drops by -$90k because $150k of billed revenue is still waiting in Accounts Receivable and $120k was collected back in Q1.",
-                          "consequence_note": "Profitable businesses can still run out of cash when receivables grow faster than collections."
-                        },
-                        {
-                          "period_id": "q3",
-                          "label": "Q3 · Collections Catch Up",
-                          "headline": "Insurer checks clear while supplier bills wait until Q4",
-                          "transactions": [
-                            "Deliver $120k of prepaid memberships and collect the $150k Q2 insurer receivables in cash.",
-                            "Incur $85k in lab supplies billed on 45-day credit (payable in Q4); pay $55k cash wages.",
-                            "Record $50k quarterly depreciation on the scanner."
-                          ],
-                          "accrual_revenue": 120.0,
-                          "accrual_expense": 190.0,
-                          "accrual_profit": -70.0,
-                          "cash_inflow": 150.0,
-                          "cash_outflow": 55.0,
-                          "net_cash_flow": 95.0,
-                          "ending_cash": 225.0,
-                          "ending_receivables": 0.0,
-                          "ending_deferred_revenue": 120.0,
-                          "gap_explanation": "Cash rises +$95k while accrual shows a -$70k loss: old receivables finally turned into cash, and $85k of lab expenses have not left the bank account yet.",
-                          "consequence_note": "Looking only at Q3 cash flow hides an unprofitable operating quarter masked by delayed vendor bills."
-                        },
-                        {
-                          "period_id": "q4",
-                          "label": "Q4 · Full-Year Convergence",
-                          "headline": "Final quarter finishes delivery and pays remaining bills — totals converge",
-                          "transactions": [
-                            "Deliver the final $120k of annual memberships (Deferred Revenue reaches $0).",
-                            "Pay Q3's $85k lab bill plus $55k Q4 staff wages ($140k total cash out).",
-                            "Record the final $50k scanner depreciation (full $200k cost now matched over the year)."
-                          ],
-                          "accrual_revenue": 120.0,
-                          "accrual_expense": 105.0,
-                          "accrual_profit": 15.0,
-                          "cash_inflow": 0.0,
-                          "cash_outflow": 140.0,
-                          "net_cash_flow": -140.0,
-                          "ending_cash": 85.0,
-                          "ending_receivables": 0.0,
-                          "ending_deferred_revenue": 0.0,
-                          "gap_explanation": "Over the full 4 quarters, cumulative accrual profit ($10 + $130 - $70 + $15 = $85k) equals cumulative net cash flow ($220 - $90 + $95 - $140 = $85k) to the exact dollar.",
-                          "consequence_note": "Accrual and cash accounting disagree on timing every quarter, but over the full life of a completed cycle total profit equals total net cash."
-                        }
-                      ],
-                      "initial_period_index": 0
-                    },
-                    "anchor": "after_text",
-                    "interactive": true,
-                    "report_events": true
-                  }
-                ],
-                "allowed_widgets": [
-                  "AccrualVsCash",
-                  "StatementExplorer"
-                ],
-                "check": {
-                  "prompt": "In Q2 of the clinic timeline, accrual profit jumps to +$130k while net cash flow is -$90k. What caused that gap?",
-                  "concept_id": "concept.accrual_vs_cash",
-                  "expected_idea": "Accrual accounting counts Q2 revenue when care is delivered even though $150k sits in unpaid receivables and $120k was collected in Q1.",
-                  "choices": [
-                    "The clinic delivered $150k of billed care not yet paid in cash and earned $120k of memberships paid back in Q1.",
-                    "The clinic lost money on operations but borrowed $130k from a bank to look profitable.",
-                    "Accrual accounting ignores staff wages whenever customers pay late.",
-                    "Depreciation added $220k directly to accrual profit during Q2."
-                  ],
-                  "correct_choice": "The clinic delivered $150k of billed care not yet paid in cash and earned $120k of memberships paid back in Q1."
-                }
+                "statement": "Explain why accrual accounting records revenue when earned and matches expenses to the same period, allowing positive profit alongside negative short-term cash flow.",
+                "evidence_hint": "Explains in their own words why the clinic earns $40,000 profit while losing $5,000 in bank cash due to $45,000 in unpaid insurer bills, and why four-quarter profit and cash disagree each quarter yet converge at $75,000."
               },
               {
-                "beat_id": "beat.1_02_income_statements_03_synthesis",
-                "session_id": "session.1_02_income_statements",
-                "order": 3,
+                "goal_id": "goal.1_02_revenue_recognition",
+                "objective_id": "obj.1_02_income_statements",
                 "concept_id": "concept.revenue_recognition",
-                "title": "When Multi-Year Contracts and Pro-Forma Adjustments Get Tricky",
-                "paragraphs": [
-                  {
-                    "text": "Selling a cup of coffee is easy to book — hand over the cup, record the sale. Multi-year construction projects, annual software subscriptions, and prepaid gift cards are trickier: under modern revenue recognition rules (ASC 606), you record revenue only as you satisfy each promise to the customer, parking uncollected promises in Deferred Revenue.",
-                    "terms": [
-                      "concept.revenue_recognition",
-                      "concept.accrual_vs_cash"
-                    ],
-                    "source_refs": []
-                  },
-                  {
-                    "text": "Watch out too for 'pro-forma' or 'adjusted' earnings and 'extraordinary' one-time charges. Prof. Damodaran's smell test is blunt: if a company claims a restructuring charge is extraordinary every single year, it is an ordinary cost of doing business — never take adjusted profit at face value without checking what was stripped out.",
-                    "terms": [
-                      "concept.revenue_recognition",
-                      "concept.operating_income_ebit"
-                    ],
-                    "source_refs": []
-                  }
+                "statement": "Determine when revenue should be recognized versus deferred when customer cash arrives before or after service delivery.",
+                "evidence_hint": "Correctly contrasts an unpaid delivered visit (recognized as revenue plus accounts receivable) with an upfront prepaid membership or maintenance contract (recorded as cash plus deferred revenue until delivered)."
+              },
+              {
+                "goal_id": "goal.1_02_expense_homes_and_ebit",
+                "objective_id": "obj.1_02_income_statements",
+                "concept_id": "concept.operating_income_ebit",
+                "statement": "Separate direct product costs (COGS to Gross Profit), operating overhead (SG&A to Operating Income / EBIT), financing costs (interest), and multi-year capital outlays (depreciation).",
+                "evidence_hint": "Traces Coca-Cola from $37,266M revenue to $22,647M gross profit and $10,086M EBIT before lender interest and taxes, and explains why multi-year equipment hits profit gradually via depreciation."
+              },
+              {
+                "goal_id": "goal.1_02_ebitda_not_free_cash",
+                "objective_id": "obj.1_02_income_statements",
+                "concept_id": "concept.ebitda",
+                "statement": "Compute EBITDA by adding Depreciation and Amortization back to EBIT and explain why EBITDA is not spendable free cash flow.",
+                "evidence_hint": "Calculates Coca-Cola's $11,451M EBITDA ($10,086M EBIT plus $1,365M D&A) and points out that EBITDA still omits cash needed for interest, income taxes, working capital, and equipment replacement."
+              }
+            ],
+            "optional_practice": [
+              {
+                "practice_id": "prac.1_02_prepaid_maintenance",
+                "concept_id": "concept.revenue_recognition",
+                "prompt": "On October 1, a commercial cooling service collects $24,000 in cash upfront for a 12-month preventive maintenance contract running from October through September. By December 31 (three months of service delivered), how much revenue belongs on the Q4 Income Statement, and how much cash was collected?",
+                "expected_idea": "Only three of the twelve months ($6,000) are earned and recognized as Q4 revenue; the remaining $18,000 sits on the Balance Sheet as deferred revenue even though all $24,000 of cash arrived on October 1.",
+                "choices": [
+                  "$6,000 revenue earned in Q4 and $24,000 cash collected on October 1",
+                  "$24,000 revenue earned in Q4 and $24,000 cash collected on October 1",
+                  "$6,000 revenue earned in Q4 and $6,000 cash collected on October 1",
+                  "$0 revenue until all twelve months of maintenance finish"
                 ],
-                "widgets": [
-                  {
-                    "widget": "AccrualVsCash",
-                    "props": {
-                      "title": "Accrual Earnings vs. Cash Flow Over Four Quarters",
-                      "explanation": "Advance quarter by quarter through the exact same clinic transactions. Compare accrual profit against bank cash flow — then toggle Full-Year Cumulative to watch the two reconcile.",
-                      "business_label": "Harborview Outpatient Clinic — Annual Wellness & Diagnostic Cycle",
-                      "unit_label": "$ in thousands",
-                      "periods": [
-                        {
-                          "period_id": "q1",
-                          "label": "Q1 · Launch & Upfront Cash",
-                          "headline": "Annual contracts paid upfront, imaging scanner bought for cash",
-                          "transactions": [
-                            "Collect $480k upfront for 12-month corporate wellness memberships ($120k earned per quarter).",
-                            "Buy diagnostic scanner for $200k cash (depreciated evenly over 4 quarters: $50k/quarter).",
-                            "Pay $60k cash for Q1 clinical staff and supplies."
-                          ],
-                          "accrual_revenue": 120.0,
-                          "accrual_expense": 110.0,
-                          "accrual_profit": 10.0,
-                          "cash_inflow": 480.0,
-                          "cash_outflow": 260.0,
-                          "net_cash_flow": 220.0,
-                          "ending_cash": 220.0,
-                          "ending_receivables": 0.0,
-                          "ending_deferred_revenue": 360.0,
-                          "gap_explanation": "Cash jumps by +$220k because annual members paid upfront, while accrual profit is only +$10k because $360k sits in Deferred Revenue and only one quarter of the scanner ($50k) was expensed.",
-                          "consequence_note": "Mistaking upfront deferred-revenue cash for Q1 profit would lead an owner to overspend cash already obligated to deliver Q2–Q4 care."
-                        },
-                        {
-                          "period_id": "q2",
-                          "label": "Q2 · Billed Credit Growth",
-                          "headline": "Services delivered on 60-day insurance billing; cash lags behind earnings",
-                          "transactions": [
-                            "Deliver $120k of prepaid annual memberships (no new cash collected).",
-                            "Bill insurers $150k for outpatient procedures; payment arrives in Q3 (Accounts Receivable +$150k).",
-                            "Pay $90k cash for Q2 staff/supplies and record $50k scanner depreciation."
-                          ],
-                          "accrual_revenue": 270.0,
-                          "accrual_expense": 140.0,
-                          "accrual_profit": 130.0,
-                          "cash_inflow": 0.0,
-                          "cash_outflow": 90.0,
-                          "net_cash_flow": -90.0,
-                          "ending_cash": 130.0,
-                          "ending_receivables": 150.0,
-                          "ending_deferred_revenue": 240.0,
-                          "gap_explanation": "Accrual profit surges to +$130k, yet bank cash drops by -$90k because $150k of billed revenue is still waiting in Accounts Receivable and $120k was collected back in Q1.",
-                          "consequence_note": "Profitable businesses can still run out of cash when receivables grow faster than collections."
-                        },
-                        {
-                          "period_id": "q3",
-                          "label": "Q3 · Collections Catch Up",
-                          "headline": "Insurer checks clear while supplier bills wait until Q4",
-                          "transactions": [
-                            "Deliver $120k of prepaid memberships and collect the $150k Q2 insurer receivables in cash.",
-                            "Incur $85k in lab supplies billed on 45-day credit (payable in Q4); pay $55k cash wages.",
-                            "Record $50k quarterly depreciation on the scanner."
-                          ],
-                          "accrual_revenue": 120.0,
-                          "accrual_expense": 190.0,
-                          "accrual_profit": -70.0,
-                          "cash_inflow": 150.0,
-                          "cash_outflow": 55.0,
-                          "net_cash_flow": 95.0,
-                          "ending_cash": 225.0,
-                          "ending_receivables": 0.0,
-                          "ending_deferred_revenue": 120.0,
-                          "gap_explanation": "Cash rises +$95k while accrual shows a -$70k loss: old receivables finally turned into cash, and $85k of lab expenses have not left the bank account yet.",
-                          "consequence_note": "Looking only at Q3 cash flow hides an unprofitable operating quarter masked by delayed vendor bills."
-                        },
-                        {
-                          "period_id": "q4",
-                          "label": "Q4 · Full-Year Convergence",
-                          "headline": "Final quarter finishes delivery and pays remaining bills — totals converge",
-                          "transactions": [
-                            "Deliver the final $120k of annual memberships (Deferred Revenue reaches $0).",
-                            "Pay Q3's $85k lab bill plus $55k Q4 staff wages ($140k total cash out).",
-                            "Record the final $50k scanner depreciation (full $200k cost now matched over the year)."
-                          ],
-                          "accrual_revenue": 120.0,
-                          "accrual_expense": 105.0,
-                          "accrual_profit": 15.0,
-                          "cash_inflow": 0.0,
-                          "cash_outflow": 140.0,
-                          "net_cash_flow": -140.0,
-                          "ending_cash": 85.0,
-                          "ending_receivables": 0.0,
-                          "ending_deferred_revenue": 0.0,
-                          "gap_explanation": "Over the full 4 quarters, cumulative accrual profit ($10 + $130 - $70 + $15 = $85k) equals cumulative net cash flow ($220 - $90 + $95 - $140 = $85k) to the exact dollar.",
-                          "consequence_note": "Accrual and cash accounting disagree on timing every quarter, but over the full life of a completed cycle total profit equals total net cash."
-                        }
-                      ],
-                      "initial_period_index": 3
-                    },
-                    "anchor": "after_text",
-                    "interactive": true,
-                    "report_events": true
-                  }
+                "correct_choice": "$6,000 revenue earned in Q4 and $24,000 cash collected on October 1"
+              },
+              {
+                "practice_id": "prac.1_02_ebit_ebitda_gym",
+                "concept_id": "concept.ebitda",
+                "prompt": "A regional fitness chain reports $500,000 in annual revenue, $200,000 in direct class and facility supplies, $180,000 in rent and marketing overhead, $40,000 in equipment depreciation, $15,000 in loan interest, and $13,000 in income taxes. What are its Operating Income (EBIT) and EBITDA, and why can owners not treat all of EBITDA as spendable cash?",
+                "expected_idea": "Gross profit of $300,000 minus $180,000 overhead and $40,000 depreciation equals $80,000 EBIT; adding back $40,000 depreciation yields $120,000 EBITDA, which still omits $15,000 interest, $13,000 taxes, and future equipment replacement.",
+                "choices": [
+                  "$80,000 EBIT and $120,000 EBITDA; EBITDA still ignores interest, income taxes, and replacing worn equipment.",
+                  "$120,000 EBIT and $160,000 EBITDA; rent is excluded from operating income.",
+                  "$52,000 EBIT and $92,000 EBITDA; EBITDA equals leftover bank cash after every bill.",
+                  "$80,000 EBIT and $40,000 EBITDA; depreciation is subtracted a second time."
                 ],
-                "allowed_widgets": [
-                  "AccrualVsCash",
-                  "StatementExplorer"
-                ],
-                "check": {
-                  "prompt": "A software firm signs a 3-year contract on January 1 and collects $300,000 cash upfront to host a customer's database evenly over 36 months. How much revenue should it record in Year 1?",
-                  "concept_id": "concept.revenue_recognition",
-                  "expected_idea": "Revenue is recognized as the service is delivered ($100k per year), while unearned upfront cash remains a Deferred Revenue liability until earned.",
-                  "choices": [
-                    "$100,000 in Year 1 revenue, with the remaining $200,000 sitting in Deferred Revenue as a liability.",
-                    "All $300,000 in Year 1 revenue because the cash is already non-refundable in the bank.",
-                    "$0 until the end of Year 3 when the entire contract finishes.",
-                    "$300,000 in Year 1 revenue offset by a $200,000 extraordinary expense."
-                  ],
-                  "correct_choice": "$100,000 in Year 1 revenue, with the remaining $200,000 sitting in Deferred Revenue as a liability."
-                }
+                "correct_choice": "$80,000 EBIT and $120,000 EBITDA; EBITDA still ignores interest, income taxes, and replacing worn equipment."
               }
             ]
           }

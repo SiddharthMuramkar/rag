@@ -28,6 +28,7 @@ from retrieval.ports import RetrievalPort
 from widgets.registry import build_fixture_mount
 
 __all__ = [
+    "LESSON_SOURCE_KINDS",
     "FinanceOperation",
     "RetrieveSourceResult",
     "RetrievedExcerpt",
@@ -40,6 +41,9 @@ __all__ = [
     "tool_record_evidence",
     "tool_retrieve_source",
 ]
+
+
+LESSON_SOURCE_KINDS: list[SourceKind] = ["lecture", "slide", "sheet", "post"]
 
 
 class RetrievedExcerpt(BaseModel):
@@ -63,6 +67,8 @@ class RetrieveSourceResult(BaseModel):
     hits: list[RetrievedExcerpt] = Field(default_factory=list)
     source_refs: list[SourceRef] = Field(default_factory=list)
     closest_covered_concept: ConceptId | None = None
+    preview_only: bool = False
+    return_point: str | None = None
     guidance: str
 
 
@@ -101,22 +107,32 @@ def tool_retrieve_source(
     source_kinds: list[SourceKind] | None = None,
     widen_tracks: list[TrackId] | None = None,
     widen_concepts: list[ConceptId] | None = None,
-    preview_only: bool = False,
     closest_fallback_concept: ConceptId | None = None,
+    preview_only: bool = False,
+    exclude_lab_guide: bool = False,
+    return_point: str | None = None,
 ) -> RetrieveSourceResult:
-    """Search Damodaran corpus filtered by session_ids, concept_ids, or tracks (§7.4, §7.5)."""
+    """Search Damodaran corpus filtered by session_ids, concept_ids, tracks, or tangent preview_only."""
     concept_list = list(concepts or [])
     if not preview_only and not concept_list and not session_ids and not tracks:
         raise ValueError("retrieve_source requires at least one concept_id, session_id, or track_id filter.")
+    if source_kinds is not None:
+        resolved_source_kinds: list[SourceKind] | None = (
+            [sk for sk in source_kinds if sk != "lab_guide"]
+            if (preview_only or exclude_lab_guide)
+            else list(source_kinds)
+        )
+    else:
+        resolved_source_kinds = list(LESSON_SOURCE_KINDS) if (preview_only or exclude_lab_guide) else None
     query = Query(
         text=text.strip() or "explain concept",
         concepts=concept_list,
         session_ids=session_ids,
         tracks=tracks,
         max_difficulty=max_difficulty,
-        source_kinds=source_kinds,
-        preview_only=preview_only,
+        source_kinds=resolved_source_kinds,
         k=max(1, min(k, 8)),
+        preview_only=preview_only,
     )
     if (widen_tracks or widen_concepts) and hasattr(retrieval, "search_with_trace"):
         hits = retrieval.search_with_trace(
@@ -131,7 +147,7 @@ def tool_retrieve_source(
                     concepts=list(widen_concepts or ()),
                     tracks=widen_tracks,
                     max_difficulty=max_difficulty,
-                    source_kinds=source_kinds,
+                    source_kinds=resolved_source_kinds,
                     k=query.k,
                 )
             )
@@ -142,6 +158,8 @@ def tool_retrieve_source(
             hits=[],
             source_refs=[],
             closest_covered_concept=closest,
+            preview_only=preview_only,
+            return_point=return_point,
             guidance=(
                 "No curriculum sources matched above the relevance floor. Tell the learner honestly that "
                 f"the material does not cover this directly and offer {closest} as the nearest covered idea."
@@ -169,12 +187,23 @@ def tool_retrieve_source(
                 text=normalize_excerpt_money(chunk.text),
             )
         )
+    if preview_only:
+        back = (
+            f" then invite the learner back to {return_point}."
+            if return_point
+            else " then invite the learner back to the active step."
+        )
+        guidance = f"Give a brief plain-English preview (1-2 short paragraphs) grounded in these excerpts,{back}"
+    else:
+        guidance = "Ground factual finance claims in these retrieved excerpts and cite their SourceRefs."
     return RetrieveSourceResult(
         found=True,
         hits=excerpts,
         source_refs=refs,
         closest_covered_concept=None,
-        guidance="Ground factual finance claims in these retrieved excerpts and cite their SourceRefs.",
+        preview_only=preview_only,
+        return_point=return_point,
+        guidance=guidance,
     )
 
 

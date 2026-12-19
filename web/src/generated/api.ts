@@ -128,14 +128,17 @@ export interface LessonTurnRequest {
   action: "start" | "message" | "answer_check" | "confused" | "continue" | "jump_beat";
   message?: string;
   beat_id?: string | null;
+  rung?: 1 | 2 | 3 | null;
+  ladder_command?: "wrap_up" | "start_practice" | "skip_practice" | "dig_deeper" | null;
   selected_choice?: string | null;
   viewport?: "split" | "stacked";
   client_turn_id?: string | null;
 }
 
-/** Continuous beat-position and widget-state checkpoint saved by the lesson UI (§4.1). */
+/** Continuous beat/rung position and widget-state checkpoint saved by the lesson UI (§4.1). */
 export interface LessonProgressSaveRequest {
   current_beat_id?: string | null;
+  active_rung?: 1 | 2 | 3 | null;
   widget_states?: Record<string, Record<string, unknown>>;
 }
 

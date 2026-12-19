@@ -91,16 +91,27 @@ def ordered_catalog_sessions(catalog: CurriculumCatalog) -> list[Session]:
     return sorted(catalog.sessions, key=lambda s: (track_order[s.track_id], s.order))
 
 
+def _ladder_rung_beat_ids(lesson: Lesson) -> tuple[str, ...]:
+    slug = lesson.session_id.removeprefix("session.")
+    return tuple(f"beat.{slug}.rung_{rung.rung}" for rung in lesson.rungs)
+
+
 def is_lesson_ready(
     lesson: Lesson,
     progress: LessonProgress | None,
     active_remediation: RemediationPath | None,
 ) -> bool:
-    """Return True once every step in a lesson is finished and no refresher is open."""
+    """Return True once a lesson reaches completion/wrap-up readiness and no refresher is open."""
     if progress is None or active_remediation is not None:
         return False
     completed = set(progress.completed_beat_ids)
-    return all(beat.beat_id in completed for beat in lesson.beats)
+    if lesson.pedagogy_version == "v2_ladder":
+        ladder_meta = progress.visual_state.get("ladder")
+        if isinstance(ladder_meta, dict) and bool(ladder_meta.get("wrap_up_reached")):
+            return True
+        rung_ids = _ladder_rung_beat_ids(lesson)
+        return bool(rung_ids) and all(rid in completed for rid in rung_ids)
+    return bool(lesson.beats) and all(beat.beat_id in completed for beat in lesson.beats)
 
 
 def _locked_reason(previous: Session) -> str:

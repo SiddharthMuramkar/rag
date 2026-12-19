@@ -2,7 +2,8 @@
 // real course outline (class 1, lesson 2) so outline lookups resolve.
 
 import type { ConceptCardResponse, LessonState, LessonTurnEntry } from "@/generated/api";
-import type { Beat, WidgetMount } from "@/generated/domain";
+import type { Beat, LadderRung, LearningGoal, PracticeQuestion, WidgetMount } from "@/generated/domain";
+import type { VisualSurfaceSnapshot } from "@/generated/visuals";
 
 export const FIXTURE_SESSION_ID = "session.1_02_income_statements";
 export const FIXTURE_PREVIOUS_TITLE = "1. Financial Statements: An Overview";
@@ -188,3 +189,214 @@ export const CONCEPT_CARD: ConceptCardResponse = {
   dependents: [],
   introduced_in_session_title: FIXTURE_PREVIOUS_TITLE,
 };
+
+export const CLINIC_V2_SNAPSHOT: VisualSurfaceSnapshot = {
+  surface_id: "surf.clinic_scenario",
+  catalog_id: "diversified.v2",
+  mode: "lesson",
+  title: "Clinic Cash vs. Accrual Profit",
+  components: [
+    {
+      component: "VisualStage",
+      id: "stage_clinic",
+      title: "Clinic Cash vs. Accrual Profit",
+      subtitle: "Month 1 of a neighborhood clinic",
+      mode: "lesson",
+      children: ["metrics_clinic", "eq_clinic", "ctrl_clinic"],
+    },
+    {
+      component: "MetricStrip",
+      id: "metrics_clinic",
+      items: [
+        { label: "Ending Cash", value: { "@path": "/computed/ending_cash" }, delta: null, unit: "USD", tone: "neutral" },
+        { label: "Accrual Profit", value: { "@path": "/computed/net_income" }, delta: null, unit: "USD", tone: "positive" },
+        { label: "Receivables (AR)", value: { "@path": "/computed/accounts_receivable" }, delta: null, unit: "USD", tone: "warning" },
+      ],
+    },
+    {
+      component: "EquationBar",
+      id: "eq_clinic",
+      left_label: "Total Assets",
+      left_value: { "@path": "/computed/total_assets" },
+      operator: "=",
+      right_terms: [
+        { label: "Liabilities", value: { "@path": "/computed/total_liabilities" }, sign: "+" },
+        { label: "Owner Equity", value: { "@path": "/computed/book_equity" }, sign: "+" },
+      ],
+      balanced: { "@path": "/computed/bs_balanced" },
+    },
+    {
+      component: "ControlGroup",
+      id: "ctrl_clinic",
+      title: "Test Month-1 Events",
+      controls: [
+        {
+          control_id: "ctrl.billed_invoice",
+          control_kind: "slider",
+          label: "Billed Invoices ($)",
+          binding: { "@path": "/inputs/billed_invoice" },
+          min_value: 0,
+          max_value: 50000,
+          step: 1000,
+          unit: "USD",
+          options: [],
+        },
+        {
+          control_id: "ctrl.collect_invoice",
+          control_kind: "toggle",
+          label: "Collect Billed Invoice Now",
+          binding: { "@path": "/inputs/collect_invoice" },
+          min_value: null,
+          max_value: null,
+          step: null,
+          unit: null,
+          options: [],
+        },
+      ],
+    },
+  ],
+  data_model: [
+    { path: "/inputs/starting_cash", value: 100000 },
+    { path: "/inputs/bank_loan", value: 0 },
+    { path: "/inputs/cash_sales", value: 10000 },
+    { path: "/inputs/billed_invoice", value: 20000 },
+    { path: "/inputs/variable_costs", value: 0 },
+    { path: "/inputs/operating_expenses", value: 12000 },
+    { path: "/inputs/equipment_purchase", value: 15000 },
+    { path: "/inputs/collect_invoice", value: false },
+    { path: "/computed/revenue", value: 30000 },
+    { path: "/computed/contribution_margin", value: 30000 },
+    { path: "/computed/breakeven_revenue", value: 12000 },
+    { path: "/computed/net_income", value: 18000 },
+    { path: "/computed/accounts_receivable", value: 20000 },
+    { path: "/computed/operating_cash_flow", value: -2000 },
+    { path: "/computed/ending_cash", value: 83000 },
+    { path: "/computed/total_assets", value: 118000 },
+    { path: "/computed/total_liabilities", value: 0 },
+    { path: "/computed/book_equity", value: 118000 },
+    { path: "/computed/bs_balanced", value: true },
+  ],
+};
+
+export const ACCRUAL_V2_SNAPSHOT: VisualSurfaceSnapshot = {
+  surface_id: "surf.accrual_vs_cash",
+  catalog_id: "diversified.v2",
+  mode: "lesson",
+  title: "Accrual Profit vs. Cash Flow Over 4 Quarters",
+  components: [
+    {
+      component: "VisualStage",
+      id: "stage_accrual",
+      title: "Accrual Profit vs. Cash Flow Over 4 Quarters",
+      subtitle: "Timing drives quarterly gaps",
+      mode: "lesson",
+      children: ["metrics_accrual"],
+    },
+    {
+      component: "MetricStrip",
+      id: "metrics_accrual",
+      items: [
+        { label: "Q1 Accrual Profit", value: { "@path": "/computed/q1_net_income" }, delta: null, unit: "USD", tone: "neutral" },
+        { label: "Q1 Free Cash Flow", value: { "@path": "/computed/q1_fcf" }, delta: null, unit: "USD", tone: "negative" },
+      ],
+    },
+  ],
+  data_model: [
+    { path: "/inputs/view_mode", value: "grouped" },
+    { path: "/inputs/upfront_equipment", value: 15000 },
+    { path: "/inputs/collection_lag_quarters", value: "1" },
+    { path: "/computed/q1_net_income", value: 14250 },
+    { path: "/computed/q1_fcf", value: -12000 },
+  ],
+};
+
+export const V2_RUNGS: LadderRung[] = [
+  {
+    rung: 1,
+    title: "Prepaid clinic memberships",
+    guiding_question: "When cash arrives early, when does it count as revenue?",
+    summary: "Everyday timing story separating cash received from revenue earned.",
+    concept_ids: ["concept.accrual_vs_cash", "concept.revenue_recognition"],
+    starter_macro: "accrual_vs_cash",
+    source_refs: [],
+  },
+  {
+    rung: 2,
+    title: "From revenue to operating income",
+    guiding_question: "How do costs step down from sales to profit?",
+    summary: "Walk the core income statement lines cleanly.",
+    concept_ids: ["concept.income_statement", "concept.operating_expenses"],
+    starter_macro: "accrual_vs_cash",
+    source_refs: [],
+  },
+  {
+    rung: 3,
+    title: "Coca-Cola FY2019 income statement",
+    guiding_question: "Where do real filing lines sit from top to bottom?",
+    summary: "Read a real audited income statement from revenue to net income.",
+    concept_ids: ["concept.net_income"],
+    starter_macro: "three_statements",
+    source_refs: [],
+  },
+];
+
+export const V2_GOALS: LearningGoal[] = [
+  {
+    goal_id: "goal.1_02_accrual",
+    objective_id: "obj.1_02_income_statements",
+    concept_id: "concept.accrual_vs_cash",
+    statement: "Explain why prepaid cash is not revenue until earned.",
+    evidence_hint: "Learner connects timing of service delivery to revenue recognition.",
+  },
+];
+
+export const V2_OPTIONAL_PRACTICE: PracticeQuestion[] = [
+  {
+    practice_id: "prac.1_02_maintenance",
+    concept_id: "concept.revenue_recognition",
+    prompt: "A clinic collects $24,000 upfront for a 12-month maintenance contract. How much revenue is earned in Month 1?",
+    expected_idea: "$2,000 is recognized in Month 1; the remaining $22,000 stays deferred.",
+    choices: ["$2,000 earned now; $22,000 deferred", "$24,000 earned all in Month 1"],
+    correct_choice: "$2,000 earned now; $22,000 deferred",
+  },
+];
+
+export function makeV2LadderState(overrides: Partial<LessonState> = {}): LessonState {
+  const base: LessonState = {
+    ...BASE_STATE,
+    lesson: {
+      lesson_id: "lesson.1_02_income_statements",
+      session_id: FIXTURE_SESSION_ID,
+      pedagogy_version: "v2_ladder",
+      beats: [],
+      rungs: V2_RUNGS,
+      learning_goals: V2_GOALS,
+      optional_practice: V2_OPTIONAL_PRACTICE,
+    },
+    progress: {
+      ...BASE_STATE.progress,
+      current_beat_id: "",
+      completed_beat_ids: [],
+      active_rung: 1,
+      visual_state: { active_surface: CLINIC_V2_SNAPSHOT, history: [] },
+      goal_evidence: { "goal.1_02_accrual": "not_yet" },
+    },
+    turns: [
+      turn({
+        turn_id: "turn.v2.1",
+        beat_id: "rung_1",
+        tutor_turn: {
+          say: [{ text: "Let's start with cash coming in before the work is done.", terms: ["concept.accrual_vs_cash"], source_refs: [] }],
+          mount: [],
+          check: null,
+          advance: false,
+          cited: [],
+        },
+      }),
+    ],
+    can_continue: false,
+    ready_for_assessment: false,
+    readiness_message: "Step 1 of 3.",
+  };
+  return { ...base, ...overrides };
+}

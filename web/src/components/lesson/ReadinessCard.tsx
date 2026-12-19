@@ -8,6 +8,7 @@ import Link from "next/link";
 import type { LessonState } from "@/generated/api";
 import { LESSON_PAGE, NEXT_LESSON_PREFIX, READINESS } from "@/copy/lesson";
 import { cn } from "@/lib/cn";
+import { isOnFinalRung, isV2Ladder } from "./ladderControls";
 import { lessonHref, outlineLessonTitle } from "./lessonOutline";
 
 export interface ReadinessCardProps {
@@ -22,6 +23,9 @@ export interface ReadinessCardProps {
 /** Visible when the learner can act on it: ready, finished, on the last step, or every step done. */
 export function shouldShowReadiness(state: LessonState): boolean {
   if (state.ready_for_assessment || state.session_completed) return true;
+  if (isV2Ladder(state)) {
+    return isOnFinalRung(state);
+  }
   const beats = [...state.lesson.beats].sort((a, b) => a.order - b.order);
   if (beats.length === 0) return true;
   const last = beats[beats.length - 1];

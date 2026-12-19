@@ -100,7 +100,14 @@ def save_visual_state_checkpoint(
             new_active=snapshot,
             explicit_history=history,
         )
+        existing_extra: dict[str, Any] = {}
+        if existing and existing.visual_state:
+            if "active_surface" in existing.visual_state or "surface_id" not in existing.visual_state:
+                existing_extra = {
+                    k: v for k, v in existing.visual_state.items() if k not in ("active_surface", "history")
+                }
         visual_payload: dict[str, Any] = {
+            **existing_extra,
             "active_surface": snapshot.model_dump(mode="json", by_alias=True),
             "history": [item.model_dump(mode="json", by_alias=True) for item in merged_history],
         }
