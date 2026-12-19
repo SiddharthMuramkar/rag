@@ -2922,7 +2922,7 @@
           "ebit": 43747.0,
           "interest_expense_is": 849.0,
           "gross_interest_expense": 849.0,
-          "capitalized_interest": 0.0,
+          "capitalized_interest": 1152.0,
           "pretax_income": 52783.0,
           "income_tax_expense": 15429.0,
           "net_income_consolidated": 37354.0,
@@ -2945,7 +2945,7 @@
           "ebit": 39531.0,
           "interest_expense_is": 996.0,
           "gross_interest_expense": 996.0,
-          "capitalized_interest": 0.0,
+          "capitalized_interest": 1276.0,
           "pretax_income": 48873.0,
           "income_tax_expense": 13810.0,
           "net_income_consolidated": 35063.0,
@@ -3006,10 +3006,10 @@
           "short_term_debt": 4955.0,
           "current_liabilities": 70307.0,
           "long_term_debt": 36755.0,
-          "operating_lease_current": 1820.0,
-          "operating_lease_noncurrent": 4658.0,
-          "finance_lease_current": 0.0,
-          "finance_lease_noncurrent": 2361.0,
+          "operating_lease_current": 1852.0,
+          "operating_lease_noncurrent": 4626.0,
+          "finance_lease_current": 123.0,
+          "finance_lease_noncurrent": 2238.0,
           "finance_lease_in_headline_debt": true,
           "total_liabilities": 182869.0,
           "retained_earnings": 470903.0,
@@ -3038,8 +3038,8 @@
           "long_term_debt": 34241.0,
           "operating_lease_current": 1942.0,
           "operating_lease_noncurrent": 4892.0,
-          "finance_lease_current": 0.0,
-          "finance_lease_noncurrent": 2659.0,
+          "finance_lease_current": 144.0,
+          "finance_lease_noncurrent": 2515.0,
           "finance_lease_in_headline_debt": true,
           "total_liabilities": 182354.0,
           "retained_earnings": 482494.0,
@@ -3063,7 +3063,7 @@
           "buybacks": 17748.0,
           "rsu_tax_withholdings": 0.0,
           "ending_cash_and_restricted": 31568.0,
-          "cash_interest_paid": null
+          "cash_interest_paid": 1736.0
         },
         {
           "fiscal_year": "FY2024",
@@ -3077,7 +3077,7 @@
           "buybacks": 19629.0,
           "rsu_tax_withholdings": 0.0,
           "ending_cash_and_restricted": 23187.0,
-          "cash_interest_paid": null
+          "cash_interest_paid": 1900.0
         },
         {
           "fiscal_year": "FY2025",
@@ -3106,7 +3106,7 @@
           900.0,
           1000.0
         ],
-        "note": "Modest energy R&D ($1,200M in Note R24); 5-year capitalization adds $3,038.2M Research Asset and +$283.4M EBIT."
+        "note": "Modest energy R&D ($1,200M in Note 14 / R24); 5-year capitalization adds $3,038.2M Research Asset and +$283.4M EBIT."
       },
       "lease_schedule": {
         "discount_rate_pct": 4.7,
@@ -3122,7 +3122,7 @@
         "thereafter_commitment": 2237.0,
         "uncommenced_lease_commitments": 3800.0,
         "variable_lease_cost": 0.0,
-        "bs_location_note": "Op leases ($6,834M) sit in AP & accrued ($1,942M) and LT obligations ($4,892M); Finance leases ($2,659M) are already included in headline debt; $3.8B uncommenced (Note R90-R92)."
+        "bs_location_note": "Op leases ($6,834M: $1,942M in AP & accrued, $4,892M in LT obligations) on BS; Finance leases ($2,659M: $144M curr, $2,515M LT; $2,543M inside headline debt, $116M in AP/LT equity-company obligations); $3.8B uncommenced ($3.0B op + $0.8B fin, Note 13 / R90-R92)."
       },
       "revenue_shock_split": {
         "variable_cost": 209415.0,
@@ -3197,8 +3197,8 @@
             }
           ],
           "neutral_filing_truths": [
-            "Adding $1,534M capitalized interest (Note 27) and $321M imputed lease interest raises annual interest burden from $603M to $2,458M, moving baseline coverage from 55.62x to 13.77x (4.46x under a -20% revenue shock).",
-            "Core consolidated operating income ($33,538M, excluding $5,064M equity-affiliate JV income) yields 7.90% Basis B After-Tax ROIC on $306,316M Invested Capital (1.06x capital turnover)."
+            "Adding $1,534M capitalized interest (Note 17) and $321M imputed lease interest raises annual interest burden from $603M to $2,458M, moving baseline coverage from 55.62x to 13.77x (4.46x under a -20% revenue shock).",
+            "Core consolidated operating income ($33,538M, excluding $5,064M equity-affiliate JV income and $3,269M other income) yields 7.90% Basis B After-Tax ROIC on $306,316M Invested Capital (1.06x capital turnover)."
           ],
           "computed_metrics": {
             "roic_after_tax_basis_b_pct": 7.9,
@@ -3363,6 +3363,7 @@
           "balance_sheet": "R3.htm",
           "income_statement": "R5.htm",
           "cash_flow": "R7.htm",
+          "restricted_cash": "R42.htm",
           "leases": "R66.htm-R70.htm",
           "sbc": "R88.htm"
         }
@@ -3371,7 +3372,7 @@
         {
           "fiscal_year": "FY2023",
           "revenue": 58048.0,
-          "cogs_or_variable_primary": 22480.0,
+          "cogs_or_variable_primary": 23089.5,
           "rd_expense": 0.0,
           "ebit": 5521.0,
           "interest_expense_is": 834.0,
@@ -3391,7 +3392,7 @@
         {
           "fiscal_year": "FY2024",
           "revenue": 61643.0,
-          "cogs_or_variable_primary": 23815.0,
+          "cogs_or_variable_primary": 24383.0,
           "rd_expense": 0.0,
           "ebit": 5995.0,
           "interest_expense_is": 747.0,
@@ -3411,7 +3412,7 @@
         {
           "fiscal_year": "FY2025",
           "revenue": 63364.0,
-          "cogs_or_variable_primary": 24542.5,
+          "cogs_or_variable_primary": 24541.5,
           "rd_expense": 0.0,
           "ebit": 5822.0,
           "interest_expense_is": 679.0,
@@ -3451,8 +3452,8 @@
           "long_term_debt": 14019.0,
           "operating_lease_current": 763.0,
           "operating_lease_noncurrent": 5814.0,
-          "finance_lease_current": 0.0,
-          "finance_lease_noncurrent": 847.0,
+          "finance_lease_current": 374.0,
+          "finance_lease_noncurrent": 473.0,
           "finance_lease_in_headline_debt": true,
           "total_liabilities": 60079.0,
           "retained_earnings": 8783.0,
@@ -3483,8 +3484,8 @@
           "long_term_debt": 12507.0,
           "operating_lease_current": 809.0,
           "operating_lease_noncurrent": 5353.0,
-          "finance_lease_current": 0.0,
-          "finance_lease_noncurrent": 805.0,
+          "finance_lease_current": 233.0,
+          "finance_lease_noncurrent": 572.0,
           "finance_lease_in_headline_debt": true,
           "total_liabilities": 60464.0,
           "retained_earnings": 13343.0,
@@ -3561,14 +3562,14 @@
           508.0
         ],
         "thereafter_commitment": 3784.0,
-        "uncommenced_lease_commitments": 0.0,
+        "uncommenced_lease_commitments": 122.0,
         "variable_lease_cost": 3343.0,
-        "bs_location_note": "Op leases ($6,162M: $809M curr + $5,353M LT) on BS; Finance leases ($805M) included inside debt lines; $3,343M variable airport lease cost (Note 8 R66-R70)."
+        "bs_location_note": "Op leases ($6,162M: $809M curr + $5,353M LT; $2,781M fleet + $3,381M ground) on BS; Finance leases ($805M: $233M curr + $572M LT) inside headline debt lines; $122M uncommenced regional aircraft leases (7-yr term) & $3,343M variable airport lease cost (Note 7 / R66-R70)."
       },
       "revenue_shock_split": {
-        "variable_cost": 24542.5,
-        "fixed_cost": 32999.5,
-        "methodology_note": "Fuel ($9,819M), ancillary/refinery ($5,987M), commissions ($2,485M), passenger service ($1,855M), profit sharing ($1,337M), and 50% landing/regional ($3,059.5M) variable; salaries, contracted, D&A, maintenance, aircraft rent, and other fixed."
+        "variable_cost": 24541.5,
+        "fixed_cost": 33000.5,
+        "methodology_note": "Fuel ($9,819M), ancillary/refinery ($5,987M), commissions ($2,485M), passenger service ($1,855M), profit sharing ($1,337M), and 50% landing/regional ($3,058.5M) variable; salaries, contracted, D&A, maintenance, aircraft rent, and other fixed."
       },
       "contrast_peers": {
         "lab.1_1": "PG",
@@ -3639,7 +3640,7 @@
           ],
           "neutral_filing_truths": [
             "Under a -20% revenue shock holding $33,000M of fleet and staffing costs fixed, modeled EBIT falls -133.4% from $5,822M to -$1,942.5M and all-in interest coverage moves from 5.48x to -1.52x.",
-            "Including $6,162M operating leases lifts Basis B Debt/EBITDA to 2.45x (ROIC 12.80%), alongside a 0.40x Current Ratio, $3,343M variable airport lease cost, and $313M footnote-only SBC (Note 15)."
+            "Including $6,162M operating leases lifts Basis B Debt/EBITDA to 2.45x (ROIC 12.80%), alongside a 0.40x Current Ratio, $3,343M variable airport lease cost, and $313M footnote-only SBC (Note 11)."
           ],
           "computed_metrics": {
             "roic_after_tax_basis_b_pct": 12.8,
@@ -3925,9 +3926,10 @@
       "filing_refs": [
         "R3.htm",
         "R5.htm",
-        "R7.htm"
+        "R7.htm",
+        "R42.htm"
       ],
-      "deterministic_truth": "Core Operating Income fell -2.9% ($5,995M -> $5,822M) while Net Income jumped +44.8% ($3,457M -> $5,005M) solely from a +$1,531M YoY swing in non-cash investment gains (+$1,212M FY25); CF Ending Cash ($4,501M) == BS Cash ($4,310M) + Restricted Cash ($191M), and -$18,552M NCWC reflects refundable ticket/loyalty prepayments.",
+      "deterministic_truth": "Core Operating Income fell -2.9% ($5,995M -> $5,822M) while Net Income jumped +44.8% ($3,457M -> $5,005M) driven by a +$1,531M YoY swing in non-cash investment gains (+$1,212M FY25); CF Ending Cash ($4,501M) == BS Cash ($4,310M) + Restricted Cash ($191M, Note 1 R42), and -$18,552M NCWC reflects refundable ticket/loyalty prepayments.",
       "concept_error_trigger": "Learner celebrates +44.8% Net Income growth as operating momentum, misses the $191M restricted-cash tie-out, or treats refundable airline ticket liability identically to Costco's non-refundable cash float.",
       "concept_error_prompt": "Delta's Net Income soared +44.8% in FY2025, yet Operating Income actually fell -2.9%. Identify the non-cash line on R5/R7 that drove the profit jump, bridge BS cash ($4,310M) to CF ending cash ($4,501M), and explain why Air Traffic Liability ($7,157M) behaves differently from supplier payables in a downturn.",
       "opinion_stress_trigger": "Learner separates non-cash investment gains from core operating cash flow and explains refundable ticket float.",
@@ -4168,9 +4170,9 @@
         "R90.htm",
         "R109.htm"
       ],
-      "deterministic_truth": "Adding $1,534M capitalized interest (Note 27 R109; $1,752M cash interest paid) plus $321.2M imputed lease interest lifts annual interest burden 4.08x ($603M -> $2,458.2M), cutting baseline coverage from 55.62x to 13.77x and -20% revenue-shock coverage from 17.65x to 4.46x.",
+      "deterministic_truth": "Adding $1,534M capitalized interest (Note 17 R109; $1,752M cash interest paid) plus $321.2M imputed lease interest lifts annual interest burden 4.08x ($603M -> $2,458.2M), cutting baseline coverage from 55.62x to 13.77x and -20% revenue-shock coverage from 17.65x to 4.46x.",
       "concept_error_trigger": "Learner divides EBIT ($33,538M) by Income Statement Interest Expense ($603M) alone and concludes Exxon has 55.6x coverage with negligible debt service.",
-      "concept_error_prompt": "Exxon's Income Statement (R3) shows just $603M of interest expense (55.6x coverage), yet Note 27 (R109) discloses $1,534M of capitalized interest and $1,752M of cash interest paid. Recompute all-in coverage before and after a -20% revenue drop \u2014 how much thinner is the real cushion?",
+      "concept_error_prompt": "Exxon's Income Statement (R3) shows just $603M of interest expense (55.6x coverage), yet Note 17 (R109) discloses $1,534M of capitalized interest and $1,752M of cash interest paid. Recompute all-in coverage before and after a -20% revenue drop \u2014 how much thinner is the real cushion?",
       "opinion_stress_trigger": "Learner includes capitalized and imputed lease interest cleanly (13.77x baseline, 4.46x stressed).",
       "opinion_stress_prompt": "GAAP allows energy majors to capitalize interest onto multi-year Guyana and LNG megaprojects. Do you think capitalized interest reasonably matches long-lived project cash flows, or should lenders always treat every dollar of cash interest as an immediate fixed charge?"
     },
@@ -4222,12 +4224,13 @@
       "remediation_session_id": "session.1_05_accounting_inconsistencies",
       "filing_refs": [
         "R3.htm",
+        "R66.htm",
         "R68.htm",
         "R88.htm"
       ],
-      "deterministic_truth": "Adding $6,162M op leases to $14,112M bonds raises Basis B Debt/EBITDA to 2.45x (ROIC 15.37% -> 12.80%), Note 8 (R68) reveals $3,343M variable airport leases (3.4x fixed op lease cost), 0.40x Current Ratio rests on refundable ticket liabilities, and Note 15 (R88) hides $313M SBC absent from the CF face ($3,530M SBC-adj FCF).",
+      "deterministic_truth": "Adding $6,162M op leases to $14,112M debt & finance leases raises Basis B Debt/EBITDA to 2.45x (ROIC 15.37% -> 12.80%), Note 7 (R66/R68) reveals $3,343M variable airport leases (3.4x fixed op lease cost) plus $122M uncommenced regional aircraft leases, 0.40x Current Ratio rests on refundable ticket liabilities, and Note 11 (R88) hides $313M SBC absent from the CF face ($3,530M SBC-adj FCF).",
       "concept_error_trigger": "Learner equates Delta's 0.40x Current Ratio with PG/Costco supplier float, ignores $6.16B operating leases / $3.34B variable airport leases, or enters $0 SBC because it is omitted from the CF face.",
-      "concept_error_prompt": "Check three hidden items across Delta's footnotes: operating leases ($6.16B) plus $3.34B of variable airport leases in Note 8 (R68), refundable Air Traffic Liability ($7.16B) inside a 0.40x Current Ratio, and $313M of SBC in Note 15 (R88) missing from the Cash Flow face. How does each alter your screen?",
+      "concept_error_prompt": "Check three hidden items across Delta's footnotes: operating leases ($6.16B) plus $3.34B of variable airport leases in Note 7 (R68), refundable Air Traffic Liability ($7.16B) inside a 0.40x Current Ratio, and $313M of SBC in Note 11 (R88) missing from the Cash Flow face. How does each alter your screen?",
       "opinion_stress_trigger": "Learner captures Delta's lease stack, refundable-ticket liquidity risk, and footnote-only SBC.",
       "opinion_stress_prompt": "Delta holds $4.3B in unrestricted cash against $7.2B of Air Traffic Liability and $3.3B in annual variable airport fees. How much liquidity (cash plus credit lines) do you require before calling an airline's credit cushion acceptable?"
     }
