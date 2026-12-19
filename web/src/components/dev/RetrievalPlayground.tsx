@@ -305,8 +305,8 @@ export function RetrievalPlayground() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--paper)] text-[var(--ink)]">
-      <header className="lg-glass-bar sticky top-0 z-40 h-[56px] w-full">
-        <div className="mx-auto flex h-full w-full max-w-[1160px] items-center justify-between gap-4 px-5">
+      <header className="lg-glass-bar sticky top-0 z-40 min-h-[56px] w-full">
+        <div className="mx-auto flex min-h-[56px] w-full max-w-[1160px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-2">
           <div className="flex items-center gap-3">
             <Link href="/" className="inline-flex items-center">
               <DiversifiedLogo compact />
@@ -315,7 +315,7 @@ export function RetrievalPlayground() {
               /dev/retrieval
             </span>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href="/"
               className="rounded-full border border-[var(--rule)] px-3 py-1 text-[12px] text-[var(--ink-2)] hover:bg-[var(--pane)]"
