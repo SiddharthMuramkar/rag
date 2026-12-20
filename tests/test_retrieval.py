@@ -770,3 +770,27 @@ def test_blank_whitespace_queries_rejected_by_domain_and_dev_api() -> None:
             assert res.status_code == 422
     finally:
         app.state.db.close()
+
+
+def test_memory_store_load_from_file_shares_cached_records_and_isolates_mutations(tmp_path: Path) -> None:
+    snap_path = tmp_path / "snapshot.jsonl"
+    chunk_a = _make_chunk("chunk.cache_a", concept_ids=["concept.risk_free_rate"])
+    chunk_b = _make_chunk("chunk.cache_b", concept_ids=["concept.wacc"])
+    source = InMemoryVectorStore([VectorRecord(chunk=chunk_a, vector=[1.0, 0.0])])
+    source.save_to_file(snap_path)
+
+    store_a = InMemoryVectorStore.load_from_file(snap_path)
+    store_b = InMemoryVectorStore.load_from_file(snap_path)
+
+    assert store_a._records["chunk.cache_a"] is store_b._records["chunk.cache_a"]
+    store_a.clear()
+    assert store_a.count() == 0
+    assert store_b.count() == 1
+
+    # Saving updated records invalidates the cache even within the same filesystem timestamp tick.
+    updated = InMemoryVectorStore([VectorRecord(chunk=chunk_b, vector=[0.0, 1.0])])
+    updated.save_to_file(snap_path)
+
+    store_c = InMemoryVectorStore.load_from_file(snap_path)
+    assert [c.chunk_id for c in store_c.all_chunks()] == ["chunk.cache_b"]
+    assert "chunk.cache_a" not in store_c._records

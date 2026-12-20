@@ -3,6 +3,7 @@
 import json
 import math
 from collections.abc import Sequence
+from functools import lru_cache
 from pathlib import Path
 
 from core.domain import Chunk, ChunkId, ConceptId, Hit, SessionId, SourceKind, TrackId
@@ -30,6 +31,19 @@ def _sparse_dot(query_weights: dict[int, float], doc_sparse: SparseVector | None
         if q_val is not None:
             total += q_val * val
     return max(0.0, total)
+
+
+@lru_cache(maxsize=4)
+def _load_snapshot_records(resolved: Path, mtime_ns: int, size: int) -> tuple[VectorRecord, ...]:
+    _ = (mtime_ns, size)
+    records: list[VectorRecord] = []
+    with resolved.open(encoding="utf-8") as fh:
+        for line in fh:
+            stripped = line.strip()
+            if not stripped:
+                continue
+            records.append(VectorRecord.model_validate(json.loads(stripped)))
+    return tuple(records)
 
 
 class InMemoryVectorStore:
@@ -119,19 +133,16 @@ class InMemoryVectorStore:
         ordered = [self._records[cid] for cid in sorted(self._records)]
         lines = [record.model_dump_json() for record in ordered]
         path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+        _load_snapshot_records.cache_clear()
         return len(ordered)
 
     @classmethod
     def load_from_file(cls, path: Path) -> "InMemoryVectorStore":
         if not path.is_file():
             return cls()
-        records: list[VectorRecord] = []
-        for line in path.read_text(encoding="utf-8").splitlines():
-            stripped = line.strip()
-            if not stripped:
-                continue
-            records.append(VectorRecord.model_validate(json.loads(stripped)))
-        return cls(records)
+        resolved = path.resolve()
+        stat = resolved.stat()
+        return cls(_load_snapshot_records(resolved, stat.st_mtime_ns, stat.st_size))
 
 
 class LexicalHybridReranker:
