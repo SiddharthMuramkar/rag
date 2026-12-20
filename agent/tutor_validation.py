@@ -134,7 +134,7 @@ def validate_brevity_and_pacing(
     if deps.pedagogy_version == "v2_ladder":
         if deps.user_action == "confused" or deps.use_deep_tutor or deps.ladder_command == "dig_deeper":
             return
-        if para_count <= 3 and word_count <= 240:
+        if para_count <= 3 and word_count <= 260:
             return
         msg = (
             f"Reply is too dense for a scannable lesson turn: {para_count} paragraphs and {word_count} words "

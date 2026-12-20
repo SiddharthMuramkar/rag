@@ -652,7 +652,7 @@ def test_validate_brevity_and_pacing_v2_ladder_caps() -> None:
     with pytest.raises(ModelRetry, match="too dense"):
         validate_brevity_and_pacing(routine, four_paras_short)
 
-    too_many_words = TutorReply(say=[Paragraph(text=" ".join(["cashflow"] * 241))])
+    too_many_words = TutorReply(say=[Paragraph(text=" ".join(["cashflow"] * 261))])
     with pytest.raises(ModelRetry, match="too dense"):
         validate_brevity_and_pacing(routine, too_many_words)
 
