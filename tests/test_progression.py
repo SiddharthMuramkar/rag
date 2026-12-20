@@ -36,15 +36,26 @@ def test_linear_progression_unlocks_step_by_step_and_across_class_boundaries() -
     assert p0.get_track("track.2_statistics").unlocked is False
     assert p0.resume_session_id == ordered[0].session_id
 
-    # Complete all sessions in Class 1 -> Class 2's first session unlocks automatically.
+    # Complete all sessions in Class 1 -> Lab 1.2 unlocks; Class 2 stays gated until Lab 1.2 is completed.
     class1_ids = [s.session_id for s in ordered if s.track_id == "track.1_accounting"]
     class2_first = next(s for s in ordered if s.track_id == "track.2_statistics")
     p_c1 = compute_curriculum_progression(catalog, completed_session_ids=class1_ids)
     assert p_c1.get_track("track.1_accounting").completed_count == len(class1_ids)
     assert p_c1.get_track("track.1_accounting").total_count == len(class1_ids)
-    assert p_c1.get_track("track.2_statistics").unlocked is True
-    assert p_c1.get_session(class2_first.session_id).unlocked is True
-    assert p_c1.resume_session_id == class2_first.session_id
+    assert p_c1.get_lab("lab.1_2").unlocked is True
+    assert p_c1.get_track("track.2_statistics").unlocked is False
+    assert p_c1.get_session(class2_first.session_id).unlocked is False
+    assert "Lab 1.2" in (p_c1.get_session(class2_first.session_id).locked_reason or "")
+
+    # Completing Lab 1.2 unlocks Class 2's first session automatically.
+    p_c1_done = compute_curriculum_progression(
+        catalog,
+        completed_session_ids=class1_ids,
+        completed_lab_ids={"lab.1_2"},
+    )
+    assert p_c1_done.get_track("track.2_statistics").unlocked is True
+    assert p_c1_done.get_session(class2_first.session_id).unlocked is True
+    assert p_c1_done.resume_session_id == class2_first.session_id
 
     # Started incomplete unlocked session takes precedence as resume_session_id when unlock_all=True.
     mid_session = ordered[40].session_id
@@ -145,5 +156,90 @@ def test_curriculum_preferences_and_non_test_completion_api(tmp_path: Path) -> N
             assert cur1["unlock_all"] is True
             assert all(t["unlocked"] for t in cur1["tracks"])
             assert all(s["unlocked"] for t in cur1["tracks"] for m in t["modules"] for s in m["sessions"])
+            all_labs = [lab for t in cur1["tracks"] for lab in t["labs"]]
+            assert len(all_labs) == 17
+            assert all(lab["unlocked"] for lab in all_labs)
     finally:
         app.state.db.close()
+
+
+def test_seventeen_real_world_lab_milestones_and_class_end_gating() -> None:
+    """Progression models all 17 Real-World Labs, keeps mid-Class Labs non-blocking, and gates only enabled Class-end Labs."""
+    from core.lab_milestones import REAL_WORLD_LAB_MILESTONES
+
+    catalog = load_curriculum()
+    ordered = ordered_catalog_sessions(catalog)
+    session_ids = {s.session_id for s in ordered}
+    track_ids = {t.track_id for t in catalog.tracks}
+
+    # All 17 milestones span Classes 1-7 with valid session anchors and exactly 7 Class-end gates.
+    assert len(REAL_WORLD_LAB_MILESTONES) == 17
+    assert {m.class_number for m in REAL_WORLD_LAB_MILESTONES} == {1, 2, 3, 4, 5, 6, 7}
+    assert sum(1 for m in REAL_WORLD_LAB_MILESTONES if m.is_class_gate) == 7
+    for milestone in REAL_WORLD_LAB_MILESTONES:
+        assert milestone.track_id in track_ids
+        assert milestone.after_session_id in session_ids
+        if milestone.class_number == 1:
+            assert milestone.enabled is True  # Class 1 labs (Lab 1.1 & Lab 1.2) are live in #104/#105
+        else:
+            assert milestone.enabled is False  # Classes 2-7 stay disabled until their Lab tickets ship
+
+    class1_ids = [s.session_id for s in ordered if s.track_id == "track.1_accounting"]
+    class2_first = next(s for s in ordered if s.track_id == "track.2_statistics")
+    after_1_04a_idx = next(
+        i for i, s in enumerate(ordered) if s.session_id == "session.1_04a_cashflow_statements_illustrations"
+    )
+    sessions_through_1_04a = [s.session_id for s in ordered[: after_1_04a_idx + 1]]
+    next_after_1_04a = ordered[after_1_04a_idx + 1]
+
+    # Mid-Class Lab 1.1 is recommended/non-blocking even when enabled.
+    p_mid = compute_curriculum_progression(
+        catalog,
+        completed_session_ids=sessions_through_1_04a,
+    )
+    lab_1_1 = p_mid.get_lab("lab.1_1")
+    assert lab_1_1.enabled is True
+    assert lab_1_1.unlocked is True
+    assert lab_1_1.is_class_gate is False
+    assert p_mid.get_session(next_after_1_04a.session_id).unlocked is True
+
+    # Default (Lab 1.2 enabled by default in #105): completing Class 1 unlocks Lab 1.2 and gates Class 2 until Lab 1.2 is completed.
+    p_default = compute_curriculum_progression(catalog, completed_session_ids=class1_ids)
+    assert p_default.get_lab("lab.1_2").enabled is True
+    assert p_default.get_lab("lab.1_2").unlocked is True
+    assert p_default.get_lab("lab.1_2").completed is False
+    assert p_default.get_session(class2_first.session_id).unlocked is False
+    assert p_default.get_track("track.2_statistics").unlocked is False
+    assert "Lab 1.2" in (p_default.get_session(class2_first.session_id).locked_reason or "")
+
+    # Explicitly disabling all labs still keeps Class 2 unblocked when testing legacy/override mode.
+    p_no_labs = compute_curriculum_progression(
+        catalog,
+        completed_session_ids=class1_ids,
+        enabled_lab_ids=set(),
+    )
+    assert p_no_labs.get_session(class2_first.session_id).unlocked is True
+    assert p_no_labs.get_track("track.2_statistics").unlocked is True
+
+    # Completing Lab 1.2 unlocks Class 2 under the default enabled milestone set.
+    p_cleared = compute_curriculum_progression(
+        catalog,
+        completed_session_ids=class1_ids,
+        completed_lab_ids={"lab.1_2"},
+    )
+    assert p_cleared.get_lab("lab.1_2").completed is True
+    assert p_cleared.get_session(class2_first.session_id).unlocked is True
+    assert p_cleared.get_track("track.2_statistics").unlocked is True
+    assert p_cleared.resume_session_id == class2_first.session_id
+
+    # unlock_all overrides both gated Lessons and enabled Class-end Labs cleanly.
+    p_override = compute_curriculum_progression(
+        catalog,
+        completed_session_ids=(),
+        enabled_lab_ids={"lab.1_2", "lab.2_2"},
+        unlock_all=True,
+    )
+    assert p_override.get_lab("lab.1_2").unlocked is True
+    assert p_override.get_lab("lab.2_2").unlocked is True
+    assert p_override.get_session(class2_first.session_id).unlocked is True
+    assert p_override.get_track("track.2_statistics").unlocked is True

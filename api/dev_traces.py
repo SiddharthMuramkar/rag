@@ -8,6 +8,14 @@ from typing import Literal
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from api.dev_telemetry import (
+    CallSiteTelemetry,
+    DevTracesSummary,
+    OverallGatesStatus,
+    TelemetryGateCheck,
+    TelemetryGateStatus,
+    summarize_model_calls,
+)
 from api.identity import resolve_user_id
 from core.domain import (
     LessonProgress,
@@ -39,11 +47,25 @@ TraceEventKind = Literal[
 ]
 
 
+__all__ = [
+    "CallSiteTelemetry",
+    "DevCallsResponse",
+    "DevSessionTraceResponse",
+    "DevTracesSummary",
+    "OverallGatesStatus",
+    "SessionTraceEvent",
+    "TelemetryGateCheck",
+    "TelemetryGateStatus",
+    "router",
+]
+
+
 class DevCallsResponse(BaseModel):
     """Combined recent model_calls and retrieval_calls logs for /dev/traces inspection."""
 
     model_config = ConfigDict(extra="forbid")
 
+    summary: DevTracesSummary = Field(default_factory=DevTracesSummary)
     model_calls: list[ModelCallRecord] = Field(default_factory=list)
     retrieval_calls: list[RetrievalCallRecord] = Field(default_factory=list)
 
@@ -67,6 +89,7 @@ class DevSessionTraceResponse(BaseModel):
     session_id: SessionId
     user_id: UserId
     progress: LessonProgress | None = None
+    summary: DevTracesSummary = Field(default_factory=DevTracesSummary)
     turns: list[LessonTurnEntry] = Field(default_factory=list)
     model_calls: list[ModelCallRecord] = Field(default_factory=list)
     retrieval_calls: list[RetrievalCallRecord] = Field(default_factory=list)
@@ -74,6 +97,24 @@ class DevSessionTraceResponse(BaseModel):
     remediation_paths: list[RemediationPath] = Field(default_factory=list)
     mastery_evidence: list[MasteryEvidence] = Field(default_factory=list)
     timeline: list[SessionTraceEvent] = Field(default_factory=list)
+
+
+_CONFIGURED_SITES = ("tutor", "tutor_deep", "check_grading", "rubric_grading", "item_generation")
+
+
+def _expected_primary_by_site(request: Request) -> dict[str, str]:
+    """Extract configured non-offline primary model IDs per call_site for unlogged-fallback detection."""
+    cfg = getattr(getattr(request.app.state, "model_port", None), "config", None)
+    if cfg is None or not hasattr(cfg, "for_site"):
+        return {}
+    expected: dict[str, str] = {}
+    for site in _CONFIGURED_SITES:
+        site_cfg = cfg.for_site(site)
+        if getattr(site_cfg, "provider", None) != "offline":
+            model_id = getattr(site_cfg, "model_id", None)
+            if isinstance(model_id, str) and model_id:
+                expected[site] = model_id
+    return expected
 
 
 @router.get("/calls", response_model=DevCallsResponse)
@@ -86,8 +127,10 @@ def get_dev_calls(
     """Return recent first-class model_calls and retrieval_calls rows from SQL (§5.4, §10)."""
     db: Database = request.app.state.db
     retrieval: RetrievalService = request.app.state.retrieval
+    model_calls = list_model_calls(db, session_id=session_id, call_site=call_site, limit=limit)
     return DevCallsResponse(
-        model_calls=list_model_calls(db, session_id=session_id, call_site=call_site, limit=limit),
+        summary=summarize_model_calls(model_calls, expected_primary_by_site=_expected_primary_by_site(request)),
+        model_calls=model_calls,
         retrieval_calls=retrieval.recent_calls(limit=limit, session_id=session_id),
     )
 
@@ -124,12 +167,23 @@ def get_dev_session_trace(
         )
     for mc in model_calls:
         status = "ok" if mc.error is None else f"error={mc.error}"
+        provider_label = mc.provider or "unknown"
+        parts = [
+            f"{mc.call_site} · {provider_label}:{mc.model_id} ({mc.prompt_version})",
+            f"effort={mc.reasoning_effort or 'default'}",
+            f"ttft={mc.ttft_ms}ms" if mc.ttft_ms is not None else "ttft=n/a",
+            f"cached={mc.cached_input_tokens}/{mc.input_tokens}",
+        ]
+        if mc.fallback_used:
+            parts.append("fallback=yes")
+        parts.append(f"valid_1st={mc.first_attempt_valid}")
+        parts.append(status)
         timeline.append(
             SessionTraceEvent(
                 timestamp=mc.created_at,
                 kind="model_call",
                 ref_id=mc.call_id,
-                summary=f"{mc.call_site} · {mc.model_id} ({mc.prompt_version}) · valid_1st={mc.first_attempt_valid} · {status}",
+                summary=" · ".join(parts),
             )
         )
     for rc in retrieval_calls:
@@ -174,6 +228,7 @@ def get_dev_session_trace(
         session_id=session_id,
         user_id=resolved_user,
         progress=progress,
+        summary=summarize_model_calls(model_calls, expected_primary_by_site=_expected_primary_by_site(request)),
         turns=turns,
         model_calls=model_calls,
         retrieval_calls=retrieval_calls,

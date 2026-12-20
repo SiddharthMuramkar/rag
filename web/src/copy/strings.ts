@@ -12,6 +12,7 @@ export const NAV = {
   home: "Home",
   lessons: "Lessons",
   howItWorks: "How it works",
+  map: "Map",
   progress: "Progress",
   signIn: "Sign in",
   continueLearning: "Continue learning",

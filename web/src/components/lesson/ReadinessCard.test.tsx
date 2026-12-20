@@ -3,7 +3,14 @@ import { describe, expect, it, vi } from "vitest";
 import type { LessonState } from "@/generated/api";
 import { LESSON_PAGE, NEXT_LESSON_PREFIX, READINESS } from "@/copy/lesson";
 import { assertNoJargon } from "@/test/assertNoJargon";
-import { BASE_STATE, BEATS, FIXTURE_NEXT_ID, FIXTURE_NEXT_TITLE, withState } from "./lessonFixtures";
+import {
+  BASE_STATE,
+  BEATS,
+  FIXTURE_NEXT_ID,
+  FIXTURE_NEXT_TITLE,
+  makeV2LadderState,
+  withState,
+} from "./lessonFixtures";
 import { ReadinessCard, shouldShowReadiness } from "./ReadinessCard";
 
 function renderCard(state: LessonState, flags: Partial<{ busy: boolean; completing: boolean; startingTest: boolean }> = {}) {
@@ -29,6 +36,13 @@ describe("shouldShowReadiness", () => {
     expect(shouldShowReadiness(withState({ progress: lastStep }))).toBe(true);
     expect(shouldShowReadiness(withState({ ready_for_assessment: true }))).toBe(true);
     expect(shouldShowReadiness(withState({ session_completed: true }))).toBe(true);
+  });
+
+  it("stays hidden on v2_ladder rungs 1-2 even when beats=[] and appears on the final rung", () => {
+    const baseV2 = makeV2LadderState();
+    expect(shouldShowReadiness(makeV2LadderState({ progress: { ...baseV2.progress, active_rung: 1 } }))).toBe(false);
+    expect(shouldShowReadiness(makeV2LadderState({ progress: { ...baseV2.progress, active_rung: 2 } }))).toBe(false);
+    expect(shouldShowReadiness(makeV2LadderState({ progress: { ...baseV2.progress, active_rung: 3 } }))).toBe(true);
   });
 });
 

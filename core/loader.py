@@ -12,14 +12,26 @@ from core.domain import (
     Beat,
     Concept,
     ConceptEdge,
+    LadderRung,
     Lesson,
     Module,
     Objective,
     Session,
     Track,
 )
+from visuals.macros import UnknownMacroError, get_macro
 
 DEFAULT_CONTENT_DIR = Path(__file__).resolve().parent.parent / "content"
+LESSON_STARTER_MACROS: frozenset[str] = frozenset(
+    {
+        "clinic_scenario",
+        "three_statements",
+        "accrual_vs_cash",
+        "statement_sorter",
+        "accounting_cleanup",
+        "ratio_stress",
+    }
+)
 
 
 class _ConceptSeedFile(BaseModel):
@@ -95,6 +107,64 @@ class CurriculumCatalog:
                     return beat
         return None
 
+    def find_rung_for_concept(self, concept_id: str) -> tuple[Session, LadderRung] | None:
+        """Locate the first v2_ladder Session and LadderRung teaching `concept_id`."""
+        for session in self.sessions:
+            lesson = self.lessons_by_session[session.session_id]
+            if lesson.pedagogy_version != "v2_ladder":
+                continue
+            for rung in lesson.rungs:
+                if concept_id in rung.concept_ids:
+                    return session, rung
+        return None
+
+
+def _validate_v2_lesson(
+    session: Session,
+    lesson: Lesson,
+    bundle_objective_ids: set[str],
+    graph: ConceptGraph,
+) -> None:
+    """Cross-validate v2_ladder rungs, starter @macros, learning goals, and optional practice."""
+    for rung in lesson.rungs:
+        for cid in rung.concept_ids:
+            graph.get(cid)
+        if rung.starter_macro is not None:
+            try:
+                spec = get_macro(rung.starter_macro)
+            except UnknownMacroError as exc:
+                raise ValueError(
+                    f"Lesson {lesson.lesson_id} rung {rung.rung} references unknown starter_macro {rung.starter_macro!r}"
+                ) from exc
+            if spec.mode != "lesson":
+                raise ValueError(
+                    f"Lesson {lesson.lesson_id} rung {rung.rung} starter_macro {rung.starter_macro!r} "
+                    f"has mode {spec.mode!r}, expected 'lesson'"
+                )
+    if not (2 <= len(lesson.learning_goals) <= 4):
+        raise ValueError(
+            f"Lesson {lesson.lesson_id} must declare between 2 and 4 learning_goals, got {len(lesson.learning_goals)}."
+        )
+    for goal in lesson.learning_goals:
+        if goal.objective_id not in bundle_objective_ids:
+            raise ValueError(
+                f"LearningGoal {goal.goal_id} references objective_id {goal.objective_id!r} "
+                f"outside session {session.session_id}"
+            )
+        graph.get(goal.concept_id)
+    if not session.has_test and lesson.optional_practice:
+        raise ValueError(f"Non-tested lesson {lesson.lesson_id} must not declare optional_practice.")
+    if len(lesson.optional_practice) > 2:
+        raise ValueError(
+            f"Lesson {lesson.lesson_id} optional_practice is capped at 2 questions, got {len(lesson.optional_practice)}."
+        )
+    seen_practice_ids: set[str] = set()
+    for practice in lesson.optional_practice:
+        if practice.practice_id in seen_practice_ids:
+            raise ValueError(f"Duplicate practice_id {practice.practice_id!r} in lesson {lesson.lesson_id}")
+        seen_practice_ids.add(practice.practice_id)
+        graph.get(practice.concept_id)
+
 
 def _hydrate_widget_tokens(raw: Any, *, companies: list[dict[str, Any]]) -> Any:
     if isinstance(raw, dict):
@@ -164,9 +234,11 @@ def load_curriculum(content_dir: Path = DEFAULT_CONTENT_DIR) -> CurriculumCatalo
                         raise ValueError(f"Unknown track_id {session.track_id!r} on session {session.session_id}")
                     if lesson.session_id != session.session_id or lesson.lesson_id != session.lesson_id:
                         raise ValueError(f"Lesson/Session mismatch for {session.session_id}")
+                    bundle_objective_ids: set[str] = set()
                     for obj in bundle.objectives:
                         if obj.session_id != session.session_id:
                             raise ValueError(f"Objective {obj.objective_id} session_id mismatch")
+                        bundle_objective_ids.add(obj.objective_id)
                         for cid in obj.concept_ids:
                             graph.get(cid)
                     for beat in lesson.beats:
@@ -178,9 +250,20 @@ def load_curriculum(content_dir: Path = DEFAULT_CONTENT_DIR) -> CurriculumCatalo
                                 graph.get(term)
                         if beat.check is not None:
                             graph.get(beat.check.concept_id)
+                    if lesson.pedagogy_version == "v2_ladder":
+                        _validate_v2_lesson(session, lesson, bundle_objective_ids, graph)
                     sessions.append(session)
                     lessons_by_session[session.session_id] = lesson
                     objectives_by_session[session.session_id] = list(bundle.objectives)
+
+    session_tracks = {s.session_id: s.track_id for s in sessions}
+    for concept in graph.all_concepts():
+        intro_sid = concept.introduced_in_session_id
+        if intro_sid is not None and intro_sid in session_tracks and session_tracks[intro_sid] != concept.track_id:
+            raise ValueError(
+                f"Concept {concept.concept_id} belongs to {concept.track_id} "
+                f"but is introduced in {intro_sid} ({session_tracks[intro_sid]})"
+            )
 
     callback_errors = graph.validate_session_callbacks(sessions)
     if callback_errors:

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -83,21 +83,20 @@ def find_remediation_beats(
     return resolved
 
 
-_RAW_GRADER_MARKERS = (
-    "Misclassified ",
-    " -> ",
-    "Does not match Damodaran",
-    "Review this concept in the lesson",
-    "outside ±",
-    "Could not parse",
-    "Unit mismatch:",
-    "No numeric value",
-    "No answer",
-    "Selected option",
-    "Received ",
-    "Stub rubric",
+_RAW_GRADER_RE = re.compile(
+    r"Misclassified | -> |Does not match Damodaran|Review this concept in the lesson"
+    r"|outside ±|Could not parse|Unit mismatch:|No numeric value|No answer|Selected option|Received |Stub rubric"
 )
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
+_RUBRIC_POINTS_RE = re.compile(
+    r"\s*(?:\(\s*\d+\s*/\s*\d+(?:\s*(?:pts?|points?))?\s*\)|\b\d+\s*/\s*\d+\s*(?:pts?|points?)\b)",
+    re.I,
+)
+
+
+def strip_rubric_points(raw: str) -> str:
+    """Remove rubric point fractions like '(0/3 pts)' from learner-facing assessment text."""
+    return " ".join(_RUBRIC_POINTS_RE.sub("", raw).split())
 
 
 def _first_plain_sentence(raw: str) -> str | None:
@@ -106,8 +105,8 @@ def _first_plain_sentence(raw: str) -> str | None:
     for prefix in ("Incorrect — ", "Incorrect - "):
         if text.startswith(prefix):
             text = text[len(prefix) :].strip()
-    text = " ".join(text.split())
-    if not text or any(marker in text for marker in _RAW_GRADER_MARKERS):
+    text = strip_rubric_points(text)
+    if not text or _RAW_GRADER_RE.search(text):
         return None
     sentence = _SENTENCE_SPLIT.split(text, maxsplit=1)[0].strip()
     if len(sentence) > 140:
@@ -175,7 +174,8 @@ def evaluate_attempt_outcome(
 
     grades_by_obj: dict[ObjectiveId, list[ItemGrade]] = {}
     for grade in enriched_grades:
-        grades_by_obj.setdefault(grade.objective_id, []).append(grade)
+        if grade.role != "interleaved_review":
+            grades_by_obj.setdefault(grade.objective_id, []).append(grade)
 
     objective_outcomes = [
         ObjectiveOutcome(
@@ -195,54 +195,62 @@ def evaluate_attempt_outcome(
     ]
 
     failed_critical = [o.objective_id for o in objective_outcomes if o.critical and not o.passed]
-    overall_passed = len(failed_critical) == 0 and all(o.passed for o in objective_outcomes)
+    overall_passed = not failed_critical and all(o.passed for o in objective_outcomes)
 
-    # Build per-Concept diagnostic work order (primary result surface — never an aggregate score).
+    # Build per-Concept diagnostic work order (keep current_lesson concepts isolated from interleaved_review misses).
     ordered_concepts: list[ConceptId] = []
-    concept_hits: dict[ConceptId, list[ItemGrade]] = {}
+    cur_hits: dict[ConceptId, list[ItemGrade]] = {}
+    rev_hits: dict[ConceptId, list[ItemGrade]] = {}
+    cur_reasons: dict[ConceptId, list[str]] = {}
+    rev_reasons: dict[ConceptId, list[str]] = {}
     explicit_beats_by_concept: dict[ConceptId, list[BeatId]] = {}
-    gap_reasons: dict[ConceptId, list[str]] = {}
 
     for grade in enriched_grades:
+        is_rev = grade.role == "interleaved_review"
+        hits_map, reasons_map = (rev_hits, rev_reasons) if is_rev else (cur_hits, cur_reasons)
         touched = list(grade.concept_ids)
         if grade.remediation is not None and grade.remediation.concept_id not in touched:
             touched.append(grade.remediation.concept_id)
         for cid in touched:
             if cid not in ordered_concepts:
                 ordered_concepts.append(cid)
-            concept_hits.setdefault(cid, []).append(grade)
+            hits_map.setdefault(cid, []).append(grade)
         if not grade.correct and grade.remediation is not None:
             rcid = grade.remediation.concept_id
-            if grade.remediation.beat_id is not None:
+            if not is_rev and grade.remediation.beat_id is not None:
                 explicit_beats_by_concept.setdefault(rcid, []).append(grade.remediation.beat_id)
-            gap_reasons.setdefault(rcid, []).append(grade.remediation.reason)
+            reasons_map.setdefault(rcid, []).append(grade.remediation.reason)
 
     failed_critical_set = set(failed_critical)
     used_reasons: set[str] = set()
     breakdown: list[ConceptBreakdown] = []
     for cid in ordered_concepts:
         title = concept_titles.get(cid, cid)
-        hits = concept_hits.get(cid, [])
+        has_current = bool(cur_hits.get(cid))
+        hits = cur_hits[cid] if has_current else rev_hits.get(cid, [])
+        reasons = cur_reasons.get(cid, []) if has_current else rev_reasons.get(cid, [])
         failed_hits = [g for g in hits if not g.correct]
-        correct_count = len(hits) - len(failed_hits)
-        hit_failed_critical = any(g.objective_id in failed_critical_set for g in failed_hits)
-        concept_passed = (not failed_hits and cid not in gap_reasons) or (
-            not hit_failed_critical and meets_pass_threshold(correct_count, len(hits))
+        hit_failed_critical = has_current and any(g.objective_id in failed_critical_set for g in failed_hits)
+        concept_passed = (not failed_hits and not reasons) or (
+            not hit_failed_critical and meets_pass_threshold(len(hits) - len(failed_hits), len(hits))
         )
         if concept_passed:
-            breakdown.append(
-                ConceptBreakdown(concept_id=cid, status="solid", summary=f"You have {title}.", remediation_beat_ids=[])
-            )
+            summary, beats = f"You have {title}.", []
         else:
             beats = find_remediation_beats(
                 cid, lesson, explicit_beats_by_concept.get(cid, ()), allow_fallback=(cid in session_concept_ids)
             )
             summary = _synthesize_gap_summary(
-                title, gap_reasons.get(cid, ()), [g.justification for g in failed_hits], used_reasons=used_reasons
+                title, reasons, [g.justification for g in failed_hits], used_reasons=used_reasons
             )
-            breakdown.append(
-                ConceptBreakdown(concept_id=cid, status="gap", summary=summary, remediation_beat_ids=beats)
+        breakdown.append(
+            ConceptBreakdown(
+                concept_id=cid,
+                status="solid" if concept_passed else "gap",
+                summary=summary,
+                remediation_beat_ids=beats,
             )
+        )
 
     return AttemptEvaluation(
         passed=overall_passed,
@@ -260,6 +268,8 @@ def compute_dependent_session_gates(
     completed_session_ids: set[SessionId],
     unlock_all: bool,
     attempt_passed: bool,
+    completed_lab_ids: Collection[str] = (),
+    enabled_lab_ids: Collection[str] | None = None,
 ) -> tuple[list[SessionId], list[SessionId], SessionId | None, str | None]:
     """Compute linear next-session unlock state after a submitted Assessment Attempt."""
     effective_completed = set(completed_session_ids)
@@ -268,6 +278,8 @@ def compute_dependent_session_gates(
     progression = compute_curriculum_progression(
         catalog,
         completed_session_ids=effective_completed,
+        completed_lab_ids=completed_lab_ids,
+        enabled_lab_ids=enabled_lab_ids,
         unlock_all=unlock_all,
     )
     current = progression.get_session(session_id)

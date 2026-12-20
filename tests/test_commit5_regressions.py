@@ -279,13 +279,17 @@ def test_def0027_model_errors_hide_provider_internals_on_http_and_sse() -> None:
             assert r_turn.json()["detail"]["message"] == PUBLIC_MODEL_ERROR_MESSAGE
             assert "sk-secret-999" not in r_turn.text
 
-            # 3) /turn/stream pre-ack error -> HTTP 502 with safe message (when session not yet started)
+            # 3) /turn/stream opens SSE with ack/status before model calls, then emits error frame with safe message
             r_stream_pre = client.post(
                 f"/api/lesson/{session_id}/turn/stream",
                 json={"action": "message", "message": "hello"},
             )
-            assert r_stream_pre.status_code == 502
-            assert r_stream_pre.json()["detail"]["message"] == PUBLIC_MODEL_ERROR_MESSAGE
+            assert r_stream_pre.status_code == 200
+            pre_frames = _parse_sse(r_stream_pre.text)
+            assert pre_frames[0][0] == "ack"
+            assert pre_frames[-1][0] == "error"
+            assert pre_frames[-1][1]["call_id"] == "mcall.secret_leak_check"
+            assert pre_frames[-1][1]["message"] == PUBLIC_MODEL_ERROR_MESSAGE
             assert "sk-secret-999" not in r_stream_pre.text
             assert "gpt-5-mini" not in r_stream_pre.text
     finally:
@@ -315,11 +319,14 @@ def test_def0027_model_errors_hide_provider_internals_on_http_and_sse() -> None:
 
 def test_def0029_atomic_turn_dedup_concurrent_writes_and_stream_persist_failure(tmp_path: Path) -> None:
     """DEF-0029: duplicate client_turn_id writes once (zero double mastery), concurrent threads serialize, SSE emits error frame on DB failure."""
+    from persistence.progression import set_unlock_all
+
     db_file = tmp_path / "concurrent.db"
     app = create_app(str(db_file))
-    session_id = "session.1_00_preview"
+    session_id = "session.2_00_preview"
     user_id = "learner-atomic"
     try:
+        set_unlock_all(app.state.db, user_id=user_id, unlock_all=True)
         service = app.state.lesson_service
         started = service.start_or_resume(user_id=user_id, session_id=session_id)
         beat0 = started.lesson.beats[0]
@@ -489,7 +496,6 @@ def test_def0030_retrieval_backend_errors_map_to_http_503(monkeypatch: pytest.Mo
             for path, payload in (
                 ("/api/lesson/session.1_00_preview/start", None),
                 ("/api/lesson/session.1_00_preview/turn", {"action": "message", "message": "hello"}),
-                ("/api/lesson/session.1_00_preview/turn/stream", {"action": "message", "message": "hello"}),
             ):
                 res = client.post(path, json=payload) if payload is not None else client.post(path)
                 assert res.status_code == 503, f"Expected 503 for {path}, got {res.status_code}: {res.text}"
@@ -498,6 +504,18 @@ def test_def0030_retrieval_backend_errors_map_to_http_503(monkeypatch: pytest.Mo
                     "message": PUBLIC_RETRIEVAL_ERROR_MESSAGE,
                 }
                 assert "network down" not in res.text
+
+            r_stream_ret = client.post(
+                "/api/lesson/session.1_00_preview/turn/stream",
+                json={"action": "message", "message": "hello"},
+            )
+            assert r_stream_ret.status_code == 200
+            ret_frames = _parse_sse(r_stream_ret.text)
+            assert ret_frames[0][0] == "ack"
+            assert ret_frames[-1][0] == "error"
+            assert ret_frames[-1][1]["error"] == "retrieval_unavailable"
+            assert ret_frames[-1][1]["message"] == PUBLIC_RETRIEVAL_ERROR_MESSAGE
+            assert "network down" not in r_stream_ret.text
 
             r_meta = client.get("/api/dev/retrieval/meta")
             assert r_meta.status_code == 503

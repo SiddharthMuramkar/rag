@@ -6,17 +6,44 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from core.domain.ids import (
     BeatId,
+    ChunkId,
     ConceptId,
+    GoalId,
     LessonId,
     ModuleId,
     ObjectiveId,
     SessionId,
+    SlugId,
     TrackId,
     WidgetName,
 )
 from core.domain.retrieval import SourceRef
 
 BeatAnchor = Literal["before_text", "inline", "after_text"]
+PedagogyVersion = Literal["v1_beats", "v2_ladder"]
+RungNumber = Literal[1, 2, 3]
+GoalEvidenceStatus = Literal["not_yet", "observed", "verified"]
+
+
+def _normalize_question_choices(
+    choices: list[str] | None,
+    correct_choice: str | None,
+    expected_idea: str,
+) -> tuple[list[str] | None, str | None]:
+    if correct_choice is not None:
+        if not choices or correct_choice not in choices:
+            raise ValueError("correct_choice must be one of the authored choices.")
+    if choices is None:
+        return None, correct_choice
+    if len(choices) == 0:
+        return None, None
+    if len(choices) < 2:
+        raise ValueError("choices must include at least two options.")
+    if correct_choice is None:
+        if expected_idea in choices:
+            return choices, expected_idea
+        raise ValueError("choices requires an explicit correct_choice matching one of the options.")
+    return choices, correct_choice
 
 
 class Paragraph(BaseModel):
@@ -42,20 +69,9 @@ class CheckQuestion(BaseModel):
 
     @model_validator(mode="after")
     def _validate_choices(self) -> Self:
-        if self.correct_choice is not None:
-            if not self.choices or self.correct_choice not in self.choices:
-                raise ValueError("correct_choice must be one of the authored choices.")
-        if self.choices is not None:
-            if len(self.choices) == 0:
-                object.__setattr__(self, "choices", None)
-                return self
-            if len(self.choices) < 2:
-                raise ValueError("choices must include at least two options.")
-            if self.correct_choice is None:
-                if self.expected_idea in self.choices:
-                    object.__setattr__(self, "correct_choice", self.expected_idea)
-                else:
-                    raise ValueError("choices requires an explicit correct_choice matching one of the options.")
+        choices, correct = _normalize_question_choices(self.choices, self.correct_choice, self.expected_idea)
+        object.__setattr__(self, "choices", choices)
+        object.__setattr__(self, "correct_choice", correct)
         return self
 
 
@@ -87,14 +103,79 @@ class Beat(BaseModel):
     check: CheckQuestion | None = None
 
 
+class LadderRung(BaseModel):
+    """One rung on a v2 Lesson's three-step Abstraction Ladder from everyday question to sourced exhibit."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    rung: RungNumber
+    title: str = Field(min_length=1)
+    guiding_question: str = Field(min_length=1)
+    summary: str = Field(min_length=1)
+    concept_ids: list[ConceptId] = Field(min_length=1)
+    starter_macro: str | None = None
+    source_refs: list[SourceRef] = Field(default_factory=list)
+
+
+class LearningGoal(BaseModel):
+    """An observable statement of what a Learner should explain, predict, or demonstrate during a v2 Lesson."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    goal_id: GoalId
+    objective_id: ObjectiveId
+    concept_id: ConceptId
+    statement: str = Field(min_length=1)
+    evidence_hint: str = Field(min_length=1)
+
+
+class PracticeQuestion(BaseModel):
+    """An optional ungraded wrap-up question with fresh inputs offered before starting an isolated Mastery Test."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    practice_id: SlugId
+    concept_id: ConceptId
+    prompt: str = Field(min_length=1)
+    expected_idea: str = Field(min_length=1)
+    choices: list[str] | None = None
+    correct_choice: str | None = None
+
+    @model_validator(mode="after")
+    def _validate_choices(self) -> Self:
+        choices, correct = _normalize_question_choices(self.choices, self.correct_choice, self.expected_idea)
+        object.__setattr__(self, "choices", choices)
+        object.__setattr__(self, "correct_choice", correct)
+        return self
+
+
 class Lesson(BaseModel):
-    """The ordered sequence of Beats taught within one Session, authored in session content files."""
+    """A Session's structured teaching plan supporting both frozen v1_beats and v2_ladder Abstraction Ladders."""
 
     model_config = ConfigDict(extra="forbid")
 
     lesson_id: LessonId
     session_id: SessionId
-    beats: list[Beat] = Field(min_length=1)
+    pedagogy_version: PedagogyVersion = "v1_beats"
+    beats: list[Beat] = Field(default_factory=list)
+    rungs: list[LadderRung] = Field(default_factory=list)
+    learning_goals: list[LearningGoal] = Field(default_factory=list)
+    optional_practice: list[PracticeQuestion] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _validate_pedagogy_structure(self) -> Self:
+        if self.pedagogy_version == "v1_beats":
+            if not self.beats:
+                raise ValueError("v1_beats Lesson must include at least one Beat in beats.")
+        else:
+            if [r.rung for r in self.rungs] != [1, 2, 3]:
+                raise ValueError("v2_ladder Lesson must define rungs strictly ordered as [1, 2, 3].")
+            if not self.learning_goals:
+                raise ValueError("v2_ladder Lesson must declare at least one LearningGoal in learning_goals.")
+            goal_ids = [g.goal_id for g in self.learning_goals]
+            if len(set(goal_ids)) != len(goal_ids):
+                raise ValueError("v2_ladder Lesson learning_goals must have unique goal_id values.")
+        return self
 
 
 class Session(BaseModel):
@@ -141,7 +222,7 @@ class Track(BaseModel):
 
 
 class TutorTurn(BaseModel):
-    """The complete structured output emitted by the tutor agent for one learner turn, written by agent/tutor.py."""
+    """The legacy v1 structured output emitted by the tutor agent for one learner turn, written by agent/tutor.py."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -150,3 +231,24 @@ class TutorTurn(BaseModel):
     check: CheckQuestion | None = None
     advance: bool = False
     cited: list[SourceRef] = Field(default_factory=list)
+
+
+class GoalEvidenceUpdate(BaseModel):
+    """An observed or verified update against one authored LearningGoal during a v2 Tutor turn."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    goal_id: GoalId
+    status: GoalEvidenceStatus
+    evidence_note: str = Field(min_length=1)
+
+
+class TutorReply(BaseModel):
+    """Lean strict-schema v2 Tutor output streamed via NativeOutput without untyped widget mounts or inline checks."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    say: list[Paragraph] = Field(min_length=1)
+    cited_chunk_ids: list[ChunkId] = Field(default_factory=list)
+    goal_evidence_updates: list[GoalEvidenceUpdate] = Field(default_factory=list)
+    advance_suggestion: bool = False

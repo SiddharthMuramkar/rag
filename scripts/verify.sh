@@ -39,13 +39,13 @@ echo "==> [1/5] Guardrails & Pydantic -> TypeScript Contract Sync"
 CURRENT_BRANCH="$CURRENT_BRANCH" uv run python scripts/check_guardrails.py
 
 echo "==> [2/5] Python Quality (ruff, mypy, ingestion + eval, pytest coverage)"
-PY_TARGETS=(app.py core persistence retrieval widgets agent assessment mastery api)
+PY_TARGETS=(app.py core persistence retrieval visuals widgets agent labs assessment mastery api)
 uv run ruff check "${PY_TARGETS[@]}" scripts tests
 uv run ruff format --check "${PY_TARGETS[@]}" scripts tests
 uv run mypy "${PY_TARGETS[@]}"
 uv run python -m retrieval.cli ingest
 uv run python -m retrieval.cli eval
-uv run pytest -q -m "not live" --cov=core --cov=persistence --cov=retrieval --cov=widgets --cov=agent --cov=assessment --cov=mastery --cov=api --cov-report=term-missing --cov-fail-under=85
+uv run pytest -q -m "not live" --cov=core --cov=persistence --cov=retrieval --cov=visuals --cov=widgets --cov=agent --cov=labs --cov=assessment --cov=mastery --cov=api --cov-report=term-missing --cov-fail-under=85
 
 echo "==> [3/5] Web Quality (typecheck, lint, vitest coverage, next build)"
 if [ ! -d web/node_modules ]; then

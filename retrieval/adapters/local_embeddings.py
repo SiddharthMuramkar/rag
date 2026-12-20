@@ -6,41 +6,16 @@ import re
 from collections import Counter
 from collections.abc import Sequence
 
+from retrieval.ports import SparseVector
+
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 
 _STOPWORDS = frozenset(
-    {
-        "a",
-        "an",
-        "and",
-        "are",
-        "as",
-        "at",
-        "be",
-        "by",
-        "for",
-        "from",
-        "has",
-        "have",
-        "in",
-        "is",
-        "it",
-        "its",
-        "of",
-        "on",
-        "or",
-        "that",
-        "the",
-        "their",
-        "this",
-        "to",
-        "was",
-        "we",
-        "were",
-        "with",
-        "you",
-        "your",
-    }
+    "a about after an and any are as at be because been before being but by can could did do does doing done during "
+    "for from get got had has have having her here his how if in is it its just me "
+    "my of on or our set she should so some still take than that the "
+    "their them then there these they this those to too until us very was we were "
+    "what when where which while who why will with would you your".split()
 )
 
 # Normalize Damodaran-specific spellings and high-signal finance abbreviations.
@@ -141,4 +116,54 @@ class LocalHashEmbeddings:
         return [self._embed_one(text) for text in texts]
 
     def embed_query(self, text: str) -> list[float]:
+        return self._embed_one(text)
+
+
+_SPARSE_HASH_SPACE = 1_000_000_000
+
+
+def _sparse_index(feature: str) -> int:
+    digest = hashlib.blake2b(feature.encode("utf-8"), digest_size=8).digest()
+    return 1 + (int.from_bytes(digest, "big") % _SPARSE_HASH_SPACE)
+
+
+class LocalSparseEmbeddings:
+    """Deterministic offline SparseEmbeddingPort using hashed lexical unigrams and bigrams."""
+
+    @property
+    def model_id(self) -> str:
+        return "local-sparse-v1"
+
+    def _embed_one(self, text: str) -> SparseVector:
+        tokens = tokenize_finance_text(text)
+        if not tokens:
+            return SparseVector()
+
+        counts: Counter[str] = Counter()
+        for tok in tokens:
+            counts[f"u:{tok}"] += 1
+        for first, second in zip(tokens, tokens[1:], strict=False):
+            counts[f"b:{first}_{second}"] += 1
+
+        weights_by_idx: dict[int, float] = {}
+        for feature, freq in counts.items():
+            weight = 1.0 + math.log(freq)
+            if feature.startswith("b:"):
+                weight *= 1.35
+            idx = _sparse_index(feature)
+            weights_by_idx[idx] = weights_by_idx.get(idx, 0.0) + weight
+
+        norm = math.sqrt(sum(v * v for v in weights_by_idx.values()))
+        if norm == 0.0:
+            return SparseVector()
+        ordered = sorted(weights_by_idx.items())
+        return SparseVector(
+            indices=[idx for idx, _ in ordered],
+            values=[round(val / norm, 6) for _, val in ordered],
+        )
+
+    def embed_sparse_texts(self, texts: Sequence[str]) -> list[SparseVector]:
+        return [self._embed_one(text) for text in texts]
+
+    def embed_sparse_query(self, text: str) -> SparseVector:
         return self._embed_one(text)

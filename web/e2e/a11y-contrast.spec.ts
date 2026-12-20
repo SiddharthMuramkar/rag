@@ -7,6 +7,7 @@
 import { expect, lessonPath, resetLearner, test, type E2EFixtures } from "./fixtures";
 import {
   firstTwoLessons,
+  firstV1Lesson,
   lessonBeats,
   openAccountMenu,
   openConceptSheet,
@@ -14,12 +15,14 @@ import {
   openStepPopover,
   passStepAndContinue,
   stepPill,
+  unlockAll,
 } from "./helpers/lesson";
 
 type Page = E2EFixtures["signedInPage"];
 type Locator = ReturnType<Page["locator"]>;
 
 const [FIRST, SECOND] = firstTwoLessons();
+const FIRST_V1 = firstV1Lesson();
 const SCHEMES = ["light", "dark"] as const;
 const AA = 4.5;
 
@@ -185,8 +188,24 @@ for (const scheme of SCHEMES) {
     resetLearner();
     await page.emulateMedia({ colorScheme: scheme });
     await openLesson(page, FIRST.sessionId);
-    const idea = lessonBeats(FIRST.sessionId)[0]?.expectedIdea;
-    if (!idea) throw new Error(`${FIRST.sessionId} step 1 has no check answer`);
+    const v2Next = page.getByTestId("continue-button");
+    await expect(v2Next).toBeEnabled();
+    await expectAA(v2Next, `v2 Continue (${scheme})`);
+
+    signedInDiagnostics.allowResponse(
+      (res) => res.status() === 403 && res.url().includes(encodeURIComponent(SECOND.sessionId)),
+    );
+    await page.goto(lessonPath(SECOND.sessionId));
+    const locked = page.getByTestId("locked-lesson");
+    await expectAA(locked.getByRole("heading"), `locked heading (${scheme})`);
+    await expectAA(locked.getByRole("link", { name: "Go to that lesson" }), `locked link (${scheme})`);
+    expect(signedInDiagnostics.consoleErrors.filter((line) => !/status of 403/.test(line))).toEqual([]);
+    signedInDiagnostics.clear();
+
+    await unlockAll(page);
+    await openLesson(page, FIRST_V1.sessionId);
+    const idea = lessonBeats(FIRST_V1.sessionId)[0]?.expectedIdea;
+    if (!idea) throw new Error(`${FIRST_V1.sessionId} step 1 has no check answer`);
     const card = page.getByTestId("check-card");
     const answer = card.getByRole("textbox", { name: "Your answer" });
     await answer.fill(idea);
@@ -198,16 +217,6 @@ for (const scheme of SCHEMES) {
     const next = page.getByTestId("continue-button");
     await expect(next).toBeEnabled();
     await expectAA(next, `Continue (${scheme})`);
-
-    signedInDiagnostics.allowResponse(
-      (res) => res.status() === 403 && res.url().includes(encodeURIComponent(SECOND.sessionId)),
-    );
-    await page.goto(lessonPath(SECOND.sessionId));
-    const locked = page.getByTestId("locked-lesson");
-    await expectAA(locked.getByRole("heading"), `locked heading (${scheme})`);
-    await expectAA(locked.getByRole("link", { name: "Go to that lesson" }), `locked link (${scheme})`);
-    expect(signedInDiagnostics.consoleErrors.filter((line) => !/status of 403/.test(line))).toEqual([]);
-    signedInDiagnostics.clear();
   });
 
   test(`landing text reaches 4.5:1 (${scheme})`, async ({ page }) => {

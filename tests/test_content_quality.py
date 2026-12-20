@@ -2,12 +2,19 @@
 
 from __future__ import annotations
 
+import json
 import re
+from pathlib import Path
 
 from agent.plain_language import find_internal_terms
 from core.loader import load_concept_graph, load_curriculum
+from visuals.step_openers import resolve_step_opener
 
-# All 7 courses (163 lessons / 489 beats / 76 concepts) strictly held to authored beginner-ready quality.
+REPO_ROOT = Path(__file__).resolve().parents[1]
+BANNED_JARGON_PATH = REPO_ROOT / "web" / "src" / "copy" / "bannedJargon.json"
+LEGACY_COMPANY_LEAK_RE = re.compile(r"\b(Google|Navistar)\b", re.IGNORECASE)
+
+# All 7 courses (163 lessons / 489 steps / 76 concepts) strictly held to authored beginner-ready quality.
 AUTHORED_TRACKS: frozenset[str] = frozenset(
     {
         "track.1_accounting",
@@ -39,10 +46,53 @@ SLIDE_DEBRIS_RE = re.compile(
 UNPUNCTUATED_RUN_RE = re.compile(r"(?:[A-Za-z0-9'\-]+\s+){45,}[A-Za-z0-9'\-]+")
 
 
+def _load_system_jargon_rules() -> list[tuple[str, re.Pattern[str]]]:
+    data = json.loads(BANNED_JARGON_PATH.read_text(encoding="utf-8"))
+    return [
+        (rule["id"], re.compile(rule["pattern"], 0 if rule.get("case_sensitive") else re.IGNORECASE))
+        for rule in data["tiers"]["system"]
+    ]
+
+
+def _assert_clean_prose(text: str, *, loc: str) -> None:
+    assert not LIGATURE_OR_CORRUPTION_RE.search(text), f"PDF ligature/corruption in {loc}: {text[:120]!r}"
+    assert not RAW_PDF_BULLET_RE.search(text), f"Raw PDF bullet marker in {loc}: {text[:120]!r}"
+    assert not SLIDE_DEBRIS_RE.search(text), f"Raw slide/URL debris in {loc}: {text[:120]!r}"
+    assert not find_internal_terms(text), f"Internal terms in {loc}: {text[:120]!r}"
+    for chunk in re.split(r"[.?!]", text):
+        assert not UNPUNCTUATED_RUN_RE.search(chunk), f"Unpunctuated run (>45 words) in {loc}: {chunk[:120]!r}"
+
+
+def _assert_clean_v2_text(
+    text: str,
+    *,
+    loc: str,
+    jargon_rules: list[tuple[str, re.Pattern[str]]],
+) -> None:
+    _assert_clean_prose(text, loc=loc)
+    assert not LEGACY_COMPANY_LEAK_RE.search(text), f"Legacy Google/Navistar leak in {loc}: {text[:120]!r}"
+    for rule_id, pattern in jargon_rules:
+        assert not pattern.search(text), f"Banned jargon ({rule_id}) in {loc}: {text[:120]!r}"
+
+
+def _assert_clean_title(title: str, *, loc: str) -> None:
+    cleaned = title.strip()
+    assert cleaned.lower() not in {"key takeaways", "applied exercise & synthesis"}, (
+        f"Generic title on {loc}: {cleaned!r}"
+    )
+    assert not cleaned.isupper(), f"ALL-CAPS title on {loc}: {cleaned!r}"
+    assert not cleaned.endswith("..") and not cleaned.endswith("…") and not cleaned.endswith("…."), (
+        f"Ellipsis-broken title on {loc}: {cleaned!r}"
+    )
+    assert not cleaned.lower().startswith("session "), f"Raw slide header on {loc}: {cleaned!r}"
+    assert not find_internal_terms(cleaned), f"Internal term in {loc} title: {cleaned!r}"
+
+
 def test_authored_tracks_meet_content_quality_bar() -> None:
-    """Every lesson, beat, check, title, and concept across all 7 tracks must pass strict quality gates."""
+    """Every lesson, beat/rung, check/practice, title, and concept across all 7 tracks must pass strict quality gates."""
     catalog = load_curriculum()
     graph = load_concept_graph()
+    jargon_rules = _load_system_jargon_rules()
 
     assert {t.track_id for t in catalog.tracks} == AUTHORED_TRACKS
 
@@ -64,11 +114,13 @@ def test_authored_tracks_meet_content_quality_bar() -> None:
                 f"Internal terms in {concept.concept_id} misconception: {misconception!r}"
             )
 
-    # 2. Session, beat, paragraph, widget, and check quality gates (all 163 sessions / 489 beats)
+    # 2. Session, beat/rung, paragraph/goal, widget/macro, and check/practice quality gates (163 sessions / 489 steps)
     authored_sessions = [s for s in catalog.sessions if s.track_id in AUTHORED_TRACKS]
     assert len(authored_sessions) == 163
 
-    total_beats = 0
+    total_v1_beats = 0
+    total_v2_rungs = 0
+    v2_lessons = 0
     for session in authored_sessions:
         assert "cashflow" not in session.title.lower(), (
             f"Use 'Cash Flow' (two words) in session title: {session.session_id}: {session.title!r}"
@@ -86,18 +138,73 @@ def test_authored_tracks_meet_content_quality_bar() -> None:
             )
 
         lesson = catalog.get_lesson(session.session_id)
+        if lesson.pedagogy_version == "v2_ladder":
+            v2_lessons += 1
+            assert lesson.beats == [], f"v2_ladder lesson {lesson.lesson_id} must not carry legacy beats"
+            assert [r.rung for r in lesson.rungs] == [1, 2, 3], f"{lesson.lesson_id} must have rungs [1, 2, 3]"
+            assert 2 <= len(lesson.learning_goals) <= 4, f"{lesson.lesson_id} needs 2-4 learning_goals"
+            if session.has_test:
+                assert 1 <= len(lesson.optional_practice) <= 2, f"{lesson.lesson_id} needs 1-2 optional_practice items"
+            else:
+                assert lesson.optional_practice == [], f"Exercise-only {lesson.lesson_id} must have 0 optional_practice"
+
+            objective_ids = {obj.objective_id for obj in catalog.get_objectives(session.session_id)}
+            for rung in lesson.rungs:
+                total_v2_rungs += 1
+                where = f"{lesson.lesson_id}:R{rung.rung}"
+                _assert_clean_title(rung.title, loc=where)
+                _assert_clean_v2_text(rung.title, loc=f"{where}.title", jargon_rules=jargon_rules)
+                _assert_clean_v2_text(rung.guiding_question, loc=f"{where}.guiding_question", jargon_rules=jargon_rules)
+                _assert_clean_v2_text(rung.summary, loc=f"{where}.summary", jargon_rules=jargon_rules)
+                assert rung.starter_macro is not None, f"{where} missing starter_macro"
+                resolve_step_opener(session.session_id, rung.rung, starter_macro=rung.starter_macro)
+                for cid in rung.concept_ids:
+                    assert cid in concepts_by_id, f"Unknown concept {cid} in {where}"
+
+            for goal in lesson.learning_goals:
+                assert goal.objective_id in objective_ids, f"Unknown objective {goal.objective_id} on {goal.goal_id}"
+                assert goal.concept_id in concepts_by_id, f"Unknown concept {goal.concept_id} on {goal.goal_id}"
+                _assert_clean_v2_text(
+                    goal.statement, loc=f"{lesson.lesson_id}:{goal.goal_id}.statement", jargon_rules=jargon_rules
+                )
+                _assert_clean_v2_text(
+                    goal.evidence_hint,
+                    loc=f"{lesson.lesson_id}:{goal.goal_id}.evidence_hint",
+                    jargon_rules=jargon_rules,
+                )
+
+            for practice in lesson.optional_practice:
+                assert practice.concept_id in concepts_by_id
+                for pat in TEMPLATE_CHECK_PATTERNS:
+                    assert not pat.search(practice.prompt), (
+                        f"Template prompt pattern {pat.pattern!r} in {lesson.lesson_id}:{practice.practice_id}"
+                    )
+                _assert_clean_v2_text(
+                    practice.prompt,
+                    loc=f"{lesson.lesson_id}:{practice.practice_id}.prompt",
+                    jargon_rules=jargon_rules,
+                )
+                _assert_clean_v2_text(
+                    practice.expected_idea,
+                    loc=f"{lesson.lesson_id}:{practice.practice_id}.expected_idea",
+                    jargon_rules=jargon_rules,
+                )
+                if practice.choices is not None:
+                    assert len(practice.choices) >= 3, f"{practice.practice_id} must author >= 3 choices"
+                    assert practice.correct_choice in practice.choices, (
+                        f"{practice.practice_id} correct_choice must be in choices"
+                    )
+                    for idx, choice in enumerate(practice.choices):
+                        _assert_clean_v2_text(
+                            choice,
+                            loc=f"{lesson.lesson_id}:{practice.practice_id}.choice[{idx}]",
+                            jargon_rules=jargon_rules,
+                        )
+            continue
+
         for beat in lesson.beats:
-            total_beats += 1
-            title = beat.title.strip()
-            assert title.lower() not in {"key takeaways", "applied exercise & synthesis"}, (
-                f"Generic beat title on {beat.beat_id}: {title!r}"
-            )
-            assert not title.isupper(), f"ALL-CAPS slide title on {beat.beat_id}: {title!r}"
-            assert not title.endswith("..") and not title.endswith("…") and not title.endswith("…."), (
-                f"Ellipsis-broken title on {beat.beat_id}: {title!r}"
-            )
-            assert not title.lower().startswith("session "), f"Raw slide header on {beat.beat_id}: {title!r}"
-            assert not find_internal_terms(title), f"Internal term in {beat.beat_id} title: {title!r}"
+            total_v1_beats += 1
+            _assert_clean_title(beat.title, loc=beat.beat_id)
 
             # Every beat mounts >= 1 interactive visual and declares explicit allowed_widgets covering all mounts
             assert beat.widgets, f"Beat {beat.beat_id} has an empty picture pane (no widgets mounted)"
@@ -108,22 +215,7 @@ def test_authored_tracks_meet_content_quality_bar() -> None:
                 )
 
             for idx, para in enumerate(beat.paragraphs):
-                assert not LIGATURE_OR_CORRUPTION_RE.search(para.text), (
-                    f"PDF ligature/corruption in {beat.beat_id} paragraph {idx}: {para.text[:120]!r}"
-                )
-                assert not RAW_PDF_BULLET_RE.search(para.text), (
-                    f"Raw PDF bullet marker in {beat.beat_id} paragraph {idx}: {para.text[:120]!r}"
-                )
-                assert not SLIDE_DEBRIS_RE.search(para.text), (
-                    f"Raw slide/URL debris in {beat.beat_id} paragraph {idx}: {para.text[:120]!r}"
-                )
-                assert not find_internal_terms(para.text), (
-                    f"Internal terms in {beat.beat_id} paragraph {idx}: {para.text[:120]!r}"
-                )
-                for chunk in re.split(r"[.?!]", para.text):
-                    assert not UNPUNCTUATED_RUN_RE.search(chunk), (
-                        f"Unpunctuated ASR-like run (>45 words) in {beat.beat_id} paragraph {idx}: {chunk[:120]!r}"
-                    )
+                _assert_clean_prose(para.text, loc=f"{beat.beat_id} paragraph {idx}")
 
             assert beat.check is not None, f"Beat {beat.beat_id} is missing an authored CheckQuestion"
             for pat in TEMPLATE_CHECK_PATTERNS:
@@ -142,13 +234,24 @@ def test_authored_tracks_meet_content_quality_bar() -> None:
             for choice in beat.check.choices:
                 assert not find_internal_terms(choice), f"Internal terms in {beat.beat_id} choice: {choice!r}"
 
-    assert total_beats == 489
+    assert v2_lessons == 12
+    assert total_v2_rungs == 36
+    assert total_v1_beats == 453
+    assert total_v1_beats + total_v2_rungs == 489
 
 
 def test_accounting_lesson_1_starts_with_clinic_invoice_and_no_sec_filings() -> None:
-    """Course 1 Step 1 opens with the ClinicInvoice demo matching /how-it-works — zero SEC filings."""
+    """Course 1 Step 1 opens with the Clinic scenario matching /how-it-works — zero SEC filings."""
     catalog = load_curriculum()
     lesson = catalog.get_lesson("session.1_00_preview")
+    if lesson.pedagogy_version == "v2_ladder":
+        rung1 = lesson.rungs[0]
+        assert rung1.starter_macro == "clinic_scenario"
+        rung1_text = f"{rung1.title} {rung1.guiding_question} {rung1.summary}".lower()
+        assert "clinic" in rung1_text
+        all_rung_text = " ".join(f"{r.title} {r.guiding_question} {r.summary}" for r in lesson.rungs).lower()
+        assert "10-k" not in all_rung_text and "sec filing" not in all_rung_text
+        return
     beat1 = lesson.beats[0]
     assert [m.widget for m in beat1.widgets] == ["ClinicInvoice"]
     assert beat1.allowed_widgets == ["ClinicInvoice"]

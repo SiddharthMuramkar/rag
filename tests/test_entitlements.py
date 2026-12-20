@@ -451,6 +451,9 @@ def test_migration_004_applies_cleanly_alongside_001_to_003_and_enforces_constra
         "004_entitlements.sql",
         "005_turn_idempotency.sql",
         "006_seed_metadata.sql",
+        "007_v2_memory_and_telemetry.sql",
+        "008_v2_labs_and_briefs.sql",
+        "009_v2_retrieval_preview_only.sql",
     ]
     assert second == []
     assert applied_versions(db) == first

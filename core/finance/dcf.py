@@ -45,6 +45,24 @@ class SimpleFcffValuationResult:
     terminal_share_pct: float | None
 
 
+MAX_PROJECTION_YEARS = 50
+MAX_TERMINAL_YEARS = 200.0
+
+
+def _finite(value: float, name: str) -> float:
+    f = float(value)
+    if not math.isfinite(f):
+        raise ValueError(f"{name} must be finite")
+    return f
+
+
+def _rf(value: float, digits: int = 2) -> float:
+    f = float(value)
+    if not math.isfinite(f):
+        raise OverflowError("DCF calculation overflowed finite range")
+    return round(f, digits)
+
+
 def compute_terminal_value(
     *,
     final_year_fcff: float,
@@ -53,15 +71,40 @@ def compute_terminal_value(
     years_to_terminal: float,
 ) -> TerminalValueResult:
     """Gordon growth terminal value and PV; returns None pair when WACC <= terminal growth."""
+    final_year_fcff = _finite(final_year_fcff, "final_year_fcff")
+    years_to_terminal = _finite(years_to_terminal, "years_to_terminal")
+    if years_to_terminal < 0.0 or years_to_terminal > MAX_TERMINAL_YEARS:
+        raise ValueError(f"years_to_terminal must be between 0 and {int(MAX_TERMINAL_YEARS)}")
     rate = wacc_pct / 100.0
     growth = terminal_growth_pct / 100.0
-    if not (math.isfinite(rate) and math.isfinite(growth) and rate > growth and rate > -1.0):
+    if not (
+        math.isfinite(final_year_fcff)
+        and math.isfinite(years_to_terminal)
+        and math.isfinite(rate)
+        and math.isfinite(growth)
+        and rate > growth
+        and rate > -1.0
+    ):
         return TerminalValueResult(terminal_value=None, pv_terminal_value=None)
     tv = (final_year_fcff * (1.0 + growth)) / (rate - growth)
-    pv_tv = tv / ((1.0 + rate) ** years_to_terminal)
+    if not math.isfinite(tv):
+        return TerminalValueResult(terminal_value=None, pv_terminal_value=None)
+    try:
+        factor = (1.0 + rate) ** years_to_terminal
+    except OverflowError:
+        pv_tv = 0.0
+    else:
+        if math.isinf(factor):
+            pv_tv = 0.0
+        elif factor == 0.0:
+            raise OverflowError("terminal discount factor overflowed finite range")
+        else:
+            pv_tv = tv / factor
+    if not math.isfinite(pv_tv):
+        return TerminalValueResult(terminal_value=None, pv_terminal_value=None)
     return TerminalValueResult(
-        terminal_value=round(tv, 2),
-        pv_terminal_value=round(pv_tv, 2),
+        terminal_value=_rf(tv, 2),
+        pv_terminal_value=_rf(pv_tv, 2),
     )
 
 
@@ -112,32 +155,59 @@ def compute_simple_fcff_valuation(
     """Project explicit-period FCFF, Gordon terminal value, and equity value per share."""
     if len(annual_growth_rates_pct) != len(annual_operating_margins_pct) or not annual_growth_rates_pct:
         raise ValueError("annual_growth_rates_pct and annual_operating_margins_pct must have equal non-zero length")
+    if len(annual_growth_rates_pct) > MAX_PROJECTION_YEARS:
+        raise ValueError(f"projection horizon cannot exceed {MAX_PROJECTION_YEARS} years")
+    base_revenue = _finite(base_revenue, "base_revenue")
+    tax_rate_pct = _finite(tax_rate_pct, "tax_rate_pct")
+    sales_to_capital_ratio = _finite(sales_to_capital_ratio, "sales_to_capital_ratio")
+    wacc_pct = _finite(wacc_pct, "wacc_pct")
+    terminal_growth_pct = _finite(terminal_growth_pct, "terminal_growth_pct")
+    excess_cash = _finite(excess_cash, "excess_cash")
+    debt = _finite(debt, "debt")
+    if terminal_roic_pct is not None:
+        terminal_roic_pct = _finite(terminal_roic_pct, "terminal_roic_pct")
     if sales_to_capital_ratio <= 0:
         raise ValueError("sales_to_capital_ratio must be positive")
     rate = wacc_pct / 100.0
+    if rate <= -1.0:
+        raise ValueError("wacc_pct must be greater than -100")
     tax = tax_rate_pct / 100.0
     prev_rev = base_revenue
     projections: list[FcffYearProjection] = []
     pv_sum = 0.0
-    for yr, (g_pct, m_pct) in enumerate(
+    for yr, (raw_g_pct, raw_m_pct) in enumerate(
         zip(annual_growth_rates_pct, annual_operating_margins_pct, strict=True), start=1
     ):
+        g_pct = _finite(raw_g_pct, "annual_growth_rates_pct")
+        m_pct = _finite(raw_m_pct, "annual_operating_margins_pct")
         rev = prev_rev * (1.0 + g_pct / 100.0)
         ebit = rev * (m_pct / 100.0)
         ebit_after_tax = ebit * (1.0 - tax) if ebit > 0 else ebit
         reinvestment = max(0.0, rev - prev_rev) / sales_to_capital_ratio
         fcff = ebit_after_tax - reinvestment
-        pv_fcff = fcff / ((1.0 + rate) ** yr)
+        try:
+            factor = (1.0 + rate) ** yr
+        except OverflowError:
+            pv_fcff = 0.0
+        else:
+            if math.isinf(factor):
+                pv_fcff = 0.0
+            elif factor == 0.0:
+                raise OverflowError("DCF discount factor overflowed finite range")
+            else:
+                pv_fcff = fcff / factor
+        if not (math.isfinite(rev) and math.isfinite(fcff) and math.isfinite(pv_fcff)):
+            raise OverflowError("FCFF projection overflowed to non-finite value")
         pv_sum += pv_fcff
         projections.append(
             FcffYearProjection(
                 year=yr,
-                revenue=round(rev, 2),
-                ebit=round(ebit, 2),
-                ebit_after_tax=round(ebit_after_tax, 2),
-                reinvestment=round(reinvestment, 2),
-                fcff=round(fcff, 2),
-                pv_fcff=round(pv_fcff, 2),
+                revenue=_rf(rev, 2),
+                ebit=_rf(ebit, 2),
+                ebit_after_tax=_rf(ebit_after_tax, 2),
+                reinvestment=_rf(reinvestment, 2),
+                fcff=_rf(fcff, 2),
+                pv_fcff=_rf(pv_fcff, 2),
             )
         )
         prev_rev = rev
@@ -150,7 +220,7 @@ def compute_simple_fcff_valuation(
     if rate <= term_g:
         return SimpleFcffValuationResult(
             years=tuple(projections),
-            pv_explicit_fcff=round(pv_sum, 2),
+            pv_explicit_fcff=_rf(pv_sum, 2),
             terminal_value=None,
             pv_terminal_value=None,
             operating_value=None,
@@ -159,7 +229,19 @@ def compute_simple_fcff_valuation(
             terminal_share_pct=None,
         )
     tv = terminal_fcff / (rate - term_g)
-    pv_tv = tv / ((1.0 + rate) ** len(projections))
+    try:
+        term_factor = (1.0 + rate) ** len(projections)
+    except OverflowError:
+        pv_tv = 0.0
+    else:
+        if math.isinf(term_factor):
+            pv_tv = 0.0
+        elif term_factor == 0.0:
+            raise OverflowError("DCF terminal discount factor overflowed finite range")
+        else:
+            pv_tv = tv / term_factor
+    if not (math.isfinite(tv) and math.isfinite(pv_tv)):
+        raise OverflowError("terminal value overflowed to non-finite value")
     op_val = pv_sum + pv_tv
     bridge = compute_operating_to_equity_bridge(
         op_val,
@@ -167,14 +249,14 @@ def compute_simple_fcff_valuation(
         debt=debt,
         shares_outstanding=shares_outstanding,
     )
-    term_share = round((pv_tv / op_val) * 100.0, 2) if op_val > 0 else None
+    term_share = _rf((pv_tv / op_val) * 100.0, 2) if op_val > 0 else None
     return SimpleFcffValuationResult(
         years=tuple(projections),
-        pv_explicit_fcff=round(pv_sum, 2),
-        terminal_value=round(tv, 2),
-        pv_terminal_value=round(pv_tv, 2),
-        operating_value=round(op_val, 2),
-        equity_value=bridge.equity_value,
+        pv_explicit_fcff=_rf(pv_sum, 2),
+        terminal_value=_rf(tv, 2),
+        pv_terminal_value=_rf(pv_tv, 2),
+        operating_value=_rf(op_val, 2),
+        equity_value=_rf(bridge.equity_value, 2),
         value_per_share=bridge.value_per_share,
         terminal_share_pct=term_share,
     )

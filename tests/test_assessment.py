@@ -422,13 +422,29 @@ def test_end_to_end_isolated_assessment_critical_gate_immutability_retake_and_so
     from persistence.lessons import upsert_lesson_progress
 
     lesson_1_02 = app.state.catalog.get_lesson(session_id)
+    if lesson_1_02.beats:
+        beat_ids = [b.beat_id for b in lesson_1_02.beats]
+        visual_state: dict[str, object] = {}
+    else:
+        slug = session_id.removeprefix("session.")
+        beat_ids = [f"beat.{slug}.rung_{r.rung}" for r in lesson_1_02.rungs]
+        with app.state.db.transaction() as conn:
+            for r, bid in zip(lesson_1_02.rungs, beat_ids, strict=True):
+                conn.execute(
+                    "INSERT INTO beats (beat_id, session_id, sort_order, concept_id, title, "
+                    "paragraphs_json, widgets_json, check_json) VALUES (?, ?, ?, ?, ?, '[]', '[]', NULL) "
+                    "ON CONFLICT (beat_id) DO NOTHING",
+                    (bid, session_id, r.rung, r.concept_ids[0], r.title),
+                )
+        visual_state = {"ladder": {"wrap_up_reached": True}}
     upsert_lesson_progress(
         app.state.db,
         LessonProgress(
             user_id="offline-learner",
             session_id=session_id,
-            current_beat_id=lesson_1_02.beats[-1].beat_id,
-            completed_beat_ids=[b.beat_id for b in lesson_1_02.beats],
+            current_beat_id=beat_ids[-1],
+            completed_beat_ids=beat_ids,
+            visual_state=visual_state,
             updated_at=datetime.now(UTC),
         ),
     )
@@ -440,7 +456,7 @@ def test_end_to_end_isolated_assessment_critical_gate_immutability_retake_and_so
     aid_discard = attempt_view["assessment_id"]
     assert attempt_view["frozen"] is True
     assert attempt_view["status"] == "in_progress"
-    assert len(attempt_view["items"]) == 6
+    assert len(attempt_view["items"]) == 5
 
     forbidden_answer_keys = {
         "correct_option_id",
@@ -518,6 +534,7 @@ def test_end_to_end_isolated_assessment_critical_gate_immutability_retake_and_so
     fail_result = submit_fail.json()
 
     assert fail_result["passed"] is False
+    assert fail_result["failed_critical_objective_ids"] == ["obj.1_02_income_statements"]
     assert dependent_session_id in fail_result["blocked_session_ids"]
     assert dependent_session_id not in fail_result["unlocked_session_ids"]
     assert all("Official solution:" in g["justification"] for g in fail_result["item_grades"])
@@ -637,9 +654,9 @@ def test_offline_rubric_grading_logs_model_calls_and_isolates_context(tmp_path: 
     )
     assert sum(c.points_awarded for c in weak_out.criterion_scores) < 2
 
-    # Verify both grading calls logged to SQL model_calls with call_site='grading' and prompt_version='grader_v1'
+    # Verify both grading calls logged to SQL model_calls with call_site='rubric_grading' and prompt_version='grader_v1'
     dev_calls = client.get("/api/dev/calls?limit=10").json()["model_calls"]
-    grading_calls = [c for c in dev_calls if c["call_site"] == "grading"]
+    grading_calls = [c for c in dev_calls if c["call_site"] == "rubric_grading"]
     assert len(grading_calls) == 2
     assert all(c["prompt_version"] == "grader_v1" and c["first_attempt_valid"] for c in grading_calls)
 
@@ -738,11 +755,16 @@ def test_remediation_synthesizes_plain_deduped_gaps_and_avoids_pass_downgrade() 
         assert "->" not in text
         assert "Official solution" not in text
 
-    # 2. Passing at 4/5 keeps the passed concept solid while flagging a separate 0/1 concept as a gap.
+    # 2. On a non-critical objective, passing at 4/5 keeps the passed concept solid while flagging a separate 0/1 concept as a gap.
+    non_crit_session_id = "session.1_03_balance_sheets"
+    non_crit_lesson = catalog.get_lesson(non_crit_session_id)
+    non_crit_objectives = catalog.get_objectives(non_crit_session_id)
+    non_crit_obj_id = non_crit_objectives[0].objective_id
+    assert non_crit_objectives[0].critical is False
     grades_4_of_5 = [
         ItemGrade(
             item_id=f"item.ok_{i}",
-            objective_id=obj_id,
+            objective_id=non_crit_obj_id,
             concept_ids=["concept.income_statement"],
             correct=True,
             justification="Correct.",
@@ -751,7 +773,7 @@ def test_remediation_synthesizes_plain_deduped_gaps_and_avoids_pass_downgrade() 
     ] + [
         ItemGrade(
             item_id="item.miss_5",
-            objective_id=obj_id,
+            objective_id=non_crit_obj_id,
             concept_ids=["concept.income_statement", "concept.balance_sheet"],
             correct=False,
             justification="Incorrect — Prepaid cash is recorded as a liability until earned.",
@@ -762,7 +784,7 @@ def test_remediation_synthesizes_plain_deduped_gaps_and_avoids_pass_downgrade() 
         )
     ]
     ev_pass = evaluate_attempt_outcome(
-        lesson=lesson, objectives=objectives, grades=grades_4_of_5, concept_titles=titles
+        lesson=non_crit_lesson, objectives=non_crit_objectives, grades=grades_4_of_5, concept_titles=titles
     )
     assert ev_pass.passed is True
     by_cid = {row.concept_id: row for row in ev_pass.concept_breakdown}
@@ -786,3 +808,140 @@ def test_remediation_synthesizes_plain_deduped_gaps_and_avoids_pass_downgrade() 
     total = sum(c.max_points for c in graded_two_thirds.criterion_scores)
     assert awarded * 3 >= total * 2
     assert graded_two_thirds.correct is True
+
+
+def test_fourteen_critical_objectives_enforce_100_percent_gate_while_non_critical_keeps_two_thirds(
+    tmp_path: Path, monkeypatch: Any
+) -> None:
+    """All 14 load-bearing objectives carry critical=True and require 100% accuracy; non-critical retains >= 2/3."""
+    from assessment.remediation import evaluate_attempt_outcome
+    from core.domain import ItemGrade, RemediationTarget
+
+    expected_critical_objectives = {
+        "obj.1_02_income_statements",
+        "obj.1_04_cashflow_statements",
+        "obj.1_06a_financial_ratios_illustrations",
+        "obj.2_02_sampling_lead_in",
+        "obj.2_05_data_relationships_lead_in",
+        "obj.3_04_what_is_risk",
+        "obj.3_06_time_value_of_money",
+        "obj.4_13_hurdle_rates_weights_and_wacc",
+        "obj.4_14_investment_returns_setting_table",
+        "obj.5_07_estimating_cash_flows",
+        "obj.5_14_relative_valuation",
+        "obj.6_07_market_efficiency_groundwork",
+        "obj.7_04_transitions",
+        "obj.7_20_aging_gracefully",
+    }
+
+    catalog = load_curriculum()
+    actual_critical = {
+        obj.objective_id for objs in catalog.objectives_by_session.values() for obj in objs if obj.critical
+    }
+    assert actual_critical == expected_critical_objectives
+
+    titles = {c.concept_id: c.name for c in catalog.concept_graph.all_concepts()}
+    for session in catalog.sessions:
+        objectives = catalog.get_objectives(session.session_id)
+        for obj in objectives:
+            if not obj.critical:
+                continue
+            lesson = catalog.get_lesson(session.session_id)
+            cid = obj.concept_ids[0]
+            # 4/5 (80%) must FAIL on every critical objective.
+            grades_4_of_5 = [
+                ItemGrade(
+                    item_id=f"item.crit_ok_{i}",
+                    objective_id=obj.objective_id,
+                    concept_ids=[cid],
+                    correct=True,
+                    justification="Correct.",
+                )
+                for i in range(4)
+            ] + [
+                ItemGrade(
+                    item_id="item.crit_miss",
+                    objective_id=obj.objective_id,
+                    concept_ids=[cid],
+                    correct=False,
+                    justification="Incorrect.",
+                    remediation=RemediationTarget(concept_id=cid, reason="Missed critical question."),
+                )
+            ]
+            ev_miss = evaluate_attempt_outcome(
+                lesson=lesson, objectives=objectives, grades=grades_4_of_5, concept_titles=titles
+            )
+            assert ev_miss.passed is False, f"Critical objective {obj.objective_id} passed at 4/5"
+            assert ev_miss.failed_critical_objective_ids == [obj.objective_id]
+
+            # 5/5 (100%) must PASS on every critical objective.
+            grades_5_of_5 = [
+                ItemGrade(
+                    item_id=f"item.crit_all_{i}",
+                    objective_id=obj.objective_id,
+                    concept_ids=[cid],
+                    correct=True,
+                    justification="Correct.",
+                )
+                for i in range(5)
+            ]
+            ev_all = evaluate_attempt_outcome(
+                lesson=lesson, objectives=objectives, grades=grades_5_of_5, concept_titles=titles
+            )
+            assert ev_all.passed is True, f"Critical objective {obj.objective_id} failed at 5/5"
+            assert ev_all.failed_critical_objective_ids == []
+
+    # End-to-end isolated Mastery Test API: missing 1 item fails a critical session (4/5) but passes a non-critical session (4/5).
+    app, client = _build_test_client(tmp_path, monkeypatch)
+    assert client.put("/api/curriculum/preferences", json={"unlock_all": True}).status_code == 200
+
+    # Critical session: session.1_04_cashflow_statements (5 items) — 4/5 must FAIL with failed_critical_objective_ids.
+    crit_view = client.post(
+        "/api/assessment/create",
+        json={"session_id": "session.1_04_cashflow_statements", "resume_existing": False},
+    ).json()
+    crit_aid = crit_view["assessment_id"]
+    assert len(crit_view["items"]) == 5
+    for idx, item_view in enumerate(crit_view["items"]):
+        full_item = app.state.assessment_repo.get_pool_item(item_view["item_id"])
+        assert full_item is not None
+        ans, work = _wrong_answer_for_item(full_item) if idx == 0 else _correct_answer_for_item(full_item)
+        assert (
+            client.post(
+                f"/api/assessment/{crit_aid}/save",
+                json={"item_id": full_item.item_id, "answer": ans, "work_shown": work},
+            ).status_code
+            == 200
+        )
+    crit_res = client.post(f"/api/assessment/{crit_aid}/submit").json()
+    assert crit_res["passed"] is False
+    assert crit_res["failed_critical_objective_ids"] == ["obj.1_04_cashflow_statements"]
+
+    # Non-critical session: session.1_03_balance_sheets (5 Form A sampled items) — 4/5 (>= 2/3) must PASS.
+    non_crit_view = client.post(
+        "/api/assessment/create",
+        json={"session_id": "session.1_03_balance_sheets", "resume_existing": False},
+    ).json()
+    non_crit_aid = non_crit_view["assessment_id"]
+    assert len(non_crit_view["items"]) == 5
+    for idx, item_view in enumerate(non_crit_view["items"]):
+        full_item = app.state.assessment_repo.get_pool_item(item_view["item_id"])
+        assert full_item is not None
+        ans, work = _wrong_answer_for_item(full_item) if idx == 0 else _correct_answer_for_item(full_item)
+        assert (
+            client.post(
+                f"/api/assessment/{non_crit_aid}/save",
+                json={"item_id": full_item.item_id, "answer": ans, "work_shown": work},
+            ).status_code
+            == 200
+        )
+    non_crit_res = client.post(f"/api/assessment/{non_crit_aid}/submit").json()
+    assert non_crit_res["passed"] is True
+    assert non_crit_res["failed_critical_objective_ids"] == []
+
+    # Verify DB persistence of objectives.critical = 1 for all 14 critical objectives.
+    with app.state.db.transaction() as conn:
+        db_critical = {
+            str(r["objective_id"]) for r in conn.fetch_all("SELECT objective_id FROM objectives WHERE critical = 1")
+        }
+    assert db_critical == expected_critical_objectives

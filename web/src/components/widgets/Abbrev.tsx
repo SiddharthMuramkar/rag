@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useId, useState, type ReactNode } from "react";
+import { Fragment, useId, useRef, useState, type ReactNode } from "react";
 
 export const GLOSSARY_EXPANSIONS: Record<string, string> = {
   "10-K": "Annual audited financial report filed by public U.S. companies with the SEC",
@@ -52,41 +52,82 @@ interface AbbrevProps {
   term: string;
   expansion?: string;
   className?: string;
+  /** Disable focus/click handlers when rendered inside an interactive ancestor such as <button>. */
+  interactive?: boolean;
 }
+
+type TooltipAlign = "left" | "center" | "right";
+
+const TOOLTIP_ALIGN_CLASS: Readonly<Record<TooltipAlign, string>> = {
+  left: "left-0",
+  center: "left-1/2 -translate-x-1/2",
+  right: "right-0",
+};
 
 /**
  * Accessible abbreviation chip enforcing spec §6.1.5: no unexplained abbreviation on screen, ever.
  * Hover, focus, or click reveals the plain-language expansion.
  */
-export function Abbrev({ term, expansion, className = "" }: AbbrevProps) {
+export function Abbrev({
+  term,
+  expansion,
+  className = "",
+  interactive = true,
+}: AbbrevProps) {
   const resolved = expansion ?? GLOSSARY_EXPANSIONS[term] ?? term;
   const [open, setOpen] = useState(false);
+  const [align, setAlign] = useState<TooltipAlign>("center");
+  const triggerRef = useRef<HTMLSpanElement | null>(null);
   const tooltipId = useId();
+
+  const openWithSafeAlign = () => {
+    const el = triggerRef.current;
+    if (el && typeof window !== "undefined" && window.innerWidth > 0) {
+      const rect = el.getBoundingClientRect();
+      if (rect.left < 120) setAlign("left");
+      else if (window.innerWidth - rect.right < 120) setAlign("right");
+      else setAlign("center");
+    }
+    setOpen(true);
+  };
 
   return (
     <span
+      ref={triggerRef}
       className={`relative inline-flex items-baseline ${className}`}
-      onMouseEnter={() => setOpen(true)}
+      onMouseEnter={openWithSafeAlign}
       onMouseLeave={() => setOpen(false)}
     >
       <abbr
-        tabIndex={0}
+        tabIndex={interactive ? 0 : undefined}
         aria-label={`${term}: ${resolved}`}
         aria-describedby={open ? tooltipId : undefined}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
-        onClick={(event) => {
-          event.stopPropagation();
-          setOpen((prev) => !prev);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            setOpen(false);
-          } else if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            setOpen((prev) => !prev);
-          }
-        }}
+        onFocus={interactive ? openWithSafeAlign : undefined}
+        onBlur={interactive ? () => setOpen(false) : undefined}
+        onClick={
+          interactive
+            ? (event) => {
+                if (!event.currentTarget.closest("button")) {
+                  event.stopPropagation();
+                }
+                if (open) setOpen(false);
+                else openWithSafeAlign();
+              }
+            : undefined
+        }
+        onKeyDown={
+          interactive
+            ? (event) => {
+                if (event.key === "Escape") {
+                  setOpen(false);
+                } else if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  if (open) setOpen(false);
+                  else openWithSafeAlign();
+                }
+              }
+            : undefined
+        }
         className="cursor-help whitespace-nowrap border-b border-dotted border-[var(--line-strong)] font-medium text-inherit no-underline decoration-dotted focus-visible:rounded focus-visible:outline-2 focus-visible:outline-[var(--blue)]"
       >
         {term}
@@ -95,7 +136,7 @@ export function Abbrev({ term, expansion, className = "" }: AbbrevProps) {
         <span
           id={tooltipId}
           role="tooltip"
-          className="pointer-events-none absolute bottom-full left-0 z-30 mb-1.5 w-max max-w-[min(240px,calc(100vw-32px))] rounded-[10px] border border-[var(--line-strong)] bg-[var(--fill)] px-2.5 py-1.5 text-left text-[11.5px] font-normal leading-[1.4] text-[var(--on-fill)] shadow-md sm:left-1/2 sm:-translate-x-1/2"
+          className={`pointer-events-none absolute bottom-full z-30 mb-1.5 w-max max-w-[min(240px,calc(100vw-32px))] rounded-[10px] border border-[var(--line-strong)] bg-[var(--fill)] px-2.5 py-1.5 text-left text-[11.5px] font-normal leading-[1.4] text-[var(--on-fill)] shadow-md ${TOOLTIP_ALIGN_CLASS[align]}`}
         >
           <span className="font-mono font-semibold">{term}:</span> {resolved}
         </span>
@@ -111,7 +152,11 @@ const ABBREV_REGEX = new RegExp(
 );
 
 /** Automatically wrap known finance abbreviations inside dynamic labels with <Abbrev />. */
-export function renderTextWithAbbrevs(text: string): ReactNode {
+export function renderTextWithAbbrevs(
+  text: string,
+  options?: { interactive?: boolean },
+): ReactNode {
+  const interactive = options?.interactive ?? true;
   const parts = text.split(ABBREV_REGEX);
   if (parts.length === 1) {
     return text;
@@ -119,7 +164,14 @@ export function renderTextWithAbbrevs(text: string): ReactNode {
   return parts.map((part, idx) => {
     const expansion = GLOSSARY_EXPANSIONS[part];
     if (expansion) {
-      return <Abbrev key={`${part}-${idx}`} term={part} expansion={expansion} />;
+      return (
+        <Abbrev
+          key={`${part}-${idx}`}
+          term={part}
+          expansion={expansion}
+          interactive={interactive}
+        />
+      );
     }
     return <Fragment key={idx}>{part}</Fragment>;
   });

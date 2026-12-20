@@ -1,15 +1,20 @@
 "use client";
 
-// Loads the two read-only views /progress needs, in parallel, through the BFF.
+// Loads the three read-only views /progress needs, in parallel, through the BFF.
 // Errors become plain sentences (bffErrorMessage) with a reload.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { CurriculumOverviewResponse, MasteryOverviewResponse } from "@/generated/api";
+import type {
+  CurriculumOverviewResponse,
+  DecisionBriefsResponse,
+  MasteryOverviewResponse,
+} from "@/generated/api";
 import { bffErrorMessage, bffGet } from "@/lib/bff";
 
 export type ProgressData = {
   curriculum: CurriculumOverviewResponse;
   mastery: MasteryOverviewResponse;
+  briefs: DecisionBriefsResponse;
 };
 
 export type ProgressState = {
@@ -36,10 +41,11 @@ export function useProgressData(): ProgressState {
     Promise.all([
       bffGet<CurriculumOverviewResponse>("/api/curriculum", init),
       bffGet<MasteryOverviewResponse>("/api/mastery", init),
+      bffGet<DecisionBriefsResponse>("/api/labs/briefs", init),
     ]).then(
-      ([curriculum, mastery]) => {
+      ([curriculum, mastery, briefs]) => {
         if (controller.signal.aborted) return;
-        const next = { curriculum, mastery };
+        const next = { curriculum, mastery, briefs };
         dataRef.current = next;
         setData(next);
         setError(null);

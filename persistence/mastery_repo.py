@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from contextlib import nullcontext
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import uuid4
 
-from core.dag import MASTERY_RANK
 from core.domain import (
+    AssessmentItemRole,
     AttemptId,
     ConceptId,
     EvidenceKind,
@@ -19,24 +20,36 @@ from core.domain import (
     SlugId,
     UserId,
 )
+from core.domain.mastery import (
+    MasteryTransition,
+    compute_active_recall_transition,
+    compute_assessment_transition,
+    compute_lesson_transition,
+)
 from persistence.db import Connection, Database
 from persistence.seed import ensure_user
 
 LessonEvidenceKind = Literal["lesson_ack", "beat_check", "widget_event"]
 LessonMasteryTarget = Literal["introduced", "working"]
+_TransitionFn = Callable[[MasteryLevel, float, int, datetime | None, datetime | None, datetime], MasteryTransition]
 
-_CONFIDENCE_FOR_LEVEL: dict[MasteryLevel, float] = {
-    "unseen": 0.0,
-    "introduced": 0.4,
-    "working": 0.75,
-    "solid": 0.95,
-}
-_DECAY_DAYS_FOR_LEVEL: dict[MasteryLevel, int] = {
-    "unseen": 0,
-    "introduced": 3,
-    "working": 10,
-    "solid": 21,
-}
+_MASTERY_COLS = "user_id, concept_id, level, confidence, last_seen, decay_due_at, evidence_count, review_stage"
+_UPSERT_MASTERY_SQL = (
+    f"INSERT INTO mastery ({_MASTERY_COLS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
+    "ON CONFLICT (user_id, concept_id) DO UPDATE SET "
+    "level = excluded.level, confidence = excluded.confidence, last_seen = excluded.last_seen, "
+    "decay_due_at = excluded.decay_due_at, evidence_count = excluded.evidence_count, "
+    "review_stage = excluded.review_stage"
+)
+_INSERT_EVIDENCE_SQL = (
+    "INSERT INTO mastery_evidence (evidence_id, user_id, concept_id, kind, from_level, to_level, "
+    "source_id, attempt_id, item_id, widget_event_id, summary, recorded_at) "
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+)
+
+
+def _parse_iso(raw: Any) -> datetime | None:
+    return datetime.fromisoformat(str(raw)) if raw else None
 
 
 def _row_to_mastery(row: dict[str, Any]) -> Mastery:
@@ -45,9 +58,10 @@ def _row_to_mastery(row: dict[str, Any]) -> Mastery:
         concept_id=str(row["concept_id"]),
         level=row["level"],
         confidence=float(row["confidence"]),
-        last_seen=datetime.fromisoformat(str(row["last_seen"])) if row["last_seen"] else None,
-        decay_due_at=datetime.fromisoformat(str(row["decay_due_at"])) if row["decay_due_at"] else None,
+        last_seen=_parse_iso(row["last_seen"]),
+        decay_due_at=_parse_iso(row["decay_due_at"]),
         evidence_count=int(row["evidence_count"]),
+        review_stage=int(row.get("review_stage") or 0),
     )
 
 
@@ -69,7 +83,7 @@ def _row_to_evidence(row: dict[str, Any]) -> MasteryEvidence:
 
 
 class MasteryRepository:
-    """Persists learner mastery and immutable evidence; enforces §9.1 rule that only assessments grant 'solid'."""
+    """Persists learner mastery and immutable evidence; enforces §9.1 test-only 'solid' and expanding active recall."""
 
     def __init__(self, db: Database) -> None:
         self._db = db
@@ -77,11 +91,7 @@ class MasteryRepository:
     def get_mastery(self, user_id: UserId) -> dict[ConceptId, Mastery]:
         """Return all stored Mastery records keyed by concept_id for one learner."""
         with self._db.transaction() as conn:
-            rows = conn.fetch_all(
-                "SELECT user_id, concept_id, level, confidence, last_seen, decay_due_at, evidence_count "
-                "FROM mastery WHERE user_id = ?",
-                (user_id,),
-            )
+            rows = conn.fetch_all(f"SELECT {_MASTERY_COLS} FROM mastery WHERE user_id = ?", (user_id,))
         return {str(row["concept_id"]): _row_to_mastery(row) for row in rows}
 
     def _write_transition(
@@ -95,7 +105,7 @@ class MasteryRepository:
         attempt_id: AttemptId | None,
         item_id: ItemId | None,
         widget_event_id: SlugId | None,
-        compute_next: Any,
+        compute_next: _TransitionFn,
         recorded_at: datetime | None = None,
         connection: Connection | None = None,
     ) -> Mastery:
@@ -104,41 +114,35 @@ class MasteryRepository:
         now = recorded_at.astimezone(UTC) if recorded_at is not None else datetime.now(UTC)
         with nullcontext(connection) if connection is not None else self._db.transaction() as conn:
             existing = conn.fetch_one(
-                "SELECT user_id, concept_id, level, confidence, last_seen, decay_due_at, evidence_count "
-                "FROM mastery WHERE user_id = ? AND concept_id = ?",
+                f"SELECT {_MASTERY_COLS} FROM mastery WHERE user_id = ? AND concept_id = ?",
                 (user_id, concept_id),
             )
             from_level: MasteryLevel = existing["level"] if existing is not None else "unseen"
             prev_count = int(existing["evidence_count"]) if existing is not None else 0
             prev_conf = float(existing["confidence"]) if existing is not None else 0.0
+            prev_stage = int(existing.get("review_stage") or 0) if existing is not None else 0
+            prev_seen = _parse_iso(existing["last_seen"]) if existing is not None else None
+            prev_due = _parse_iso(existing["decay_due_at"]) if existing is not None else None
 
-            to_level, new_conf = compute_next(from_level, prev_conf)
-            decay_due = now + timedelta(days=_DECAY_DAYS_FOR_LEVEL[to_level])
+            to_level, new_conf, next_stage, next_seen, next_due = compute_next(
+                from_level, prev_conf, prev_stage, prev_seen, prev_due, now
+            )
             new_count = prev_count + 1
-
             conn.execute(
-                """
-                INSERT INTO mastery (
-                    user_id, concept_id, level, confidence, last_seen, decay_due_at, evidence_count
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT (user_id, concept_id) DO UPDATE SET
-                    level = excluded.level,
-                    confidence = excluded.confidence,
-                    last_seen = excluded.last_seen,
-                    decay_due_at = excluded.decay_due_at,
-                    evidence_count = excluded.evidence_count
-                """,
-                (user_id, concept_id, to_level, new_conf, now.isoformat(), decay_due.isoformat(), new_count),
+                _UPSERT_MASTERY_SQL,
+                (
+                    user_id,
+                    concept_id,
+                    to_level,
+                    new_conf,
+                    next_seen.isoformat() if next_seen is not None else None,
+                    next_due.isoformat() if next_due is not None else None,
+                    new_count,
+                    next_stage,
+                ),
             )
             conn.execute(
-                """
-                INSERT INTO mastery_evidence (
-                    evidence_id, user_id, concept_id, kind, from_level, to_level,
-                    source_id, attempt_id, item_id, widget_event_id, summary, recorded_at
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
+                _INSERT_EVIDENCE_SQL,
                 (
                     f"mev.{uuid4().hex[:16]}",
                     user_id,
@@ -154,15 +158,15 @@ class MasteryRepository:
                     now.isoformat(),
                 ),
             )
-
         return Mastery(
             user_id=user_id,
             concept_id=concept_id,
             level=to_level,
             confidence=new_conf,
-            last_seen=now,
-            decay_due_at=decay_due,
+            last_seen=next_seen,
+            decay_due_at=next_due,
             evidence_count=new_count,
+            review_stage=next_stage,
         )
 
     def record_lesson_evidence(
@@ -178,16 +182,9 @@ class MasteryRepository:
         recorded_at: datetime | None = None,
         connection: Connection | None = None,
     ) -> Mastery:
-        """Record lesson evidence (introduced/working max) and append an immutable mastery_evidence row."""
+        """Record lesson evidence (introduced/working max); passive lesson_ack never advances stage or decay."""
         if target_level not in ("introduced", "working"):
             raise ValueError(f"Lesson evidence cannot set mastery level {target_level!r}; solid is test-only (§9.1).")
-
-        def _next(from_level: MasteryLevel, prev_conf: float) -> tuple[MasteryLevel, float]:
-            to_level: MasteryLevel = (
-                target_level if MASTERY_RANK[target_level] > MASTERY_RANK[from_level] else from_level
-            )
-            return to_level, max(prev_conf, _CONFIDENCE_FOR_LEVEL[to_level])
-
         return self._write_transition(
             user_id=user_id,
             concept_id=concept_id,
@@ -197,7 +194,43 @@ class MasteryRepository:
             attempt_id=None,
             item_id=None,
             widget_event_id=widget_event_id,
-            compute_next=_next,
+            compute_next=lambda fl, pc, ps, pv, pd, now: compute_lesson_transition(
+                kind=kind,
+                target_level=target_level,
+                from_level=fl,
+                prev_conf=pc,
+                prev_stage=ps,
+                prev_seen=pv,
+                prev_due=pd,
+                now=now,
+            ),
+            recorded_at=recorded_at,
+            connection=connection,
+        )
+
+    def record_active_recall(
+        self,
+        *,
+        user_id: UserId,
+        concept_id: ConceptId,
+        source_id: str,
+        summary: str,
+        recorded_at: datetime | None = None,
+        connection: Connection | None = None,
+    ) -> Mastery:
+        """Advance expanding review_stage after active recall (Lab defense / verified check); never grants solid."""
+        return self._write_transition(
+            user_id=user_id,
+            concept_id=concept_id,
+            kind="beat_check",
+            source_id=source_id,
+            summary=summary,
+            attempt_id=None,
+            item_id=None,
+            widget_event_id=None,
+            compute_next=lambda fl, pc, ps, _pv, _pd, now: compute_active_recall_transition(
+                from_level=fl, prev_conf=pc, prev_stage=ps, now=now
+            ),
             recorded_at=recorded_at,
             connection=connection,
         )
@@ -212,16 +245,11 @@ class MasteryRepository:
         item_id: ItemId,
         source_id: str,
         summary: str,
+        role: AssessmentItemRole = "current_lesson",
         recorded_at: datetime | None = None,
         connection: Connection | None = None,
     ) -> Mastery:
-        """Record isolated test-surface evidence: passed grants 'solid' (§9.1); failed steps below 'working'."""
-
-        def _next(_from_level: MasteryLevel, prev_conf: float) -> tuple[MasteryLevel, float]:
-            if passed:
-                return "solid", max(prev_conf, _CONFIDENCE_FOR_LEVEL["solid"])
-            return "introduced", 0.35
-
+        """Record isolated test evidence; missed interleaved_review preserves solid and flags immediate refresh."""
         return self._write_transition(
             user_id=user_id,
             concept_id=concept_id,
@@ -231,7 +259,9 @@ class MasteryRepository:
             attempt_id=attempt_id,
             item_id=item_id,
             widget_event_id=None,
-            compute_next=_next,
+            compute_next=lambda fl, pc, ps, _pv, _pd, now: compute_assessment_transition(
+                role=role, passed=passed, from_level=fl, prev_conf=pc, prev_stage=ps, now=now
+            ),
             recorded_at=recorded_at,
             connection=connection,
         )

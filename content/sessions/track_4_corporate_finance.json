@@ -5888,7 +5888,7 @@
                 "concept.capital_structure_weights",
                 "concept.after_tax_cost_of_debt"
               ],
-              "critical": false,
+              "critical": true,
               "outcome_ref": 4
             }
           ],
@@ -6126,7 +6126,7 @@
                 "concept.roe_and_roic",
                 "concept.investment_hurdle_rate"
               ],
-              "critical": false,
+              "critical": true,
               "outcome_ref": 4
             }
           ],

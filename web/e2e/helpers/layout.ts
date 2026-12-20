@@ -201,7 +201,7 @@ function measureLesson(scroll: PaneScroll): LessonReport {
     const r = el.getBoundingClientRect();
     return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
   };
-  const chat = need('section[data-pane="left"]');
+  const chat = need('section[data-pane="right"]');
   const scroller = chat.parentElement;
   if (!scroller) throw new Error("Lesson layout: panes have no container");
   scroller.scrollTo({ top: scroll === "top" ? 0 : scroller.scrollHeight, behavior: "instant" });
@@ -219,7 +219,7 @@ function measureLesson(scroll: PaneScroll): LessonReport {
     viewport: { width: window.innerWidth, height: window.innerHeight },
     header: box(need("header[data-variant]")),
     chat: box(chat),
-    picture: box(need('section[data-pane="right"]')),
+    picture: box(need('section[data-pane="left"]')),
     scroller: box(scroller),
     footer: box(need('[data-pane="footer"]')),
     composer: box(composer),
@@ -258,8 +258,8 @@ async function assertMobileTabbedLesson(page: Page, label: string): Promise<void
   const lessonTab = tablist.getByRole("tab", { name: "Lesson" });
   const visualTab = tablist.getByRole("tab", { name: "Visual" });
   await expect(lessonTab).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator('section[data-pane="left"]')).toBeVisible();
-  await expect(page.locator('section[data-pane="right"]')).toBeHidden();
+  await expect(page.locator('section[data-pane="right"]')).toBeVisible();
+  await expect(page.locator('section[data-pane="left"]')).toBeHidden();
 
   const report = await lessonReport(page, "top");
   expect(report.chat.right - report.chat.left, `${label}: lesson pane uses screen width`).toBeGreaterThanOrEqual(
@@ -269,9 +269,9 @@ async function assertMobileTabbedLesson(page: Page, label: string): Promise<void
 
   await visualTab.click();
   await expect(visualTab).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator('section[data-pane="right"]')).toBeVisible();
-  await expect(page.locator('section[data-pane="left"]')).toBeHidden();
-  const visualBox = await page.locator('section[data-pane="right"]').boundingBox();
+  await expect(page.locator('section[data-pane="left"]')).toBeVisible();
+  await expect(page.locator('section[data-pane="right"]')).toBeHidden();
+  const visualBox = await page.locator('section[data-pane="left"]').boundingBox();
   if (!visualBox) throw new Error(`${label}: visual pane has no layout box`);
   expect(visualBox.width, `${label}: visual pane uses screen width`).toBeGreaterThanOrEqual(
     report.viewport.width - 32,
@@ -280,7 +280,7 @@ async function assertMobileTabbedLesson(page: Page, label: string): Promise<void
   // Restore Lesson tab so subsequent assertions see the conversation and composer.
   await lessonTab.click();
   await expect(lessonTab).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator('section[data-pane="left"]')).toBeVisible();
+  await expect(page.locator('section[data-pane="right"]')).toBeVisible();
 }
 
 /** At lg and up the panes sit side by side and the composer floats inside the conversation pane. */
@@ -288,7 +288,7 @@ async function assertTwoPaneLesson(page: Page, label: string): Promise<void> {
   await expect(page.getByTestId("split-handle"), `${label}: splitter shown side by side`).toBeVisible();
   const report = await lessonReport(page, "top");
   const { chat, picture, composer } = report;
-  expect(picture.left, `${label}: picture should sit right of the conversation`).toBeGreaterThanOrEqual(chat.right - 1);
+  expect(chat.left, `${label}: conversation should sit right of the visual`).toBeGreaterThanOrEqual(picture.right - 1);
   expect(Math.abs(picture.top - chat.top), `${label}: panes share a top edge`).toBeLessThanOrEqual(1);
   expect(composer.left, `${label}: composer inside the conversation pane`).toBeGreaterThanOrEqual(chat.left - 1);
   expect(composer.right, `${label}: composer inside the conversation pane`).toBeLessThanOrEqual(chat.right + 1);

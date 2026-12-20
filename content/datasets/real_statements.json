@@ -1,5 +1,5 @@
 {
-  "source": "Verified filings from Prof. Aswath Damodaran Accounting 101 slides (2019 annual reports & IPO prospectus)",
+  "source": "Verified filings from Prof. Aswath Damodaran Accounting 101 slides (Sessions 2A-6A, 2019/2020 annual reports & IPO prospectus) reconciled against primary SEC/IFRS/Ind-AS filings",
   "companies": [
     {
       "company_id": "coca_cola",
@@ -203,8 +203,13 @@
           "rows": [
             {"key": "revenues", "label": "Revenues", "values": [11692713.0, 15794341.0, 20156447.0], "role": "line", "plain_meaning": "Streaming membership fees earned during the year.", "flows_to": ["balance_sheet.deferred_revenue"]},
             {"key": "cogs", "label": "Cost of revenues", "values": [8033000.0, 9967538.0, 12440213.0], "role": "line", "indent": 1, "plain_meaning": "Amortization of licensed and original shows plus streaming delivery costs.", "flows_to": ["cash_flow.amort"]},
+            {"key": "gross_profit", "label": "Gross Profit (Revenues minus Cost of revenues)", "values": [3659713.0, 5826803.0, 7716234.0], "role": "subtotal", "plain_meaning": "Profit remaining after content amortization and delivery before marketing and engineering.", "flows_to": []},
+            {"key": "marketing", "label": "Marketing", "values": [1436281.0, 2369469.0, 2652462.0], "role": "line", "indent": 1, "plain_meaning": "Advertising and subscriber acquisition campaigns.", "flows_to": []},
+            {"key": "tech_dev", "label": "Technology and development", "values": [953710.0, 1221814.0, 1545149.0], "role": "line", "indent": 1, "plain_meaning": "Streaming platform engineering and product R&D.", "flows_to": []},
+            {"key": "ga", "label": "General and administrative", "values": [431043.0, 630294.0, 914369.0], "role": "line", "indent": 1, "plain_meaning": "Corporate staff, legal, and administrative overhead.", "flows_to": []},
             {"key": "operating_income", "label": "Operating Income (EBIT)", "values": [838679.0, 1605226.0, 2604254.0], "role": "subtotal", "plain_meaning": "Core streaming profit after content amortization, marketing, and engineering.", "flows_to": []},
-            {"key": "interest_expense", "label": "Interest expense", "values": [238204.0, 420493.0, 626023.0], "role": "line", "indent": 1, "plain_meaning": "Interest owed on Netflix's bonds used to fund content production.", "flows_to": ["balance_sheet.lt_debt"]},
+            {"key": "interest_expense", "label": "Interest expense", "values": [238204.0, 420493.0, 626023.0], "role": "line", "indent": 1, "plain_meaning": "Interest owed on Netflix's long-term senior notes used to fund content production.", "flows_to": ["balance_sheet.lt_debt"]},
+            {"key": "other_income_net", "label": "Interest and other income (expense)", "values": [-115154.0, 41725.0, 84000.0], "role": "line", "indent": 1, "plain_meaning": "Interest income and foreign currency remeasurement gains or losses.", "flows_to": []},
             {"key": "pretax_income", "label": "Income before income taxes", "values": [485321.0, 1226458.0, 2062231.0], "role": "subtotal", "plain_meaning": "Profit before income tax provision.", "flows_to": []},
             {"key": "income_taxes", "label": "Income taxes", "values": [-73608.0, 15216.0, 195315.0], "role": "line", "indent": 1, "plain_meaning": "Provision for income taxes (negative in 2017 means a tax benefit).", "flows_to": []},
             {"key": "net_income", "label": "Net Income", "values": [558929.0, 1211242.0, 1866916.0], "role": "total", "plain_meaning": "Reported accounting profit — positive even while Netflix spent heavily up front on new shows.", "flows_to": ["cash_flow.net_income", "balance_sheet.book_equity"]}
@@ -216,14 +221,22 @@
           "periods": ["Dec 31, 2018", "Dec 31, 2019"],
           "rows": [
             {"key": "cash", "label": "Cash & equivalents", "values": [3794483.0, 5018437.0], "role": "line", "indent": 1, "plain_meaning": "Cash held in bank accounts and money market funds.", "flows_to": ["cash_flow.change_in_cash"]},
+            {"key": "current_content_assets", "label": "Current content assets, net", "values": [5151186.0, 0.0], "role": "line", "indent": 1, "plain_meaning": "Short-term content assets reclassified entirely to non-current in 2019 under ASU 2019-02.", "flows_to": []},
+            {"key": "other_current_assets", "label": "Other current assets", "values": [748466.0, 1160067.0], "role": "line", "indent": 1, "plain_meaning": "Prepaid expenses and short-term operating receivables.", "flows_to": []},
             {"key": "current_assets", "label": "Total Current Assets", "values": [9694135.0, 6178504.0], "role": "subtotal", "plain_meaning": "Cash and short-term operating assets.", "flows_to": []},
             {"key": "content_nca", "label": "Non-current content assets, net", "values": [14951141.0, 24504567.0], "role": "line", "indent": 1, "plain_meaning": "Capitalized show and film production costs not yet expensed.", "flows_to": ["cash_flow.additions", "cash_flow.amort"]},
-            {"key": "ppe_net", "label": "PP&E & other non-current assets", "values": [1329124.0, 3292641.0], "role": "line", "indent": 1, "plain_meaning": "Studios, leases, and equipment.", "flows_to": ["cash_flow.capex"]},
+            {"key": "ppe_net", "label": "Property and equipment, net", "values": [418281.0, 565221.0], "role": "line", "indent": 1, "plain_meaning": "Studios, servers, and physical equipment after depreciation.", "flows_to": ["cash_flow.capex"]},
+            {"key": "other_nca", "label": "Other non-current assets", "values": [910843.0, 2727420.0], "role": "line", "indent": 1, "plain_meaning": "Right-of-use lease assets, deferred tax assets, and other long-term items.", "flows_to": []},
             {"key": "total_assets", "label": "Total Assets", "values": [25974400.0, 33975712.0], "role": "total", "plain_meaning": "Total resources on Netflix's books.", "flows_to": []},
+            {"key": "current_content_liab", "label": "Current content liabilities", "values": [4681562.0, 4413561.0], "role": "line", "indent": 1, "plain_meaning": "Licensed and produced content bills payable within 12 months.", "flows_to": []},
+            {"key": "accounts_payable", "label": "Accounts payable", "values": [562985.0, 674347.0], "role": "line", "indent": 1, "plain_meaning": "Short-term vendor bills owed.", "flows_to": []},
+            {"key": "accrued_liab", "label": "Accrued expenses and other liabilities", "values": [481874.0, 843043.0], "role": "line", "indent": 1, "plain_meaning": "Accrued payroll, interest, and current operating lease liabilities.", "flows_to": []},
             {"key": "deferred_revenue", "label": "Deferred revenue", "values": [760899.0, 924745.0], "role": "line", "indent": 1, "plain_meaning": "Subscription cash collected from members before the month of streaming is delivered.", "flows_to": ["income_statement.revenues"]},
-            {"key": "current_liabilities", "label": "Total Current Liabilities", "values": [6487320.0, 6855696.0], "role": "subtotal", "plain_meaning": "Short-term content obligations and payables.", "flows_to": []},
-            {"key": "lt_debt", "label": "Long-term debt & other liabilities", "values": [14248315.0, 19537859.0], "role": "line", "indent": 1, "plain_meaning": "Long-term bonds issued to finance show production plus multi-year content obligations.", "flows_to": ["cash_flow.debt_issued", "income_statement.interest_expense"]},
-            {"key": "total_liabilities", "label": "Total Liabilities", "values": [20735635.0, 26393555.0], "role": "subtotal", "plain_meaning": "Total obligations owed by Netflix.", "flows_to": []},
+            {"key": "current_liabilities", "label": "Total Current Liabilities", "values": [6487320.0, 6855696.0], "role": "subtotal", "plain_meaning": "Short-term content obligations, payables, and deferred subscription revenue.", "flows_to": []},
+            {"key": "lt_content_liab", "label": "Non-current content liabilities", "values": [3759026.0, 3334323.0], "role": "line", "indent": 1, "plain_meaning": "On-balance-sheet multi-year content obligations — separate from interest-bearing bond debt.", "flows_to": []},
+            {"key": "lt_debt", "label": "Long-term debt", "values": [10360058.0, 14759260.0], "role": "line", "indent": 1, "plain_meaning": "Interest-bearing senior notes ($14,759.3M in FY2019), cleanly separated from non-current content liabilities ($3,334.3M) and other non-current liabilities ($1,444.3M).", "flows_to": ["cash_flow.debt_issued", "income_statement.interest_expense"]},
+            {"key": "other_lt_liab", "label": "Other non-current liabilities", "values": [129231.0, 1444276.0], "role": "line", "indent": 1, "plain_meaning": "Non-current operating lease liabilities and long-term tax reserves.", "flows_to": []},
+            {"key": "total_liabilities", "label": "Total Liabilities", "values": [20735635.0, 26393555.0], "role": "subtotal", "plain_meaning": "Total obligations owed by Netflix ($6,855.7M current + $3,334.3M content + $14,759.3M debt + $1,444.3M other = $26,393.6M).", "flows_to": []},
             {"key": "book_equity", "label": "Total Stockholders' Equity", "values": [5238765.0, 7582157.0], "role": "subtotal", "plain_meaning": "Assets minus Liabilities.", "flows_to": ["income_statement.net_income"]},
             {"key": "total_liabilities_and_equity", "label": "Total Liabilities & Equity", "values": [25974400.0, 33975712.0], "role": "total", "plain_meaning": "Balances Total Assets exactly.", "flows_to": []}
           ]
@@ -234,14 +247,17 @@
           "periods": ["2017", "2018", "2019"],
           "rows": [
             {"key": "net_income", "label": "Net Income", "values": [558929.0, 1211242.0, 1866916.0], "role": "line", "plain_meaning": "Accrual profit from the Income Statement.", "flows_to": ["income_statement.net_income"]},
-            {"key": "additions", "label": "Additions to streaming content assets", "values": [-9805763.0, -13043437.0, -13916683.0], "role": "line", "indent": 1, "plain_meaning": "Actual cash paid out up front to produce and license new shows.", "flows_to": ["balance_sheet.content_nca"]},
+            {"key": "additions", "label": "Additions to streaming content assets", "values": [-9805763.0, -13043437.0, -13916683.0], "role": "line", "indent": 1, "plain_meaning": "Actual cash paid out up front to produce and license new shows — classified inside Operating Cash Flow under US GAAP.", "flows_to": ["balance_sheet.content_nca"]},
             {"key": "amort", "label": "Amortization of streaming content assets", "values": [6197817.0, 7532088.0, 9216247.0], "role": "line", "indent": 1, "plain_meaning": "Non-cash content expense from prior spending added back to net income.", "flows_to": ["income_statement.cogs", "balance_sheet.content_nca"]},
-            {"key": "operating_cash_flow", "label": "Operating Cash Flow", "values": [-1785948.0, -2680479.0, -2887322.0], "role": "subtotal", "plain_meaning": "Negative because upfront cash spending on new shows ($13.9B) far exceeded amortization ($9.2B).", "flows_to": []},
+            {"key": "da_ppe", "label": "Depreciation and amortization of PP&E and intangibles", "values": [71911.0, 83157.0, 103579.0], "role": "line", "indent": 1, "plain_meaning": "Non-cash wear-and-tear charge on physical studios and equipment.", "flows_to": ["balance_sheet.ppe_net"]},
+            {"key": "sbc", "label": "Stock-based compensation expense", "values": [182209.0, 320657.0, 405376.0], "role": "line", "indent": 1, "plain_meaning": "Employee equity grants added back to cash flow though economically dilutive.", "flows_to": ["balance_sheet.book_equity"]},
+            {"key": "operating_cash_flow", "label": "Operating Cash Flow", "values": [-1785948.0, -2680479.0, -2887322.0], "role": "subtotal", "plain_meaning": "Negative under GAAP because upfront operating cash outlays for new shows ($13.9B) far exceeded amortization ($9.2B).", "flows_to": []},
             {"key": "capex", "label": "Purchases of PP&E (CapEx)", "values": [-173302.0, -173946.0, -253035.0], "role": "line", "indent": 1, "plain_meaning": "Cash spent on studios and equipment.", "flows_to": ["balance_sheet.ppe_net"]},
             {"key": "investing_cash_flow", "label": "Investing Cash Flow", "values": [34329.0, -339120.0, -387064.0], "role": "subtotal", "plain_meaning": "Net cash spent on equipment and other investing activities.", "flows_to": []},
-            {"key": "debt_issued", "label": "Proceeds from issuance of debt", "values": [3020510.0, 3961852.0, 4469306.0], "role": "line", "indent": 1, "plain_meaning": "New bond borrowings raised to fund the operating cash shortfall.", "flows_to": ["balance_sheet.lt_debt"]},
+            {"key": "debt_issued", "label": "Proceeds from issuance of debt", "values": [3020510.0, 3961852.0, 4469306.0], "role": "line", "indent": 1, "plain_meaning": "New senior note borrowings raised to fund the operating cash shortfall.", "flows_to": ["balance_sheet.lt_debt"]},
             {"key": "financing_cash_flow", "label": "Financing Cash Flow", "values": [3076990.0, 4048527.0, 4505662.0], "role": "subtotal", "plain_meaning": "Cash raised from bondholders and option exercises.", "flows_to": []},
-            {"key": "change_in_cash", "label": "Net change in cash", "values": [1355219.0, 989246.0, 1231745.0], "role": "total", "plain_meaning": "Cash balance grew by $1.23B in 2019 because bond issuance exceeded operating cash burn.", "flows_to": ["balance_sheet.cash"]}
+            {"key": "fx", "label": "Effect of exchange rate changes on cash", "values": [29848.0, -39682.0, 469.0], "role": "line", "indent": 1, "plain_meaning": "Foreign exchange translation effect on cash and restricted cash.", "flows_to": []},
+            {"key": "change_in_cash", "label": "Net change in cash & restricted cash", "values": [1355219.0, 989246.0, 1231745.0], "role": "total", "plain_meaning": "Cash balance grew by $1.23B in 2019 because bond issuance exceeded operating cash burn.", "flows_to": ["balance_sheet.cash"]}
           ]
         }
       ]
@@ -265,6 +281,14 @@
             {"key": "total_revenue", "label": "Total Revenue", "values": [218.6, 435.0, 915.0], "role": "subtotal", "plain_meaning": "Total revenue across hardware and subscriptions.", "flows_to": []},
             {"key": "total_cogs", "label": "Total Cost of Revenue (COGS)", "values": [144.7, 245.4, 531.4], "role": "line", "plain_meaning": "Direct manufacturing, logistics, and streaming delivery costs.", "flows_to": []},
             {"key": "gross_profit", "label": "Total Gross Profit", "values": [73.9, 189.6, 383.6], "role": "subtotal", "plain_meaning": "Revenue minus Cost of Revenue ($383.6M = 41.9% gross margin in FY2019).", "flows_to": []},
+            {"key": "rd", "label": "Research and development", "values": [13.0, 23.4, 54.8], "role": "line", "indent": 1, "plain_meaning": "Connected hardware and software product development expensed immediately.", "flows_to": []},
+            {"key": "sales_marketing", "label": "Sales and marketing", "values": [86.0, 151.4, 324.0], "role": "line", "indent": 1, "plain_meaning": "Brand advertising, showrooms, and customer acquisition costs.", "flows_to": []},
+            {"key": "ga", "label": "General and administrative", "values": [45.6, 62.4, 207.0], "role": "line", "indent": 1, "plain_meaning": "Corporate overhead including $89.5M of stock-based compensation across operating lines in FY2019.", "flows_to": ["cash_flow.sbc"]},
+            {"key": "operating_expenses", "label": "Total Operating Expenses", "values": [144.7, 237.1, 585.8], "role": "subtotal", "plain_meaning": "Sum of R&D, sales & marketing, and G&A (rounded to $0.1M per S-1).", "flows_to": []},
+            {"key": "operating_income", "label": "Loss from Operations (EBIT)", "values": [-70.7, -47.5, -202.3], "role": "subtotal", "plain_meaning": "Deepening young-company operating loss as acquisition and overhead scaled ahead of revenue.", "flows_to": []},
+            {"key": "other_income_net", "label": "Other (expense) income, net", "values": [-0.3, -0.3, 6.7], "role": "line", "indent": 1, "plain_meaning": "Net interest earned on venture cash balances minus minor financing costs.", "flows_to": []},
+            {"key": "pretax_income", "label": "Loss before provision for income taxes", "values": [-71.1, -47.8, -195.6], "role": "subtotal", "plain_meaning": "Pre-tax GAAP loss.", "flows_to": []},
+            {"key": "income_taxes", "label": "Provision for income taxes", "values": [0.0, 0.1, 0.1], "role": "line", "indent": 1, "plain_meaning": "Minimal state/foreign tax due to operating losses.", "flows_to": []},
             {"key": "net_income", "label": "Net Loss", "values": [-71.1, -47.9, -195.6], "role": "total", "plain_meaning": "Bottom-line loss after heavy marketing and product development spend.", "flows_to": ["cash_flow.net_income", "balance_sheet.book_equity"]}
           ]
         },
@@ -273,17 +297,25 @@
           "label": "Balance Sheet",
           "periods": ["June 30, 2018", "June 30, 2019"],
           "rows": [
-            {"key": "cash", "label": "Cash & Marketable Securities", "values": [150.6, 378.1], "role": "line", "indent": 1, "plain_meaning": "Cash raised from venture investors plus bank balances.", "flows_to": ["cash_flow.change_in_cash"]},
-            {"key": "ar_inv", "label": "Accounts Receivable, Inventory & Other CA", "values": [53.2, 203.6], "role": "line", "indent": 1, "plain_meaning": "Bike inventory and short-term operating assets.", "flows_to": []},
-            {"key": "current_assets", "label": "Total Current Assets", "values": [203.8, 581.7], "role": "subtotal", "plain_meaning": "Short-term assets.", "flows_to": []},
-            {"key": "ppe_net", "label": "PP&E & Long-Term Assets", "values": [67.4, 282.8], "role": "line", "indent": 1, "plain_meaning": "Showrooms, studios, and equipment.", "flows_to": ["cash_flow.capex"]},
+            {"key": "cash", "label": "Cash and cash equivalents", "values": [150.6, 162.1], "role": "line", "indent": 1, "plain_meaning": "Bank cash and liquid equivalents ($162.1M; plus $216.0M marketable securities = $378.1M liquid reserve).", "flows_to": ["cash_flow.change_in_cash"]},
+            {"key": "mkt_sec", "label": "Marketable securities", "values": [0.0, 216.0], "role": "line", "indent": 1, "plain_meaning": "Short-term fixed-income investments purchased from pre-IPO venture funding.", "flows_to": []},
+            {"key": "accounts_receivable", "label": "Accounts receivable, net", "values": [9.5, 18.6], "role": "line", "indent": 1, "plain_meaning": "Amounts due from financing partners and commercial buyers.", "flows_to": ["income_statement.total_revenue"]},
+            {"key": "inventory", "label": "Inventories", "values": [25.3, 136.6], "role": "line", "indent": 1, "plain_meaning": "Connected bikes, treads, and parts stocked for rapid fulfillment.", "flows_to": ["income_statement.total_cogs"]},
+            {"key": "prepaid", "label": "Prepaid expenses and other current assets", "values": [18.4, 48.4], "role": "line", "indent": 1, "plain_meaning": "Prepaid rent, marketing deposits, and short-term items.", "flows_to": []},
+            {"key": "current_assets", "label": "Total Current Assets", "values": [203.8, 581.7], "role": "subtotal", "plain_meaning": "Short-term assets led by cash and marketable securities ($378.1M combined).", "flows_to": []},
+            {"key": "ppe_net", "label": "Property and equipment, net", "values": [36.2, 249.7], "role": "line", "indent": 1, "plain_meaning": "Production studios, build-to-suit facilities, and retail showrooms.", "flows_to": ["cash_flow.capex"]},
+            {"key": "intangibles_goodwill", "label": "Intangible assets & Goodwill", "values": [28.7, 23.8], "role": "line", "indent": 1, "plain_meaning": "Acquired intangibles ($19.5M) plus goodwill ($4.3M) in FY2019.", "flows_to": []},
+            {"key": "other_assets", "label": "Restricted cash & other non-current assets", "values": [2.5, 9.3], "role": "line", "indent": 1, "plain_meaning": "Restricted cash ($0.8M) and long-term deposits ($8.5M) in FY2019 (FY2018 rounded $0.1M per S-1).", "flows_to": []},
             {"key": "total_assets", "label": "Total Assets", "values": [271.2, 864.5], "role": "total", "plain_meaning": "Total recorded assets.", "flows_to": []},
+            {"key": "accounts_payable", "label": "Accounts payable & accrued expenses", "values": [79.5, 196.7], "role": "line", "indent": 1, "plain_meaning": "Supplier invoices ($92.2M) and accrued liabilities ($104.5M) in FY2019.", "flows_to": []},
+            {"key": "deferred_revenue", "label": "Customer deposits & deferred revenue", "values": [88.5, 90.8], "role": "line", "indent": 1, "plain_meaning": "Cash collected for undelivered bikes and prepaid memberships.", "flows_to": ["income_statement.total_revenue"]},
+            {"key": "other_current_liab", "label": "Other current liabilities", "values": [2.2, 3.3], "role": "line", "indent": 1, "plain_meaning": "Miscellaneous short-term obligations.", "flows_to": []},
             {"key": "current_liabilities", "label": "Total Current Liabilities", "values": [170.2, 290.8], "role": "subtotal", "plain_meaning": "Customer deposits, payables, and accrued bills.", "flows_to": []},
-            {"key": "lt_liab", "label": "Build-to-suit & deferred rent liabilities", "values": [10.4, 170.8], "role": "line", "indent": 1, "plain_meaning": "Long-term studio and showroom lease obligations.", "flows_to": []},
+            {"key": "lt_liab", "label": "Build-to-suit, deferred rent & other LT liabilities", "values": [10.3, 171.2], "role": "line", "indent": 1, "plain_meaning": "Build-to-suit lease obligation ($147.1M), deferred rent ($23.7M), and other ($0.4M) in FY2019 (FY2018 S-1 table rounds total liabilities to $180.5M).", "flows_to": []},
             {"key": "total_liabilities", "label": "Total Liabilities", "values": [180.5, 462.0], "role": "subtotal", "plain_meaning": "Total accounting liabilities.", "flows_to": []},
-            {"key": "mezzanine", "label": "Redeemable convertible preferred stock", "values": [406.3, 941.1], "role": "line", "indent": 1, "plain_meaning": "Venture capital preferred stock sitting between liabilities and common equity pre-IPO.", "flows_to": []},
-            {"key": "book_equity", "label": "Total Stockholders' Deficit (Book Equity)", "values": [-315.6, -538.6], "role": "subtotal", "plain_meaning": "Cumulative historical losses pushed accounting book equity negative (-$538.6M) even though IPO investors valued Peloton in the billions.", "flows_to": ["income_statement.net_income"]},
-            {"key": "total_liabilities_and_equity", "label": "Total Liabilities, Mezzanine & Deficit", "values": [271.2, 864.5], "role": "total", "plain_meaning": "Balances Total Assets exactly.", "flows_to": []}
+            {"key": "mezzanine", "label": "Redeemable convertible preferred stock", "values": [406.3, 941.1], "role": "line", "indent": 1, "plain_meaning": "Venture capital preferred stock sitting between liabilities and common equity pre-IPO ($941.1M in FY2019); automatic IPO conversion turns -$538.6M deficit into +$402.5M pro forma stockholders' equity (S-1 Pro Forma column, Session 3A Slide 3).", "flows_to": []},
+            {"key": "book_equity", "label": "Total Stockholders' Deficit (Book Equity)", "values": [-315.6, -538.6], "role": "subtotal", "plain_meaning": "Cumulative historical losses pushed pre-IPO book equity negative (-$538.6M in FY2019; -$315.6M in FY2018). Converting redeemable convertible preferred stock ($941.1M; $406.3M in FY2018) lifts pro forma stockholders' equity to +$402.5M (+$90.7M in FY2018).", "flows_to": ["income_statement.net_income"]},
+            {"key": "total_liabilities_and_equity", "label": "Total Liabilities, Mezzanine & Deficit", "values": [271.2, 864.5], "role": "total", "plain_meaning": "Balances Total Assets exactly: pre-IPO $462.0M liabilities + $941.1M mezzanine - $538.6M deficit = $864.5M (pro forma: $462.0M liabilities + $402.5M equity = $864.5M).", "flows_to": []}
           ]
         },
         {
@@ -296,12 +328,463 @@
             {"key": "sbc", "label": "Stock-based compensation", "values": [10.3, 8.5, 89.5], "role": "line", "indent": 1, "plain_meaning": "Non-cash share awards added back to cash flow — yet still real economic dilution for shareholders.", "flows_to": ["balance_sheet.book_equity"]},
             {"key": "operating_cash_flow", "label": "Operating Cash Flow", "values": [-18.6, 49.7, -108.6], "role": "subtotal", "plain_meaning": "Cash generated or burned running operations.", "flows_to": []},
             {"key": "capex", "label": "Capital expenditures (PP&E)", "values": [-10.2, -28.0, -83.0], "role": "line", "indent": 1, "plain_meaning": "Cash spent building studios and retail showrooms.", "flows_to": ["balance_sheet.ppe_net"]},
-            {"key": "investing_cash_flow", "label": "Investing Cash Flow", "values": [-10.2, -56.7, -297.5], "role": "subtotal", "plain_meaning": "CapEx plus short-term marketable security purchases.", "flows_to": []},
-            {"key": "financing_cash_flow", "label": "Financing Cash Flow", "values": [143.6, 3.1, 417.2], "role": "subtotal", "plain_meaning": "Venture capital equity raised ahead of the IPO.", "flows_to": ["balance_sheet.mezzanine"]},
-            {"key": "change_in_cash", "label": "Net change in cash", "values": [114.8, -3.9, 11.3], "role": "total", "plain_meaning": "Net movement in bank cash over the fiscal year.", "flows_to": ["balance_sheet.cash"]}
+            {"key": "investing_cash_flow", "label": "Investing Cash Flow", "values": [-10.2, -56.7, -297.5], "role": "subtotal", "plain_meaning": "CapEx plus short-term marketable security purchases ($249.8M in FY2019).", "flows_to": []},
+            {"key": "financing_cash_flow", "label": "Financing Cash Flow", "values": [143.6, 3.1, 417.2], "role": "subtotal", "plain_meaning": "Venture capital preferred equity raised ahead of the IPO ($539.1M issued less $130.3M repurchases).", "flows_to": ["balance_sheet.mezzanine"]},
+            {"key": "fx", "label": "Effect of exchange rate changes", "values": [0.0, 0.0, 0.2], "role": "line", "indent": 1, "plain_meaning": "Foreign exchange translation impact on cash.", "flows_to": []},
+            {"key": "change_in_cash", "label": "Net change in cash & restricted cash", "values": [114.8, -3.9, 11.3], "role": "total", "plain_meaning": "Operating (-$108.6M) + Investing (-$297.5M) + Financing (+$417.2M) + FX (+$0.2M) = +$11.3M.", "flows_to": ["balance_sheet.cash"]}
+          ]
+        }
+      ]
+    },
+    {
+      "company_id": "toyota",
+      "name": "Toyota Motor Corporation",
+      "ticker": "TM",
+      "filing_label": "FY2020 Annual Report (Form 20-F, FY ended March 31)",
+      "unit_label": "¥ in millions",
+      "currency": "JPY",
+      "statements": [
+        {
+          "id": "income_statement",
+          "label": "Income Statement",
+          "periods": ["FY2019", "FY2020"],
+          "rows": [
+            {"key": "product_sales", "label": "Sales of products", "values": [28105338.0, 27759749.0], "role": "line", "indent": 1, "plain_meaning": "Automotive vehicle and parts revenues.", "flows_to": []},
+            {"key": "financing_rev", "label": "Financing operations", "values": [2120343.0, 2170243.0], "role": "line", "indent": 1, "plain_meaning": "Interest and leasing revenue from Toyota Financial Services (captive auto finance arm).", "flows_to": ["balance_sheet.finance_receivables_curr"]},
+            {"key": "revenues", "label": "Total Net Revenues", "values": [30225681.0, 29929992.0], "role": "subtotal", "plain_meaning": "Combined automotive sales and captive financing revenues.", "flows_to": []},
+            {"key": "cogs", "label": "Cost of products sold", "values": [23389495.0, 23142744.0], "role": "line", "indent": 1, "plain_meaning": "Direct vehicle manufacturing, parts, and factory costs.", "flows_to": []},
+            {"key": "financing_cost", "label": "Cost of financing operations", "values": [1392290.0, 1379620.0], "role": "line", "indent": 1, "plain_meaning": "Funding interest and credit costs of Toyota's captive financing business.", "flows_to": []},
+            {"key": "sga", "label": "Selling, general and administrative", "values": [2976351.0, 2964759.0], "role": "line", "indent": 1, "plain_meaning": "Dealer support, R&D overhead, and corporate administration.", "flows_to": []},
+            {"key": "operating_income", "label": "Operating Income (EBIT)", "values": [2467545.0, 2442869.0], "role": "subtotal", "plain_meaning": "Consolidated operating profit across automotive and financing segments.", "flows_to": []},
+            {"key": "interest_dividend_income", "label": "Interest and dividend income", "values": [225495.0, 232870.0], "role": "line", "indent": 1, "plain_meaning": "Returns earned on Toyota's large cash and securities portfolio.", "flows_to": []},
+            {"key": "interest_expense", "label": "Interest expense", "values": [28078.0, 32217.0], "role": "line", "indent": 1, "plain_meaning": "Corporate (non-captive) interest expense.", "flows_to": ["balance_sheet.lt_debt", "balance_sheet.st_debt"]},
+            {"key": "other_non_op", "label": "Foreign exchange, unrealized securities & other, net", "values": [-379497.0, -88915.0], "role": "line", "indent": 1, "plain_meaning": "FX gains/losses, unrealized equity-security mark-to-market, and miscellaneous items.", "flows_to": []},
+            {"key": "pretax_income", "label": "Income before income taxes and equity in affiliates", "values": [2285465.0, 2554607.0], "role": "subtotal", "plain_meaning": "Pre-tax profit before income taxes and cross-holding earnings.", "flows_to": []},
+            {"key": "income_taxes", "label": "Provision for income taxes", "values": [659944.0, 683430.0], "role": "line", "indent": 1, "plain_meaning": "Corporate tax provision across Japan and global subsidiaries.", "flows_to": []},
+            {"key": "equity_income", "label": "Equity in earnings of affiliated companies", "values": [360066.0, 271152.0], "role": "line", "indent": 1, "plain_meaning": "Toyota's share of net income from minority-owned affiliates (Denso, Subaru, etc.).", "flows_to": ["balance_sheet.affiliates_and_inv"]},
+            {"key": "net_income", "label": "Consolidated Net Income", "values": [1985587.0, 2142329.0], "role": "total", "plain_meaning": "Total net income before subtracting noncontrolling interests.", "flows_to": ["cash_flow.net_income", "balance_sheet.total_equity"]}
+          ]
+        },
+        {
+          "id": "balance_sheet",
+          "label": "Balance Sheet",
+          "periods": ["Mar 31, 2019", "Mar 31, 2020"],
+          "rows": [
+            {"key": "cash", "label": "Cash and cash equivalents", "values": [3574704.0, 4190518.0], "role": "line", "indent": 1, "plain_meaning": "Unrestricted bank cash and liquid equivalents.", "flows_to": ["cash_flow.change_in_cash"]},
+            {"key": "time_deposits_mkt_sec", "label": "Time deposits & marketable securities", "values": [2253512.0, 1506951.0], "role": "line", "indent": 1, "plain_meaning": "Short-term deposits and liquid investment securities.", "flows_to": []},
+            {"key": "accounts_receivable", "label": "Trade accounts and notes receivable, net", "values": [2372734.0, 2094894.0], "role": "line", "indent": 1, "plain_meaning": "Amounts owed by dealers and fleet buyers.", "flows_to": ["income_statement.product_sales"]},
+            {"key": "finance_receivables_curr", "label": "Current finance receivables, net", "values": [6647771.0, 6614171.0], "role": "line", "indent": 1, "plain_meaning": "Auto loans due within 12 months held by Toyota Financial Services.", "flows_to": ["income_statement.financing_rev"]},
+            {"key": "inventory", "label": "Inventories", "values": [2656396.0, 2434918.0], "role": "line", "indent": 1, "plain_meaning": "Finished vehicles, work-in-process, and raw materials.", "flows_to": ["income_statement.cogs"]},
+            {"key": "other_current_assets", "label": "Other receivables, prepaid & other current assets", "values": [1374120.0, 1801079.0], "role": "line", "indent": 1, "plain_meaning": "Other short-term receivables and prepaid items.", "flows_to": []},
+            {"key": "current_assets", "label": "Total Current Assets", "values": [18879237.0, 18642531.0], "role": "subtotal", "plain_meaning": "Cash, liquid investments, inventory, and current auto-finance loans.", "flows_to": []},
+            {"key": "finance_receivables_nca", "label": "Noncurrent finance receivables, net", "values": [10281118.0, 10423858.0], "role": "line", "indent": 1, "plain_meaning": "Multi-year customer auto loans funded by captive financing debt.", "flows_to": []},
+            {"key": "affiliates_and_inv", "label": "Investments in affiliates, securities & other assets", "values": [12091100.0, 13012522.0], "role": "line", "indent": 1, "plain_meaning": "Cross-holdings in affiliated companies (¥4.12T) plus long-term marketable securities (¥7.35T).", "flows_to": ["income_statement.equity_income"]},
+            {"key": "ppe_net", "label": "Property, plant and equipment, net", "values": [10685494.0, 10601525.0], "role": "line", "indent": 1, "plain_meaning": "Assembly plants, tooling, and leased vehicles net of ¥13.86T accumulated depreciation.", "flows_to": ["cash_flow.capex", "cash_flow.da"]},
+            {"key": "total_assets", "label": "Total Assets", "values": [51936949.0, 52680436.0], "role": "total", "plain_meaning": "Combined automotive and captive finance asset base.", "flows_to": []},
+            {"key": "st_debt", "label": "Short-term borrowings & current portion of LT debt", "values": [9599233.0, 9860071.0], "role": "line", "indent": 1, "plain_meaning": "Commercial paper and bonds coming due within 12 months (mostly captive financing).", "flows_to": ["income_statement.interest_expense"]},
+            {"key": "accounts_payable", "label": "Accounts payable", "values": [2645984.0, 2434180.0], "role": "line", "indent": 1, "plain_meaning": "Bills owed to parts suppliers.", "flows_to": []},
+            {"key": "other_current_liab", "label": "Accrued expenses, taxes & other current liabilities", "values": [5981721.0, 5608126.0], "role": "line", "indent": 1, "plain_meaning": "Accrued wages, warranties, taxes, and other current obligations.", "flows_to": []},
+            {"key": "current_liabilities", "label": "Total Current Liabilities", "values": [18226938.0, 17902377.0], "role": "subtotal", "plain_meaning": "Short-term obligations due within one year.", "flows_to": []},
+            {"key": "lt_debt", "label": "Long-term debt", "values": [10550945.0, 10692898.0], "role": "line", "indent": 1, "plain_meaning": "Long-term corporate and auto-finance bonds.", "flows_to": ["income_statement.interest_expense"]},
+            {"key": "pension_deferred_other_lt", "label": "Accrued pension, deferred taxes & other LT liabilities", "values": [2593856.0, 2843310.0], "role": "line", "indent": 1, "plain_meaning": "Non-debt long-term commitments including pension/severance (¥978.6B) and deferred taxes (¥1,043.2B).", "flows_to": []},
+            {"key": "total_liabilities", "label": "Total Liabilities", "values": [31371739.0, 31438585.0], "role": "subtotal", "plain_meaning": "Total obligations owed by Toyota.", "flows_to": []},
+            {"key": "mezzanine", "label": "Mezzanine equity (Model AA Class Shares)", "values": [498073.0, 504169.0], "role": "line", "indent": 1, "plain_meaning": "Redeemable Model AA Class Shares reported between liabilities and shareholders' equity.", "flows_to": []},
+            {"key": "total_equity", "label": "Total Shareholders' Equity (incl. noncontrolling interests)", "values": [20067137.0, 20737682.0], "role": "subtotal", "plain_meaning": "Toyota shareholders' equity (¥20.06T) plus noncontrolling interests (¥677.1B).", "flows_to": ["income_statement.net_income", "cash_flow.dividends"]},
+            {"key": "total_liabilities_and_equity", "label": "Total Liabilities, Mezzanine & Equity", "values": [51936949.0, 52680436.0], "role": "total", "plain_meaning": "Balances Total Assets exactly.", "flows_to": []}
+          ]
+        },
+        {
+          "id": "cash_flow",
+          "label": "Cash Flow Statement",
+          "periods": ["FY2019", "FY2020"],
+          "rows": [
+            {"key": "net_income", "label": "Consolidated Net Income", "values": [1985587.0, 2142329.0], "role": "line", "plain_meaning": "Starting accrual profit from the Income Statement.", "flows_to": ["income_statement.net_income"]},
+            {"key": "da", "label": "Depreciation", "values": [1792375.0, 1605383.0], "role": "line", "indent": 1, "plain_meaning": "Non-cash depreciation of factories and leased vehicles.", "flows_to": ["balance_sheet.ppe_net"]},
+            {"key": "operating_cash_flow", "label": "Net cash provided by operating activities", "values": [3766597.0, 3590643.0], "role": "subtotal", "plain_meaning": "Cash generated from core vehicle and financing operations.", "flows_to": []},
+            {"key": "capex", "label": "Additions to fixed assets (excl. leased equipment)", "values": [-1452725.0, -1407832.0], "role": "line", "indent": 1, "plain_meaning": "Cash invested in plants and manufacturing tooling.", "flows_to": ["balance_sheet.ppe_net"]},
+            {"key": "investing_cash_flow", "label": "Net cash used in investing activities", "values": [-2697241.0, -3150861.0], "role": "subtotal", "plain_meaning": "Net auto-finance loan originations, leased vehicles, CapEx, and securities.", "flows_to": []},
+            {"key": "dividends", "label": "Dividends paid (common, class & NCI)", "values": [-714173.0, -684932.0], "role": "line", "indent": 1, "plain_meaning": "Cash dividends distributed to common, AA class, and minority shareholders.", "flows_to": ["balance_sheet.total_equity"]},
+            {"key": "financing_cash_flow", "label": "Net cash provided by (used in) financing activities", "values": [-540839.0, 397138.0], "role": "subtotal", "plain_meaning": "Net debt issuances less repayments, buybacks, and dividends.", "flows_to": []},
+            {"key": "fx", "label": "Effect of exchange rate changes on cash", "values": [-41641.0, -131245.0], "role": "line", "indent": 1, "plain_meaning": "FX translation impact on overseas cash balances.", "flows_to": []},
+            {"key": "change_in_cash", "label": "Net increase in cash & restricted cash", "values": [486876.0, 705675.0], "role": "total", "plain_meaning": "Operating + Investing + Financing + FX = net cash change exactly.", "flows_to": ["balance_sheet.cash"]}
+          ]
+        }
+      ]
+    },
+    {
+      "company_id": "total",
+      "name": "Total S.A.",
+      "ticker": "TOT",
+      "filing_label": "2019 Annual Report (IFRS Consolidated Financial Statements)",
+      "unit_label": "$ in millions",
+      "currency": "USD",
+      "statements": [
+        {
+          "id": "income_statement",
+          "label": "Income Statement",
+          "periods": ["2017", "2018", "2019"],
+          "rows": [
+            {"key": "gross_sales", "label": "Sales (incl. excise taxes)", "values": [171493.0, 209363.0, 200316.0], "role": "line", "indent": 1, "plain_meaning": "Gross oil, gas, and refined product sales before subtracting pass-through fuel excise taxes.", "flows_to": []},
+            {"key": "excise_taxes", "label": "Excise taxes", "values": [22394.0, 25257.0, 24067.0], "role": "line", "indent": 1, "plain_meaning": "Government fuel taxes collected at the pump and remitted directly to states.", "flows_to": []},
+            {"key": "revenues", "label": "Revenues from sales", "values": [149099.0, 184106.0, 176249.0], "role": "subtotal", "plain_meaning": "Net revenues retained by Total after deducting excise taxes.", "flows_to": []},
+            {"key": "purchases", "label": "Purchases, net of inventory variation", "values": [99411.0, 125816.0, 116221.0], "role": "line", "indent": 1, "plain_meaning": "Crude oil, natural gas, and feedstock procurement costs.", "flows_to": ["balance_sheet.inventory"]},
+            {"key": "other_op", "label": "Other operating expenses", "values": [24966.0, 27484.0, 27255.0], "role": "line", "indent": 1, "plain_meaning": "Refining, extraction, distribution, and administrative operating costs.", "flows_to": []},
+            {"key": "exploration_costs", "label": "Exploration costs", "values": [864.0, 797.0, 785.0], "role": "line", "indent": 1, "plain_meaning": "Geological and dry-hole exploration costs expensed under IFRS successful-efforts accounting.", "flows_to": []},
+            {"key": "ddi", "label": "Depreciation, depletion & impairment", "values": [16103.0, 13992.0, 15731.0], "role": "line", "indent": 1, "plain_meaning": "Wear-and-tear plus mineral-reserve depletion of oil and gas fields.", "flows_to": ["cash_flow.da"]},
+            {"key": "operating_income", "label": "Operating Income (EBIT)", "values": [7755.0, 16017.0, 16257.0], "role": "subtotal", "plain_meaning": "Core commodity operating profit matching Total's segment operating income ($16,257M in 2019).", "flows_to": []},
+            {"key": "other_inc_exp_net", "label": "Other income (expense), net", "values": [2777.0, 565.0, -29.0], "role": "line", "indent": 1, "plain_meaning": "Asset disposal gains/losses and non-operating items.", "flows_to": []},
+            {"key": "cost_of_net_debt", "label": "Cost of net debt", "values": [1534.0, 2121.0, 2352.0], "role": "line", "indent": 1, "plain_meaning": "Interest on debt net of cash interest income.", "flows_to": ["balance_sheet.lt_debt", "balance_sheet.st_debt"]},
+            {"key": "other_fin_net", "label": "Other financial income (expense), net", "values": [315.0, 435.0, 28.0], "role": "line", "indent": 1, "plain_meaning": "Dividends from non-consolidated holdings and accretion charges.", "flows_to": []},
+            {"key": "equity_income", "label": "Net income from equity affiliates", "values": [2015.0, 3170.0, 3406.0], "role": "line", "indent": 1, "plain_meaning": "Total's share of profit from LNG and upstream joint ventures.", "flows_to": ["balance_sheet.eq_method"]},
+            {"key": "pretax_income", "label": "Income before income taxes", "values": [11328.0, 18066.0, 17310.0], "role": "subtotal", "plain_meaning": "Consolidated profit before income taxes.", "flows_to": []},
+            {"key": "income_taxes", "label": "Income taxes", "values": [3029.0, 6516.0, 5872.0], "role": "line", "indent": 1, "plain_meaning": "Upstream resource taxes and corporate income taxes.", "flows_to": []},
+            {"key": "net_income", "label": "Consolidated Net Income", "values": [8299.0, 11550.0, 11438.0], "role": "total", "plain_meaning": "Bottom-line consolidated IFRS net income ($11,267M Group share + $171M NCI in 2019).", "flows_to": ["cash_flow.net_income", "balance_sheet.total_equity"]}
+          ]
+        },
+        {
+          "id": "balance_sheet",
+          "label": "Balance Sheet",
+          "periods": ["Dec 31, 2018", "Dec 31, 2019"],
+          "rows": [
+            {"key": "cash", "label": "Cash and cash equivalents", "values": [27907.0, 27352.0], "role": "line", "indent": 1, "plain_meaning": "Cash and liquid money-market deposits.", "flows_to": ["cash_flow.change_in_cash"]},
+            {"key": "current_fin_assets", "label": "Current financial assets", "values": [3654.0, 3992.0], "role": "line", "indent": 1, "plain_meaning": "Short-term marketable financial instruments.", "flows_to": []},
+            {"key": "accounts_receivable", "label": "Accounts receivable, net", "values": [17270.0, 18488.0], "role": "line", "indent": 1, "plain_meaning": "Amounts owed by fuel and petrochemical buyers.", "flows_to": ["income_statement.revenues"]},
+            {"key": "inventory", "label": "Inventories, net", "values": [14880.0, 17132.0], "role": "line", "indent": 1, "plain_meaning": "Crude oil, refined products, and chemical stockpiles.", "flows_to": ["income_statement.purchases"]},
+            {"key": "other_current_assets", "label": "Other current assets & held-for-sale assets", "values": [16088.0, 18301.0], "role": "line", "indent": 1, "plain_meaning": "Other short-term receivables plus assets classified as held for sale.", "flows_to": []},
+            {"key": "current_assets", "label": "Total Current Assets", "values": [79799.0, 85265.0], "role": "subtotal", "plain_meaning": "Cash, inventories, and receivables (IFRS lists non-current assets first, normalized here).", "flows_to": []},
+            {"key": "ppe_net", "label": "Property, plant and equipment, net", "values": [113324.0, 116408.0], "role": "line", "indent": 1, "plain_meaning": "Oil & gas producing fields, refineries, and LNG facilities net of depletion.", "flows_to": ["cash_flow.capex", "cash_flow.da"]},
+            {"key": "intangibles", "label": "Intangible assets, net", "values": [28922.0, 33178.0], "role": "line", "indent": 1, "plain_meaning": "Mineral interests, exploration rights, and goodwill.", "flows_to": []},
+            {"key": "eq_method", "label": "Equity affiliates: investments and loans", "values": [23444.0, 27122.0], "role": "line", "indent": 1, "plain_meaning": "Stakes in upstream and LNG joint ventures.", "flows_to": ["income_statement.equity_income"]},
+            {"key": "other_nca", "label": "Deferred tax assets, other investments & non-current assets", "values": [11273.0, 11321.0], "role": "line", "indent": 1, "plain_meaning": "Long-term deferred tax assets ($6,216M in 2019) and other investments.", "flows_to": []},
+            {"key": "total_assets", "label": "Total Assets", "values": [256762.0, 273294.0], "role": "total", "plain_meaning": "Total IFRS balance sheet assets.", "flows_to": []},
+            {"key": "accounts_payable", "label": "Accounts payable", "values": [26134.0, 28394.0], "role": "line", "indent": 1, "plain_meaning": "Amounts owed to oilfield contractors and crude suppliers.", "flows_to": []},
+            {"key": "st_debt", "label": "Current borrowings", "values": [13306.0, 14819.0], "role": "line", "indent": 1, "plain_meaning": "Short-term debt and current maturities of long-term bonds.", "flows_to": ["income_statement.cost_of_net_debt"]},
+            {"key": "other_current_liab", "label": "Other creditors, accrued & current liabilities", "values": [22794.0, 27031.0], "role": "line", "indent": 1, "plain_meaning": "Other short-term creditors, current financial liabilities, and held-for-sale liabilities.", "flows_to": []},
+            {"key": "current_liabilities", "label": "Total Current Liabilities", "values": [62234.0, 70244.0], "role": "subtotal", "plain_meaning": "Obligations due within 12 months.", "flows_to": []},
+            {"key": "lt_debt", "label": "Non-current financial debt", "values": [40129.0, 47773.0], "role": "line", "indent": 1, "plain_meaning": "Long-term bonds and IFRS 16 lease debt.", "flows_to": ["income_statement.cost_of_net_debt"]},
+            {"key": "other_lt_liab", "label": "Deferred taxes, employee benefits & provisions", "values": [36285.0, 35972.0], "role": "line", "indent": 1, "plain_meaning": "Asset-retirement obligations/provisions ($20,613M), deferred taxes ($11,858M), and employee benefits ($3,501M).", "flows_to": []},
+            {"key": "total_liabilities", "label": "Total Liabilities", "values": [138648.0, 153989.0], "role": "subtotal", "plain_meaning": "Total current plus non-current IFRS liabilities.", "flows_to": []},
+            {"key": "total_equity", "label": "Total Shareholders' Equity (incl. NCI)", "values": [118114.0, 119305.0], "role": "subtotal", "plain_meaning": "Group share ($116,778M) plus non-controlling interests ($2,527M) in 2019.", "flows_to": ["income_statement.net_income", "cash_flow.dividends", "cash_flow.buybacks"]},
+            {"key": "total_liabilities_and_equity", "label": "Total Liabilities & Shareholders' Equity", "values": [256762.0, 273294.0], "role": "total", "plain_meaning": "Balances Total Assets exactly.", "flows_to": []}
+          ]
+        },
+        {
+          "id": "cash_flow",
+          "label": "Cash Flow Statement",
+          "periods": ["2017", "2018", "2019"],
+          "rows": [
+            {"key": "net_income", "label": "Consolidated Net Income", "values": [8299.0, 11550.0, 11438.0], "role": "line", "plain_meaning": "Bottom-line profit from the Income Statement.", "flows_to": ["income_statement.net_income"]},
+            {"key": "da", "label": "Depreciation, depletion, amortization & impairment", "values": [16611.0, 14584.0, 16401.0], "role": "line", "indent": 1, "plain_meaning": "Major non-cash charge added back for capital-intensive oil and gas fields.", "flows_to": ["balance_sheet.ppe_net"]},
+            {"key": "operating_cash_flow", "label": "Cash Flow from Operating Activities", "values": [22319.0, 24703.0, 24685.0], "role": "subtotal", "plain_meaning": "Robust operating cash generation before heavy field reinvestment.", "flows_to": []},
+            {"key": "capex", "label": "Intangible & PP&E additions (CapEx)", "values": [-13767.0, -17080.0, -11810.0], "role": "line", "indent": 1, "plain_meaning": "Capital spent developing oil, gas, and refining capacity.", "flows_to": ["balance_sheet.ppe_net"]},
+            {"key": "investing_cash_flow", "label": "Cash Flow Used in Investing Activities", "values": [-11632.0, -14946.0, -17177.0], "role": "subtotal", "plain_meaning": "CapEx and acquisitions net of asset disposals.", "flows_to": []},
+            {"key": "dividends", "label": "Dividends paid (Parent & NCI)", "values": [-2784.0, -5010.0, -6756.0], "role": "line", "indent": 1, "plain_meaning": "Cash dividends returned to shareholders.", "flows_to": ["balance_sheet.total_equity"]},
+            {"key": "buybacks", "label": "Treasury shares (buybacks)", "values": [0.0, -4328.0, -2810.0], "role": "line", "indent": 1, "plain_meaning": "Share repurchases.", "flows_to": ["balance_sheet.total_equity"]},
+            {"key": "financing_cash_flow", "label": "Cash Flow from (Used in) Financing Activities", "values": [-5540.0, -13925.0, -7709.0], "role": "subtotal", "plain_meaning": "Net debt changes minus dividends and buybacks.", "flows_to": []},
+            {"key": "fx", "label": "Effect of exchange rates on cash", "values": [3441.0, -1110.0, -354.0], "role": "line", "indent": 1, "plain_meaning": "Currency translation impact on non-USD cash holdings.", "flows_to": []},
+            {"key": "change_in_cash", "label": "Total change in cash & equivalents (incl. FX)", "values": [8588.0, -5278.0, -555.0], "role": "total", "plain_meaning": "Operating + Investing + Financing (-$201M in 2019) plus FX (-$354M) = -$555M ($27,907M -> $27,352M).", "flows_to": ["balance_sheet.cash"]}
+          ]
+        }
+      ]
+    },
+    {
+      "company_id": "hsbc",
+      "name": "HSBC Holdings plc",
+      "ticker": "HSBC",
+      "filing_label": "2019 Annual Report (IFRS Financial Service Statements)",
+      "unit_label": "$ in millions",
+      "currency": "USD",
+      "statements": [
+        {
+          "id": "income_statement",
+          "label": "Income Statement",
+          "periods": ["2017", "2018", "2019"],
+          "rows": [
+            {"key": "interest_income", "label": "Interest income", "values": [40995.0, 49609.0, 54695.0], "role": "line", "indent": 1, "plain_meaning": "Interest earned on customer loans and bonds — raw business revenue for a bank.", "flows_to": ["balance_sheet.loans_to_customers"]},
+            {"key": "interest_expense", "label": "Interest expense", "values": [12819.0, 19120.0, 24233.0], "role": "line", "indent": 1, "plain_meaning": "Interest paid on deposits and wholesale funding — raw material cost for a bank.", "flows_to": ["balance_sheet.customer_deposits"]},
+            {"key": "net_interest_income", "label": "Net interest income", "values": [28176.0, 30489.0, 30462.0], "role": "subtotal", "plain_meaning": "Interest income minus interest expense (banks have no traditional COGS line).", "flows_to": []},
+            {"key": "net_fee_income", "label": "Net fee income", "values": [12811.0, 12620.0, 12023.0], "role": "line", "indent": 1, "plain_meaning": "Card, wealth management, trade finance, and advisory fees net of fee expense.", "flows_to": []},
+            {"key": "other_operating_rev", "label": "Trading, insurance premiums & other operating income", "values": [22789.0, 20478.0, 28539.0], "role": "line", "indent": 1, "plain_meaning": "Trading income, fair-value gains, and net insurance premiums.", "flows_to": []},
+            {"key": "total_operating_income", "label": "Total Operating Income", "values": [63776.0, 63587.0, 71024.0], "role": "subtotal", "plain_meaning": "Bank top-line revenue equivalent across interest spread, fees, trading, and insurance.", "flows_to": []},
+            {"key": "insurance_claims", "label": "Net insurance claims & policyholder liabilities", "values": [12331.0, 9807.0, 14926.0], "role": "line", "indent": 1, "plain_meaning": "Claims and reserves owed to insurance policyholders.", "flows_to": []},
+            {"key": "credit_losses", "label": "Expected credit losses / loan impairment charges", "values": [1769.0, 1767.0, 2756.0], "role": "line", "indent": 1, "plain_meaning": "Allowance set aside for expected borrower loan defaults.", "flows_to": ["balance_sheet.loans_to_customers"]},
+            {"key": "net_operating_income", "label": "Net Operating Income", "values": [49676.0, 52013.0, 53342.0], "role": "subtotal", "plain_meaning": "Bank revenue net of insurance claims and credit-loss provisions.", "flows_to": []},
+            {"key": "operating_expenses", "label": "Total operating expenses (incl. $7,349M goodwill impairment in 2019)", "values": [34884.0, 34659.0, 42349.0], "role": "line", "indent": 1, "plain_meaning": "Staff compensation ($18.0B), G&A ($13.8B), D&A ($3.2B), and 2019 goodwill impairment ($7.35B).", "flows_to": []},
+            {"key": "operating_income", "label": "Operating Profit", "values": [14792.0, 17354.0, 10993.0], "role": "subtotal", "plain_meaning": "Operating profit before share of profit in associates.", "flows_to": []},
+            {"key": "associates_income", "label": "Share of profit in associates and joint ventures", "values": [2375.0, 2536.0, 2354.0], "role": "line", "indent": 1, "plain_meaning": "HSBC's share of profit from Bank of Communications and other associates.", "flows_to": []},
+            {"key": "pretax_income", "label": "Profit before tax", "values": [17167.0, 19890.0, 13347.0], "role": "subtotal", "plain_meaning": "Pre-tax profit across banking and associates.", "flows_to": ["cash_flow.pretax_income"]},
+            {"key": "income_taxes", "label": "Tax expense", "values": [5288.0, 4865.0, 4639.0], "role": "line", "indent": 1, "plain_meaning": "Global corporate tax expense (34.8% effective rate in 2019 due to non-deductible goodwill impairment).", "flows_to": []},
+            {"key": "net_income", "label": "Profit for the year", "values": [11879.0, 15025.0, 8708.0], "role": "total", "plain_meaning": "Consolidated profit before non-controlling interests and AT1/preference distributions.", "flows_to": ["balance_sheet.total_equity"]}
+          ]
+        },
+        {
+          "id": "balance_sheet",
+          "label": "Balance Sheet",
+          "periods": ["Dec 31, 2018", "Dec 31, 2019"],
+          "rows": [
+            {"key": "cash", "label": "Cash and balances at central banks", "values": [162843.0, 154099.0], "role": "line", "indent": 1, "plain_meaning": "Central-bank liquidity reserves (banks omit current/non-current subtotals).", "flows_to": ["cash_flow.change_in_cash"]},
+            {"key": "loans_to_customers", "label": "Loans and advances to customers", "values": [981696.0, 1036743.0], "role": "line", "indent": 1, "plain_meaning": "Mortgages, commercial loans, and credit extended to customers — HSBC's largest asset.", "flows_to": ["income_statement.interest_income", "income_statement.credit_losses"]},
+            {"key": "loans_to_banks", "label": "Loans and advances to banks", "values": [72167.0, 69203.0], "role": "line", "indent": 1, "plain_meaning": "Interbank lending.", "flows_to": []},
+            {"key": "trading_and_derivatives", "label": "Trading assets, FVTPL assets & derivatives", "values": [487066.0, 540893.0], "role": "line", "indent": 1, "plain_meaning": "Fair-value trading inventory ($254.3B), FVTPL financial assets ($43.6B), and derivative assets ($243.0B).", "flows_to": []},
+            {"key": "financial_investments", "label": "Financial investments", "values": [407433.0, 443312.0], "role": "line", "indent": 1, "plain_meaning": "Government and corporate bonds held for liquidity and yield.", "flows_to": []},
+            {"key": "reverse_repos", "label": "Reverse repurchase agreements — non-trading", "values": [242804.0, 240862.0], "role": "line", "indent": 1, "plain_meaning": "Collateralized short-term lending agreements.", "flows_to": []},
+            {"key": "goodwill_intangibles", "label": "Goodwill and intangible assets", "values": [24357.0, 20163.0], "role": "line", "indent": 1, "plain_meaning": "Remaining goodwill and software after 2019 impairment.", "flows_to": []},
+            {"key": "other_assets", "label": "HK certificates, associates, deferred tax & other assets", "values": [179758.0, 209877.0], "role": "line", "indent": 1, "plain_meaning": "Hong Kong note backing ($38.4B), associates ($24.5B), tax assets, and other operating assets.", "flows_to": []},
+            {"key": "total_assets", "label": "Total Assets", "values": [2558124.0, 2715152.0], "role": "total", "plain_meaning": "$2.72 trillion financial-asset balance sheet.", "flows_to": []},
+            {"key": "customer_deposits", "label": "Customer accounts (deposits)", "values": [1362643.0, 1439115.0], "role": "line", "indent": 1, "plain_meaning": "Checking and savings deposits — raw funding material rather than traditional corporate debt.", "flows_to": ["income_statement.interest_expense"]},
+            {"key": "bank_deposits_repos", "label": "Deposits by banks & repurchase agreements", "values": [222215.0, 199366.0], "role": "line", "indent": 1, "plain_meaning": "Interbank deposits ($59.0B) and repo funding ($140.3B).", "flows_to": []},
+            {"key": "trading_deriv_liab", "label": "Trading, fair-value & derivative liabilities", "values": [438771.0, 487133.0], "role": "line", "indent": 1, "plain_meaning": "Trading liabilities ($83.2B), fair-value debt ($164.5B), and derivative obligations ($239.5B).", "flows_to": []},
+            {"key": "debt_securities", "label": "Debt securities in issue", "values": [85342.0, 104555.0], "role": "line", "indent": 1, "plain_meaning": "Senior bonds and commercial paper issued in wholesale markets.", "flows_to": []},
+            {"key": "subordinated_debt", "label": "Subordinated liabilities", "values": [22437.0, 24600.0], "role": "line", "indent": 1, "plain_meaning": "Regulatory Tier 2 subordinated bank debt.", "flows_to": []},
+            {"key": "insurance_and_other_liab", "label": "Insurance liabilities, HK notes & other liabilities", "values": [232467.0, 267715.0], "role": "line", "indent": 1, "plain_meaning": "Policyholder liabilities ($97.4B), HK currency notes ($38.4B), accruals, and tax liabilities.", "flows_to": []},
+            {"key": "total_liabilities", "label": "Total Liabilities", "values": [2363875.0, 2522484.0], "role": "subtotal", "plain_meaning": "92.9% of HSBC's assets are funded by deposits and financial liabilities (typical for a bank).", "flows_to": []},
+            {"key": "total_equity", "label": "Total Equity (incl. AT1 & non-controlling interests)", "values": [194249.0, 192668.0], "role": "subtotal", "plain_meaning": "Shareholders' equity ($183,955M) plus non-controlling interests ($8,713M).", "flows_to": ["income_statement.net_income", "cash_flow.dividends", "cash_flow.buybacks"]},
+            {"key": "total_liabilities_and_equity", "label": "Total Liabilities & Equity", "values": [2558124.0, 2715152.0], "role": "total", "plain_meaning": "Balances Total Assets exactly.", "flows_to": []}
+          ]
+        },
+        {
+          "id": "cash_flow",
+          "label": "Cash Flow Statement",
+          "periods": ["2017", "2018", "2019"],
+          "rows": [
+            {"key": "pretax_income", "label": "Profit before tax", "values": [17167.0, 19890.0, 13347.0], "role": "line", "plain_meaning": "IFRS bank cash flows start from profit before tax (cash taxes paid appear near the bottom of CFO).", "flows_to": ["income_statement.pretax_income"]},
+            {"key": "da", "label": "Depreciation, amortisation & impairment", "values": [1862.0, 1933.0, 10519.0], "role": "line", "indent": 1, "plain_meaning": "Non-cash depreciation plus $7,349M goodwill impairment in 2019.", "flows_to": []},
+            {"key": "operating_cash_flow", "label": "Net cash from operating activities", "values": [-12414.0, 32515.0, 29743.0], "role": "subtotal", "plain_meaning": "Dominated by huge swings in customer loans and deposit inflows — why traditional FCFF does not apply to banks.", "flows_to": []},
+            {"key": "capex", "label": "Net cash flows from purchase and sale of PP&E", "values": [-1167.0, -1196.0, -1343.0], "role": "line", "indent": 1, "plain_meaning": "Small branch and equipment CapEx relative to financial-portfolio trading.", "flows_to": []},
+            {"key": "investing_cash_flow", "label": "Net cash from investing activities", "values": [65557.0, -16646.0, -35318.0], "role": "subtotal", "plain_meaning": "Driven by hundreds of billions in bond portfolio purchases and maturities.", "flows_to": []},
+            {"key": "dividends", "label": "Dividends paid (parent & NCI)", "values": [-9005.0, -10762.0, -9773.0], "role": "line", "indent": 1, "plain_meaning": "Cash dividends returned to shareholders — the core equity cash flow for valuing a bank.", "flows_to": ["balance_sheet.total_equity"]},
+            {"key": "buybacks", "label": "Cancellation of shares (buybacks)", "values": [-3000.0, -1998.0, -1000.0], "role": "line", "indent": 1, "plain_meaning": "Share buybacks.", "flows_to": ["balance_sheet.total_equity"]},
+            {"key": "financing_cash_flow", "label": "Net cash from financing activities", "values": [-10450.0, -16781.0, -14842.0], "role": "subtotal", "plain_meaning": "Dividends, buybacks, and subordinated capital repayments.", "flows_to": []},
+            {"key": "fx", "label": "Exchange differences on cash & equivalents", "values": [17701.0, -9895.0, 1248.0], "role": "line", "indent": 1, "plain_meaning": "Foreign exchange translation on multi-currency cash holdings.", "flows_to": []},
+            {"key": "change_in_cash", "label": "Total change in cash & equivalents (incl. FX)", "values": [60394.0, -10807.0, -19169.0], "role": "total", "plain_meaning": "Operating + Investing + Financing (-$20,417M in 2019) plus FX (+$1,248M) = -$19,169M ($312,911M -> $293,742M).", "flows_to": ["balance_sheet.cash"]}
+          ]
+        }
+      ]
+    },
+    {
+      "company_id": "dr_reddys",
+      "name": "Dr. Reddy's Laboratories Ltd.",
+      "ticker": "RDY",
+      "filing_label": "FY2020 Annual Report (Standalone Ind-AS / IFRS, FY ended March 31)",
+      "unit_label": "₹ in millions",
+      "currency": "INR",
+      "statements": [
+        {
+          "id": "income_statement",
+          "label": "Income Statement",
+          "periods": ["FY2019", "FY2020"],
+          "rows": [
+            {"key": "sales", "label": "Sales", "values": [104667.0, 109925.0], "role": "line", "indent": 1, "plain_meaning": "Pharmaceutical generics and active-ingredient product sales.", "flows_to": []},
+            {"key": "service_license_other_rev", "label": "Service income, license fees & other operating income", "values": [1588.0, 8579.0], "role": "line", "indent": 1, "plain_meaning": "Licensing milestones, contract services, and other operating revenue.", "flows_to": []},
+            {"key": "revenues", "label": "Total Revenue from Operations", "values": [106255.0, 118504.0], "role": "subtotal", "plain_meaning": "Core operating revenues before non-operating investment income.", "flows_to": []},
+            {"key": "materials_and_inv", "label": "Materials consumed, purchases & inventory change", "values": [30378.0, 35738.0], "role": "line", "indent": 1, "plain_meaning": "Nature-of-expense direct pharmaceutical materials cost (Ind-AS format).", "flows_to": ["balance_sheet.inventory"]},
+            {"key": "employee_benefits", "label": "Employee benefits expense", "values": [19319.0, 20302.0], "role": "line", "indent": 1, "plain_meaning": "Salaries and benefits across manufacturing, R&D scientists, and staff.", "flows_to": []},
+            {"key": "da", "label": "Depreciation and amortisation expense", "values": [7806.0, 7892.0], "role": "line", "indent": 1, "plain_meaning": "Non-cash depreciation of pharma plants and amortization of acquired intangibles.", "flows_to": ["cash_flow.da"]},
+            {"key": "selling_other", "label": "Selling and other expenses (incl. R&D)", "values": [33561.0, 33768.0], "role": "line", "indent": 1, "plain_meaning": "Commercial and R&D expenses folded into nature-of-expense reporting.", "flows_to": []},
+            {"key": "operating_income", "label": "Operating Profit (EBIT ex. Other Income)", "values": [15191.0, 20804.0], "role": "subtotal", "plain_meaning": "Revenue from operations minus operating expenses before other income and finance costs.", "flows_to": []},
+            {"key": "other_income", "label": "Other income", "values": [2384.0, 7432.0], "role": "line", "indent": 1, "plain_meaning": "Investment income, FX gains, and non-operating settlements.", "flows_to": []},
+            {"key": "interest_expense", "label": "Finance costs", "values": [568.0, 478.0], "role": "line", "indent": 1, "plain_meaning": "Interest owed on short-term and long-term borrowings.", "flows_to": ["balance_sheet.st_debt", "balance_sheet.lt_debt"]},
+            {"key": "pretax_income", "label": "Profit before tax", "values": [17007.0, 27758.0], "role": "subtotal", "plain_meaning": "Total income minus total expenses before income taxes.", "flows_to": ["cash_flow.pretax_income"]},
+            {"key": "income_taxes", "label": "Income tax expense (benefit)", "values": [4234.0, -1619.0], "role": "line", "indent": 1, "plain_meaning": "Current tax (₹4,839M) offset by deferred tax credit (-₹6,458M) = -₹1,619M (-5.83% effective tax rate in FY2020).", "flows_to": []},
+            {"key": "net_income", "label": "Profit for the year", "values": [12773.0, 29377.0], "role": "total", "plain_meaning": "Bottom-line net profit boosted by deferred tax recognition in FY2020.", "flows_to": ["balance_sheet.total_equity"]}
+          ]
+        },
+        {
+          "id": "balance_sheet",
+          "label": "Balance Sheet",
+          "periods": ["Mar 31, 2019", "Mar 31, 2020"],
+          "rows": [
+            {"key": "cash", "label": "Cash and cash equivalents", "values": [1132.0, 392.0], "role": "line", "indent": 1, "plain_meaning": "Bank cash (most surplus liquidity sits in current investments).", "flows_to": ["cash_flow.change_in_cash"]},
+            {"key": "current_investments", "label": "Current investments", "values": [21144.0, 21184.0], "role": "line", "indent": 1, "plain_meaning": "Liquid money-market funds and short-term treasury investments.", "flows_to": []},
+            {"key": "accounts_receivable", "label": "Current trade receivables", "values": [37177.0, 46387.0], "role": "line", "indent": 1, "plain_meaning": "Receivables owed by pharmaceutical distributors.", "flows_to": ["income_statement.sales"]},
+            {"key": "inventory", "label": "Inventories", "values": [20156.0, 21904.0], "role": "line", "indent": 1, "plain_meaning": "Active pharmaceutical ingredients and finished drug stock.", "flows_to": ["income_statement.materials_and_inv"]},
+            {"key": "other_current_assets", "label": "Derivatives & other current assets", "values": [9723.0, 11200.0], "role": "line", "indent": 1, "plain_meaning": "Tax refunds, advances, and derivative assets.", "flows_to": []},
+            {"key": "current_assets", "label": "Total Current Assets", "values": [89332.0, 101067.0], "role": "subtotal", "plain_meaning": "Short-term operating assets plus liquid investments.", "flows_to": []},
+            {"key": "ppe_net", "label": "Property, plant & equipment (incl. CWIP)", "values": [43505.0, 41539.0], "role": "line", "indent": 1, "plain_meaning": "Manufacturing facilities (₹37,698M) plus capital work-in-progress (₹3,841M).", "flows_to": ["cash_flow.capex", "cash_flow.da"]},
+            {"key": "goodwill", "label": "Goodwill", "values": [323.0, 323.0], "role": "line", "indent": 1, "plain_meaning": "Modest goodwill from prior acquisitions.", "flows_to": []},
+            {"key": "intangibles", "label": "Other intangible assets & under development", "values": [7000.0, 6595.0], "role": "line", "indent": 1, "plain_meaning": "Acquired drug dossiers/rights (₹6,318M) plus intangibles under development (₹277M) — internal R&D stays off-balance-sheet.", "flows_to": []},
+            {"key": "noncurrent_inv_other", "label": "Non-current investments, deferred tax & other NCA", "values": [22315.0, 45234.0], "role": "line", "indent": 1, "plain_meaning": "Long-term investments (₹33,671M), deferred tax assets (₹6,129M), and tax receivables.", "flows_to": []},
+            {"key": "total_assets", "label": "Total Assets", "values": [162475.0, 194758.0], "role": "total", "plain_meaning": "Total recorded assets on Dr. Reddy's Ind-AS balance sheet.", "flows_to": []},
+            {"key": "st_debt", "label": "Current borrowings", "values": [5463.0, 10436.0], "role": "line", "indent": 1, "plain_meaning": "Short-term working-capital loans.", "flows_to": ["income_statement.interest_expense"]},
+            {"key": "accounts_payable", "label": "Trade payables", "values": [10316.0, 10684.0], "role": "line", "indent": 1, "plain_meaning": "Bills owed to chemical and packaging suppliers.", "flows_to": []},
+            {"key": "other_current_liab", "label": "Other current financial liabilities, provisions & liabilities", "values": [15014.0, 20685.0], "role": "line", "indent": 1, "plain_meaning": "Current maturities, customer chargebacks, derivatives, and provisions.", "flows_to": []},
+            {"key": "current_liabilities", "label": "Total Current Liabilities", "values": [30793.0, 41805.0], "role": "subtotal", "plain_meaning": "Obligations due within 12 months.", "flows_to": []},
+            {"key": "lt_debt", "label": "Non-current borrowings", "values": [3454.0, 193.0], "role": "line", "indent": 1, "plain_meaning": "Minimal long-term debt.", "flows_to": ["income_statement.interest_expense"]},
+            {"key": "other_lt_liab", "label": "Non-current provisions, deferred tax & other liabilities", "values": [1387.0, 841.0], "role": "line", "indent": 1, "plain_meaning": "Long-term employee provisions and other liabilities.", "flows_to": []},
+            {"key": "total_liabilities", "label": "Total Liabilities", "values": [35634.0, 42839.0], "role": "subtotal", "plain_meaning": "Conservative balance sheet with low financial leverage.", "flows_to": []},
+            {"key": "total_equity", "label": "Total Equity", "values": [126841.0, 151919.0], "role": "subtotal", "plain_meaning": "Share capital (₹831M) plus retained reserves (₹151,088M).", "flows_to": ["income_statement.net_income", "cash_flow.dividends", "cash_flow.buybacks"]},
+            {"key": "total_liabilities_and_equity", "label": "Total Equity & Liabilities", "values": [162475.0, 194758.0], "role": "total", "plain_meaning": "Balances Total Assets exactly.", "flows_to": []}
+          ]
+        },
+        {
+          "id": "cash_flow",
+          "label": "Cash Flow Statement",
+          "periods": ["FY2019", "FY2020"],
+          "rows": [
+            {"key": "pretax_income", "label": "Profit before tax", "values": [17007.0, 27758.0], "role": "line", "plain_meaning": "Ind-AS cash flow starts at profit before tax and deducts cash taxes paid separately.", "flows_to": ["income_statement.pretax_income"]},
+            {"key": "da", "label": "Depreciation and amortisation", "values": [7806.0, 7892.0], "role": "line", "indent": 1, "plain_meaning": "Non-cash depreciation and amortization added back.", "flows_to": ["balance_sheet.ppe_net"]},
+            {"key": "sbc", "label": "Share-based payment expense", "values": [389.0, 521.0], "role": "line", "indent": 1, "plain_meaning": "Non-cash employee equity compensation.", "flows_to": ["balance_sheet.total_equity"]},
+            {"key": "operating_cash_flow", "label": "Net cash from operating activities", "values": [27621.0, 18392.0], "role": "subtotal", "plain_meaning": "Cash generated from operations after ₹10.9B receivable expansion and ₹4.77B taxes paid in FY2020.", "flows_to": []},
+            {"key": "capex", "label": "Expenditures on PP&E (CapEx)", "values": [-5775.0, -4262.0], "role": "line", "indent": 1, "plain_meaning": "Cash invested in pharma production facilities.", "flows_to": ["balance_sheet.ppe_net"]},
+            {"key": "investing_cash_flow", "label": "Net cash used in investing activities", "values": [-5509.0, -16892.0], "role": "subtotal", "plain_meaning": "PP&E CapEx plus net purchases of liquid investments.", "flows_to": []},
+            {"key": "dividends", "label": "Dividends paid (incl. dividend tax)", "values": [-4002.0, -3914.0], "role": "line", "indent": 1, "plain_meaning": "Cash dividends returned to shareholders.", "flows_to": ["balance_sheet.total_equity"]},
+            {"key": "buybacks", "label": "Purchases of treasury shares", "values": [-535.0, -474.0], "role": "line", "indent": 1, "plain_meaning": "Treasury share purchases.", "flows_to": ["balance_sheet.total_equity"]},
+            {"key": "financing_cash_flow", "label": "Net cash used in financing activities", "values": [-22231.0, -2241.0], "role": "subtotal", "plain_meaning": "Net debt changes, lease principal, dividends, buybacks, and interest paid.", "flows_to": []},
+            {"key": "fx", "label": "Effect of exchange rate changes on cash", "values": [44.0, 0.0], "role": "line", "indent": 1, "plain_meaning": "Currency translation effect on cash.", "flows_to": []},
+            {"key": "change_in_cash", "label": "Total change in cash & equivalents (incl. FX)", "values": [-75.0, -741.0], "role": "total", "plain_meaning": "Operating + Investing + Financing + FX = -₹741M in FY2020 (standalone Ind-AS CF prints ₹391M ending cash vs ₹392M on BS due to ₹1M rounding per Note 2.5 E).", "flows_to": ["balance_sheet.cash"]}
+          ]
+        }
+      ]
+    },
+    {
+      "company_id": "nordstrom",
+      "name": "Nordstrom, Inc.",
+      "ticker": "JWN",
+      "filing_label": "FY2019 Annual Report (Form 10-K, FY ended Feb 1, 2020 — Post-ASC 842)",
+      "unit_label": "$ in millions",
+      "currency": "USD",
+      "statements": [
+        {
+          "id": "income_statement",
+          "label": "Income Statement",
+          "periods": ["FY2018", "FY2019"],
+          "rows": [
+            {"key": "net_sales", "label": "Net sales", "values": [15480.0, 15132.0], "role": "line", "indent": 1, "plain_meaning": "Retail apparel, footwear, and accessory sales across full-price and Nordstrom Rack stores.", "flows_to": []},
+            {"key": "credit_card_rev", "label": "Credit card revenues, net", "values": [380.0, 392.0], "role": "line", "indent": 1, "plain_meaning": "Co-branded retail credit card revenue share.", "flows_to": []},
+            {"key": "revenues", "label": "Total Revenues", "values": [15860.0, 15524.0], "role": "subtotal", "plain_meaning": "Combined net retail sales and credit card revenues.", "flows_to": []},
+            {"key": "cogs", "label": "Cost of sales and related buying & occupancy costs", "values": [10155.0, 9932.0], "role": "line", "indent": 1, "plain_meaning": "Merchandise cost plus store rent/occupancy expense.", "flows_to": ["balance_sheet.inventory"]},
+            {"key": "gross_profit", "label": "Gross Profit (Total Revenues minus Cost of sales)", "values": [5705.0, 5592.0], "role": "subtotal", "plain_meaning": "Retail margin before SG&A overhead.", "flows_to": []},
+            {"key": "sga", "label": "Selling, general and administrative expenses", "values": [4868.0, 4808.0], "role": "line", "indent": 1, "plain_meaning": "Store labor, fulfillment, marketing, and headquarters overhead.", "flows_to": []},
+            {"key": "operating_income", "label": "Earnings before interest and income taxes (EBIT)", "values": [837.0, 784.0], "role": "subtotal", "plain_meaning": "Reported operating profit before imputed lease-interest adjustment.", "flows_to": []},
+            {"key": "interest_expense", "label": "Interest expense, net", "values": [104.0, 102.0], "role": "line", "indent": 1, "plain_meaning": "Interest on Nordstrom's $2,676M senior debt (before imputed interest on operating leases).", "flows_to": ["balance_sheet.lt_debt"]},
+            {"key": "pretax_income", "label": "Earnings before income taxes", "values": [733.0, 682.0], "role": "subtotal", "plain_meaning": "Pre-tax income.", "flows_to": []},
+            {"key": "income_taxes", "label": "Income tax expense", "values": [169.0, 186.0], "role": "line", "indent": 1, "plain_meaning": "Federal and state income tax provision.", "flows_to": []},
+            {"key": "net_income", "label": "Net Earnings", "values": [564.0, 496.0], "role": "total", "plain_meaning": "Bottom-line GAAP net income.", "flows_to": ["cash_flow.net_income", "balance_sheet.total_equity"]}
+          ]
+        },
+        {
+          "id": "balance_sheet",
+          "label": "Balance Sheet",
+          "periods": ["Feb 2, 2019", "Feb 1, 2020"],
+          "rows": [
+            {"key": "cash", "label": "Cash and cash equivalents", "values": [957.0, 853.0], "role": "line", "indent": 1, "plain_meaning": "Bank cash and liquid equivalents.", "flows_to": ["cash_flow.change_in_cash"]},
+            {"key": "accounts_receivable", "label": "Accounts receivable, net", "values": [148.0, 179.0], "role": "line", "indent": 1, "plain_meaning": "Credit card and vendor receivables.", "flows_to": ["income_statement.revenues"]},
+            {"key": "inventory", "label": "Merchandise inventories", "values": [1978.0, 1920.0], "role": "line", "indent": 1, "plain_meaning": "Retail apparel and footwear inventory.", "flows_to": ["income_statement.cogs"]},
+            {"key": "prepaid", "label": "Prepaid expenses and other current assets", "values": [291.0, 278.0], "role": "line", "indent": 1, "plain_meaning": "Short-term prepaid costs and supplies.", "flows_to": []},
+            {"key": "current_assets", "label": "Total Current Assets", "values": [3374.0, 3230.0], "role": "subtotal", "plain_meaning": "Cash, merchandise inventory, and short-term receivables.", "flows_to": []},
+            {"key": "ppe_net", "label": "Land, property and equipment, net", "values": [3921.0, 4179.0], "role": "line", "indent": 1, "plain_meaning": "Owned flagship stores, distribution centers, and fixtures.", "flows_to": ["cash_flow.capex", "cash_flow.da"]},
+            {"key": "rou_assets", "label": "Operating lease right-of-use assets (ASC 842)", "values": [0.0, 1774.0], "role": "line", "indent": 1, "plain_meaning": "Counter-asset created in FY2019 when ASC 842 moved store operating leases onto the balance sheet.", "flows_to": ["balance_sheet.operating_lease_noncurrent"]},
+            {"key": "goodwill", "label": "Goodwill", "values": [249.0, 249.0], "role": "line", "indent": 1, "plain_meaning": "Goodwill from past retail acquisitions.", "flows_to": []},
+            {"key": "other_assets", "label": "Other assets", "values": [342.0, 305.0], "role": "line", "indent": 1, "plain_meaning": "Deferred tax and other long-term assets.", "flows_to": []},
+            {"key": "total_assets", "label": "Total Assets", "values": [7886.0, 9737.0], "role": "total", "plain_meaning": "Jumped $1.85B in FY2019 primarily because ASC 842 capitalized $1,774M of operating lease ROU assets.", "flows_to": []},
+            {"key": "accounts_payable", "label": "Accounts payable", "values": [1469.0, 1576.0], "role": "line", "indent": 1, "plain_meaning": "Invoices owed to apparel and merchandise vendors.", "flows_to": []},
+            {"key": "accrued_salaries", "label": "Accrued salaries, wages and related benefits", "values": [580.0, 510.0], "role": "line", "indent": 1, "plain_meaning": "Payroll and employee benefits payable.", "flows_to": []},
+            {"key": "operating_lease_current", "label": "Current portion of operating lease liabilities (ASC 842)", "values": [0.0, 244.0], "role": "line", "indent": 1, "plain_meaning": "Next 12 months of capitalized store lease obligations on the post-ASC 842 balance sheet.", "flows_to": []},
+            {"key": "st_debt", "label": "Current portion of long-term debt", "values": [8.0, 0.0], "role": "line", "indent": 1, "plain_meaning": "Long-term debt maturing within 12 months.", "flows_to": ["income_statement.interest_expense"]},
+            {"key": "other_current_liab", "label": "Other current liabilities", "values": [1324.0, 1190.0], "role": "line", "indent": 1, "plain_meaning": "Gift cards, loyalty liabilities, sales returns, and other short-term accruals.", "flows_to": []},
+            {"key": "current_liabilities", "label": "Total Current Liabilities", "values": [3381.0, 3520.0], "role": "subtotal", "plain_meaning": "Short-term operating bills plus $244M current operating lease liabilities.", "flows_to": []},
+            {"key": "lt_debt", "label": "Long-term debt, net", "values": [2677.0, 2676.0], "role": "line", "indent": 1, "plain_meaning": "Senior unsecured notes ($2,676M in FY2019; matches Session 5A Slide 4).", "flows_to": ["income_statement.interest_expense"]},
+            {"key": "deferred_prop_incentives", "label": "Deferred property incentives, net", "values": [457.0, 4.0], "role": "line", "indent": 1, "plain_meaning": "Landlord tenant-improvement allowances folded into ROU assets under ASC 842 in FY2019.", "flows_to": []},
+            {"key": "operating_lease_noncurrent", "label": "Non-current operating lease liabilities (ASC 842)", "values": [0.0, 1875.0], "role": "line", "indent": 1, "plain_meaning": "Long-term present value of store lease commitments ($1,875M; total on-balance-sheet operating lease debt = $244M + $1,875M = $2,119M).", "flows_to": ["balance_sheet.rou_assets"]},
+            {"key": "other_lt_liab", "label": "Other liabilities", "values": [498.0, 683.0], "role": "line", "indent": 1, "plain_meaning": "Other long-term obligations and reserves.", "flows_to": []},
+            {"key": "total_liabilities", "label": "Total Liabilities", "values": [7013.0, 8758.0], "role": "subtotal", "plain_meaning": "Total obligations including $2,119M post-ASC 842 operating lease liabilities (never double-count!).", "flows_to": []},
+            {"key": "total_equity", "label": "Total Shareholders' Equity", "values": [873.0, 979.0], "role": "subtotal", "plain_meaning": "Book equity after cumulative share repurchases and dividends.", "flows_to": ["income_statement.net_income", "cash_flow.dividends", "cash_flow.buybacks"]},
+            {"key": "total_liabilities_and_equity", "label": "Total Liabilities & Shareholders' Equity", "values": [7886.0, 9737.0], "role": "total", "plain_meaning": "Balances Total Assets exactly.", "flows_to": []}
+          ]
+        },
+        {
+          "id": "cash_flow",
+          "label": "Cash Flow Statement",
+          "periods": ["FY2018", "FY2019"],
+          "rows": [
+            {"key": "net_income", "label": "Net Earnings", "values": [564.0, 496.0], "role": "line", "plain_meaning": "Starting net earnings from the Income Statement.", "flows_to": ["income_statement.net_income"]},
+            {"key": "da", "label": "Depreciation and amortization", "values": [669.0, 671.0], "role": "line", "indent": 1, "plain_meaning": "Non-cash depreciation and amortization of stores and IT systems ($661M D&A plus $10M other net in FY2019 per Form 10-K).", "flows_to": ["balance_sheet.ppe_net"]},
+            {"key": "operating_cash_flow", "label": "Net cash provided by operating activities", "values": [1296.0, 1236.0], "role": "subtotal", "plain_meaning": "Steady retail operating cash generation.", "flows_to": []},
+            {"key": "capex", "label": "Capital expenditures", "values": [-654.0, -935.0], "role": "line", "indent": 1, "plain_meaning": "Cash spent on NYC flagship store, Rack locations, and fulfillment (-$654M FY2018, -$935M FY2019 per FY2019 Form 10-K Item 8).", "flows_to": ["balance_sheet.ppe_net"]},
+            {"key": "investing_cash_flow", "label": "Net cash used in investing activities", "values": [-653.0, -909.0], "role": "subtotal", "plain_meaning": "Store and technology capital investment.", "flows_to": []},
+            {"key": "dividends", "label": "Cash dividends paid", "values": [-250.0, -229.0], "role": "line", "indent": 1, "plain_meaning": "Quarterly dividends paid to shareholders.", "flows_to": ["balance_sheet.total_equity"]},
+            {"key": "buybacks", "label": "Repurchase of common stock", "values": [-678.0, -210.0], "role": "line", "indent": 1, "plain_meaning": "Open-market share buybacks.", "flows_to": ["balance_sheet.total_equity"]},
+            {"key": "financing_cash_flow", "label": "Net cash used in financing activities", "values": [-867.0, -431.0], "role": "subtotal", "plain_meaning": "Dividends and share repurchases.", "flows_to": []},
+            {"key": "change_in_cash", "label": "Net decrease in cash and cash equivalents", "values": [-224.0, -104.0], "role": "total", "plain_meaning": "Operating ($1,236M) + Investing (-$909M) + Financing (-$431M) = -$104M ($957M -> $853M).", "flows_to": ["balance_sheet.cash"]}
           ]
         }
       ]
     }
-  ]
+  ],
+  "adjustments_exhibits": {
+    "amgen_rd_capitalization": {
+      "source_slide": "Session 5A Slide 8 (Amgen R&D Capitalization)",
+      "unit_label": "$ in millions",
+      "amort_life": 10,
+      "current_rd": 3030.0,
+      "past_rd_oldest_first": [663.0, 823.0, 845.0, 864.0, 1117.0, 1655.0, 2028.0, 2314.0, 3366.0, 3266.0],
+      "stated_ebit": 5594.0,
+      "stated_net_income": 4196.0,
+      "stated_book_equity": 17869.0,
+      "stated_invested_capital": 21985.0,
+      "expected_unamortized_research_asset": 13283.6,
+      "expected_current_amortization": 1694.1,
+      "expected_net_rd_adjustment": 1335.9,
+      "expected_adjusted_ebit": 6929.9,
+      "expected_adjusted_book_equity": 31152.6
+    },
+    "nordstrom_post_asc842_leases": {
+      "source_slide": "Session 5A Slide 4 & Nordstrom FY2019 Form 10-K (Post-ASC 842 Operating Lease Schedule)",
+      "unit_label": "$ in millions",
+      "annual_commitments": [333.0, 353.0, 327.0, 300.0, 252.0],
+      "thereafter_commitment": 1136.0,
+      "total_undiscounted_payments": 2701.0,
+      "pre_tax_cost_of_debt_pct": 4.7,
+      "post_asc842": true,
+      "current_operating_lease_liability": 244.0,
+      "noncurrent_operating_lease_liability": 1875.0,
+      "reported_operating_lease_liability": 2119.0,
+      "lt_debt": 2676.0,
+      "stated_debt_incl_leases": 4795.0,
+      "stated_debt_includes_operating_leases": true,
+      "stated_ebit": 784.0,
+      "expected_adjusted_debt": 4795.0,
+      "expected_imputed_interest": 99.59,
+      "expected_adjusted_ebit": 883.59
+    },
+    "peloton_sbc_adjusted_ebitda": {
+      "source_slide": "Session 5A Slide 11 (Peloton FY2019 S-1 Adjusted EBITDA Reconciliation)",
+      "unit_label": "$ in millions",
+      "period": "FY2019",
+      "net_loss": -195.6,
+      "other_income_net": 6.7,
+      "tax_provision": 0.1,
+      "da": 21.7,
+      "sbc": 89.5,
+      "transaction_costs": 0.4,
+      "litigation": 12.1,
+      "ground_lease": 7.2,
+      "reported_adjusted_ebitda": -71.3,
+      "adjusted_ebitda_ex_sbc": -160.8
+    },
+    "netflix_content_obligations": {
+      "source_slide": "Session 5A Slide 6 (Netflix FY2019 Streaming Content Obligations vs Debt)",
+      "unit_label": "$ in thousands",
+      "period": "Dec 31, 2019",
+      "less_than_1_year": 8477367.0,
+      "years_1_to_3": 8352731.0,
+      "years_3_to_5": 2041340.0,
+      "after_5_years": 618644.0,
+      "total_content_obligations": 19490082.0,
+      "on_balance_sheet_content_liabilities": 7747884.0,
+      "off_balance_sheet_content_obligations": 11742198.0,
+      "lt_debt": 14759260.0
+    },
+    "global_tax_comparison": {
+      "source_slide": "Session 5A Slide 2 (Six-Company Effective Tax Rate & Deferred Tax Comparison)",
+      "companies": [
+        {"company": "Peloton", "currency": "USD", "unit": "M", "taxable_income": -196.0, "taxes": 0.0, "effective_tax_rate_pct": 0.0, "deferred_tax_asset_or_liab": 89.0},
+        {"company": "Netflix", "currency": "USD", "unit": "M", "taxable_income": 2062.0, "taxes": 195.0, "effective_tax_rate_pct": 9.47, "deferred_tax_asset_or_liab": 658.0},
+        {"company": "Coca-Cola", "currency": "USD", "unit": "M", "taxable_income": 10786.0, "taxes": 1801.0, "effective_tax_rate_pct": 16.7, "deferred_tax_asset_or_liab": -2284.0},
+        {"company": "Toyota", "currency": "JPY", "unit": "M", "taxable_income": 2285465.0, "taxes": 659944.0, "effective_tax_rate_pct": 28.88, "deferred_tax_asset_or_liab": -1014851.0},
+        {"company": "HSBC", "currency": "USD", "unit": "M", "taxable_income": 13347.0, "taxes": 4639.0, "effective_tax_rate_pct": 34.76, "deferred_tax_asset_or_liab": -3375.0},
+        {"company": "Dr. Reddy's", "currency": "INR", "unit": "M", "taxable_income": 27758.0, "taxes": -1619.0, "effective_tax_rate_pct": -5.83, "deferred_tax_asset_or_liab": 6129.0}
+      ]
+    }
+  }
 }

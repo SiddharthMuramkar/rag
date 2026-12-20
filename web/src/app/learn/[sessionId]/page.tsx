@@ -11,6 +11,7 @@ import { ArrowLeft } from "lucide-react";
 import { StudioLoadingSkeleton } from "@/app/learn/StudioLoadingSkeleton";
 import { AuthOrThemeSlot } from "@/components/auth/AuthOrThemeSlot";
 import { DiversifiedLogo } from "@/components/brand/BrandMark";
+import { parseRungParam } from "@/components/lesson/ladderControls";
 import { LessonShell } from "@/components/lesson/LessonShell";
 import { LESSON_PAGE } from "@/copy/lesson";
 import { BRAND, NAV } from "@/copy/strings";
@@ -64,6 +65,8 @@ function LearnSessionInner() {
   const searchParams = useSearchParams();
   const sessionId = decodeId(params?.sessionId);
   const initialBeatId = searchParams.get("beat");
+  const initialConceptId = searchParams.get("concept");
+  const initialRung = parseRungParam(searchParams.get("rung"));
 
   if (!sessionId) {
     return (
@@ -84,7 +87,15 @@ function LearnSessionInner() {
   }
 
   // Keyed by lesson so moving to the next lesson starts fresh.
-  return <LessonShell key={sessionId} sessionId={sessionId} initialBeatId={initialBeatId} />;
+  return (
+    <LessonShell
+      key={sessionId}
+      sessionId={sessionId}
+      initialBeatId={initialBeatId}
+      initialConceptId={initialConceptId}
+      initialRung={initialRung}
+    />
+  );
 }
 
 export default function LearnSessionPage() {

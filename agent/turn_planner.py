@@ -8,7 +8,14 @@ from datetime import UTC, datetime
 from agent.check_grader import CheckGradeResult
 from agent.checks import evaluate_choice_answer, is_confusion_signal
 from agent.decomposition import DecompositionDecision, advance_decomposition, build_decomposition_check
-from agent.tutor_types import PlannedTurn
+from agent.ladder_planner import (
+    build_rung_beat,
+    ladder_rung_from_beat_id,
+    plan_ladder_start_turn,
+    plan_ladder_turn,
+    resolve_ladder_pending_check,
+)
+from agent.tutor_types import LadderCommand, PlannedTurn
 from core.dag import ConceptGraph
 from core.domain import (
     Beat,
@@ -19,6 +26,7 @@ from core.domain import (
     LessonProgress,
     Mastery,
     RemediationPath,
+    RungNumber,
     Session,
     UserId,
     WidgetEvent,
@@ -73,7 +81,9 @@ def _check_for_beat(beat: Beat, completed_ids: Sequence[BeatId]) -> CheckQuestio
 
 
 def find_beat(lesson: Lesson, beat_id: BeatId) -> Beat:
-    """Locate a Beat inside a Lesson, falling back to Beat 1 by order if not found."""
+    """Locate a Beat inside a Lesson (or project a v2_ladder rung into a virtual Beat)."""
+    if lesson.pedagogy_version == "v2_ladder":
+        return build_rung_beat(lesson, ladder_rung_from_beat_id(beat_id) or 1)
     ordered = _ordered_beats(lesson)
     for beat in ordered:
         if beat.beat_id == beat_id:
@@ -83,6 +93,8 @@ def find_beat(lesson: Lesson, beat_id: BeatId) -> Beat:
 
 def plan_start_turn(lesson: Lesson, progress: LessonProgress) -> PlannedTurn:
     """Build the opening PlannedTurn for a freshly started Session."""
+    if lesson.pedagogy_version == "v2_ladder":
+        return plan_ladder_start_turn(lesson, progress)
     beat = find_beat(lesson, progress.current_beat_id)
     return PlannedTurn(
         beat=beat,
@@ -110,6 +122,8 @@ def resolve_pending_check(
     active_remediation: RemediationPath | None,
 ) -> tuple[CheckQuestion | None, ConceptId]:
     """Return the active CheckQuestion and concept_id being answered on this turn."""
+    if lesson.pedagogy_version == "v2_ladder":
+        return resolve_ladder_pending_check(graph, lesson, progress, active_remediation)
     if active_remediation is not None:
         pending = next((s for s in active_remediation.steps if not s.demonstrated), active_remediation.steps[-1])
         return build_decomposition_check(graph, pending.concept_id), pending.concept_id
@@ -130,23 +144,51 @@ def plan_lesson_turn(
     action: UserTurnAction,
     message: str = "",
     beat_id: BeatId | None = None,
+    rung: RungNumber | None = None,
+    concept_id: ConceptId | None = None,
+    ladder_command: LadderCommand | None = None,
     selected_choice: str | None = None,
     check_grade: CheckGradeResult | None = None,
 ) -> PlannedTurn:
     """Compute the exact deterministic next state before invoking the structured tutor agent."""
+    if lesson.pedagogy_version == "v2_ladder":
+        return plan_ladder_turn(
+            graph=graph,
+            user_id=user_id,
+            session=session,
+            lesson=lesson,
+            progress=progress,
+            active_remediation=active_remediation,
+            mastery=mastery,
+            recent_events=recent_events,
+            action=action,
+            message=message,
+            beat_id=beat_id,
+            rung=rung,
+            concept_id=concept_id,
+            ladder_command=ladder_command,
+            selected_choice=selected_choice,
+            check_grade=check_grade,
+        )
     beat = find_beat(lesson, progress.current_beat_id)
 
-    if action == "jump_beat" and beat_id is not None:
-        target = find_beat(lesson, beat_id)
+    if action == "jump_beat" and (beat_id is not None or concept_id is not None):
+        valid_cid = concept_id if (concept_id is not None and concept_id in graph) else None
+        if beat_id is not None:
+            target = find_beat(lesson, beat_id)
+        else:
+            ordered = _ordered_beats(lesson)
+            target = next((b for b in ordered if b.concept_id == valid_cid), ordered[0])
         updated = progress.model_copy(update={"current_beat_id": target.beat_id, "updated_at": datetime.now(UTC)})
         return PlannedTurn(
             beat=target,
             progress=updated,
-            active_concept_id=target.concept_id,
+            active_concept_id=valid_cid or target.concept_id,
             user_message=message or f"Jumped to {target.title}",
             progress_changed=True,
             enrollment_changed=True,
             active_check=_check_for_beat(target, updated.completed_beat_ids),
+            review_handoff=valid_cid is not None,
         )
 
     if action == "continue" and active_remediation is None:
@@ -173,6 +215,18 @@ def plan_lesson_turn(
             active_check=_check_for_beat(next_beat, updated.completed_beat_ids),
         )
 
+    def _decomp(target_cid: ConceptId, path: RemediationPath | None, demonstrated: bool) -> DecompositionDecision:
+        return advance_decomposition(
+            graph=graph,
+            user_id=user_id,
+            session_id=session.session_id,
+            target_concept_id=target_cid,
+            mastery=mastery,
+            active_path=path,
+            step_demonstrated=demonstrated,
+            beat_id=beat.beat_id,
+        )
+
     answer_text = (selected_choice or message).strip()
     if action == "answer_check":
         grade_reason = check_grade.reason if check_grade is not None else None
@@ -182,16 +236,7 @@ def plan_lesson_turn(
             passed = (
                 check_grade.passed if check_grade is not None else bool(evaluate_choice_answer(step_check, answer_text))
             )
-            decision = advance_decomposition(
-                graph=graph,
-                user_id=user_id,
-                session_id=session.session_id,
-                target_concept_id=active_remediation.target_concept_id,
-                mastery=mastery,
-                active_path=active_remediation,
-                step_demonstrated=passed,
-                beat_id=beat.beat_id,
-            )
+            decision = _decomp(active_remediation.target_concept_id, active_remediation, passed)
             updated, changed = (
                 _append_completed(progress, beat.beat_id) if decision.reassembly_completed else (progress, False)
             )
@@ -226,16 +271,7 @@ def plan_lesson_turn(
                 demonstrated_concept_id=beat.concept_id,
             )
 
-        decision = advance_decomposition(
-            graph=graph,
-            user_id=user_id,
-            session_id=session.session_id,
-            target_concept_id=beat.concept_id,
-            mastery=mastery,
-            active_path=None,
-            step_demonstrated=False,
-            beat_id=beat.beat_id,
-        )
+        decision = _decomp(beat.concept_id, None, False)
         return _planned_remediation_turn(
             beat=beat,
             progress=progress,
@@ -246,29 +282,12 @@ def plan_lesson_turn(
         )
 
     confused, _ = is_confusion_signal(
-        user_action=action,
-        user_message=message,
-        check_passed=None,
-        recent_widget_events=recent_events,
+        user_action=action, user_message=message, check_passed=None, recent_widget_events=recent_events
     )
     if confused or active_remediation is not None:
         target_cid = active_remediation.target_concept_id if active_remediation is not None else beat.concept_id
-        decision = advance_decomposition(
-            graph=graph,
-            user_id=user_id,
-            session_id=session.session_id,
-            target_concept_id=target_cid,
-            mastery=mastery,
-            active_path=active_remediation,
-            step_demonstrated=False,
-            beat_id=beat.beat_id,
-        )
-        return _planned_remediation_turn(
-            beat=beat,
-            progress=progress,
-            decision=decision,
-            user_message=message,
-        )
+        decision = _decomp(target_cid, active_remediation, False)
+        return _planned_remediation_turn(beat=beat, progress=progress, decision=decision, user_message=message)
 
     return PlannedTurn(
         beat=beat,

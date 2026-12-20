@@ -5,6 +5,7 @@ import {
   BASE_STATE,
   BEATS,
   FIXTURE_SESSION_ID,
+  makeV2LadderState,
   withState,
 } from "@/components/lesson/lessonFixtures";
 import { buildCurriculum, SAMPLE_TRACKS, withProgress } from "@/components/lessons/lessonsFixtures";
@@ -213,5 +214,62 @@ describe("SyllabusDrawer", () => {
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(document.getElementById("lesson-breadcrumb-trigger")).toHaveFocus();
+  });
+
+  it("renders v2_ladder rungs inside Active lesson steps and jumps freely via onSelectRung", async () => {
+    stubCurriculumFetch(false);
+    const onSelectRung = vi.fn();
+    const onStartTest = vi.fn();
+    const onClose = vi.fn();
+
+    const baseV2 = makeV2LadderState();
+    const v2State = {
+      ...baseV2,
+      has_test: true,
+      progress: {
+        ...baseV2.progress,
+        active_rung: 2 as const,
+      },
+    };
+
+    const { container } = render(
+      <SyllabusDrawer
+        open={true}
+        activeSessionId={FIXTURE_SESSION_ID}
+        activeTrackId="track.1_accounting"
+        activeLessonState={v2State}
+        onSelectRung={onSelectRung}
+        onStartTest={onStartTest}
+        onClose={onClose}
+      />,
+    );
+
+    const stepList = screen.getByRole("list", { name: "Active lesson steps" });
+    await waitFor(() => {
+      expect(screen.getByText(/1 \/ 6 lessons/i)).toBeInTheDocument();
+    });
+
+    const rungs = v2State.lesson.rungs;
+    const rung1 = within(stepList).getByRole("button", { name: new RegExp(rungs[0].title) });
+    const rung2 = within(stepList).getByRole("button", { name: new RegExp(rungs[1].title) });
+    const rung3 = within(stepList).getByRole("button", { name: new RegExp(rungs[2].title) });
+
+    expect(rung1).toHaveAttribute("data-step-status", "done");
+    expect(rung1).not.toBeDisabled();
+    expect(rung2).toHaveAttribute("data-step-status", "current");
+    expect(rung2).toHaveAttribute("aria-current", "step");
+    expect(rung3).toHaveAttribute("data-step-status", "available");
+    expect(rung3).not.toBeDisabled();
+
+    fireEvent.click(rung3);
+    expect(onSelectRung).toHaveBeenCalledWith(3);
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    const shortTestBtn = within(stepList).getByRole("button", { name: /Short test/i });
+    fireEvent.click(shortTestBtn);
+    expect(onStartTest).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(2);
+
+    assertNoJargon(container);
   });
 });

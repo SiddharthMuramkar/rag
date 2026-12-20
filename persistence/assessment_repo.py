@@ -15,9 +15,11 @@ from core.domain import (
     Attempt,
     AttemptId,
     ConceptBreakdown,
+    FormGroup,
     Item,
     ItemGrade,
     ItemId,
+    ItemProvenance,
     ObjectiveId,
     Response,
     SessionId,
@@ -33,11 +35,19 @@ _BREAKDOWN_ADAPTER: TypeAdapter[list[ConceptBreakdown]] = TypeAdapter(list[Conce
 
 
 def _row_to_assessment(row: dict[str, Any]) -> Assessment:
+    raw = json.loads(str(row["items_json"]))
+    if isinstance(raw, dict):
+        items = _ITEMS_ADAPTER.validate_python(raw.get("items", []))
+        item_roles = dict(raw.get("item_roles", {}))
+    else:
+        items = _ITEMS_ADAPTER.validate_python(raw)
+        item_roles = {}
     return Assessment(
         assessment_id=str(row["assessment_id"]),
         user_id=str(row["user_id"]),
         session_id=str(row["session_id"]),
-        items=_ITEMS_ADAPTER.validate_python(json.loads(str(row["items_json"]))),
+        items=items,
+        item_roles=item_roles,
         created_at=datetime.fromisoformat(str(row["created_at"])),
         frozen=True,
     )
@@ -108,13 +118,29 @@ class AssessmentRepository:
         objective_ids: Sequence[ObjectiveId] | None = None,
         reviewed: bool | None = None,
         active: bool | None = None,
+        provenance: ItemProvenance | None = None,
+        form_group: FormGroup | None = None,
+        exhibit_ready: bool | None = None,
     ) -> list[Item]:
-        return self._item_pool.list_pool_items(objective_ids=objective_ids, reviewed=reviewed, active=active)
+        return self._item_pool.list_pool_items(
+            objective_ids=objective_ids,
+            reviewed=reviewed,
+            active=active,
+            provenance=provenance,
+            form_group=form_group,
+            exhibit_ready=exhibit_ready,
+        )
 
     def create_frozen_assessment(self, assessment: Assessment, attempt: Attempt) -> None:
         """Persist an immutable frozen Assessment snapshot together with its initial in_progress Attempt."""
         ensure_user(self._db, assessment.user_id)
-        items_json = json.dumps([item.model_dump(mode="json") for item in assessment.items])
+        serialized_items = [item.model_dump(mode="json") for item in assessment.items]
+        payload: Any = (
+            {"items": serialized_items, "item_roles": dict(assessment.item_roles)}
+            if assessment.item_roles
+            else serialized_items
+        )
+        items_json = json.dumps(payload)
         with self._db.transaction() as conn:
             conn.execute(
                 "INSERT INTO assessments (assessment_id, user_id, session_id, items_json, frozen, created_at) "

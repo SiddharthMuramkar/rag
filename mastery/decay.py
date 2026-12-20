@@ -9,15 +9,23 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from core.dag import MASTERY_RANK, ConceptGraph
-from core.domain import ConceptId, Mastery, MasteryLevel, Objective, Session
+from core.domain import (
+    EXPANDING_DECAY_WINDOWS_DAYS,
+    ConceptId,
+    Mastery,
+    MasteryLevel,
+    Objective,
+    Session,
+    decay_window_days,
+)
+from core.domain import (
+    max_review_stage as max_review_stage,
+)
 
 DecayStatus = Literal["unseen", "fresh", "aging", "due"]
 
 DECAY_WINDOWS_DAYS: dict[MasteryLevel, int] = {
-    "unseen": 0,
-    "introduced": 3,
-    "working": 10,
-    "solid": 21,
+    level: windows[0] for level, windows in EXPANDING_DECAY_WINDOWS_DAYS.items()
 }
 
 HALF_LIFE_DAYS: dict[MasteryLevel, float] = {
@@ -53,6 +61,7 @@ class EffectiveMastery(BaseModel):
     last_seen: datetime | None = None
     decay_due_at: datetime | None = None
     evidence_count: int = Field(default=0, ge=0)
+    review_stage: int = Field(default=0, ge=0, le=5)
 
 
 class ConceptNodeClassification(BaseModel):
@@ -88,10 +97,11 @@ def evaluate_decay(record: Mastery, *, now: datetime | None = None) -> Effective
             last_seen=None,
             decay_due_at=None,
             evidence_count=record.evidence_count,
+            review_stage=record.review_stage,
         )
 
     last_seen = _as_utc(record.last_seen)
-    default_window = float(DECAY_WINDOWS_DAYS[record.level])
+    default_window = float(decay_window_days(record.level, record.review_stage))
     due_at = (
         _as_utc(record.decay_due_at) if record.decay_due_at is not None else last_seen + timedelta(days=default_window)
     )
@@ -131,6 +141,7 @@ def evaluate_decay(record: Mastery, *, now: datetime | None = None) -> Effective
         last_seen=last_seen,
         decay_due_at=due_at,
         evidence_count=record.evidence_count,
+        review_stage=record.review_stage,
     )
 
 
@@ -178,17 +189,23 @@ def _session_concepts_and_prereqs(
     graph: ConceptGraph,
     session: Session,
     objectives: Sequence[Objective],
-) -> tuple[set[ConceptId], set[ConceptId]]:
+) -> tuple[set[ConceptId], set[ConceptId], set[ConceptId]]:
     session_obj_ids = set(session.objective_ids)
     taught: set[ConceptId] = set()
     for obj in objectives:
         if obj.objective_id in session_obj_ids:
             taught.update(obj.concept_ids)
-    prereqs: set[ConceptId] = set()
+    lesson_prereqs: set[ConceptId] = set()
     for cid in taught:
-        prereqs.update(graph.prerequisites_of(cid, recursive=True))
-    prereqs.difference_update(taught)
-    return taught, prereqs
+        lesson_prereqs.update(graph.prerequisites_of(cid, recursive=True))
+    lesson_prereqs.difference_update(taught)
+
+    class_prereqs: set[ConceptId] = set(lesson_prereqs)
+    for concept in graph.all_concepts():
+        if concept.track_id == session.track_id:
+            class_prereqs.update(graph.prerequisites_of(concept.concept_id, recursive=True))
+    class_prereqs.difference_update(taught)
+    return taught, lesson_prereqs, class_prereqs
 
 
 def select_due_concepts_for_lesson(
@@ -198,12 +215,12 @@ def select_due_concepts_for_lesson(
     mastery_map: Mapping[ConceptId, Mastery],
     *,
     now: datetime | None = None,
-    max_extra: int = 2,
+    max_extra: int = 1,
 ) -> list[ConceptId]:
-    """Choose overdue earlier Concepts to re-surface as lesson weave callbacks (§9.3)."""
+    """Choose <= 1 overdue earlier Concept to resurface, preferring recursive prerequisites of the active Class."""
     if max_extra <= 0:
         return []
-    taught, prereqs = _session_concepts_and_prereqs(graph, session, objectives)
+    taught, lesson_prereqs, class_prereqs = _session_concepts_and_prereqs(graph, session, objectives)
     excluded = taught | set(session.callbacks)
     candidates: list[tuple[int, int, float, float, ConceptId]] = []
     for cid, record in mastery_map.items():
@@ -213,9 +230,10 @@ def select_due_concepts_for_lesson(
         if not eff.needs_resurfacing:
             continue
         concept = graph.get(cid)
+        prereq_tier = 0 if cid in lesson_prereqs else (1 if cid in class_prereqs else 2)
         candidates.append(
             (
-                0 if cid in prereqs else 1,
+                prereq_tier,
                 0 if concept.track_id != session.track_id else 1,
                 eff.effective_confidence,
                 eff.days_until_due if eff.days_until_due is not None else 0.0,
@@ -238,7 +256,7 @@ def select_due_concepts_for_assessment(
     """Choose overdue previously-learned Concepts to interleave onto a later Assessment (§9.3)."""
     if max_items <= 0:
         return []
-    taught, prereqs = _session_concepts_and_prereqs(graph, session, objectives)
+    taught, lesson_prereqs, class_prereqs = _session_concepts_and_prereqs(graph, session, objectives)
     candidates: list[tuple[int, int, float, float, ConceptId]] = []
     for cid, record in mastery_map.items():
         if cid in taught or cid not in graph or record.level == "unseen":
@@ -246,10 +264,11 @@ def select_due_concepts_for_assessment(
         eff = evaluate_decay(record, now=now)
         if not eff.needs_resurfacing:
             continue
+        prereq_tier = 0 if cid in lesson_prereqs else (1 if cid in class_prereqs else 2)
         candidates.append(
             (
                 0 if record.level in ("working", "solid") else 1,
-                0 if cid in prereqs else 1,
+                prereq_tier,
                 eff.effective_confidence,
                 eff.days_until_due if eff.days_until_due is not None else 0.0,
                 cid,

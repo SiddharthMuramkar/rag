@@ -29,7 +29,7 @@ describe("COURSE_CATALOG and COURSE_STATS", () => {
       courses: 7,
       lessons: 163,
       tests: 136,
-      examQuestions: 683,
+      examQuestions: 730,
     });
 
     const totalLessons = COURSE_CATALOG.reduce((sum, course) => sum + course.lessonCount, 0);

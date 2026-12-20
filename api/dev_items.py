@@ -9,8 +9,10 @@ from assessment.generator import ItemPoolGenerator
 from core.domain import (
     ConceptId,
     Distractor,
+    FormGroup,
     Item,
     ItemId,
+    ItemProvenance,
     ObjectiveId,
     RubricCriterion,
     SessionId,
@@ -44,6 +46,10 @@ class DevItemPoolListResponse(BaseModel):
     objectives: list[DevItemPoolMetaObjective] = Field(default_factory=list)
     total_count: int = Field(ge=0)
     unreviewed_count: int = Field(ge=0)
+    missing_exhibit_count: int = Field(ge=0)
+    form_a_count: int = Field(ge=0)
+    form_b_count: int = Field(ge=0)
+    diversified_authored_count: int = Field(ge=0)
 
 
 class DevItemGenerateRequest(BaseModel):
@@ -54,6 +60,7 @@ class DevItemGenerateRequest(BaseModel):
     session_id: SessionId
     objective_id: ObjectiveId
     count: int = Field(default=2, ge=1, le=6)
+    form_group: FormGroup = "B"
 
 
 class DevItemGenerateResponse(BaseModel):
@@ -73,6 +80,10 @@ class DevItemPatchRequest(BaseModel):
     reviewed: bool | None = None
     active: bool | None = None
     prompt: str | None = Field(default=None, min_length=1)
+    artifact_excerpt: str | None = Field(default=None, min_length=1)
+    provenance: ItemProvenance | None = None
+    form_group: FormGroup | None = None
+    exhibit_ready: bool | None = None
     distractors: list[Distractor] | None = None
     rubric: list[RubricCriterion] | None = None
 
@@ -84,6 +95,9 @@ def list_dev_items(
     objective_id: ObjectiveId | None = None,
     reviewed: bool | None = None,
     active: bool | None = None,
+    provenance: ItemProvenance | None = None,
+    form_group: FormGroup | None = None,
+    exhibit_ready: bool | None = None,
 ) -> DevItemPoolListResponse:
     """List assessment pool items with optional filters and Objective catalog metadata."""
     catalog: CurriculumCatalog = request.app.state.catalog
@@ -109,13 +123,24 @@ def list_dev_items(
     elif session_id is not None:
         objective_filter = [m.objective_id for m in meta_objectives if m.session_id == session_id]
 
-    items = repo.list_pool_items(objective_ids=objective_filter, reviewed=reviewed, active=active)
+    items = repo.list_pool_items(
+        objective_ids=objective_filter,
+        reviewed=reviewed,
+        active=active,
+        provenance=provenance,
+        form_group=form_group,
+        exhibit_ready=exhibit_ready,
+    )
     all_items = repo.list_pool_items()
     return DevItemPoolListResponse(
         items=items,
         objectives=meta_objectives,
         total_count=len(all_items),
         unreviewed_count=sum(1 for it in all_items if not it.reviewed and it.active),
+        missing_exhibit_count=sum(1 for it in all_items if it.active and not it.exhibit_ready),
+        form_a_count=sum(1 for it in all_items if it.active and it.form_group == "A"),
+        form_b_count=sum(1 for it in all_items if it.active and it.form_group == "B"),
+        diversified_authored_count=sum(1 for it in all_items if it.active and it.provenance == "diversified_authored"),
     )
 
 
@@ -132,8 +157,14 @@ def generate_dev_items(body: DevItemGenerateRequest, request: Request) -> DevIte
         )
     except (KeyError, LookupError) as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    normalized = [
+        repo.upsert_pool_item(
+            it.model_copy(update={"provenance": "diversified_authored", "form_group": body.form_group})
+        )
+        for it in generated
+    ]
     return DevItemGenerateResponse(
-        generated=generated,
+        generated=normalized,
         total_pool_count=len(repo.list_pool_items()),
     )
 
@@ -153,6 +184,16 @@ def patch_dev_item(item_id: ItemId, body: DevItemPatchRequest, request: Request)
         payload["active"] = body.active
     if body.prompt is not None:
         payload["prompt"] = body.prompt
+    if body.provenance is not None:
+        payload["provenance"] = body.provenance
+    if body.form_group is not None:
+        payload["form_group"] = body.form_group
+    if body.exhibit_ready is not None:
+        payload["exhibit_ready"] = body.exhibit_ready
+    if body.artifact_excerpt is not None:
+        if existing.item_type != "interpretation":
+            raise HTTPException(status_code=422, detail="artifact_excerpt can only be patched on interpretation items.")
+        payload["artifact_excerpt"] = body.artifact_excerpt
     if body.distractors is not None:
         if existing.item_type != "multiple_choice":
             raise HTTPException(status_code=422, detail="distractors can only be patched on multiple_choice items.")

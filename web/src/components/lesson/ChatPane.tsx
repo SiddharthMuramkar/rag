@@ -1,17 +1,26 @@
 "use client";
 
-// Left pane: the conversation. Collapses earlier completed turns neatly inside a
+// Right pane: the Tutor conversation. Collapses earlier completed turns neatly inside a
 // disclosure ("Earlier in this lesson") so the active step stays prominent with an
 // editorial step header, Messages-style learner bubbles, MarkdownAnswer tutor replies,
-// inline CheckCard, ErrorBanner, and ReadinessCard.
+// inline CheckCard / Optional Practice card, ErrorBanner, and ReadinessCard.
 
 import { ChevronRight } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ErrorBanner } from "@/components/workspace/ErrorBanner";
 import { MarkdownAnswer } from "@/components/widgets/MarkdownAnswer";
 import type { LessonState, LessonTurnEntry } from "@/generated/api";
-import { LESSON_PAGE } from "@/copy/lesson";
+import type { PracticeQuestion } from "@/generated/domain";
+import { CHECK, LADDER, LESSON_PAGE } from "@/copy/lesson";
 import { CheckCard } from "./CheckCard";
+import {
+  activeRungNumber,
+  isOnFinalRung,
+  isV2Ladder,
+  parseRungFromBeatId,
+  rungBeatId,
+  sortedRungs,
+} from "./ladderControls";
 import { ReadinessCard, shouldShowReadiness } from "./ReadinessCard";
 import { TutorMessage, type StepHeaderMeta } from "./TutorMessage";
 import type { PendingTurn } from "./useLessonSession";
@@ -29,14 +38,107 @@ export interface ChatPaneProps {
   onAnswerCheck: (answer: string, choice?: string | null) => void;
   onStartTest: () => void;
   onComplete: () => void;
-  /** True when the right-hand visual stage currently displays an interactive visual. */
+  /** True when the left-hand visual stage currently displays an interactive visual. */
   hasVisual?: boolean;
+  /** v2_ladder: true once the learner clicked "Skip practice". */
+  practiceSkipped?: boolean;
+  /** v2_ladder: skip optional wrap-up practice without penalty. */
+  onSkipPractice?: () => void;
 }
 
 function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function"
     ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
     : false;
+}
+
+function OptionalPracticeCard({
+  question,
+  disabled,
+  onAnswer,
+  onSkip,
+}: {
+  question: PracticeQuestion;
+  disabled: boolean;
+  onAnswer: (answer: string, choice?: string | null) => void;
+  onSkip?: () => void;
+}) {
+  const [draft, setDraft] = useState("");
+  const choices = question.choices ?? [];
+
+  return (
+    <section
+      data-testid="optional-practice-card"
+      aria-label={LADDER.optionalPracticeHeading}
+      className="lg-glass-card space-y-3 rounded-[20px] p-4 sm:p-5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-[15.5px] font-semibold tracking-[-0.01em] text-[var(--ink)]">
+          {LADDER.optionalPracticeHeading}
+        </h2>
+        {onSkip ? (
+          <button
+            type="button"
+            data-testid="skip-practice-button"
+            disabled={disabled}
+            onClick={onSkip}
+            className="lg-btn-ghost h-8 rounded-full px-3 text-[12.5px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)] disabled:opacity-50"
+          >
+            {LADDER.skipPractice}
+          </button>
+        ) : null}
+      </div>
+
+      <p data-course-content="" className="text-[14.5px] leading-[1.6] text-[var(--ink)]">
+        {question.prompt}
+      </p>
+
+      {choices.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          {choices.map((choice) => (
+            <button
+              key={choice}
+              type="button"
+              disabled={disabled}
+              onClick={() => onAnswer(choice, choice)}
+              data-course-content=""
+              className="lg-btn-glass min-h-[40px] justify-start rounded-[14px] px-3.5 py-2 text-left text-[13.5px] font-medium text-[var(--ink)] disabled:opacity-50"
+            >
+              {choice}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            const text = draft.trim();
+            if (!text || disabled) return;
+            setDraft("");
+            onAnswer(text, null);
+          }}
+          className="flex flex-wrap items-center gap-2"
+        >
+          <input
+            type="text"
+            value={draft}
+            disabled={disabled}
+            onChange={(event) => setDraft(event.target.value)}
+            aria-label={CHECK.freeTextLabel}
+            placeholder={CHECK.openPlaceholder}
+            className="min-h-[40px] min-w-[200px] flex-1 rounded-full border border-[var(--line)] bg-[var(--paper)] px-3.5 text-[14px] text-[var(--ink)] placeholder:text-[var(--muted)] focus-visible:outline-2 focus-visible:outline-[var(--blue)]"
+          />
+          <button
+            type="submit"
+            disabled={disabled || !draft.trim()}
+            className="lg-btn-primary min-h-[40px] rounded-full px-4 text-[13.5px] font-semibold disabled:opacity-50"
+          >
+            {CHECK.submit}
+          </button>
+        </form>
+      )}
+    </section>
+  );
 }
 
 export function ChatPane({
@@ -53,6 +155,8 @@ export function ChatPane({
   onStartTest,
   onComplete,
   hasVisual = false,
+  practiceSkipped = false,
+  onSkipPractice,
 }: ChatPaneProps) {
   const paneRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -66,6 +170,16 @@ export function ChatPane({
     state.session_completed || currentBeatCompleted || hideCheckWhilePending
       ? null
       : (latest?.tutor_turn.check ?? null);
+  const v2 = isV2Ladder(state);
+  const optionalPractice =
+    v2 &&
+    isOnFinalRung(state) &&
+    !practiceSkipped &&
+    !state.session_completed &&
+    !check &&
+    state.lesson.optional_practice.length > 0
+      ? state.lesson.optional_practice[0] ?? null
+      : null;
   const readinessVisible = shouldShowReadiness(state);
   const busy = submitting || completing || startingTest;
   const pendingLearnerText =
@@ -77,13 +191,22 @@ export function ChatPane({
   const streamingCount = pendingTurn?.streamingParagraphs.length ?? 0;
 
   const beatMetaMap = useMemo(() => {
-    const ordered = [...state.lesson.beats].sort((a, b) => a.order - b.order);
     const map = new Map<string, { index: number; total: number; title: string }>();
+    if (isV2Ladder(state)) {
+      const ordered = sortedRungs(state.lesson.rungs);
+      ordered.forEach((item, idx) => {
+        const entry = { index: idx + 1, total: ordered.length, title: item.title };
+        map.set(rungBeatId(item.rung), entry);
+        map.set(String(item.rung), entry);
+      });
+      return map;
+    }
+    const ordered = [...state.lesson.beats].sort((a, b) => a.order - b.order);
     ordered.forEach((beat, idx) => {
       map.set(beat.beat_id, { index: idx + 1, total: ordered.length, title: beat.title });
     });
     return map;
-  }, [state.lesson.beats]);
+  }, [state]);
 
   // Collapse turns from earlier steps into a calm disclosure while keeping the active step's
   // turns directly visible on stage.
@@ -113,6 +236,23 @@ export function ChatPane({
     const entry = list[idx];
     if (!entry) return null;
     if (idx > 0 && list[idx - 1]?.beat_id === entry.beat_id) return null;
+    if (v2) {
+      const parsedRung = parseRungFromBeatId(entry.beat_id);
+      const fallbackKey = parsedRung
+        ? rungBeatId(parsedRung)
+        : isCurrentGroup
+          ? rungBeatId(activeRungNumber(state))
+          : "";
+      const info = beatMetaMap.get(entry.beat_id) ?? beatMetaMap.get(fallbackKey);
+      if (!info) return null;
+      return {
+        index: info.index,
+        total: info.total,
+        title: info.title,
+        isCurrent: isCurrentGroup && info.index === activeRungNumber(state),
+        hasVisual,
+      };
+    }
     const info = beatMetaMap.get(entry.beat_id);
     if (!info) return null;
     return {
@@ -229,7 +369,7 @@ export function ChatPane({
                 aria-hidden="true"
                 className="h-2 w-2 animate-pulse rounded-full bg-[var(--blue)] motion-reduce:animate-none"
               />
-              <span>Thinking…</span>
+              <span>{pendingTurn.statusText ?? "Thinking…"}</span>
             </div>
           )}
         </div>
@@ -237,6 +377,16 @@ export function ChatPane({
 
       {check ? (
         <CheckCard key={latest?.turn_id} turnId={latest?.turn_id} check={check} disabled={busy} onAnswer={onAnswerCheck} />
+      ) : null}
+
+      {optionalPractice ? (
+        <OptionalPracticeCard
+          key={optionalPractice.practice_id}
+          question={optionalPractice}
+          disabled={busy}
+          onAnswer={onAnswerCheck}
+          onSkip={onSkipPractice}
+        />
       ) : null}
 
       {actionError ? (

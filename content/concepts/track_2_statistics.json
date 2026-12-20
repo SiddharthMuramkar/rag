@@ -89,6 +89,16 @@
   ],
   "edges": [
     {
+      "prerequisite_id": "concept.income_statement",
+      "dependent_id": "concept.mean_vs_median",
+      "reason": "Cross-track link: income statement metrics like margins and P/E ratios have skewed distributions where mean and median diverge."
+    },
+    {
+      "prerequisite_id": "concept.accounting_ratios",
+      "dependent_id": "concept.comparable_peer_selection",
+      "reason": "Cross-track link: choosing honest peers compares companies on core operating ratios rather than industry labels alone."
+    },
+    {
       "prerequisite_id": "concept.mean_vs_median",
       "dependent_id": "concept.distributions_skewness",
       "reason": "Skewness explains why the average drifts away from the median in financial multiples."

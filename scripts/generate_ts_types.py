@@ -12,9 +12,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 from pydantic import BaseModel
 
@@ -23,9 +24,11 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from agent.service import LessonState  # noqa: E402
+from agent.tutor_types import TurnVisualContext  # noqa: E402
 from api.assessment import (  # noqa: E402
     AssessmentCreateRequest,
     AssessmentResponseSaveRequest,
+    AssessmentReviewHandoffRequest,
     SessionAttemptsResponse,
 )
 from api.curriculum import (  # noqa: E402
@@ -33,6 +36,7 @@ from api.curriculum import (  # noqa: E402
     CurriculumOverviewResponse,
     CurriculumPreferencesRequest,
     CurriculumPreferencesResponse,
+    LabMilestoneOverview,
     ModuleOverview,
     SessionOverview,
     TrackOverview,
@@ -43,6 +47,7 @@ from api.dev import (  # noqa: E402
     DevRetrievalMetaResponse,
     DevRetrievalSearchRequest,
     DevRetrievalSearchResponse,
+    DevRetrievalSessionOption,
     DevWidgetGalleryItem,
     DevWidgetsFixturesResponse,
 )
@@ -54,14 +59,40 @@ from api.dev_items import (  # noqa: E402
     DevItemPoolMetaObjective,
 )
 from api.dev_traces import (  # noqa: E402
+    CallSiteTelemetry,
     DevCallsResponse,
     DevSessionTraceResponse,
+    DevTracesSummary,
     SessionTraceEvent,
+    TelemetryGateCheck,
+)
+from api.dev_visuals import (  # noqa: E402
+    DevVisualCognitiveCapInfo,
+    DevVisualMacroPreview,
+    DevVisualMacroPreviewRequest,
+    DevVisualMacrosResponse,
+    DevVisualPrimitiveInfo,
+)
+from api.finance import (  # noqa: E402
+    FinanceComputeRequest,
+    FinanceComputeResponse,
+)
+from api.labs import (  # noqa: E402
+    AnchorSelectRequest,
+    DecisionBriefsResponse,
+    LabCheckpointRequest,
+    LabCommitRequest,
+    LabSkipRequest,
+    LabTurnStreamRequest,
 )
 from api.lesson import (  # noqa: E402
     LessonProgressSaveRequest,
     LessonProgressSaveResponse,
     LessonTurnRequest,
+)
+from api.lesson_visual_state import (  # noqa: E402
+    LessonVisualStateResponse,
+    LessonVisualStateSaveRequest,
 )
 from api.widgets import (  # noqa: E402
     WidgetCatalogResponse,
@@ -76,13 +107,20 @@ from assessment.views import (  # noqa: E402
     AssessmentAttemptView,
     AssessmentItemView,
     AssessmentResultView,
+    AssessmentReviewHandoffResponse,
     DraftAnswerView,
+    PostTestMilestoneView,
+    ReviewHandoffView,
     SessionAttemptSummary,
 )
 from core.domain import (  # noqa: E402
+    AnchorCompanySelection,
     Assessment,
+    AssessmentItem,
+    AssessmentItemRole,
     Attempt,
     Beat,
+    BeatAnchor,
     CheckQuestion,
     ChoiceOption,
     Chunk,
@@ -91,15 +129,33 @@ from core.domain import (  # noqa: E402
     ConceptBreakdown,
     ConceptEdge,
     CriterionScore,
+    DecisionBrief,
     Distractor,
     Enrollment,
+    EvidenceKind,
+    EvidencePill,
+    FormGroup,
+    GoalEvidenceStatus,
+    GoalEvidenceUpdate,
     Hit,
     InterpretationItem,
     ItemGrade,
+    ItemProvenance,
+    LabClientView,
+    LabPhase,
+    LabSessionState,
+    LabSessionStatus,
+    LabVerdict,
+    LadderRung,
+    LearningGoal,
     Lesson,
     LessonProgress,
     Mastery,
     MasteryEvidence,
+    MasteryLevel,
+    MisconceptionEntry,
+    MisconceptionSourceKind,
+    MisconceptionState,
     ModelCallRecord,
     ModelTaskItem,
     Module,
@@ -107,20 +163,93 @@ from core.domain import (  # noqa: E402
     NumericItem,
     Objective,
     Paragraph,
+    PedagogicalRung,
+    PedagogyVersion,
+    PracticeQuestion,
     Query,
+    ReasoningEffort,
     RemediationPath,
     RemediationStep,
     RemediationTarget,
     Response,
     RetrievalCallRecord,
     RubricCriterion,
+    RungNumber,
     Session,
+    SourceKind,
     SourceRef,
     Track,
+    TrapCardSeverity,
+    TrapOutcome,
+    TrapOutcomeStatus,
+    TutorReply,
     TutorTurn,
     Widget,
     WidgetEvent,
     WidgetMount,
+)
+from core.domain.labs import ClassNumber  # noqa: E402
+from core.domain.visuals import (  # noqa: E402
+    AnnotationBinding,
+    Callout,
+    ChartMode,
+    ChartPointSpec,
+    ChartSeries,
+    ComparisonTable,
+    ComputedBinding,
+    ConceptSorter,
+    ControlGroup,
+    ControlKind,
+    CreateSurface,
+    DataBinding,
+    DataModelEntry,
+    DecisionPrompt,
+    DeleteSurface,
+    EquationBar,
+    EquationOperator,
+    EquationTerm,
+    FlowDiagram,
+    FlowEdgeSpec,
+    FlowLinkSpec,
+    FlowNodeSpec,
+    InputBinding,
+    MetricItem,
+    MetricStrip,
+    SemanticTone,
+    SorterCardSpec,
+    TableRowSpec,
+    TermSign,
+    UpdateComponents,
+    UpdateDataModel,
+    VisualAction,
+    VisualControl,
+    VisualMode,
+    VisualPrimitiveName,
+    VisualStage,
+    VisualSurfaceSnapshot,
+)
+from labs.filing_models import CompanyArchetype  # noqa: E402
+from labs.models import (  # noqa: E402
+    ClinicTiebackOption,
+    CompanyCardView,
+    Lab12ClientScreenParams,
+    LabBlockerStatus,
+    LabCallSiteTag,
+    LabCarryoverContext,
+    LabCarryoverSource,
+    LabCatalogItem,
+    LabComputedMetric,
+    LabConversationTurn,
+    LabFilingLine,
+    LabListResponse,
+    LabMetricTone,
+    LabPhase1Inputs,
+    LabPhase1Verification,
+    LabRemediationNotice,
+    LabStatementKind,
+    LabStepCheckItem,
+    LabTurnRole,
+    LabWorkspaceView,
 )
 from mastery.views import (  # noqa: E402
     ConceptEdgeInfo,
@@ -132,12 +261,28 @@ from mastery.views import (  # noqa: E402
 from persistence.legacy_history import LegacyAttempt, LegacyHistory, LegacyLesson  # noqa: E402
 from persistence.lessons import LessonTurnEntry  # noqa: E402
 from scripts.course_outline_ts import render_course_outline_ts  # noqa: E402
+from visuals.calculators import FinanceOperation  # noqa: E402
 from widgets.registry import list_widget_specs  # noqa: E402
 
 HEADER = (
     "// AUTO-GENERATED from Python Pydantic models via scripts/generate_ts_types.py.\n"
     "// Do not edit by hand — run `uv run python scripts/generate_ts_types.py` instead.\n\n"
 )
+
+_TS_IDENT_RE = re.compile(r"^[A-Za-z_$][A-Za-z0-9_$]*$")
+
+
+def _ts_literal(value: Any) -> str:
+    return json.dumps(value)
+
+
+def _ts_prop_key(name: str) -> str:
+    return name if _TS_IDENT_RE.match(name) else json.dumps(name)
+
+
+def _literal_union(tp: Any) -> str:
+    return " | ".join(_ts_literal(v) for v in get_args(tp))
+
 
 DOMAIN_MODELS: tuple[type[BaseModel], ...] = (
     SourceRef,
@@ -155,6 +300,11 @@ DOMAIN_MODELS: tuple[type[BaseModel], ...] = (
     CheckQuestion,
     WidgetMount,
     Beat,
+    PracticeQuestion,
+    LadderRung,
+    LearningGoal,
+    GoalEvidenceUpdate,
+    TutorReply,
     Lesson,
     Session,
     Module,
@@ -168,6 +318,7 @@ DOMAIN_MODELS: tuple[type[BaseModel], ...] = (
     ClassificationItem,
     InterpretationItem,
     ModelTaskItem,
+    AssessmentItem,
     Assessment,
     Response,
     CriterionScore,
@@ -177,44 +328,139 @@ DOMAIN_MODELS: tuple[type[BaseModel], ...] = (
     Attempt,
     MasteryEvidence,
     Mastery,
+    MisconceptionEntry,
     Enrollment,
     LessonProgress,
     RemediationStep,
     RemediationPath,
+    AnchorCompanySelection,
+    LabClientView,
+    EvidencePill,
+    LabVerdict,
+    TrapOutcome,
+    DecisionBrief,
+    LabSessionState,
 )
 
 DOMAIN_UNIONS: tuple[tuple[str, str], ...] = (
-    ("SourceKind", '"lecture" | "slide" | "sheet" | "post"'),
-    ("BeatAnchor", '"before_text" | "inline" | "after_text"'),
-    ("MasteryLevel", '"unseen" | "introduced" | "working" | "solid"'),
-    ("EvidenceKind", '"lesson_ack" | "beat_check" | "widget_event" | "assessment_item"'),
+    ("SourceKind", _literal_union(SourceKind)),
+    ("PedagogicalRung", _literal_union(PedagogicalRung)),
+    ("ReasoningEffort", _literal_union(ReasoningEffort)),
+    ("PedagogyVersion", _literal_union(PedagogyVersion)),
+    ("RungNumber", _literal_union(RungNumber)),
+    ("GoalEvidenceStatus", _literal_union(GoalEvidenceStatus)),
+    ("BeatAnchor", _literal_union(BeatAnchor)),
+    ("ItemProvenance", _literal_union(ItemProvenance)),
+    ("FormGroup", _literal_union(FormGroup)),
+    ("AssessmentItemRole", _literal_union(AssessmentItemRole)),
+    ("MasteryLevel", _literal_union(MasteryLevel)),
+    ("EvidenceKind", _literal_union(EvidenceKind)),
+    ("MisconceptionState", _literal_union(MisconceptionState)),
+    ("MisconceptionSourceKind", _literal_union(MisconceptionSourceKind)),
+    ("LabPhase", _literal_union(LabPhase)),
+    ("LabSessionStatus", _literal_union(LabSessionStatus)),
+    ("TrapCardSeverity", _literal_union(TrapCardSeverity)),
+    ("TrapOutcomeStatus", _literal_union(TrapOutcomeStatus)),
+    ("ClassNumber", _literal_union(ClassNumber)),
     (
         "Item",
         "MultipleChoiceItem | NumericItem | ClassificationItem | InterpretationItem | ModelTaskItem",
     ),
 )
 
+VISUAL_BINDING_MODELS: tuple[type[BaseModel], ...] = (
+    DataBinding,
+    ComputedBinding,
+    InputBinding,
+    AnnotationBinding,
+    DataModelEntry,
+)
+
+VISUAL_SUBSPEC_MODELS: tuple[type[BaseModel], ...] = (
+    MetricItem,
+    EquationTerm,
+    TableRowSpec,
+    FlowLinkSpec,
+    ChartPointSpec,
+    SorterCardSpec,
+    VisualControl,
+    FlowNodeSpec,
+    FlowEdgeSpec,
+)
+
+VISUAL_COMPONENT_MODELS: tuple[type[BaseModel], ...] = (
+    VisualStage,
+    MetricStrip,
+    EquationBar,
+    ComparisonTable,
+    ChartSeries,
+    ConceptSorter,
+    ControlGroup,
+    Callout,
+    FlowDiagram,
+    DecisionPrompt,
+)
+
+VISUAL_ENVELOPE_MODELS: tuple[type[BaseModel], ...] = (
+    CreateSurface,
+    UpdateComponents,
+    UpdateDataModel,
+    DeleteSurface,
+)
+
+VISUAL_UNIONS: tuple[tuple[str, str], ...] = (
+    ("VisualMode", _literal_union(VisualMode)),
+    ("SemanticTone", _literal_union(SemanticTone)),
+    ("ChartMode", _literal_union(ChartMode)),
+    ("ControlKind", _literal_union(ControlKind)),
+    ("EquationOperator", _literal_union(EquationOperator)),
+    ("TermSign", _literal_union(TermSign)),
+    ("VisualPrimitiveName", _literal_union(VisualPrimitiveName)),
+    ("VisualScalar", "string | number | boolean | null"),
+    ("DataModelValue", "VisualScalar | VisualScalar[]"),
+)
+
+API_UNIONS: tuple[tuple[str, str], ...] = (
+    ("FinanceOperation", _literal_union(FinanceOperation)),
+    ("CompanyArchetype", _literal_union(CompanyArchetype)),
+    ("LabStatementKind", _literal_union(LabStatementKind)),
+    ("LabMetricTone", _literal_union(LabMetricTone)),
+    ("LabTurnRole", _literal_union(LabTurnRole)),
+    ("LabCallSiteTag", _literal_union(LabCallSiteTag)),
+    ("LabBlockerStatus", _literal_union(LabBlockerStatus)),
+    ("LabCarryoverSource", _literal_union(LabCarryoverSource)),
+)
+
 API_MODELS: tuple[type[BaseModel], ...] = (
     SessionOverview,
     ModuleOverview,
+    LabMilestoneOverview,
     TrackOverview,
     CurriculumOverviewResponse,
     CurriculumPreferencesRequest,
     CurriculumPreferencesResponse,
     ConceptCardResponse,
+    DecisionBriefsResponse,
     LessonTurnEntry,
     LessonState,
+    TurnVisualContext,
     LessonTurnRequest,
     LessonProgressSaveRequest,
     LessonProgressSaveResponse,
+    LessonVisualStateSaveRequest,
+    LessonVisualStateResponse,
     ObjectiveOutcome,
     AssessmentItemView,
     DraftAnswerView,
     AssessmentAttemptView,
+    ReviewHandoffView,
+    PostTestMilestoneView,
+    AssessmentReviewHandoffResponse,
     AssessmentResultView,
     SessionAttemptSummary,
     AssessmentCreateRequest,
     AssessmentResponseSaveRequest,
+    AssessmentReviewHandoffRequest,
     SessionAttemptsResponse,
     DevItemPoolMetaObjective,
     DevItemPoolListResponse,
@@ -222,12 +468,21 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     DevItemGenerateResponse,
     DevItemPatchRequest,
     DevRetrievalConceptOption,
+    DevRetrievalSessionOption,
     DevRetrievalMetaResponse,
     DevRetrievalSearchRequest,
     DevRetrievalSearchResponse,
     DevRetrievalLogsResponse,
     DevWidgetGalleryItem,
     DevWidgetsFixturesResponse,
+    DevVisualPrimitiveInfo,
+    DevVisualCognitiveCapInfo,
+    DevVisualMacroPreview,
+    DevVisualMacrosResponse,
+    DevVisualMacroPreviewRequest,
+    CallSiteTelemetry,
+    TelemetryGateCheck,
+    DevTracesSummary,
     DevCallsResponse,
     SessionTraceEvent,
     DevSessionTraceResponse,
@@ -242,6 +497,27 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     WidgetEventCreateRequest,
     WidgetEventCreateResponse,
     WidgetEventListResponse,
+    FinanceComputeRequest,
+    FinanceComputeResponse,
+    CompanyCardView,
+    LabFilingLine,
+    LabComputedMetric,
+    ClinicTiebackOption,
+    LabCarryoverContext,
+    Lab12ClientScreenParams,
+    LabPhase1Inputs,
+    LabStepCheckItem,
+    LabPhase1Verification,
+    LabConversationTurn,
+    LabRemediationNotice,
+    LabWorkspaceView,
+    LabCatalogItem,
+    LabListResponse,
+    AnchorSelectRequest,
+    LabSkipRequest,
+    LabCheckpointRequest,
+    LabCommitRequest,
+    LabTurnStreamRequest,
     LegacyLesson,
     LegacyAttempt,
     LegacyHistory,
@@ -251,9 +527,21 @@ DOMAIN_SYMBOL_NAMES: frozenset[str] = frozenset(
     [m.__name__ for m in DOMAIN_MODELS] + [name for name, _ in DOMAIN_UNIONS]
 )
 
-
-def _ts_literal(value: Any) -> str:
-    return json.dumps(value)
+VISUAL_SYMBOL_NAMES: frozenset[str] = frozenset(
+    [
+        m.__name__
+        for m in (
+            *VISUAL_BINDING_MODELS,
+            *VISUAL_SUBSPEC_MODELS,
+            *VISUAL_COMPONENT_MODELS,
+            *VISUAL_ENVELOPE_MODELS,
+            VisualAction,
+            VisualSurfaceSnapshot,
+        )
+    ]
+    + [name for name, _ in VISUAL_UNIONS]
+    + ["VisualComponent", "VisualEnvelope"]
+)
 
 
 def _schema_to_ts(
@@ -307,7 +595,7 @@ def _schema_to_ts(
             for prop_name, prop_schema in props.items():
                 opt = "" if prop_name in req else "?"
                 prop_ts = _schema_to_ts(prop_schema, defs, indent + 2, refs_seen)
-                lines.append(f"{pad}{prop_name}{opt}: {prop_ts};")
+                lines.append(f"{pad}{_ts_prop_key(prop_name)}{opt}: {prop_ts};")
             lines.append(f"{close_pad}}}")
             return "\n".join(lines)
         addl = schema.get("additionalProperties")
@@ -339,7 +627,7 @@ def _emit_object_interface(
     for prop_name, prop_schema in props.items():
         opt = "?" if (optional_unrequired and prop_name not in req) else ""
         prop_ts = _schema_to_ts(prop_schema, defs, indent=2, refs_seen=refs_seen)
-        lines.append(f"  {prop_name}{opt}: {prop_ts};")
+        lines.append(f"  {_ts_prop_key(prop_name)}{opt}: {prop_ts};")
     lines.append("}")
     return "\n".join(lines)
 
@@ -399,7 +687,13 @@ def _toposort_defs(all_defs: dict[str, dict[str, Any]]) -> list[str]:
     return ordered
 
 
-def _schema_to_zod(schema: dict[str, Any], indent: int = 0) -> str:
+def _schema_to_zod(
+    schema: dict[str, Any],
+    indent: int = 0,
+    *,
+    include_pattern: bool = False,
+    strict_discriminators: bool = False,
+) -> str:
     if "$ref" in schema:
         ref_name = str(schema["$ref"]).rsplit("/", 1)[-1]
         return f"{ref_name}Schema"
@@ -415,11 +709,37 @@ def _schema_to_zod(schema: dict[str, Any], indent: int = 0) -> str:
     for key in ("anyOf", "oneOf"):
         if key in schema:
             subs = schema[key]
+            disc = schema.get("discriminator")
+            if strict_discriminators and isinstance(disc, dict) and isinstance(disc.get("propertyName"), str):
+                parts = [
+                    _schema_to_zod(
+                        sub,
+                        indent,
+                        include_pattern=include_pattern,
+                        strict_discriminators=strict_discriminators,
+                    )
+                    for sub in subs
+                ]
+                return f"z.discriminatedUnion({_ts_literal(disc['propertyName'])}, [{', '.join(parts)}])"
             non_null = [s for s in subs if s.get("type") != "null"]
             has_null = len(non_null) < len(subs)
             if has_null and len(non_null) == 1:
-                return f"{_schema_to_zod(non_null[0], indent)}.nullable()"
-            parts = [_schema_to_zod(sub, indent) for sub in subs]
+                inner = _schema_to_zod(
+                    non_null[0],
+                    indent,
+                    include_pattern=include_pattern,
+                    strict_discriminators=strict_discriminators,
+                )
+                return f"{inner}.nullable()"
+            parts = [
+                _schema_to_zod(
+                    sub,
+                    indent,
+                    include_pattern=include_pattern,
+                    strict_discriminators=strict_discriminators,
+                )
+                for sub in subs
+            ]
             return parts[0] if len(parts) == 1 else f"z.union([{', '.join(parts)}])"
 
     schema_type = schema.get("type")
@@ -444,9 +764,17 @@ def _schema_to_zod(schema: dict[str, Any], indent: int = 0) -> str:
             expr += f".min({schema['minLength']})"
         if "maxLength" in schema:
             expr += f".max({schema['maxLength']})"
+        if include_pattern and "pattern" in schema:
+            expr += f".regex(new RegExp({_ts_literal(schema['pattern'])}))"
         return expr
     if schema_type == "array":
-        expr = f"z.array({_schema_to_zod(schema.get('items', {}), indent)})"
+        item_expr = _schema_to_zod(
+            schema.get("items", {}),
+            indent,
+            include_pattern=include_pattern,
+            strict_discriminators=strict_discriminators,
+        )
+        expr = f"z.array({item_expr})"
         if "minItems" in schema:
             expr += f".min({schema['minItems']})"
         if "maxItems" in schema:
@@ -460,8 +788,13 @@ def _schema_to_zod(schema: dict[str, Any], indent: int = 0) -> str:
             close_pad = " " * indent
             lines = ["z.object({"]
             for prop_name, prop_schema in props.items():
-                field_expr = _schema_to_zod(prop_schema, indent + 2)
-                if prop_name not in req:
+                field_expr = _schema_to_zod(
+                    prop_schema,
+                    indent + 2,
+                    include_pattern=include_pattern,
+                    strict_discriminators=strict_discriminators,
+                )
+                if prop_name not in req and not (strict_discriminators and "const" in prop_schema):
                     if "default" in prop_schema:
                         field_expr += f".default({_ts_literal(prop_schema['default'])})"
                     elif prop_schema.get("type") == "array":
@@ -470,13 +803,19 @@ def _schema_to_zod(schema: dict[str, Any], indent: int = 0) -> str:
                         field_expr += ".default({})"
                     else:
                         field_expr += ".optional()"
-                lines.append(f"{pad}{prop_name}: {field_expr},")
+                lines.append(f"{pad}{_ts_prop_key(prop_name)}: {field_expr},")
             suffix = ".strict()" if schema.get("additionalProperties") is False else ""
             lines.append(f"{close_pad}}}){suffix}")
             return "\n".join(lines)
         addl = schema.get("additionalProperties")
         if isinstance(addl, dict):
-            return f"z.record(z.string(), {_schema_to_zod(addl, indent)})"
+            addl_expr = _schema_to_zod(
+                addl,
+                indent,
+                include_pattern=include_pattern,
+                strict_discriminators=strict_discriminators,
+            )
+            return f"z.record(z.string(), {addl_expr})"
         return "z.record(z.string(), z.unknown())"
     return "z.unknown()"
 
@@ -494,14 +833,20 @@ def render_api_ts() -> str:
     refs_seen: set[str] = set()
     interfaces: list[str] = []
     for model in API_MODELS:
-        mode = "validation" if model.__name__.endswith("Request") else "serialization"
+        mode = "validation" if (model.__name__.endswith("Request") or model is TurnVisualContext) else "serialization"
         interfaces.append(_emit_interface(model, mode=mode, refs_seen=refs_seen))
 
     domain_imports = sorted(refs_seen.intersection(DOMAIN_SYMBOL_NAMES))
+    visual_imports = sorted(refs_seen.intersection(VISUAL_SYMBOL_NAMES))
     blocks = [HEADER.rstrip()]
     if domain_imports:
         joined = ", ".join(domain_imports)
         blocks.append(f'import type {{ {joined} }} from "./domain";')
+    if visual_imports:
+        joined = ", ".join(visual_imports)
+        blocks.append(f'import type {{ {joined} }} from "./visuals";')
+    for alias, expr in API_UNIONS:
+        blocks.append(f"export type {alias} = {expr};")
     blocks.extend(interfaces)
     return "\n\n".join(blocks) + "\n"
 
@@ -628,6 +973,104 @@ def render_widget_registry_ts() -> str:
     return "\n".join(lines) + "\n"
 
 
+def render_visuals_ts() -> str:
+    blocks: list[str] = [HEADER.rstrip(), 'import { z } from "zod";']
+    for alias, expr in VISUAL_UNIONS:
+        blocks.append(f"export type {alias} = {expr};")
+
+    primitive_names = ", ".join(_ts_literal(m.__name__) for m in VISUAL_COMPONENT_MODELS)
+    blocks.append(
+        f"export const VISUAL_PRIMITIVE_NAMES: readonly VisualPrimitiveName[] = [{primitive_names}] as const;"
+    )
+
+    for model in (*VISUAL_BINDING_MODELS, *VISUAL_SUBSPEC_MODELS, *VISUAL_COMPONENT_MODELS):
+        blocks.append(_emit_interface(model, mode="serialization"))
+
+    comp_union = " | ".join(m.__name__ for m in VISUAL_COMPONENT_MODELS)
+    blocks.append(f"export type VisualComponent = {comp_union};")
+
+    for model in (*VISUAL_ENVELOPE_MODELS, VisualAction, VisualSurfaceSnapshot):
+        blocks.append(_emit_interface(model, mode="serialization"))
+
+    env_union = " | ".join(m.__name__ for m in VISUAL_ENVELOPE_MODELS)
+    blocks.append(f"export type VisualEnvelope = {env_union};")
+
+    for model in (
+        *VISUAL_BINDING_MODELS,
+        *VISUAL_SUBSPEC_MODELS,
+        *VISUAL_COMPONENT_MODELS,
+        *VISUAL_ENVELOPE_MODELS,
+    ):
+        val_schema = model.model_json_schema(mode="validation")
+        zod_expr = _schema_to_zod(val_schema, include_pattern=True, strict_discriminators=True)
+        blocks.append(f"export const {model.__name__}Schema = {zod_expr};")
+
+    comp_schemas = ", ".join(f"{m.__name__}Schema" for m in VISUAL_COMPONENT_MODELS)
+    blocks.append(
+        f'export const VisualComponentSchema: z.ZodType<VisualComponent, z.ZodTypeDef, unknown> = z.discriminatedUnion("component", [{comp_schemas}]);'
+    )
+
+    env_schemas = ", ".join(f"{m.__name__}Schema" for m in VISUAL_ENVELOPE_MODELS)
+    blocks.append(
+        f'export const VisualEnvelopeSchema: z.ZodType<VisualEnvelope, z.ZodTypeDef, unknown> = z.discriminatedUnion("kind", [{env_schemas}]);'
+    )
+
+    action_zod = _schema_to_zod(
+        VisualAction.model_json_schema(mode="validation"),
+        include_pattern=True,
+        strict_discriminators=True,
+    )
+    blocks.append(f"export const VisualActionSchema: z.ZodType<VisualAction, z.ZodTypeDef, unknown> = {action_zod};")
+
+    snap_zod = _schema_to_zod(
+        VisualSurfaceSnapshot.model_json_schema(mode="validation"),
+        include_pattern=True,
+        strict_discriminators=True,
+    )
+    blocks.append(
+        f"export const VisualSurfaceSnapshotSchema: z.ZodType<VisualSurfaceSnapshot, z.ZodTypeDef, unknown> = {snap_zod};"
+    )
+
+    blocks.append(
+        "export function isVisualPrimitiveName(name: string): name is VisualPrimitiveName {\n"
+        "  return (VISUAL_PRIMITIVE_NAMES as readonly string[]).includes(name);\n"
+        "}"
+    )
+    blocks.append(
+        "function formatZodErrors(error: z.ZodError): string[] {\n"
+        "  return error.issues.map((issue) => {\n"
+        '    const path = issue.path.length > 0 ? issue.path.join(".") : "<root>";\n'
+        "    return `${path}: ${issue.message}`;\n"
+        "  });\n"
+        "}"
+    )
+    blocks.append(
+        "export function validateVisualEnvelope(\n"
+        "  raw: unknown,\n"
+        "): { ok: true; data: VisualEnvelope } | { ok: false; errors: string[] } {\n"
+        "  const result = VisualEnvelopeSchema.safeParse(raw);\n"
+        "  return result.success ? { ok: true, data: result.data } : { ok: false, errors: formatZodErrors(result.error) };\n"
+        "}"
+    )
+    blocks.append(
+        "export function validateVisualSurfaceSnapshot(\n"
+        "  raw: unknown,\n"
+        "): { ok: true; data: VisualSurfaceSnapshot } | { ok: false; errors: string[] } {\n"
+        "  const result = VisualSurfaceSnapshotSchema.safeParse(raw);\n"
+        "  return result.success ? { ok: true, data: result.data } : { ok: false, errors: formatZodErrors(result.error) };\n"
+        "}"
+    )
+    blocks.append(
+        "export function validateVisualAction(\n"
+        "  raw: unknown,\n"
+        "): { ok: true; data: VisualAction } | { ok: false; errors: string[] } {\n"
+        "  const result = VisualActionSchema.safeParse(raw);\n"
+        "  return result.success ? { ok: true, data: result.data } : { ok: false, errors: formatZodErrors(result.error) };\n"
+        "}"
+    )
+    return "\n\n".join(blocks) + "\n"
+
+
 def render_targets() -> dict[Path, str]:
     out_dir = ROOT / "web" / "src" / "generated"
     return {
@@ -636,6 +1079,7 @@ def render_targets() -> dict[Path, str]:
         out_dir / "widgets.ts": render_widgets_ts(),
         out_dir / "widgetRegistry.ts": render_widget_registry_ts(),
         out_dir / "courseOutline.ts": render_course_outline_ts(),
+        out_dir / "visuals.ts": render_visuals_ts(),
     }
 
 

@@ -1,4 +1,6 @@
+<!-- curated-backfill -->
 <!-- page 1 -->
+<!-- cover -->
 
 SESSION 3: BALANCE SHEETS - ASSETS OWNED & MONEY OWED Accounting for Finance
 
@@ -17,6 +19,13 @@ q **Liquidation value** : There is a third school, with lenders to the firm amon
 <!-- page 3 -->
 
 # Revisiting the Balance Sheet
+
+| Assets Category | Assets Description | Liabilities Category | Liabilities Description |
+| --- | --- | --- | --- |
+| Fixed Assets | Long Lived Physical Assets | Current Liabilities | Short term obligations |
+| Current Assets | Short Lived Assets | Debt | Long term debt |
+| Financial Assets | Investments in Securities & other business | Other Liabilities | Other long term obligations |
+| Intangible Assets | Assets which are not physical | Equity | Shareholders' Equity |
 
 3
 

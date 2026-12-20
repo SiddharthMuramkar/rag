@@ -22,7 +22,7 @@ import statistics
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path("/Users/siddharth/Desktop/rag")
+ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "transcripts"
 OUT = ROOT / "prepared" / "transcripts"
 

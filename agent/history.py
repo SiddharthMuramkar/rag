@@ -7,9 +7,19 @@ from datetime import UTC, datetime
 
 from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, TextPart, UserPromptPart
 
+from agent.ladder_evidence import detect_confusion_escalation
+from agent.ladder_persistence import (
+    apply_post_turn_updates,
+    configure_v3_deps_and_prompt,
+    did_turn_change_visual_surface,
+    load_lesson_memory_envelope,
+)
+from agent.lesson_ops import should_escalate_to_deep_tutor
+from agent.memory_envelope import attach_volatile_memory_envelope
 from agent.ports import MasteryStorePort
-from agent.prefetch import PrefetchedTurnContext, prefetch_turn_context, record_deterministic_mastery
-from agent.tutor_types import PlannedTurn, TutorDeps, TutorTurnExecution, ViewportMode
+from agent.prefetch import PrefetchedTurnContext, prefetch_turn_context, resolve_allowed_tracks
+from agent.prompt_cache import build_v2_cached_history, remember_turn_prompt
+from agent.tutor_types import PlannedTurn, TurnVisualContext, TutorDeps, TutorTurnExecution, ViewportMode
 from agent.weave import resolve_lesson_weave
 from core.dag import ConceptGraph
 from core.domain import Concept, Lesson, Mastery, Session, UserId, WidgetEvent, WidgetMount
@@ -17,7 +27,7 @@ from core.loader import CurriculumCatalog
 from persistence.db import Connection, Database
 from persistence.lessons import LessonTurnEntry, UserTurnAction, list_lesson_turns
 from persistence.mastery_repo import MasteryRepository
-from persistence.progression import record_session_completion
+from persistence.progression import list_completed_session_ids
 from persistence.turn_tx import persist_turn_atomically
 from persistence.widget_events import list_widget_events
 from retrieval.ports import RetrievalPort
@@ -97,9 +107,13 @@ def build_tutor_deps(
     prefetched: PrefetchedTurnContext | None = None,
     viewport: ViewportMode = "split",
     total_beats: int = 3,
+    visual_context: TurnVisualContext | None = None,
 ) -> TutorDeps:
     """Assemble stateless TutorDeps with fresh events and check-input context for one turn."""
-    max_diff = min(5, max(2, graph.get(plan.active_concept_id).difficulty + 1))
+    max_diff = graph.get(plan.active_concept_id).difficulty
+    confusion_escalated = detect_confusion_escalation(
+        action=action, user_message=plan.user_message, beat_id=plan.beat.beat_id, prior_turns=prior_turns
+    )
     return TutorDeps(
         user_id=user_id,
         session=session,
@@ -127,10 +141,14 @@ def build_tutor_deps(
         reassembly_statement=plan.reassembly_statement,
         recommended_widget=plan.recommended_widget,
         previous_step_mounts=latest_step_mounts(prior_turns, plan.beat.beat_id),
+        use_deep_tutor=confusion_escalated or should_escalate_to_deep_tutor(action, plan, prior_turns),
         prefetched=prefetched,
         max_difficulty=max_diff,
         viewport=viewport,
         total_beats=total_beats,
+        visual_context=visual_context,
+        review_handoff=plan.review_handoff,
+        confusion_escalated=confusion_escalated,
     )
 
 
@@ -145,19 +163,35 @@ def prepare_planned_turn_deps(
     session: Session,
     action: UserTurnAction,
     plan: PlannedTurn,
+    lesson: Lesson | None = None,
     viewport: ViewportMode = "split",
     total_beats: int = 3,
+    visual_context: TurnVisualContext | None = None,
 ) -> tuple[TutorDeps, str, list[ModelMessage]]:
     """Assemble prefetched TutorDeps, prompt, and bounded message history for a planned turn."""
     graph = catalog.concept_graph
+    active_lesson = lesson or catalog.lessons_by_session.get(session.session_id)
+    is_v2 = active_lesson is not None and active_lesson.pedagogy_version == "v2_ladder"
     raw_mastery = mastery_repo.get_mastery(user_id)
-    mastery, declared_cbs, resurfaced_cbs = resolve_lesson_weave(catalog, session, raw_mastery, now=now)
+    mastery, declared_cbs, resurfaced_cbs = resolve_lesson_weave(
+        catalog, session, raw_mastery, now=now, max_resurfaced=1
+    )
+    memory_envelope = load_lesson_memory_envelope(
+        db,
+        catalog=catalog,
+        session=session,
+        user_id=user_id,
+        raw_mastery=raw_mastery,
+        now=now,
+        active_concept_id=plan.active_concept_id,
+    )
     raw_events = list_widget_events(db, user_id=user_id, session_id=session.session_id, limit=5)
     prior_turns = list_lesson_turns(db, user_id=user_id, session_id=session.session_id)
     recent_events = filter_fresh_widget_events(raw_events, prior_turns)
-    message_history = build_message_history(prior_turns, max_turns=6)
     scoped_retrieval = SessionScopedRetrieval(retrieval, session.session_id)
-    max_diff = min(5, max(2, graph.get(plan.active_concept_id).difficulty + 1))
+    max_diff = graph.get(plan.active_concept_id).difficulty
+    completed_sessions = list_completed_session_ids(db, user_id=user_id)
+    allowed_tracks = resolve_allowed_tracks(catalog, session, completed_sessions)
     prior_step_mounts = latest_step_mounts(prior_turns, plan.beat.beat_id)
     prefetched = prefetch_turn_context(
         retrieval=scoped_retrieval,
@@ -173,6 +207,8 @@ def prepare_planned_turn_deps(
         recent_widget_events=recent_events,
         previous_step_mounts=prior_step_mounts,
         recommended_widget=plan.recommended_widget,
+        allowed_tracks=allowed_tracks,
+        exclude_lab_guide=is_v2,
     )
     deps = build_tutor_deps(
         user_id=user_id,
@@ -190,9 +226,18 @@ def prepare_planned_turn_deps(
         prefetched=prefetched,
         viewport=viewport,
         total_beats=total_beats,
+        visual_context=visual_context,
     )
-    prompt = plan.user_message.strip() or f"Learner action: {action} on beat {plan.beat.beat_id} ({plan.beat.title})."
-    return deps, prompt, message_history
+    if is_v2 and active_lesson is not None:
+        deps, prompt = configure_v3_deps_and_prompt(
+            deps, lesson=active_lesson, plan=plan, memory_envelope=memory_envelope
+        )
+        remember_turn_prompt(user_id, session.session_id, len(prior_turns), prompt)
+        return deps, prompt, build_v2_cached_history(prior_turns, user_id=user_id, session_id=session.session_id)
+    base_prompt = (
+        plan.user_message.strip() or f"Learner action: {action} on beat {plan.beat.beat_id} ({plan.beat.title})."
+    )
+    return deps, attach_volatile_memory_envelope(base_prompt, memory_envelope), build_message_history(prior_turns)
 
 
 def finalize_turn_persistence(
@@ -207,34 +252,30 @@ def finalize_turn_persistence(
     action: UserTurnAction,
     plan: PlannedTurn,
     execution: TutorTurnExecution,
+    deps: TutorDeps | None = None,
+    recent_events: Sequence[WidgetEvent] = (),
     client_turn_id: str | None = None,
 ) -> LessonTurnEntry | None:
     """Atomically persist turn outcome, deterministic mastery, and non-test session completion."""
 
     def _after_turn_inserted(conn: Connection) -> None:
-        record_deterministic_mastery(
-            mastery_store=mastery_repo,
-            concept_graph=catalog.concept_graph,
+        apply_post_turn_updates(
+            db,
+            conn,
+            catalog=catalog,
+            mastery_repo=mastery_repo,
+            now=now,
             user_id=user_id,
-            beat=plan.beat,
-            user_action=action,
-            active_concept_id=plan.active_concept_id,
-            active_remediation=plan.active_remediation,
-            check_passed=plan.check_passed,
-            demonstrated_concept_id=plan.demonstrated_concept_id,
-            connection=conn,
+            session=session,
+            lesson=lesson,
+            action=action,
+            plan=plan,
+            execution=execution,
+            deps=deps,
+            recent_events=recent_events,
         )
-        if not session.has_test and plan.active_remediation is None:
-            if all(b.beat_id in set(plan.progress.completed_beat_ids) for b in lesson.beats):
-                record_session_completion(
-                    db,
-                    user_id=user_id,
-                    session_id=session.session_id,
-                    completion_kind="lesson_completed",
-                    completed_at=now,
-                    conn=conn,
-                )
 
+    preserve_surface = not (lesson.pedagogy_version == "v2_ladder" and did_turn_change_visual_surface(plan, deps))
     return persist_turn_atomically(
         db,
         user_id=user_id,
@@ -251,5 +292,6 @@ def finalize_turn_persistence(
         remediation_path_id=plan.active_remediation.path_id if plan.active_remediation else None,
         model_call_id=execution.call_record.call_id,
         client_turn_id=client_turn_id,
+        preserve_existing_surface=preserve_surface,
         on_turn_inserted=_after_turn_inserted,
     )

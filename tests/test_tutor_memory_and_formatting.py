@@ -130,8 +130,8 @@ def test_context_block_includes_latest_action_grade_and_fresh_events() -> None:
     app = create_app(":memory:")
     try:
         catalog = app.state.catalog
-        session = catalog.get_session("session.1_00_preview")
-        beat = catalog.get_lesson("session.1_00_preview").beats[0]
+        session = catalog.get_session("session.2_00_preview")
+        beat = catalog.get_lesson("session.2_00_preview").beats[0]
         ctx = format_tutor_context_block(
             session=session,
             beat=beat,
@@ -214,8 +214,8 @@ def test_validate_brevity_and_pacing_enforces_caps_and_tell_me_more_bypass() -> 
     app = create_app(":memory:")
     try:
         catalog = app.state.catalog
-        session = catalog.get_session("session.1_00_preview")
-        beat = catalog.get_lesson("session.1_00_preview").beats[0]
+        session = catalog.get_session("session.2_00_preview")
+        beat = catalog.get_lesson("session.2_00_preview").beats[0]
 
         def _deps(action: str, message: str = "") -> TutorDeps:
             return TutorDeps(

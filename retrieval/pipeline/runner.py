@@ -6,13 +6,14 @@ from core.dag import ConceptGraph
 from core.loader import load_concept_graph
 from retrieval.adapters.factory import DEFAULT_INDEX_PATH, build_adapters
 from retrieval.pipeline.acquire import acquire_corpus
+from retrieval.pipeline.coverage import verify_corpus_coverage
 from retrieval.pipeline.embed import embed_chunks
 from retrieval.pipeline.enrich import enrich_segments
 from retrieval.pipeline.index import index_records
 from retrieval.pipeline.models import PipelineResult
 from retrieval.pipeline.segment import segment_documents
 from retrieval.pipeline.sources import CORE_SOURCES, SourceSpec
-from retrieval.ports import EmbeddingPort, VectorStorePort
+from retrieval.ports import EmbeddingPort, SparseEmbeddingPort, VectorStorePort
 
 DEFAULT_PIPELINE_DIR = Path("data/pipeline")
 DEFAULT_CONCEPT_TAGS_PATH = Path("content/concept_tags.json")
@@ -26,6 +27,7 @@ def run_pipeline(
     snapshot_path: Path | None = None,
     graph: ConceptGraph | None = None,
     embeddings: EmbeddingPort | None = None,
+    sparse_embeddings: SparseEmbeddingPort | None = None,
     store: VectorStorePort | None = None,
     specs: tuple[SourceSpec, ...] = CORE_SOURCES,
 ) -> PipelineResult:
@@ -39,12 +41,15 @@ def run_pipeline(
     if embeddings is None or store is None:
         bundle = build_adapters(index_path=snap_path)
         embeddings = embeddings or bundle.embeddings
+        sparse_embeddings = sparse_embeddings if sparse_embeddings is not None else bundle.sparse_embeddings
         store = store or bundle.store
 
     docs, r1 = acquire_corpus(root, pipeline_dir, specs=specs)
+    if specs is CORE_SOURCES:
+        verify_corpus_coverage(root, docs)
     segments, r2 = segment_documents(docs, pipeline_dir)
     chunks, r3 = enrich_segments(segments, concept_graph, pipeline_dir, tags_path)
-    records, r4 = embed_chunks(chunks, embeddings, pipeline_dir)
+    records, r4 = embed_chunks(chunks, embeddings, pipeline_dir, sparse_embeddings=sparse_embeddings)
     r5 = index_records(records, store, pipeline_dir, snapshot_path=snap_path)
 
     covered = {cid for chunk in chunks for cid in chunk.concept_ids}

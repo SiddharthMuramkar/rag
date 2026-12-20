@@ -36,8 +36,9 @@ assets
 
 # eval harness output (local run results, not committed)
 eval/*.json
-!eval/golden_set.json
 !eval/retrieval_eval.json
+!eval/beginner_unseen.json
+!eval/tier2_calibration.json
 eval/*.md
 eval/live-pytest-junit.xml
 

@@ -43,6 +43,12 @@ class LessonTurnEntry(BaseModel):
     created_at: datetime
 
 
+_PROGRESS_COLS = (
+    "user_id, session_id, current_beat_id, completed_beat_ids_json, widget_states_json, "
+    "active_rung, visual_state_json, goal_evidence_json, updated_at"
+)
+
+
 def _progress_from_row(row: Any) -> LessonProgress:
     return LessonProgress(
         user_id=str(row["user_id"]),
@@ -50,6 +56,9 @@ def _progress_from_row(row: Any) -> LessonProgress:
         current_beat_id=str(row["current_beat_id"]),
         completed_beat_ids=json.loads(str(row["completed_beat_ids_json"])),
         widget_states=json.loads(str(row["widget_states_json"])),
+        active_rung=int(row["active_rung"]) if row.get("active_rung") is not None else 1,
+        visual_state=json.loads(str(row["visual_state_json"])) if row.get("visual_state_json") else {},
+        goal_evidence=json.loads(str(row["goal_evidence_json"])) if row.get("goal_evidence_json") else {},
         updated_at=datetime.fromisoformat(str(row["updated_at"])),
     )
 
@@ -58,8 +67,7 @@ def get_lesson_progress(db: Database, *, user_id: UserId, session_id: SessionId)
     """Fetch a learner's saved per-beat and widget-state checkpoint for one Session."""
     with db.transaction() as conn:
         row = conn.fetch_one(
-            "SELECT user_id, session_id, current_beat_id, completed_beat_ids_json, widget_states_json, updated_at "
-            "FROM lesson_progress WHERE user_id = ? AND session_id = ?",
+            f"SELECT {_PROGRESS_COLS} FROM lesson_progress WHERE user_id = ? AND session_id = ?",
             (user_id, session_id),
         )
     return _progress_from_row(row) if row is not None else None
@@ -68,23 +76,26 @@ def get_lesson_progress(db: Database, *, user_id: UserId, session_id: SessionId)
 def list_lesson_progress_for_user(db: Database, *, user_id: UserId) -> dict[SessionId, LessonProgress]:
     """Return all saved LessonProgress checkpoints keyed by session_id for one learner."""
     with db.transaction() as conn:
-        rows = conn.fetch_all(
-            "SELECT user_id, session_id, current_beat_id, completed_beat_ids_json, widget_states_json, updated_at "
-            "FROM lesson_progress WHERE user_id = ?",
-            (user_id,),
-        )
+        rows = conn.fetch_all(f"SELECT {_PROGRESS_COLS} FROM lesson_progress WHERE user_id = ?", (user_id,))
     return {prog.session_id: prog for prog in (_progress_from_row(row) for row in rows)}
 
 
-def upsert_lesson_progress(db: Database, progress: LessonProgress) -> LessonProgress:
-    """Continuously save beat position, completed beats, and widget states for one-click resume."""
+def upsert_lesson_progress(db: Database, progress: LessonProgress, *, preserve_v2: bool = False) -> LessonProgress:
+    """Save beat position and widget states, optionally preserving existing v2 rung/visual/goal columns."""
     ensure_user(db, progress.user_id)
+    v2_updates = (
+        ""
+        if preserve_v2
+        else (
+            "active_rung = excluded.active_rung, visual_state_json = excluded.visual_state_json, "
+            "goal_evidence_json = excluded.goal_evidence_json, "
+        )
+    )
     sql = (
-        "INSERT INTO lesson_progress "
-        "(user_id, session_id, current_beat_id, completed_beat_ids_json, widget_states_json, updated_at) "
-        "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, session_id) DO UPDATE SET "
+        f"INSERT INTO lesson_progress ({_PROGRESS_COLS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) "
+        "ON CONFLICT (user_id, session_id) DO UPDATE SET "
         "current_beat_id = excluded.current_beat_id, completed_beat_ids_json = excluded.completed_beat_ids_json, "
-        "widget_states_json = excluded.widget_states_json, updated_at = excluded.updated_at"
+        f"widget_states_json = excluded.widget_states_json, {v2_updates}updated_at = excluded.updated_at"
     )
     params = (
         progress.user_id,
@@ -92,6 +103,9 @@ def upsert_lesson_progress(db: Database, progress: LessonProgress) -> LessonProg
         progress.current_beat_id,
         json.dumps(progress.completed_beat_ids),
         json.dumps(progress.widget_states),
+        progress.active_rung,
+        json.dumps(progress.visual_state),
+        json.dumps(progress.goal_evidence),
         progress.updated_at.isoformat(),
     )
     with db.transaction() as conn:

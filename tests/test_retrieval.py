@@ -14,7 +14,11 @@ from core.loader import load_concept_graph
 from persistence.db import Database
 from persistence.migrator import apply_migrations
 from retrieval.adapters.factory import build_adapters
-from retrieval.adapters.local_embeddings import LocalHashEmbeddings, normalize_finance_text
+from retrieval.adapters.local_embeddings import (
+    LocalHashEmbeddings,
+    LocalSparseEmbeddings,
+    normalize_finance_text,
+)
 from retrieval.adapters.memory_store import InMemoryVectorStore, LexicalHybridReranker
 from retrieval.adapters.openai_embeddings import OpenAIEmbeddings
 from retrieval.adapters.pinecone_store import (
@@ -551,6 +555,7 @@ def test_cli_eval_harness_and_dev_retrieval_api(tmp_path: Path) -> None:
     store = InMemoryVectorStore.load_from_file(snap_path)
     service = RetrievalService(
         embeddings=LocalHashEmbeddings(),
+        sparse_embeddings=LocalSparseEmbeddings(),
         store=store,
         reranker=LexicalHybridReranker(),
     )
@@ -559,7 +564,8 @@ def test_cli_eval_harness_and_dev_retrieval_api(tmp_path: Path) -> None:
     assert report.expert_cases == 28
     assert report.beginner_cases == 40
     assert report.recall_at_k >= 0.85
-    assert report.beginner_recall_at_k >= 0.85
+    assert report.expert_recall_at_k >= 0.85
+    assert report.beginner_regression_recall_at_k >= 0.80
     assert report.concept_filter_precision == 1.0
     assert report.difficulty_compliance == 1.0
 
@@ -602,11 +608,12 @@ def test_beginner_query_rewriter_and_build_index_skip(monkeypatch: pytest.Monkey
     """Beginner query rewriter translates everyday speech into finance terms and build-index skips external stores."""
     r1 = rewrite_learner_query("a customer hasn't paid me yet, does that still count as a sale?")
     assert "accrual" in r1.rewritten_query.lower()
-    assert "revenue" in r1.rewritten_query.lower()
+    assert "accounting" in r1.rewritten_query.lower()
     assert not r1.used_llm
 
     r2 = rewrite_learner_query("why did my bank balance go down even though I made a profit?")
-    assert "working" in r2.rewritten_query.lower()
+    assert "cash" in r2.rewritten_query.lower()
+    assert "accrual" in r2.rewritten_query.lower()
 
     r_llm = rewrite_learner_query("ambiguous question about widgets", llm_rewriter=lambda _q: "operating margin")
     assert r_llm.used_llm is True
@@ -638,6 +645,8 @@ def test_pinecone_metadata_deduplicates_large_chunks_under_40kb() -> None:
     assert len(json.dumps(meta).encode("utf-8")) < 40_000
     assert _metadata_to_chunk(meta) == chunk
 
+    from retrieval.service import NEURAL_RELEVANCE_FLOOR
+
     class LowScorePineconeReranker:
         @property
         def model_id(self) -> str:
@@ -646,12 +655,25 @@ def test_pinecone_metadata_deduplicates_large_chunks_under_40kb() -> None:
         def rerank(self, query: str, candidates: Any, top_k: int) -> list[Hit]:
             return [Hit(chunk=c.chunk, score=0.03, stage="rerank") for c in list(candidates)[:top_k]]
 
+    class PassingPineconeReranker:
+        @property
+        def model_id(self) -> str:
+            return "pinecone:bge-reranker-v2-m3"
+
+        def rerank(self, query: str, candidates: Any, top_k: int) -> list[Hit]:
+            return [
+                Hit(chunk=c.chunk, score=max(0.5, NEURAL_RELEVANCE_FLOOR + 0.05), stage="rerank")
+                for c in list(candidates)[:top_k]
+            ]
+
     store = InMemoryVectorStore()
     emb = LocalHashEmbeddings()
     store.upsert([VectorRecord(chunk=chunk, vector=emb.embed_query(chunk.text))])
-    neural_svc = RetrievalService(embeddings=emb, store=store, reranker=LowScorePineconeReranker())
-    hits = neural_svc.search(Query(text="life cycle valuation", concepts=["concept.risk_free_rate"], k=3))
-    assert len(hits) == 1 and hits[0].score == 0.03
+    low_svc = RetrievalService(embeddings=emb, store=store, reranker=LowScorePineconeReranker())
+    assert low_svc.search(Query(text="life cycle valuation", concepts=["concept.risk_free_rate"], k=3)) == []
+    passing_svc = RetrievalService(embeddings=emb, store=store, reranker=PassingPineconeReranker())
+    hits = passing_svc.search(Query(text="life cycle valuation", concepts=["concept.risk_free_rate"], k=3))
+    assert len(hits) == 1 and hits[0].score >= NEURAL_RELEVANCE_FLOOR
 
 
 def test_pinecone_reranker_batches_over_100_candidates_and_skips_blank_query() -> None:
@@ -748,3 +770,27 @@ def test_blank_whitespace_queries_rejected_by_domain_and_dev_api() -> None:
             assert res.status_code == 422
     finally:
         app.state.db.close()
+
+
+def test_memory_store_load_from_file_shares_cached_records_and_isolates_mutations(tmp_path: Path) -> None:
+    snap_path = tmp_path / "snapshot.jsonl"
+    chunk_a = _make_chunk("chunk.cache_a", concept_ids=["concept.risk_free_rate"])
+    chunk_b = _make_chunk("chunk.cache_b", concept_ids=["concept.wacc"])
+    source = InMemoryVectorStore([VectorRecord(chunk=chunk_a, vector=[1.0, 0.0])])
+    source.save_to_file(snap_path)
+
+    store_a = InMemoryVectorStore.load_from_file(snap_path)
+    store_b = InMemoryVectorStore.load_from_file(snap_path)
+
+    assert store_a._records["chunk.cache_a"] is store_b._records["chunk.cache_a"]
+    store_a.clear()
+    assert store_a.count() == 0
+    assert store_b.count() == 1
+
+    # Saving updated records invalidates the cache even within the same filesystem timestamp tick.
+    updated = InMemoryVectorStore([VectorRecord(chunk=chunk_b, vector=[0.0, 1.0])])
+    updated.save_to_file(snap_path)
+
+    store_c = InMemoryVectorStore.load_from_file(snap_path)
+    assert [c.chunk_id for c in store_c.all_chunks()] == ["chunk.cache_b"]
+    assert "chunk.cache_a" not in store_c._records

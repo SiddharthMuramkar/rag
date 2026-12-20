@@ -11,20 +11,51 @@ import type {
   LessonState,
   LessonTurnRequest,
 } from "@/generated/api";
-import type { Paragraph, WidgetEvent } from "@/generated/domain";
+import type { Paragraph, RungNumber, WidgetEvent, WidgetMount } from "@/generated/domain";
+import type {
+  VisualAction,
+  VisualEnvelope,
+  VisualSurfaceSnapshot,
+} from "@/generated/visuals";
 import { onPreferencesChanged } from "@/components/chrome/preferencesEvent";
 import { BffError, bffPost, bffPostStream } from "@/lib/bff";
 import { isAbort, lockedFrom, plainError, type LockedInfo } from "./lessonErrors";
-import { CHAT, LESSON_PAGE, READINESS, ACTIONS } from "@/copy/lesson";
+import { ACTIONS, CHAT, LADDER, LESSON_PAGE, READINESS } from "@/copy/lesson";
+import {
+  buildLessonTurnPayload,
+  finalRungNumber,
+  isV2Ladder,
+  reduceSseVisualFrame,
+  resolveTargetBeatForConcept,
+  resolveTargetRung,
+  type V2LessonTurnPayload,
+  type V2LessonTurnRequest,
+} from "./ladderControls";
+import { formatVisualActionMessage, type TurnVisualContext } from "./visualState";
 
 export type LessonPhase = "loading" | "ready" | "locked" | "error";
 export type { LockedInfo };
+
+export interface UseLessonSessionOptions {
+  initialConceptId?: string | null;
+  initialRung?: RungNumber | null;
+  getTurnVisualContext?: (
+    explicitAction?: VisualAction,
+    overrideSnapshot?: VisualSurfaceSnapshot | null,
+  ) => TurnVisualContext | null;
+  flushVisualCheckpoint?: () => Promise<void> | void;
+  onTurnVisualContextSent?: () => void;
+}
 
 export interface PendingTurn {
   clientTurnId: string;
   beatId: string;
   userAction: LessonTurnRequest["action"];
   userMessage: string;
+  statusText: string | null;
+  visualMounts: WidgetMount[];
+  visualSurface: VisualSurfaceSnapshot | null;
+  visualEnvelopes: VisualEnvelope[];
   streamingParagraphs: Paragraph[];
 }
 
@@ -47,6 +78,17 @@ export interface LessonSession {
   confused: () => Promise<void>;
   continueLesson: () => Promise<void>;
   jumpTo: (beatId: string) => Promise<void>;
+  /** v2_ladder: move directly to any step (revisit earlier or jump ahead). */
+  jumpToRung: (rung: RungNumber) => Promise<void>;
+  /** v2_ladder: jump directly to the lesson wrap-up. */
+  jumpToWrapUp: () => Promise<void>;
+  /** v2_ladder: skip optional practice at wrap-up. */
+  skipOptionalPractice: () => Promise<void>;
+  /** v2_ladder: send an explicit Visual surface action click with changed inputs. */
+  sendVisualAction: (
+    action: VisualAction,
+    snapshot?: VisualSurfaceSnapshot | null,
+  ) => Promise<void>;
   complete: () => Promise<void>;
   startTest: () => Promise<void>;
   /** Fold a picture change the server already recorded into local progress, so it survives a remount. */
@@ -66,7 +108,7 @@ export function pendingTurnStorageKey(sessionId: string): string {
 
 interface StoredPendingTurn {
   client_turn_id: string;
-  payload: LessonTurnRequest;
+  payload: V2LessonTurnPayload;
 }
 
 function readPendingTurn(sessionId: string): StoredPendingTurn | null {
@@ -153,7 +195,13 @@ export function mergeWidgetEvent(
   };
 }
 
-export function useLessonSession(sessionId: string, initialBeatId: string | null): LessonSession {
+export function useLessonSession(
+  sessionId: string,
+  initialBeatId: string | null,
+  options?: UseLessonSessionOptions,
+): LessonSession {
+  const initialConceptId = options?.initialConceptId ?? null;
+  const initialRung = options?.initialRung ?? null;
   const router = useRouter();
   const [phase, setPhase] = useState<LessonPhase>("loading");
   const [state, setState] = useState<LessonState | null>(null);
@@ -167,11 +215,15 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
   const [reloadTick, setReloadTick] = useState(0);
 
   const stateRef = useRef<LessonState | null>(null);
+  const optionsRef = useRef<UseLessonSessionOptions | undefined>(options);
+  useEffect(() => {
+    optionsRef.current = options;
+  }, [options]);
   const busyRef = useRef(false);
   const jumpedInitialRef = useRef<string | null>(null);
   const resumedTurnIdRef = useRef<string | null>(null);
-  const sendTurnRef = useRef<((payload: LessonTurnRequest) => Promise<void>) | null>(null);
-  const failedRef = useRef<LessonTurnRequest | "complete" | "test" | null>(null);
+  const sendTurnRef = useRef<((payload: V2LessonTurnPayload) => Promise<void>) | null>(null);
+  const failedRef = useRef<V2LessonTurnPayload | "complete" | "test" | null>(null);
   const epochRef = useRef(0);
   const stateVersionRef = useRef(0);
   const busyOwnerRef = useRef<object | null>(null);
@@ -212,27 +264,64 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
           if (epochRef.current !== epoch || signal.aborted) return;
         }
         let next = await bffPost<LessonState>(lessonPath(sessionId, "start"), undefined, { signal });
-        const jumpKey = initialBeatId ? `${sessionId}:${initialBeatId}` : null;
-        if (
-          initialBeatId &&
-          jumpKey &&
-          jumpedInitialRef.current !== jumpKey &&
-          next.progress.current_beat_id !== initialBeatId &&
-          next.lesson.beats.some((beat) => beat.beat_id === initialBeatId)
-        ) {
-          jumpedInitialRef.current = jumpKey;
-          try {
-            const body: LessonTurnRequest = {
+        if (isV2Ladder(next) && (initialRung !== null || Boolean(initialConceptId))) {
+          const targetRung = resolveTargetRung(
+            next.lesson.rungs,
+            initialRung,
+            initialConceptId,
+          );
+          const v2JumpKey = `${sessionId}:rung:${targetRung ?? ""}:${initialConceptId ?? ""}`;
+          if (
+            targetRung !== null &&
+            jumpedInitialRef.current !== v2JumpKey &&
+            (next.progress.active_rung !== targetRung || Boolean(initialConceptId))
+          ) {
+            jumpedInitialRef.current = v2JumpKey;
+            const trimmedConcept = initialConceptId?.trim() || null;
+            const body: V2LessonTurnRequest = {
               action: "jump_beat",
-              beat_id: initialBeatId,
+              rung: targetRung,
+              ...(trimmedConcept ? { concept_id: trimmedConcept } : {}),
               viewport: detectViewport(),
             };
-            next = await bffPost<LessonState>(lessonPath(sessionId, "turn"), body, { signal });
-          } catch (error) {
-            if (epochRef.current !== epoch || signal.aborted || isAbort(error)) return;
-            // Keep the started lesson, but say the jump did not happen.
-            failedRef.current = { action: "jump_beat", beat_id: initialBeatId, viewport: detectViewport() };
-            setActionError(plainError(error, CHAT.turnError));
+            try {
+              next = await bffPost<LessonState>(lessonPath(sessionId, "turn"), body, { signal });
+            } catch (error) {
+              if (epochRef.current !== epoch || signal.aborted || isAbort(error)) return;
+              failedRef.current = body;
+              setActionError(plainError(error, CHAT.turnError));
+            }
+          }
+        } else {
+          const targetBeatId =
+            initialBeatId ??
+            resolveTargetBeatForConcept(next.lesson.beats, initialConceptId);
+          const jumpKey = targetBeatId ? `${sessionId}:${targetBeatId}` : null;
+          if (
+            targetBeatId &&
+            jumpKey &&
+            jumpedInitialRef.current !== jumpKey &&
+            next.progress.current_beat_id !== targetBeatId &&
+            next.lesson.beats.some((beat) => beat.beat_id === targetBeatId)
+          ) {
+            jumpedInitialRef.current = jumpKey;
+            try {
+              const body: LessonTurnRequest = {
+                action: "jump_beat",
+                beat_id: targetBeatId,
+                viewport: detectViewport(),
+              };
+              next = await bffPost<LessonState>(lessonPath(sessionId, "turn"), body, { signal });
+            } catch (error) {
+              if (epochRef.current !== epoch || signal.aborted || isAbort(error)) return;
+              // Keep the started lesson, but say the jump did not happen.
+              failedRef.current = {
+                action: "jump_beat",
+                beat_id: targetBeatId,
+                viewport: detectViewport(),
+              };
+              setActionError(plainError(error, CHAT.turnError));
+            }
           }
         }
         if (epochRef.current !== epoch || signal.aborted) return;
@@ -274,7 +363,7 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
       controller.abort();
       if (epochRef.current === epoch) epochRef.current += 1;
     };
-  }, [sessionId, initialBeatId, reloadTick, applyState, enterLocked]);
+  }, [sessionId, initialBeatId, initialConceptId, initialRung, reloadTick, applyState, enterLocked]);
 
   // Reset transient navigation lock when Next.js <Activity> hides/unmounts this route,
   // invalidate any in-flight request so it cannot mutate state after hiding,
@@ -299,7 +388,7 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
   }, []);
 
   const sendTurn = useCallback(
-    async (payload: LessonTurnRequest) => {
+    async (payload: V2LessonTurnPayload) => {
       if (busyRef.current) return;
       const owner = {};
       const epoch = epochRef.current;
@@ -321,36 +410,99 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
         beatId,
         userAction: payload.action,
         userMessage: payload.message ?? payload.selected_choice ?? "",
+        statusText: null,
+        visualMounts: [],
+        visualSurface: null,
+        visualEnvelopes: [],
         streamingParagraphs: [],
       });
 
-      const body: LessonTurnRequest = {
-        ...payload,
-        viewport: payload.viewport ?? detectViewport(),
-        client_turn_id: clientTurnId,
-      };
+      const v2Enabled = isV2Ladder(stateRef.current);
+      const attachedVisualContext =
+        v2Enabled && !payload.visual_context && payload.action !== "jump_beat"
+          ? optionsRef.current?.getTurnVisualContext?.() ?? null
+          : payload.visual_context ?? null;
+      const body = buildLessonTurnPayload(
+        v2Enabled,
+        attachedVisualContext
+          ? { ...payload, visual_context: attachedVisualContext }
+          : payload,
+        detectViewport(),
+        clientTurnId,
+      );
       savePendingTurn(sessionId, { client_turn_id: clientTurnId, payload: body });
 
       const execute = (async () => {
         let receivedFinal = false;
         let streamError: BffError | null = null;
         try {
+          if (v2Enabled && attachedVisualContext) {
+            await Promise.resolve(
+              optionsRef.current?.flushVisualCheckpoint?.(),
+            ).catch(() => undefined);
+            if (epochRef.current !== epoch || controller.signal.aborted) return;
+          }
           await bffPostStream(lessonPath(sessionId, "turn/stream"), body, {
             signal: controller.signal,
             onEvent: (event, data) => {
               if (epochRef.current !== epoch) return;
-              if (event === "delta" && data && typeof data === "object" && "paragraphs" in data) {
-                const paragraphs = Array.isArray((data as { paragraphs?: unknown }).paragraphs)
-                  ? ((data as { paragraphs: Paragraph[] }).paragraphs)
+              const obj = data && typeof data === "object" ? (data as Record<string, unknown>) : null;
+              if (event === "ack" && obj) {
+                const ackBeatId = typeof obj.beat_id === "string" ? obj.beat_id : null;
+                if (ackBeatId) {
+                  setPendingTurn((prev) =>
+                    prev && prev.clientTurnId === clientTurnId && !prev.beatId
+                      ? { ...prev, beatId: ackBeatId }
+                      : prev,
+                  );
+                }
+              } else if (event === "status" && obj && typeof obj.message === "string") {
+                const statusMessage = obj.message.trim();
+                if (statusMessage) {
+                  setPendingTurn((prev) =>
+                    prev && prev.clientTurnId === clientTurnId
+                      ? { ...prev, statusText: statusMessage }
+                      : prev,
+                  );
+                }
+              } else if (event === "visual" && obj) {
+                setPendingTurn((prev) => {
+                  if (!prev || prev.clientTurnId !== clientTurnId) return prev;
+                  const nextVisual = reduceSseVisualFrame(
+                    {
+                      visualMounts: prev.visualMounts,
+                      visualSurface: prev.visualSurface,
+                      visualEnvelopes: prev.visualEnvelopes,
+                    },
+                    obj,
+                  );
+                  return { ...prev, ...nextVisual };
+                });
+              } else if (event === "reset") {
+                const reason =
+                  obj && typeof obj.reason === "string" && obj.reason.trim()
+                    ? obj.reason.trim()
+                    : "Refining the explanation…";
+                setPendingTurn((prev) =>
+                  prev && prev.clientTurnId === clientTurnId
+                    ? { ...prev, streamingParagraphs: [], statusText: reason }
+                    : prev,
+                );
+              } else if (event === "delta" && obj && "paragraphs" in obj) {
+                const paragraphs = Array.isArray(obj.paragraphs)
+                  ? (obj.paragraphs as Paragraph[])
                   : [];
                 setPendingTurn((prev) =>
                   prev && prev.clientTurnId === clientTurnId
                     ? { ...prev, streamingParagraphs: paragraphs }
                     : prev,
                 );
-              } else if (event === "final" && data && typeof data === "object") {
+              } else if (event === "final" && obj) {
                 receivedFinal = true;
                 clearPendingTurn(sessionId);
+                if (attachedVisualContext) {
+                  optionsRef.current?.onTurnVisualContextSent?.();
+                }
                 setPendingTurn(null);
                 applyState(data as LessonState);
               } else if (event === "error") {
@@ -417,10 +569,61 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
     [sendTurn],
   );
 
-  const continueLesson = useCallback(() => sendTurn({ action: "continue" }), [sendTurn]);
+  const continueLesson = useCallback(
+    () => sendTurn({ action: "continue" }),
+    [sendTurn],
+  );
 
   const jumpTo = useCallback(
     (beatId: string) => sendTurn({ action: "jump_beat", beat_id: beatId }),
+    [sendTurn],
+  );
+
+  const jumpToRung = useCallback(
+    (rung: RungNumber) =>
+      sendTurn({
+        action: "jump_beat",
+        rung,
+      }),
+    [sendTurn],
+  );
+
+  const jumpToWrapUp = useCallback(() => {
+    const target = stateRef.current ? finalRungNumber(stateRef.current) : 3;
+    return sendTurn({
+      action: "jump_beat",
+      rung: target,
+      ladder_command: "wrap_up",
+      message: LADDER.jumpWrapUpMessage,
+    });
+  }, [sendTurn]);
+
+  const skipOptionalPractice = useCallback(
+    () =>
+      sendTurn({
+        action: "continue",
+        ladder_command: "skip_practice",
+        message: LADDER.skipPracticeMessage,
+      }),
+    [sendTurn],
+  );
+
+  const sendVisualAction = useCallback(
+    (action: VisualAction, snapshot?: VisualSurfaceSnapshot | null) => {
+      const visualContext =
+        optionsRef.current?.getTurnVisualContext?.(action, snapshot) ?? {
+          surface_id: action.surface_id,
+          send_data_model: true as const,
+          changed_inputs: action.changed_inputs,
+          data_model: snapshot?.data_model,
+          action,
+        };
+      return sendTurn({
+        action: "message",
+        message: formatVisualActionMessage(action),
+        visual_context: visualContext,
+      });
+    },
     [sendTurn],
   );
 
@@ -534,6 +737,7 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
   return {
     phase, state, pendingTurn, locked, loadError, actionError, submitting, completing, startingTest,
     retry, clearActionError, retryAction, sendMessage, answerCheck, confused, continueLesson,
-    jumpTo, complete, startTest, recordWidgetEvent,
+    jumpTo, jumpToRung, jumpToWrapUp, skipOptionalPractice, sendVisualAction,
+    complete, startTest, recordWidgetEvent,
   };
 }

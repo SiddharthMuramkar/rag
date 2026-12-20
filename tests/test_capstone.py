@@ -53,6 +53,7 @@ def test_capstone_is_gated_on_track5_and_track6_concepts() -> None:
     prog_done = compute_curriculum_progression(
         catalog,
         completed_session_ids={s.session_id for s in ordered[:-1]},
+        completed_lab_ids={"lab.1_2"},
     )
     assert prog_done.get_session(CAPSTONE_SESSION_ID).unlocked is True
 
@@ -72,28 +73,40 @@ def test_capstone_is_gated_on_track5_and_track6_concepts() -> None:
 
 
 def test_capstone_reachable_from_dag_entry() -> None:
-    """Starting from session 1, completing unlocked sessions linearly reaches all 163 sessions including Capstone with zero deadlocks."""
+    """Starting from session 1, completing unlocked sessions and enabled Class-end labs reaches all 163 sessions including Capstone with zero deadlocks."""
     catalog = load_curriculum()
     ordered = ordered_catalog_sessions(catalog)
     assert len(ordered) == 163
 
     completed: set[str] = set()
+    completed_labs: set[str] = set()
     passes = 0
     while len(completed) < len(ordered):
         passes += 1
-        prog = compute_curriculum_progression(catalog, completed_session_ids=completed)
+        prog = compute_curriculum_progression(
+            catalog,
+            completed_session_ids=completed,
+            completed_lab_ids=completed_labs,
+        )
         newly_unlocked = [
             s.session_id for s in ordered if s.session_id not in completed and prog.get_session(s.session_id).unlocked
+        ]
+        newly_unlocked_gate_labs = [
+            lab.lab_id
+            for lab in prog.labs.values()
+            if lab.enabled and lab.is_class_gate and lab.unlocked and lab.lab_id not in completed_labs
         ]
         if passes == 1:
             assert newly_unlocked == ["session.1_00_preview"]
             assert CAPSTONE_SESSION_ID not in newly_unlocked
-        assert newly_unlocked, f"Linear progression deadlock at pass {passes}"
+        assert newly_unlocked or newly_unlocked_gate_labs, f"Linear progression deadlock at pass {passes}"
         completed.update(newly_unlocked)
+        completed_labs.update(newly_unlocked_gate_labs)
 
     assert len(completed) == 163
+    assert "lab.1_2" in completed_labs
     assert CAPSTONE_SESSION_ID in completed
-    assert passes == 163
+    assert passes == 164
 
 
 def test_capstone_end_to_end_valuation_interrogation_and_isolated_assessment(tmp_path: Path) -> None:

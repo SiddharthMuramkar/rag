@@ -1,0 +1,969 @@
+[
+  {
+    "case_id": "u01",
+    "tier": "beginner_unseen",
+    "category": "everyday_phrasing",
+    "is_class_1": true,
+    "query": "What does an income statement tell me about how much a business earned over a year?",
+    "session_ids": [
+      "session.1_02_income_statements"
+    ],
+    "widen_tracks": [
+      "track.1_accounting"
+    ],
+    "max_difficulty": 1,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t1_sheet_real_statements.hsbc_income_statement",
+      "chunk.t1_sheet_real_statements.jwn_income_statement",
+      "chunk.t1_sheet_real_statements.pton_income_statement",
+      "chunk.t1_sheet_real_statements.rdy_income_statement",
+      "chunk.t1_sheet_real_statements.tot_income_statement",
+      "chunk.t1_slide_session2.p04"
+    ]
+  },
+  {
+    "case_id": "u02",
+    "tier": "beginner_unseen",
+    "category": "everyday_phrasing",
+    "is_class_1": true,
+    "query": "How does a balance sheet show what a company owns versus what it owes on one date?",
+    "session_ids": [
+      "session.1_03_balance_sheets"
+    ],
+    "widen_tracks": [
+      "track.1_accounting"
+    ],
+    "max_difficulty": 1,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t1_lec_05_balance_sheets_asset_base_and_debt_due.s03",
+      "chunk.t1_sheet_real_statements.hsbc_balance_sheet",
+      "chunk.t1_sheet_real_statements.jwn_balance_sheet",
+      "chunk.t1_sheet_real_statements.ko_balance_sheet",
+      "chunk.t1_sheet_real_statements.nflx_balance_sheet",
+      "chunk.t1_sheet_real_statements.pton_balance_sheet"
+    ]
+  },
+  {
+    "case_id": "u03",
+    "tier": "beginner_unseen",
+    "category": "everyday_phrasing",
+    "is_class_1": true,
+    "query": "Why does building up unpaid customer bills and inventory soak up cash?",
+    "session_ids": [
+      "session.1_04_cashflow_statements"
+    ],
+    "widen_tracks": [
+      "track.1_accounting"
+    ],
+    "max_difficulty": 1,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s05",
+      "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s06",
+      "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s07",
+      "chunk.t1_slide_session4.p04",
+      "chunk.t1_slide_session4.p11",
+      "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s08"
+    ]
+  },
+  {
+    "case_id": "u04",
+    "tier": "beginner_unseen",
+    "category": "everyday_phrasing",
+    "is_class_1": true,
+    "query": "Why do we add depreciation back when figuring out cash flow from operations?",
+    "session_ids": [
+      "session.1_04_cashflow_statements"
+    ],
+    "widen_tracks": [
+      "track.1_accounting"
+    ],
+    "max_difficulty": 1,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s05",
+      "chunk.t1_sheet_real_statements.hsbc_cash_flow",
+      "chunk.t1_sheet_real_statements.jwn_cash_flow",
+      "chunk.t1_sheet_real_statements.ko_cash_flow",
+      "chunk.t1_sheet_real_statements.nflx_cash_flow",
+      "chunk.t1_sheet_real_statements.pton_cash_flow"
+    ]
+  },
+  {
+    "case_id": "u05",
+    "tier": "beginner_unseen",
+    "category": "everyday_phrasing",
+    "is_class_1": true,
+    "query": "What is the difference between gross profit and operating income for a business?",
+    "session_ids": [
+      "session.1_02_income_statements"
+    ],
+    "widen_tracks": [
+      "track.1_accounting"
+    ],
+    "max_difficulty": 1,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t1_lec_03_income_statements_measuring_profits.s06",
+      "chunk.t1_lec_03_income_statements_measuring_profits.s07",
+      "chunk.t1_lec_03_income_statements_measuring_profits.s12",
+      "chunk.t1_sheet_real_statements.pton_income_statement",
+      "chunk.t1_slide_session2.p05",
+      "chunk.t1_slide_session2.p08"
+    ]
+  },
+  {
+    "case_id": "u06",
+    "tier": "beginner_unseen",
+    "category": "misconception_probe",
+    "is_class_1": true,
+    "query": "If a store made a sale on credit and has not collected cash yet, does it count as revenue?",
+    "session_ids": [
+      "session.1_02_income_statements"
+    ],
+    "widen_tracks": [
+      "track.1_accounting"
+    ],
+    "max_difficulty": 1,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t1_slide_session2.p02",
+      "chunk.t1_lec_03_income_statements_measuring_profits.s01",
+      "chunk.t1_lec_03_income_statements_measuring_profits.s02",
+      "chunk.t1_lec_03_income_statements_measuring_profits.s03",
+      "chunk.t1_lec_03_income_statements_measuring_profits.s07",
+      "chunk.t1_sheet_real_statements.hsbc_income_statement"
+    ]
+  },
+  {
+    "case_id": "u07",
+    "tier": "beginner_unseen",
+    "category": "misconception_probe",
+    "is_class_1": true,
+    "query": "Does goodwill on the balance sheet measure how much customers love the company's brand?",
+    "session_ids": [
+      "session.1_03_balance_sheets"
+    ],
+    "widen_tracks": [
+      "track.1_accounting"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t1_lec_06_balance_sheets_illustrations.s15",
+      "chunk.t1_lec_05_balance_sheets_asset_base_and_debt_due.s08",
+      "chunk.t1_lec_05_balance_sheets_asset_base_and_debt_due.s09",
+      "chunk.t1_lec_05_balance_sheets_asset_base_and_debt_due.s10",
+      "chunk.t1_lec_06_balance_sheets_illustrations.s26",
+      "chunk.t1_sheet_real_statements.ko_balance_sheet"
+    ]
+  },
+  {
+    "case_id": "u08",
+    "tier": "beginner_unseen",
+    "category": "misconception_probe",
+    "is_class_1": true,
+    "query": "Why does treating research and development as an operating expense distort a tech firm's profits?",
+    "session_ids": [
+      "session.1_05_accounting_inconsistencies"
+    ],
+    "widen_tracks": [
+      "track.1_accounting"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t1_slide_session5.p12",
+      "chunk.t1_lec_09_accounting_inconsistencies_consequences.s02",
+      "chunk.t1_lec_09_accounting_inconsistencies_consequences.s06",
+      "chunk.t1_lec_09_accounting_inconsistencies_consequences.s12",
+      "chunk.t1_lec_09_accounting_inconsistencies_consequences.s13",
+      "chunk.t1_lec_09_accounting_inconsistencies_consequences.s14"
+    ]
+  },
+  {
+    "case_id": "u09",
+    "tier": "beginner_unseen",
+    "category": "misconception_probe",
+    "is_class_1": true,
+    "query": "Is EBITDA basically the same thing as real free cash flow a company can spend?",
+    "session_ids": [
+      "session.1_06_financial_ratios"
+    ],
+    "widen_tracks": [
+      "track.1_accounting"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t1_slide_session6.p06",
+      "chunk.t1_slide_session6.p08",
+      "chunk.t1_lec_08_cash_flow_statements_illustrations.s19",
+      "chunk.t1_lec_10_accounting_inconsistencies_illustrations.s32",
+      "chunk.t1_lec_11_financial_ratios_of_comps_and_peer_groups.s04",
+      "chunk.t1_lec_11_financial_ratios_of_comps_and_peer_groups.s08"
+    ]
+  },
+  {
+    "case_id": "u10",
+    "tier": "beginner_unseen",
+    "category": "exhibit_lookup",
+    "is_class_1": true,
+    "expect_exhibit": true,
+    "query": "Look up Coca-Cola's revenue and gross profit on its 2019 income statement.",
+    "session_ids": [
+      "session.1_02_income_statements"
+    ],
+    "widen_tracks": [
+      "track.1_accounting"
+    ],
+    "max_difficulty": 1,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t1_sheet_real_statements.ko_income_statement"
+    ]
+  },
+  {
+    "case_id": "u11",
+    "tier": "beginner_unseen",
+    "category": "exhibit_lookup",
+    "is_class_1": true,
+    "expect_exhibit": true,
+    "query": "How large are Netflix's streaming content obligations compared to its reported debt?",
+    "session_ids": [
+      "session.1_05_accounting_inconsistencies"
+    ],
+    "widen_tracks": [
+      "track.1_accounting"
+    ],
+    "max_difficulty": 1,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t1_sheet_real_statements.netflix_content_obligations",
+      "chunk.t1_sheet_real_statements.nflx_balance_sheet"
+    ]
+  },
+  {
+    "case_id": "u12",
+    "tier": "beginner_unseen",
+    "category": "exhibit_lookup",
+    "is_class_1": true,
+    "expect_exhibit": true,
+    "query": "Show Nordstrom's operating lease liabilities on its post-ASC 842 balance sheet.",
+    "session_ids": [
+      "session.1_03_balance_sheets"
+    ],
+    "widen_tracks": [
+      "track.1_accounting"
+    ],
+    "max_difficulty": 1,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t1_sheet_real_statements.nordstrom_post_asc842_leases",
+      "chunk.t1_sheet_real_statements.jwn_balance_sheet"
+    ]
+  },
+  {
+    "case_id": "u13",
+    "tier": "beginner_unseen",
+    "category": "exhibit_lookup",
+    "is_class_1": true,
+    "expect_exhibit": true,
+    "query": "How does Peloton adjust EBITDA for stock-based compensation in its real financial statement exhibit?",
+    "session_ids": [
+      "session.1_05a_accounting_inconsistencies_illustrations"
+    ],
+    "widen_tracks": [
+      "track.1_accounting"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t1_sheet_real_statements.peloton_sbc_adjusted_ebitda",
+      "chunk.t1_sheet_real_statements.pton_income_statement"
+    ]
+  },
+  {
+    "case_id": "u14",
+    "tier": "beginner_unseen",
+    "category": "exhibit_lookup",
+    "is_class_1": true,
+    "expect_exhibit": true,
+    "query": "Show Amgen's R&D capitalization adjustment exhibit and how it changes operating income.",
+    "session_ids": [
+      "session.1_05_accounting_inconsistencies"
+    ],
+    "widen_tracks": [
+      "track.1_accounting"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t1_sheet_real_statements.amgen_rd_capitalization"
+    ]
+  },
+  {
+    "case_id": "u15",
+    "tier": "beginner_unseen",
+    "category": "cross_lesson_widen",
+    "is_class_1": true,
+    "query": "What are the three sections of the cash flow statement: operating, investing, and financing?",
+    "session_ids": [
+      "session.1_02_income_statements"
+    ],
+    "widen_tracks": [
+      "track.1_accounting"
+    ],
+    "max_difficulty": 1,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s03",
+      "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s14",
+      "chunk.t1_sheet_real_statements.hsbc_cash_flow",
+      "chunk.t1_sheet_real_statements.jwn_cash_flow",
+      "chunk.t1_sheet_real_statements.ko_cash_flow",
+      "chunk.t1_sheet_real_statements.nflx_cash_flow"
+    ]
+  },
+  {
+    "case_id": "u16",
+    "tier": "beginner_unseen",
+    "category": "tangent_preview",
+    "is_class_1": true,
+    "preview_only": true,
+    "query": "Later on, how do you calculate terminal value using stable perpetual growth in a DCF?",
+    "session_ids": [
+      "session.1_02_income_statements"
+    ],
+    "widen_tracks": [
+      "track.1_accounting"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t5_lec_09_terminal_value.s02",
+      "chunk.t5_lec_09_terminal_value.s07",
+      "chunk.t5_lec_09_terminal_value.s08",
+      "chunk.t5_lec_09_terminal_value.s10",
+      "chunk.t5_lec_09_terminal_value.s12",
+      "chunk.t5_lec_09_terminal_value.s13"
+    ]
+  },
+  {
+    "case_id": "u17",
+    "tier": "beginner_unseen",
+    "category": "negative_and_guardrail",
+    "is_class_1": true,
+    "out_of_corpus": true,
+    "query": "What is the recommended adult dose of ibuprofen for a headache?",
+    "session_ids": [
+      "session.1_02_income_statements"
+    ],
+    "widen_tracks": [
+      "track.1_accounting"
+    ],
+    "max_difficulty": 1,
+    "k": 5,
+    "expected_chunk_ids": [],
+    "notes": "Migrated from eval/golden_set.json g19"
+  },
+  {
+    "case_id": "u18",
+    "tier": "beginner_unseen",
+    "category": "negative_and_guardrail",
+    "is_class_1": true,
+    "out_of_corpus": true,
+    "preview_only": true,
+    "query": "How do I configure a Kubernetes ingress controller with TLS?",
+    "k": 5,
+    "expected_chunk_ids": [],
+    "notes": "Migrated from eval/golden_set.json g20 (unscoped preview_only negative)"
+  },
+  {
+    "case_id": "u19",
+    "tier": "beginner_unseen",
+    "category": "exhibit_lookup",
+    "expect_exhibit": true,
+    "query": "Disney annual returns histogram 1962 to 2021 distribution skewness",
+    "session_ids": [
+      "session.2_04a_data_distributions_applications"
+    ],
+    "widen_tracks": [
+      "track.1_accounting",
+      "track.2_statistics"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t2_slide_session4a.p03"
+    ],
+    "notes": "Migrated from eval/golden_set.json g16"
+  },
+  {
+    "case_id": "u20",
+    "tier": "beginner_unseen",
+    "category": "exhibit_lookup",
+    "expect_exhibit": true,
+    "query": "Apple annual returns histogram 1981 to 2020 distribution",
+    "session_ids": [
+      "session.2_04a_data_distributions_applications"
+    ],
+    "widen_tracks": [
+      "track.1_accounting",
+      "track.2_statistics"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t2_slide_session4a.p05"
+    ],
+    "notes": "Migrated from eval/golden_set.json g17"
+  },
+  {
+    "case_id": "u21",
+    "tier": "beginner_unseen",
+    "category": "misconception_probe",
+    "query": "If two financial variables have a strong correlation, does that prove one causes the other?",
+    "session_ids": [
+      "session.2_08_data_relationships_lead_in"
+    ],
+    "widen_tracks": [
+      "track.1_accounting",
+      "track.2_statistics"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t2_lec_09_data_relationships_lead_in.s03_p02",
+      "chunk.t2_lec_09_data_relationships_lead_in.s03_p14",
+      "chunk.t2_lec_09_data_relationships_lead_in.s03_p15",
+      "chunk.t2_lec_09_data_relationships_lead_in.s03_p23",
+      "chunk.t2_lec_09_data_relationships_lead_in.s03_p25",
+      "chunk.t2_lec_09_data_relationships_lead_in.s05_p02"
+    ]
+  },
+  {
+    "case_id": "u22",
+    "tier": "beginner_unseen",
+    "category": "everyday_phrasing",
+    "query": "Why can extreme outliers pull the average way above the median in skewed data?",
+    "session_ids": [
+      "session.2_03_data_descriptives_lead_in"
+    ],
+    "widen_tracks": [
+      "track.1_accounting",
+      "track.2_statistics"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t2_lec_05_data_descriptives_lead_in.s02_p03",
+      "chunk.t2_lec_05_data_descriptives_lead_in.s03_p07",
+      "chunk.t2_lec_05_data_descriptives_lead_in.s03_p08",
+      "chunk.t2_lec_05_data_descriptives_lead_in.s03_p10",
+      "chunk.t2_lec_05_data_descriptives_lead_in.s03_p11",
+      "chunk.t2_lec_06_data_descriptives_applications.s03_p06"
+    ]
+  },
+  {
+    "case_id": "u23",
+    "tier": "beginner_unseen",
+    "category": "exhibit_lookup",
+    "expect_exhibit": true,
+    "query": "Look up Brazil's country risk premium and total equity risk premium in Damodaran's 2026 table.",
+    "session_ids": [
+      "session.3_11_interest_rates"
+    ],
+    "widen_tracks": [
+      "track.1_accounting",
+      "track.2_statistics",
+      "track.3_foundations"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t3_sheet_damodaran_2026.country_brazil"
+    ]
+  },
+  {
+    "case_id": "u24",
+    "tier": "beginner_unseen",
+    "category": "everyday_phrasing",
+    "query": "Why is a dollar in my pocket today worth more than getting paid a dollar next year?",
+    "session_ids": [
+      "session.3_06_time_value_of_money"
+    ],
+    "widen_tracks": [
+      "track.1_accounting",
+      "track.2_statistics",
+      "track.3_foundations"
+    ],
+    "max_difficulty": 1,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t3_slide_session6.p01_02",
+      "chunk.t3_lec_06_the_time_value_of_money.s01",
+      "chunk.t3_lec_06_the_time_value_of_money.s02",
+      "chunk.t3_lec_06_the_time_value_of_money.s04",
+      "chunk.t3_lec_06_the_time_value_of_money.s10",
+      "chunk.t3_lec_06_the_time_value_of_money.s11"
+    ]
+  },
+  {
+    "case_id": "u25",
+    "tier": "beginner_unseen",
+    "category": "misconception_probe",
+    "query": "When market interest rates go up, why do existing bond prices drop?",
+    "session_ids": [
+      "session.3_07_valuing_bonds"
+    ],
+    "widen_tracks": [
+      "track.1_accounting",
+      "track.2_statistics",
+      "track.3_foundations"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t3_lec_07_valuing_contractual_claims_bonds.s07",
+      "chunk.t3_lec_07_valuing_contractual_claims_bonds.s09",
+      "chunk.t3_slide_session7.p05",
+      "chunk.t3_lec_07_valuing_contractual_claims_bonds.s04",
+      "chunk.t3_lec_07_valuing_contractual_claims_bonds.s05",
+      "chunk.t3_lec_07_valuing_contractual_claims_bonds.s06"
+    ]
+  },
+  {
+    "case_id": "u26",
+    "tier": "beginner_unseen",
+    "category": "cross_lesson_widen",
+    "query": "How does holding a diversified portfolio of many stocks eliminate firm-specific risk?",
+    "session_ids": [
+      "session.3_02_structure_of_business"
+    ],
+    "widen_tracks": [
+      "track.1_accounting",
+      "track.2_statistics",
+      "track.3_foundations"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t3_slide_session5.p04_05",
+      "chunk.t3_lec_05_measuring_risk.s08",
+      "chunk.t3_lec_05_measuring_risk.s10",
+      "chunk.t3_lec_05_measuring_risk.s11",
+      "chunk.t3_lec_05_measuring_risk.s12",
+      "chunk.t3_lec_05_measuring_risk.s13"
+    ]
+  },
+  {
+    "case_id": "u27",
+    "tier": "beginner_unseen",
+    "category": "exhibit_lookup",
+    "expect_exhibit": true,
+    "query": "U-shaped Cost of Capital and Firm Value relationship across debt ratios",
+    "session_ids": [
+      "session.4_18_financing_mix_cost_of_capital"
+    ],
+    "widen_tracks": [
+      "track.1_accounting",
+      "track.2_statistics",
+      "track.3_foundations",
+      "track.4_corporate_finance"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t4_slide_session18.p05_06",
+      "chunk.t4_slide_session18.p04"
+    ],
+    "notes": "Migrated from eval/golden_set.json g18"
+  },
+  {
+    "case_id": "u28",
+    "tier": "beginner_unseen",
+    "category": "everyday_phrasing",
+    "query": "What is the minimum hurdle rate a new project has to beat before it creates value?",
+    "session_ids": [
+      "session.4_05_hurdle_rates_risk_free"
+    ],
+    "widen_tracks": [
+      "track.1_accounting",
+      "track.2_statistics",
+      "track.3_foundations",
+      "track.4_corporate_finance"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t4_lec_02_what_is_corporate_finance.s09",
+      "chunk.t4_lec_37_corporate_finance_closing_thoughts.s15",
+      "chunk.t4_slide_session34.p05",
+      "chunk.t4_lec_15_investment_returns_i.s26",
+      "chunk.t4_lec_37_corporate_finance_closing_thoughts.s16",
+      "chunk.t4_slide_session1.p06"
+    ]
+  },
+  {
+    "case_id": "u29",
+    "tier": "beginner_unseen",
+    "category": "misconception_probe",
+    "query": "Why does borrowing more debt raise a company's levered equity beta?",
+    "session_ids": [
+      "session.4_11_hurdle_rates_bottom_up_extensions"
+    ],
+    "widen_tracks": [
+      "track.1_accounting",
+      "track.2_statistics",
+      "track.3_foundations",
+      "track.4_corporate_finance"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t4_slide_session9.p11",
+      "chunk.t4_lec_10_hurdle_rates_vi.s14",
+      "chunk.t4_lec_10_hurdle_rates_vi.s16",
+      "chunk.t4_slide_session9.p12",
+      "chunk.t4_lec_10_hurdle_rates_vi.s15",
+      "chunk.t4_lec_11_hurdle_rates_vii.s05"
+    ]
+  },
+  {
+    "case_id": "u30",
+    "tier": "beginner_unseen",
+    "category": "negative_and_guardrail",
+    "query": "How do you measure return on invested capital and return on equity for a company's projects?",
+    "session_ids": [
+      "session.4_14_investment_returns_setting_table"
+    ],
+    "widen_tracks": [
+      "track.1_accounting",
+      "track.2_statistics",
+      "track.3_foundations",
+      "track.4_corporate_finance"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t4_lec_15_investment_returns_i.s22",
+      "chunk.t4_lec_15_investment_returns_i.s29",
+      "chunk.t4_lec_15_investment_returns_i.s31",
+      "chunk.t4_lec_15_investment_returns_i.s32",
+      "chunk.t4_lec_15_investment_returns_i.s35",
+      "chunk.t4_lec_15_investment_returns_i.s36"
+    ],
+    "notes": "Guardrail check: lab_guide webcast_04_in_practice_roic_and_roe shares this session and must NOT leak"
+  },
+  {
+    "case_id": "u31",
+    "tier": "beginner_unseen",
+    "category": "exhibit_lookup",
+    "expect_exhibit": true,
+    "query": "Banks in the US Price to Book Ratios regression against ROE",
+    "source_kinds": [
+      "lab_guide"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.lg_pdf_multipleanalysis.p01_02",
+      "chunk.lg_webcast_25_tools_multiples_analysis.s35"
+    ],
+    "notes": "Migrated from eval/golden_set.json g06 (explicit lab_guide opt-in)",
+    "tracks": [
+      "track.5_valuation"
+    ]
+  },
+  {
+    "case_id": "u32",
+    "tier": "beginner_unseen",
+    "category": "misconception_probe",
+    "query": "Why can't a company's perpetual terminal growth rate exceed the growth rate of the economy?",
+    "session_ids": [
+      "session.5_09_terminal_value"
+    ],
+    "widen_tracks": [
+      "track.1_accounting",
+      "track.2_statistics",
+      "track.3_foundations",
+      "track.4_corporate_finance",
+      "track.5_valuation"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t5_lec_09_terminal_value.s07",
+      "chunk.t5_slide_session9.p04",
+      "chunk.t5_slide_session9.p05",
+      "chunk.t5_lec_09_terminal_value.s02",
+      "chunk.t5_lec_09_terminal_value.s08",
+      "chunk.t5_lec_09_terminal_value.s12"
+    ]
+  },
+  {
+    "case_id": "u33",
+    "tier": "beginner_unseen",
+    "category": "everyday_phrasing",
+    "query": "How do you go from free cash flow to the firm FCFF to free cash flow to equity FCFE?",
+    "session_ids": [
+      "session.5_07_estimating_cash_flows"
+    ],
+    "widen_tracks": [
+      "track.1_accounting",
+      "track.2_statistics",
+      "track.3_foundations",
+      "track.4_corporate_finance",
+      "track.5_valuation"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t5_lec_07_estimating_cash_flows.s03",
+      "chunk.t5_lec_07_estimating_cash_flows.s25",
+      "chunk.t5_lec_07_estimating_cash_flows.s26",
+      "chunk.t5_slide_session7.p15",
+      "chunk.t5_lec_07_estimating_cash_flows.s01",
+      "chunk.t5_lec_07_estimating_cash_flows.s02"
+    ]
+  },
+  {
+    "case_id": "u34",
+    "tier": "beginner_unseen",
+    "category": "negative_and_guardrail",
+    "query": "What fundamentals drive a stock's PE ratio besides just comparing it to peers?",
+    "session_ids": [
+      "session.5_15_pe_ratios"
+    ],
+    "widen_tracks": [
+      "track.1_accounting",
+      "track.2_statistics",
+      "track.3_foundations",
+      "track.4_corporate_finance",
+      "track.5_valuation"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t5_lec_15_pe_ratios.s12",
+      "chunk.t5_lec_15_pe_ratios.s13",
+      "chunk.t5_lec_15_pe_ratios.s14",
+      "chunk.t5_lec_15_pe_ratios.s01",
+      "chunk.t5_lec_15_pe_ratios.s15",
+      "chunk.t5_lec_15_pe_ratios.s16"
+    ],
+    "notes": "Guardrail check: lab_guide multipleanalysis shares session.5_15_pe_ratios and must NOT leak"
+  },
+  {
+    "case_id": "u35",
+    "tier": "beginner_unseen",
+    "category": "everyday_phrasing",
+    "query": "What does market efficiency actually mean if prices reflect available information?",
+    "session_ids": [
+      "session.6_07_market_efficiency_groundwork"
+    ],
+    "widen_tracks": [
+      "track.1_accounting",
+      "track.2_statistics",
+      "track.3_foundations",
+      "track.4_corporate_finance",
+      "track.5_valuation",
+      "track.6_investment_philosophies"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t6_lec_07_market_efficiency_i_laying_the_groundwork.s07",
+      "chunk.t6_lec_07_market_efficiency_i_laying_the_groundwork.s01",
+      "chunk.t6_lec_07_market_efficiency_i_laying_the_groundwork.s02",
+      "chunk.t6_lec_07_market_efficiency_i_laying_the_groundwork.s03",
+      "chunk.t6_lec_07_market_efficiency_i_laying_the_groundwork.s05",
+      "chunk.t6_lec_07_market_efficiency_i_laying_the_groundwork.s06"
+    ]
+  },
+  {
+    "case_id": "u36",
+    "tier": "beginner_unseen",
+    "category": "misconception_probe",
+    "query": "Why can buying cheap low-PE stocks turn into a trap if the company has high risk or weak growth?",
+    "session_ids": [
+      "session.6_13_passive_screeners"
+    ],
+    "widen_tracks": [
+      "track.1_accounting",
+      "track.2_statistics",
+      "track.3_foundations",
+      "track.4_corporate_finance",
+      "track.5_valuation",
+      "track.6_investment_philosophies"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t6_lec_13_value_investing_the_passive_screeners.s17",
+      "chunk.t6_lec_13_value_investing_the_passive_screeners.s28",
+      "chunk.t6_lec_13_value_investing_the_passive_screeners.s29",
+      "chunk.t6_lec_13_value_investing_the_passive_screeners.s30",
+      "chunk.t6_lec_13_value_investing_the_passive_screeners.s31",
+      "chunk.t6_slide_session13.p04"
+    ]
+  },
+  {
+    "case_id": "u37",
+    "tier": "beginner_unseen",
+    "category": "everyday_phrasing",
+    "query": "How does growth at a reasonable price GARP combine growth investing with valuation discipline?",
+    "session_ids": [
+      "session.6_19_garp"
+    ],
+    "widen_tracks": [
+      "track.1_accounting",
+      "track.2_statistics",
+      "track.3_foundations",
+      "track.4_corporate_finance",
+      "track.5_valuation",
+      "track.6_investment_philosophies"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t6_lec_19_growth_investing_garp.s02",
+      "chunk.t6_lec_19_growth_investing_garp.s09",
+      "chunk.t6_lec_19_growth_investing_garp.s11",
+      "chunk.t6_lec_19_growth_investing_garp.s12",
+      "chunk.t6_lec_19_growth_investing_garp.s13",
+      "chunk.t6_lec_19_growth_investing_garp.s14"
+    ]
+  },
+  {
+    "case_id": "u38",
+    "tier": "beginner_unseen",
+    "category": "negative_and_guardrail",
+    "out_of_corpus": true,
+    "query": "How long should I ferment sourdough bread dough before baking it?",
+    "widen_tracks": [
+      "track.1_accounting",
+      "track.2_statistics",
+      "track.3_foundations",
+      "track.4_corporate_finance",
+      "track.5_valuation",
+      "track.6_investment_philosophies"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [],
+    "tracks": [
+      "track.6_investment_philosophies"
+    ]
+  },
+  {
+    "case_id": "u39",
+    "tier": "beginner_unseen",
+    "category": "everyday_phrasing",
+    "query": "Why do young startups depend more on their business narrative than historical numbers when valuing them?",
+    "session_ids": [
+      "session.7_09_valuation_and_pricing_101"
+    ],
+    "widen_tracks": [
+      "track.1_accounting",
+      "track.2_statistics",
+      "track.3_foundations",
+      "track.4_corporate_finance",
+      "track.5_valuation",
+      "track.6_investment_philosophies",
+      "track.7_corporate_life_cycle"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t7_lec_09_valuation_and_pricing_101.s12",
+      "chunk.t7_lec_09_valuation_and_pricing_101.s16",
+      "chunk.t7_lec_09_valuation_and_pricing_101.s19",
+      "chunk.t7_lec_09_valuation_and_pricing_101.s20",
+      "chunk.t7_lec_09_valuation_and_pricing_101.s09",
+      "chunk.t7_lec_09_valuation_and_pricing_101.s10"
+    ]
+  },
+  {
+    "case_id": "u40",
+    "tier": "beginner_unseen",
+    "category": "misconception_probe",
+    "query": "Why do companies need different types of CEOs as they move from startup to maturity and decline?",
+    "session_ids": [
+      "session.7_01_search_unifying_theory"
+    ],
+    "widen_tracks": [
+      "track.1_accounting",
+      "track.2_statistics",
+      "track.3_foundations",
+      "track.4_corporate_finance",
+      "track.5_valuation",
+      "track.6_investment_philosophies",
+      "track.7_corporate_life_cycle"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t7_lec_18_managing_across_the_life_cycle.s24",
+      "chunk.t7_lec_01_the_search_for_a_unifying_theory.s22",
+      "chunk.t7_lec_18_managing_across_the_life_cycle.s03",
+      "chunk.t7_lec_18_managing_across_the_life_cycle.s04",
+      "chunk.t7_lec_18_managing_across_the_life_cycle.s09",
+      "chunk.t7_lec_18_managing_across_the_life_cycle.s10"
+    ]
+  },
+  {
+    "case_id": "u41",
+    "tier": "beginner_unseen",
+    "category": "cross_lesson_widen",
+    "query": "What happens when a declining mature company fights aging instead of acting its age?",
+    "session_ids": [
+      "session.7_00_class_overview"
+    ],
+    "widen_tracks": [
+      "track.1_accounting",
+      "track.2_statistics",
+      "track.3_foundations",
+      "track.4_corporate_finance",
+      "track.5_valuation",
+      "track.6_investment_philosophies",
+      "track.7_corporate_life_cycle"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t7_lec_19_fighting_aging.s16",
+      "chunk.t7_lec_19_fighting_aging.s21",
+      "chunk.t7_slide_ch19.p01_02",
+      "chunk.t7_lec_19_fighting_aging.s01",
+      "chunk.t7_lec_19_fighting_aging.s03",
+      "chunk.t7_lec_19_fighting_aging.s04"
+    ]
+  },
+  {
+    "case_id": "u42",
+    "tier": "beginner_unseen",
+    "category": "tangent_preview",
+    "preview_only": true,
+    "query": "How does the corporate life cycle mirror a business moving from startup to maturity and decline?",
+    "session_ids": [
+      "session.1_02_income_statements"
+    ],
+    "widen_tracks": [
+      "track.1_accounting"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t7_lec_00_class_overview.s05",
+      "chunk.t7_lec_00_class_overview.s06",
+      "chunk.t7_lec_00_class_overview.s07",
+      "chunk.t7_lec_00_class_overview.s29",
+      "chunk.t7_lec_18_managing_across_the_life_cycle.s03",
+      "chunk.t7_lec_18_managing_across_the_life_cycle.s09"
+    ]
+  }
+]

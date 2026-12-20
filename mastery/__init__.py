@@ -2,6 +2,7 @@
 
 from mastery.decay import (
     DECAY_WINDOWS_DAYS,
+    EXPANDING_DECAY_WINDOWS_DAYS,
     FLOOR_CONFIDENCE,
     HALF_LIFE_DAYS,
     ConceptNodeClassification,
@@ -9,7 +10,9 @@ from mastery.decay import (
     EffectiveMastery,
     apply_decay,
     classify_concept_nodes,
+    decay_window_days,
     evaluate_decay,
+    max_review_stage,
     select_due_concepts_for_assessment,
     select_due_concepts_for_lesson,
 )
@@ -30,6 +33,7 @@ __all__ = [
     "ConceptNodeClassification",
     "DECAY_WINDOWS_DAYS",
     "DecayStatus",
+    "EXPANDING_DECAY_WINDOWS_DAYS",
     "EffectiveMastery",
     "FLOOR_CONFIDENCE",
     "HALF_LIFE_DAYS",
@@ -39,7 +43,9 @@ __all__ = [
     "apply_decay",
     "build_concept_map_mount",
     "classify_concept_nodes",
+    "decay_window_days",
     "evaluate_decay",
+    "max_review_stage",
     "select_due_concepts_for_assessment",
     "select_due_concepts_for_lesson",
 ]

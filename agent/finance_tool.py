@@ -1,33 +1,169 @@
-"""Deterministic finance computation tool so the LLM never invents arithmetic (§7.5)."""
+"""Deterministic finance computation tool (v1 dict + v3 strict discriminated union, §7.5)."""
 
 from __future__ import annotations
 
-from dataclasses import asdict
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from core.finance import (
-    FcffModelInputs,
-    compute_cash_flow_waterfall,
-    compute_clean_risk_free_rate,
-    compute_cost_of_equity,
-    compute_fcff_model,
-    compute_fcff_tornado,
-    compute_wacc,
-    future_value,
-    present_value,
-    price_bond,
+from pydantic import Field
+
+from visuals.calculator_class1_models import (
+    AccountingRatiosParams,
+    BalanceSheetParams,
+    CashFlowStatementParams,
+    IncomeStatementParams,
+    Lab11CashCheckParams,
+    Lab12ScreenParams,
+    Lab12StressTestParams,
+    LeaseCapitalizationParams,
+    RdCapitalizationParams,
+    RevenueStressParams,
+    SimplePnlParams,
 )
+from visuals.calculator_core_models import (
+    CashFlowWaterfallParams,
+    CleanRiskFreeRateParams,
+    CostOfEquityParams,
+    FcffModelParams,
+    FinanceOperation,
+    FutureValueParams,
+    MultiplesParams,
+    PresentValueParams,
+    PriceBondParams,
+    WaccParams,
+)
+from visuals.calculators import FinanceComputeResult, dispatch_finance_calculation
 
-FinanceOperation = Literal[
-    "present_value",
-    "future_value",
-    "price_bond",
-    "clean_risk_free_rate",
-    "cost_of_equity",
-    "wacc",
-    "cash_flow_waterfall",
-    "fcff_valuation",
-    "fcff_tornado",
+_UNIT_META_KEYS = frozenset({"unit_scale", "unit_label", "share_unit_label"})
+
+
+class SimplePnlRequest(SimplePnlParams):
+    operation: Literal["simple_pnl"] = "simple_pnl"
+    unit_scale: str | None = None
+
+
+class RevenueStressRequest(RevenueStressParams):
+    operation: Literal["revenue_stress"] = "revenue_stress"
+    unit_scale: str | None = None
+
+
+class IncomeStatementRequest(IncomeStatementParams):
+    operation: Literal["income_statement"] = "income_statement"
+    unit_scale: str | None = None
+
+
+class BalanceSheetRequest(BalanceSheetParams):
+    operation: Literal["balance_sheet"] = "balance_sheet"
+    unit_scale: str | None = None
+
+
+class CashFlowStatementRequest(CashFlowStatementParams):
+    operation: Literal["cash_flow_statement"] = "cash_flow_statement"
+    unit_scale: str | None = None
+
+
+class RdCapitalizationRequest(RdCapitalizationParams):
+    operation: Literal["rd_capitalization"] = "rd_capitalization"
+    unit_scale: str | None = None
+
+
+class LeaseCapitalizationRequest(LeaseCapitalizationParams):
+    operation: Literal["lease_capitalization"] = "lease_capitalization"
+    unit_scale: str | None = None
+
+
+class AccountingRatiosRequest(AccountingRatiosParams):
+    operation: Literal["accounting_ratios"] = "accounting_ratios"
+    unit_scale: str | None = None
+
+
+class Lab11CashCheckRequest(Lab11CashCheckParams):
+    operation: Literal["lab1_1_cash_check"] = "lab1_1_cash_check"
+    unit_scale: str | None = None
+
+
+class Lab12StressTestRequest(Lab12StressTestParams):
+    operation: Literal["lab1_2_stress_test"] = "lab1_2_stress_test"
+    unit_scale: str | None = None
+
+
+class Lab12ScreenRequest(Lab12ScreenParams):
+    operation: Literal["lab1_2_screen"] = "lab1_2_screen"
+    unit_scale: str | None = None
+
+
+class PresentValueRequest(PresentValueParams):
+    operation: Literal["present_value"] = "present_value"
+    unit_scale: str | None = None
+
+
+class FutureValueRequest(FutureValueParams):
+    operation: Literal["future_value"] = "future_value"
+    unit_scale: str | None = None
+
+
+class PriceBondRequest(PriceBondParams):
+    operation: Literal["price_bond"] = "price_bond"
+    unit_scale: str | None = None
+
+
+class CleanRiskFreeRateRequest(CleanRiskFreeRateParams):
+    operation: Literal["clean_risk_free_rate"] = "clean_risk_free_rate"
+    unit_scale: str | None = None
+
+
+class CostOfEquityRequest(CostOfEquityParams):
+    operation: Literal["cost_of_equity"] = "cost_of_equity"
+    unit_scale: str | None = None
+
+
+class WaccRequest(WaccParams):
+    operation: Literal["wacc"] = "wacc"
+    unit_scale: str | None = None
+
+
+class CashFlowWaterfallRequest(CashFlowWaterfallParams):
+    operation: Literal["cash_flow_waterfall"] = "cash_flow_waterfall"
+    unit_scale: str | None = None
+
+
+class FcffValuationRequest(FcffModelParams):
+    operation: Literal["fcff_valuation"] = "fcff_valuation"
+    unit_scale: str | None = None
+
+
+class FcffTornadoRequest(FcffModelParams):
+    operation: Literal["fcff_tornado"] = "fcff_tornado"
+    unit_scale: str | None = None
+
+
+class MultiplesRequest(MultiplesParams):
+    operation: Literal["multiples"] = "multiples"
+    unit_scale: str | None = None
+
+
+ComputeFinanceRequest = Annotated[
+    SimplePnlRequest
+    | RevenueStressRequest
+    | IncomeStatementRequest
+    | BalanceSheetRequest
+    | CashFlowStatementRequest
+    | RdCapitalizationRequest
+    | LeaseCapitalizationRequest
+    | AccountingRatiosRequest
+    | Lab11CashCheckRequest
+    | Lab12StressTestRequest
+    | Lab12ScreenRequest
+    | PresentValueRequest
+    | FutureValueRequest
+    | PriceBondRequest
+    | CleanRiskFreeRateRequest
+    | CostOfEquityRequest
+    | WaccRequest
+    | CashFlowWaterfallRequest
+    | FcffValuationRequest
+    | FcffTornadoRequest
+    | MultiplesRequest,
+    Field(discriminator="operation"),
 ]
 
 
@@ -42,78 +178,24 @@ def _with_unit_meta(result: dict[str, Any], params: dict[str, Any]) -> dict[str,
 
 
 def tool_compute_finance(operation: FinanceOperation, params: dict[str, Any]) -> dict[str, Any]:
-    """Execute deterministic finance math in Python so the LLM never invents arithmetic (§7.5)."""
-    if operation == "present_value":
-        val = present_value(
-            float(params["future_cash_flow"]),
-            float(params["discount_rate_pct"]),
-            float(params["years"]),
-        )
-        return _with_unit_meta({"operation": operation, "present_value": val}, params)
-    if operation == "future_value":
-        val = future_value(
-            float(params["present_cash_flow"]),
-            float(params["annual_rate_pct"]),
-            float(params["years"]),
-        )
-        return _with_unit_meta({"operation": operation, "future_value": val}, params)
-    if operation == "price_bond":
-        res = price_bond(
-            face_value=float(params["face_value"]),
-            coupon_rate_pct=float(params["coupon_rate_pct"]),
-            maturity_years=int(params["maturity_years"]),
-            yield_pct=float(params["yield_pct"]),
-        )
-        return _with_unit_meta({"operation": operation, **asdict(res)}, params)
-    if operation == "clean_risk_free_rate":
-        res_rf = compute_clean_risk_free_rate(
-            government_bond_yield_pct=float(params["government_bond_yield_pct"]),
-            sovereign_default_spread_pct=float(params["sovereign_default_spread_pct"]),
-        )
-        return _with_unit_meta({"operation": operation, **asdict(res_rf)}, params)
-    if operation == "cost_of_equity":
-        ke = compute_cost_of_equity(
-            risk_free_rate_pct=float(params["risk_free_rate_pct"]),
-            beta=float(params["beta"]),
-            equity_risk_premium_pct=float(params["equity_risk_premium_pct"]),
-        )
-        return _with_unit_meta({"operation": operation, "cost_of_equity_pct": ke}, params)
-    if operation == "wacc":
-        res_wacc = compute_wacc(
-            risk_free_rate_pct=float(params["risk_free_rate_pct"]),
-            beta=float(params["beta"]),
-            equity_risk_premium_pct=float(params["equity_risk_premium_pct"]),
-            pre_tax_cost_of_debt_pct=float(params["pre_tax_cost_of_debt_pct"]),
-            tax_rate_pct=float(params["tax_rate_pct"]),
-            debt_weight_pct=float(params["debt_weight_pct"]),
-        )
-        return _with_unit_meta({"operation": operation, **asdict(res_wacc)}, params)
-    if operation == "cash_flow_waterfall":
-        res_wf = compute_cash_flow_waterfall(
-            revenue=float(params["revenue"]),
-            operating_margin_pct=float(params["operating_margin_pct"]),
-            tax_rate_pct=float(params["tax_rate_pct"]),
-            da_pct_of_revenue=float(params["da_pct_of_revenue"]),
-            capex_pct_of_revenue=float(params["capex_pct_of_revenue"]),
-            wc_change_pct_of_revenue=float(params["wc_change_pct_of_revenue"]),
-        )
-        return _with_unit_meta({"operation": operation, **asdict(res_wf)}, params)
-    if operation in ("fcff_valuation", "fcff_tornado"):
-        fcff_in = FcffModelInputs(
-            base_revenue=float(params["base_revenue"]),
-            revenue_growth_yr1_5_pct=float(params["revenue_growth_yr1_5_pct"]),
-            target_operating_margin_pct=float(params["target_operating_margin_pct"]),
-            tax_rate_pct=float(params["tax_rate_pct"]),
-            sales_to_capital_ratio=float(params["sales_to_capital_ratio"]),
-            wacc_pct=float(params["wacc_pct"]),
-            terminal_growth_pct=float(params["terminal_growth_pct"]),
-            terminal_roic_pct=float(params.get("terminal_roic_pct", params["wacc_pct"])),
-            excess_cash=float(params.get("excess_cash", 0.0)),
-            debt=float(params.get("debt", 0.0)),
-            shares_outstanding=float(params["shares_outstanding"]),
-            current_market_price=float(params.get("current_market_price", 0.0)),
-        )
-        if operation == "fcff_valuation":
-            return _with_unit_meta({"operation": operation, **asdict(compute_fcff_model(fcff_in))}, params)
-        return _with_unit_meta({"operation": operation, **asdict(compute_fcff_tornado(fcff_in))}, params)
-    raise ValueError(f"Unsupported finance operation: {operation!r}")
+    """Execute legacy v1 deterministic finance math in Python so the LLM never invents arithmetic."""
+    calc_params = {k: v for k, v in params.items() if k not in _UNIT_META_KEYS}
+    unit_scale = params.get("unit_scale") or params.get("unit_label")
+    scale_arg = unit_scale if isinstance(unit_scale, str) else None
+    computed = dispatch_finance_calculation(operation, calc_params, unit_scale=scale_arg)
+    return _with_unit_meta({"operation": computed.operation, **computed.result}, params)
+
+
+def tool_compute_finance_strict(request: ComputeFinanceRequest) -> FinanceComputeResult:
+    """Execute strict discriminated-union finance calculation for Tutor v3 (`strict=True`)."""
+    calc_params = request.model_dump(exclude={"operation", "unit_scale"})
+    return dispatch_finance_calculation(request.operation, calc_params, unit_scale=request.unit_scale)
+
+
+__all__ = [
+    "ComputeFinanceRequest",
+    "FinanceComputeResult",
+    "FinanceOperation",
+    "tool_compute_finance",
+    "tool_compute_finance_strict",
+]

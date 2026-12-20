@@ -226,6 +226,11 @@ def grade_assessment(
     """Grade every frozen Item in an Assessment strictly from Item, rubric, and latest Response (§4.2)."""
     latest = latest_responses_by_item(responses)
     return [
-        grade_item(item, latest.get(item.item_id), rubric_grader=rubric_grader, session_id=assessment.session_id)
+        grade_item(
+            item,
+            latest.get(item.item_id),
+            rubric_grader=rubric_grader,
+            session_id=assessment.session_id,
+        ).model_copy(update={"role": assessment.role_for(item.item_id)})
         for item in assessment.items
     ]

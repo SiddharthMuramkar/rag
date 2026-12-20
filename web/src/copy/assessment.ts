@@ -14,6 +14,11 @@ export const TEST_COPY = {
   answered: "answered",
   notAnswered: "not answered yet",
   fromEarlierLesson: "From an earlier lesson",
+  earlierLessonNote:
+    "A quick check from an earlier lesson. Missing it won't hold you back from passing this lesson.",
+  repeatNotice:
+    "You've seen both sets of practice questions for this lesson, so some questions here may look familiar.",
+  seenBefore: "Seen before",
   previous: "Previous",
   next: "Next",
   finish: "Finish test",
@@ -60,12 +65,19 @@ export const RESULT_COPY = {
   nextLessonPrefix: "Next lesson: ",
   reviewStep: "Review this step",
   reviewLesson: "Review the lesson",
+  reviewWithTutor: "Review with Tutor",
+  openingTutor: "Opening tutor…",
+  optionalReviewHeading: "Optional review with the tutor",
+  earlierLessonReviewPrefix: "From an earlier lesson: ",
   skillsChecked: "Skills checked",
   skillPassed: "Got it",
   skillNotYet: "Not yet",
   retake: "Take the test again",
   retaking: "Starting your retake…",
   backToLessons: "Back to lessons",
+  optionalLabBadge: "Optional Real-World Lab",
+  optionalLabNote: "Apply this lesson to a real company filing, or move straight to the next lesson.",
+  startLabPrefix: "Start ",
 } as const;
 
 export type TestCopy = typeof TEST_COPY;
@@ -78,11 +90,21 @@ export function questionOf(n: number, total: number): string {
 }
 
 /** Accessible name for a question in the list: "Question 2, answered". */
-export function questionNavLabel(n: number, answered: boolean): string {
-  return `Question ${n}, ${answered ? TEST_COPY.answered : TEST_COPY.notAnswered}`;
+export function questionNavLabel(n: number, answered: boolean, earlierLesson = false): string {
+  const status = answered ? TEST_COPY.answered : TEST_COPY.notAnswered;
+  return earlierLesson ? `Question ${n}, ${status}, from an earlier lesson` : `Question ${n}, ${status}`;
 }
 
 /** "Unit, for example %" when the item names its unit. */
 export function unitPlaceholder(unit: string | null): string {
   return unit ? `For example, ${unit}` : ANSWER_COPY.unitPlaceholderDefault;
+}
+
+/** Plain explanation for a Class-end Real-World Lab that unlocks the next Class. */
+export function classLabUnlockBadge(classNumber: number): string {
+  return `Unlocks Class ${classNumber}`;
+}
+
+export function classLabUnlockNote(classNumber: number): string {
+  return `Complete this real-filing lab to unlock Class ${classNumber}.`;
 }

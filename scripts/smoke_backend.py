@@ -122,7 +122,7 @@ def main() -> int:
                 assert body.get("status") == "ok", f"Unexpected health body: {body}"
                 assert body.get("tracks") == 7, f"Expected 7 tracks, got {body}"
                 assert body.get("concepts") == 76, f"Expected 76 concepts, got {body}"
-                assert body.get("edges") == 135, f"Expected 135 edges, got {body}"
+                assert body.get("edges") == 148, f"Expected 148 edges, got {body}"
                 assert body.get("sessions") == 163, f"Expected 163 sessions, got {body}"
                 assert int(body.get("items", 0)) >= 681, f"Expected >= 681 seeded pool items, got {body}"  # type: ignore[call-overload]
 

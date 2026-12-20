@@ -2116,7 +2116,7 @@
                 "concept.fcfe_equity_cash_flow",
                 "concept.rd_and_lease_capitalization"
               ],
-              "critical": false,
+              "critical": true,
               "outcome_ref": 5
             }
           ],
@@ -6093,7 +6093,7 @@
                 "concept.peer_group_comparables",
                 "concept.companion_variables_mismatch"
               ],
-              "critical": false,
+              "critical": true,
               "outcome_ref": 5
             }
           ],

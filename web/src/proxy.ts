@@ -27,16 +27,14 @@ function isProtectedPagePath(pathname: string): boolean {
     pathname === "/learn" ||
     pathname.startsWith("/learn/") ||
     pathname === "/history" ||
+    pathname.startsWith("/history/") ||
+    pathname === "/map" ||
+    pathname.startsWith("/map/") ||
     pathname === "/progress" ||
     pathname.startsWith("/progress/") ||
     pathname === "/test" ||
     pathname.startsWith("/test/")
   );
-}
-
-/** The old concept map now lives at /progress. */
-function isRetiredMapPath(pathname: string): boolean {
-  return pathname === "/map" || pathname.startsWith("/map/");
 }
 
 function shouldRedirectSignedInFromLogin(request: NextRequest): boolean {
@@ -76,10 +74,6 @@ function withOfflineMockCookie(response: NextResponse): NextResponse {
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const isDevPage = pathname === "/dev" || pathname.startsWith("/dev/");
-
-  if (isRetiredMapPath(pathname)) {
-    return NextResponse.redirect(new URL("/progress", request.url), 308);
-  }
 
   if (pathname === OFFLINE_MOCK_SESSION_PATH) {
     const mockUser = getOfflineMockUser();
@@ -151,8 +145,11 @@ export async function proxy(request: NextRequest) {
   );
 
   if (isDevPage) {
-    const maintainers = (process.env.RAGBOT_MAINTAINER_IDS ?? "").split(",").map((id) => id.trim());
-    if (!session.user || !maintainers.includes(session.user.id)) {
+    const maintainers = (process.env.RAGBOT_MAINTAINER_IDS ?? "")
+      .split(",")
+      .map((id) => id.trim())
+      .filter(Boolean);
+    if (!session.user?.id || !maintainers.includes(session.user.id)) {
       return new NextResponse(null, { status: 404 });
     }
   }
@@ -191,6 +188,7 @@ export const config = {
     "/api/bff/(.*)",
     "/learn/:path*",
     "/test/:path*",
+    "/map/:path*",
     "/progress/:path*",
     "/history/:path*",
     "/dev/:path*",

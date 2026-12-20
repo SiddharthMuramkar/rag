@@ -788,7 +788,7 @@
               "concept_ids": [
                 "concept.risk_and_diversification"
               ],
-              "critical": false,
+              "critical": true,
               "outcome_ref": 3
             }
           ],
@@ -1456,7 +1456,7 @@
                 "concept.discounting_compounding",
                 "concept.time_value_of_money"
               ],
-              "critical": false,
+              "critical": true,
               "outcome_ref": 3
             }
           ],

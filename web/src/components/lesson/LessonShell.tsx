@@ -3,18 +3,20 @@
 // Two-pane Liquid Glass learning workspace:
 // - StudioHeader (52px .lg-glass-bar + 2px hairline progress + clickable breadcrumb + StepPopover + AuthNavControl)
 // - SyllabusDrawer (left floating .lg-glass-sheet across all 7 courses + inline active steps)
-// - ResizableSplitPane (desktop viewport-locked split with maximize mode + responsive Lesson / Visual mobile toggle)
-// - ChatPane (left) + VisualPane (right) + LessonActions (floating glass footer)
+// - ResizableSplitPane (desktop viewport-locked split: focal Visual LEFT, Tutor RIGHT + responsive Lesson / Visual mobile toggle)
+// - VisualPane (left) + ChatPane (right) + LessonActions (floating glass footer under right pane)
 // - SourcesSheet (right floating .lg-glass-sheet of deduplicated cited course sources)
 // - ConceptSheet (plain-English term explainer)
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { StudioLoadingSkeleton } from "@/app/learn/StudioLoadingSkeleton";
 import { collectCitedSources, SourcesSheet } from "@/components/studio/SourcesSheet";
 import { StudioHeader } from "@/components/studio/StudioHeader";
 import { SyllabusDrawer } from "@/components/studio/SyllabusDrawer";
 import { ErrorBanner } from "@/components/workspace/ErrorBanner";
 import type { LessonState } from "@/generated/api";
+import type { RungNumber } from "@/generated/domain";
+import type { VisualAction, VisualSurfaceSnapshot } from "@/generated/visuals";
 import { LESSON_PAGE } from "@/copy/lesson";
 import {
   COURSE_CATALOG,
@@ -32,13 +34,24 @@ import {
 } from "./ResizableSplitPane";
 import type { StepPopoverProps } from "./StepPopover";
 import { pickVisualMounts, VisualPane } from "./VisualPane";
+import {
+  activeRungNumber,
+  completedRungCount,
+  isV2Ladder,
+} from "./ladderControls";
 import { outlineLessonTitle } from "./lessonOutline";
 import { useLessonSession } from "./useLessonSession";
+import { useVisualCheckpoint } from "./useVisualCheckpoint";
+import type { TurnVisualContext } from "./visualState";
 
 export interface LessonShellProps {
   sessionId: string;
   /** Optional ?beat= deep link: the lesson jumps there once after it starts. */
   initialBeatId: string | null;
+  /** Optional ?concept= deep link (e.g. from "Review with Tutor"). */
+  initialConceptId?: string | null;
+  /** Optional ?rung=1|2|3 deep link for v2_ladder lessons. */
+  initialRung?: RungNumber | null;
 }
 
 /** Steps the learner has already reached: any step with a turn, every done step, and the current one. */
@@ -49,15 +62,68 @@ export function visitedStepIds(state: LessonState): string[] {
   return [...visited];
 }
 
-export function LessonShell({ sessionId, initialBeatId }: LessonShellProps) {
-  const lesson = useLessonSession(sessionId, initialBeatId);
+export function LessonShell({
+  sessionId,
+  initialBeatId,
+  initialConceptId = null,
+  initialRung = null,
+}: LessonShellProps) {
+  const consumeVisualContextRef = useRef<
+    | ((
+        explicitAction?: VisualAction,
+        overrideSnapshot?: VisualSurfaceSnapshot | null,
+      ) => TurnVisualContext | null)
+    | null
+  >(null);
+  const commitVisualBaselineRef = useRef<(() => void) | null>(null);
+  const flushVisualCheckpointRef = useRef<(() => Promise<void>) | null>(null);
+
+  const getTurnVisualContext = useCallback(
+    (explicitAction?: VisualAction, overrideSnapshot?: VisualSurfaceSnapshot | null) =>
+      consumeVisualContextRef.current?.(explicitAction, overrideSnapshot) ?? null,
+    [],
+  );
+  const flushVisualCheckpoint = useCallback(
+    () => flushVisualCheckpointRef.current?.() ?? Promise.resolve(),
+    [],
+  );
+  const onTurnVisualContextSent = useCallback(() => {
+    commitVisualBaselineRef.current?.();
+  }, []);
+
+  const lesson = useLessonSession(sessionId, initialBeatId, {
+    initialConceptId,
+    initialRung,
+    getTurnVisualContext,
+    flushVisualCheckpoint,
+    onTurnVisualContextSent,
+  });
+
   const [openConceptId, setOpenConceptId] = useState<string | null>(null);
   const [syllabusOpen, setSyllabusOpen] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [practiceSkipped, setPracticeSkipped] = useState(false);
   const [maximize, setMaximize] = useState<PaneMaximize>("split");
-  const [mobilePane, setMobilePane] = useState<MobilePane>("left");
+  const [mobilePane, setMobilePane] = useState<MobilePane>("right");
   const { state } = lesson;
   const sessionTrackId = state?.session.track_id;
+  const v2 = isV2Ladder(state);
+  const currentRung = state && v2 ? activeRungNumber(state) : 1;
+
+  const visualCheckpoint = useVisualCheckpoint({
+    sessionId,
+    enabled: v2,
+    activeRung: currentRung,
+    persistedVisualState: state?.progress.visual_state,
+    pendingSurface: lesson.pendingTurn?.visualSurface ?? null,
+  });
+
+  const { consumeTurnVisualContext, commitTurnBaseline, flushCheckpoint } = visualCheckpoint;
+  useEffect(() => {
+    consumeVisualContextRef.current = consumeTurnVisualContext;
+    commitVisualBaselineRef.current = () => commitTurnBaseline();
+    flushVisualCheckpointRef.current = flushCheckpoint;
+  }, [consumeTurnVisualContext, commitTurnBaseline, flushCheckpoint]);
 
   const course = useMemo(() => {
     if (sessionTrackId) {
@@ -75,9 +141,14 @@ export function LessonShell({ sessionId, initialBeatId }: LessonShellProps) {
     () => (state ? collectCitedSources(state.turns) : []),
     [state],
   );
+  const pendingVisualMounts = lesson.pendingTurn?.visualMounts ?? null;
+  const pendingVisualEnvelopes = lesson.pendingTurn?.visualEnvelopes ?? null;
   const hasVisual = useMemo(
-    () => (state ? pickVisualMounts(state).mounts.length > 0 : false),
-    [state],
+    () =>
+      Boolean(visualCheckpoint.activeSurface) ||
+      Boolean(pendingVisualEnvelopes && pendingVisualEnvelopes.length > 0) ||
+      (state ? pickVisualMounts(state, pendingVisualMounts).mounts.length > 0 : false),
+    [state, pendingVisualMounts, pendingVisualEnvelopes, visualCheckpoint.activeSurface],
   );
   const busy = lesson.submitting || lesson.completing || lesson.startingTest;
 
@@ -86,9 +157,11 @@ export function LessonShell({ sessionId, initialBeatId }: LessonShellProps) {
   }
 
   const stepPopoverProps: StepPopoverProps | null =
-    state && state.lesson.beats.length > 0
+    state && v2
       ? {
-          beats: state.lesson.beats,
+          beats: [],
+          rungs: state.lesson.rungs,
+          activeRung: currentRung,
           currentBeatId: state.progress.current_beat_id,
           completedBeatIds: state.progress.completed_beat_ids,
           visitedBeatIds: visited,
@@ -97,11 +170,40 @@ export function LessonShell({ sessionId, initialBeatId }: LessonShellProps) {
           lessonTitle: title,
           hasTest: state.has_test,
           readyForAssessment: state.ready_for_assessment,
+          allowEarlyTest: true,
           completed: state.session_completed,
           onJump: (beatId) => void lesson.jumpTo(beatId),
+          onJumpRung: (rung) => void lesson.jumpToRung(rung),
+          onJumpWrapUp: () => void lesson.jumpToWrapUp(),
           onStartTest: () => void lesson.startTest(),
         }
-      : null;
+      : state && state.lesson.beats.length > 0
+        ? {
+            beats: state.lesson.beats,
+            currentBeatId: state.progress.current_beat_id,
+            completedBeatIds: state.progress.completed_beat_ids,
+            visitedBeatIds: visited,
+            activeRemediation: Boolean(state.active_remediation),
+            busy,
+            lessonTitle: title,
+            hasTest: state.has_test,
+            readyForAssessment: state.ready_for_assessment,
+            completed: state.session_completed,
+            onJump: (beatId) => void lesson.jumpTo(beatId),
+            onStartTest: () => void lesson.startTest(),
+          }
+        : null;
+
+  const completedSteps = state
+    ? v2
+      ? completedRungCount(state)
+      : state.progress.completed_beat_ids.length
+    : 0;
+  const totalSteps = state
+    ? v2
+      ? state.lesson.rungs.length
+      : state.lesson.beats.length
+    : 0;
 
   let body: ReactNode;
   if (lesson.phase === "locked") {
@@ -123,12 +225,32 @@ export function LessonShell({ sessionId, initialBeatId }: LessonShellProps) {
     body = (
       <ResizableSplitPane
         maximize={maximize}
+        footerPane="right"
         mobileActivePane={mobilePane}
         onMobilePaneChange={setMobilePane}
-        leftTabLabel="Lesson"
-        rightTabLabel="Visual"
-        rightHasContent={hasVisual}
+        leftTabLabel="Visual"
+        rightTabLabel="Lesson"
+        leftHasContent={hasVisual}
         left={
+          <VisualPane
+            state={state}
+            pendingMounts={pendingVisualMounts}
+            v2Surface={visualCheckpoint.activeSurface}
+            v2Envelopes={pendingVisualEnvelopes}
+            v2History={visualCheckpoint.history}
+            onVisualInputChange={visualCheckpoint.handleInputChange}
+            onVisualAction={(action, snap) => void lesson.sendVisualAction(action, snap)}
+            onEventRecorded={lesson.recordWidgetEvent}
+            maximized={maximize === "left"}
+            onToggleMaximize={() =>
+              setMaximize((prev) => (prev === "left" ? "split" : "left"))
+            }
+            citedCount={citedSources.length}
+            sourcesOpen={sourcesOpen}
+            onOpenSources={() => setSourcesOpen(true)}
+          />
+        }
+        right={
           <ChatPane
             state={state}
             pendingTurn={lesson.pendingTurn}
@@ -143,19 +265,11 @@ export function LessonShell({ sessionId, initialBeatId }: LessonShellProps) {
             onStartTest={() => void lesson.startTest()}
             onComplete={() => void lesson.complete()}
             hasVisual={hasVisual}
-          />
-        }
-        right={
-          <VisualPane
-            state={state}
-            onEventRecorded={lesson.recordWidgetEvent}
-            maximized={maximize === "right"}
-            onToggleMaximize={() =>
-              setMaximize((prev) => (prev === "right" ? "split" : "right"))
-            }
-            citedCount={citedSources.length}
-            sourcesOpen={sourcesOpen}
-            onOpenSources={() => setSourcesOpen(true)}
+            practiceSkipped={practiceSkipped}
+            onSkipPractice={() => {
+              setPracticeSkipped(true);
+              void lesson.skipOptionalPractice();
+            }}
           />
         }
         footer={
@@ -165,6 +279,7 @@ export function LessonShell({ sessionId, initialBeatId }: LessonShellProps) {
             disabled={lesson.completing || lesson.startingTest}
             onConfused={() => void lesson.confused()}
             onContinue={() => void lesson.continueLesson()}
+            onJumpRung={v2 ? (rung) => void lesson.jumpToRung(rung) : undefined}
             onSend={lesson.sendMessage}
             onStartTest={() => void lesson.startTest()}
             onComplete={() => void lesson.complete()}
@@ -183,8 +298,8 @@ export function LessonShell({ sessionId, initialBeatId }: LessonShellProps) {
         lessonTitle={title}
         syllabusOpen={syllabusOpen}
         onToggleSyllabus={() => setSyllabusOpen((open) => !open)}
-        completedSteps={state?.progress.completed_beat_ids.length ?? 0}
-        totalSteps={state?.lesson.beats.length ?? 0}
+        completedSteps={completedSteps}
+        totalSteps={totalSteps}
         completed={state?.session_completed ?? false}
         stepPopover={stepPopoverProps}
         returnTo={lessonHref(sessionId)}
@@ -211,6 +326,7 @@ export function LessonShell({ sessionId, initialBeatId }: LessonShellProps) {
         visitedBeatIds={visited}
         busy={busy}
         onSelectStep={(beatId) => void lesson.jumpTo(beatId)}
+        onSelectRung={v2 ? (rung) => void lesson.jumpToRung(rung) : undefined}
         onStartTest={() => void lesson.startTest()}
         onClose={() => setSyllabusOpen(false)}
       />

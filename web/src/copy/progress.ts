@@ -6,6 +6,25 @@ export const PROGRESS_COPY = {
   title: "Your progress",
   intro: "See how far you've come and what's worth another look.",
   loading: "Loading your progress…",
+  conceptMapHeading: "Concept Map",
+  conceptMapIntro: "See how ideas connect across all seven courses and which ones open next.",
+  openConceptMap: "Open Concept Map",
+  conceptMapStats: {
+    totalIdeas: "Total ideas",
+    mastered: "Mastered",
+    practicing: "Practicing",
+    refresh: "Worth a refresh",
+  },
+  briefsHeading: "Decision Brief timeline",
+  briefsIntro:
+    "Your written calls across Real-World Labs, kept in order as your analysis deepens.",
+  briefsEmpty:
+    "Complete Lab 1.1 to choose your Anchor Company and save your first Decision Brief here.",
+  anchorCompanyLabel: "Anchor Company",
+  versusLabel: "vs",
+  verdictLabel: "Your call",
+  falsifierLabel: "What would change your mind",
+  baselineLabel: "Baseline snapshot",
   classesHeading: "Your courses",
   whatYouKnow: "What you know",
   whatYouKnowIntro: "Each idea from the course, and how well you know it so far.",
@@ -74,4 +93,10 @@ export function scoreOf(score: number, max: number | null): string {
 /** "2 tries" / "1 try". */
 export function triesLabel(n: number): string {
   return `${n} ${n === 1 ? "try" : "tries"}`;
+}
+
+/** "No revisions" / "1 revision" / "2 revisions" for a saved Decision Brief. */
+export function revisionsLabel(count: number): string {
+  if (count <= 0) return "No revisions";
+  return count === 1 ? "1 revision" : `${count} revisions`;
 }

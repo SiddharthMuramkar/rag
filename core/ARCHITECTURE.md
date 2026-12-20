@@ -3,7 +3,7 @@
 ## What Goes In
 - Curriculum seed files under `content/`:
   - `content/curriculum/tracks.json` (7 Damodaran Online classes)
-  - `content/concepts/track_*.json` (76 concepts and 135 directed prerequisite edges)
+  - `content/concepts/track_*.json` (76 concepts and 148 directed prerequisite edges)
   - `content/sessions/track_*.json` (163 sessions: 136 testable + 27 exercise-only, 489 beats, 163 objectives)
   - `content/datasets/real_statements.json` (hydrated into `$real_statements` widget tokens)
 - Per-learner `Mastery` maps (`dict[ConceptId, Mastery]`) and plain numeric financial inputs.
@@ -16,9 +16,10 @@
 - Exact deterministic financial calculations (`core/finance/`).
 
 ## Module Inventory
-- `core/__init__.py` — Re-exports `ConceptGraph`, `CycleError`, `UnknownConceptError`, `MASTERY_RANK`, `DEFAULT_CONTENT_DIR`, `load_concept_graph`, and `load_tracks`.
-- `core/dag.py` — `ConceptGraph` DAG engine: rejects cycles (`CycleError`), duplicate IDs/edges, and unknown concepts (`UnknownConceptError`); computes deterministic Kahn topological order; answers `direct_prerequisites`, `prerequisites_of`, `dependents_of`, `is_session_unlockable` (external objective prerequisites `>= working`), `find_frontier` (bottom-up unmastered path), and `validate_session_callbacks` (§3 weave rule).
-- `core/progression.py` — Pure linear progression engine (`compute_curriculum_progression`, `ordered_sessions`, `next_session_id`) computing session/class lock states, completion counts, `resume_session_id`, and `unlock_all` overrides without DB or HTTP imports.
+- `core/__init__.py` — Re-exports `ConceptGraph`, `BackwardEdgeError`, `CycleError`, `UnknownConceptError`, `MASTERY_RANK`, `DEFAULT_CONTENT_DIR`, `load_concept_graph`, and `load_tracks`.
+- `core/dag.py` — `ConceptGraph` DAG engine: rejects cycles (`CycleError`), backward cross-Class edges (`BackwardEdgeError`), duplicate IDs/edges, and unknown concepts (`UnknownConceptError`); computes deterministic Kahn topological order; answers `direct_prerequisites`, `prerequisites_of`, `dependents_of`, `is_session_unlockable` (external objective prerequisites `>= working`), `find_frontier` (bottom-up unmastered path), and `validate_session_callbacks` (§3 weave rule).
+- `core/progression.py` — Pure linear progression engine (`compute_curriculum_progression`, `ordered_sessions`, `next_session_id`) computing session/class/lab lock states, enabled Class-end Lab gates, completion counts, `resume_session_id`, and `unlock_all` overrides without DB or HTTP imports.
+- `core/lab_milestones.py` — Canonical 17 Real-World Lab milestone catalog (`REAL_WORLD_LAB_MILESTONES`) anchoring mid-Class recommended Labs and Class-end gating Labs across Classes 1–7.
 - `core/loader.py` — Loads and cross-validates `content/curriculum/tracks.json`, `content/concepts/*.json`, and `content/sessions/*.json` (hydrating `$real_statements` tokens from `content/datasets/real_statements.json`) into a frozen `CurriculumCatalog` via `load_tracks`, `load_concept_graph`, and `load_curriculum`.
 - `core/domain/` — Pure Pydantic v2 domain contracts (see `core/domain/ARCHITECTURE.md`).
 - `core/finance/` — Stdlib-only deterministic finance formulas (see `core/finance/ARCHITECTURE.md`).
@@ -27,7 +28,7 @@
 | To change... | Edit |
 | --- | --- |
 | Domain entity shapes, field validation, or slug ID patterns | `core/domain/*.py` (then run `uv run python scripts/generate_ts_types.py`) |
-| Linear class/session unlocking, `unlock_all`, or `next_session_id` rules | `core/progression.py` (verify with `uv run pytest tests/test_progression.py`) |
+| Linear class/session/lab unlocking, `unlock_all`, or `next_session_id` rules | `core/progression.py` or `core/lab_milestones.py` (verify with `uv run pytest tests/test_progression.py`) |
 | Concept DAG frontier walk, topological order, or weave callback checks | `core/dag.py` (verify with `uv run pytest tests/test_dag.py`) |
 | Seed JSON discovery, `$real_statements` hydration, or catalog cross-validation | `core/loader.py` |
 | Deterministic finance math (statements, adjustments, bonds, WACC, DCF, multiples, tornado) | `core/finance/*.py` (verify with `uv run pytest tests/test_finance.py tests/test_valuation_model.py tests/test_valuation_assumptions.py`) |

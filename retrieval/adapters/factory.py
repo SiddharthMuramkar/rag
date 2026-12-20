@@ -4,22 +4,24 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from retrieval.adapters.local_embeddings import LocalHashEmbeddings
+from retrieval.adapters.local_embeddings import LocalHashEmbeddings, LocalSparseEmbeddings
 from retrieval.adapters.memory_store import InMemoryVectorStore, LexicalHybridReranker
-from retrieval.ports import EmbeddingPort, RerankerPort, VectorStorePort
+from retrieval.ports import EmbeddingPort, RerankerPort, SparseEmbeddingPort, VectorStorePort
 
 DEFAULT_INDEX_PATH = Path("data/pipeline/05_index.jsonl")
 
 
 @dataclass(frozen=True)
 class RetrievalAdapters:
-    """Bundled embedding, vector store, and reranker ports selected by configuration."""
+    """Bundled dense/sparse embedding, vector store, and reranker ports selected by configuration."""
 
     embeddings: EmbeddingPort
     store: VectorStorePort
     reranker: RerankerPort
+    sparse_embeddings: SparseEmbeddingPort | None = None
     vector_store_kind: str = "memory"
     embeddings_kind: str = "local"
+    sparse_embeddings_kind: str = "none"
     reranker_kind: str = "lexical"
 
 
@@ -27,6 +29,7 @@ def build_adapters(
     *,
     vector_store: str | None = None,
     embedding_provider: str | None = None,
+    sparse_provider: str | None = None,
     reranker_provider: str | None = None,
     index_path: Path | None = None,
 ) -> RetrievalAdapters:
@@ -35,10 +38,13 @@ def build_adapters(
     store_choice = (vector_store or os.getenv("DIVERSIFIED_VECTOR_STORE") or "memory").strip().lower()
     embed_choice = (embedding_provider or os.getenv("DIVERSIFIED_EMBEDDINGS") or "local").strip().lower()
     rerank_choice = (reranker_provider or os.getenv("DIVERSIFIED_RERANKER") or "lexical").strip().lower()
+    default_sparse = "pinecone" if embed_choice == "pinecone" else ("local" if embed_choice == "local" else "none")
+    sparse_choice = (sparse_provider or os.getenv("DIVERSIFIED_SPARSE_EMBEDDINGS") or default_sparse).strip().lower()
 
     if offline:
         store_choice = "memory"
         embed_choice = "local"
+        sparse_choice = "local"
         rerank_choice = "lexical"
 
     embeddings: EmbeddingPort
@@ -54,6 +60,19 @@ def build_adapters(
         embeddings = PineconeEmbeddings()
     else:
         raise ValueError(f"Unsupported embedding provider: {embed_choice!r}")
+
+    sparse_embeddings: SparseEmbeddingPort | None
+    if sparse_choice == "local":
+        sparse_embeddings = LocalSparseEmbeddings()
+    elif sparse_choice == "pinecone":
+        from retrieval.adapters.pinecone_store import PineconeSparseEmbeddings
+
+        sparse_embeddings = PineconeSparseEmbeddings()
+    elif sparse_choice in {"none", "off", ""}:
+        sparse_embeddings = None
+        sparse_choice = "none"
+    else:
+        raise ValueError(f"Unsupported sparse embedding provider: {sparse_choice!r}")
 
     store: VectorStorePort
     if store_choice == "memory":
@@ -80,7 +99,9 @@ def build_adapters(
         embeddings=embeddings,
         store=store,
         reranker=reranker,
+        sparse_embeddings=sparse_embeddings,
         vector_store_kind=store_choice,
         embeddings_kind=embed_choice,
+        sparse_embeddings_kind=sparse_choice,
         reranker_kind=rerank_choice,
     )

@@ -32,8 +32,8 @@ describe("short test isolation", () => {
     expect(FILES.some((file) => file.endsWith("page.tsx"))).toBe(true);
   });
 
-  it("never imports lesson, chat, tutor or retrieval code", () => {
-    const banned = /(^|\/)(lesson|lessons|chat|tutor|retrieval|agent|curriculum|mastery|progress)(\/|$)/i;
+  it("never imports lesson, chat, tutor, labs or retrieval code", () => {
+    const banned = /(^|\/)(lesson|lessons|chat|tutor|retrieval|agent|curriculum|mastery|progress|lab|labs)(\/|$)/i;
     for (const file of FILES) {
       const offenders = importsOf(readFileSync(file, "utf8")).filter((spec) => banned.test(spec));
       expect({ file, offenders }).toEqual({ file, offenders: [] });

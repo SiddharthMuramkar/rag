@@ -7,16 +7,19 @@ import { expect, resetLearner, test, VIEWPORTS, type E2EFixtures } from "./fixtu
 import { ACCOUNT_MENU_LABEL } from "./helpers/chrome";
 import {
   firstTwoLessons,
+  firstV1Lesson,
   openConceptSheet,
   openLesson,
   openStepPopover,
   passStepAndContinue,
   stepPill,
+  unlockAll,
 } from "./helpers/lesson";
 
 type Page = E2EFixtures["signedInPage"];
 
 const [FIRST] = firstTwoLessons();
+const FIRST_V1 = firstV1Lesson();
 
 async function expectSkipLinkReachesMain(page: Page): Promise<void> {
   await page.keyboard.press("Tab");
@@ -125,8 +128,28 @@ test.describe("focus restore and traps in the lesson", () => {
   test("step popover: focus starts on the current step, arrows skip future steps, Escape restores", async ({
     signedInPage: page,
   }) => {
+    // v2_ladder: every rung + Jump to wrap-up is reachable by keyboard arrows.
     await openLesson(page, FIRST.sessionId);
     await passStepAndContinue(page, FIRST.sessionId, 0);
+    await stepPill(page).focus();
+    await page.keyboard.press("Enter");
+    const v2Popover = page.getByTestId("step-popover");
+    await expect(v2Popover).toBeVisible();
+    await expect(v2Popover.locator('button[aria-current="step"]')).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(v2Popover.locator("button[data-step-status]").nth(2)).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(v2Popover.locator("button[data-step-status]").first()).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(v2Popover.getByTestId("step-popover-wrap-up")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(v2Popover).toBeHidden();
+    await expect(stepPill(page)).toBeFocused();
+
+    // v1_beats: only enabled steps take focus; ArrowDown from the last reachable step wraps to step 1.
+    await unlockAll(page);
+    await openLesson(page, FIRST_V1.sessionId);
+    await passStepAndContinue(page, FIRST_V1.sessionId, 0);
     await stepPill(page).focus();
     await page.keyboard.press("Enter");
     const popover = page.getByTestId("step-popover");
@@ -134,7 +157,6 @@ test.describe("focus restore and traps in the lesson", () => {
     const current = popover.locator('button[aria-current="step"]');
     await expect(current).toBeFocused();
 
-    // Only enabled steps take focus: ArrowDown from the last reachable step wraps to the first.
     await page.keyboard.press("ArrowDown");
     await expect(popover.locator("button[data-step-status]").first()).toBeFocused();
     await page.keyboard.press("End");

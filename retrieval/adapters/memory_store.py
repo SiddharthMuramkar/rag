@@ -3,11 +3,12 @@
 import json
 import math
 from collections.abc import Sequence
+from functools import lru_cache
 from pathlib import Path
 
 from core.domain import Chunk, ChunkId, ConceptId, Hit, SessionId, SourceKind, TrackId
 from retrieval.adapters.local_embeddings import normalize_finance_text, tokenize_finance_text
-from retrieval.ports import ScoredRecord, VectorRecord
+from retrieval.ports import ScoredRecord, SparseVector, VectorRecord
 
 
 def _cosine_similarity(a: Sequence[float], b: Sequence[float]) -> float:
@@ -19,6 +20,30 @@ def _cosine_similarity(a: Sequence[float], b: Sequence[float]) -> float:
     if norm_a == 0.0 or norm_b == 0.0:
         return 0.0
     return dot / (norm_a * norm_b)
+
+
+def _sparse_dot(query_weights: dict[int, float], doc_sparse: SparseVector | None) -> float:
+    if not query_weights or doc_sparse is None or not doc_sparse.indices:
+        return 0.0
+    total = 0.0
+    for idx, val in zip(doc_sparse.indices, doc_sparse.values, strict=True):
+        q_val = query_weights.get(idx)
+        if q_val is not None:
+            total += q_val * val
+    return max(0.0, total)
+
+
+@lru_cache(maxsize=4)
+def _load_snapshot_records(resolved: Path, mtime_ns: int, size: int) -> tuple[VectorRecord, ...]:
+    _ = (mtime_ns, size)
+    records: list[VectorRecord] = []
+    with resolved.open(encoding="utf-8") as fh:
+        for line in fh:
+            stripped = line.strip()
+            if not stripped:
+                continue
+            records.append(VectorRecord.model_validate(json.loads(stripped)))
+    return tuple(records)
 
 
 class InMemoryVectorStore:
@@ -51,19 +76,29 @@ class InMemoryVectorStore:
         self,
         vector: Sequence[float],
         *,
+        sparse_vector: SparseVector | None = None,
         concepts: Sequence[ConceptId] = (),
         session_ids: Sequence[SessionId] | None = None,
         tracks: Sequence[TrackId] | None = None,
         max_difficulty: int | None = None,
         source_kinds: Sequence[SourceKind] | None = None,
+        exclude_source_kinds: Sequence[SourceKind] | None = None,
+        preview_only: bool = False,
+        alpha: float = 0.7,
         top_k: int = 20,
     ) -> list[ScoredRecord]:
-        if not concepts and not session_ids and not tracks:
+        if not preview_only and not concepts and not session_ids and not tracks:
             raise ValueError("Retrieval requires at least one concept, session, or track filter (§7.3, §15).")
         concept_set = set(concepts) if concepts else None
         session_set = set(session_ids) if session_ids else None
         track_set = set(tracks) if tracks else None
         kind_set = set(source_kinds) if source_kinds else None
+        excl_kind_set = set(exclude_source_kinds) if exclude_source_kinds else None
+        q_sparse_map = (
+            dict(zip(sparse_vector.indices, sparse_vector.values, strict=True))
+            if sparse_vector is not None and sparse_vector.indices
+            else None
+        )
 
         scored: list[ScoredRecord] = []
         for chunk_id in sorted(self._records):
@@ -71,7 +106,7 @@ class InMemoryVectorStore:
             chunk = record.chunk
             if concept_set is not None and not concept_set.intersection(chunk.concept_ids):
                 continue
-            if session_set is not None and chunk.session_id not in session_set:
+            if session_set is not None and not session_set.intersection(chunk.session_ids):
                 continue
             if track_set is not None and chunk.track_id not in track_set:
                 continue
@@ -79,8 +114,15 @@ class InMemoryVectorStore:
                 continue
             if kind_set is not None and chunk.source_kind not in kind_set:
                 continue
+            if excl_kind_set is not None and chunk.source_kind in excl_kind_set:
+                continue
 
-            sim = _cosine_similarity(vector, record.vector)
+            dense_sim = max(0.0, _cosine_similarity(vector, record.vector))
+            if q_sparse_map is not None and record.sparse_vector is not None and record.sparse_vector.indices:
+                sparse_sim = _sparse_dot(q_sparse_map, record.sparse_vector)
+                sim = alpha * dense_sim + (1.0 - alpha) * sparse_sim
+            else:
+                sim = dense_sim
             scored.append(ScoredRecord(chunk=chunk, score=round(max(0.0, sim), 6)))
 
         scored.sort(key=lambda item: (-item.score, item.chunk.chunk_id))
@@ -91,23 +133,20 @@ class InMemoryVectorStore:
         ordered = [self._records[cid] for cid in sorted(self._records)]
         lines = [record.model_dump_json() for record in ordered]
         path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+        _load_snapshot_records.cache_clear()
         return len(ordered)
 
     @classmethod
     def load_from_file(cls, path: Path) -> "InMemoryVectorStore":
         if not path.is_file():
             return cls()
-        records: list[VectorRecord] = []
-        for line in path.read_text(encoding="utf-8").splitlines():
-            stripped = line.strip()
-            if not stripped:
-                continue
-            records.append(VectorRecord.model_validate(json.loads(stripped)))
-        return cls(records)
+        resolved = path.resolve()
+        stat = resolved.stat()
+        return cls(_load_snapshot_records(resolved, stat.st_mtime_ns, stat.st_size))
 
 
 class LexicalHybridReranker:
-    """Deterministic Stage 2 reranker combining vector recall with finance token and phrase coverage."""
+    """Deterministic Stage 2 reranker combining hybrid recall with IDF-weighted finance token and phrase coverage."""
 
     @property
     def model_id(self) -> str:
@@ -121,14 +160,26 @@ class LexicalHybridReranker:
         q_unique = list(dict.fromkeys(q_tokens))
         q_bigrams = [f"{a} {b}" for a, b in zip(q_tokens, q_tokens[1:], strict=False)]
 
-        reranked: list[Hit] = []
+        prepared: list[tuple[Hit, str, set[str]]] = []
+        df: dict[str, int] = {}
         for hit in candidates:
             body_norm = normalize_finance_text(f"{hit.chunk.locator} {hit.chunk.text}")
             body_tokens = set(tokenize_finance_text(body_norm))
+            prepared.append((hit, body_norm, body_tokens))
+            for tok in q_unique:
+                if tok in body_tokens:
+                    df[tok] = df.get(tok, 0) + 1
 
+        n_docs = len(prepared)
+        weights = {tok: 1.0 + math.log((n_docs + 1.0) / (df.get(tok, 0) + 1.0)) for tok in q_unique}
+        total_weight = sum(weights.values()) or 1.0
+
+        reranked: list[Hit] = []
+        for hit, body_norm, body_tokens in prepared:
+            matched_tokens = [tok for tok in q_unique if tok in body_tokens]
             if q_unique:
-                token_hits = sum(1 for tok in q_unique if tok in body_tokens)
-                token_coverage = token_hits / len(q_unique)
+                matched_weight = sum(weights[tok] for tok in matched_tokens)
+                token_coverage = matched_weight / total_weight
             else:
                 token_coverage = 0.0
 
@@ -143,9 +194,17 @@ class LexicalHybridReranker:
             locator_hits = sum(1 for tok in q_unique if tok in locator_norm)
             locator_bonus = 0.08 * (locator_hits / len(q_unique)) if q_unique else 0.0
 
+            if len(matched_tokens) == 0:
+                recall_scale = 0.25
+            elif len(matched_tokens) == 1 and len(q_unique) >= 4:
+                recall_scale = 0.35
+                token_coverage *= 0.70
+            else:
+                recall_scale = 1.0
+
             blended = min(
                 1.0,
-                0.50 * max(0.0, hit.score)
+                0.50 * max(0.0, hit.score) * recall_scale
                 + 0.30 * token_coverage
                 + 0.12 * bigram_coverage
                 + phrase_bonus

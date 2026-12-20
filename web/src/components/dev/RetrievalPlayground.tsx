@@ -13,12 +13,21 @@ import type {
 } from "@/generated/api";
 import type { RetrievalCallRecord, SourceKind } from "@/generated/domain";
 
-const SOURCE_KINDS: readonly SourceKind[] = ["slide", "lecture", "sheet", "post"];
+const SOURCE_KINDS: readonly SourceKind[] = [
+  "slide",
+  "lecture",
+  "sheet",
+  "post",
+  "lab_guide",
+];
 
 interface RetrievalPreset {
   label: string;
   text: string;
   concepts: string[];
+  sessionIds?: string[];
+  widenTracks?: string[];
+  previewOnly?: boolean;
   maxDifficulty: number | null;
 }
 
@@ -32,13 +41,13 @@ const PRESETS: readonly RetrievalPreset[] = [
   {
     label: "Three-statement links",
     text: "how do the income statement balance sheet and cash flow statement connect",
-    concepts: ["concept.statement_linkages"],
+    concepts: ["concept.three_statement_links"],
     maxDifficulty: 2,
   },
   {
     label: "Clean rate (India)",
     text: "how do you estimate a clean risk-free rate by subtracting sovereign default spread",
-    concepts: ["concept.clean_risk_free_rate"],
+    concepts: ["concept.risk_free_rate", "concept.default_spread"],
     maxDifficulty: 3,
   },
   {
@@ -46,6 +55,14 @@ const PRESETS: readonly RetrievalPreset[] = [
     text: "what is the difference between accrual accounting and cash accounting",
     concepts: ["concept.accrual_vs_cash"],
     maxDifficulty: 2,
+  },
+  {
+    label: "Lesson cascade (Class 1)",
+    text: "why did my bank balance go down even though I made a profit?",
+    concepts: [],
+    sessionIds: ["session.1_02_income_statements"],
+    widenTracks: ["track.1_accounting"],
+    maxDifficulty: 1,
   },
 ];
 
@@ -76,8 +93,10 @@ export function RetrievalPlayground() {
   const [selectedConcepts, setSelectedConcepts] = useState<string[]>([
     "concept.risk_free_rate",
   ]);
+  const [selectedSessionId, setSelectedSessionId] = useState<string>("");
   const [conceptFilterText, setConceptFilterText] = useState("");
   const [selectedTrack, setSelectedTrack] = useState<string>("");
+  const [previewOnly, setPreviewOnly] = useState<boolean>(false);
   const [maxDifficulty, setMaxDifficulty] = useState<number | null>(2);
   const [selectedKinds, setSelectedKinds] = useState<SourceKind[]>([]);
   const [k, setK] = useState<number>(5);
@@ -176,6 +195,12 @@ export function RetrievalPlayground() {
     });
   }, [meta, conceptFilterText, selectedTrack]);
 
+  const filteredSessions = useMemo(() => {
+    const sessions = meta?.sessions ?? [];
+    if (!selectedTrack) return sessions;
+    return sessions.filter((s) => s.track_id === selectedTrack);
+  }, [meta, selectedTrack]);
+
   const toggleConcept = (conceptId: string) => {
     setSelectedConcepts((prev) =>
       prev.includes(conceptId)
@@ -190,36 +215,35 @@ export function RetrievalPlayground() {
     );
   };
 
-  const runSearch = useCallback(
-    async (payload: DevRetrievalSearchRequest) => {
-      setSearching(true);
-      setSearchError(null);
-      try {
-        const response = await fetch("/api/bff/api/dev/retrieval/search", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        if (!response.ok) {
-          setSearchError(await readErrorMessage(response));
-          setResult(null);
-          return;
-        }
-        const data = (await response.json()) as DevRetrievalSearchResponse;
-        setResult(data);
-        setLogs((prev) => [
+  const runSearch = useCallback(async (payload: DevRetrievalSearchRequest) => {
+    setSearching(true);
+    setSearchError(null);
+    try {
+      const response = await fetch("/api/bff/api/dev/retrieval/search", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!response.ok) {
+        setSearchError(await readErrorMessage(response));
+        setResult(null);
+        return;
+      }
+      const data = (await response.json()) as DevRetrievalSearchResponse;
+      setResult(data);
+      setLogs((prev) =>
+        [
           data.call_record,
           ...prev.filter((item) => item.call_id !== data.call_record.call_id),
-        ].slice(0, 15));
-      } catch (err) {
-        setSearchError(err instanceof Error ? err.message : "Retrieval search failed.");
-        setResult(null);
-      } finally {
-        setSearching(false);
-      }
-    },
-    [],
-  );
+        ].slice(0, 15),
+      );
+    } catch (err) {
+      setSearchError(err instanceof Error ? err.message : "Retrieval search failed.");
+      setResult(null);
+    } finally {
+      setSearching(false);
+    }
+  }, []);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -228,14 +252,28 @@ export function RetrievalPlayground() {
       setSearchError("Enter a query before running retrieval.");
       return;
     }
-    if (selectedConcepts.length === 0) {
-      setSearchError("Select at least one concept filter — unfiltered search is forbidden.");
+    const hasScope =
+      selectedConcepts.length > 0 || Boolean(selectedSessionId) || Boolean(selectedTrack);
+    if (!previewOnly && !hasScope) {
+      setSearchError(
+        "Select at least one concept filter (or a lesson/track filter, or preview-only tangent mode).",
+      );
       return;
     }
+    const activeSession = meta?.sessions.find((s) => s.session_id === selectedSessionId);
+    const widenTracks =
+      selectedSessionId && activeSession
+        ? [activeSession.track_id]
+        : selectedTrack
+          ? [selectedTrack]
+          : null;
     const payload: DevRetrievalSearchRequest = {
       text: trimmed,
       concepts: selectedConcepts,
+      session_ids: selectedSessionId ? [selectedSessionId] : null,
       tracks: selectedTrack ? [selectedTrack] : null,
+      widen_tracks: widenTracks,
+      preview_only: previewOnly,
       max_difficulty: maxDifficulty,
       k,
       source_kinds: selectedKinds.length > 0 ? selectedKinds : null,
@@ -246,13 +284,18 @@ export function RetrievalPlayground() {
   const applyPreset = (preset: RetrievalPreset) => {
     setQueryText(preset.text);
     setSelectedConcepts(preset.concepts);
+    setSelectedSessionId(preset.sessionIds?.[0] ?? "");
     setSelectedTrack("");
+    setPreviewOnly(Boolean(preset.previewOnly));
     setMaxDifficulty(preset.maxDifficulty);
     setSelectedKinds([]);
     const payload: DevRetrievalSearchRequest = {
       text: preset.text,
       concepts: preset.concepts,
+      session_ids: preset.sessionIds ?? null,
       tracks: null,
+      widen_tracks: preset.widenTracks ?? null,
+      preview_only: Boolean(preset.previewOnly),
       max_difficulty: preset.maxDifficulty,
       k,
       source_kinds: null,
@@ -262,8 +305,8 @@ export function RetrievalPlayground() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--paper)] text-[var(--ink)]">
-      <header className="lg-glass-bar sticky top-0 z-40 h-[56px] w-full">
-        <div className="mx-auto flex h-full w-full max-w-[1160px] items-center justify-between gap-4 px-5">
+      <header className="lg-glass-bar sticky top-0 z-40 min-h-[56px] w-full">
+        <div className="mx-auto flex min-h-[56px] w-full max-w-[1160px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-2">
           <div className="flex items-center gap-3">
             <Link href="/" className="inline-flex items-center">
               <DiversifiedLogo compact />
@@ -272,7 +315,7 @@ export function RetrievalPlayground() {
               /dev/retrieval
             </span>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href="/"
               className="rounded-full border border-[var(--rule)] px-3 py-1 text-[12px] text-[var(--ink-2)] hover:bg-[var(--pane)]"
@@ -305,15 +348,15 @@ export function RetrievalPlayground() {
               Retrieval Playground
             </h1>
             <p className="text-[14px] leading-[1.55] text-[var(--ink-2)]">
-              Inspect concept-filtered vector recall, lexical/semantic reranking, difficulty
-              ceilings, and grounded Damodaran citations stored in{" "}
-              <code className="font-mono text-[12.5px]">retrieval_calls</code>.
+              Inspect hybrid dense+sparse recall, confidence-tiered lesson/class cascade,
+              plain-English &amp; LLM query rewrites, difficulty ceilings, and{" "}
+              <code className="font-mono text-[12.5px]">retrieval_calls</code> logs.
             </p>
           </div>
 
           <dl
             aria-label="Active retrieval adapters"
-            className="grid grid-cols-2 gap-2.5 sm:grid-cols-4"
+            className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6"
           >
             <div className="rounded-[10px] border border-[var(--rule)] bg-[var(--pane)] px-3 py-2">
               <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]">
@@ -333,10 +376,18 @@ export function RetrievalPlayground() {
             </div>
             <div className="rounded-[10px] border border-[var(--rule)] bg-[var(--pane)] px-3 py-2">
               <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]">
-                Embeddings
+                Dense
               </dt>
               <dd className="mt-0.5 truncate font-mono text-[12px]">
                 {meta?.embeddings ?? "—"}
+              </dd>
+            </div>
+            <div className="rounded-[10px] border border-[var(--rule)] bg-[var(--pane)] px-3 py-2">
+              <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]">
+                Sparse
+              </dt>
+              <dd className="mt-0.5 truncate font-mono text-[12px]">
+                {meta?.sparse_embeddings ?? "disabled"}
               </dd>
             </div>
             <div className="rounded-[10px] border border-[var(--rule)] bg-[var(--pane)] px-3 py-2">
@@ -345,6 +396,14 @@ export function RetrievalPlayground() {
               </dt>
               <dd className="mt-0.5 truncate font-mono text-[12px]">
                 {meta?.reranker ?? "—"}
+              </dd>
+            </div>
+            <div className="rounded-[10px] border border-[var(--rule)] bg-[var(--pane)] px-3 py-2">
+              <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]">
+                Cascade floor
+              </dt>
+              <dd className="mt-0.5 truncate font-mono text-[12px]">
+                {meta ? meta.cascade_widen_floor.toFixed(2) : "—"}
               </dd>
             </div>
           </dl>
@@ -392,7 +451,7 @@ export function RetrievalPlayground() {
                 type="text"
                 value={queryText}
                 onChange={(event) => setQueryText(event.target.value)}
-                placeholder="Ask a finance question (e.g., what is a risk-free rate)"
+                placeholder="Ask a finance question (e.g., why did my bank balance drop despite profit)"
                 className="flex-1 rounded-[10px] border border-[var(--line)] bg-[var(--paper)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] outline-none focus:border-[var(--blue)]"
               />
               <button
@@ -405,7 +464,7 @@ export function RetrievalPlayground() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <label className="space-y-1.5">
               <span className="block font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
                 Track filter
@@ -420,6 +479,25 @@ export function RetrievalPlayground() {
                 {(meta?.tracks ?? []).map((track) => (
                   <option key={track.track_id} value={track.track_id}>
                     Track {track.number}: {track.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="space-y-1.5">
+              <span className="block font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
+                Lesson filter
+              </span>
+              <select
+                aria-label="Lesson filter"
+                value={selectedSessionId}
+                onChange={(event) => setSelectedSessionId(event.target.value)}
+                className="w-full rounded-[10px] border border-[var(--line)] bg-[var(--paper)] px-3 py-2 text-[13px] text-[var(--ink)]"
+              >
+                <option value="">All lessons</option>
+                {filteredSessions.map((session) => (
+                  <option key={session.session_id} value={session.session_id}>
+                    {session.title}
                   </option>
                 ))}
               </select>
@@ -464,43 +542,57 @@ export function RetrievalPlayground() {
               </select>
             </label>
 
-            <fieldset className="space-y-1.5">
-              <legend className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
-                Source kinds
-              </legend>
-              <div className="flex flex-wrap gap-1.5 pt-0.5">
-                {SOURCE_KINDS.map((kind) => {
-                  const active = selectedKinds.includes(kind);
-                  return (
-                    <button
-                      key={kind}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => toggleSourceKind(kind)}
-                      className={`rounded-full border px-2.5 py-1 font-mono text-[11px] transition-colors ${
-                        active
-                          ? "border-[var(--blue)] bg-[var(--blue-wash)] text-[var(--blue-deep)]"
-                          : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink-2)]"
-                      }`}
-                    >
-                      {kind}
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
+            <label className="flex items-center gap-2 self-end rounded-[10px] border border-[var(--line)] bg-[var(--paper)] px-3 py-2 text-[12.5px] text-[var(--ink-2)]">
+              <input
+                type="checkbox"
+                checked={previewOnly}
+                onChange={(event) => setPreviewOnly(event.target.checked)}
+                className="h-4 w-4 accent-[var(--blue)]"
+              />
+              <span>Preview-only tangent</span>
+            </label>
           </div>
+
+          <fieldset className="space-y-1.5">
+            <legend className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
+              Source kinds (lab_guide excluded by default unless selected or preview-only)
+            </legend>
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
+              {SOURCE_KINDS.map((kind) => {
+                const active = selectedKinds.includes(kind);
+                return (
+                  <button
+                    key={kind}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => toggleSourceKind(kind)}
+                    className={`rounded-full border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+                      active
+                        ? "border-[var(--blue)] bg-[var(--blue-wash)] text-[var(--blue-deep)]"
+                        : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink-2)]"
+                    }`}
+                  >
+                    {kind}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
 
           <div className="space-y-2.5 border-t border-[var(--rule)] pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
-                  Required concept filter ({selectedConcepts.length} selected)
+                  Concept filter ({selectedConcepts.length} selected)
                 </span>
-                {selectedConcepts.length > 0 && (
+                {(selectedConcepts.length > 0 || selectedSessionId || selectedTrack) && (
                   <button
                     type="button"
-                    onClick={() => setSelectedConcepts([])}
+                    onClick={() => {
+                      setSelectedConcepts([]);
+                      setSelectedSessionId("");
+                      setSelectedTrack("");
+                    }}
                     className="font-mono text-[11px] text-[var(--blue)] underline"
                   >
                     Clear
@@ -571,6 +663,16 @@ export function RetrievalPlayground() {
                 <span>candidates={result.candidate_count}</span>
                 <span>·</span>
                 <span>
+                  recall=
+                  {result.top_recall_score !== null ? result.top_recall_score.toFixed(4) : "—"}
+                </span>
+                <span>·</span>
+                <span>
+                  rerank=
+                  {result.top_rerank_score !== null ? result.top_rerank_score.toFixed(4) : "—"}
+                </span>
+                <span>·</span>
+                <span>
                   below_floor={result.filtered_below_floor} (floor{" "}
                   {result.relevance_floor.toFixed(2)})
                 </span>
@@ -579,10 +681,31 @@ export function RetrievalPlayground() {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-1.5 text-[11.5px]">
-              <span className="rounded-md bg-[var(--pane)] px-2 py-0.5 font-mono text-[var(--muted)]">
-                concepts: {result.query.concepts.join(", ")}
+            <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
+              <span className="rounded-md bg-[var(--blue-wash)] px-2 py-0.5 font-mono font-semibold text-[var(--blue-deep)]">
+                cascade: {result.cascade_tier}
               </span>
+              <span className="rounded-md border border-[var(--rule)] bg-[var(--pane)] px-2 py-0.5 font-mono text-[var(--ink-2)]">
+                {result.hybrid_used ? "hybrid dense+sparse" : "dense-only"}
+              </span>
+              <span className="rounded-md border border-[var(--rule)] bg-[var(--pane)] px-2 py-0.5 font-mono text-[var(--ink-2)]">
+                rewrite: {result.rewrite_tier}
+              </span>
+              {result.llm_rewrite_used && (
+                <span className="rounded-md bg-[var(--fin-equity-bg)] px-2 py-0.5 font-mono font-semibold text-[var(--fin-equity-ink)]">
+                  LLM rewrite · {result.llm_rewrite_ms}ms
+                </span>
+              )}
+              {result.query.concepts.length > 0 && (
+                <span className="rounded-md bg-[var(--pane)] px-2 py-0.5 font-mono text-[var(--muted)]">
+                  concepts: {result.query.concepts.join(", ")}
+                </span>
+              )}
+              {result.query.session_ids && result.query.session_ids.length > 0 && (
+                <span className="rounded-md bg-[var(--pane)] px-2 py-0.5 font-mono text-[var(--muted)]">
+                  sessions: {result.query.session_ids.join(", ")}
+                </span>
+              )}
               {result.query.max_difficulty !== null &&
                 result.query.max_difficulty !== undefined && (
                   <span className="rounded-md bg-[var(--pane)] px-2 py-0.5 font-mono text-[var(--muted)]">
@@ -600,6 +723,17 @@ export function RetrievalPlayground() {
                 </span>
               )}
             </div>
+
+            {result.rewritten_query && (
+              <div className="rounded-[10px] border border-[var(--rule)] bg-[var(--pane)] px-3.5 py-2 text-[12.5px] text-[var(--ink-2)]">
+                <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]">
+                  Rewritten query:{" "}
+                </span>
+                <span className="font-mono text-[12px] text-[var(--ink)]">
+                  {result.rewritten_query}
+                </span>
+              </div>
+            )}
 
             {result.hits.length === 0 ? (
               <div className="rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] p-5 text-[13.5px] text-[var(--ink-2)]">
@@ -627,6 +761,9 @@ export function RetrievalPlayground() {
                         <span className="rounded-md border border-[var(--rule)] bg-[var(--pane)] px-2 py-0.5 font-mono text-[11px] text-[var(--ink-2)]">
                           D{hit.chunk.difficulty}
                         </span>
+                        <span className="rounded-md border border-[var(--rule)] bg-[var(--pane)] px-2 py-0.5 font-mono text-[11px] text-[var(--ink-2)]">
+                          {hit.chunk.pedagogical_rung}
+                        </span>
                       </div>
                       <span className="font-mono text-[11.5px] text-[var(--muted)]">
                         {hit.chunk.chunk_id}
@@ -648,6 +785,14 @@ export function RetrievalPlayground() {
                           className="rounded-full bg-[var(--fin-equity-bg)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--fin-equity-ink)]"
                         >
                           {cid}
+                        </span>
+                      ))}
+                      {hit.chunk.session_ids.map((sid) => (
+                        <span
+                          key={sid}
+                          className="rounded-full border border-[var(--rule)] bg-[var(--pane)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--muted)]"
+                        >
+                          {sid}
                         </span>
                       ))}
                     </div>

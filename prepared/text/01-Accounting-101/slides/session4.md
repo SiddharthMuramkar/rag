@@ -1,4 +1,6 @@
+<!-- curated-backfill -->
 <!-- page 1 -->
+<!-- cover -->
 
 SESSION 4: CASH FLOW STATEMENTS – CASH IN AND CASH OUT
 
@@ -24,6 +26,13 @@ q How much cash it raised from or returned to its debt and equity investors q Th
 
 # Revisiting the Cash Flow Statement
 
+| Cash Flow Component | Description |
+| --- | --- |
+| Cash Flows From Operations | Net cash flow from operations, after taxes and interest expenses |
+| + Cash Flows From Investing | Includes divestiture and acquisition of real assets (capital expenditures), disposal and purchase of financial assets and cash spent on acquisition of other firms. |
+| + Cash Flows from Financing | Net cash flow from the issue and repurchase of equity, from the issue and repayment of debt and after dividend payments. |
+| = Net Change in Cash Balance | Net cash flow, after investing and financing |
+
 3
 
 <!-- page 4 -->
@@ -31,6 +40,18 @@ q How much cash it raised from or returned to its debt and equity investors q Th
 # 1. Cash flows from Operations
 
 Change in non-cash working capital
+
+| Cash Flow Effect | Item | Why? |
+| --- | --- | --- |
+| Start with | Net Income | Equity Income |
+| Plus | Depreciation and Amortization | Add back non-cash items |
+| Plus | Other non-cash Expenses | Add back non-cash items |
+| Plus or Minus | Change in Accounts Receivables | Get to cash to equity from operations |
+| Plus or Minus | Change in Inventory | Get to cash to equity from operations |
+| Plus or Minus | Change in Other Current Assets | Get to cash to equity from operations |
+| Plus or Minus | Change in Accounts Payable | Get to cash to equity from operations |
+| Plus or Minus | Change in Taxes Due | Get to cash to equity from operations |
+| **Equals** | **Cash flow from Operations** | |
 
 4
 
@@ -52,6 +73,16 @@ Change in non-cash working capital
 
 # 2. Cash Flows from Investing
 
+| Cash Flow Effect | Item | Why? |
+| --- | --- | --- |
+| Minus | Capital Expenditures | Investment in operating assets |
+| Plus | Divestitures of assets | Investment in operating assets |
+| Minus | Cash Acquisitions | Investment in operating assets |
+| Minus | Investments in financial assets | Investment in non-operating assets |
+| Minus | Investments in non-operating assets | Investment in non-operating assets |
+| Plus | Divestitures of securities & non-operating assets | Investment in non-operating assets |
+| **Equals** | **Cash flow from Investing** | |
+
 6
 
 <!-- page 7 -->
@@ -69,6 +100,15 @@ q The investments into non-operating assets create a separate source of value, w
 <!-- page 8 -->
 
 # 3. Cash flows from Financing
+
+| Action | Item | Why? |
+| --- | --- | --- |
+| Plus | Debt Raised | Net Cash from/to Debt |
+| Minus | Debt Repaid | Net Cash from/to Debt |
+| Plus | New Equity Issuances | Net Cash from/to Equity Investors |
+| Minus | Dividends Paid | Net Cash from/to Equity Investors |
+| Minus | Stock Buybacks | Net Cash from/to Equity Investors |
+| **Equals** | **Cash flow from Financing** | |
 
 8
 
@@ -103,5 +143,24 @@ q Until the 1980s, the only cash flow that was received by equity investors in p
 <!-- page 11 -->
 
 # Potential Dividends (Free CF to Equity)
+
+| Cash Flow Effect | Item |
+| --- | --- |
+| Start with | Net Income |
+| Plus | Depreciation and Amortization |
+| Plus | Other non-cash Expenses |
+| Plus or Minus | Change in Accounts Receivables |
+| Plus or Minus | Change in Inventory |
+| Plus or Minus | Change in Other Current Assets |
+| Plus or Minus | Change in Accounts Payable |
+| Plus or Minus | Change in Taxes Due |
+| **Equals** | **Cash flow from Operations** |
+| Minus | Capital Expenditures |
+| Plus | Divestitures of assets |
+| Minus | Cash Acquisitions |
+| **Equals** | **FCFE before debt** |
+| Plus | Debt Raised |
+| Minus | Debt Repaid |
+| **Equals** | **FCFE after Debt** |
 
 11

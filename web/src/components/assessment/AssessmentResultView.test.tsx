@@ -102,6 +102,7 @@ describe("AssessmentResultView", () => {
                 },
               ],
               remediation: null,
+              role: "current_lesson",
             },
           ],
         }}
@@ -119,7 +120,9 @@ describe("AssessmentResultView", () => {
             categories: [],
             artifact_excerpt: null,
             initial_props: null,
+            visual_snapshot: null,
             is_interleaved_review: false,
+            is_repeated: false,
           },
         ]}
         retaking={false}
@@ -128,5 +131,136 @@ describe("AssessmentResultView", () => {
     );
     expect(screen.getAllByRole("table")).toHaveLength(2);
     expect(screen.queryByText(/\| --- \|/)).toBeNull();
+  });
+
+  it("offers optional Review with Tutor even after passing when a question was missed, routing earlier misses back", () => {
+    const onStartReview = vi.fn();
+    const earlierHandoff = {
+      item_id: "item.rev_1",
+      concept_id: "concept.income_statement_basics",
+      concept_title: "Income Statement Basics",
+      target_session_id: "session.1_02_income_statements",
+      target_session_title: "Income Statements",
+      target_rung: 2 as const,
+      target_beat_id: null,
+      is_earlier_lesson: true,
+      summary: "Check how operating expenses affect operating income.",
+    };
+    const { container } = render(
+      <AssessmentResultView
+        result={{
+          ...PASSED_RESULT,
+          item_grades: [
+            {
+              item_id: "item.rev_1",
+              objective_id: "obj.1_02_income_statements",
+              concept_ids: ["concept.income_statement_basics"],
+              correct: false,
+              justification: "Not quite.\n\nOfficial solution: Subtract SG&A from gross profit.",
+              criterion_scores: [],
+              remediation: {
+                concept_id: "concept.income_statement_basics",
+                beat_id: null,
+                reason: "Skipped SG&A.",
+              },
+              role: "interleaved_review",
+            },
+          ],
+          review_handoffs: [earlierHandoff],
+        }}
+        retaking={false}
+        onRetake={vi.fn()}
+        onStartReview={onStartReview}
+      />,
+    );
+
+    expect(screen.getByRole("heading", { name: "You passed" })).toBeInTheDocument();
+    const optionalList = screen.getByRole("list", { name: "Optional review with the tutor" });
+    expect(optionalList).toHaveTextContent("From an earlier lesson: Income Statements");
+    const reviewButtons = screen.getAllByRole("button", { name: "Review with Tutor" });
+    expect(reviewButtons.length).toBeGreaterThanOrEqual(2);
+    fireEvent.click(reviewButtons[0]);
+    expect(onStartReview).toHaveBeenCalledWith(earlierHandoff);
+    expectNoIds(container);
+    assertNoJargon(container);
+  });
+
+  it("strips rubric point fractions from review handoffs and legacy breakdown summaries", () => {
+    const { container } = renderResult({
+      ...FAILED_RESULT,
+      review_handoffs: [
+        {
+          item_id: "item.interp_1",
+          concept_id: "concept.wacc",
+          concept_title: "WACC",
+          target_session_id: "session.3_3_wacc",
+          target_session_title: "WACC",
+          target_rung: 3,
+          target_beat_id: null,
+          is_earlier_lesson: false,
+          summary:
+            "Review WACC: Did not meet rubric (0/3 pts): answer missed the financial mechanism in the excerpt.",
+        },
+      ],
+    });
+
+    const text = container.textContent ?? "";
+    expect(text).toContain("answer missed the financial mechanism in the excerpt.");
+    expect(text).not.toMatch(/\b\d+\s*\/\s*\d+\b|\bpts?\b/i);
+    expectNoIds(container);
+    assertNoJargon(container);
+  });
+
+  it("offers optional Lab 1.1 CTA alongside the next lesson after passing 1_04a", () => {
+    const { container } = renderResult({
+      ...PASSED_RESULT,
+      session_id: "session.1_04a_cashflow_statements_illustrations",
+      next_session_id: "session.1_05_accounting_inconsistencies",
+      next_session_title: "Accounting Inconsistencies",
+      next_lab_milestone: {
+        lab_id: "lab.1_1",
+        title: "Lab 1.1: Follow the Cash — Is This Profit Real?",
+        summary:
+          "Compare reported net profit against real operating and free cash flow using audited company filings.",
+        is_class_gate: false,
+        unlocks_class_number: null,
+        href: "/learn/lab/lab.1_1",
+      },
+    });
+
+    expect(
+      screen.getByRole("link", { name: "Next lesson: Accounting Inconsistencies" }),
+    ).toHaveAttribute("href", "/learn/session.1_05_accounting_inconsistencies");
+    const labLink = screen.getByRole("link", { name: /Lab 1\.1: Follow the Cash/i });
+    expect(labLink).toHaveAttribute("href", "/learn/lab/lab.1_1");
+    expect(container.textContent).toContain("Optional");
+    expectNoIds(container);
+    assertNoJargon(container);
+  });
+
+  it("offers Lab 1.2 CTA explaining it unlocks Class 2 after passing 1_06a while Lab 1.2 is incomplete", () => {
+    const { container } = renderResult({
+      ...PASSED_RESULT,
+      session_id: "session.1_06a_financial_ratios_illustrations",
+      next_session_id: null,
+      next_session_title: null,
+      next_lab_milestone: {
+        lab_id: "lab.1_2",
+        title: "Lab 1.2: First-Pass Stock Screen — Would You Lend or Own?",
+        summary:
+          "Clean up research spending, lease commitments, and cash ratios on real filings before making a lender and owner call.",
+        is_class_gate: true,
+        unlocks_class_number: 2,
+        href: "/learn/lab/lab.1_2",
+      },
+    });
+
+    const labLinks = screen.getAllByRole("link", { name: /Lab 1\.2: First-Pass Stock Screen/i });
+    expect(labLinks.length).toBeGreaterThanOrEqual(1);
+    expect(labLinks[0]).toHaveAttribute("href", "/learn/lab/lab.1_2");
+    expect(container.textContent).toMatch(/unlocks? Class 2/i);
+    expect(screen.getByRole("link", { name: "Back to lessons" })).toHaveAttribute("href", "/learn");
+    expectNoIds(container);
+    assertNoJargon(container);
   });
 });

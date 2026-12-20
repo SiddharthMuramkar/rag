@@ -221,13 +221,14 @@ export const COURSE_STATS = {
   courses: COURSE_TOTALS.tracks,
   lessons: COURSE_TOTALS.lessons,
   tests: COURSE_TOTALS.tests,
-  examQuestions: 683,
+  examQuestions: 730,
 } as const;
 
 export const JOURNEY_HREF = "/learn";
 export const CURRICULUM_HREF = "/curriculum";
 export const HOW_IT_WORKS_HREF = "/how-it-works";
 export const BETA_VALUATOR_HREF = "/learn/beta";
+export const MAP_HREF = "/map";
 export const PROGRESS_HREF = "/progress";
 export const HISTORY_HREF = "/history";
 export const FIRST_LESSON_ID = COURSE_CATALOG[0]?.firstSessionId ?? "session.1_00_preview";

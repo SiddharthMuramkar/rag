@@ -9,7 +9,7 @@ from typing import Any
 
 from pydantic import TypeAdapter
 
-from core.domain import Item, ItemId, ObjectiveId
+from core.domain import FormGroup, Item, ItemId, ItemProvenance, ObjectiveId
 from persistence.db import Database
 
 _ITEM_ADAPTER: TypeAdapter[Item] = TypeAdapter(Item)
@@ -59,22 +59,69 @@ class ItemPoolRepository:
         self._db = db
 
     def seed_item_pool(self, items: Sequence[Item]) -> int:
-        """Idempotently seed baseline items without clobbering maintainer edits from /dev/items."""
+        """Idempotently upsert baseline seed items while preserving maintainer reviewed/active flags."""
         now_iso = datetime.now(UTC).isoformat()
-        inserted = 0
+        written = 0
         with self._db.transaction() as conn:
-            existing_ids = {str(row["item_id"]) for row in conn.fetch_all("SELECT item_id FROM item_pool")}
+            existing_rows = {
+                str(row["item_id"]): (
+                    str(row["item_type"]),
+                    str(row["objective_id"]),
+                    str(row["concept_ids_json"]),
+                    str(row["payload_json"]),
+                    bool(int(row["reviewed"])),
+                    bool(int(row["active"])),
+                )
+                for row in conn.fetch_all(
+                    "SELECT item_id, item_type, objective_id, concept_ids_json, payload_json, reviewed, active "
+                    "FROM item_pool"
+                )
+            }
             for item in items:
-                if item.item_id in existing_ids:
+                existing = existing_rows.get(item.item_id)
+                if existing is None:
+                    conn.execute(
+                        "INSERT INTO item_pool (item_id, item_type, objective_id, concept_ids_json, "
+                        "payload_json, reviewed, active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        _item_params(item, now_iso),
+                    )
+                    existing_rows[item.item_id] = (
+                        item.item_type,
+                        item.objective_id,
+                        json.dumps(item.concept_ids),
+                        item.model_dump_json(),
+                        item.reviewed,
+                        item.active,
+                    )
+                    written += 1
+                    continue
+
+                old_type, old_obj, old_concepts, old_payload, old_reviewed, old_active = existing
+                merged = item.model_copy(update={"reviewed": old_reviewed, "active": old_active})
+                new_concepts = json.dumps(merged.concept_ids)
+                new_payload = merged.model_dump_json()
+                if (
+                    old_type == merged.item_type
+                    and old_obj == merged.objective_id
+                    and old_concepts == new_concepts
+                    and old_payload == new_payload
+                ):
                     continue
                 conn.execute(
-                    "INSERT INTO item_pool (item_id, item_type, objective_id, concept_ids_json, "
-                    "payload_json, reviewed, active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    _item_params(item, now_iso),
+                    "UPDATE item_pool SET item_type = ?, objective_id = ?, concept_ids_json = ?, "
+                    "payload_json = ?, updated_at = ? WHERE item_id = ?",
+                    (merged.item_type, merged.objective_id, new_concepts, new_payload, now_iso, merged.item_id),
                 )
-                existing_ids.add(item.item_id)
-                inserted += 1
-        return inserted
+                existing_rows[item.item_id] = (
+                    merged.item_type,
+                    merged.objective_id,
+                    new_concepts,
+                    new_payload,
+                    old_reviewed,
+                    old_active,
+                )
+                written += 1
+        return written
 
     def upsert_pool_item(self, item: Item) -> Item:
         """Insert or update an Item inside item_pool (used by generator and /dev/items edits)."""
@@ -94,6 +141,9 @@ class ItemPoolRepository:
         objective_ids: Sequence[ObjectiveId] | None = None,
         reviewed: bool | None = None,
         active: bool | None = None,
+        provenance: ItemProvenance | None = None,
+        form_group: FormGroup | None = None,
+        exhibit_ready: bool | None = None,
     ) -> list[Item]:
         clauses: list[str] = []
         params: list[Any] = []
@@ -112,4 +162,11 @@ class ItemPoolRepository:
         sql = f"SELECT payload_json, reviewed, active FROM item_pool{where} ORDER BY objective_id ASC, item_id ASC"
         with self._db.transaction() as conn:
             rows = conn.fetch_all(sql, params)
-        return [_row_to_item(row) for row in rows]
+        items = [_row_to_item(row) for row in rows]
+        if provenance is not None:
+            items = [it for it in items if it.provenance == provenance]
+        if form_group is not None:
+            items = [it for it in items if it.form_group == form_group]
+        if exhibit_ready is not None:
+            items = [it for it in items if it.exhibit_ready is exhibit_ready]
+        return items

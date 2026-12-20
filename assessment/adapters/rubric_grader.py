@@ -1,4 +1,4 @@
-"""Isolated rubric grading adapter invoking ModelPort(call_site='grading') with Item + Rubric + Response only (§4.2, §8.3)."""
+"""Isolated rubric grading adapter invoking ModelPort(call_site='rubric_grading') with Item + Rubric + Response only (§4.2, §6.1)."""
 
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ def _format_grading_prompt(item: InterpretationItem, response_text: str) -> str:
 
 
 class ModelRubricGrader:
-    """Implements RubricGraderPort via ModelPort(call_site='grading') with full SQL model_calls logging."""
+    """Implements RubricGraderPort via ModelPort(call_site='rubric_grading') with full SQL model_calls logging."""
 
     def __init__(self, model_port: ModelPort) -> None:
         self._model_port = model_port
@@ -65,7 +65,7 @@ class ModelRubricGrader:
             agent=_GRADER_AGENT,
             user_prompt=_format_grading_prompt(item, response_text),
             deps=deps,
-            call_site="grading",
+            call_site="rubric_grading",
             prompt_version=GRADER_PROMPT_VERSION,
             session_id=session_id,
         )

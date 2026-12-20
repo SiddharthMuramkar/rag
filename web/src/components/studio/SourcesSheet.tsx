@@ -46,6 +46,12 @@ const SOURCE_KIND_META: Record<
       "border-[var(--fin-structure-border)] bg-[var(--fin-structure-bg)] text-[var(--fin-structure-ink)]",
     Icon: FileText,
   },
+  lab_guide: {
+    label: "Guide",
+    badgeClass:
+      "border-[var(--fin-structure-border)] bg-[var(--fin-structure-bg)] text-[var(--fin-structure-ink)]",
+    Icon: BookOpen,
+  },
 };
 
 /**

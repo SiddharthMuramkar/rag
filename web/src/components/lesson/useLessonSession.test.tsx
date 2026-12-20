@@ -4,7 +4,15 @@ import type { LessonState } from "@/generated/api";
 import type { WidgetEvent } from "@/generated/domain";
 import { ACTIONS, CHAT, READINESS } from "@/copy/lesson";
 import { BffError } from "@/lib/bff";
-import { ANSWER_TURN, BASE_STATE, FIXTURE_SESSION_ID, withState } from "./lessonFixtures";
+import {
+  ACCRUAL_V2_SNAPSHOT,
+  ANSWER_TURN,
+  BASE_STATE,
+  CLINIC_V2_SNAPSHOT,
+  FIXTURE_SESSION_ID,
+  makeV2LadderState,
+  withState,
+} from "./lessonFixtures";
 import {
   detectViewport,
   lessonPath,
@@ -12,6 +20,7 @@ import {
   pendingTurnStorageKey,
   useLessonSession,
 } from "./useLessonSession";
+import type { TurnVisualContext } from "./visualState";
 
 const bffPost = vi.fn();
 const bffPostStream = vi.fn();
@@ -429,5 +438,281 @@ describe("useLessonSession", () => {
       await turnPromise;
     });
     expect(window.sessionStorage.getItem(storageKey)).toBe(newerEntry);
+  });
+
+  it("handles the full 7-frame SSE contract (ack, status, visual, delta, reset, final, error)", async () => {
+    bffPost.mockResolvedValueOnce(BASE_STATE);
+    const { result } = await startedHook();
+
+    let emit!: (event: string, data: unknown) => void;
+    const deferred = Promise.withResolvers<void>();
+    bffPostStream.mockImplementationOnce(
+      (_path: string, _body: unknown, opts: { onEvent: (event: string, data: unknown) => void }) => {
+        emit = opts.onEvent;
+        return deferred.promise;
+      },
+    );
+
+    let turnPromise: Promise<void> = Promise.resolve();
+    act(() => {
+      turnPromise = result.current.sendMessage("Walk me through WACC.");
+    });
+    await waitFor(() => expect(result.current.pendingTurn).not.toBeNull());
+
+    act(() => {
+      emit("ack", { session_id: FIXTURE_SESSION_ID, beat_id: "beat.1_02_02_expenses", action: "message" });
+      emit("status", { message: "Checking the course notes…" });
+      emit("visual", {
+        mounts: [
+          {
+            widget: "WaccAssembler",
+            props: {},
+            anchor: "inline",
+            interactive: true,
+            report_events: true,
+          },
+        ],
+      });
+    });
+    expect(result.current.pendingTurn?.statusText).toBe("Checking the course notes…");
+    expect(result.current.pendingTurn?.visualMounts).toHaveLength(1);
+    expect(result.current.pendingTurn?.visualMounts[0]?.widget).toBe("WaccAssembler");
+
+    act(() => {
+      emit("delta", { paragraphs: [{ text: "Draft paragraph before reset.", terms: [], source_refs: [] }] });
+    });
+    expect(result.current.pendingTurn?.streamingParagraphs).toHaveLength(1);
+
+    // Hard semantic rejection emits reset: clears buffered paragraphs and shows refinement status
+    act(() => {
+      emit("reset", { reason: "Refining the explanation…" });
+    });
+    expect(result.current.pendingTurn?.streamingParagraphs).toEqual([]);
+    expect(result.current.pendingTurn?.statusText).toBe("Refining the explanation…");
+
+    act(() => {
+      emit("delta", { paragraphs: [{ text: "Clean replacement paragraph.", terms: [], source_refs: [] }] });
+    });
+    expect(result.current.pendingTurn?.streamingParagraphs[0]?.text).toBe("Clean replacement paragraph.");
+
+    const finalState = withState({ turns: [...BASE_STATE.turns, ANSWER_TURN] });
+    await act(async () => {
+      emit("final", finalState);
+      deferred.resolve();
+      await turnPromise;
+    });
+    expect(result.current.pendingTurn).toBeNull();
+    expect(result.current.state?.turns).toHaveLength(2);
+    expect(result.current.actionError).toBeNull();
+
+    // Error frame exposes retryable actionError without leaking internal call_id
+    bffPostStream.mockImplementationOnce(
+      async (_path: string, _body: unknown, opts: { onEvent: (event: string, data: unknown) => void }) => {
+        opts.onEvent("ack", { session_id: FIXTURE_SESSION_ID, beat_id: "beat.1_02_01_revenue", action: "message" });
+        opts.onEvent("error", {
+          error: "model_execution_failed",
+          call_id: "mcall.fail999",
+          message: "The tutor had trouble replying right now. Please try again in a moment.",
+          retryable: true,
+        });
+      },
+    );
+    await act(() => result.current.sendMessage("Try again"));
+    expect(result.current.pendingTurn).toBeNull();
+    expect(result.current.actionError).toBeTruthy();
+    expect(result.current.actionError).not.toContain("mcall.fail999");
+  });
+
+  it("handles v2 SSE visual frames (snapshot & envelopes) before prose delta arrives", async () => {
+    const v2State = makeV2LadderState();
+    bffPost.mockResolvedValueOnce(v2State);
+    const { result } = await startedHook();
+
+    let emit!: (event: string, data: unknown) => void;
+    const deferred = Promise.withResolvers<void>();
+    bffPostStream.mockImplementationOnce(
+      (_path: string, _body: unknown, opts: { onEvent: (event: string, data: unknown) => void }) => {
+        emit = opts.onEvent;
+        return deferred.promise;
+      },
+    );
+
+    let turnPromise: Promise<void> = Promise.resolve();
+    act(() => {
+      turnPromise = result.current.sendMessage("Show me accrual vs cash.");
+    });
+    await waitFor(() => expect(result.current.pendingTurn).not.toBeNull());
+
+    act(() => {
+      emit("visual", { snapshot: ACCRUAL_V2_SNAPSHOT });
+    });
+    expect(result.current.pendingTurn?.visualSurface?.surface_id).toBe("surf.accrual_vs_cash");
+
+    act(() => {
+      emit("visual", {
+        envelopes: [
+          {
+            kind: "updateDataModel",
+            surface_id: "surf.accrual_vs_cash",
+            entries: [{ path: "/computed/q1_net_income", value: 15000 }],
+          },
+        ],
+      });
+    });
+    expect(result.current.pendingTurn?.visualEnvelopes).toHaveLength(1);
+    const updatedMetric = result.current.pendingTurn?.visualSurface?.data_model.find(
+      (entry) => entry.path === "/computed/q1_net_income",
+    );
+    expect(updatedMetric?.value).toBe(15000);
+
+    await act(async () => {
+      emit("final", v2State);
+      deferred.resolve();
+      await turnPromise;
+    });
+    expect(result.current.pendingTurn).toBeNull();
+  });
+
+  it("awaits visual checkpoint flush before /turn/stream, attaches visual_context deltas, and sends v2_ladder commands", async () => {
+    const v2State = makeV2LadderState();
+    const onVisualSent = vi.fn();
+    const order: string[] = [];
+    const flushCheckpoint = vi.fn(async () => {
+      order.push("flush:start");
+      await Promise.resolve();
+      order.push("flush:done");
+    });
+    const getVisualContext = vi.fn<() => TurnVisualContext | null>(() => ({
+      surface_id: "surf.clinic_scenario",
+      send_data_model: true as const,
+      changed_inputs: [{ path: "/inputs/collect_invoice", value: true }],
+      data_model: CLINIC_V2_SNAPSHOT.data_model,
+    }));
+
+    bffPost.mockResolvedValueOnce(v2State);
+    const { result } = renderHook(() =>
+      useLessonSession(FIXTURE_SESSION_ID, null, {
+        getTurnVisualContext: getVisualContext,
+        flushVisualCheckpoint: flushCheckpoint,
+        onTurnVisualContextSent: onVisualSent,
+      }),
+    );
+    await waitFor(() => expect(result.current.phase).toBe("ready"));
+
+    bffPostStream.mockImplementation(
+      async (_path: string, _body: unknown, opts: { onEvent: (event: string, data: unknown) => void }) => {
+        order.push("stream:start");
+        opts.onEvent("final", v2State);
+      },
+    );
+
+    await act(() => result.current.sendMessage("Why did cash jump?"));
+    expect(flushCheckpoint).toHaveBeenCalledTimes(1);
+    expect(order).toEqual(["flush:start", "flush:done", "stream:start"]);
+    expect(bffPostStream).toHaveBeenLastCalledWith(
+      TURN_STREAM,
+      expect.objectContaining({
+        action: "message",
+        message: "Why did cash jump?",
+        visual_context: {
+          surface_id: "surf.clinic_scenario",
+          send_data_model: true,
+          changed_inputs: [{ path: "/inputs/collect_invoice", value: true }],
+        },
+      }),
+      expect.any(Object),
+    );
+    expect(onVisualSent).toHaveBeenCalledTimes(1);
+
+    await act(() => result.current.jumpToRung(3));
+    expect(bffPostStream).toHaveBeenLastCalledWith(
+      TURN_STREAM,
+      expect.objectContaining({
+        action: "jump_beat",
+        rung: 3,
+      }),
+      expect.any(Object),
+    );
+
+    await act(() => result.current.jumpToWrapUp());
+    expect(bffPostStream).toHaveBeenLastCalledWith(
+      TURN_STREAM,
+      expect.objectContaining({
+        action: "jump_beat",
+        rung: 3,
+        ladder_command: "wrap_up",
+      }),
+      expect.any(Object),
+    );
+
+    await act(() => result.current.skipOptionalPractice());
+    expect(bffPostStream).toHaveBeenLastCalledWith(
+      TURN_STREAM,
+      expect.objectContaining({
+        action: "continue",
+        ladder_command: "skip_practice",
+      }),
+      expect.any(Object),
+    );
+
+    getVisualContext.mockReturnValueOnce({
+      surface_id: "surf.clinic_scenario",
+      send_data_model: true as const,
+      changed_inputs: [{ path: "/inputs/verdict", value: "Cash lags accrual profit" }],
+      data_model: CLINIC_V2_SNAPSHOT.data_model,
+    });
+    await act(() =>
+      result.current.sendVisualAction(
+        {
+          kind: "action",
+          action_name: "commit_call",
+          surface_id: "surf.clinic_scenario",
+          component_id: "prompt_clinic",
+          send_data_model: true,
+          changed_inputs: [{ path: "/inputs/verdict", value: "Cash lags accrual profit" }],
+        },
+        CLINIC_V2_SNAPSHOT,
+      ),
+    );
+    expect(flushCheckpoint).toHaveBeenCalledTimes(3);
+    expect(bffPostStream).toHaveBeenLastCalledWith(
+      TURN_STREAM,
+      expect.objectContaining({
+        action: "message",
+        message: 'My call is "Cash lags accrual profit".',
+        visual_context: {
+          surface_id: "surf.clinic_scenario",
+          send_data_model: true,
+          changed_inputs: [{ path: "/inputs/verdict", value: "Cash lags accrual profit" }],
+        },
+      }),
+      expect.any(Object),
+    );
+  });
+
+  it("deep-links to ?concept= and ?rung= on v2_ladder lessons after start and forwards concept_id", async () => {
+    const baseV2 = makeV2LadderState();
+    const started = makeV2LadderState({ progress: { ...baseV2.progress, active_rung: 1 } });
+    const jumped = makeV2LadderState({ progress: { ...baseV2.progress, active_rung: 2 } });
+    bffPost.mockResolvedValueOnce(started).mockResolvedValueOnce(jumped);
+
+    const { result } = renderHook(() =>
+      useLessonSession(FIXTURE_SESSION_ID, null, {
+        initialConceptId: "concept.accrual_accounting",
+        initialRung: 2,
+      }),
+    );
+    await waitFor(() => expect(result.current.phase).toBe("ready"));
+    expect(bffPost).toHaveBeenNthCalledWith(
+      2,
+      TURN,
+      expect.objectContaining({
+        action: "jump_beat",
+        rung: 2,
+        concept_id: "concept.accrual_accounting",
+      }),
+      expect.anything(),
+    );
+    expect(result.current.state?.progress.active_rung).toBe(2);
   });
 });

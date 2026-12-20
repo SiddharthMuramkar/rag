@@ -10,8 +10,27 @@ from pydantic import BaseModel, ConfigDict, Field
 from agent.ports import MasteryStorePort
 from agent.tools import RetrieveSourceResult, WidgetStateSummary, tool_read_widget_state, tool_retrieve_source
 from core.dag import ConceptGraph
-from core.domain import Beat, ConceptId, RemediationPath, Session, UserId, WidgetEvent, WidgetMount
+from core.domain import Beat, ConceptId, RemediationPath, Session, SourceKind, TrackId, UserId, WidgetEvent, WidgetMount
+from core.loader import CurriculumCatalog
 from retrieval.ports import RetrievalPort
+
+_LESSON_PREFETCH_SOURCE_KINDS: list[SourceKind] = ["lecture", "slide", "sheet", "post"]
+
+
+def resolve_allowed_tracks(
+    catalog: CurriculumCatalog,
+    session: Session,
+    completed_session_ids: set[str],
+) -> list[TrackId]:
+    """Return current Class plus any fully completed Classes in deterministic track order."""
+    allowed: list[TrackId] = [session.track_id]
+    for track in sorted(catalog.tracks, key=lambda t: t.number):
+        if track.track_id == session.track_id:
+            continue
+        track_sessions = [s.session_id for s in catalog.sessions if s.track_id == track.track_id]
+        if track_sessions and all(sid in completed_session_ids for sid in track_sessions):
+            allowed.append(track.track_id)
+    return allowed
 
 
 class PrefetchedTurnContext(BaseModel):
@@ -53,6 +72,8 @@ def prefetch_turn_context(
     recent_widget_events: Sequence[WidgetEvent],
     previous_step_mounts: Sequence[WidgetMount] = (),
     recommended_widget: str | None = None,
+    allowed_tracks: Sequence[TrackId] | None = None,
+    exclude_lab_guide: bool = False,
 ) -> PrefetchedTurnContext:
     """Prefetch grounded course excerpts and formatted widget state before invoking the tutor LLM."""
     concept = concept_graph.get(active_concept_id)
@@ -61,6 +82,7 @@ def prefetch_turn_context(
         if user_action == "message" and user_message.strip()
         else f"{session.title} {beat.title} {concept.name}"
     )
+    widen_scope = list(dict.fromkeys(allowed_tracks or [session.track_id]))
 
     if active_remediation is not None:
         res = tool_retrieve_source(
@@ -68,8 +90,10 @@ def prefetch_turn_context(
             text=query_text,
             concepts=[active_concept_id],
             max_difficulty=max_difficulty,
+            source_kinds=_LESSON_PREFETCH_SOURCE_KINDS,
             k=3,
             closest_fallback_concept=active_concept_id,
+            exclude_lab_guide=exclude_lab_guide,
         )
     else:
         res = tool_retrieve_source(
@@ -77,19 +101,12 @@ def prefetch_turn_context(
             text=query_text,
             session_ids=[session.session_id],
             max_difficulty=max_difficulty,
+            source_kinds=_LESSON_PREFETCH_SOURCE_KINDS,
+            widen_tracks=widen_scope,
             k=3,
             closest_fallback_concept=active_concept_id,
+            exclude_lab_guide=exclude_lab_guide,
         )
-        if not res.found:
-            res = tool_retrieve_source(
-                retrieval,
-                text=query_text,
-                concepts=[active_concept_id],
-                tracks=[session.track_id],
-                max_difficulty=max_difficulty,
-                k=3,
-                closest_fallback_concept=active_concept_id,
-            )
 
     widget_summary = tool_read_widget_state(
         widget_states, list(recent_widget_events), mounts=(*beat.widgets, *previous_step_mounts)
@@ -159,7 +176,7 @@ def format_prefetched_sources_block(prefetched: PrefetchedTurnContext) -> str:
     ]
     if res.found and res.hits:
         for idx, (hit, ref) in enumerate(zip(res.hits[:3], res.source_refs[:3], strict=False), start=1):
-            snippet = " ".join(hit.text.split())[:360]
+            snippet = " ".join(hit.text.split())[:950]
             lines.append(
                 f"{idx}. chunk_id={ref.chunk_id} | source_id={ref.source_id} | "
                 f"source_kind={ref.source_kind} | locator={ref.locator!r} | title={ref.title!r}\n"
@@ -169,3 +186,22 @@ def format_prefetched_sources_block(prefetched: PrefetchedTurnContext) -> str:
         closest = res.closest_covered_concept or "none"
         lines.append(f"No direct hit above relevance floor (closest_covered_concept={closest}). {res.guidance}")
     return "\n".join(lines)
+
+
+def format_v3_prefetched_excerpts(prefetched: PrefetchedTurnContext, *, max_chars: int = 950) -> str:
+    """Format compact volatile RAG excerpts for Tutor v3 user prompt, capping each hit excerpt at `max_chars`."""
+    res = prefetched.retrieve_result
+    header = "<volatile_rag_excerpts>"
+    footer = "</volatile_rag_excerpts>"
+    if not (res.found and res.hits):
+        closest = res.closest_covered_concept or "none"
+        return f"{header}\nNo direct hit (closest={closest}).\n{footer}"
+
+    per_hit_cap = max(24, max_chars)
+    lines: list[str] = []
+    for hit, ref in zip(res.hits[:3], res.source_refs[:3], strict=False):
+        snippet = " ".join(hit.text.split())
+        if len(snippet) > per_hit_cap:
+            snippet = snippet[: max(1, per_hit_cap - 1)].rstrip() + "…"
+        lines.append(f"- [{ref.chunk_id} | {ref.source_kind} {ref.locator}] {snippet}")
+    return f"{header}\n" + "\n".join(lines) + f"\n{footer}"
