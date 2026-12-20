@@ -45,13 +45,13 @@ __all__ = [
 PROMPT_V3_VERSION = "tutor_v3"
 PROMPT_V3_PATH = Path(__file__).resolve().parent / "prompts" / f"{PROMPT_V3_VERSION}.md"
 
-_STATIC_TOOL_AND_VISUAL_CONTRACT = """## Static Tool & Visual Contract (5 Strict Tools — Tool Restraint)
-Default to **0 tool calls** on `start`, `continue`, and routine turns whenever `<volatile_turn_state>` (`Active Visual Inputs` + `Active Visual Computed`) and `<volatile_rag_excerpts>` already suffice. Never chain multiple visual tools in one turn; keep tool use to at most **1 round-trip** so you return strict `TutorReply` JSON well inside `request_limit=4`.
-1. `show_scene`: Switch/adjust one of the 6 Lesson macros (`clinic_scenario`, `three_statements`, `accrual_vs_cash`, `statement_sorter`, `accounting_cleanup`, `ratio_stress`) only when changing the displayed scene/company/parameters. Never request `lab_workspace`.
-2. `compose_visual`: Compose a custom Lesson A2UI visual (`<= 4` blocks, `<= 3` controls, zero `DecisionPrompt`) only if no macro fits.
-3. `patch_visual`: Patch `/annotations/tutor_note`, `/inputs/*`, or `/computed/*` on the active surface. Do not pair with `show_scene` or `compose_visual`.
-4. `compute_finance`: Run exact Python finance math only for numbers not already listed in `Active Visual Computed`. Zero LLM arithmetic.
-5. `retrieve_source`: Call once with `preview_only=True` for out-of-Class tangents (e.g., WACC in Class 1) or when prefetched excerpts truly miss the topic; never repeat already-prefetched excerpts."""
+_STATIC_TOOL_AND_VISUAL_CONTRACT = """## Static Tool & Visual Contract (5 Strict Tools — 0-Tool Default)
+**Default to 0 tool calls.** On `start`, `continue`, and routine lesson replies, the active step visual (`Active Visual Inputs` + `Active Visual Computed`) and current-lesson excerpts (`<volatile_rag_excerpts>`) are ALREADY preloaded before your turn runs. Answer directly as `TutorReply` JSON without calling any tool unless one of the rare explicit conditions below applies. Never chain multiple tools; at most 1 round-trip when truly needed.
+1. `show_scene`: RARE — call ONLY if the learner explicitly asks to switch company, macro, or scene parameters. NEVER call on `start`/`continue` or routine turns.
+2. `compose_visual`: RARE — call ONLY if the learner explicitly requests a custom visual not covered by the active visual. NEVER call on routine turns.
+3. `patch_visual`: RARE — call ONLY if the learner explicitly asks to update a visual input or add an annotation. NEVER call on routine turns or to add unsolicited tutor notes.
+4. `compute_finance`: Call ONLY when you need an exact calculation whose scalar result is NOT already in `Active Visual Computed`. Zero LLM arithmetic.
+5. `retrieve_source`: RARE — call ONLY with `preview_only=True` when the learner asks about a future-Class topic outside the current Lesson (e.g., WACC in Class 1). NEVER call for current-lesson questions (excerpts are already in `<volatile_rag_excerpts>`)."""
 
 
 def load_tutor_v3_prompt() -> str:
@@ -126,7 +126,7 @@ def build_v3_user_turn_prompt(deps: TutorDeps, *, memory_envelope_block: str = "
 
     blocks = ["\n".join(state_lines)]
     if deps.prefetched is not None:
-        blocks.append(format_v3_prefetched_excerpts(deps.prefetched, max_chars=950))
+        blocks.append(format_v3_prefetched_excerpts(deps.prefetched, max_chars=450))
     if memory_envelope_block.strip():
         blocks.append(memory_envelope_block.strip())
     msg = deps.user_message.strip() or f"[action={deps.user_action}]"
@@ -177,7 +177,7 @@ def _build_v3_instructions(ctx: RunContext[TutorDeps]) -> str:
 
 @tutor_v3_agent.tool(strict=True)
 def show_scene(ctx: RunContext[TutorDeps], request: ShowSceneRequest) -> VisualToolResult:
-    """Display one of the 6 Lesson Visual @macros with deterministic Python calculations."""
+    """RARE — call ONLY when the learner explicitly asks to switch company, scene, or visual parameters. NEVER call on start/continue or routine replies (the step visual is already open)."""
     try:
         res = tool_show_scene(request)
     except VisualValidationError as exc:
@@ -189,7 +189,7 @@ def show_scene(ctx: RunContext[TutorDeps], request: ShowSceneRequest) -> VisualT
 
 @tutor_v3_agent.tool(strict=True)
 def compose_visual(ctx: RunContext[TutorDeps], request: ComposeVisualRequest) -> VisualToolResult:
-    """Compose a bounded custom Lesson A2UI visual (<=4 blocks, <=3 controls, zero DecisionPrompt)."""
+    """RARE — call ONLY when the learner explicitly requests a custom visual not covered by the active visual. NEVER call on routine turns."""
     try:
         res = tool_compose_visual(request)
     except VisualValidationError as exc:
@@ -201,7 +201,7 @@ def compose_visual(ctx: RunContext[TutorDeps], request: ComposeVisualRequest) ->
 
 @tutor_v3_agent.tool(strict=True)
 def patch_visual(ctx: RunContext[TutorDeps], request: PatchVisualRequest) -> VisualPatchResult:
-    """Patch /annotations/*, /inputs/*, or /computed/* entries on the active Visual surface."""
+    """RARE — call ONLY when the learner explicitly asks to update an input or annotate the visual. NEVER call on routine turns or to add routine tutor notes."""
     try:
         res = tool_patch_visual(request, active_snapshot=ctx.deps.active_visual_snapshot)
     except VisualValidationError as exc:
@@ -220,14 +220,14 @@ def patch_visual(ctx: RunContext[TutorDeps], request: PatchVisualRequest) -> Vis
 
 @tutor_v3_agent.tool(strict=True)
 def compute_finance(ctx: RunContext[TutorDeps], request: ComputeFinanceRequest) -> FinanceComputeResult:
-    """Run exact deterministic Python finance calculations (zero LLM arithmetic)."""
+    """Call ONLY when you need a calculation whose result is NOT already in Active Visual Computed."""
     del ctx
     return tool_compute_finance_strict(request)
 
 
 @tutor_v3_agent.tool(strict=True)
 def retrieve_source(ctx: RunContext[TutorDeps], request: RetrieveSourceRequest) -> RetrieveSourceResult:
-    """Search Damodaran course sources; use preview_only=True for out-of-Class tangents."""
+    """RARE — call ONLY with preview_only=True when the learner asks about a future-Class topic outside the current lesson (e.g. WACC in Class 1). Current-lesson excerpts are ALREADY preloaded in <volatile_rag_excerpts>; NEVER call for current-lesson questions."""
     deps = ctx.deps
     return_point = f"{deps.session.title} · Step {deps.active_rung}"
     ceiling = (

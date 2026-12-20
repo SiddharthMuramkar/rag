@@ -18,6 +18,7 @@ from agent.lesson_ops import should_escalate_to_deep_tutor
 from agent.memory_envelope import attach_volatile_memory_envelope
 from agent.ports import MasteryStorePort
 from agent.prefetch import PrefetchedTurnContext, prefetch_turn_context, resolve_allowed_tracks
+from agent.prompt_cache import build_v2_cached_history, remember_turn_prompt
 from agent.tutor_types import PlannedTurn, TurnVisualContext, TutorDeps, TutorTurnExecution, ViewportMode
 from agent.weave import resolve_lesson_weave
 from core.dag import ConceptGraph
@@ -187,7 +188,6 @@ def prepare_planned_turn_deps(
     raw_events = list_widget_events(db, user_id=user_id, session_id=session.session_id, limit=5)
     prior_turns = list_lesson_turns(db, user_id=user_id, session_id=session.session_id)
     recent_events = filter_fresh_widget_events(raw_events, prior_turns)
-    message_history = build_message_history(prior_turns, max_turns=6)
     scoped_retrieval = SessionScopedRetrieval(retrieval, session.session_id)
     max_diff = graph.get(plan.active_concept_id).difficulty
     completed_sessions = list_completed_session_ids(db, user_id=user_id)
@@ -232,11 +232,12 @@ def prepare_planned_turn_deps(
         deps, prompt = configure_v3_deps_and_prompt(
             deps, lesson=active_lesson, plan=plan, memory_envelope=memory_envelope
         )
-        return deps, prompt, message_history
+        remember_turn_prompt(user_id, session.session_id, len(prior_turns), prompt)
+        return deps, prompt, build_v2_cached_history(prior_turns, user_id=user_id, session_id=session.session_id)
     base_prompt = (
         plan.user_message.strip() or f"Learner action: {action} on beat {plan.beat.beat_id} ({plan.beat.title})."
     )
-    return deps, attach_volatile_memory_envelope(base_prompt, memory_envelope), message_history
+    return deps, attach_volatile_memory_envelope(base_prompt, memory_envelope), build_message_history(prior_turns)
 
 
 def finalize_turn_persistence(

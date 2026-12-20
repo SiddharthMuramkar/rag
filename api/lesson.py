@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from agent.ports import PUBLIC_MODEL_ERROR_MESSAGE, ModelExecutionError
 from agent.service import LessonState, SessionLockedError, TutorLessonService, UnknownSessionError
-from agent.tutor_stream import stream_lesson_turn_sse
+from agent.tutor_stream import start_or_resume_lesson_async, stream_lesson_turn_sse
 from agent.tutor_types import LadderCommand, TurnVisualContext, ViewportMode
 from api.identity import resolve_user_id
 from core.domain import BeatId, ConceptId, LessonProgress, RungNumber, SessionId
@@ -91,12 +91,12 @@ def _retrieval_http_error() -> HTTPException:
 
 
 @router.post("/{session_id}/start", response_model=LessonState)
-def post_start_or_resume_lesson(session_id: SessionId, request: Request) -> LessonState:
+async def post_start_or_resume_lesson(session_id: SessionId, request: Request) -> LessonState:
     """Start a Session at Beat 1 or restore exact beat position, turns, remediation, and widget state."""
     service: TutorLessonService = request.app.state.lesson_service
     user_id = resolve_user_id(request)
     try:
-        return service.start_or_resume(user_id=user_id, session_id=session_id)
+        return await start_or_resume_lesson_async(service, user_id=user_id, session_id=session_id)
     except UnknownSessionError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except SessionLockedError as exc:

@@ -134,6 +134,30 @@ async def stream_tutor_turn(
     yield (None, execution)
 
 
+async def start_or_resume_lesson_async(
+    service: TutorLessonService, *, user_id: UserId, session_id: SessionId
+) -> LessonState:
+    """Start or resume on the active event loop so v2_ladder warms the pooled HTTP socket."""
+    prepared = await asyncio.to_thread(service.prepare_start_or_resume, user_id=user_id, session_id=session_id)
+    if not isinstance(prepared, PreparedTurn):
+        return prepared
+    run_async = getattr(service.model_port, "run_structured_async", None)
+    if prepared.lesson.pedagogy_version != "v2_ladder" or not callable(run_async):
+        return await asyncio.to_thread(service.execute_prepared_turn, user_id, prepared)
+    build_pre_prose_visual_payload(prepared.deps)
+    call_site: CallSite = "tutor_deep" if prepared.deps.use_deep_tutor else "tutor"
+    res = await run_async(
+        agent=tutor_v3_agent, user_prompt=prepared.prompt, deps=prepared.deps,
+        call_site=call_site, prompt_version=PROMPT_V3_VERSION,
+        session_id=prepared.deps.session.session_id, message_history=prepared.message_history,
+    )
+    execution = TutorTurnExecution(
+        turn=assemble_tutor_turn(prepared.deps, res.output), reply=res.output,
+        call_record=res.call_record, retry_count=res.retry_count,
+    )
+    return await asyncio.to_thread(service.finalize_prepared_turn, user_id=user_id, prepared=prepared, execution=execution)
+
+
 async def stream_lesson_turn_sse(
     service: TutorLessonService,
     *,
@@ -170,18 +194,10 @@ async def stream_lesson_turn_sse(
     try:
         prepared_or_state = await asyncio.to_thread(
             service.prepare_submitted_turn,
-            user_id=user_id,
-            session_id=session_id,
-            action=action,
-            message=message,
-            beat_id=beat_id,
-            rung=rung,
-            concept_id=concept_id,
-            ladder_command=ladder_command,
-            selected_choice=selected_choice,
-            viewport=viewport,
-            client_turn_id=client_turn_id,
-            visual_context=visual_context,
+            user_id=user_id, session_id=session_id, action=action, message=message,
+            beat_id=beat_id, rung=rung, concept_id=concept_id, ladder_command=ladder_command,
+            selected_choice=selected_choice, viewport=viewport,
+            client_turn_id=client_turn_id, visual_context=visual_context,
         )
     except ModelExecutionError as exc:
         _LOGGER.warning("Turn preparation model call failed: call_id=%s", exc.call_record.call_id)
@@ -224,10 +240,8 @@ async def stream_lesson_turn_sse(
     final_execution: TutorTurnExecution | None = None
     try:
         async for chunk, execution in stream_tutor_turn(
-            deps=prepared.deps,
-            user_prompt=prepared.prompt,
-            model_port=service.model_port,
-            message_history=prepared.message_history,
+            deps=prepared.deps, user_prompt=prepared.prompt,
+            model_port=service.model_port, message_history=prepared.message_history,
         ):
             if chunk is not None:
                 if chunk.kind == "status" and chunk.status and chunk.status != last_status:
@@ -270,10 +284,7 @@ async def stream_lesson_turn_sse(
 
     try:
         final_state = await asyncio.to_thread(
-            service.finalize_prepared_turn,
-            user_id=user_id,
-            prepared=prepared,
-            execution=final_execution,
+            service.finalize_prepared_turn, user_id=user_id, prepared=prepared, execution=final_execution
         )
     except Exception:
         _LOGGER.exception("Failed to persist streamed tutor turn for session=%s", session_id)

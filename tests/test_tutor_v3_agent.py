@@ -553,3 +553,88 @@ def test_configure_v3_deps_and_prompt_pre_populates_active_visual_and_computed_i
     assert static_1 == static_2
     assert "0 tool calls" in static_1
     assert graph.get(deps.active_concept_id).concept_id == deps.active_concept_id
+
+
+def test_v2_prompt_cache_replays_verbatim_prompt_json_and_evicts_lru() -> None:
+    import json
+
+    from agent.prompt_cache import (
+        _MAX_SESSIONS,
+        build_v2_cached_history,
+        clear_prompt_cache,
+        get_turn_prompts,
+        remember_turn_prompt,
+    )
+    from core.domain import TutorTurn
+    from persistence.lessons import LessonTurnEntry
+
+    clear_prompt_cache()
+    try:
+        sid = "session.1_01_financial_statements_overview"
+        exact_t0 = "<volatile_turn_state>\nExact Start Prompt\n</volatile_turn_state>"
+        remember_turn_prompt("u1", sid, 0, exact_t0)
+        entry = LessonTurnEntry(
+            turn_id="turn.1",
+            turn_index=0,
+            session_id=sid,
+            beat_id="beat.1_01_financial_statements_overview.rung_1",
+            user_action="start",
+            user_message="",
+            tutor_turn=TutorTurn(say=[Paragraph(text="Welcome to the clinic.")], advance=False),
+            created_at=datetime.now(UTC),
+        )
+        history = build_v2_cached_history([entry], user_id="u1", session_id=sid, max_turns=6)
+        assert len(history) == 2
+        assert history[0].parts[0].content == exact_t0
+        assistant_payload = json.loads(str(history[1].parts[0].content))
+        assert assistant_payload["say"][0]["text"] == "Welcome to the clinic."
+        assert assistant_payload["advance_suggestion"] is False
+
+        # Fallback when prompt index is absent (e.g. cold restart)
+        history_miss = build_v2_cached_history([entry], user_id="u-missing", session_id=sid, max_turns=6)
+        assert "action=start" in str(history_miss[0].parts[0].content)
+
+        # LRU eviction keeps cache bounded at _MAX_SESSIONS
+        for idx in range(_MAX_SESSIONS + 5):
+            remember_turn_prompt(f"u_lru_{idx}", sid, 0, f"prompt {idx}")
+        assert get_turn_prompts("u1", sid) == {}
+        assert get_turn_prompts(f"u_lru_{_MAX_SESSIONS + 4}", sid)[0] == f"prompt {_MAX_SESSIONS + 4}"
+    finally:
+        clear_prompt_cache()
+
+
+def test_validate_reassembly_skips_self_reassembly_only() -> None:
+    from agent.tutor_validation import validate_reassembly
+
+    self_rem = RemediationPath(
+        path_id="rem.self",
+        user_id="user.local",
+        session_id="session.1_04_cashflow_statements",
+        target_concept_id="concept.operating_income_ebit",
+        frontier_concept_id="concept.operating_income_ebit",
+        steps=[RemediationStep(concept_id="concept.operating_income_ebit", demonstrated=True)],
+        created_at=datetime.now(UTC),
+    )
+    self_deps = _make_deps(
+        pedagogy_version="v2_ladder", active_remediation=self_rem, needs_reassembly=True, user_action="confused"
+    )
+    # Must NOT raise even though literal target name is absent
+    validate_reassembly(self_deps, TutorReply(say=[Paragraph(text="Let's focus on cash timing.")]))
+
+    distinct_rem = RemediationPath(
+        path_id="rem.distinct",
+        user_id="user.local",
+        session_id="session.1_04_cashflow_statements",
+        target_concept_id="concept.operating_income_ebit",
+        frontier_concept_id="concept.accrual_vs_cash",
+        steps=[
+            RemediationStep(concept_id="concept.accrual_vs_cash", demonstrated=True),
+            RemediationStep(concept_id="concept.operating_income_ebit", demonstrated=False),
+        ],
+        created_at=datetime.now(UTC),
+    )
+    distinct_deps = _make_deps(
+        pedagogy_version="v2_ladder", active_remediation=distinct_rem, needs_reassembly=True, user_action="answer_check"
+    )
+    with pytest.raises(ModelRetry, match="Reassembly"):
+        validate_reassembly(distinct_deps, TutorReply(say=[Paragraph(text="Great work on timing.")]))

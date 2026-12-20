@@ -420,3 +420,21 @@ def test_h6_streaming_offloads_sync_db_and_fallback_calls_off_event_loop() -> No
             real_port._persist_record = orig_persist  # type: ignore[method-assign]
     finally:
         app.state.db.close()
+
+
+def test_parse_partial_paragraphs_ignores_incomplete_concept_ids() -> None:
+    from agent.adapters.event_stream import _parse_partial_paragraphs
+
+    raw = (
+        '{"say":[{"text":"Cash flow differs from profit.",'
+        '"terms":["concept.","concept.d","concept.accrual_accounting"]}]}'
+    )
+    paragraphs = _parse_partial_paragraphs(raw)
+    assert len(paragraphs) == 1
+    assert paragraphs[0].terms == ["concept.accrual_accounting"]
+
+    # Partial trailing string inside terms also must never raise ValidationError
+    raw_partial = '{"say":[{"text":"Cash is timing.","terms":["concept.d'
+    paragraphs_partial = _parse_partial_paragraphs(raw_partial)
+    assert len(paragraphs_partial) == 1
+    assert paragraphs_partial[0].terms == []

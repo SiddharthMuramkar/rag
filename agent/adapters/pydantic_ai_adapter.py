@@ -10,10 +10,9 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
-import logfire
 import pydantic_ai
 from pydantic_ai import Agent
-from pydantic_ai.messages import ModelMessage, RetryFeedbackPart, RetryPromptPart, ToolReturnPart
+from pydantic_ai.messages import ModelMessage
 from pydantic_ai.usage import UsageLimits
 
 from agent.adapters.event_stream import StreamRunOutcome, stream_agent_events
@@ -22,10 +21,10 @@ from agent.adapters.provider_factory import (
     build_fallback_sites,
     build_model_settings,
     construct_provider_model,
-    logfire_ready,
     resolve_winning_model_info,
 )
 from agent.adapters.redaction import redact_provider_error
+from agent.adapters.runtime_helpers import count_retries, emit_logfire_model_call, get_pooled_http_client
 from agent.ports import (
     CallSite,
     DepsT,
@@ -60,41 +59,12 @@ class _CallMeta:
     tracker: FallbackTracker
 
 
-def _count_retries(messages: Sequence[ModelMessage]) -> int:
-    return sum(
-        1
-        for msg in messages
-        for part in msg.parts
-        if isinstance(part, (RetryPromptPart, RetryFeedbackPart))
-        or (isinstance(part, ToolReturnPart) and part.retry is not None)
-    )
+_count_retries = count_retries
+_emit_logfire_model_call = emit_logfire_model_call
 
 
 def _usage_limits_for_site(call_site: CallSite) -> UsageLimits | None:
     return UsageLimits(request_limit=_TUTOR_REQUEST_LIMIT) if call_site in ("tutor", "tutor_deep") else None
-
-
-def _emit_logfire_model_call(record: ModelCallRecord) -> None:
-    if not logfire_ready():
-        return
-    logfire.info(
-        "model_call",
-        call_id=record.call_id,
-        call_site=record.call_site,
-        provider=record.provider,
-        model_id=record.model_id,
-        prompt_version=record.prompt_version,
-        reasoning_effort=record.reasoning_effort,
-        input_tokens=record.input_tokens,
-        cached_input_tokens=record.cached_input_tokens,
-        output_tokens=record.output_tokens,
-        ttft_ms=record.ttft_ms,
-        latency_ms=record.latency_ms,
-        fallback_used=record.fallback_used,
-        first_attempt_valid=record.first_attempt_valid,
-        error=record.error,
-        session_id=record.session_id,
-    )
 
 
 class PydanticAIModelAdapter:
@@ -137,13 +107,16 @@ class PydanticAIModelAdapter:
 
     def _build_model(self, meta: _CallMeta, *, deps: Any) -> Any:
         if _construct_provider_model is construct_provider_model:
+            http_client = self._http_client
+            if http_client is None and meta.site.provider != "offline":
+                http_client = get_pooled_http_client()
             return construct_provider_model(
                 meta.site,
                 call_site=meta.call_site,
                 deps=deps,
                 fallback_model=self._config.fallback_model,
                 tracker=meta.tracker,
-                http_client=self._http_client,
+                http_client=http_client,
             )
         return _construct_provider_model(meta.site, call_site=meta.call_site, deps=deps)
 
@@ -235,15 +208,44 @@ class PydanticAIModelAdapter:
                 message_history=list(message_history) if message_history else None,
                 usage_limits=_usage_limits_for_site(call_site),
             )
-            ttft_ms = max(0, int((time.perf_counter() - meta.t0) * 1000))
             record, retry_count = self._build_success_record(
-                meta, usage=result.usage, new_msgs=result.new_messages(), ttft_ms=ttft_ms
+                meta, usage=result.usage, new_msgs=result.new_messages(), ttft_ms=None
             )
             return ModelRunResult(
                 output=result.output, call_record=self._persist_record(record), retry_count=retry_count
             )
         except Exception as exc:
             err_record = self._persist_record(self._build_error_record(meta, exc))
+            raise self._make_execution_error(meta, err_record, exc) from exc
+
+    async def run_structured_async(
+        self,
+        *,
+        agent: Agent[DepsT, OutputT],
+        user_prompt: str,
+        deps: DepsT,
+        call_site: CallSite,
+        prompt_version: str,
+        session_id: SessionId | None = None,
+        message_history: Sequence[ModelMessage] | None = None,
+    ) -> ModelRunResult[OutputT]:
+        meta = self._start_call(call_site=call_site, prompt_version=prompt_version, session_id=session_id)
+        try:
+            result = await agent.run(
+                user_prompt,
+                deps=deps,
+                model=self._build_model(meta, deps=deps),
+                model_settings=self._settings_for(meta.site),
+                message_history=list(message_history) if message_history else None,
+                usage_limits=_usage_limits_for_site(call_site),
+            )
+            record, retry_count = self._build_success_record(
+                meta, usage=result.usage, new_msgs=result.new_messages(), ttft_ms=None
+            )
+            record = await asyncio.to_thread(self._persist_record, record)
+            return ModelRunResult(output=result.output, call_record=record, retry_count=retry_count)
+        except Exception as exc:
+            err_record = await asyncio.to_thread(self._persist_record, self._build_error_record(meta, exc))
             raise self._make_execution_error(meta, err_record, exc) from exc
 
     async def run_structured_stream(

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from agent.ports import ModelRoutingConfig, ModelSiteConfig
@@ -735,8 +737,8 @@ def test_sse_hard_semantic_rejection_emits_reset_then_streams_retry(monkeypatch:
     from persistence.model_calls import list_model_calls
 
     calls = 0
-    # Over-length confused reply (> 85 words) triggers hard semantic ModelRetry on attempt 1
-    too_long_text = " ".join(["cashflow"] * 100)
+    # Over-length routine reply (> 320 words on v2_ladder) triggers hard semantic ModelRetry on attempt 1
+    too_long_text = " ".join(["cashflow"] * 340)
     clean_text = "The Accounting Identity simply means what the clinic owns equals what it owes plus owner equity."
 
     def _sync_fn(_msgs: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
@@ -765,7 +767,7 @@ def test_sse_hard_semantic_rejection_emits_reset_then_streams_retry(monkeypatch:
             )
             res = client.post(
                 f"/api/lesson/{sid}/turn/stream",
-                json={"action": "confused", "message": "I am lost"},
+                json={"action": "message", "message": "Explain cash flow briefly."},
             )
             assert res.status_code == 200
             frames = _parse_sse(res.text)
@@ -871,12 +873,13 @@ def test_model_call_emits_telemetry_fields_to_logfire(monkeypatch: pytest.Monkey
     from datetime import UTC, datetime
 
     import agent.adapters.pydantic_ai_adapter as adapter_mod
+    import agent.adapters.runtime_helpers as runtime_helpers_mod
     from core.domain import ModelCallRecord
 
     logged: list[tuple[str, dict[str, object]]] = []
-    monkeypatch.setattr(adapter_mod, "logfire_ready", lambda: True)
+    monkeypatch.setattr(runtime_helpers_mod, "logfire_ready", lambda: True)
     monkeypatch.setattr(
-        adapter_mod.logfire,
+        runtime_helpers_mod.logfire,
         "info",
         lambda msg, **kwargs: logged.append((msg, kwargs)),
     )
@@ -1071,3 +1074,45 @@ def test_read_ladder_state_logs_warning_on_corrupt_state(caplog: pytest.LogCaptu
 
     assert state.rungs_visited == [2]
     assert any("Corrupt persisted ladder state" in rec.getMessage() for rec in caplog.records)
+
+
+def test_non_streaming_ttft_is_none_and_http_pool_is_loop_scoped() -> None:
+    import asyncio
+
+    import httpx2
+    from pydantic_ai import Agent
+    from pydantic_ai.models.function import FunctionModel
+
+    from agent.adapters.pydantic_ai_adapter import PydanticAIModelAdapter
+    from agent.adapters.runtime_helpers import get_pooled_http_client
+
+    assert get_pooled_http_client() is None
+
+    async def _check_same_client() -> tuple[Any, Any]:
+        return get_pooled_http_client(), get_pooled_http_client()
+
+    c1, c2 = asyncio.run(_check_same_client())
+    assert isinstance(c1, httpx2.AsyncClient)
+    assert c1 is c2
+
+    adapter = PydanticAIModelAdapter(config=ModelRoutingConfig.offline_defaults())
+
+    def _dummy_fn(_messages: Any, _info: Any) -> Any:
+        from pydantic_ai.messages import ModelResponse, TextPart
+
+        return ModelResponse(parts=[TextPart(content="ok")])
+
+    dummy_agent: Agent[None, str] = Agent(model=FunctionModel(_dummy_fn), output_type=str)
+    # Patch _build_model to return offline FunctionModel for both sync and async paths
+    adapter._build_model = lambda _meta, *, deps: FunctionModel(_dummy_fn)  # type: ignore[method-assign]
+    sync_res = adapter.run_structured(
+        agent=dummy_agent, user_prompt="hi", deps=None, call_site="check_grading", prompt_version="test_v1"
+    )
+    assert sync_res.call_record.ttft_ms is None
+
+    async_res = asyncio.run(
+        adapter.run_structured_async(
+            agent=dummy_agent, user_prompt="hi", deps=None, call_site="check_grading", prompt_version="test_v1"
+        )
+    )
+    assert async_res.call_record.ttft_ms is None

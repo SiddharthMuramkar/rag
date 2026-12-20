@@ -141,7 +141,8 @@ class TutorLessonService:
         progress = get_lesson_progress(self._db, user_id=user_id, session_id=sid) or prepared.plan.progress
         return self._build_state(user_id, prepared.session, prepared.lesson, progress)
 
-    def _execute_prepared(self, user_id: UserId, prepared: PreparedTurn) -> LessonState:
+    def execute_prepared_turn(self, user_id: UserId, prepared: PreparedTurn) -> LessonState:
+        """Execute a prepared sync turn and persist its outcome."""
         runner = run_tutor_v3_turn if prepared.lesson.pedagogy_version == "v2_ladder" else run_tutor_turn
         execution = runner(
             deps=prepared.deps,
@@ -151,8 +152,10 @@ class TutorLessonService:
         )
         return self.finalize_prepared_turn(user_id=user_id, prepared=prepared, execution=execution)
 
-    def start_or_resume(self, *, user_id: UserId, session_id: SessionId) -> LessonState:
-        """Start a Session at Step/Rung 1 or restore exact position, turns, remediation, and visual state (§4.1)."""
+    _execute_prepared = execute_prepared_turn
+
+    def prepare_start_or_resume(self, *, user_id: UserId, session_id: SessionId) -> PreparedTurn | LessonState:
+        """Load session and return resumed state or a prepared Step/Rung 1 start turn."""
         session, lesson, existing = self._load_unlocked_session(user_id, session_id)
         if existing is not None and list_lesson_turns(self._db, user_id=user_id, session_id=session_id):
             return self._build_state(user_id, session, lesson, existing)
@@ -164,10 +167,14 @@ class TutorLessonService:
             widget_states={},
             updated_at=self._clock(),
         )
-        prepared = self._prepare_planned_turn(
+        return self._prepare_planned_turn(
             user_id=user_id, session=session, lesson=lesson, action="start", plan=plan_start_turn(lesson, progress)
         )
-        return self._execute_prepared(user_id, prepared)
+
+    def start_or_resume(self, *, user_id: UserId, session_id: SessionId) -> LessonState:
+        """Start a Session at Step/Rung 1 or restore exact position, turns, remediation, and visual state (§4.1)."""
+        prepared = self.prepare_start_or_resume(user_id=user_id, session_id=session_id)
+        return self.execute_prepared_turn(user_id, prepared) if isinstance(prepared, PreparedTurn) else prepared
 
     def save_progress(
         self,

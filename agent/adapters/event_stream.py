@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import re
 import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Any
 
 import pydantic_core
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 from pydantic_ai import Agent
 from pydantic_ai.messages import (
     FunctionToolCallEvent,
@@ -44,6 +45,7 @@ TOOL_STATUS_COPY: dict[str, str] = {
 
 DEFAULT_TOOL_STATUS = "Working through your question…"
 RESET_STATUS_COPY = "Refining the explanation…"
+_CONCEPT_ID_RE = re.compile(r"^concept\.[a-z0-9][a-z0-9._-]{1,96}$")
 
 
 @dataclass
@@ -111,7 +113,7 @@ def _parse_partial_paragraphs(raw_json: str) -> list[Paragraph]:
         if not isinstance(raw_text, str) or not raw_text.strip():
             continue
         clean_text = replace_internal_terms(raw_text)
-        terms = [t for t in item.get("terms", []) if isinstance(t, str) and t.startswith("concept.")]
+        terms = [t for t in item.get("terms", []) if isinstance(t, str) and _CONCEPT_ID_RE.fullmatch(t)]
         refs: list[SourceRef] = []
         raw_refs = item.get("source_refs")
         if isinstance(raw_refs, list):
@@ -121,7 +123,10 @@ def _parse_partial_paragraphs(raw_json: str) -> list[Paragraph]:
                         refs.append(SourceRef.model_validate(ref))
                     except Exception:
                         pass
-        paragraphs.append(Paragraph(text=clean_text, terms=terms, source_refs=refs))
+        try:
+            paragraphs.append(Paragraph(text=clean_text, terms=terms, source_refs=refs))
+        except ValidationError:
+            continue
     return paragraphs
 
 

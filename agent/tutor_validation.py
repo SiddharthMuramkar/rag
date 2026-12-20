@@ -88,6 +88,8 @@ def validate_reassembly(deps: TutorDeps, output: TutorTurn | TutorReply) -> None
     """Enforce that reassembly turns explicitly connect the frontier concept back to the target concept (§5.2)."""
     if not deps.needs_reassembly or deps.active_remediation is None:
         return
+    if deps.active_remediation.frontier_concept_id == deps.active_remediation.target_concept_id:
+        return
     combined = " ".join(p.text.lower() for p in output.say)
     target_name = deps.concept_graph.get(deps.active_remediation.target_concept_id).name.lower()
     frontier_name = deps.concept_graph.get(deps.active_remediation.frontier_concept_id).name.lower()
