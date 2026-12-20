@@ -12,7 +12,7 @@ from agent.ladder_state import coerce_rung, get_rung, read_ladder_state
 from agent.memory_envelope import VolatileMemoryEnvelope, assemble_memory_envelope, format_volatile_memory_envelope
 from agent.prefetch import record_deterministic_mastery
 from agent.tutor_types import PlannedTurn, TutorDeps, TutorTurnExecution
-from agent.tutor_v3 import build_v3_user_turn_prompt
+from agent.tutor_v3 import build_pre_prose_visual_payload, build_v3_user_turn_prompt
 from core.domain import (
     ConceptId,
     GoalEvidenceStatus,
@@ -129,6 +129,7 @@ def configure_v3_deps_and_prompt(
     deps.practice_passed = plan.practice_passed
     deps.review_handoff = plan.review_handoff
     deps.max_difficulty = deps.concept_graph.get(plan.active_concept_id).difficulty
+    build_pre_prose_visual_payload(deps)
     memory_block = format_volatile_memory_envelope(memory_envelope)
     return deps, build_v3_user_turn_prompt(deps, memory_envelope_block=memory_block)
 

@@ -498,3 +498,58 @@ def test_tutor_v3_usage_limits_and_a2ui_sse_event_mapping(monkeypatch: pytest.Mo
     with pytest.raises(ModelExecutionError):
         run_tutor_v3_turn(deps=deps, user_prompt="Help", model_port=adapter)
     assert call_count <= 4
+
+
+def test_configure_v3_deps_and_prompt_pre_populates_active_visual_and_computed_idempotently(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from agent.ladder_persistence import configure_v3_deps_and_prompt
+    from agent.memory_envelope import VolatileMemoryEnvelope
+    from agent.tutor_types import PlannedTurn
+    from agent.tutor_v3 import build_pre_prose_visual_payload, build_v3_static_instructions
+    from core.domain import LessonProgress
+
+    graph, session, lesson = _fixture_graph_session_lesson()
+    deps = _make_deps(active_rung=1, user_action="start")
+    progress = LessonProgress(
+        user_id="user.local",
+        session_id=session.session_id,
+        current_beat_id=deps.beat.beat_id,
+        completed_beat_ids=[],
+        widget_states={},
+        active_rung=1,
+        updated_at=datetime.now(UTC),
+    )
+    plan = PlannedTurn(
+        beat=deps.beat,
+        progress=progress,
+        active_concept_id=deps.active_concept_id,
+        active_rung=1,
+        ladder_phase="rung",
+    )
+    envelope = VolatileMemoryEnvelope()
+
+    configured, prompt = configure_v3_deps_and_prompt(
+        deps, lesson=lesson, plan=plan, memory_envelope=envelope
+    )
+    assert configured.active_visual_snapshot is not None
+    assert configured.pre_prose_visual_payload is not None
+    assert "surf.clinic_scenario" in prompt
+    assert "Active Visual Computed:" in prompt
+    assert "Active Visual Inputs: None" not in prompt
+
+    # Subsequent build_pre_prose_visual_payload calls must reuse cached payload without re-resolving
+    def _fail_recompute(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError("resolve_step_opening_visual must not run twice for the same turn")
+
+    monkeypatch.setattr("agent.tutor_v3.resolve_step_opening_visual", _fail_recompute)
+    cached = build_pre_prose_visual_payload(configured)
+    assert cached is configured.pre_prose_visual_payload
+
+    # Static prefix remains byte-identical across rungs with tool-restraint guidance
+    deps_r2 = _make_deps(active_rung=2, user_action="continue")
+    static_1 = build_v3_static_instructions(configured)
+    static_2 = build_v3_static_instructions(deps_r2)
+    assert static_1 == static_2
+    assert "0 tool calls" in static_1
+    assert graph.get(deps.active_concept_id).concept_id == deps.active_concept_id

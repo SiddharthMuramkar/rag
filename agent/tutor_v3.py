@@ -45,12 +45,13 @@ __all__ = [
 PROMPT_V3_VERSION = "tutor_v3"
 PROMPT_V3_PATH = Path(__file__).resolve().parent / "prompts" / f"{PROMPT_V3_VERSION}.md"
 
-_STATIC_TOOL_AND_VISUAL_CONTRACT = """## Static Tool & Visual Contract (5 Strict Tools)
-1. `show_scene`: Switch or adjust one of the 6 Lesson macros (`clinic_scenario`, `three_statements`, `accrual_vs_cash`, `statement_sorter`, `accounting_cleanup`, `ratio_stress`). Never request `lab_workspace`.
-2. `compose_visual`: Compose a small custom Lesson A2UI visual (`<= 4` stage blocks, `<= 3` controls, zero `DecisionPrompt`, all `/computed/*` bindings resolved).
-3. `patch_visual`: Patch `/annotations/tutor_note`, `/inputs/*`, or `/computed/*` on the active surface.
-4. `compute_finance`: Run exact Python finance calculations via discriminated-union `operation`. Zero LLM arithmetic.
-5. `retrieve_source`: Retrieve grounded Damodaran excerpts. Set `preview_only=True` for out-of-Class tangents so you can give a short plain-English preview and invite the Learner back to the active rung."""
+_STATIC_TOOL_AND_VISUAL_CONTRACT = """## Static Tool & Visual Contract (5 Strict Tools — Tool Restraint)
+Default to **0 tool calls** on `start`, `continue`, and routine turns whenever `<volatile_turn_state>` (`Active Visual Inputs` + `Active Visual Computed`) and `<volatile_rag_excerpts>` already suffice. Never chain multiple visual tools in one turn; keep tool use to at most **1 round-trip** so you return strict `TutorReply` JSON well inside `request_limit=4`.
+1. `show_scene`: Switch/adjust one of the 6 Lesson macros (`clinic_scenario`, `three_statements`, `accrual_vs_cash`, `statement_sorter`, `accounting_cleanup`, `ratio_stress`) only when changing the displayed scene/company/parameters. Never request `lab_workspace`.
+2. `compose_visual`: Compose a custom Lesson A2UI visual (`<= 4` blocks, `<= 3` controls, zero `DecisionPrompt`) only if no macro fits.
+3. `patch_visual`: Patch `/annotations/tutor_note`, `/inputs/*`, or `/computed/*` on the active surface. Do not pair with `show_scene` or `compose_visual`.
+4. `compute_finance`: Run exact Python finance math only for numbers not already listed in `Active Visual Computed`. Zero LLM arithmetic.
+5. `retrieve_source`: Call once with `preview_only=True` for out-of-Class tangents (e.g., WACC in Class 1) or when prefetched excerpts truly miss the topic; never repeat already-prefetched excerpts."""
 
 
 def load_tutor_v3_prompt() -> str:
@@ -143,7 +144,9 @@ def _visual_payload(res: VisualToolResult) -> dict[str, Any]:
 
 
 def build_pre_prose_visual_payload(deps: TutorDeps) -> dict[str, Any] | None:
-    """Resolve and record the deterministic step-opening A2UI Visual before Tutor prose runs."""
+    """Resolve and cache the deterministic step-opening A2UI Visual idempotently before Tutor prose runs."""
+    if deps.pre_prose_visual_payload is not None:
+        return deps.pre_prose_visual_payload
     if deps.pedagogy_version != "v2_ladder" or deps.lesson is None or not deps.lesson.rungs:
         return None
     should_open = deps.user_action in ("start", "continue", "jump_beat") or deps.active_visual_snapshot is None
@@ -154,7 +157,8 @@ def build_pre_prose_visual_payload(deps: TutorDeps) -> dict[str, Any] | None:
     if res is None:
         return None
     deps.active_visual_snapshot = res.snapshot
-    return _visual_payload(res)
+    deps.pre_prose_visual_payload = _visual_payload(res)
+    return deps.pre_prose_visual_payload
 
 
 tutor_v3_agent: Agent[TutorDeps, TutorReply] = Agent(

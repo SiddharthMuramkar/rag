@@ -91,35 +91,50 @@ class TurnVisualContext(BaseModel):
         return self.action_name or (self.action.action_name if self.action is not None else None)
 
 
+def _summarize_entries(
+    entries: list[tuple[str, Any]], *, prefix: str, scalars_only: bool, limit: int
+) -> list[str]:
+    out: list[str] = []
+    for path, val in entries:
+        if not path.startswith(prefix):
+            continue
+        if scalars_only and (isinstance(val, (list, dict)) or val is None):
+            continue
+        out.append(f"{path}={val!r}")
+        if len(out) >= limit:
+            break
+    return out
+
+
 def summarize_visual_context_lines(
     *,
     active_snapshot: VisualSurfaceSnapshot | None,
     visual_state: dict[str, Any],
     visual_context: TurnVisualContext | None,
 ) -> list[str]:
-    """Render concise active Visual input state and immediate changed_inputs deltas for volatile turn prompts."""
+    """Render concise active Visual inputs, scalar computed outputs, and changed_inputs deltas for turn prompts."""
     lines: list[str] = []
+    label: str | None = None
+    entries: list[tuple[str, Any]] = []
     if active_snapshot is not None:
-        inputs = [f"{e.path}={e.value!r}" for e in active_snapshot.data_model if e.path.startswith("/inputs/")]
-        summary = f"Surface {active_snapshot.surface_id} ({active_snapshot.title}): " + (
-            ", ".join(inputs[:8]) if inputs else "default inputs"
-        )
+        label = f"Surface {active_snapshot.surface_id} ({active_snapshot.title})"
+        entries = [(e.path, e.value) for e in active_snapshot.data_model]
     elif isinstance(raw := visual_state.get("active_surface"), dict):
-        title = raw.get("title", "active visual")
+        label = f"Surface ({raw.get('title', 'active visual')})"
         dm = raw.get("data_model") or raw.get("dataModel") or []
-        inputs = [
-            f"{e.get('path')}={e.get('value')!r}"
-            for e in dm
-            if isinstance(e, dict) and str(e.get("path", "")).startswith("/inputs/")
-        ]
-        summary = f"Surface ({title}): " + (", ".join(inputs[:8]) if inputs else "default inputs")
+        entries = [(str(e.get("path", "")), e.get("value")) for e in dm if isinstance(e, dict)]
     elif visual_context is not None and visual_context.data_model:
-        inputs = [f"{e.path}={e.value!r}" for e in visual_context.data_model if e.path.startswith("/inputs/")]
-        sid = visual_context.resolved_surface_id() or "active visual"
-        summary = f"Surface {sid}: " + (", ".join(inputs[:8]) if inputs else "default inputs")
+        label = f"Surface {visual_context.resolved_surface_id() or 'active visual'}"
+        entries = [(e.path, e.value) for e in visual_context.data_model]
+
+    if label is not None:
+        inputs = _summarize_entries(entries, prefix="/inputs/", scalars_only=False, limit=8)
+        computed = _summarize_entries(entries, prefix="/computed/", scalars_only=True, limit=14)
+        lines.append(f"Active Visual Inputs: {label}: " + (", ".join(inputs) if inputs else "default inputs"))
+        if computed:
+            lines.append(f"Active Visual Computed: {', '.join(computed)}")
     else:
-        summary = "None"
-    lines.append(f"Active Visual Inputs: {summary}")
+        lines.append("Active Visual Inputs: None")
     if visual_context is not None:
         deltas = visual_context.resolved_changed_inputs()
         delta_sid = visual_context.resolved_surface_id()
@@ -208,6 +223,7 @@ class TutorDeps(BaseModel):
     goal_evidence: dict[str, GoalEvidenceStatus] = Field(default_factory=dict)
     visual_state: dict[str, Any] = Field(default_factory=dict)
     active_visual_snapshot: VisualSurfaceSnapshot | None = None
+    pre_prose_visual_payload: dict[str, Any] | None = None
     emitted_visual_results: list[dict[str, Any]] = Field(default_factory=list)
     active_practice: PracticeQuestion | None = None
     visual_context: TurnVisualContext | None = None
