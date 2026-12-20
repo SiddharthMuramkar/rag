@@ -210,6 +210,29 @@ def test_sse_stream_captures_true_ttft_visual_order_and_reset_count() -> None:
     assert rec.cited_titles == ["Accrual vs Cash"]
 
 
+def test_extract_paragraphs_and_citations_reads_hydrated_cited_list() -> None:
+    from eval.v2_tutor_benchmark.sse_client import _extract_paragraphs_and_citations
+
+    payload = {
+        "turns": [
+            {
+                "tutor_turn": {
+                    "say": [{"text": "Profit and cash follow different clocks.", "terms": [], "source_refs": []}],
+                    "cited": [
+                        {"title": "Accrual Timing Slide"},
+                        {"title": "Accrual Timing Slide"},
+                        {"title": "Cash Flow Statement Notes"},
+                    ],
+                }
+            }
+        ],
+        "cited": [{"title": "Cash Flow Statement Notes"}, {"title": "Top-Level Exhibit"}],
+    }
+    paragraphs, citations = _extract_paragraphs_and_citations(payload)
+    assert paragraphs == ["Profit and cash follow different clocks."]
+    assert citations == ["Accrual Timing Slide", "Cash Flow Statement Notes", "Top-Level Exhibit"]
+
+
 def test_runner_executes_lesson_visual_lab_sse_and_13_probes_offline(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

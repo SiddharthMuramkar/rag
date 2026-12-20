@@ -640,3 +640,25 @@ def test_validate_reassembly_skips_self_reassembly_only() -> None:
     )
     with pytest.raises(ModelRetry, match="Reassembly"):
         validate_reassembly(distinct_deps, TutorReply(say=[Paragraph(text="Great work on timing.")]))
+
+
+def test_validate_brevity_and_pacing_v2_ladder_caps() -> None:
+    from agent.tutor_validation import validate_brevity_and_pacing
+
+    routine = _make_deps(pedagogy_version="v2_ladder", user_action="message", user_message="Explain book equity.")
+    four_paras_short = TutorReply(
+        say=[Paragraph(text=f"Short paragraph {i}.") for i in range(4)]
+    )
+    with pytest.raises(ModelRetry, match="too dense"):
+        validate_brevity_and_pacing(routine, four_paras_short)
+
+    too_many_words = TutorReply(say=[Paragraph(text=" ".join(["cashflow"] * 241))])
+    with pytest.raises(ModelRetry, match="too dense"):
+        validate_brevity_and_pacing(routine, too_many_words)
+
+    three_paras_ok = TutorReply(say=[Paragraph(text=" ".join(["cash"] * 80)) for _ in range(3)])
+    validate_brevity_and_pacing(routine, three_paras_ok)
+
+    confused = _make_deps(pedagogy_version="v2_ladder", user_action="confused", user_message="I am lost.")
+    validate_brevity_and_pacing(confused, four_paras_short)
+    validate_brevity_and_pacing(confused, too_many_words)

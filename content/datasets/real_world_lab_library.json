@@ -3805,7 +3805,7 @@
       "concept_error_trigger": "Learner calls OCF > Net Income suspicious, claims Costco's negative working capital means cash shortage, or fails to link supplier payables and upfront membership fees to OCF.",
       "concept_error_prompt": "Look at Costco's Balance Sheet (R5) and Cash Flow Statement (R8): Accounts Payable is $22,591M versus $19,324M of Inventories, plus $3,006M of upfront membership fees. Does collecting cash from shoppers before paying suppliers drain cash or create cash?",
       "opinion_stress_trigger": "Learner accurately explains Costco's negative working-capital float and FCF generation.",
-      "opinion_stress_prompt": "Costco holds $21.3B in cash and short-term investments, but negative working capital unwinds fast if warehouse sales shrink and payables come due. How much of that cash would you treat as true excess cash versus a working-capital buffer?"
+      "opinion_stress_prompt": "Costco holds $20,207M in cash and restricted cash (plus $1,094M in short-term investments, $21.3B total liquidity), but negative working capital unwinds fast if warehouse sales shrink and payables come due. How much of that cash would you treat as true excess cash versus a working-capital buffer?"
     },
     {
       "trap_id": "trap.lab1_1.cmg.buybacks_restricted_cash",

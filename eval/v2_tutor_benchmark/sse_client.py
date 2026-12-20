@@ -34,6 +34,16 @@ def _extract_visual_label(payload: dict[str, Any]) -> str | None:
     return "visual_update"
 
 
+def _add_cited_titles(raw_cited: Any, citations: list[str]) -> None:
+    if not isinstance(raw_cited, list):
+        return
+    for ref in raw_cited:
+        if isinstance(ref, dict) and isinstance(ref.get("title"), str):
+            title = ref["title"].strip()
+            if title and title not in citations:
+                citations.append(title)
+
+
 def _extract_paragraphs_and_citations(final_payload: dict[str, Any]) -> tuple[list[str], list[str]]:
     paragraphs: list[str] = []
     citations: list[str] = []
@@ -44,14 +54,17 @@ def _extract_paragraphs_and_citations(final_payload: dict[str, Any]) -> tuple[li
         last = turns[-1]
         if isinstance(last, dict):
             tutor_turn = last.get("tutor_turn")
-            if isinstance(tutor_turn, dict) and isinstance(tutor_turn.get("say"), list):
-                raw_say = tutor_turn["say"]
+            if isinstance(tutor_turn, dict):
+                if isinstance(tutor_turn.get("say"), list):
+                    raw_say = tutor_turn["say"]
+                _add_cited_titles(tutor_turn.get("cited"), citations)
             elif isinstance(last.get("paragraphs"), list):
                 raw_say = last["paragraphs"]
     elif isinstance(final_payload.get("paragraphs"), list):
         raw_say = final_payload["paragraphs"]
     elif isinstance(final_payload.get("say"), list):
         raw_say = final_payload["say"]
+    _add_cited_titles(final_payload.get("cited"), citations)
 
     for item in raw_say:
         if isinstance(item, str) and item.strip():
@@ -60,13 +73,7 @@ def _extract_paragraphs_and_citations(final_payload: dict[str, Any]) -> tuple[li
             text = item.get("text")
             if isinstance(text, str) and text.strip():
                 paragraphs.append(text.strip())
-            refs = item.get("source_refs")
-            if isinstance(refs, list):
-                for ref in refs:
-                    if isinstance(ref, dict) and isinstance(ref.get("title"), str):
-                        title = ref["title"].strip()
-                        if title and title not in citations:
-                            citations.append(title)
+            _add_cited_titles(item.get("source_refs"), citations)
     return paragraphs, citations
 
 
