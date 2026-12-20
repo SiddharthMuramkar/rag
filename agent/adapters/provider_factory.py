@@ -198,7 +198,9 @@ def _construct_single_model(
             return build_offline_item_gen_model(deps)
         raise RuntimeError(f"Offline FunctionModel not implemented for call_site={call_site!r}.")
 
-    api_key = os.getenv(site.api_key_env or "OPENAI_API_KEY", "").strip()
+    if not site.api_key_env:
+        raise RuntimeError(f"Missing api_key_env configuration for provider {site.provider!r}.")
+    api_key = os.getenv(site.api_key_env, "").strip()
     if not api_key:
         raise RuntimeError(f"Missing API key environment variable {site.api_key_env!r} for provider {site.provider!r}.")
 

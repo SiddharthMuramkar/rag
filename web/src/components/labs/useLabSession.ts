@@ -261,8 +261,8 @@ export function useLabSession(labId: string): UseLabSessionResult {
               if (event === "ack") {
                 return;
               }
-              if (event === "status" && isObjectRecord(data) && typeof data.status === "string") {
-                const statusText = data.status;
+              if (event === "status" && isObjectRecord(data) && typeof data.message === "string") {
+                const statusText = data.message;
                 setPendingStream((prev) => (prev ? { ...prev, status: statusText } : prev));
                 return;
               }
@@ -281,8 +281,8 @@ export function useLabSession(labId: string): UseLabSessionResult {
               }
               if (event === "reset") {
                 const resetStatus =
-                  isObjectRecord(data) && typeof data.status === "string"
-                    ? data.status
+                  isObjectRecord(data) && typeof data.reason === "string"
+                    ? data.reason
                     : "Refining the explanation…";
                 setPendingStream((prev) =>
                   prev ? { ...prev, status: resetStatus, paragraphs: [] } : prev,

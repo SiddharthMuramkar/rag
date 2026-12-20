@@ -621,3 +621,131 @@ def test_phase2_accepts_defensible_opinion_verdict_with_zero_buy_sell_advice(tmp
         "you should sell",
     ):
         assert forbidden_advice not in tutor_text
+
+
+def test_neg_wc_float_trap_matches_p12_err_t1_and_skips_p12_err_t2() -> None:
+    from labs.library import get_filing_traps_for_pair
+    from labs.phase2 import match_deterministic_trap_errors
+
+    traps = get_filing_traps_for_pair("lab.1_1", anchor_ticker="COST", peer_ticker="NVDA")
+    t1_hits = match_deterministic_trap_errors(
+        traps=traps,
+        learner_text=(
+            "Costco has negative working capital (-$16,137M) and OCF is way higher than net income, "
+            "so that means Costco is facing a cash shortage."
+        ),
+    )
+    assert [t.trap_id for t in t1_hits] == ["trap.lab1_1.cost.neg_wc_float"]
+
+    t2_hits = match_deterministic_trap_errors(
+        traps=traps,
+        learner_text=(
+            "I revised my brief: shoppers pay cash up front and Costco pays suppliers later "
+            "($22,591M Accounts Payable vs $19,324M Inventory plus $3,006M deferred membership fees), "
+            "so negative working capital creates cash float rather than a shortage."
+        ),
+    )
+    assert t2_hits == []
+
+
+def test_search_lab_guides_logs_warning_on_retrieval_error(tmp_path: object, caplog: object) -> None:
+    import logging
+
+    from labs.turn_runner import _search_lab_guides
+
+    _db, service, _spy, _ret, _lab_repo, _misc, _mast, _record = _build_lab_service(tmp_path)  # type: ignore[arg-type]
+
+    class _FailingRetrieval:
+        def search(self, _query: object) -> list[object]:
+            raise RuntimeError("pinecone timeout")
+
+    failing_deps = service._deps  # type: ignore[attr-defined]
+    from dataclasses import replace
+
+    from labs.library import get_lab_definition
+
+    deps = replace(failing_deps, retrieval=_FailingRetrieval())
+    lab = get_lab_definition("lab.1_1")
+
+    with caplog.at_level(logging.WARNING, logger="labs.turn_runner"):  # type: ignore[attr-defined]
+        chunks = _search_lab_guides(deps, lab, "How does FCF work?")
+
+    assert chunks == []
+    assert any(
+        "Lab guide retrieval failed for lab=lab.1_1" in rec.getMessage()
+        for rec in caplog.records  # type: ignore[attr-defined]
+    )
+
+
+def test_lab_sse_status_message_key_and_reset_reason_redaction(tmp_path: object) -> None:
+    import asyncio
+    from collections.abc import AsyncIterator
+    from datetime import UTC, datetime
+    from typing import Any
+
+    from agent.ports import ModelRunResult, StreamChunk
+    from core.domain import ModelCallRecord, Paragraph
+    from labs.prompts import LabHintReply
+    from labs.stream import stream_lab_turn_sse
+
+    class _ResettingStreamPort:
+        def run_structured(self, **_kw: Any) -> Any:
+            raise AssertionError("streaming path expected")
+
+        async def run_structured_stream(self, **_kw: Any) -> AsyncIterator[StreamChunk[Any]]:
+            yield StreamChunk(kind="status", status="Checking filing ratios…", is_final=False)
+            yield StreamChunk(
+                kind="reset",
+                status="Raw leak https://internal.example.com sk-abc123 Traceback",
+                reason="ValidationError: postgres://secret@host/db",
+                is_final=False,
+            )
+            reply = LabHintReply(
+                say=[Paragraph(text="Look at operating cash flow minus capital expenditures.", terms=[])]
+            )
+            call_rec = ModelCallRecord(
+                call_id="mcall.reset_test",
+                call_site="tutor",
+                provider="offline",
+                model_id="offline/test",
+                prompt_version="lab_v1",
+                input_tokens=10,
+                output_tokens=10,
+                latency_ms=5,
+                fallback_used=False,
+                first_attempt_valid=True,
+                created_at=datetime.now(UTC),
+            )
+            yield StreamChunk(
+                kind="final",
+                result=ModelRunResult(output=reply, call_record=call_rec, retry_count=1),
+                is_final=True,
+            )
+
+    db, service, _spy, _ret, _lab_repo, _misc, _mast, record_comp = _build_lab_service(tmp_path)  # type: ignore[arg-type]
+    uid = "learner.lab.sse_redact"
+    record_comp(
+        db, user_id=uid, session_id="session.1_04a_cashflow_statements_illustrations", completion_kind="test_passed"
+    )
+    service.select_anchor(user_id=uid, ticker="COST")
+    service.start_lab(user_id=uid, lab_id="lab.1_1")
+    from dataclasses import replace
+
+    service._deps = replace(service._deps, model=_ResettingStreamPort())  # type: ignore[attr-defined]
+
+    async def _collect() -> list[str]:
+        return [
+            frame
+            async for frame in stream_lab_turn_sse(service, user_id=uid, lab_id="lab.1_1", message="Check my FCF step.")
+        ]
+
+    frames = _parse_sse_frames(asyncio.run(_collect()))
+    status_frames = [payload for name, payload in frames if name == "status"]
+    assert status_frames
+    assert all("message" in p and "status" not in p for p in status_frames)
+    assert status_frames[0]["message"] == "Checking your filing step…"
+    assert status_frames[1]["message"] == "Checking filing ratios…"
+
+    reset_frames = [payload for name, payload in frames if name == "reset"]
+    assert len(reset_frames) == 1
+    assert reset_frames[0] == {"reason": "Refining the explanation…"}

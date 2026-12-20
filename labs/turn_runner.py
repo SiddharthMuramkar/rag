@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -63,10 +64,14 @@ class PreparedLabTurn:
     carryover: LabCarryoverContext | None = None
 
 
+_LOGGER = logging.getLogger(__name__)
+
+
 def _search_lab_guides(deps: LabRuntimeDeps, lab: LabDefinition, text: str) -> list[Chunk]:
     try:
         return [hit.chunk for hit in deps.retrieval.search(build_lab_guide_query(lab, text=text, k=3))]
     except Exception:
+        _LOGGER.warning("Lab guide retrieval failed for lab=%s", lab.lab_id, exc_info=True)
         return []
 
 

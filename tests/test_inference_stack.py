@@ -1016,3 +1016,58 @@ def test_dev_traces_api_reports_telemetry_fields_and_summary_metrics() -> None:
             assert "fallback=yes" in summaries_by_ref["mcall.trace_2"]
     finally:
         app.state.db.close()
+
+
+def test_routing_rejects_invalid_provider_and_prefix_explicitly(monkeypatch: pytest.MonkeyPatch) -> None:
+    _clear_model_env(monkeypatch)
+    monkeypatch.setenv("TUTOR_MODEL", "bogus:model")
+    with pytest.raises(ValueError, match="unknown provider prefix"):
+        ModelRoutingConfig.from_env()
+
+    _clear_model_env(monkeypatch)
+    monkeypatch.setenv("TUTOR_MODEL", "gpt-4o-mini")
+    with pytest.raises(ValueError, match="requires an explicit provider prefix or valid RAGBOT_PROVIDER"):
+        ModelRoutingConfig.from_env()
+
+    _clear_model_env(monkeypatch)
+    monkeypatch.setenv("RAGBOT_PROVIDER", "offline")
+    monkeypatch.setenv("TUTOR_MODEL", "gpt-4o-mini")
+    with pytest.raises(ValueError, match="requires an explicit provider prefix or valid RAGBOT_PROVIDER"):
+        ModelRoutingConfig.from_env()
+
+    _clear_model_env(monkeypatch)
+    monkeypatch.setenv("RAGBOT_PROVIDER", "bogus")
+    with pytest.raises(ValueError, match="Unsupported RAGBOT_PROVIDER"):
+        ModelRoutingConfig.from_env()
+
+
+def test_provider_factory_rejects_missing_api_key_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    from agent.adapters.provider_factory import _construct_single_model
+
+    _clear_model_env(monkeypatch)
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-should-not-be-used")
+    site = ModelSiteConfig(provider="openai", model_id="gpt-4o-mini", api_key_env=None)
+    with pytest.raises(RuntimeError, match="Missing api_key_env configuration"):
+        _construct_single_model(site, call_site="tutor", deps=None)
+
+
+def test_read_ladder_state_logs_warning_on_corrupt_state(caplog: pytest.LogCaptureFixture) -> None:
+    import logging
+    from datetime import UTC, datetime
+
+    from agent.ladder_state import read_ladder_state
+    from core.domain import LessonProgress
+
+    progress = LessonProgress(
+        user_id="u1",
+        session_id="session.1_01_financial_statements_overview",
+        current_beat_id="beat.1_01_financial_statements_overview.rung_2",
+        active_rung=2,
+        visual_state={"ladder": {"unexpected_field": 123}},
+        updated_at=datetime.now(UTC),
+    )
+    with caplog.at_level(logging.WARNING, logger="agent.ladder_state"):
+        state = read_ladder_state(progress)
+
+    assert state.rungs_visited == [2]
+    assert any("Corrupt persisted ladder state" in rec.getMessage() for rec in caplog.records)
