@@ -765,3 +765,26 @@ def test_sanitize_lab_paragraphs_strips_server_side_jargon() -> None:
     assert len(cleaned) == 1
     assert "server-side" not in cleaned[0].text.lower()
     assert cleaned[0].text == "Earnings are operationally levered and fixed rent stays flat."
+
+
+def test_lab_defense_reply_splits_single_wall_and_stays_strict_schema_safe() -> None:
+    from pydantic_ai.profiles.openai import OpenAIJsonSchemaTransformer
+
+    from core.domain import Paragraph
+    from labs.prompts import LabDefenseReply
+
+    wall = " ".join(
+        [f"Sentence {i} reconciles verified operating cash flow to capital expenditures cleanly." for i in range(13)]
+    )
+    split = LabDefenseReply(say=[Paragraph(text=wall)])
+    assert len(split.say) == 2
+
+    short = LabDefenseReply(say=[Paragraph(text="Short reply stays one paragraph.")])
+    assert len(short.say) == 1
+
+    two = LabDefenseReply(say=[Paragraph(text="First paragraph."), Paragraph(text="Second paragraph.")])
+    assert len(two.say) == 2
+
+    strict_schema = OpenAIJsonSchemaTransformer(LabDefenseReply.model_json_schema(), strict=True).walk()
+    assert strict_schema["additionalProperties"] is False
+    assert "say" in strict_schema["properties"]

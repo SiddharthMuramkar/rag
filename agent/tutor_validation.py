@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
@@ -10,7 +11,7 @@ from pydantic_ai import ModelRetry
 
 from agent.plain_language import find_internal_terms, replace_internal_terms
 from agent.prefetch import resolve_allowed_widgets_for_beat
-from core.domain import SourceRef, TutorReply, TutorTurn, WidgetMount
+from core.domain import Paragraph, SourceRef, TutorReply, TutorTurn, WidgetMount
 from widgets.registry import (
     UnknownWidgetError,
     WidgetValidationError,
@@ -187,10 +188,40 @@ def validate_plain_language[T: (TutorTurn, TutorReply)](output: T, *, final_atte
     return output.model_copy(update={"say": plain_say})
 
 
+def _split_long_single_paragraph(paragraph: Paragraph, *, min_words: int = 115) -> list[Paragraph]:
+    """Split a dense single paragraph at the sentence boundary nearest its midpoint."""
+    text = paragraph.text.strip()
+    if len(text.split()) <= min_words:
+        return [paragraph]
+    mid = len(text) // 2
+    hits = [(abs(m.start() - mid), m.start(), m.end()) for m in re.finditer(r"(?<=[.!?])\s+", text) if len(text[: m.start()].split()) >= 25 and len(text[m.end() :].split()) >= 25]
+    if not hits:
+        return [paragraph]
+    _, s, e = min(hits)
+    return [Paragraph(text=text[:s].rstrip(), terms=list(paragraph.terms), source_refs=list(paragraph.source_refs)), Paragraph(text=text[e:].lstrip())]
+
+
+def _normalize_v2_paragraphs(deps: TutorDeps, output: TutorReply) -> TutorReply:
+    """Normalize routine v2_ladder 1-para walls and short 4-para splits inline without ModelRetry."""
+    msg = deps.user_message.lower()
+    if deps.pedagogy_version != "v2_ladder" or deps.user_action == "confused" or deps.use_deep_tutor or deps.ladder_command == "dig_deeper" or "tell me more" in msg or "dig deeper" in msg:
+        return output
+    say = list(output.say)
+    if len(say) == 4 and sum(len(p.text.split()) for p in say) <= 220:
+        p2, p3 = say[2], say[3]
+        seen = {r.chunk_id for r in p2.source_refs}
+        merged = Paragraph(text=f"{p2.text.rstrip()} {p3.text.lstrip()}", terms=list(dict.fromkeys([*p2.terms, *p3.terms])), source_refs=[*p2.source_refs, *(r for r in p3.source_refs if r.chunk_id not in seen)])
+        return output.model_copy(update={"say": [say[0], say[1], merged]})
+    if len(say) == 1 and len(split := _split_long_single_paragraph(say[0], min_words=115)) > 1:
+        return output.model_copy(update={"say": split})
+    return output
+
+
 def validate_tutor_reply(deps: TutorDeps, output: TutorReply, *, final_attempt: bool = False) -> TutorReply:
     """Run server-side semantic checks on strict NativeOutput TutorReply (reassembly, pacing, inline scrub)."""
     validate_reassembly(deps, output)
     output = validate_plain_language(output, final_attempt=final_attempt)
+    output = _normalize_v2_paragraphs(deps, output)
     validate_brevity_and_pacing(deps, output, final_attempt=final_attempt)
     return output
 

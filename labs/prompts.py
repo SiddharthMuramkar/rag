@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic_ai import Agent, NativeOutput
 
 from core.domain import Chunk, LabId, Paragraph, TickerSymbol
@@ -40,6 +41,29 @@ class LabDefenseReply(BaseModel):
     concept_error_trap_ids: list[str] = Field(default_factory=list)
     asks_stress_question: bool = False
     verdict_accepted: bool = False
+
+    @model_validator(mode="after")
+    def _split_single_wall_paragraph(self) -> LabDefenseReply:
+        if len(self.say) != 1:
+            return self
+        text = self.say[0].text.strip()
+        if len(text.split()) <= 100:
+            return self
+        mid = len(text) // 2
+        candidates = [
+            (abs(m.start() - mid), m.start(), m.end())
+            for m in re.finditer(r"(?<=[.!?])\s+", text)
+            if len(text[: m.start()].split()) >= 20 and len(text[m.end() :].split()) >= 20
+        ]
+        if not candidates:
+            return self
+        _, split_start, split_end = min(candidates)
+        p0 = self.say[0]
+        self.say = [
+            Paragraph(text=text[:split_start].rstrip(), terms=list(p0.terms), source_refs=list(p0.source_refs)),
+            Paragraph(text=text[split_end:].lstrip()),
+        ]
+        return self
 
 
 @dataclass(frozen=True)

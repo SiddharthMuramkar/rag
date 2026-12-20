@@ -662,3 +662,29 @@ def test_validate_brevity_and_pacing_v2_ladder_caps() -> None:
     confused = _make_deps(pedagogy_version="v2_ladder", user_action="confused", user_message="I am lost.")
     validate_brevity_and_pacing(confused, four_paras_short)
     validate_brevity_and_pacing(confused, too_many_words)
+
+
+def test_validate_tutor_reply_normalizes_short_4para_and_single_wall_inline() -> None:
+    routine = _make_deps(pedagogy_version="v2_ladder", user_action="message", user_message="Explain cash vs profit.")
+    short_four = TutorReply(
+        say=[Paragraph(text=f"Paragraph {i} with clear plain English words.") for i in range(4)]
+    )
+    normalized = validate_tutor_reply(routine, short_four, final_attempt=False)
+    assert len(normalized.say) == 3
+    assert "Paragraph 2" in normalized.say[2].text and "Paragraph 3" in normalized.say[2].text
+
+    one_wall = TutorReply(
+        say=[
+            Paragraph(
+                text=" ".join(
+                    [f"Sentence {i} explains how earned revenue differs from bank cash timing clearly." for i in range(14)]
+                )
+            )
+        ]
+    )
+    split_reply = validate_tutor_reply(routine, one_wall, final_attempt=False)
+    assert len(split_reply.say) == 2
+
+    big_four = TutorReply(say=[Paragraph(text=" ".join(["cash"] * 60)) for _ in range(4)])
+    with pytest.raises(ModelRetry, match="too dense"):
+        validate_tutor_reply(routine, big_four, final_attempt=False)

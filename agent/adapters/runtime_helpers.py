@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import weakref
 from collections.abc import Sequence
 
@@ -12,6 +13,8 @@ from pydantic_ai.messages import ModelMessage, RetryFeedbackPart, RetryPromptPar
 
 from agent.adapters.provider_factory import logfire_ready
 from core.domain import ModelCallRecord
+
+logger = logging.getLogger(__name__)
 
 _LOOP_CLIENTS: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, httpx2.AsyncClient] = weakref.WeakKeyDictionary()
 
@@ -30,14 +33,17 @@ def get_pooled_http_client() -> httpx2.AsyncClient | None:
 
 
 def count_retries(messages: Sequence[ModelMessage]) -> int:
-    """Count validation/tool retry parts recorded in one Pydantic AI model run."""
-    return sum(
-        1
-        for msg in messages
-        for part in msg.parts
-        if isinstance(part, (RetryPromptPart, RetryFeedbackPart))
-        or (isinstance(part, ToolReturnPart) and part.retry is not None)
-    )
+    """Count validation/tool retry parts recorded in one Pydantic AI model run and log reasons."""
+    reasons: list[str] = []
+    for msg in messages:
+        for part in msg.parts:
+            if isinstance(part, (RetryPromptPart, RetryFeedbackPart)):
+                reasons.append(str(part.content)[:160])
+            elif isinstance(part, ToolReturnPart) and part.retry is not None:
+                reasons.append(str(part.retry)[:160])
+    if reasons:
+        logger.warning("ModelRetry observed (count=%d): %s", len(reasons), " | ".join(reasons[:2]))
+    return len(reasons)
 
 
 def emit_logfire_model_call(record: ModelCallRecord) -> None:
