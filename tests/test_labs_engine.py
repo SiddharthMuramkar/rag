@@ -749,3 +749,19 @@ def test_lab_sse_status_message_key_and_reset_reason_redaction(tmp_path: object)
     reset_frames = [payload for name, payload in frames if name == "reset"]
     assert len(reset_frames) == 1
     assert reset_frames[0] == {"reason": "Refining the explanation…"}
+
+
+def test_sanitize_lab_paragraphs_strips_server_side_jargon() -> None:
+    from core.domain import Paragraph
+    from labs.phase2 import sanitize_lab_paragraphs
+
+    cleaned = sanitize_lab_paragraphs(
+        [
+            Paragraph(
+                text="Earnings are operationally levered (server-side DOL check) and fixed rent stays flat."
+            )
+        ]
+    )
+    assert len(cleaned) == 1
+    assert "server-side" not in cleaned[0].text.lower()
+    assert cleaned[0].text == "Earnings are operationally levered and fixed rent stays flat."

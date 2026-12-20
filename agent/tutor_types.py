@@ -129,10 +129,16 @@ def summarize_visual_context_lines(
 
     if label is not None:
         inputs = _summarize_entries(entries, prefix="/inputs/", scalars_only=False, limit=8)
-        computed = _summarize_entries(entries, prefix="/computed/", scalars_only=True, limit=14)
+        computed = _summarize_entries(entries, prefix="/computed/", scalars_only=True, limit=18)
         lines.append(f"Active Visual Inputs: {label}: " + (", ".join(inputs) if inputs else "default inputs"))
         if computed:
             lines.append(f"Active Visual Computed: {', '.join(computed)}")
+        takeaway = next(
+            (v.strip() for p, v in entries if p == "/annotations/takeaway" and isinstance(v, str) and v.strip()),
+            None,
+        )
+        if takeaway:
+            lines.append(f"Active Visual Takeaway: {takeaway}")
     else:
         lines.append("Active Visual Inputs: None")
     if visual_context is not None:

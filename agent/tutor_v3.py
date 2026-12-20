@@ -89,9 +89,11 @@ def build_v3_user_turn_prompt(deps: TutorDeps, *, memory_envelope_block: str = "
     """Place ALL volatile per-turn context strictly in the trailing user message to preserve static prefix cache."""
     placement = "in the Visual panel beside the chat" if deps.viewport == "split" else "under the Visual tab"
     goals_txt = ", ".join(f"{gid}={st}" for gid, st in deps.goal_evidence.items()) or "none"
+    rung_spec = get_rung(deps.lesson, deps.active_rung) if deps.lesson is not None else None
+    rung_label = f"{deps.active_rung} ({rung_spec.title})" if rung_spec is not None else str(deps.active_rung)
     state_lines = [
         "<volatile_turn_state>",
-        f"Active Rung: {deps.active_rung} | Phase: {deps.ladder_phase} | Action: {deps.user_action}",
+        f"Active Rung: {rung_label} | Phase: {deps.ladder_phase} | Action: {deps.user_action}",
         f"Active Concept: {deps.concept_graph.get(deps.active_concept_id).name} ({deps.active_concept_id})",
         f"Visual Placement: {placement}",
         *summarize_visual_context_lines(

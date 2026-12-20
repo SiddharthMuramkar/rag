@@ -23,6 +23,7 @@ CONCEPT_LABELS: dict[ConceptId, str] = {
     **LAB1_2_CONCEPT_LABELS,
 }
 
+_INTERNAL_LEAK_RE = re.compile(r"\s*\([^)]*server-side[^)]*\)", re.IGNORECASE)
 _ADVICE_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\b(you should|i recommend|recommend you)\s+(buy|sell|short|hold)\b", re.IGNORECASE),
     re.compile(r"\b(buy|sell)\s+(the\s+stock|shares|this\s+stock|this\s+company)\b", re.IGNORECASE),
@@ -210,6 +211,9 @@ def sanitize_lab_paragraphs(paragraphs: Sequence[Paragraph]) -> list[Paragraph]:
         for pat in _ADVICE_PATTERNS:
             if pat.search(text):
                 text = pat.sub("weigh the cash-flow evidence without buy or sell advice", text)
+        text = " ".join(_INTERNAL_LEAK_RE.sub("", text).split()).strip()
+        if not text:
+            continue
         cleaned.append(para.model_copy(update={"text": text}))
     return cleaned
 

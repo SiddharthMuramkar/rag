@@ -66,6 +66,9 @@ def test_clinic_scenario_macro_uses_simple_pnl_and_balances_with_optional_loan_a
     assert dm_unpaid["/computed/breakeven_revenue"] == expected_pnl.breakeven_revenue
     assert dm_unpaid["/computed/accounts_receivable"] == 20000.0
     assert dm_unpaid["/computed/operating_cash_flow"] == -2000.0
+    assert dm_unpaid["/computed/investing_cash_flow"] == -15000.0
+    assert dm_unpaid["/computed/financing_cash_flow"] == 0.0
+    assert dm_unpaid["/computed/change_in_cash"] == -17000.0
     assert dm_unpaid["/computed/ending_cash"] == 83000.0
     assert dm_unpaid["/computed/total_assets"] == 118000.0
     assert dm_unpaid["/computed/book_equity"] == 118000.0

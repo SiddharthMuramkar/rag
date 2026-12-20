@@ -195,8 +195,15 @@ def build_phase2_defense_prompt(
     )
     carryover_block = format_carryover_prompt_block(carryover)
     lines = [
-        f"MODE: PHASE 2 DEFEND YOUR CALL (server-only Trap Card envelope) | Active Lab: {lab_id}",
+        f"MODE: PHASE 2 DEFEND YOUR CALL | Active Lab: {lab_id}",
         f"Anchor Company: {anchor_name} ({anchor_ticker}) | Contrast Peer: {peer_name} ({peer_ticker})",
+        "",
+        "Verified Filing Metrics:",
+        _format_metrics_block(anchor_ticker=anchor_ticker, peer_ticker=peer_ticker, workspace=workspace),
+        "",
+        "Active Pair Review Notes (internal reference only — never mention these notes, internal checks, or trap IDs to the learner):",
+        trap_lines,
+        "",
         verdict_line,
         f"Pinned Evidence Pills: {', '.join(inputs.selected_evidence_paths)}",
         f"Stated Falsifier: {inputs.falsifier.strip()}",
@@ -207,15 +214,9 @@ def build_phase2_defense_prompt(
     lines.extend(
         [
             "",
-            "Verified Filing Metrics:",
-            _format_metrics_block(anchor_ticker=anchor_ticker, peer_ticker=peer_ticker, workspace=workspace),
-            "",
-            "Deterministic Phase 1 Check Status:",
+            "Phase 1 Check Status:",
             mismatch_lines,
             f"Pre-detected [ERR] Trap IDs: {', '.join(det_flag_ids) or 'none'}",
-            "",
-            "Server-Only Active Pair Trap Cards (never quote trap IDs or internal labels to the learner):",
-            trap_lines,
             "",
             f"Learner defense turn: {learner_message.strip()}",
         ]

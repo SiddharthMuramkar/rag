@@ -536,6 +536,8 @@ def test_configure_v3_deps_and_prompt_pre_populates_active_visual_and_computed_i
     assert configured.pre_prose_visual_payload is not None
     assert "surf.clinic_scenario" in prompt
     assert "Active Visual Computed:" in prompt
+    assert "/computed/investing_cash_flow" in prompt
+    assert "Active Visual Takeaway:" in prompt
     assert "Active Visual Inputs: None" not in prompt
 
     # Subsequent build_pre_prose_visual_payload calls must reuse cached payload without re-resolving
