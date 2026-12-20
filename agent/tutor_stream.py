@@ -85,8 +85,23 @@ def _safe_reset_reason(raw: str | None) -> str:
     return cleaned
 
 
-def _initial_status_copy(action: UserTurnAction) -> str:
-    return _INITIAL_STATUS_BY_ACTION.get(action, "Thinking through your question…")
+def _to_execution(deps: TutorDeps, res: Any) -> TutorTurnExecution:
+    return TutorTurnExecution(
+        turn=assemble_tutor_turn(deps, res.output),
+        reply=res.output,
+        call_record=res.call_record,
+        retry_count=res.retry_count,
+    )
+
+
+def _format_stream_exception(exc: Exception, *, stage: str, session_id: SessionId) -> str:
+    if isinstance(exc, ModelExecutionError):
+        _LOGGER.warning("%s model call failed: call_id=%s", stage, exc.call_record.call_id)
+        return _error_frame("model_execution_failed", PUBLIC_MODEL_ERROR_MESSAGE, call_id=exc.call_record.call_id)
+    if isinstance(exc, RetrievalBackendError):
+        return _error_frame("retrieval_unavailable", PUBLIC_RETRIEVAL_ERROR_MESSAGE)
+    _LOGGER.exception("Unexpected failure during %s for session=%s", stage, session_id)
+    return _error_frame("stream_failed", PUBLIC_MODEL_ERROR_MESSAGE)
 
 
 async def stream_tutor_turn(
@@ -112,13 +127,7 @@ async def stream_tutor_turn(
             message_history=message_history,
         ):
             if chunk.is_final and chunk.result is not None:
-                execution = TutorTurnExecution(
-                    turn=assemble_tutor_turn(deps, chunk.result.output),
-                    reply=chunk.result.output,
-                    call_record=chunk.result.call_record,
-                    retry_count=chunk.result.retry_count,
-                )
-                yield (None, execution)
+                yield (None, _to_execution(deps, chunk.result))
             else:
                 yield (chunk, None)
         return
@@ -147,15 +156,18 @@ async def start_or_resume_lesson_async(
     build_pre_prose_visual_payload(prepared.deps)
     call_site: CallSite = "tutor_deep" if prepared.deps.use_deep_tutor else "tutor"
     res = await run_async(
-        agent=tutor_v3_agent, user_prompt=prepared.prompt, deps=prepared.deps,
-        call_site=call_site, prompt_version=PROMPT_V3_VERSION,
-        session_id=prepared.deps.session.session_id, message_history=prepared.message_history,
+        agent=tutor_v3_agent,
+        user_prompt=prepared.prompt,
+        deps=prepared.deps,
+        call_site=call_site,
+        prompt_version=PROMPT_V3_VERSION,
+        session_id=prepared.deps.session.session_id,
+        message_history=prepared.message_history,
     )
-    execution = TutorTurnExecution(
-        turn=assemble_tutor_turn(prepared.deps, res.output), reply=res.output,
-        call_record=res.call_record, retry_count=res.retry_count,
+    execution = _to_execution(prepared.deps, res)
+    return await asyncio.to_thread(
+        service.finalize_prepared_turn, user_id=user_id, prepared=prepared, execution=execution
     )
-    return await asyncio.to_thread(service.finalize_prepared_turn, user_id=user_id, prepared=prepared, execution=execution)
 
 
 async def stream_lesson_turn_sse(
@@ -182,38 +194,36 @@ async def stream_lesson_turn_sse(
         client_turn_id=client_turn_id,
     )
     if not isinstance(preflight, str):
-        replay_state: LessonState = preflight
-        yield format_sse_frame("final", replay_state.model_dump(mode="json"))
+        yield format_sse_frame("final", preflight.model_dump(mode="json"))
         return
 
     # Open the stream immediately before check grading, retrieval prefetch, or model invocation.
     yield format_sse_frame("ack", {"session_id": session_id, "beat_id": preflight, "action": action})
-    last_status = _initial_status_copy(action)
+    last_status = _INITIAL_STATUS_BY_ACTION.get(action, "Thinking through your question…")
     yield format_sse_frame("status", {"message": last_status})
 
     try:
         prepared_or_state = await asyncio.to_thread(
             service.prepare_submitted_turn,
-            user_id=user_id, session_id=session_id, action=action, message=message,
-            beat_id=beat_id, rung=rung, concept_id=concept_id, ladder_command=ladder_command,
-            selected_choice=selected_choice, viewport=viewport,
-            client_turn_id=client_turn_id, visual_context=visual_context,
+            user_id=user_id,
+            session_id=session_id,
+            action=action,
+            message=message,
+            beat_id=beat_id,
+            rung=rung,
+            concept_id=concept_id,
+            ladder_command=ladder_command,
+            selected_choice=selected_choice,
+            viewport=viewport,
+            client_turn_id=client_turn_id,
+            visual_context=visual_context,
         )
-    except ModelExecutionError as exc:
-        _LOGGER.warning("Turn preparation model call failed: call_id=%s", exc.call_record.call_id)
-        yield _error_frame("model_execution_failed", PUBLIC_MODEL_ERROR_MESSAGE, call_id=exc.call_record.call_id)
-        return
-    except RetrievalBackendError:
-        yield _error_frame("retrieval_unavailable", PUBLIC_RETRIEVAL_ERROR_MESSAGE)
-        return
-    except Exception:
-        _LOGGER.exception("Unexpected failure preparing streamed tutor turn for session=%s", session_id)
-        yield _error_frame("stream_failed", PUBLIC_MODEL_ERROR_MESSAGE)
+    except Exception as exc:
+        yield _format_stream_exception(exc, stage="Turn preparation", session_id=session_id)
         return
 
     if not isinstance(prepared_or_state, PreparedTurn):
-        state: LessonState = prepared_or_state
-        yield format_sse_frame("final", state.model_dump(mode="json"))
+        yield format_sse_frame("final", prepared_or_state.model_dump(mode="json"))
         return
 
     prepared = prepared_or_state
@@ -240,8 +250,10 @@ async def stream_lesson_turn_sse(
     final_execution: TutorTurnExecution | None = None
     try:
         async for chunk, execution in stream_tutor_turn(
-            deps=prepared.deps, user_prompt=prepared.prompt,
-            model_port=service.model_port, message_history=prepared.message_history,
+            deps=prepared.deps,
+            user_prompt=prepared.prompt,
+            model_port=service.model_port,
+            message_history=prepared.message_history,
         ):
             if chunk is not None:
                 if chunk.kind == "status" and chunk.status and chunk.status != last_status:
@@ -266,16 +278,8 @@ async def stream_lesson_turn_sse(
                         yield format_sse_frame("delta", {"paragraphs": paragraphs_json})
             if execution is not None:
                 final_execution = execution
-    except ModelExecutionError as exc:
-        _LOGGER.warning("Streaming tutor model call failed: call_id=%s", exc.call_record.call_id)
-        yield _error_frame("model_execution_failed", PUBLIC_MODEL_ERROR_MESSAGE, call_id=exc.call_record.call_id)
-        return
-    except RetrievalBackendError:
-        yield _error_frame("retrieval_unavailable", PUBLIC_RETRIEVAL_ERROR_MESSAGE)
-        return
-    except Exception:
-        _LOGGER.exception("Unexpected failure while streaming tutor turn for session=%s", session_id)
-        yield _error_frame("stream_failed", PUBLIC_MODEL_ERROR_MESSAGE)
+    except Exception as exc:
+        yield _format_stream_exception(exc, stage="Streaming tutor", session_id=session_id)
         return
 
     if final_execution is None:

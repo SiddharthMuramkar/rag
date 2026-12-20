@@ -529,9 +529,7 @@ def test_configure_v3_deps_and_prompt_pre_populates_active_visual_and_computed_i
     )
     envelope = VolatileMemoryEnvelope()
 
-    configured, prompt = configure_v3_deps_and_prompt(
-        deps, lesson=lesson, plan=plan, memory_envelope=envelope
-    )
+    configured, prompt = configure_v3_deps_and_prompt(deps, lesson=lesson, plan=plan, memory_envelope=envelope)
     assert configured.active_visual_snapshot is not None
     assert configured.pre_prose_visual_payload is not None
     assert "surf.clinic_scenario" in prompt
@@ -646,9 +644,7 @@ def test_validate_brevity_and_pacing_v2_ladder_caps() -> None:
     from agent.tutor_validation import validate_brevity_and_pacing
 
     routine = _make_deps(pedagogy_version="v2_ladder", user_action="message", user_message="Explain book equity.")
-    four_paras_short = TutorReply(
-        say=[Paragraph(text=f"Short paragraph {i}.") for i in range(4)]
-    )
+    four_paras_short = TutorReply(say=[Paragraph(text=f"Short paragraph {i}.") for i in range(4)])
     with pytest.raises(ModelRetry, match="too dense"):
         validate_brevity_and_pacing(routine, four_paras_short)
 
@@ -666,9 +662,7 @@ def test_validate_brevity_and_pacing_v2_ladder_caps() -> None:
 
 def test_validate_tutor_reply_normalizes_short_4para_and_single_wall_inline() -> None:
     routine = _make_deps(pedagogy_version="v2_ladder", user_action="message", user_message="Explain cash vs profit.")
-    short_four = TutorReply(
-        say=[Paragraph(text=f"Paragraph {i} with clear plain English words.") for i in range(4)]
-    )
+    short_four = TutorReply(say=[Paragraph(text=f"Paragraph {i} with clear plain English words.") for i in range(4)])
     normalized = validate_tutor_reply(routine, short_four, final_attempt=False)
     assert len(normalized.say) == 3
     assert "Paragraph 2" in normalized.say[2].text and "Paragraph 3" in normalized.say[2].text
@@ -677,7 +671,10 @@ def test_validate_tutor_reply_normalizes_short_4para_and_single_wall_inline() ->
         say=[
             Paragraph(
                 text=" ".join(
-                    [f"Sentence {i} explains how earned revenue differs from bank cash timing clearly." for i in range(14)]
+                    [
+                        f"Sentence {i} explains how earned revenue differs from bank cash timing clearly."
+                        for i in range(14)
+                    ]
                 )
             )
         ]

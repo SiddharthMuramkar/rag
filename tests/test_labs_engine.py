@@ -756,11 +756,7 @@ def test_sanitize_lab_paragraphs_strips_server_side_jargon() -> None:
     from labs.phase2 import sanitize_lab_paragraphs
 
     cleaned = sanitize_lab_paragraphs(
-        [
-            Paragraph(
-                text="Earnings are operationally levered (server-side DOL check) and fixed rent stays flat."
-            )
-        ]
+        [Paragraph(text="Earnings are operationally levered (server-side DOL check) and fixed rent stays flat.")]
     )
     assert len(cleaned) == 1
     assert "server-side" not in cleaned[0].text.lower()

@@ -12,12 +12,7 @@ from pydantic_ai import ModelRetry
 from agent.plain_language import find_internal_terms, replace_internal_terms
 from agent.prefetch import resolve_allowed_widgets_for_beat
 from core.domain import Paragraph, SourceRef, TutorReply, TutorTurn, WidgetMount
-from widgets.registry import (
-    UnknownWidgetError,
-    WidgetValidationError,
-    build_fixture_mount,
-    validate_mount,
-)
+from widgets.registry import UnknownWidgetError, WidgetValidationError, build_fixture_mount, validate_mount
 
 if TYPE_CHECKING:
     from agent.tutor import TutorDeps
@@ -94,10 +89,7 @@ def validate_reassembly(deps: TutorDeps, output: TutorTurn | TutorReply) -> None
     combined = " ".join(p.text.lower() for p in output.say)
     target_name = deps.concept_graph.get(deps.active_remediation.target_concept_id).name.lower()
     frontier_name = deps.concept_graph.get(deps.active_remediation.frontier_concept_id).name.lower()
-    if target_name not in combined or (
-        deps.active_remediation.frontier_concept_id != deps.active_remediation.target_concept_id
-        and frontier_name not in combined
-    ):
+    if target_name not in combined or frontier_name not in combined:
         raise ModelRetry(f"Reassembly turn must explicitly connect {frontier_name!r} back to {target_name!r} (§5.2).")
 
 
@@ -194,23 +186,36 @@ def _split_long_single_paragraph(paragraph: Paragraph, *, min_words: int = 115) 
     if len(text.split()) <= min_words:
         return [paragraph]
     mid = len(text) // 2
-    hits = [(abs(m.start() - mid), m.start(), m.end()) for m in re.finditer(r"(?<=[.!?])\s+", text) if len(text[: m.start()].split()) >= 25 and len(text[m.end() :].split()) >= 25]
+    hits = [
+        (abs(m.start() - mid), m.start(), m.end())
+        for m in re.finditer(r"(?<=[.!?])\s+", text)
+        if len(text[: m.start()].split()) >= 25 and len(text[m.end() :].split()) >= 25
+    ]
     if not hits:
         return [paragraph]
     _, s, e = min(hits)
-    return [Paragraph(text=text[:s].rstrip(), terms=list(paragraph.terms), source_refs=list(paragraph.source_refs)), Paragraph(text=text[e:].lstrip())]
+    return [
+        Paragraph(text=text[:s].rstrip(), terms=list(paragraph.terms), source_refs=list(paragraph.source_refs)),
+        Paragraph(text=text[e:].lstrip()),
+    ]
 
 
 def _normalize_v2_paragraphs(deps: TutorDeps, output: TutorReply) -> TutorReply:
     """Normalize routine v2_ladder 1-para walls and short 4-para splits inline without ModelRetry."""
     msg = deps.user_message.lower()
-    if deps.pedagogy_version != "v2_ladder" or deps.user_action == "confused" or deps.use_deep_tutor or deps.ladder_command == "dig_deeper" or "tell me more" in msg or "dig deeper" in msg:
+    if deps.pedagogy_version != "v2_ladder" or deps.use_deep_tutor or deps.user_action == "confused":
+        return output
+    if deps.ladder_command == "dig_deeper" or "tell me more" in msg or "dig deeper" in msg:
         return output
     say = list(output.say)
     if len(say) == 4 and sum(len(p.text.split()) for p in say) <= 220:
         p2, p3 = say[2], say[3]
         seen = {r.chunk_id for r in p2.source_refs}
-        merged = Paragraph(text=f"{p2.text.rstrip()} {p3.text.lstrip()}", terms=list(dict.fromkeys([*p2.terms, *p3.terms])), source_refs=[*p2.source_refs, *(r for r in p3.source_refs if r.chunk_id not in seen)])
+        merged = Paragraph(
+            text=f"{p2.text.rstrip()} {p3.text.lstrip()}",
+            terms=list(dict.fromkeys([*p2.terms, *p3.terms])),
+            source_refs=[*p2.source_refs, *(r for r in p3.source_refs if r.chunk_id not in seen)],
+        )
         return output.model_copy(update={"say": [say[0], say[1], merged]})
     if len(say) == 1 and len(split := _split_long_single_paragraph(say[0], min_words=115)) > 1:
         return output.model_copy(update={"say": split})
@@ -269,17 +274,13 @@ def validate_tutor_turn(deps: TutorDeps, output: TutorTurn, *, final_attempt: bo
     """Run all server-side TutorTurn checks (legacy v1_beats direct validation for unit tests & tools)."""
     allowed = _allowed_widgets_for_deps(deps)
     validated_mounts = validate_widget_mounts(
-        output.mount,
-        allowed_widgets=allowed or None,
-        final_attempt=final_attempt,
+        output.mount, allowed_widgets=allowed or None, final_attempt=final_attempt
     )
     if not validated_mounts:
         fallback_mounts = list(deps.previous_step_mounts) or list(deps.beat.widgets)
         if fallback_mounts:
             validated_mounts = validate_widget_mounts(
-                fallback_mounts,
-                allowed_widgets=allowed or None,
-                final_attempt=True,
+                fallback_mounts, allowed_widgets=allowed or None, final_attempt=True
             )
     validate_reassembly(deps, output)
 

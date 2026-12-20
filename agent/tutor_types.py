@@ -91,9 +91,7 @@ class TurnVisualContext(BaseModel):
         return self.action_name or (self.action.action_name if self.action is not None else None)
 
 
-def _summarize_entries(
-    entries: list[tuple[str, Any]], *, prefix: str, scalars_only: bool, limit: int
-) -> list[str]:
+def _summarize_entries(entries: list[tuple[str, Any]], *, prefix: str, scalars_only: bool, limit: int) -> list[str]:
     out: list[str] = []
     for path, val in entries:
         if not path.startswith(prefix):
