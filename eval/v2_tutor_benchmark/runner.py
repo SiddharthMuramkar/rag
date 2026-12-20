@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from api.app import create_app
 from eval.v2_tutor_benchmark.db_snapshots import (
     count_assessment_records,
+    enrich_turn_from_model_calls,
     snapshot_misconceptions,
     snapshot_new_model_calls,
     snapshot_new_retrieval_calls,
@@ -61,6 +62,8 @@ def _run_lesson_persona(
     learner_id = f"tier3-{persona.persona_id}"
     set_unlock_all(app.state.db, user_id=learner_id, unlock_all=True)
     turns: list[StreamedTurnRecord] = []
+    persona_model_calls: list[TelemetryCallSnapshot] = []
+    turn_counter: dict[str, int] = {}
     turn_cost = 0.004 if live else 0.0
 
     with TestClient(app, headers=auth_headers(learner_id)) as client:
@@ -99,6 +102,15 @@ def _run_lesson_persona(
                 action=step.action,
                 learner_message=step.message,
             )
+            turn_calls = snapshot_new_model_calls(
+                app.state.db,
+                seen_ids=seen_model_ids,
+                persona_id=persona.persona_id,
+                expected_primary_model_id=expected_primary_model_id,
+                turn_counter=turn_counter,
+            )
+            persona_model_calls.extend(turn_calls)
+            rec = enrich_turn_from_model_calls(rec, turn_calls)
             rung_after, goals_after = snapshot_progress(app.state.db, user_id=learner_id, session_id=persona.session_id)
             attempts_after = count_assessment_records(app.state.db, user_id=learner_id, session_id=persona.session_id)
             turns.append(
@@ -121,12 +133,7 @@ def _run_lesson_persona(
         session_id=persona.session_id,
         calibration_transcript=persona.calibration_transcript,
         turns=turns,
-        model_calls=snapshot_new_model_calls(
-            app.state.db,
-            seen_ids=seen_model_ids,
-            persona_id=persona.persona_id,
-            expected_primary_model_id=expected_primary_model_id,
-        ),
+        model_calls=persona_model_calls,
         retrieval_calls=snapshot_new_retrieval_calls(
             app, seen_ids=seen_retrieval_ids, persona_id=persona.persona_id, session_id=persona.session_id
         ),

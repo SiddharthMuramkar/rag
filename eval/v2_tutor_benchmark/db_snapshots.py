@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from eval.v2_tutor_benchmark.schemas import (
     GoalStatus,
     MisconceptionSnapshot,
     RetrievalCallSnapshot,
+    StreamedTurnRecord,
     TelemetryCallSnapshot,
 )
 from persistence.lessons import get_lesson_progress
@@ -15,6 +17,7 @@ from persistence.model_calls import list_model_calls
 
 __all__ = [
     "count_assessment_records",
+    "enrich_turn_from_model_calls",
     "snapshot_misconceptions",
     "snapshot_new_model_calls",
     "snapshot_new_retrieval_calls",
@@ -50,18 +53,19 @@ def snapshot_new_model_calls(
     seen_ids: set[str],
     persona_id: str,
     expected_primary_model_id: str,
+    turn_counter: dict[str, int] | None = None,
 ) -> list[TelemetryCallSnapshot]:
     """Capture newly persisted `model_calls` rows since the previous snapshot."""
     rows = list_model_calls(db, limit=200)
     fresh = [r for r in reversed(rows) if r.call_id not in seen_ids]
     snapshots: list[TelemetryCallSnapshot] = []
-    turn_counter: dict[str, int] = {}
+    counts = turn_counter if turn_counter is not None else {}
     for row in fresh:
         seen_ids.add(row.call_id)
         session_key = row.session_id or persona_id
         if row.call_site in ("tutor", "tutor_deep"):
-            turn_counter[session_key] = turn_counter.get(session_key, 0) + 1
-            turn_num = turn_counter[session_key]
+            counts[session_key] = counts.get(session_key, 0) + 1
+            turn_num = counts[session_key]
         else:
             turn_num = 1
         snapshots.append(
@@ -87,6 +91,18 @@ def snapshot_new_model_calls(
             )
         )
     return snapshots
+
+
+def enrich_turn_from_model_calls(
+    rec: StreamedTurnRecord,
+    turn_calls: Sequence[TelemetryCallSnapshot],
+) -> StreamedTurnRecord:
+    """Populate turn-scoped call_site and reasoning_effort from this turn's persisted model_calls."""
+    if not turn_calls:
+        return rec
+    tutor_calls = [c for c in turn_calls if c.call_site in ("tutor", "tutor_deep")]
+    chosen = tutor_calls[-1] if tutor_calls else turn_calls[-1]
+    return rec.model_copy(update={"call_site": chosen.call_site, "reasoning_effort": chosen.reasoning_effort})
 
 
 def snapshot_new_retrieval_calls(

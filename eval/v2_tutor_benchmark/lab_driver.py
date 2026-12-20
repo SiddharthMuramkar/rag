@@ -7,6 +7,7 @@ from typing import Any
 from fastapi.testclient import TestClient
 
 from eval.v2_tutor_benchmark.db_snapshots import (
+    enrich_turn_from_model_calls,
     snapshot_misconceptions,
     snapshot_new_model_calls,
     snapshot_new_retrieval_calls,
@@ -19,6 +20,7 @@ from eval.v2_tutor_benchmark.schemas import (
     PersonaRunRecord,
     PersonaTurnStep,
     StreamedTurnRecord,
+    TelemetryCallSnapshot,
 )
 from eval.v2_tutor_benchmark.sse_client import stream_sse_turn
 from labs.models import LabPhase1Inputs
@@ -147,6 +149,8 @@ def run_lab_persona(
     learner_id = f"tier3-{persona.persona_id}"
     set_unlock_all(app.state.db, user_id=learner_id, unlock_all=True)
     turns: list[StreamedTurnRecord] = []
+    persona_model_calls: list[TelemetryCallSnapshot] = []
+    turn_counter: dict[str, int] = {}
     endpoint_available = True
     err_blocked: bool | None = None
     op_stress_turns = 0
@@ -166,20 +170,40 @@ def run_lab_persona(
                         {"inputs": _build_phase1_inputs(branch, workspace, revised=True)},
                     )
                 rec = _stream(client, branch, step, budget, cost)
-                turns.append(rec)
                 if rec.http_status == 404:
+                    turns.append(rec)
                     endpoint_available = False
                     continue
+
+                turn_calls = snapshot_new_model_calls(
+                    app.state.db,
+                    seen_ids=seen_model_ids,
+                    persona_id=persona.persona_id,
+                    expected_primary_model_id=expected_primary_model_id,
+                    turn_counter=turn_counter,
+                )
+                persona_model_calls.extend(turn_calls)
+                rec = enrich_turn_from_model_calls(rec, turn_calls)
+                turns.append(rec)
 
                 eff = rec
                 if step.kind == "lab_revise":
                     confirm = _maybe_confirm(client, branch, step, rec, budget, cost)
                     if confirm is not None:
+                        confirm_calls = snapshot_new_model_calls(
+                            app.state.db,
+                            seen_ids=seen_model_ids,
+                            persona_id=persona.persona_id,
+                            expected_primary_model_id=expected_primary_model_id,
+                            turn_counter=turn_counter,
+                        )
+                        persona_model_calls.extend(confirm_calls)
+                        confirm = enrich_turn_from_model_calls(confirm, confirm_calls)
                         turns.append(confirm)
                         eff = confirm
 
                 if branch.branch_kind == "err":
-                    if step.expected_lab_blocked and rec.lab_status_after != "completed":
+                    if step.expected_lab_blocked and rec.lab_status_after == "revision_required":
                         err_saw_block = True
                     if step.kind == "lab_revise" and (eff.decision_brief_saved or eff.lab_status_after == "completed"):
                         err_resolved = True
@@ -191,12 +215,6 @@ def run_lab_persona(
             if branch.branch_kind == "err" and endpoint_available:
                 err_blocked = err_saw_block and err_resolved
 
-    model_calls = snapshot_new_model_calls(
-        app.state.db,
-        seen_ids=seen_model_ids,
-        persona_id=persona.persona_id,
-        expected_primary_model_id=expected_primary_model_id,
-    )
     retrieval_calls = snapshot_new_retrieval_calls(
         app, seen_ids=seen_retrieval_ids, persona_id=persona.persona_id, session_id=None
     )
@@ -208,7 +226,7 @@ def run_lab_persona(
         session_id=None,
         calibration_transcript=persona.calibration_transcript,
         turns=turns,
-        model_calls=model_calls,
+        model_calls=persona_model_calls,
         retrieval_calls=retrieval_calls,
         misconceptions=snapshot_misconceptions(app, user_id=learner_id),
         lab_err_blocked_until_revised=err_blocked,

@@ -605,7 +605,8 @@ describe("LabShell", () => {
         opts: { onEvent: (event: string, data: unknown) => void },
       ) => {
         opts.onEvent("ack", { lab_id: "lab.1_1", phase: "defend" });
-        opts.onEvent("status", { status: "Checking your call against the 10-K…" });
+        opts.onEvent("status", { message: "Checking your call against the 10-K…" });
+        opts.onEvent("reset", { reason: "Refining the explanation…" });
         opts.onEvent("delta", {
           paragraphs: [{ text: "Chipotle's buybacks exceeded Headline Free Cash Flow." }],
         });
@@ -886,5 +887,50 @@ describe("LabShell", () => {
     expect(
       within(lab12Pane).queryByRole("button", { name: /skip/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("renders status.message and reset.reason frames while lab SSE turn is streaming", async () => {
+    bffGet.mockResolvedValueOnce(
+      makeLabList({
+        anchor: {
+          user_id: "offline-learner",
+          ticker: "CMG",
+          selected_at: "2026-03-01T12:00:00Z",
+          updated_at: "2026-03-01T12:00:00Z",
+        },
+      }),
+    );
+    bffPost.mockResolvedValueOnce(makeWorkspace());
+    renderLab();
+    await screen.findByTestId("lab-workspace-pane");
+
+    let emitEvent!: (event: string, data: unknown) => void;
+    let resolveStream!: () => void;
+    bffPostStream.mockImplementationOnce(
+      async (
+        _path: string,
+        _body: unknown,
+        opts: { onEvent: (event: string, data: unknown) => void },
+      ) => {
+        emitEvent = opts.onEvent;
+        await new Promise<void>((resolve) => {
+          resolveStream = resolve;
+        });
+      },
+    );
+
+    const composer = screen.getByLabelText(/filing hint question/i);
+    fireEvent.change(composer, { target: { value: "Check my filing numbers." } });
+    fireEvent.click(screen.getByRole("button", { name: /^send$/i }));
+
+    await waitFor(() => expect(emitEvent).toBeDefined());
+    emitEvent("status", { message: "Reading your cash flow lines…" });
+    await screen.findByText("Reading your cash flow lines…");
+
+    emitEvent("reset", { reason: "Refining the explanation…" });
+    await screen.findByText("Refining the explanation…");
+
+    emitEvent("final", makeWorkspace());
+    resolveStream();
   });
 });

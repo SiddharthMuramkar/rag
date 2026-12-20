@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
@@ -46,6 +47,7 @@ __all__ = [
     "write_ladder_state",
 ]
 
+_LOGGER = logging.getLogger(__name__)
 _RUNG_BEAT_RE = re.compile(r"\.rung_([123])$")
 
 
@@ -151,7 +153,11 @@ def read_ladder_state(progress: LessonProgress) -> LadderRuntimeState:
         try:
             return LadderRuntimeState.model_validate(raw)
         except Exception:
-            pass
+            _LOGGER.warning(
+                "Corrupt persisted ladder state; resetting to active_rung=%s",
+                progress.active_rung,
+                exc_info=True,
+            )
     return LadderRuntimeState(rungs_visited=[coerce_rung(progress.active_rung)])
 
 

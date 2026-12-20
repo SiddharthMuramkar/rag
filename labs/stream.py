@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -17,6 +18,20 @@ from labs.prompts import (
     build_lab_hint_agent,
 )
 from labs.service import RealWorldLabService
+
+_DEFAULT_RESET_REASON = "Refining the explanation…"
+_LEAK_RE = re.compile(
+    r"(https?://|postgres://|sqlite://|sk-[a-z0-9]|traceback|exception|error:|validationerror|\n|\r)",
+    re.IGNORECASE,
+)
+
+
+def _safe_reset_reason(raw: str | None) -> str:
+    """Allow only brief plain-English reset copy; redact raw validation/provider/internal strings."""
+    cleaned = (raw or "").strip()
+    if not cleaned or len(cleaned) > 100 or _LEAK_RE.search(cleaned):
+        return _DEFAULT_RESET_REASON
+    return cleaned
 
 
 def _sse_frame(event: str, payload: dict[str, Any]) -> str:
@@ -48,7 +63,7 @@ async def stream_lab_turn_sse(
         if prepared.session.phase == "investigate"
         else "Reviewing your Decision Brief against the 10-K…"
     )
-    yield _sse_frame("status", {"status": initial_status})
+    yield _sse_frame("status", {"message": initial_status})
 
     agent: Any = build_lab_hint_agent() if prepared.session.phase == "investigate" else build_lab_defense_agent()
     model_port = service.model_port
@@ -65,14 +80,11 @@ async def stream_lab_turn_sse(
                 session_id=prepared.lab.after_session_id,
             ):
                 if chunk.kind == "status" and chunk.status:
-                    yield _sse_frame("status", {"status": chunk.status})
+                    yield _sse_frame("status", {"message": chunk.status})
                 elif chunk.kind == "visual" and chunk.visual is not None:
                     yield _sse_frame("visual", chunk.visual)
                 elif chunk.kind == "reset":
-                    yield _sse_frame(
-                        "reset",
-                        {"status": chunk.status or "Refining the explanation…", "reason": chunk.reason or "reset"},
-                    )
+                    yield _sse_frame("reset", {"reason": _safe_reset_reason(chunk.reason or chunk.status)})
                 elif chunk.kind == "delta" and chunk.output is not None:
                     say = getattr(chunk.output, "say", None)
                     if say:

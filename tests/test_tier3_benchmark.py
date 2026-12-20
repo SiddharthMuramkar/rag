@@ -1200,7 +1200,7 @@ def test_sse_stream_parses_real_lab_workspace_view_frames() -> None:
     async def _stream_deep() -> StreamingResponse:
         async def _gen() -> AsyncIterator[str]:
             yield f"event: ack\ndata: {json.dumps({'lab_id': 'lab.1_1', 'phase': 'defend'})}\n\n"
-            yield f"event: status\ndata: {json.dumps({'status': 'Reviewing your Decision Brief against the 10-K…'})}\n\n"
+            yield f"event: status\ndata: {json.dumps({'message': 'Reviewing your Decision Brief against the 10-K…'})}\n\n"
             final_view = {
                 "session": {"status": "revision_required"},
                 "saved_brief": None,
@@ -1263,14 +1263,14 @@ def test_sse_stream_parses_real_lab_workspace_view_frames() -> None:
     assert deep_rec.lab_status_after == "revision_required"
     assert deep_rec.decision_brief_saved is False
     assert deep_rec.call_site == "tutor_deep"
-    assert deep_rec.reasoning_effort == "low"
+    assert deep_rec.reasoning_effort is None
     assert deep_rec.tutor_paragraphs == ["Negative working capital creates float for Costco."]
     assert deep_rec.cited_titles == ["COST Form 10-K"]
 
     assert routine_rec.lab_status_after == "completed"
     assert routine_rec.decision_brief_saved is True
     assert routine_rec.call_site == "tutor"
-    assert routine_rec.reasoning_effort == "none"
+    assert routine_rec.reasoning_effort is None
 
 
 def test_lab_driver_sends_confirm_turn_after_revision_when_err_blocked(
@@ -1323,3 +1323,146 @@ def test_lab_driver_sends_confirm_turn_after_revision_when_err_blocked(
     assert by_step["p12_err_t2_confirm"].decision_brief_saved is True
     assert rec.misconceptions
     assert all(m.state == "resolved" for m in rec.misconceptions)
+
+
+def test_offline_unpatched_lab_persona_passes_layer_a_with_turn_scoped_telemetry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from api.app import create_app
+    from eval.v2_tutor_benchmark.lab_driver import run_lab_persona
+    from eval.v2_tutor_benchmark.layer_a import evaluate_layer_a
+    from eval.v2_tutor_benchmark.loader import Tier3TurnBudget, load_persona_suite
+    from eval.v2_tutor_benchmark.runner_helpers import configure_benchmark_env, restore_benchmark_env
+    from eval.v2_tutor_benchmark.schemas import Tier3RunBundle
+
+    monkeypatch.setenv("RAGBOT_OFFLINE", "1")
+    prev_env, provider, model_id = configure_benchmark_env(live=False)
+    try:
+        suite = load_persona_suite(BENCHMARK_DIR)
+        persona = next(p for p in suite.personas if p.persona_id == "lab_phase2_err_vs_op")
+        app = create_app(f"sqlite:///{tmp_path / 'lab_unpatched.db'}", index_path=None)
+        try:
+            budget = Tier3TurnBudget(max_turns=80, max_usd=3.0)
+            rec = run_lab_persona(
+                app,
+                persona,
+                budget=budget,
+                live=False,
+                seen_model_ids=set(),
+                seen_retrieval_ids=set(),
+                expected_primary_model_id=model_id,
+            )
+        finally:
+            app.state.db.close()
+    finally:
+        restore_benchmark_env(prev_env)
+
+    by_step = {t.step_id: t for t in rec.turns}
+    assert by_step["p12_err_t1"].lab_status_after == "revision_required"
+    assert by_step["p12_err_t1"].call_site == "tutor_deep"
+    assert by_step["p12_err_t1"].reasoning_effort == "low"
+    assert rec.misconceptions
+    assert all(m.state == "resolved" for m in rec.misconceptions)
+    assert rec.model_calls
+
+    from datetime import UTC, datetime
+
+    bundle = Tier3RunBundle(
+        suite_version=suite.version,
+        manifest_hashes={},
+        mode="offline",
+        provider=provider,
+        tutor_model_id=model_id,
+        started_at=datetime.now(UTC),
+        turns_used=budget.turns_used,
+        estimated_usd=0.0,
+        personas=[rec],
+        check_probes=[],
+        model_calls=rec.model_calls,
+    )
+    report = evaluate_layer_a(bundle, suite=suite, require_all_probes=False)
+    relevant_failures = [f for f in report.failures if f.rule_id in ("confusion_escalation", "lab_phase2_contract")]
+    assert relevant_failures == []
+
+
+def test_layer_a_confusion_escalation_is_strictly_turn_scoped() -> None:
+    from eval.v2_tutor_benchmark.layer_a import evaluate_layer_a
+    from eval.v2_tutor_benchmark.loader import load_persona_suite
+
+    suite = load_persona_suite(BENCHMARK_DIR)
+    bundle = _make_clean_layer_a_bundle()
+    # Downgrade the expect_tutor_deep turn on lab_phase2_err_vs_op to tutor/none while leaving
+    # a tutor_deep/low model_call elsewhere in the same persona record.
+    patched_personas = []
+    for p in bundle.personas:
+        if p.persona_id == "lab_phase2_err_vs_op":
+            patched_turns = [
+                t.model_copy(update={"call_site": "tutor", "reasoning_effort": "none"})
+                if t.step_id == "p12_err_t1"
+                else t
+                for t in p.turns
+            ]
+            from datetime import UTC, datetime
+
+            from eval.v2_tutor_benchmark.schemas import TelemetryCallSnapshot
+
+            extra_deep_call = TelemetryCallSnapshot(
+                call_id="mcall.other_turn_deep",
+                persona_id=p.persona_id,
+                session_id=None,
+                turn_number_in_session=2,
+                call_site="tutor_deep",
+                provider="offline",
+                model_id="offline/diversified-tutor-deep-v2",
+                expected_primary_model_id="offline/diversified-tutor-v2",
+                reasoning_effort="low",
+                input_tokens=100,
+                cached_input_tokens=0,
+                output_tokens=50,
+                ttft_ms=10,
+                latency_ms=20,
+                first_attempt_valid=True,
+                fallback_used=False,
+                created_at=datetime.now(UTC),
+            )
+            patched_personas.append(p.model_copy(update={"turns": patched_turns, "model_calls": [extra_deep_call]}))
+        else:
+            patched_personas.append(p)
+
+    report = evaluate_layer_a(bundle.model_copy(update={"personas": patched_personas}), suite=suite)
+    assert any(
+        f.rule_id == "confusion_escalation" and f.persona_id == "lab_phase2_err_vs_op" and f.step_id == "p12_err_t1"
+        for f in report.failures
+    )
+
+
+def test_sse_client_does_not_fabricate_reasoning_effort() -> None:
+    import json
+    from collections.abc import AsyncIterator
+
+    from fastapi import FastAPI
+    from fastapi.responses import StreamingResponse
+    from fastapi.testclient import TestClient
+
+    from eval.v2_tutor_benchmark.sse_client import stream_sse_turn
+
+    mini_app = FastAPI()
+
+    @mini_app.post("/api/lesson/session.1_02_income_statements/turn/stream")
+    async def _stream() -> StreamingResponse:
+        async def _gen() -> AsyncIterator[str]:
+            yield f"event: status\ndata: {json.dumps({'status': 'legacy-key-ignored'})}\n\n"
+            yield f"event: final\ndata: {json.dumps({'call_site': 'tutor_deep'})}\n\n"
+
+        return StreamingResponse(_gen(), media_type="text/event-stream")
+
+    with TestClient(mini_app) as client:
+        rec = stream_sse_turn(
+            client,
+            endpoint="/api/lesson/session.1_02_income_statements/turn/stream",
+            payload={"action": "message", "message": "hi"},
+            step_id="t1",
+        )
+    assert rec.status_messages == []
+    assert rec.call_site == "tutor_deep"
+    assert rec.reasoning_effort is None

@@ -171,6 +171,8 @@ def _resolve_site(spec: _SiteSpec) -> ModelSiteConfig:
         parsed = parse_prefixed_site(raw, limits=limits, default_model=spec.lithos_model)
         if parsed is not None:
             return parsed
+        if ":" in raw:
+            raise ValueError(f"{spec.model_envs[0]}={raw!r} has an unknown provider prefix.")
 
     provider = os.getenv("RAGBOT_PROVIDER", "").strip().lower()
     if provider in ("lithos", "lithosai"):
@@ -181,6 +183,10 @@ def _resolve_site(spec: _SiteSpec) -> ModelSiteConfig:
         return ModelSiteConfig(provider="openai", model_id=raw or "gpt-4o-mini", api_key_env="OPENAI_API_KEY", **limits)
     if provider == "vercel_gateway":
         return _gateway_site(raw or "openai/gpt-4o-mini", **limits)
+    if provider and provider != "offline":
+        raise ValueError(f"Unsupported RAGBOT_PROVIDER={provider!r}.")
+    if raw:
+        raise ValueError(f"{spec.model_envs[0]}={raw!r} requires an explicit provider prefix or valid RAGBOT_PROVIDER.")
     return ModelSiteConfig(provider="offline", model_id=spec.offline_id, temperature=0.0, **limits)
 
 

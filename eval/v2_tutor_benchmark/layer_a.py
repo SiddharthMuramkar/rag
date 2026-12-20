@@ -145,9 +145,8 @@ def _check_persona_turns(
                 )
 
         if step_spec and step_spec.expect_tutor_deep:
-            deep_calls = [c for c in record.model_calls if c.call_site == "tutor_deep"]
-            turn_is_deep = turn.call_site == "tutor_deep" or bool(deep_calls)
-            effort_ok = (turn.reasoning_effort == "low") or any(c.reasoning_effort == "low" for c in deep_calls)
+            turn_is_deep = turn.call_site == "tutor_deep"
+            effort_ok = turn.reasoning_effort == "low"
             if not turn_is_deep or not effort_ok:
                 failures.append(
                     LayerAFailure(

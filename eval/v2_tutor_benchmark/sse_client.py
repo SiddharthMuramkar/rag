@@ -121,7 +121,7 @@ def stream_sse_turn(
         para_count = 0
 
         if norm_event == "status":
-            raw_msg = parsed.get("message") or parsed.get("status")
+            raw_msg = parsed.get("message")
             if isinstance(raw_msg, str) and raw_msg.strip():
                 status_msg = raw_msg.strip()
                 status_messages.append(status_msg)
@@ -220,12 +220,7 @@ def stream_sse_turn(
     raw_call_site = final_data.get("call_site") or last_turn.get("call_site")
     call_site = str(raw_call_site) if raw_call_site else None
     raw_effort = final_data.get("reasoning_effort")
-    if raw_effort:
-        effort: str | None = str(raw_effort)
-    elif call_site:
-        effort = "low" if call_site == "tutor_deep" else "none"
-    else:
-        effort = None
+    effort: str | None = str(raw_effort) if raw_effort else None
     raw_status = final_data.get("status") or session_data.get("status")
     lab_status = str(raw_status) if raw_status else None
     brief_saved = bool(final_data.get("decision_brief_saved") or final_data.get("saved_brief"))

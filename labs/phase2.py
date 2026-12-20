@@ -32,11 +32,14 @@ _ADVICE_PATTERNS: tuple[re.Pattern[str], ...] = (
 _TRAP_ERR_REGEX: dict[str, tuple[re.Pattern[str], ...]] = {
     "trap.lab1_1.cost.neg_wc_float": (
         re.compile(
-            r"negative\s+working\s+capital[^.?!]{0,80}(running\s+out\s+of\s+cash|insolven|bankrupt|cannot\s+pay|can'?t\s+pay|liquidity\s+crisis)",
+            r"negative\s+working\s+capital[^.?!]{0,140}"
+            r"(running\s+out\s+of\s+cash|running\s+short\s+of\s+cash|cash\s+shortage|short\s+of\s+cash|"
+            r"insolven|bankrupt|cannot\s+pay|can'?t\s+pay|liquidity\s+crisis)",
             re.IGNORECASE,
         ),
         re.compile(
-            r"(running\s+out\s+of\s+cash|cannot\s+pay\s+suppliers|can'?t\s+pay\s+suppliers)[^.?!]{0,80}working\s+capital",
+            r"(running\s+out\s+of\s+cash|running\s+short\s+of\s+cash|cash\s+shortage|short\s+of\s+cash|"
+            r"cannot\s+pay\s+suppliers|can'?t\s+pay\s+suppliers)[^.?!]{0,140}working\s+capital",
             re.IGNORECASE,
         ),
     ),
