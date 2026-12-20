@@ -571,8 +571,8 @@
               {
                 "rung": 3,
                 "title": "Read Coca-Cola's FY2019 Balance Sheet like Damodaran",
-                "guiding_question": "Coca-Cola lists $86,381M of Total Assets, $16,764M of Goodwill, $42,763M of total debt, and $21,098M of Book Equity. Why is Book Equity only a small fraction of what investors pay for the company?",
-                "summary": "Walk through Coca-Cola's FY2019 Form 10-K Balance Sheet: $11,175M cash and marketable securities, $3,971M receivables, $3,379M inventory, $10,838M Net PP&E, and $16,764M Goodwill — an accounting plug recording what Coca-Cola paid above book value in past acquisitions, not an appraisal of the Coke brand. On the right side sit $65,283M Total Liabilities (including $15,247M short-term debt and $27,516M long-term debt, or $42,763M total debt) and $21,098M Book Equity. Reinforce why historical cost, depreciation, and unrecorded brand power separate accounting book value from market value.",
+                "guiding_question": "Coca-Cola lists $86,381M of Total Assets, $65,283M of Total Liabilities (including $42,763M of total debt), $16,764M of Goodwill, and $21,098M of Book Equity. Why is Book Equity only a small fraction of what investors pay for the company?",
+                "summary": "Walk through Coca-Cola's FY2019 Form 10-K Balance Sheet: $11,175M cash and marketable securities, $3,971M receivables, $3,379M inventory, $10,838M Net PP&E, and $16,764M Goodwill — an accounting plug recording what Coca-Cola paid above the fair value of identifiable net assets in past acquisitions, not an appraisal of the Coke brand. On the right side sit $65,283M Total Liabilities (including $15,247M short-term debt and $27,516M long-term debt, or $42,763M total debt) and $21,098M Book Equity. Reinforce why historical cost, depreciation, and unrecorded brand power separate accounting book value from market value.",
                 "concept_ids": [
                   "concept.balance_sheet",
                   "concept.debt_vs_equity",
