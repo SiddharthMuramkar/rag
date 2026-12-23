@@ -102,6 +102,13 @@ The page has to open fast on a phone, so it may need at most 200 KB of JavaScrip
 | `practiceMemory.ts` | How far someone is in each practice on this device, and a decision the backend hasn't got yet |
 | `finance/` | The sums behind `/value` and `/value/full`: `guidedValuation.ts` (the four steps), `fcffValuator.ts` (the ten-year model, which matches the professor's spreadsheet to several decimals), `startingCompanies.ts`, `damodaranData.ts` (his January 2026 figures). They hold numbers only. The words are in `web/src/copy/`. `parity.test.ts` compares the sums that Python does too. |
 | `bff.ts` | Calls the backend. Every failure comes back as a sentence a learner can read. |
+| `patience.ts` | Times out slow or stalled requests to the backend so a dropped phone network never hangs forever. |
+| `signIn.ts` | Tracks whether the backend still knows the learner, so a single sign-in notice appears under the header once. |
+| `spokenText.ts` | Strips bold markers from lesson text before handing it to a screen reader. |
+| `translated.ts` | Keeps pages working when a browser translator rewrites text nodes behind React's back. |
+| `useDraft.ts` | Keeps what someone is typing to the tutor in `sessionStorage` across reloads and sign-in trips. |
+| `useOffline.ts` | Catches link taps while offline and shows an inline notice instead of the browser's error page. |
+| `useUnhurried.ts` | Ignores an accidental double tap right after a press or a step change. |
 | `auth/` | WorkOS settings, sessions, and which address someone may return to |
 
 ## Written by scripts, never by hand

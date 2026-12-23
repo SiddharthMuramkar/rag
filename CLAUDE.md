@@ -1,14 +1,13 @@
 # Diversified — Maintainer & Agent Rules
 
-1. **Authoritative architecture**: Follow [SPEC.md](SPEC.md) §10 strictly by phase (`v2.0 → v2.5` Class 1 Ship Milestone, then `v2.6` Classes 2–7 rollout). Do not start Phase N+1 until Phase N passes its exit gate.
+1. **Authoritative spec**: [SPEC.md](SPEC.md) describes the product as built. If the product and [SPEC.md](SPEC.md) disagree, one of them is a bug.
 2. **Hard boundaries (tested by `tests/test_boundaries.py`)**:
    - `core/domain/` imports ONLY Python stdlib + `pydantic`. Zero framework, DB, provider, or web imports.
    - `core/finance/` imports ONLY Python stdlib. Every numeric calculation runs in Python or a parity-tested TS mirror — never inside an LLM prompt.
-   - `visuals/` imports ONLY Python stdlib, `pydantic`, `core.domain`, and `core.finance`. Zero persistence, agent, labs, retrieval, FastAPI, or `a2ui-agent-sdk` imports.
    - `labs/` reaches the LLM and retrieval only through `classroom/` and protocol ports (`agent.ports`, `retrieval.ports`), and NEVER imports `assessment`, `pinecone`, or provider SDKs. Lab filings stay strictly out of Pinecone.
    - `pinecone` is imported ONLY in `retrieval/adapters/pinecone_store.py`.
    - Provider SDKs (`openai`, `anthropic`, `pydantic_ai.providers`, `pydantic_ai.models`) appear ONLY in `agent/adapters/` or `retrieval/adapters/`.
-   - Assessment runtime (`assessment/runtime.py`, `assessment/sampler.py`, `assessment/grader.py`, `assessment/remediation.py`, `assessment/submission.py`, `api/assessment.py`) NEVER imports `agent`, `retrieval`, or `labs`.
+   - Everything in `assessment/`, and `api/assessment.py`, NEVER imports `agent`, `retrieval`, or `labs`.
    - Zero new runtime dependencies (`pydantic-evals`, `@a2ui/*`, `a2ui-agent-sdk`, chart/state/ORM libraries are banned by `scripts/check_guardrails.py`).
    - No core-path `.py` file exceeds 300 lines (`<= 300` enforced by `tests/test_boundaries.py`).
    - Every active package ships with a plain-language `ARCHITECTURE.md`.
