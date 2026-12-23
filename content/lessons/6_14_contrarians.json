@@ -1,0 +1,533 @@
+{
+ "session_id": "session.6_14_contrarians",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Last year's worst shares beat the market. All of them?",
+   "concept_ids": [
+    "concept.value_investing",
+    "concept.momentum_and_technicals"
+   ],
+   "opening": [
+    "A restaurant makes two people sick. By Saturday it's empty, and for sale at half price. Is it worth half, or is everyone panicking?",
+    "Shares get dumped in a panic too. One study followed each year's 35 worst shares. Five years on, the group was almost 30% ahead of the market.",
+    "People who buy what others dump are called **contrarians**. These 35 shares are made up to match the study. Take away the best ones."
+   ],
+   "simpler": "A shelter takes in ten dogs nobody wanted. A few years on, people say what a wonderful bunch they were. Look closer. Eight grew into ordinary dogs. Two became the best dogs on the street, and they're the two everyone remembers. Take one home at random, and you'd probably get an ordinary one.",
+   "scene": {
+    "title": "$100 in each of 35 crashed shares, five years later",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "gone",
+      "label": "Best shares taken away",
+      "min": 0.0,
+      "max": 8.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "base",
+      "formula": "avg(each(i,1,35,exp(0.85*nq((i-0.5)/35))))"
+     },
+     {
+      "id": "total",
+      "formula": "sum(each(i,1,35-gone,(130*exp(0.85*nq((i-0.5)/35))/base-100)))"
+     },
+     {
+      "id": "behind",
+      "formula": "sum(each(i,1,35,if((130*exp(0.85*nq((i-0.5)/35))/base-100)<0,1,0)))"
+     }
+    ],
+    "view": {
+     "kind": "timeline",
+     "count": "35",
+     "first": 1,
+     "value": "if(i>35-gone,0,(130*exp(0.85*nq((i-0.5)/35))/base-100))",
+     "tone": "auto",
+     "fmt": "+$",
+     "unit": "Share",
+     "total_label": "The whole group, against the market"
+    },
+    "say": [
+     {
+      "when": "gone==0",
+      "text": "The group is **30% ahead of the market**, like the one in the study. Yet {behind|n} of the 35 are behind it."
+     },
+     {
+      "when": "total<0 and gone==4",
+      "text": "**The gain is gone.** Four of these 35 had made all of it, and nobody could name them in advance."
+     },
+     {
+      "when": "total<0",
+      "text": "Without the best {gone|n}, the other {35-gone|n} end up **{0-total|$} behind** the market."
+     },
+     {
+      "when": "gone==1",
+      "text": "That one share did nearly half the work. Without it, the group's lead drops to **{total|$}**."
+     },
+     {
+      "text": "Without the best {gone|n}, the group's lead is down to **{total|$}**. The other shares haven't changed."
+     }
+    ],
+    "task": {
+     "text": "Take away the best shares until the group's whole gain is gone.",
+     "done": "total<0"
+    }
+   },
+   "question": {
+    "prompt": "Dan reads about the study and buys the three shares that fell most. Five years later, all three trail the market. \"So the study was wrong,\" he says. Was it?",
+    "choices": [
+     {
+      "text": "No. Most of a group like that ends up behind.",
+      "reply": "Right. The gain belonged to the whole group, and a few big winners made it. With only three shares, he'd probably miss them. In the picture, 19 of the 35 are behind.",
+      "correct": true
+     },
+     {
+      "text": "Yes. The three worst should have come back first.",
+      "reply": "They'd fallen furthest, so it's a fair hope. But the study followed 35 at a time, and it never said which ones would recover. Three are too few to count on owning a star.",
+      "correct": false
+     },
+     {
+      "text": "No. He's only early, and their turn is coming.",
+      "reply": "One of them might still rise. But no share is owed a comeback, and some of the worst go bust. Take away the best four in the picture and see what the rest made.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can hear that a group of shares did well, and ask how many of them did it.",
+   "notes": "DeBondt and Thaler: each year from 1933 to 1978, the 35 shares that had fallen most, followed for five years. As a group they ended almost 30% ahead of the market, and the 35 best ended about 10% behind. The 35 here are invented: $100 in each, against $100 in the market, and $1,050 ahead in all. The best one makes $494 of it. Without the best four, the other 31 are $138 behind. That number, four, is ours. His slide says the extra return comes 'from a few stocks making phenomenal returns'. A later study found that losers mostly go on losing for about a year first (lesson 9, the extras and the test). He calls buying on price alone 'the bludgeon approach'.",
+   "clip": {
+    "video_id": "4X1gdlQunWI",
+    "start": 96,
+    "end": 244,
+    "title": "Session 14 (of 42): Value Investing - The Contrarians"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "When a great company isn't a great buy",
+   "concept_ids": [
+    "concept.value_investing"
+   ],
+   "opening": [
+    "A famous book picked out America's best-run companies. Someone later worked out what $100 became in five years. In the best-run companies, about $180. In badly run ones, almost $300.",
+    "How? A share's price follows what people think of the company.",
+    "If everyone loves a company, you pay for all that love. You gain when it's better than people think. That gap is called a **mismatch**. Slide what people think of this made-up company."
+   ],
+   "simpler": "Everyone at the shelter wants the golden puppy, so he costs $300 and there's a line. The one-eyed cat is $10, because people say she bites. You've sat with her, and she doesn't. The puppy is a lovely pet at a full price. The cat is the bargain, because you know something they've got wrong.",
+   "scene": {
+    "title": "How good is it, and how good do people think it is?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "talk",
+      "label": "What people think of it, out of 10",
+      "min": 1.0,
+      "max": 10.0,
+      "step": 1.0,
+      "start": 9.0,
+      "fmt": "n"
+     },
+     {
+      "type": "pick",
+      "id": "really",
+      "label": "The company really is…",
+      "options": [
+       {
+        "value": "great",
+        "label": "Great"
+       },
+       {
+        "value": "poor",
+        "label": "Poor"
+       }
+      ],
+      "start": "great"
+     }
+    ],
+    "values": [
+     {
+      "id": "real",
+      "formula": "if(really==\"great\",9,4)"
+     },
+     {
+      "id": "gap",
+      "formula": "real-talk"
+     }
+    ],
+    "view": {
+     "kind": "scatter",
+     "x": {
+      "label": "What people think of it, out of 10",
+      "lo": "-1.3",
+      "hi": "11.3",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "How good it really is, out of 10",
+      "lo": "0",
+      "hi": "11.3",
+      "fmt": "n"
+     },
+     "spots": [
+      {
+       "x": "talk",
+       "y": "real",
+       "label": "{if(gap>=2,\"A bargain\",if(gap<0,\"Overpriced\",\"A fair price\"))|s}",
+       "tone": "blue"
+      }
+     ],
+     "cloud": {
+      "count": 34,
+      "x": "0.4+9.2*(i-0.5)/34",
+      "y": "clamp(0.4+9.2*(i-0.5)/34+0.75*gauss(i+3),0.3,9.7)"
+     },
+     "fit": {
+      "slope": "1",
+      "base": "0",
+      "misses": false
+     }
+    },
+    "say": [
+     {
+      "when": "really==\"great\" and gap<0",
+      "text": "People give it 10, and it's really a 9. **Even a great company can cost too much.**"
+     },
+     {
+      "when": "really==\"great\" and gap<2",
+      "text": "People give it {talk|n}, and it's really a 9. Great company, full price. **There's {if(gap>0,\"hardly anything\",\"nothing\")|s} left to gain.**"
+     },
+     {
+      "when": "really==\"great\"",
+      "text": "People give it {talk|n}, and it's really a 9. You'd pay less than it deserves. **That's the gap you want.**"
+     },
+     {
+      "when": "gap>=2",
+      "text": "People give it {talk|n}, and it's really a 4. **Even a poor company can be a bargain.**"
+     },
+     {
+      "when": "gap<0",
+      "text": "People give it {talk|n}, and it's really a 4. You'd pay for quality **that isn't there**."
+     },
+     {
+      "text": "People give it {talk|n}, and it's really a 4. A poor company at a poor price. **Nothing to gain here either.**"
+     }
+    ],
+    "task": {
+     "text": "Turn a poor company into a bargain.",
+     "done": "really==\"poor\" and gap>=2"
+    }
+   },
+   "question": {
+    "prompt": "Two hotels are for sale. One is superb, and three buyers are fighting over it. The other is decent, but there's a rumor that a new runway will pass right over it. You've read the plans, and it won't. Which looks like the better deal?",
+    "choices": [
+     {
+      "text": "The decent one. People have it wrong.",
+      "reply": "Right. It's better than people think, and you'd pay what people think. The superb one will cost what superb hotels cost, so there's little left for you to gain.",
+      "correct": true
+     },
+     {
+      "text": "The superb one. Quality is always worth paying for.",
+      "reply": "Quality is worth having. But three buyers have seen it too, and they'll push the price up to match. Set people's opinion to 9 for the great company and see what's left for you.",
+      "correct": false
+     },
+     {
+      "text": "Neither. If buyers stay away, there's a reason.",
+      "reply": "There is a reason, and it pays to look for it. You did, and it turned out to be a rumor. When you know something true that the crowd has wrong, that's where a gain can come from.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell a good company from a good buy.",
+   "notes": "His framework: value reflects how good the business is, price reflects what the market thinks of it. Good and seen as good: a match, not much money. Good but seen as bad: buy. Bad but seen as good: sell. He adds that a bad company everyone thinks is awful can be a great buy. The scores out of 10 are ours. The study used Tom Peters' book on excellent companies. Read off his chart: $100 put in on January 1981 had become about $180 in 'excellent' companies after 60 months, and just under $300 in 'unexcellent' ones. A second study sorted companies by the value of their brand names, from April 2000 to August 2017: the lowest quarter made 11.95% a year and the highest 5.87%.",
+   "clip": {
+    "video_id": "4X1gdlQunWI",
+    "start": 381,
+    "end": 528,
+    "title": "Session 14 (of 42): Value Investing - The Contrarians"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Facebook fell 60%. Did the business?",
+   "concept_ids": [
+    "concept.value_investing",
+    "concept.value_vs_price"
+   ],
+   "opening": [
+    "A few years ago, Facebook made a big bet on a virtual world called the metaverse, and it went badly. The share price dropped almost 60% from its high. Was the company really worth that much less?",
+    "Prof. Damodaran looked at what Facebook lives on: selling ads. The metaverse hadn't touched that. How much of the company could the bad news have destroyed? Slide in a guess, and find where a 60% drop is fair."
+   ],
+   "simpler": "Three families wanted the spaniel. Then he limped, and all three crossed their names off the list. You ask the vet. It's a thorn, and it'll be out by lunchtime. They'd acted as if he'd lost the leg. Before you walk away from a limp, find out what's in the paw.",
+   "scene": {
+    "title": "For every $100 Facebook cost at its high",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "hurt",
+      "label": "Damage to Facebook's business",
+      "min": 0.0,
+      "max": 0.8,
+      "step": 0.1,
+      "start": 0.1,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "worth",
+      "formula": "round(100-100*hurt)"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "What you'd get",
+       "parts": [
+        {
+         "label": "Bargain",
+         "value": "max(worth-40,0)",
+         "tone": "green"
+        },
+        {
+         "label": "Paid for",
+         "value": "min(worth,40)",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "What you'd pay",
+       "parts": [
+        {
+         "label": "Overpaid",
+         "value": "max(40-worth,0)",
+         "tone": "red"
+        },
+        {
+         "label": "Worth it",
+         "value": "min(worth,40)",
+         "tone": "slate"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "worth==40",
+      "text": "**60% of Facebook would have to be gone.** Prof. Damodaran saw nothing like that, so he bought."
+     },
+     {
+      "when": "worth<40",
+      "text": "Say the bad news destroyed {hurt|%} of the company. Then **even $40 is too much** for what's left."
+     },
+     {
+      "when": "worth<=60 and worth>=50",
+      "text": "Say the bad news destroyed **{hurt|%} of the company**. The price has still fallen too far."
+     },
+     {
+      "text": "You'd pay $40 for something worth **{worth|$}**. The price fell much further than the business."
+     }
+    ],
+    "task": {
+     "text": "Find the damage that would make $40 a fair price.",
+     "done": "worth==40"
+    }
+   },
+   "question": {
+    "prompt": "A cruise company's price drops 70% when ports close for a year. You work out that the lost year costs it about 15% of what it was worth. What does that suggest?",
+    "choices": [
+     {
+      "text": "The crowd has decided. It's worth 70% less.",
+      "reply": "The crowd usually has a reason. You've found it, and it accounts for about 15%. The rest of the drop needs another reason, and if there isn't one, it looks like panic.",
+      "correct": false
+     },
+     {
+      "text": "It's down 70%, so it can't fall much further.",
+      "reply": "It feels as if the worst is over. But a price that has dropped 70% can drop 70% again. What counts is how much business is left. Slide the damage past 60% and watch what happens to your $40.",
+      "correct": false
+     },
+     {
+      "text": "The price fell further than the business did.",
+      "reply": "Right. That's a reason to look harder, and it isn't proof. Check that it has enough cash to last until the ports open. A price can also crash because the company might not survive.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can take a price that has crashed and ask whether the business fell as far.",
+   "notes": "His own example: Facebook (now Meta) dropped 'almost 60% from its high for the year', so $100 became about $40. He looked at the online ads business, judged that its value hadn't fallen 60%, and bought. It worked out, and he adds that not all his stories end happily. He says 2021; the fall he describes ran on through 2022, so we leave the year out. The picture takes the high price as fair, which it may not have been. His method: wait for a trigger, value the company again with the bad news included, then compare with the price. On his slide: some companies fall because the business has broken down, or because they're heading for bankruptcy.",
+   "clip": {
+    "video_id": "4X1gdlQunWI",
+    "start": 535,
+    "end": 605,
+    "title": "Session 14 (of 42): Value Investing - The Contrarians"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "The fine print on last year's losers",
+   "text": "Many of the study's worst shares sold for a dollar or two, and shares like that cost a lot to buy and sell. Groups picked in December did much better than groups picked in June, partly because these shares often jump in January. And a later study found a long wait first: for about a year, losers mostly went on losing.",
+   "clip": {
+    "video_id": "4X1gdlQunWI",
+    "start": 154,
+    "end": 242,
+    "title": "Session 14 (of 42): Value Investing - The Contrarians"
+   }
+  },
+  {
+   "title": "Why would a price fall too far?",
+   "text": "One piece of bad news comes out, and people overdo it. Or the whole market panics, and good shares are sold along with the bad. Or an entire industry falls out of favor, and even its healthy members get marked down. Those are the moments Prof. Damodaran watches for.",
+   "clip": {
+    "video_id": "4X1gdlQunWI",
+    "start": 259,
+    "end": 294,
+    "title": "Session 14 (of 42): Value Investing - The Contrarians"
+   }
+  },
+  {
+   "title": "What makes a company great?",
+   "text": "Prof. Damodaran asks three things. Is it growing fast? Does it keep a lot of every sale? And can it grow without putting most of its money back in? Great companies say yes to all three, and terrible ones say no to all three. Most sit somewhere in the middle.",
+   "clip": {
+    "video_id": "4X1gdlQunWI",
+    "start": 308,
+    "end": 356,
+    "title": "Session 14 (of 42): Value Investing - The Contrarians"
+   }
+  },
+  {
+   "title": "Could you stand it?",
+   "text": "You'd be buying what everyone else is selling, so people will ask what on earth you're doing. Things often get worse before they get better. If it's other people's money, they'd better trust you. His Facebook shares worked out in the end, and he's quick to say that not all his stories do.",
+   "clip": {
+    "video_id": "4X1gdlQunWI",
+    "start": 674,
+    "end": 724,
+    "title": "Session 14 (of 42): Value Investing - The Contrarians"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A later study found that for about a year, losers mostly go on losing. You own 30 of them, and after ten months the group has slipped further. A friend says the idea is broken. What does the research say?",
+   "choices": [
+    {
+     "text": "He's right. A real bargain starts to rise right away.",
+     "reply": "A panic takes time to wear off. For about the first year, these groups mostly slipped, and the ones people remember looked like mistakes too.",
+     "correct": false
+    },
+    {
+     "text": "This is normal. The turn tends to come later.",
+     "reply": "Right. Sell at nine or ten months, and you take the loss and miss the recovery. If ten bad months would make you sell, this way of investing isn't for you.",
+     "correct": true
+    },
+    {
+     "text": "Keep the few that rose and sell all the others.",
+     "reply": "Holding on to winners feels safe. But a few shares end up doing most of the work, and nobody can say this early which ones. You may throw out the star.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "Three people buy last year's worst shares. Whose plan fits the evidence best?",
+   "choices": [
+    {
+     "text": "A lot of them, held for five years",
+     "reply": "Right. The gain came slowly, and it came from a few big winners. Owning a lot of them makes it likelier that you own those few.",
+     "correct": true
+    },
+    {
+     "text": "A lot of them, sold again after nine months",
+     "reply": "Owning a lot of them helps. But at nine months the group is usually still falling, so that's about the worst time to sell.",
+     "correct": false
+    },
+    {
+     "text": "The two that fell most, held for five years",
+     "reply": "That gives them enough time. But more than half can still be behind after five years, and with only two it's easy to miss the few that soar.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "You give company A 9 out of 10, and so does everyone else. You give company B 5, and everyone else gives it 2. You give company C 4, and everyone else gives it 8. Which would you look at first?",
+   "choices": [
+    {
+     "text": "Company B",
+     "reply": "Right. It's only average, but people think it's much worse than that, so its price is likely to be low. That gap is what you're after.",
+     "correct": true
+    },
+    {
+     "text": "Company A",
+     "reply": "It's the best of the three, and everyone agrees. So you'd pay a best-of-the-three price, and there's little left to gain.",
+     "correct": false
+    },
+    {
+     "text": "Company C",
+     "reply": "People like it, but you think they're wrong. If you're right, it costs more than it's worth.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A camera maker's share price has halved. People take photos on their phones now. Its sales have halved too, and they're still falling. What do you make of it?",
+   "choices": [
+    {
+     "text": "The price fell because the business did.",
+     "reply": "Right. Half off is only a bargain if the business is still whole. Here it's shrinking as fast as the price, and it hasn't stopped.",
+     "correct": true
+    },
+    {
+     "text": "It's half the price it was, so it's a bargain.",
+     "reply": "Compare it with what the company is worth now, and forget what it cost last year. If half the business has gone, half the price is about right.",
+     "correct": false
+    },
+    {
+     "text": "People have panicked, so it'll bounce back.",
+     "reply": "Sometimes they have. Look for signs that the business is fine underneath. Here the sales have really gone, and there's a lasting reason.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "Three companies from different industries are all doing badly, and their shares are cheap. Which one has the best hope of recovering?",
+   "choices": [
+    {
+     "text": "It has never earned well, though its rivals do.",
+     "reply": "Healthy rivals are a good sign. But this one has never shown it can earn like them, so there's nothing to recover to.",
+     "correct": false
+    },
+    {
+     "text": "It used to earn well, and its rivals still do.",
+     "reply": "Right. It has shown it can do well, and the industry is healthy. So whatever broke may be fixable. That's the kind of cheap worth looking at.",
+     "correct": true
+    },
+    {
+     "text": "It used to earn well, but now none of its rivals do.",
+     "reply": "A good past helps. But if the whole industry is struggling, the trouble may be bigger than one company can fix.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  }
+ ]
+}

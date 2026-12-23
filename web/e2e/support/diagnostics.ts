@@ -61,7 +61,7 @@ export function attachPageDiagnostics(page: Page, opts: DiagnosticsOptions = {})
   page.on("console", (msg) => {
     const text = msg.text();
     if (msg.type() === "error") {
-      diag.consoleErrors.push(`${text} (${page.url()})`);
+      diag.consoleErrors.push(`${text} (${page.url()}) ${msg.location().url}`);
     } else if (msg.type() === "warning" && REACT_WARNING_RE.test(text)) {
       diag.reactWarnings.push(`${text} (${page.url()})`);
     }

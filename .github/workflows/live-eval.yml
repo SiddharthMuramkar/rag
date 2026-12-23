@@ -1,29 +1,16 @@
-name: Live Eval (Nightly & Manual)
+name: Tutor exam (nightly and by hand)
 
+# Every night, a small exam for the live tutor. It costs a few cents and finds big problems.
+# By hand, before a release: the whole exam, for about $2. It stops at $3.
 on:
   schedule:
     - cron: "0 4 * * *"
   workflow_dispatch:
     inputs:
-      models:
-        description: Comma-separated model IDs (LithosAI or Vercel AI Gateway)
+      whole:
+        description: The whole exam (63 conversations, about $2) instead of the quick one
         required: false
-        default: deepseek-ai/DeepSeek-V4.1-Flash
-        type: string
-      max_turns:
-        description: Hard maximum live LLM turns per model run
-        required: false
-        default: "40"
-        type: string
-      run_golden_eval:
-        description: Run the local Damodaran retrieval benchmark
-        required: false
-        default: true
-        type: boolean
-      run_live_pytest:
-        description: Run the grounded tutor + 10 beginner journeys against live models
-        required: false
-        default: true
+        default: false
         type: boolean
 
 permissions:
@@ -34,11 +21,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  live-eval:
-    name: Damodaran Retrieval and Live Beginner Journeys
-    if: ${{ github.event_name == 'schedule' || inputs.run_golden_eval || inputs.run_live_pytest }}
+  tutor-exam:
+    name: Tutor exam
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -46,36 +32,19 @@ jobs:
           enable-cache: true
           python-version: "3.12"
       - run: uv sync --frozen
-
-      - name: Build the local Damodaran index
+      - name: Build the lecture index
         env:
           RAGBOT_OFFLINE: "1"
-        run: uv run python -m retrieval.cli ingest
-
-      - name: Run the golden retrieval benchmark
-        if: ${{ github.event_name == 'schedule' || inputs.run_golden_eval }}
+        run: uv run python -m retrieval.cli build-index
+      - name: Hold the exam
         env:
-          RAGBOT_OFFLINE: "1"
-        shell: bash
-        run: uv run python -m retrieval.cli eval | tee eval/live-retrieval-report.txt
-
-      - name: Run the live tutor and 10 beginner journeys
-        if: ${{ github.event_name == 'schedule' || inputs.run_live_pytest }}
-        env:
-          RAGBOT_OFFLINE: "0"
           LITHOSAI_API_KEY: ${{ secrets.LITHOSAI_API_KEY }}
-          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
-          LIVE_TUTOR_MODELS: ${{ inputs.models || 'deepseek-ai/DeepSeek-V4.1-Flash' }}
-          LIVE_EVAL_MAX_TURNS: ${{ inputs.max_turns || '40' }}
-        run: uv run pytest -v -s -m live tests/test_live_tutor.py --junitxml=eval/live-tutor-junit.xml
-
-      - name: Upload evaluation reports
+        run: uv run python -m eval.tutor_exam ${{ inputs.whole && '--limit 3' || '--quick' }}
+      - name: Keep the result page
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
-          name: live-eval-reports
-          path: |
-            eval/live-retrieval-report.txt
-            eval/live-tutor-junit.xml
+          name: tutor-exam
+          path: eval/tutor_exam/results/
           if-no-files-found: ignore
           retention-days: 30

@@ -1,290 +1,243 @@
-"""Core Real-World Lab service: Anchor onboarding, neutral baselines, Phase 1 checkpoints, and Phase 2 turns."""
+"""The practice labs: what a learner decided about a real company, and the tutor when they ask about it."""
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Callable, Mapping
+from dataclasses import replace
 from datetime import UTC, datetime
-from typing import Any
+from hashlib import sha256
 
-from core.domain import AnchorCompanySelection, DecisionBrief, LabDefinition, LabId, LabSessionState, UserId
-from labs.carryover import resolve_lab_carryover, sync_sessions_on_anchor_switch
-from labs.dispatch import SUPPORTED_RUNTIME_LAB_IDS, next_session_for_lab
-from labs.errors import (
-    AnchorRequiredError,
-    InvalidLabInputError,
-    LabLockedError,
-    UnknownLabError,
-)
-from labs.firewall import strip_trap_cards_for_client
-from labs.library import (
-    get_company,
-    get_contrast_peer,
-    get_lab_definition,
-    list_all_companies,
-    list_starter_companies,
-    load_real_world_lab_library,
-)
-from labs.library_models import Core8CompanyEntry
-from labs.models import LabCatalogItem, LabListResponse, LabPhase1Inputs, LabWorkspaceView
-from labs.phase1 import LAB1_1_ID, to_company_card_view
-from labs.ports import (
-    LabMasteryRecallPort,
-    LabMisconceptionPort,
-    LabProgressionPort,
-    LabRuntimeDeps,
-)
-from labs.prompts import LabDefenseReply, LabHintReply
-from labs.state import (
-    build_baseline_decision_brief,
-    build_committed_draft_brief,
-    build_new_lab_session,
-    fresh_visual_state,
-    parse_phase1_inputs,
-    project_lab_workspace_view,
-)
-from labs.turn_runner import PreparedLabTurn, finalize_lab_turn, prepare_lab_turn
+from classroom.asking import PreparedAsk, as_turn, new_turn
+from classroom.deps import ClassroomDeps
+from classroom.models import ClassroomTurn, TutorAnswer
+from classroom.passages import Passage
+from classroom.service import ClassroomService, learner_name
+from core.domain import DecisionBrief, LabId, LabSessionState, LabVerdict, TickerSymbol, UserId
+from core.lab_milestones import LabMilestone, lab_milestone_after_session, lab_milestone_by_id
+from core.loader import CurriculumCatalog
+from core.progression import compute_curriculum_progression
+from labs.builder import LAB_IDS, build_practice
+from labs.errors import LabLockedError, UnknownCallError, UnknownLabError
+from labs.library import get_baseline_snapshot, get_contrast_peer
+from labs.models import DecisionUpdate, LabAskRequest, LabView, SavedDecision
+from labs.practice import Practice
+from labs.talk import page_for, read_talk
+from persistence.classroom import SavedTurn
+from persistence.db import Connection, Database
+from persistence.lab_repo import LabRecord, LabRepository
+from persistence.learner_lock import lock_lesson
+from persistence.mastery_repo import MasteryRepository
 
-__all__ = [
-    "AnchorRequiredError",
-    "InvalidLabInputError",
-    "LabLockedError",
-    "PreparedLabTurn",
-    "RealWorldLabService",
-    "UnknownLabError",
-]
+_LOGGER = logging.getLogger(__name__)
 
 
-class RealWorldLabService:
-    """Orchestrates Anchor Company selection, Class 1 Lab Phase 1/2 state, Trap Cards, and Decision Briefs."""
+class LabService:
+    """Everything a practice page can do. Keeps nothing about a learner between calls."""
 
     def __init__(
         self,
         *,
-        deps: LabRuntimeDeps,
-        misconceptions: LabMisconceptionPort,
-        mastery: LabMasteryRecallPort,
-        progression: LabProgressionPort,
+        db: Database,
+        catalog: CurriculumCatalog,
+        classroom: ClassroomService,
+        repo: LabRepository,
+        mastery: MasteryRepository,
+        clock: Callable[[], datetime] | None = None,
     ) -> None:
-        self._deps = deps
-        self._misconceptions = misconceptions
+        self.model_port = classroom.model_port
+        self.db = db
+        self._db = db
+        self._catalog = catalog
+        self._classroom = classroom
+        self._repo = repo
         self._mastery = mastery
-        self._progression = progression
+        self._clock = clock or (lambda: datetime.now(UTC))
 
-    @property
-    def model_port(self) -> Any:
-        return self._deps.model
+    def now(self) -> datetime:
+        """Current time used for claims and timestamps."""
+        return self._clock()
 
-    def _require_lab(self, lab_id: LabId) -> LabDefinition:
-        try:
-            return get_lab_definition(lab_id)
-        except KeyError as exc:
-            raise UnknownLabError(f"Unknown Real-World Lab: {lab_id}") from exc
-
-    def _require_supported_runtime(self, lab_id: LabId) -> LabDefinition:
-        lab = self._require_lab(lab_id)
-        if lab.lab_id not in SUPPORTED_RUNTIME_LAB_IDS:
-            raise InvalidLabInputError(f"Lab {lab.lab_id} runtime is scheduled for the next milestone.")
-        return lab
-
-    def _project_view(
-        self,
-        *,
-        user_id: UserId,
-        lab: LabDefinition,
-        anchor: Core8CompanyEntry,
-        peer: Core8CompanyEntry,
-        session: LabSessionState,
-        saved_brief: DecisionBrief | None = None,
-    ) -> LabWorkspaceView:
-        carryover = resolve_lab_carryover(
-            lab_id=lab.lab_id, anchor=anchor, briefs=self._deps.repository.list_decision_briefs(user_id=user_id)
+    def _load(self, conn: Connection, user_id: UserId, lab: LabMilestone) -> LabRecord:
+        """What is saved about this learner, if they may be in this lab. It opens with the lesson before it."""
+        record = self._repo.load(
+            user_id=user_id, lab_id=lab.lab_id, after_session_id=lab.after_session_id, connection=conn
         )
-        return project_lab_workspace_view(
-            lab=lab, anchor=anchor, peer=peer, session=session, saved_brief=saved_brief, carryover=carryover
-        )
+        place = compute_curriculum_progression(
+            self._catalog,
+            completed_session_ids=[lab.after_session_id] if record.lesson_finished else [],
+            completed_lab_ids=record.completed_lab_ids,
+            unlock_all=record.unlock_all,
+        ).get_lab(lab.lab_id)
+        if not place.unlocked:
+            after = self._catalog.get_session(lab.after_session_id)
+            raise LabLockedError(lab.lab_id, after_session_id=after.session_id, after_title=after.name)
+        return record
 
-    def _is_unlocked(self, *, user_id: UserId, lab: LabDefinition) -> tuple[bool, str | None]:
-        if self._progression.is_unlock_all(user_id):
-            return True, None
-        if lab.after_session_id in self._progression.completed_session_ids(user_id):
-            return True, None
-        label = "Lesson 1.04a" if lab.lab_id == LAB1_1_ID else "Lesson 1.06a"
-        return False, f"Finish {label} to unlock {lab.title}."
+    def view(self, *, user_id: UserId, lab_id: LabId) -> LabView:
+        """Everything saved about this learner in this lab. Reads only."""
+        lab = _known(lab_id)
+        with self._db.transaction() as conn:
+            record = self._load(conn, user_id, lab)
+        return _as_view(user_id, lab_id, record)
 
-    def _find_saved_brief(self, *, user_id: UserId, lab_id: LabId, brief_id: str | None) -> DecisionBrief | None:
-        if not brief_id:
-            return None
-        for brief in self._deps.repository.list_decision_briefs(user_id=user_id):
-            if brief.brief_id == brief_id and brief.lab_id == lab_id:
-                return brief
-        return None
-
-    def list_labs(self, *, user_id: UserId) -> LabListResponse:
-        """Return Anchor Company selection, Core-8 picker lists (4 starters + all 8), and Lab catalog."""
-        library = load_real_world_lab_library()
-        anchor = self._deps.repository.get_anchor_company(user_id)
-        completed_labs = self._deps.repository.list_completed_lab_ids(user_id=user_id)
-        briefs = self._deps.repository.list_decision_briefs(user_id=user_id)
-        items: list[LabCatalogItem] = []
-        for spec in library.labs:
-            lab = get_lab_definition(spec.lab_id)
-            unlocked, reason = self._is_unlocked(user_id=user_id, lab=lab)
-            sess = self._deps.repository.get_lab_session(user_id=user_id, lab_id=lab.lab_id)
-            lab_briefs = [b for b in briefs if b.lab_id == lab.lab_id]
-            skipped = bool(sess and sess.visual_state.get("skipped")) or any(
-                b.verdict.is_baseline_snapshot for b in lab_briefs
+    def decide(self, *, user_id: UserId, lab_id: LabId, update: DecisionUpdate) -> LabView:
+        """Save a decision, which finishes the lab. A later save about the same company replaces it."""
+        lab, practice = _known(lab_id), build_practice(lab_id, update.ticker)
+        questions = practice.decision.questions
+        known = [{call.value for call in question.calls} for question in questions]
+        if len(update.calls) != len(known) or any(c not in k for c, k in zip(update.calls, known, strict=True)):
+            raise UnknownCallError(f"{lab_id} doesn't ask for {update.calls}.")
+        now = self._clock()
+        with self._db.transaction() as conn:
+            lock_lesson(conn, user_id=user_id, session_id=lab_id, now_iso=now.isoformat())
+            record = self._load(conn, user_id, lab)
+            before = _latest(record).get(update.ticker)
+            brief = self._repo.save_decision_brief(_brief(user_id, lab, update, before, now), connection=conn)
+            self._repo.record_lab_completion(
+                user_id=user_id, lab_id=lab_id, brief_id=brief.brief_id, completed_at=now, connection=conn
             )
-            completed = lab.lab_id in completed_labs
-            status = "completed" if completed else (sess.status if sess is not None else "not_started")
-            items.append(
-                LabCatalogItem(
-                    lab=strip_trap_cards_for_client(lab),
-                    unlocked=unlocked,
-                    offered=unlocked,
-                    completed=completed,
-                    skipped=skipped and not completed,
-                    status=status,
-                    locked_reason=reason,
-                    latest_brief_id=lab_briefs[-1].brief_id if lab_briefs else None,
-                    next_lesson_session_id=next_session_for_lab(lab.lab_id),
-                )
-            )
-        return LabListResponse(
-            anchor=anchor,
-            starter_companies=[to_company_card_view(c) for c in list_starter_companies()],
-            all_companies=[to_company_card_view(c) for c in list_all_companies()],
-            labs=items,
-        )
+            self._repo.save_anchor_company(user_id=user_id, ticker=update.ticker, now=now, connection=conn)
+            if lab_id not in record.completed_lab_ids:
+                self._remember(user_id, practice, update, now, conn)
+            record = self._load(conn, user_id, lab)
+        return _as_view(user_id, lab_id, record)
 
-    def select_anchor(self, *, user_id: UserId, ticker: str) -> AnchorCompanySelection:
-        """Persist Anchor Company; on switch, reset active Class 1 Lab sessions and write neutral baseline."""
-        try:
-            company = get_company(ticker)
-        except KeyError as exc:
-            raise InvalidLabInputError(str(exc)) from exc
-        prev = self._deps.repository.get_anchor_company(user_id)
-        saved = self._deps.repository.save_anchor_company(user_id=user_id, ticker=company.ticker)
-        if prev is not None and prev.ticker != company.ticker:
-            sync_sessions_on_anchor_switch(repository=self._deps.repository, user_id=user_id, new_ticker=company.ticker)
-        return saved
-
-    def skip_lab(self, *, user_id: UserId, lab_id: LabId, ticker: str | None = None) -> DecisionBrief:
-        """Record a neutral baseline_snapshot when skipping an optional Lab (rejected on Class-end gates)."""
-        lab = self._require_lab(lab_id)
-        if lab.is_class_gate:
-            raise InvalidLabInputError(f"{lab.title} is a Class-end gate and cannot be skipped.")
-        if ticker is not None:
-            self.select_anchor(user_id=user_id, ticker=ticker)
-        anchor = self._deps.repository.get_anchor_company(user_id)
-        baseline_ticker = anchor.ticker if anchor is not None else list_starter_companies()[0].ticker
-        baseline = build_baseline_decision_brief(user_id=user_id, lab=lab, ticker=baseline_ticker)
-        self._deps.repository.save_decision_brief(baseline)
-        peer = get_contrast_peer(baseline_ticker, lab.lab_id)
-        existing = self._deps.repository.get_lab_session(user_id=user_id, lab_id=lab.lab_id)
-        if existing is None or existing.status != "completed":
-            vs = dict(existing.visual_state) if existing is not None else fresh_visual_state(skipped=True)
-            vs["skipped"] = True
-            self._deps.repository.save_lab_session(
-                build_new_lab_session(
+    def _remember(
+        self, user_id: UserId, practice: Practice, update: DecisionUpdate, now: datetime, conn: Connection
+    ) -> None:
+        """A step answered right shows the learner still has its main idea. Only the first time through counts."""
+        for key, picked in update.answers.items():
+            step = practice.steps[int(key) - 1]
+            if picked < len(step.question.choices) and step.question.choices[picked].correct:
+                self._mastery.record_active_recall(
                     user_id=user_id,
-                    lab_id=lab.lab_id,
-                    anchor_ticker=baseline_ticker,
-                    peer_ticker=peer,
-                    status="not_started",
-                    visual_state=vs,
+                    concept_id=step.concept_ids[0],
+                    source_id=practice.lab_id,
+                    summary=f"Used it on {practice.company} in the step “{step.title}”.",
+                    recorded_at=now,
+                    connection=conn,
                 )
+
+    def prepare_ask(self, *, user_id: UserId, lab_id: LabId, request: LabAskRequest) -> PreparedAsk | ClassroomTurn:
+        """Check a question and gather what the tutor may know. A question already answered gets the same answer."""
+        lab, practice = _known(lab_id), build_practice(lab_id, request.ticker)
+        with self._db.transaction() as conn:
+            record = self._load(conn, user_id, lab)
+        talk = read_talk(record.session, request.ticker)
+        assert talk is not None
+        if (answered := talk.answered(request.client_turn_id)) is not None:
+            return as_turn(answered)
+        page = page_for(practice, lab.title, request, talk.about(request))
+        return self._classroom.prepare_beside(
+            user_id=user_id,
+            session_id=lab.after_session_id,
+            request=request,
+            page=page,
+            stream_scope=f"lab:{lab_id}:{request.ticker}",
+        )
+
+    def search(self, ask: PreparedAsk, question: str) -> list[Passage]:
+        """What the professor said about a question. Never raises."""
+        return self._classroom.search(ask, question)
+
+    def tutor_deps(self, ask: PreparedAsk, passages: list[Passage]) -> ClassroomDeps:
+        """What the tutor and its checks work from."""
+        return self._classroom.tutor_deps(ask, passages)
+
+    def finalize_ask(
+        self, ask: PreparedAsk, answer: TutorAnswer, passages: Mapping[str, Passage], *, model_call_id: str | None
+    ) -> ClassroomTurn:
+        """Keep a reply with the lab it belongs to. The learner gets it even if it can't be kept."""
+        turn = new_turn(ask, answer, passages, model_call_id=model_call_id, now=self._clock())
+        try:
+            turn = self._keep(ask, turn)
+        except Exception:
+            _LOGGER.exception("LAB_TURN_NOT_SAVED: session=%s", ask.session_id)
+        return as_turn(turn)
+
+    def _keep(self, ask: PreparedAsk, turn: SavedTurn) -> SavedTurn:
+        lab, request = lab_milestone_after_session(ask.session_id), ask.request
+        assert lab is not None and isinstance(request, LabAskRequest)
+        with self._db.transaction() as conn:
+            lock_lesson(conn, user_id=ask.user_id, session_id=lab.lab_id, now_iso=turn.created_at.isoformat())
+            before = self._repo.get_lab_session(user_id=ask.user_id, lab_id=lab.lab_id, connection=conn)
+            state = LabSessionState(
+                user_id=ask.user_id,
+                lab_id=lab.lab_id,
+                anchor_ticker=request.ticker,
+                peer_ticker=get_contrast_peer(request.ticker, lab.lab_id),
+                visual_state=before.visual_state if before else {},
+                updated_at=turn.created_at,
             )
-        return baseline
+            talk = read_talk(state, request.ticker)
+            assert talk is not None
+            if (existing := talk.answered(turn.client_turn_id)) is not None:
+                return existing
+            said = [*talk.about(request), turn]
+            talk = replace(talk, decision=said) if request.calls else replace(talk, steps=said)
+            self._repo.save_lab_session(
+                state.model_copy(update={"visual_state": talk.saved_in(state)}), connection=conn
+            )
+            return turn
 
-    def _load_or_init_session(
-        self, *, user_id: UserId, lab: LabDefinition
-    ) -> tuple[Core8CompanyEntry, Core8CompanyEntry, LabSessionState]:
-        unlocked, reason = self._is_unlocked(user_id=user_id, lab=lab)
-        if not unlocked:
-            raise LabLockedError(lab.lab_id, reason or "Lab is locked.")
-        anchor_sel = self._deps.repository.get_anchor_company(user_id)
-        if anchor_sel is None:
-            raise AnchorRequiredError("Choose your Anchor Company before starting this Lab.")
-        anchor = get_company(anchor_sel.ticker)
-        peer = get_company(get_contrast_peer(anchor.ticker, lab.lab_id))
-        existing = self._deps.repository.get_lab_session(user_id=user_id, lab_id=lab.lab_id)
-        if existing is not None and existing.anchor_ticker == anchor.ticker and existing.peer_ticker == peer.ticker:
-            if existing.status == "not_started":
-                existing = existing.model_copy(update={"status": "in_progress", "updated_at": datetime.now(UTC)})
-                self._deps.repository.save_lab_session(existing)
-            return anchor, peer, existing
-        created = build_new_lab_session(
-            user_id=user_id, lab_id=lab.lab_id, anchor_ticker=anchor.ticker, peer_ticker=peer.ticker
-        )
-        self._deps.repository.save_lab_session(created)
-        return anchor, peer, created
 
-    def start_lab(self, *, user_id: UserId, lab_id: LabId) -> LabWorkspaceView:
-        """Start or resume a Real-World Lab for the Learner's active Anchor Company."""
-        lab = self._require_supported_runtime(lab_id)
-        anchor, peer, session = self._load_or_init_session(user_id=user_id, lab=lab)
-        saved = self._find_saved_brief(
-            user_id=user_id, lab_id=lab.lab_id, brief_id=session.visual_state.get("saved_brief_id")
-        )
-        return self._project_view(
-            user_id=user_id, lab=lab, anchor=anchor, peer=peer, session=session, saved_brief=saved
-        )
+def _known(lab_id: LabId) -> LabMilestone:
+    lab = lab_milestone_by_id(lab_id)
+    if lab is None or lab_id not in LAB_IDS:
+        raise UnknownLabError(f"There is no practice lab called {lab_id!r}.")
+    return lab
 
-    def checkpoint_lab(
-        self, *, user_id: UserId, lab_id: LabId, inputs: LabPhase1Inputs | None = None, reopen_phase1: bool = False
-    ) -> LabWorkspaceView:
-        """Save Phase 1 step inputs or reopen Phase 1 from Phase 2 ('Revise Brief')."""
-        lab = self._require_supported_runtime(lab_id)
-        anchor, peer, session = self._load_or_init_session(user_id=user_id, lab=lab)
-        vs = dict(session.visual_state)
-        phase, status = session.phase, session.status
-        if reopen_phase1 and session.phase == "defend":
-            phase, status, vs["revision_pending"] = "investigate", "in_progress", True
-        if inputs is not None:
-            vs["phase1_inputs"] = inputs.model_dump(mode="json")
-        updated = session.model_copy(
-            update={"phase": phase, "status": status, "visual_state": vs, "updated_at": datetime.now(UTC)}
-        )
-        self._deps.repository.save_lab_session(updated)
-        return self._project_view(user_id=user_id, lab=lab, anchor=anchor, peer=peer, session=updated)
 
-    def commit_lab(self, *, user_id: UserId, lab_id: LabId, inputs: LabPhase1Inputs | None = None) -> LabWorkspaceView:
-        """Lock Phase 1 verdict, 2-3 evidence pills, and falsifier into draft_brief and enter Phase 2 defense."""
-        lab = self._require_supported_runtime(lab_id)
-        anchor, peer, session = self._load_or_init_session(user_id=user_id, lab=lab)
-        vs = dict(session.visual_state)
-        active = inputs if inputs is not None else parse_phase1_inputs(vs)
-        vs["phase1_inputs"] = active.model_dump(mode="json")
-        now = datetime.now(UTC)
-        draft = build_committed_draft_brief(
-            user_id=user_id, lab=lab, anchor=anchor, peer=peer, session=session, inputs=active, now=now
-        )
-        vs["revision_pending"] = False
-        updated = session.model_copy(
-            update={
-                "phase": "defend",
-                "status": "in_progress",
-                "visual_state": vs,
-                "draft_brief": draft,
-                "updated_at": now,
-            }
-        )
-        self._deps.repository.save_lab_session(updated)
-        return self._project_view(user_id=user_id, lab=lab, anchor=anchor, peer=peer, session=updated)
+def _latest(record: LabRecord) -> dict[TickerSymbol, DecisionBrief]:
+    """The latest decision about each company, oldest first."""
+    return {brief.ticker: brief for brief in sorted(record.decisions, key=lambda brief: brief.updated_at)}
 
-    def prepare_turn(self, *, user_id: UserId, lab_id: LabId, message: str) -> PreparedLabTurn:
-        """Validate session and prepare either a Phase 1 hint or Phase 2 defense turn."""
-        lab = self._require_supported_runtime(lab_id)
-        anchor, peer, session = self._load_or_init_session(user_id=user_id, lab=lab)
-        return prepare_lab_turn(
-            deps=self._deps, user_id=user_id, lab=lab, anchor=anchor, peer=peer, session=session, message=message
-        )
 
-    def finalize_turn(self, prepared: PreparedLabTurn, reply: LabHintReply | LabDefenseReply) -> LabWorkspaceView:
-        """Finalize a streamed Phase 1 or Phase 2 turn and return the updated client workspace view."""
-        return finalize_lab_turn(
-            deps=self._deps, misconceptions=self._misconceptions, mastery=self._mastery, prepared=prepared, reply=reply
-        )
+def _as_view(user_id: UserId, lab_id: LabId, record: LabRecord) -> LabView:
+    talk = read_talk(record.session)
+    newest_first = sorted(_latest(record).values(), key=lambda brief: brief.updated_at, reverse=True)
+    return LabView(
+        lab_id=lab_id,
+        learner=learner_name(user_id),
+        finished=lab_id in record.completed_lab_ids,
+        company=record.company,
+        decisions=[_as_saved(brief) for brief in newest_first],
+        talk=talk.shown() if talk else None,
+    )
 
-    def list_briefs(self, *, user_id: UserId) -> list[DecisionBrief]:
-        """Return chronological persisted Decision Briefs (including neutral baseline_snapshots)."""
-        return self._deps.repository.list_decision_briefs(user_id=user_id)
+
+def _as_saved(brief: DecisionBrief) -> SavedDecision:
+    calls = [brief.verdict.primary_call, brief.verdict.secondary_call]
+    return SavedDecision(
+        ticker=brief.ticker,
+        calls=[call for call in calls if call],
+        change_mind=brief.falsifier,
+        decided_at=brief.updated_at,
+    )
+
+
+def _brief(
+    user_id: UserId, lab: LabMilestone, update: DecisionUpdate, before: DecisionBrief | None, now: datetime
+) -> DecisionBrief:
+    """The decision as it is stored. What an earlier one held beyond that stays with it."""
+    verdict = LabVerdict(
+        primary_call=update.calls[0], secondary_call=update.calls[1] if len(update.calls) > 1 else None
+    )
+    same_calls = before is not None and before.verdict == verdict
+    made_from = sha256(f"{user_id}|{lab.lab_id}|{update.ticker}".encode()).hexdigest()[:24]
+    return DecisionBrief(
+        brief_id=before.brief_id if before else f"brief.{made_from}",
+        user_id=user_id,
+        lab_id=lab.lab_id,
+        class_number=lab.class_number,
+        ticker=update.ticker,
+        peer_ticker=get_contrast_peer(update.ticker, lab.lab_id),
+        verdict=verdict,
+        evidence_pills=get_baseline_snapshot(update.ticker, lab.lab_id).evidence_pills,
+        falsifier=update.change_mind or (before.falsifier if before and same_calls else ""),
+        trap_outcomes=before.trap_outcomes if before else [],
+        revision_count=(before.revision_count + (not same_calls)) if before else 0,
+        created_at=before.created_at if before else now,
+        updated_at=now,
+    )

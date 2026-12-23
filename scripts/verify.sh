@@ -17,6 +17,7 @@ fi
 # Enforce zero live API spend during verification.
 export RAGBOT_OFFLINE=1
 export LITHOSAI_API_KEY=""
+export LITHOSAI_BASE_URL=""
 export PINECONE_API_KEY=""
 export OPENAI_API_KEY=""
 export ANTHROPIC_API_KEY=""
@@ -35,17 +36,19 @@ export NODE_OPTIONS="--max-old-space-size=4096"
 
 CURRENT_BRANCH="$(git branch --show-current 2>/dev/null || true)"
 
-echo "==> [1/5] Guardrails & Pydantic -> TypeScript Contract Sync"
+echo "==> [1/5] Guardrails, Pydantic -> TypeScript Contract Sync & Lessons"
 CURRENT_BRANCH="$CURRENT_BRANCH" uv run python scripts/check_guardrails.py
+uv run python scripts/publish_lessons.py --check
+uv run python scripts/publish_labs.py --check
 
 echo "==> [2/5] Python Quality (ruff, mypy, ingestion + eval, pytest coverage)"
-PY_TARGETS=(app.py core persistence retrieval visuals widgets agent labs assessment mastery api)
+PY_TARGETS=(app.py core persistence retrieval agent classroom labs assessment mastery api)
 uv run ruff check "${PY_TARGETS[@]}" scripts tests
 uv run ruff format --check "${PY_TARGETS[@]}" scripts tests
 uv run mypy "${PY_TARGETS[@]}"
 uv run python -m retrieval.cli ingest
 uv run python -m retrieval.cli eval
-uv run pytest -q -m "not live" --cov=core --cov=persistence --cov=retrieval --cov=visuals --cov=widgets --cov=agent --cov=labs --cov=assessment --cov=mastery --cov=api --cov-report=term-missing --cov-fail-under=85
+uv run pytest -q --cov=core --cov=persistence --cov=retrieval --cov=agent --cov=classroom --cov=labs --cov=assessment --cov=mastery --cov=api --cov-report=term-missing --cov-fail-under=85
 
 echo "==> [3/5] Web Quality (typecheck, lint, vitest coverage, next build)"
 if [ ! -d web/node_modules ]; then

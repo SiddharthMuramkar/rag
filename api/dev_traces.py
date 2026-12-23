@@ -1,4 +1,4 @@
-"""Maintainer observability endpoints for model_calls, retrieval_calls, and per-session traces (§11, §12)."""
+"""For the people who look after the site: recent model calls and searches, and what happened in one lesson."""
 
 from __future__ import annotations
 
@@ -17,34 +17,15 @@ from api.dev_telemetry import (
     summarize_model_calls,
 )
 from api.identity import resolve_user_id
-from core.domain import (
-    LessonProgress,
-    MasteryEvidence,
-    ModelCallRecord,
-    RemediationPath,
-    RetrievalCallRecord,
-    SessionId,
-    UserId,
-    WidgetEvent,
-)
+from core.domain import ModelCallRecord, RetrievalCallRecord, SessionId, UserId
 from persistence.db import Database
-from persistence.lessons import LessonTurnEntry, get_lesson_progress, list_lesson_turns
-from persistence.mastery_repo import MasteryRepository
 from persistence.model_calls import list_model_calls
-from persistence.remediation import list_remediation_paths
-from persistence.widget_events import list_widget_events
+from persistence.session_trace import LearnerEventKind, list_learner_events
 from retrieval.service import RetrievalService
 
 router = APIRouter(prefix="/api/dev", tags=["dev"])
 
-TraceEventKind = Literal[
-    "lesson_turn",
-    "model_call",
-    "retrieval_call",
-    "widget_event",
-    "remediation_path",
-    "mastery_evidence",
-]
+TraceEventKind = LearnerEventKind | Literal["model_call", "retrieval_call"]
 
 
 __all__ = [
@@ -71,7 +52,7 @@ class DevCallsResponse(BaseModel):
 
 
 class SessionTraceEvent(BaseModel):
-    """One chronological entry inside a per-session end-to-end maintainer trace (§12)."""
+    """One line of a lesson's trace."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -82,24 +63,16 @@ class SessionTraceEvent(BaseModel):
 
 
 class DevSessionTraceResponse(BaseModel):
-    """Complete end-to-end trace of one learner Session: turns, retrieval, model calls, widgets, remediation, mastery."""
+    """Everything that happened in one lesson for one learner, oldest first."""
 
     model_config = ConfigDict(extra="forbid")
 
     session_id: SessionId
     user_id: UserId
-    progress: LessonProgress | None = None
-    summary: DevTracesSummary = Field(default_factory=DevTracesSummary)
-    turns: list[LessonTurnEntry] = Field(default_factory=list)
-    model_calls: list[ModelCallRecord] = Field(default_factory=list)
-    retrieval_calls: list[RetrievalCallRecord] = Field(default_factory=list)
-    widget_events: list[WidgetEvent] = Field(default_factory=list)
-    remediation_paths: list[RemediationPath] = Field(default_factory=list)
-    mastery_evidence: list[MasteryEvidence] = Field(default_factory=list)
     timeline: list[SessionTraceEvent] = Field(default_factory=list)
 
 
-_CONFIGURED_SITES = ("tutor", "tutor_deep", "check_grading", "rubric_grading", "item_generation")
+_CONFIGURED_SITES = ("tutor", "tutor_deep")
 
 
 def _expected_primary_by_site(request: Request) -> dict[str, str]:
@@ -124,7 +97,7 @@ def get_dev_calls(
     call_site: str | None = None,
     limit: int = 50,
 ) -> DevCallsResponse:
-    """Return recent first-class model_calls and retrieval_calls rows from SQL (§5.4, §10)."""
+    """Return recent first-class model_calls and retrieval_calls rows from SQL."""
     db: Database = request.app.state.db
     retrieval: RetrievalService = request.app.state.retrieval
     model_calls = list_model_calls(db, session_id=session_id, call_site=call_site, limit=limit)
@@ -135,105 +108,50 @@ def get_dev_calls(
     )
 
 
+def _describe_model_call(call: ModelCallRecord) -> str:
+    parts = [
+        f"{call.call_site} · {call.provider or 'unknown'}:{call.model_id} ({call.prompt_version})",
+        f"effort={call.reasoning_effort or 'default'}",
+        f"ttft={call.ttft_ms}ms" if call.ttft_ms is not None else "ttft=n/a",
+        f"cached={call.cached_input_tokens}/{call.input_tokens}",
+        *(["fallback=yes"] if call.fallback_used else []),
+        f"valid_1st={call.first_attempt_valid}",
+        "ok" if call.error is None else f"error={call.error}",
+    ]
+    return " · ".join(parts)
+
+
+def _describe_search(call: RetrievalCallRecord) -> str:
+    return (
+        f"concepts={','.join(call.concept_filters)} · hits={len(call.hit_chunk_ids)} · max_diff={call.max_difficulty}"
+    )
+
+
 @router.get("/sessions/{session_id}/trace", response_model=DevSessionTraceResponse)
 def get_dev_session_trace(
     session_id: SessionId,
     request: Request,
     user_id: UserId | None = None,
 ) -> DevSessionTraceResponse:
-    """Return a chronological per-session trace covering every turn, retrieval, model call, widget, and mastery shift."""
+    """Return every question, model call, search and mastery change of one lesson, oldest first."""
     db: Database = request.app.state.db
     retrieval: RetrievalService = request.app.state.retrieval
-    mastery_repo: MasteryRepository = request.app.state.mastery_repo
     resolved_user = user_id or resolve_user_id(request)
-
-    progress = get_lesson_progress(db, user_id=resolved_user, session_id=session_id)
-    turns = list_lesson_turns(db, user_id=resolved_user, session_id=session_id)
-    model_calls = list_model_calls(db, session_id=session_id, limit=100)
-    retrieval_calls = retrieval.recent_calls(limit=100, session_id=session_id)
-    widget_events = list_widget_events(db, user_id=resolved_user, session_id=session_id, limit=100)
-    rem_paths = list_remediation_paths(db, user_id=resolved_user, session_id=session_id)
-    evidence = mastery_repo.list_evidence(user_id=resolved_user, limit=100)
-
-    timeline: list[SessionTraceEvent] = []
-    for t in turns:
-        timeline.append(
-            SessionTraceEvent(
-                timestamp=t.created_at,
-                kind="lesson_turn",
-                ref_id=t.turn_id,
-                summary=f"Turn #{t.turn_index} ({t.user_action}) on {t.beat_id} · advance={t.tutor_turn.advance}",
-            )
+    timeline = [
+        SessionTraceEvent(timestamp=event.at, kind=event.kind, ref_id=event.ref_id, summary=event.summary)
+        for event in list_learner_events(db, user_id=resolved_user, session_id=session_id)
+    ]
+    timeline += [
+        SessionTraceEvent(
+            timestamp=call.created_at, kind="model_call", ref_id=call.call_id, summary=_describe_model_call(call)
         )
-    for mc in model_calls:
-        status = "ok" if mc.error is None else f"error={mc.error}"
-        provider_label = mc.provider or "unknown"
-        parts = [
-            f"{mc.call_site} · {provider_label}:{mc.model_id} ({mc.prompt_version})",
-            f"effort={mc.reasoning_effort or 'default'}",
-            f"ttft={mc.ttft_ms}ms" if mc.ttft_ms is not None else "ttft=n/a",
-            f"cached={mc.cached_input_tokens}/{mc.input_tokens}",
-        ]
-        if mc.fallback_used:
-            parts.append("fallback=yes")
-        parts.append(f"valid_1st={mc.first_attempt_valid}")
-        parts.append(status)
-        timeline.append(
-            SessionTraceEvent(
-                timestamp=mc.created_at,
-                kind="model_call",
-                ref_id=mc.call_id,
-                summary=" · ".join(parts),
-            )
+        for call in list_model_calls(db, session_id=session_id, limit=100)
+    ]
+    timeline += [
+        SessionTraceEvent(
+            timestamp=call.created_at, kind="retrieval_call", ref_id=call.call_id, summary=_describe_search(call)
         )
-    for rc in retrieval_calls:
-        timeline.append(
-            SessionTraceEvent(
-                timestamp=rc.created_at,
-                kind="retrieval_call",
-                ref_id=rc.call_id,
-                summary=f"concepts={','.join(rc.concept_filters)} · hits={len(rc.hit_chunk_ids)} · max_diff={rc.max_difficulty}",
-            )
-        )
-    for ev in widget_events:
-        timeline.append(
-            SessionTraceEvent(
-                timestamp=ev.recorded_at,
-                kind="widget_event",
-                ref_id=ev.event_id,
-                summary=f"{ev.widget}.{ev.control}: {ev.old_value!r} -> {ev.new_value!r}",
-            )
-        )
-    for path in rem_paths:
-        timeline.append(
-            SessionTraceEvent(
-                timestamp=path.created_at,
-                kind="remediation_path",
-                ref_id=path.path_id,
-                summary=f"{path.frontier_concept_id} -> {path.target_concept_id} ({len(path.steps)} steps, reassembled={path.reassembled})",
-            )
-        )
-    for mev in evidence:
-        timeline.append(
-            SessionTraceEvent(
-                timestamp=mev.recorded_at,
-                kind="mastery_evidence",
-                ref_id=mev.evidence_id,
-                summary=f"{mev.concept_id}: {mev.from_level} -> {mev.to_level} ({mev.kind})",
-            )
-        )
-    timeline.sort(key=lambda item: item.timestamp)
-
-    return DevSessionTraceResponse(
-        session_id=session_id,
-        user_id=resolved_user,
-        progress=progress,
-        summary=summarize_model_calls(model_calls, expected_primary_by_site=_expected_primary_by_site(request)),
-        turns=turns,
-        model_calls=model_calls,
-        retrieval_calls=retrieval_calls,
-        widget_events=widget_events,
-        remediation_paths=rem_paths,
-        mastery_evidence=evidence,
-        timeline=timeline,
-    )
+        for call in retrieval.recent_calls(limit=100, session_id=session_id)
+    ]
+    timeline.sort(key=lambda event: event.timestamp)
+    return DevSessionTraceResponse(session_id=session_id, user_id=resolved_user, timeline=timeline)

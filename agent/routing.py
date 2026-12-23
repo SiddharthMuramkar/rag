@@ -1,4 +1,4 @@
-"""5-call-site LithosAI model routing configuration resolved strictly from explicit env vars (§6.1)."""
+"""Which model answers at each place in the app, read from the environment and nowhere else."""
 
 from __future__ import annotations
 
@@ -10,7 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from core.domain.retrieval import ReasoningEffort
 
-CallSite = Literal["tutor", "tutor_deep", "check_grading", "rubric_grading", "item_generation"]
+CallSite = Literal["tutor", "tutor_deep", "rubric_grading"]
+"""`rubric_grading` is the judge of the tutor exam in `eval/tutor_exam/`. The website never uses it."""
 ProviderKind = Literal["offline", "openai", "vercel_gateway", "lithos", "moonshotai"]
 
 LITHOS_FLASH_ULTRA = "deepseek-ai/DeepSeek-V4.1-Flash-ultra"
@@ -38,16 +39,12 @@ class ModelSiteConfig(BaseModel):
     reasoning_effort: ReasoningEffort | None = None
 
 
-def _env_first(names: tuple[str, ...]) -> str:
-    for name in names:
-        raw = os.getenv(name, "").strip()
-        if raw:
-            return raw
-    return ""
+def _env(name: str) -> str:
+    return os.getenv(name, "").strip()
 
 
-def _read_effort(prefixes: tuple[str, ...], default: ReasoningEffort | None) -> ReasoningEffort | None:
-    raw = _env_first(tuple(f"{p}_REASONING_EFFORT" for p in prefixes)).lower()
+def _read_effort(name: str, default: ReasoningEffort) -> ReasoningEffort:
+    raw = _env(name).lower()
     return raw if raw in _VALID_EFFORTS else default  # type: ignore[return-value]
 
 
@@ -108,8 +105,9 @@ def parse_prefixed_site(raw: str, *, limits: dict[str, Any], default_model: str)
 
 @dataclass(frozen=True)
 class _SiteSpec:
-    model_envs: tuple[str, ...]
-    prefixes: tuple[str, ...]
+    """One call site: the start of its settings' names (`TUTOR` reads `TUTOR_MODEL`, ...), and what it does without them."""
+
+    env: str
     lithos_model: str
     offline_id: str
     max_tokens: int
@@ -118,63 +116,32 @@ class _SiteSpec:
 
 
 _SITE_SPECS: dict[CallSite, _SiteSpec] = {
-    "tutor": _SiteSpec(
-        ("TUTOR_MODEL",), ("TUTOR",), LITHOS_FLASH_ULTRA, "offline/diversified-tutor-v2", 1600, 25.0, "none"
-    ),
+    "tutor": _SiteSpec("TUTOR", LITHOS_FLASH_ULTRA, "offline/diversified-tutor-v2", 1600, 25.0, "none"),
     "tutor_deep": _SiteSpec(
-        ("TUTOR_DEEP_MODEL",),
-        ("TUTOR_DEEP",),
-        LITHOS_FLASH_ULTRA,
-        "offline/diversified-tutor-deep-v2",
-        4096,
-        45.0,
-        "low",
-    ),
-    "check_grading": _SiteSpec(
-        ("CHECK_GRADING_MODEL", "GRADING_MODEL"),
-        ("CHECK_GRADING", "GRADING"),
-        LITHOS_FLASH_ULTRA,
-        "offline/check-grader-v1",
-        300,
-        15.0,
-        "none",
-    ),
-    "rubric_grading": _SiteSpec(
-        ("RUBRIC_GRADING_MODEL", "GRADING_MODEL"),
-        ("RUBRIC_GRADING", "GRADING"),
-        LITHOS_FLASH_ULTRA,
-        "offline/rubric-grader-v1",
-        4096,
-        45.0,
-        "low",
-    ),
-    "item_generation": _SiteSpec(
-        ("ITEM_GEN_MODEL",), ("ITEM_GEN",), LITHOS_KIMI_PRO_ULTRA, "offline/item-gen-v1", 6000, 90.0, "low"
+        "TUTOR_DEEP", LITHOS_KIMI_PRO_ULTRA, "offline/diversified-tutor-deep-v2", 8192, 60.0, "high"
     ),
 }
 
 
 def _resolve_site(spec: _SiteSpec) -> ModelSiteConfig:
     """Resolve one call-site config from explicit env config only (zero implicit API-key sniffing)."""
-    raw_max = _env_first(tuple(f"{p}_MAX_TOKENS" for p in spec.prefixes))
-    raw_timeout = _env_first(tuple(f"{p}_TIMEOUT_S" for p in spec.prefixes))
     limits: dict[str, Any] = {
-        "max_tokens": int(raw_max) if raw_max else spec.max_tokens,
-        "timeout_s": float(raw_timeout) if raw_timeout else spec.timeout_s,
-        "reasoning_effort": _read_effort(spec.prefixes, spec.effort),
+        "max_tokens": int(_env(f"{spec.env}_MAX_TOKENS") or spec.max_tokens),
+        "timeout_s": float(_env(f"{spec.env}_TIMEOUT_S") or spec.timeout_s),
+        "reasoning_effort": _read_effort(f"{spec.env}_REASONING_EFFORT", spec.effort),
     }
-    if os.getenv("RAGBOT_OFFLINE", "").strip().lower() in {"1", "true", "yes"}:
+    if _env("RAGBOT_OFFLINE").lower() in {"1", "true", "yes"}:
         return ModelSiteConfig(provider="offline", model_id=spec.offline_id, temperature=0.0, **limits)
 
-    raw = _env_first(spec.model_envs)
+    raw = _env(f"{spec.env}_MODEL")
     if raw:
         parsed = parse_prefixed_site(raw, limits=limits, default_model=spec.lithos_model)
         if parsed is not None:
             return parsed
         if ":" in raw:
-            raise ValueError(f"{spec.model_envs[0]}={raw!r} has an unknown provider prefix.")
+            raise ValueError(f"{spec.env}_MODEL={raw!r} has an unknown provider prefix.")
 
-    provider = os.getenv("RAGBOT_PROVIDER", "").strip().lower()
+    provider = _env("RAGBOT_PROVIDER").lower()
     if provider in ("lithos", "lithosai"):
         return _lithos_site(raw or spec.lithos_model, **limits)
     if provider in ("moonshotai", "moonshot"):
@@ -186,14 +153,14 @@ def _resolve_site(spec: _SiteSpec) -> ModelSiteConfig:
     if provider and provider != "offline":
         raise ValueError(f"Unsupported RAGBOT_PROVIDER={provider!r}.")
     if raw:
-        raise ValueError(f"{spec.model_envs[0]}={raw!r} requires an explicit provider prefix or valid RAGBOT_PROVIDER.")
+        raise ValueError(f"{spec.env}_MODEL={raw!r} requires an explicit provider prefix or valid RAGBOT_PROVIDER.")
     return ModelSiteConfig(provider="offline", model_id=spec.offline_id, temperature=0.0, **limits)
 
 
 def _resolve_fallback_model() -> ModelSiteConfig | None:
-    if os.getenv("RAGBOT_OFFLINE", "").strip().lower() in {"1", "true", "yes"}:
+    if _env("RAGBOT_OFFLINE").lower() in {"1", "true", "yes"}:
         return None
-    raw = os.getenv("FALLBACK_MODEL", "").strip()
+    raw = _env("FALLBACK_MODEL")
     if not raw:
         return None
     parsed = parse_prefixed_site(raw, limits={"timeout_s": 30.0}, default_model="gpt-4o-mini")
@@ -206,32 +173,27 @@ def _resolve_fallback_model() -> ModelSiteConfig | None:
 
 
 class ModelRoutingConfig(BaseModel):
-    """5-call-site model routing matrix (tutor, tutor_deep, check_grading, rubric_grading, item_generation)."""
+    """The model for each call site, and the one to fall back to when it fails."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")  # the exam still fills in two call sites that are gone
 
     tutor: ModelSiteConfig
     tutor_deep: ModelSiteConfig
-    check_grading: ModelSiteConfig
-    rubric_grading: ModelSiteConfig
-    item_generation: ModelSiteConfig
+    rubric_grading: ModelSiteConfig | None = None
     fallback_model: ModelSiteConfig | None = None
 
     def all_sites(self) -> tuple[ModelSiteConfig, ...]:
-        return (self.tutor, self.tutor_deep, self.check_grading, self.rubric_grading, self.item_generation)
+        return (self.tutor, self.tutor_deep)
 
     @classmethod
     def from_env(cls) -> ModelRoutingConfig:
         cfg = cls(
             tutor=_resolve_site(_SITE_SPECS["tutor"]),
             tutor_deep=_resolve_site(_SITE_SPECS["tutor_deep"]),
-            check_grading=_resolve_site(_SITE_SPECS["check_grading"]),
-            rubric_grading=_resolve_site(_SITE_SPECS["rubric_grading"]),
-            item_generation=_resolve_site(_SITE_SPECS["item_generation"]),
             fallback_model=_resolve_fallback_model(),
         )
-        production = os.getenv("VERCEL_ENV", "").strip() == "production"
-        allow_offline = os.getenv("DIVERSIFIED_ALLOW_OFFLINE_DEFAULTS", "").strip() == "1"
+        production = _env("VERCEL_ENV") == "production"
+        allow_offline = _env("DIVERSIFIED_ALLOW_OFFLINE_DEFAULTS") == "1"
         if production and not allow_offline and any(site.provider == "offline" for site in cfg.all_sites()):
             raise RuntimeError(
                 "Production refuses to boot with offline model defaults. "
@@ -246,10 +208,10 @@ class ModelRoutingConfig(BaseModel):
             tutor_deep=ModelSiteConfig(
                 provider="offline", model_id="offline/diversified-tutor-deep-v2", temperature=0.0
             ),
-            check_grading=ModelSiteConfig(provider="offline", model_id="offline/check-grader-v1", temperature=0.0),
-            rubric_grading=ModelSiteConfig(provider="offline", model_id="offline/rubric-grader-v1", temperature=0.0),
-            item_generation=ModelSiteConfig(provider="offline", model_id="offline/item-gen-v1", temperature=0.0),
         )
 
     def for_site(self, call_site: CallSite) -> ModelSiteConfig:
-        return getattr(self, call_site)
+        site: ModelSiteConfig | None = getattr(self, call_site)
+        if site is None:
+            raise ValueError(f"No model is set for {call_site!r}.")
+        return site

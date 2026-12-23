@@ -1,0 +1,501 @@
+{
+ "session_id": "session.6_13_passive_screeners",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Is an $80 share more expensive than a $9 one?",
+   "concept_ids": [
+    "concept.value_investing",
+    "concept.pe_ratio_fundamentals"
+   ],
+   "opening": [
+    "One share costs $9. Another costs $80. Which one is cheaper? You can't tell yet. Here are four made-up companies, and what each share earns in a year.",
+    "The price of one share means nothing by itself. Look at what you pay for each $1 the company earns in a year. That's its **price-to-earnings ratio**. People who hunt for cheap shares rank thousands of companies this way. Switch the picture over."
+   ],
+   "simpler": "One puzzle costs $20 and another costs $10. The $10 one sounds cheaper. But it has 100 pieces, and the $20 one has 1,000. For each piece you get, the bigger price is the better deal. A price only means something next to what it buys.",
+   "scene": {
+    "title": "Which of these four shares is cheap?",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "by",
+      "label": "Compare them by the price of",
+      "options": [
+       {
+        "value": "share",
+        "label": "One share"
+       },
+       {
+        "value": "profit",
+        "label": "$1 of yearly profit"
+       }
+      ],
+      "start": "share"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "App maker",
+       "value": "if(by==\"share\",9,9/0.2)",
+       "tone": "blue",
+       "note": "earns $0.20"
+      },
+      {
+       "label": "Soap brand",
+       "value": "if(by==\"share\",80,80/10)",
+       "tone": "blue",
+       "note": "earns $10"
+      },
+      {
+       "label": "Bus maker",
+       "value": "if(by==\"share\",12,12/2)",
+       "tone": "blue",
+       "note": "earns $2"
+      },
+      {
+       "label": "Grocer",
+       "value": "if(by==\"share\",36,36/2)",
+       "tone": "blue",
+       "note": "earns $2"
+      }
+     ],
+     "fmt": "$",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "by==\"profit\"",
+      "text": "**It flips.** Each $1 of the app maker's profit costs you $45. Each $1 of the soap brand's costs $8."
+     },
+     {
+      "text": "By the price of one share, the **app maker looks cheapest**. The soap brand costs almost nine times as much."
+     }
+    ],
+    "task": {
+     "text": "Compare what you pay for $1 of profit. Who's the most expensive now?",
+     "done": "by==\"profit\""
+    }
+   },
+   "question": {
+    "prompt": "Two board game cafés are for sale. One costs $300,000 and earns $60,000 a year. The other costs $100,000 and earns $10,000 a year. Which is cheaper for what it earns?",
+    "choices": [
+     {
+      "text": "The $100,000 café",
+      "reply": "It needs less of your money, which may matter to you. But you'd wait ten years for its profit to pay you back, against five years for the other.",
+      "correct": false
+     },
+     {
+      "text": "Neither. They're about the same.",
+      "reply": "Bigger price, bigger profit, so it's a fair guess. Divide each price by its profit. One comes to 5 and the other to 10.",
+      "correct": false
+     },
+     {
+      "text": "The $300,000 café",
+      "reply": "Right. You'd pay $5 for each $1 of yearly profit. The other one costs $10 for each $1, so it's twice as expensive for what it earns.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can compare any two prices by what you pay for each $1 of profit.",
+   "notes": "The four companies are invented. Price divided by yearly profit per share: $12 / $2 = 6, $80 / $10 = 8, $36 / $2 = 18, $9 / $0.20 = 45. A screen keeps the ones below a limit, say 10, which would let in the bus maker and the soap brand. He sorts tests for cheapness into three groups: price against book value (what the accounts say the owners' part is worth), price against earnings, and cash paid out against price (dividend yield). Many analysts now use the value of the whole business over its operating cash earnings, because fewer companies drop out for losing money. This kind of testing by numbers is a quantitative screen. A qualitative screen asks about things like honest managers or loyal customers.",
+   "clip": {
+    "video_id": "MkMggWTZCh8",
+    "start": 118,
+    "end": 176,
+    "title": "Session 13 (of 42): Value Investing - The Passive Screeners"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Cheap for what it earned last year. And before that?",
+   "concept_ids": [
+    "concept.value_investing",
+    "concept.companion_variables_mismatch"
+   ],
+   "opening": [
+    "Cheap shares have often done better than expensive ones. So you go looking, and three tie for cheapest. Each costs $50 and earned $10 last year. That's five dollars for every dollar of profit.",
+    "Last year is only one year. Prof. Damodaran would ask three more things. Is the profit steady? Is it growing? Does the company earn well on its money? Uncover earlier years of these made-up companies, one at a time."
+   ],
+   "simpler": "Three friends want to join your quiz team. Each got ten answers right last week. So you look at the weeks before. One always gets nine or ten. One got twenty a month ago, and fewer every week since. The third had never got more than one. Last week's score couldn't tell you any of that.",
+   "scene": {
+    "title": "Three $50 shares. Each earned $10 last year.",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "n",
+      "label": "Years of profit you check",
+      "min": 1.0,
+      "max": 5.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "yr"
+     }
+    ],
+    "values": [
+     {
+      "id": "from",
+      "formula": "6-n"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Year (5 is last year)",
+      "lo": "1",
+      "hi": "5",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Profit per share",
+      "lo": "-4",
+      "hi": "26",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "Flags",
+       "y": "at([1,-1,1,-1,10],floor(max(x,from))-1)+(max(x,from)-floor(max(x,from)))*(at([1,-1,1,-1,10],floor(max(x,from)))-at([1,-1,1,-1,10],floor(max(x,from))-1))",
+       "tone": "amber",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "DVDs",
+       "y": "at([24,20,16,13,10],floor(max(x,from))-1)+(max(x,from)-floor(max(x,from)))*(at([24,20,16,13,10],floor(max(x,from)))-at([24,20,16,13,10],floor(max(x,from))-1))",
+       "tone": "slate",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "Salt",
+       "y": "at([8,8.5,9,9.5,10],floor(max(x,from))-1)+(max(x,from)-floor(max(x,from)))*(at([8,8.5,9,9.5,10],floor(max(x,from)))-at([8,8.5,9,9.5,10],floor(max(x,from))-1))",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "5",
+       "line": 2,
+       "label": "$10 each"
+      }
+     ],
+     "zones": [
+      {
+       "lo": "1",
+       "hi": "from",
+       "label": "Not checked yet",
+       "tone": "violet"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "n==1",
+      "text": "A flag maker, a DVD chain and a salt company, all at **$5 for every $1** of last year's profit."
+     },
+     {
+      "when": "n==2",
+      "text": "One more year, and they come apart. The flag maker looks like it's **taking off**."
+     },
+     {
+      "when": "n==3",
+      "text": "Taking off? The year before that, the flag maker earned **next to nothing** too."
+     },
+     {
+      "when": "n==4",
+      "text": "Salt earns about the same every year. DVDs are fading. The flag maker **still has only one good year**."
+     },
+     {
+      "text": "Everyone bought flags the year the country won the World Cup. On a five-year average, you'd pay **$25 for every $1**."
+     }
+    ],
+    "task": {
+     "text": "Check all five years. Which company had a single good one?",
+     "done": "n==5"
+    }
+   },
+   "question": {
+    "prompt": "A ladder maker's shares cost $4 for each $1 it earned last year. For four years its profit had been small. Then it jumped to six times as much. \"Cheap, and growing fast,\" says a friend. What do you see?",
+    "choices": [
+     {
+      "text": "A risk. Fast growth never lasts for long.",
+      "reply": "It often does slow down. This company hasn't been growing, though. Its profit stayed small for four years, then jumped once. So ask what happened last year.",
+      "correct": false
+     },
+     {
+      "text": "A bargain. It's cheap and it's growing.",
+      "reply": "Going by last year, it's both. Cover up last year and neither is left. Set the picture to two years and the flag maker looks like this too. Then check all five.",
+      "correct": false
+     },
+     {
+      "text": "One great year is behind both of those.",
+      "reply": "Right. The low price and the fast growth come from the same single year. Spread the profit over all five, and you'd pay $12 for each $1.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can take a cheap-looking share and check whether it earns like that every year.",
+   "notes": "Three made-up shares at $50. Profit over five years: flags 1, -1, 1, -1, 10, so $2 a year on average, and $50 is 25 times that. DVDs 24, 20, 16, 13, 10, about a fifth less each year. An average makes a fading company look even cheaper, about $3 here, so check which way profit is heading too (step 3). Salt 8, 8.5, 9, 9.5, 10, about $5.60 on average. Under the cover, lines repeat the earliest year checked. His recipe: screen for cheapness, then low risk (such as how much profit swings), growth, and quality of growth (return on capital above its cost). The picture can't show that last one. He'd also average several years' profit, called normalized earnings. Too many tests can remove the very shares that would have paid off.",
+   "clip": {
+    "video_id": "MkMggWTZCh8",
+    "start": 1125,
+    "end": 1191,
+    "title": "Session 13 (of 42): Value Investing - The Passive Screeners"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "The cheap share that keeps getting cheaper",
+   "concept_ids": [
+    "concept.value_investing"
+   ],
+   "opening": [
+    "The DVD chain looks like a bargain. A share costs $50, and last year it earned $10. Five years like that would bring in the whole price.",
+    "But fewer people rent DVDs each year. If the profit keeps shrinking, five years bring in much less, and the share price sinks too. A share that looks cheap and keeps getting cheaper is called a **value trap**. Slide the profit down and see what your $50 buys."
+   ],
+   "simpler": "A friend will sell you his seat at the weekly marbles game for 20 marbles. He won 5 there last week, so you'd be paid back in a month. What he doesn't say is that two players quit every week. Soon there'll be nobody to win from, and nobody will want the seat.",
+   "scene": {
+    "title": "A $50 share in a DVD chain. What will it earn?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "g",
+      "label": "What happens to profit each year",
+      "min": -0.4,
+      "max": 0.1,
+      "step": 0.1,
+      "start": 0.0,
+      "fmt": "+%"
+     }
+    ],
+    "values": [
+     {
+      "id": "five",
+      "formula": "sum(each(i,1,5,10*(1+g)^i))"
+     }
+    ],
+    "view": {
+     "kind": "timeline",
+     "count": "5",
+     "first": 1,
+     "value": "10*(1+g)^i",
+     "tone": "violet",
+     "fmt": "$",
+     "unit": "Year",
+     "total_label": "Five years of profit"
+    },
+    "say": [
+     {
+      "when": "g>0",
+      "text": "If the profit grows, five years bring in **{five|$}**. Then $50 would have been a real bargain."
+     },
+     {
+      "when": "g==0",
+      "text": "If profit stays at $10, five years bring in the whole **$50**. That's why it looks so cheap."
+     },
+     {
+      "when": "five<25",
+      "text": "Five years bring in only {five|$}. **It was never cheap.** Last year's profit made it look that way."
+     },
+     {
+      "text": "Profit shrinks {0-g|%} a year, so five years bring in **{five|$}**. You're paying $50 for that."
+     }
+    ],
+    "task": {
+     "text": "Shrink the profit until five years bring in under half the price.",
+     "done": "five<25"
+    }
+   },
+   "question": {
+    "prompt": "Your screen for cheap shares finds a company that prints road maps. It costs $4 for each $1 of yearly profit. What would you check first?",
+    "choices": [
+     {
+      "text": "Does it look cheap on other measures too?",
+      "reply": "It probably does. A fading company looks cheap on nearly every measure, because they all use last year's numbers. That's how the trap works.",
+      "correct": false
+     },
+     {
+      "text": "Is that profit shrinking?",
+      "reply": "Right. A price that low may mean buyers expect the profit to fade. If they're right, last year's number tells you little, and the cheap share gets cheaper.",
+      "correct": true
+     },
+     {
+      "text": "Does a share cost less than $10?",
+      "reply": "A low price per share feels like less to lose. But one share's price tells you nothing by itself. What counts is what the company earns from here on.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell what has to stay true for a cheap share to be a bargain.",
+   "notes": "Invented share: $50, earning $10 last year. Five years added up: +10% a year $67, flat $50, -10% $37, -20% $27, -30% $19, -40% $14. It leaves out years after the fifth, what waiting costs, and that owners rarely get all the profit in cash. His definition: a value trap looks cheap but stays cheap or gets cheaper, because the business has changed for good. He says it's a growing danger as whole industries are upended. His defenses: check the accounts (average several years' profit), look for a lasting edge over rivals (Buffett's 'moat'), and only buy well below what it should cost, say 20%.",
+   "clip": {
+    "video_id": "MkMggWTZCh8",
+    "start": 976,
+    "end": 1026,
+    "title": "Session 13 (of 42): Value Investing - The Passive Screeners"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Was it ever a free win?",
+   "text": "Since 1927, American shares that cost little next to what the company owns have made about 16% a year, against 12% for the priciest. From 2011 to 2024 they fell behind. And two professors doubt it was ever a free win. Cheap companies are often closer to trouble, they say, so perhaps the extra was pay for the risk.",
+   "clip": {
+    "video_id": "MkMggWTZCh8",
+    "start": 190,
+    "end": 329,
+    "title": "Session 13 (of 42): Value Investing - The Passive Screeners"
+   }
+  },
+  {
+   "title": "A big payout can be a warning",
+   "text": "Some people hunt for companies that hand out a lot of cash each year, called dividends. Companies hate to cut them. So one in trouble may keep paying with money it can't spare. And when its share price crashes, the payout looks even bigger next to it. Check that it can afford to go on.",
+   "clip": {
+    "video_id": "MkMggWTZCh8",
+    "start": 859,
+    "end": 910,
+    "title": "Session 13 (of 42): Value Investing - The Passive Screeners"
+   }
+  },
+  {
+   "title": "When the price tag misreads a tech company",
+   "text": "Accountants count a factory as something a company owns. Money spent on research counts as a cost, and it's gone by the end of the year. So a technology company can look as if it owns little and earns little. A test for cheapness then calls it expensive, even when it isn't.",
+   "clip": {
+    "video_id": "MkMggWTZCh8",
+    "start": 371,
+    "end": 432,
+    "title": "Session 13 (of 42): Value Investing - The Passive Screeners"
+   }
+  },
+  {
+   "title": "If you wanted to try it",
+   "text": "Anyone can run these tests in minutes now, so Prof. Damodaran suspects there's less left to find. He'd spread the money over 10, 15 or 20 companies and never rely on the cheapest one. He'd give it many years. And he'd watch taxes and trading costs, because they come straight out of the gain.",
+   "clip": {
+    "video_id": "MkMggWTZCh8",
+    "start": 1191,
+    "end": 1267,
+    "title": "Session 13 (of 42): Value Investing - The Passive Screeners"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A share in a toy maker costs $10, and the company earns $0.50 a share each year. A share in a drug company costs $90, and it earns $9. Which costs less for each $1 of profit?",
+   "choices": [
+    {
+     "text": "They cost the same",
+     "reply": "Both prices are bigger than the profit, but not by the same amount. $10 is twenty times $0.50. $90 is ten times $9.",
+     "correct": false
+    },
+    {
+     "text": "The toy maker",
+     "reply": "Its share price is lower. But it earns so little that you'd pay $20 for each $1 of profit. The drug company costs $10.",
+     "correct": false
+    },
+    {
+     "text": "The drug company",
+     "reply": "Right. You'd pay $10 for each $1 it earns. The toy maker costs $20 for each $1, twice as much, even though its share is only $10.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A furniture company usually earns $3 a share. Last year it sold its head office, and earned $12. A share costs $36, only three times that. Is it cheap?",
+   "choices": [
+    {
+     "text": "Probably not. It can't do that a second time.",
+     "reply": "Right. It has no second head office to sell. In a normal year it earns $3, so you'd be paying 12 times its profit. Find out what went into last year's number.",
+     "correct": true
+    },
+    {
+     "text": "Yes. Three times its profit is very low.",
+     "reply": "It would be, if $12 came in every year. Most of last year's profit was a building it no longer has.",
+     "correct": false
+    },
+    {
+     "text": "Yes. Its profit is growing very fast.",
+     "reply": "It jumped once, because of a sale. The business underneath still earns about $3 a share.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "You want shares that are cheap for no good reason. Which mix should your tests ask for?",
+   "choices": [
+    {
+     "text": "Low price, growing, steady, earning well",
+     "reply": "Right. Slow growth, shaky profits and poor returns are all fair reasons for a low price. Rule them out, and what's left might be a mistake.",
+     "correct": true
+    },
+    {
+     "text": "Low price, shrinking, steady, earning well",
+     "reply": "Steady and earning well are good signs. But if the business is getting smaller, the low price has its reason.",
+     "correct": false
+    },
+    {
+     "text": "Low price, growing, shaky, earning well",
+     "reply": "That's close. But a shaky profit is a fair reason for a low price, so you'd be getting what you paid for.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "Your test for cheapness picks out 25 companies, and 20 of them are newspapers. What does that suggest?",
+   "choices": [
+    {
+     "text": "The whole newspaper trade may be in trouble.",
+     "reply": "Right. When one trade fills your list, look for what they share. Their profits may be fading, or they may carry a risk you didn't test for.",
+     "correct": true
+    },
+    {
+     "text": "Your test must have a mistake in it.",
+     "reply": "It did what you asked and found low prices. Now you have to find out why so many of them come from one place.",
+     "correct": false
+    },
+    {
+     "text": "You've found twenty separate bargains at once.",
+     "reply": "They could be. But twenty mistakes in the same trade would be odd. It's likelier that buyers see one problem that touches all of them.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "For three years, a company that makes pocket calculators has looked cheap, at about $5 for each $1 of profit. In that time its share price fell from $30 to $10. How can it look cheap all the way down?",
+   "choices": [
+    {
+     "text": "Buyers kept missing a bargain.",
+     "reply": "That's what each new buyer hoped. But if profit had held up while the price sank, you'd pay far less than $5 for each $1 by now. The two must have shrunk together.",
+     "correct": false
+    },
+    {
+     "text": "Its profit fell as fast as its price.",
+     "reply": "Right. First $30 for $6 of profit, then $10 for $2. It looked cheap the whole way down, while the share lost two-thirds of its price. That's a value trap.",
+     "correct": true
+    },
+    {
+     "text": "Somebody worked out the price tag wrong.",
+     "reply": "It's worked out the usual way, from last year's profit. The trouble is that each year's profit came in smaller than the one before.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

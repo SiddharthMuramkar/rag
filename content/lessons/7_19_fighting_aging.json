@@ -1,0 +1,534 @@
+{
+ "session_id": "session.7_19_fighting_aging",
+ "steps": [
+  {
+   "step": 1,
+   "title": "\"Give us three years,\" says the boss. Would you?",
+   "concept_ids": [
+    "concept.life_cycle_valuation_and_aging",
+    "concept.corporate_life_cycle"
+   ],
+   "opening": [
+    "A company makes alarm clocks, and people now wake up to their phones. The boss isn't worried. \"Give us three years,\" she says, \"and sales will be back to $100 million.\" So she keeps all the factories running.",
+    "Admitting that a company is shrinking, and planning for it, is what Prof. Damodaran calls acceptance. He says it's rare, because people are made to hope."
+   ],
+   "simpler": "Your great-uncle is eighty. Every January he pays for a year at the tennis club, because this year his back will be better. The racket hasn't left the hall since he was seventy-one. One January he buys a folding chair and a fishing rod instead. Now he's by the river every morning.",
+   "scene": {
+    "title": "Alarm clocks: what the boss promised, what people bought",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "year",
+      "label": "Years gone by",
+      "min": 0.0,
+      "max": 9.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "yr",
+      "stops": [
+       0.0,
+       3.0,
+       6.0,
+       9.0
+      ]
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Years since the first promise",
+      "lo": "0",
+      "hi": "9",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Clocks sold in a year",
+      "lo": "0",
+      "hi": "120e6",
+      "fmt": "$big"
+     },
+     "lines": [
+      {
+       "label": "People bought",
+       "y": "if(x<=year,85e6*0.85^x,min(100e6,85e6*0.85^(3*floor(min(x,min(year,6))/3))+(100e6-85e6*0.85^(3*floor(min(x,min(year,6))/3)))*(x-(3*floor(min(x,min(year,6))/3)))/3))",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "The boss promised",
+       "y": "min(100e6,85e6*0.85^(3*floor(min(x,min(year,6))/3))+(100e6-85e6*0.85^(3*floor(min(x,min(year,6))/3)))*(x-(3*floor(min(x,min(year,6))/3)))/3)",
+       "tone": "violet",
+       "dashed": false,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "year",
+       "line": 0,
+       "label": "Now"
+      }
+     ],
+     "zones": []
+    },
+    "say": [
+     {
+      "when": "year==0",
+      "text": "Sales slipped to **$85 million**. \"Back to $100 million in three years,\" says the boss. It could happen."
+     },
+     {
+      "when": "year==3",
+      "text": "The promise is due, and sales are **$52 million**. The boss makes it again. Now sales would have to double."
+     },
+     {
+      "when": "year==6",
+      "text": "Due again, and sales are **$32 million**. It's the same promise. Now sales would have to triple."
+     },
+     {
+      "text": "Three promises, and sales are **$20 million**. Nobody lied. They hoped, and kept paying for factories they didn't need."
+     }
+    ],
+    "task": {
+     "text": "Go forward to the day the first promise comes due.",
+     "done": "year>=3"
+    }
+   },
+   "question": {
+    "prompt": "An old department store loses customers every year. The boss says next year will be different, and shows you a thick plan. What do you ask to see first?",
+    "choices": [
+     {
+      "text": "What share experts expect to happen next year",
+      "reply": "It's sensible to ask around. But Prof. Damodaran says those experts want every company to grow, so they may be hoping too. What has already happened is harder to argue with.",
+      "correct": false
+     },
+     {
+      "text": "Last year's plan, and what came of it",
+      "reply": "Right. If last year's plan made the same promise, this one has to show you what's different now. A thick plan can still be built on a wish.",
+      "correct": true
+     },
+     {
+      "text": "How each part of the plan is going to work",
+      "reply": "Details matter, and she'll have plenty. But every promise in the picture sounded fine on the day. What gave it away was how the last one turned out.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can test a hopeful promise by checking what came of the last one.",
+   "notes": "The alarm clock company is invented: $85 million falling 15% a year is $52 million after 3 years, $32 million after 6 and $20 million after 9. Getting back to $100 million then takes 1.9 and 3.1 times as much. Checking old promises is our test; acceptance is his. Why it's rare, he says: shrinking is dull, we're hardwired for hope, bosses are rewarded for growing, and experts and rivals all want growth. What helps: a boss with money in it, enough pain, owners who keep saying so, gloomy markets, debt. What it looks like: no huge projects, paying down debt, handing cash back, and owners who like a shrinking company at the right price. His example is Severstal (see the extras).",
+   "clip": {
+    "video_id": "PHlERmgzSHM",
+    "start": 88,
+    "end": 150,
+    "title": "Chapter/Session 19: Aging with grace!"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Every newspaper went online. Why did so few do well?",
+   "concept_ids": [
+    "concept.life_cycle_valuation_and_aging",
+    "concept.corporate_life_cycle"
+   ],
+   "opening": [
+    "When readers moved to their phones, newspapers went online after them. The New York Times did well. Most of the others didn't. They'd all made the same move, so what was different?",
+    "Here are two made-up papers. Send them online and see what's left of each.",
+    "Online, the day's news is free everywhere. People only pay for what they can't get anywhere else. Something you do best, that rivals can't copy, is a **competitive advantage**."
+   ],
+   "simpler": "An old stone jail stands empty. Paint the door, and it's still an empty jail. Turn it into a car wash, and it's worse than the one in town. But its walls are thick, so it stays cool all summer. Someone fills it with cheese, and people drive out to buy it.",
+   "scene": {
+    "title": "What a month of each paper is worth to a reader",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "move",
+      "label": "What does the town paper do?",
+      "options": [
+       {
+        "value": "paper",
+        "label": "Prints"
+       },
+       {
+        "value": "online",
+        "label": "Goes online"
+       },
+       {
+        "value": "copy",
+        "label": "Copies the city"
+       },
+       {
+        "value": "own",
+        "label": "Covers its town"
+       }
+      ],
+      "start": "paper"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "City paper",
+       "parts": [
+        {
+         "label": "Famous writers",
+         "value": "8",
+         "tone": "blue"
+        },
+        {
+         "label": "Puzzles",
+         "value": "4",
+         "tone": "blue"
+        },
+        {
+         "label": "The day's news",
+         "value": "if(move==\"paper\",8,0)",
+         "tone": "slate"
+        }
+       ]
+      },
+      {
+       "label": "Town paper",
+       "parts": [
+        {
+         "label": "Town stories",
+         "value": "if(move==\"own\",9,3)",
+         "tone": "blue"
+        },
+        {
+         "label": "The day's news",
+         "value": "if(move==\"paper\",17,0)",
+         "tone": "slate"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "move==\"paper\"",
+      "text": "On paper, each is worth **$20 a month**. You'd say they're equally strong."
+     },
+     {
+      "when": "move==\"online\"",
+      "text": "Every paper goes online, so the day's news is free everywhere. **The town paper has $3 left.**"
+     },
+     {
+      "when": "move==\"copy\"",
+      "text": "It hires columnists of its own. The city paper's are better, so readers pay **nothing extra**."
+     },
+     {
+      "text": "School games, town hall, the new bridge. **Nobody else covers those**, so it's back up to $9."
+     }
+    ],
+    "task": {
+     "text": "Find what readers would still pay the town paper for.",
+     "done": "move==\"own\""
+    }
+   },
+   "question": {
+    "prompt": "Supermarkets now bake cheap bread all day, and an old bakery is losing customers. People still drive an hour for its wedding cakes. Which plan would you back?",
+    "choices": [
+     {
+      "text": "Take a new name, with a modern shop front",
+      "reply": "A new name can mark the start of a real change. By itself it's a coat of paint. The bread and the customers would be the same as before.",
+      "correct": false
+     },
+     {
+      "text": "Bake cheaper bread, to win customers back",
+      "reply": "That's where the customers went, so it's tempting. But cheap bread is what supermarkets do best. Look at what the town paper got for copying the city one.",
+      "correct": false
+     },
+     {
+      "text": "Take orders for its cakes from the whole state",
+      "reply": "Right. The cakes are what nobody else has, and there are plenty more weddings out there. Goya, a food company, did this with beans. It had sold them for years, so when it went after all of America, people trusted it.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can judge a plan for a fresh start by asking what this company has that nobody else does.",
+   "notes": "The two papers and their numbers are invented. Blue is what a reader can't get elsewhere. His cases, all built on a strength: The New York Times (its reporters, columnists and puzzles; most papers that went online failed, he says), Goya (it knew beans, so the wider market believed it), Bajaj Auto of India (low costs, now sells scooters around the world), Adobe (programs everyone already used, now paid for by the month). His checks on a plan for a fresh start: is it real or cosmetic, is it for the business or the share price, is your whole trade doing it too, and are you looking after your old customers? A new name can help if the old one has turned toxic, as at Valeant, a drug company. He calls these changes revamps.",
+   "clip": {
+    "video_id": "PHlERmgzSHM",
+    "start": 732,
+    "end": 804,
+    "title": "Chapter/Session 19: Aging with grace!"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Everyone wants to be the next Apple. What are the odds?",
+   "concept_ids": [
+    "concept.life_cycle_valuation_and_aging",
+    "concept.valuation_biases_and_anchors"
+   ],
+   "opening": [
+    "In 2011, BlackBerry was losing to Apple. Prof. Damodaran wrote that it should stay small, sell safe phones to worried companies, and hand back spare cash. It tried for a comeback instead. In three years its sales fell by over three-quarters.",
+    "Going from old back to young is called a **rebirth**, and Apple did it. Prof. Damodaran calls the odds bad but gives no number. Here are 100 made-up tries, starting with the famous ones."
+   ],
+   "simpler": "An old singer has lost her voice. She could teach, and live well. Or she could give everything she owns to a doctor who promises to bring it back. He shows her a letter from one happy patient. Ask him how many patients he's had.",
+   "scene": {
+    "title": "100 old companies bet everything on a comeback",
+    "controls": [
+     {
+      "type": "switch",
+      "id": "heard",
+      "label": "Show only the famous ones",
+      "start": true
+     },
+     {
+      "type": "slider",
+      "id": "k",
+      "label": "Comebacks in every 100",
+      "min": 2.0,
+      "max": 20.0,
+      "step": 1.0,
+      "start": 5.0,
+      "fmt": "n",
+      "stops": [
+       2.0,
+       5.0,
+       8.0,
+       13.0,
+       20.0
+      ]
+     }
+    ],
+    "values": [
+     {
+      "id": "avg",
+      "formula": "1e9*(50*k+(100-k))/100"
+     }
+    ],
+    "view": {
+     "kind": "people",
+     "total": 100,
+     "groups": [
+      {
+       "label": "came back",
+       "count": "k",
+       "tone": "green"
+      },
+      {
+       "label": "flopped",
+       "count": "if(heard,0,100-k)",
+       "tone": "red"
+      }
+     ],
+     "icon": "dot"
+    },
+    "say": [
+     {
+      "when": "heard",
+      "text": "You've read about **{k} comebacks** and not one flop. It looks as if anyone could do it."
+     },
+     {
+      "when": "avg<7e9",
+      "text": "Now you see the flops. The average company here ended up worth **{avg|$big}**. Staying small was worth $7 billion."
+     },
+     {
+      "when": "k<=13",
+      "text": "It takes **{k} comebacks in 100** before the bet beats staying small. How many can you name?"
+     },
+     {
+      "text": "With {k} in 100, the bet pays. **Ask whoever is selling the plan** how they know it's that many."
+     }
+    ],
+    "task": {
+     "text": "Bring back the ones nobody writes about.",
+     "done": "not heard"
+    }
+   },
+   "question": {
+    "prompt": "Your cousin has read five books by people who quit their jobs at fifty and got rich. Now he's ready to quit his. What should he go looking for first?",
+    "choices": [
+     {
+      "text": "A sixth book, to be on the safe side",
+      "reply": "It would be about one more winner. He could read fifty of these and still not know how many people tried. Flip the switch in the picture and see who's missing.",
+      "correct": false
+     },
+     {
+      "text": "What the five writers have in common",
+      "reply": "That feels like learning, and the books are full of it. But the ones who failed may have had the same habits. You can't tell until you've looked at them too.",
+      "correct": false
+     },
+     {
+      "text": "People who quit at fifty and went broke",
+      "reply": "Right. They're out there, and nobody gave them a book deal. Until he knows how many there are, five happy endings say nothing about his own chances.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can ask who's missing from a success story before you bet on repeating it.",
+   "notes": "BlackBerry, from his slide: worth $7.3 billion when he wrote in December 2011 and $5.3 billion three years later, after spending $4.3 billion on research. Sales went from $18.4 billion (2011-12) to $4.1 billion (2014-15), down 78%, and a $1.85 billion operating profit became a $2.7 billion loss. The 100 companies are invented: each is worth $7 billion if it stays small, $50 billion after a comeback, $1 billion after a flop. With 5 comebacks the average is $3.45 billion; it passes $7 billion at 13. He gives no odds for a rebirth. He says the ones we can name (Apple, Microsoft, IBM) are exceptions, and that copying them is a pathway to disaster. Hearing only from winners is called survivorship bias.",
+   "clip": {
+    "video_id": "PHlERmgzSHM",
+    "start": 817,
+    "end": 906,
+    "title": "Chapter/Session 19: Aging with grace!"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "The steel company that shrank on purpose",
+   "text": "Severstal, a Russian steel company, spread around the world while China was building. Then steel turned into a bad business, and most steel companies fought to keep growing. Severstal sold much of what it owned abroad and went home, where it had few rivals. Its sales fell by more than half. It became worth more.",
+   "clip": {
+    "video_id": "PHlERmgzSHM",
+    "start": 151,
+    "end": 226,
+    "title": "Chapter/Session 19: Aging with grace!"
+   }
+  },
+  {
+   "title": "What the comebacks had in common",
+   "text": "Prof. Damodaran looked at Apple, Microsoft and IBM. Each one first admitted that the old business was fading. Each had a boss who came in with a plan for change, and who built on what the company did best. Each took on the people guarding the old ways. And each was lucky, which nobody can copy.",
+   "clip": {
+    "video_id": "PHlERmgzSHM",
+    "start": 909,
+    "end": 1080,
+    "title": "Chapter/Session 19: Aging with grace!"
+   }
+  },
+  {
+   "title": "Falling off a cliff",
+   "text": "Most companies fade slowly. A few drop all at once. It can happen when everything hangs on one person, one big customer or one friend in power. It can be a new rival who changes the whole trade, or plain bad luck, like opening hotels right before Covid. Ask what a company couldn't live without.",
+   "clip": {
+    "video_id": "PHlERmgzSHM",
+    "start": 1091,
+    "end": 1160,
+    "title": "Chapter/Session 19: Aging with grace!"
+   }
+  },
+  {
+   "title": "Companies that won't lie down",
+   "text": "Some companies stopped working years ago and carry on anyway. The boss won't admit it, and lenders or governments keep handing over money. Prof. Damodaran calls them the walking dead. They do harm, he says, because money that props up a dead company can't go to a young one that needs it.",
+   "clip": {
+    "video_id": "PHlERmgzSHM",
+    "start": 1199,
+    "end": 1240,
+    "title": "Chapter/Session 19: Aging with grace!"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "An old circus has expected 500 people a night for four years running. Each year, about 200 came. This year it expects 500 again. How many people should it plan for?",
+   "choices": [
+    {
+     "text": "500, so there's room if they come",
+     "reply": "It would be a lovely night. It also means paying staff to look after 300 empty seats, for the fifth year in a row.",
+     "correct": false
+    },
+    {
+     "text": "About 200",
+     "reply": "Right. The hope has been wrong four times, and nothing has changed. Plan for the crowd that comes. If more turn up, you can always put out more chairs.",
+     "correct": true
+    },
+    {
+     "text": "350, halfway between the two",
+     "reply": "Meeting in the middle feels fair. But 500 was only ever a hope, and it has been wrong four times. It shouldn't be allowed to pull the plan up.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "\"Our business is shrinking,\" the boss of an old phone-book company tells its owners. What would show that she means it?",
+   "choices": [
+    {
+     "text": "She borrows money to buy a rival.",
+     "reply": "That makes the company bigger, in a trade she says is disappearing. The loan will still need paying when even fewer people want phone books.",
+     "correct": false
+    },
+    {
+     "text": "She closes the emptiest plant and pays off a loan.",
+     "reply": "Right. A smaller company needs fewer plants, and debt is what sinks old ones. She's running the company she has, instead of the one she remembers.",
+     "correct": true
+    },
+    {
+     "text": "She hires a famous designer for the covers.",
+     "reply": "They might look lovely. But people didn't stop because of the covers. It's a small way of hoping they'll come back.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Parents love a store for its plain clothes that last. Sales have gone flat, so it switches to tight, trendy clothes for teenagers. What's the biggest danger?",
+   "choices": [
+    {
+     "text": "Trendy clothes cost more to make.",
+     "reply": "They might, and the store could charge more for them. It can't easily win back customers it has sent away.",
+     "correct": false
+    },
+    {
+     "text": "Teenagers don't have much money to spend.",
+     "reply": "Some of them do. The trouble starts nearer home. What happens to the parents who loved the old clothes?",
+     "correct": false
+    },
+    {
+     "text": "The parents leave and the teenagers don't come.",
+     "reply": "Right. It would be giving up what it was best at. The Gap was famous for plain khakis. It chased a younger crowd, and drove away the shoppers who'd made it.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Three piano makers say they're starting fresh. Which one is making a real change?",
+   "choices": [
+    {
+     "text": "The one that announces a bold new vision",
+     "reply": "It might lift the share price for a week. Until the company does something differently, it's only talk.",
+     "correct": false
+    },
+    {
+     "text": "The one with a new name and a shinier logo",
+     "reply": "A new name helps if the old one has gone sour. But the pianos, the prices and the customers are all the same as before.",
+     "correct": false
+    },
+    {
+     "text": "The one that starts renting pianos by the month",
+     "reply": "Right. It uses the same skill in a way that reaches new families and brings in steady money. Adobe did something similar when it began charging for its programs by the month.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "An old company is worth $10 million if it stays small. A comeback plan has one chance in ten of making it worth $50 million. If the plan fails, it's worth nothing. What makes sense?",
+   "choices": [
+    {
+     "text": "Gamble. One chance in ten isn't bad.",
+     "reply": "It isn't hopeless. But for these amounts you'd need better than one chance in five before the bet beats staying small.",
+     "correct": false
+    },
+    {
+     "text": "Gamble. $50 million is five times as much.",
+     "reply": "It is, for the one in ten that makes it. The other nine end up with nothing, and you don't get to choose which one you are.",
+     "correct": false
+    },
+    {
+     "text": "Stay small. The gamble is worth $5 million on average.",
+     "reply": "Right. Ten companies like this would end up with $50 million between them, which is $5 million each. Staying small gives you twice that.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

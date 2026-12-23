@@ -1,0 +1,542 @@
+{
+ "session_id": "session.6_08_market_efficiency_testing",
+ "steps": [
+  {
+   "step": 1,
+   "title": "It made 12%. Compared with what?",
+   "concept_ids": [
+    "concept.market_efficiency"
+   ],
+   "opening": [
+    "Two couriers work the same streets. One runs red lights and earns $120 a day. The other drives safely and earns $100. Who did better?",
+    "Say a fund made 12% a year while the stock market made 10%. Big swings are dangerous, so they should pay more. How rough was the ride?",
+    "The extra, beyond what its risk should pay, is called the **excess return**. Drag the dot to make the ride rougher."
+   ],
+   "simpler": "Nina bets one chip a hand and ends the night 10 up. Otto bets three chips a hand and ends 12 up. Otto won more. But for three times the danger, he should be about 30 up. Nina played the better game.",
+   "scene": {
+    "title": "A fund made 12% a year. Did it beat the market?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "swing",
+      "label": "How hard the fund swings",
+      "min": 0.0,
+      "max": 0.4,
+      "step": 0.02,
+      "start": 0.2,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "need",
+      "formula": "0.03+0.35*swing"
+     },
+     {
+      "id": "gap",
+      "formula": "0.12-need"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "How hard it swings in a normal year",
+      "lo": "0",
+      "hi": "0.4",
+      "fmt": "%"
+     },
+     "y": {
+      "label": "Made in a year",
+      "lo": "0",
+      "hi": "0.2",
+      "fmt": "%"
+     },
+     "lines": [
+      {
+       "label": "What its risk should pay",
+       "y": "0.03+0.35*x",
+       "tone": "slate",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "What the fund paid",
+       "y": "0.12",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "swing",
+       "line": 1,
+       "label": "{abs(gap)|%1} {if(gap<0,\"short\",\"extra\")|s}"
+      }
+     ],
+     "zones": [
+      {
+       "lo": "0",
+       "hi": "0.2571",
+       "label": "Beat the market",
+       "tone": "green"
+      },
+      {
+       "lo": "0.2571",
+       "hi": "0.4",
+       "label": "Fell short",
+       "tone": "red"
+      }
+     ],
+     "drag": "swing"
+    },
+    "say": [
+     {
+      "when": "gap<0",
+      "text": "A ride this rough should pay {need|%1}. The fund paid 12%, so **it didn't really beat the market**."
+     },
+     {
+      "when": "abs(swing-0.2)<0.001",
+      "text": "The fund swings as hard as the market, and the market made 10%. **Its extra 2% is a real win.**"
+     },
+     {
+      "when": "swing==0",
+      "text": "No swings at all, like a savings account, should pay about 3%. The fund paid 12%, and **that's a huge win**."
+     },
+     {
+      "when": "swing<=0.1",
+      "text": "A ride this gentle should pay about {need|%1}. The fund paid 12%, and **that's a huge win**."
+     },
+     {
+      "text": "A ride like this should pay {need|%1}. The fund paid 12%, so **{gap|%1} of that is extra**."
+     }
+    ],
+    "task": {
+     "text": "Make the ride so rough that 12% stops being a win.",
+     "done": "gap<0"
+    }
+   },
+   "question": {
+    "prompt": "Last year the market made 9%, and so did two investors. Rosa's shares swing half as hard as the market. Karl's swing twice as hard. Who beat the market?",
+    "choices": [
+     {
+      "text": "Neither. All three of them made 9%.",
+      "reply": "The three numbers match. The three rides don't. Rosa got her 9% without the big drops, and the number by itself can't tell you that.",
+      "correct": false
+     },
+     {
+      "text": "Rosa. She got the same for a calmer ride.",
+      "reply": "Right. A ride half as rough should have paid her less, and it didn't. Karl took twice the risk and got nothing extra for it.",
+      "correct": true
+     },
+     {
+      "text": "Karl. He was brave enough to take the risk.",
+      "reply": "Taking more risk should bring in more. His didn't. He ended up where the market did, after a far rougher trip. Drag the dot to the right and see.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell whether a return was good once you know how rough the ride was.",
+   "notes": "Numbers from his own test question: a plan made 12% with 30% swings, the market 10% with 20% swings. He uses return divided by swing, the Sharpe ratio: 0.4 against 0.5, so the plan did 0.8 times as well. The picture adds a safe 3% for no risk at all (from another of his questions), so the pay for risk is 3% + 0.35 x swing, and 12% stops being a win at swings of 25.7%. 'Swing' is the standard deviation. His slide lists other rulers: Jensen's alpha, Treynor index, information ratio, M-squared.",
+   "clip": {
+    "video_id": "91yKnqGSb48",
+    "start": 59,
+    "end": 118,
+    "title": "Session 8 (of 42): Market Efficient II - Testing market-beating schemes and strategies"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "The boss is fired. Good news or bad?",
+   "concept_ids": [
+    "concept.market_efficiency",
+    "concept.information_trading"
+   ],
+   "opening": [
+    "A company fires its boss, and its share price drops 3% that day. Is firing the boss bad for the owners? Hard to say. Prices move every day, for all sorts of reasons.",
+    "So find many companies that did it. Line them up on the day of the news, and average them.",
+    "The other reasons cancel out, and what's left is the news. That's called an **event study**. Add more of these made-up companies."
+   ],
+   "simpler": "You lose three hands after someone opens a new deck. Was it the deck? One evening can't tell you. So all year, note what happens after every new deck, and put them side by side. The ordinary good and bad hands cancel out. If a new deck really matters, it'll show.",
+   "scene": {
+    "title": "Each day's gain or loss. The news comes on day 7.",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "n",
+      "label": "Companies averaged together",
+      "min": 1.0,
+      "max": 500.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "n",
+      "stops": [
+       1.0,
+       5.0,
+       20.0,
+       100.0,
+       500.0
+      ]
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "timeline",
+     "count": "13",
+     "first": 1,
+     "value": "if(n==1,at([-4.9, 4.0, -0.3, 1.4, -1.4, 4.8, -2.9, 2.5, -0.2, 3.9, 2.8, 1.5, 1.9],i-1),if(n==5,at([-1.2, 0.5, -0.6, 1.5, -0.1, 2.7, 1.0, 0.3, 1.3, 0.6, -0.3, 1.4, 2.2],i-1),if(n==20,at([0.3, 0.4, 0.0, -0.7, 0.2, 1.9, 3.5, 0.5, -0.1, 0.6, -0.1, 0.4, 0.4],i-1),if(n==100,at([0.0, 0.4, 0.4, 0.2, 0.6, 0.8, 4.9, 0.1, 0.5, 0.8, 0.5, 0.6, 0.3],i-1),at([0.2, 0.5, 0.4, 0.2, 0.3, 0.2, 5.0, 0.4, 0.5, 0.6, 0.4, 0.4, 0.5],i-1)))))/100",
+     "tone": "auto",
+     "fmt": "+%1",
+     "unit": "Day"
+    },
+    "say": [
+     {
+      "when": "n==1",
+      "text": "This company fell 3% on day 7. But it fell 5% on day 1, **with no news at all**."
+     },
+     {
+      "when": "n==5",
+      "text": "Five companies. The wild days are shrinking, but **the day of the news doesn't stand out yet**."
+     },
+     {
+      "when": "n==20",
+      "text": "Twenty companies. The other days are canceling out, and **day 7 is starting to show**."
+     },
+     {
+      "when": "n==100",
+      "text": "**There it is: up 5% on day 7.** Investors cheered when the boss went. That first company was unusual."
+     },
+     {
+      "text": "Every small day is up a little too. **Somebody knew before the news**, and some people were slow to react."
+     }
+    ],
+    "task": {
+     "text": "Add companies until the day of the news stands out.",
+     "done": "n>=100"
+    }
+   },
+   "question": {
+    "prompt": "A food company changes its logo, and its share price drops 4% that day. \"Investors hate the logo,\" says a newspaper. How could you find out whether new logos really upset investors?",
+    "choices": [
+     {
+      "text": "See if the price is still down a month later.",
+      "reply": "That tells you whether the drop lasted. But a month brings plenty of other news, so you'd know even less about the logo.",
+      "correct": false
+     },
+     {
+      "text": "Look at a hundred companies that did it.",
+      "reply": "Right. One drop could have a dozen causes. Put many logo days side by side and the other causes cancel out. If the drop's still there, the newspaper had a point.",
+      "correct": true
+     },
+     {
+      "text": "Ask the people who sold their shares that day.",
+      "reply": "They'd give you reasons, and people are good at finding one afterward. You'd still be looking at one company on one day. Drag the picture back to one and see how little that shows.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can explain why one company's price can't tell you what a piece of news did.",
+   "notes": "The pattern is from his own test question about bosses forced out: up 2% in the ten days before, 5% on the day, 3% in the ten days after. He reads that as insiders buying early, a good surprise, then slow investors. Here it's six days each side. The 500 companies are simulated, with daily noise of about 2.5 points and reactions that vary by about 6. Real studies first take out what the market did and what risk explains. His worked example, shares about to get options listed on them, showed a tiny effect. He asks two things of any result: is it too big to be luck, and big enough to make money on?",
+   "clip": {
+    "video_id": "91yKnqGSb48",
+    "start": 269,
+    "end": 383,
+    "title": "Session 8 (of 42): Market Efficient II - Testing market-beating schemes and strategies"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Do cheap shares do better? Here's a fair test",
+   "concept_ids": [
+    "concept.market_efficiency",
+    "concept.value_investing"
+   ],
+   "opening": [
+    "People have long said that cheap shares do better. Cheap means a low price next to what the company earns in a year.",
+    "Prof. Damodaran went back to the end of 1987 and sorted the companies on the New York Stock Exchange into five groups, cheapest to priciest. Then he followed them for five years, even those that went bust. Each bar is what a group made beyond what its risk should pay. Pick a year."
+   ],
+   "simpler": "You're sure that starting in the corner wins more games of checkers. Don't tell me about the one time it did. Play fifty from the corner and fifty from the middle, count every game, even the disasters, and then compare.",
+   "scene": {
+    "title": "The extra return from five groups of shares",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "when",
+      "label": "Which years?",
+      "options": [
+       {
+        "value": "all",
+        "label": "All five years"
+       },
+       {
+        "value": "y88",
+        "label": "1988"
+       },
+       {
+        "value": "y89",
+        "label": "1989"
+       },
+       {
+        "value": "y90",
+        "label": "1990"
+       },
+       {
+        "value": "y91",
+        "label": "1991"
+       },
+       {
+        "value": "y92",
+        "label": "1992"
+       }
+      ],
+      "start": "all"
+     }
+    ],
+    "values": [
+     {
+      "id": "gap",
+      "formula": "pick(when,\"all\",0.0261,\"y88\",0.0384,\"y89\",-0.0083,\"y90\",0.0210,\"y91\",0.0668,\"y92\",0.0064)-pick(when,\"all\",-0.0195,\"y88\",-0.0174,\"y89\",-0.0063,\"y90\",-0.0144,\"y91\",-0.0406,\"y92\",-0.0125)"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Cheapest",
+       "value": "pick(when,\"all\",0.0261,\"y88\",0.0384,\"y89\",-0.0083,\"y90\",0.0210,\"y91\",0.0668,\"y92\",0.0064)",
+       "tone": "auto"
+      },
+      {
+       "label": "Second",
+       "value": "pick(when,\"all\",0.0156,\"y88\",0.0175,\"y89\",0.0226,\"y90\",0.0019,\"y91\",0.0109,\"y92\",0.0113)",
+       "tone": "auto"
+      },
+      {
+       "label": "Middle",
+       "value": "pick(when,\"all\",-0.0059,\"y88\",0.0020,\"y89\",-0.0315,\"y90\",-0.0020,\"y91\",0.0017,\"y92\",0.0012)",
+       "tone": "auto"
+      },
+      {
+       "label": "Fourth",
+       "value": "pick(when,\"all\",-0.0115,\"y88\",-0.0125,\"y89\",-0.0094,\"y90\",-0.0065,\"y91\",-0.0199,\"y92\",-0.0048)",
+       "tone": "auto"
+      },
+      {
+       "label": "Priciest",
+       "value": "pick(when,\"all\",-0.0195,\"y88\",-0.0174,\"y89\",-0.0063,\"y90\",-0.0144,\"y91\",-0.0406,\"y92\",-0.0125)",
+       "tone": "auto"
+      }
+     ],
+     "fmt": "%1",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "when==\"all\"",
+      "text": "Over five years the cheapest beat the priciest by **{gap|%1} a year**. The groups even line up in order."
+     },
+     {
+      "when": "when==\"y89\"",
+      "text": "In 1989 **the cheapest group fell short**. If this were the only year you saw, you'd drop the idea."
+     },
+     {
+      "when": "when==\"y91\"",
+      "text": "In 1991 the gap was **{gap|%1}**. Show people only this year and you could sell them anything."
+     },
+     {
+      "text": "In {pick(when,\"y88\",\"1988\",\"y90\",\"1990\",\"1992\")|s} the cheapest beat the priciest by **{gap|%1}**. That's {if(gap>4.56%,\"more\",\"less\")|s} than usual, and it's one year of five."
+     }
+    ],
+    "task": {
+     "text": "Find the year the cheapest group let people down.",
+     "done": "when==\"y89\""
+    }
+   },
+   "question": {
+    "prompt": "A website notices that companies still run by their founder did well over the last five years. To check, it studies those same five years. The result looks great. How much does that prove?",
+    "choices": [
+     {
+      "text": "Nothing. Founders don't matter to a share price.",
+      "reply": "They might matter a great deal. This test can't show it either way, because it only looked where it already knew the answer.",
+      "correct": false
+     },
+     {
+      "text": "Very little. Those years gave it the idea.",
+      "reply": "Right. It could only come out one way. A fair test picks the companies first and then watches years it hasn't seen yet.",
+      "correct": true
+     },
+     {
+      "text": "A lot. Five years is a good long stretch.",
+      "reply": "Five years is a decent length. But they're the years that started the idea, so the answer was known before the test began. It needs five others.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can describe a fair test: sort first, then wait, and count everyone.",
+   "notes": "Slide 13, yearly returns after taking out the market and the risk, 1988 to 1992: cheapest fifth 2.61%, then 1.56%, -0.59%, -1.15%, priciest -1.95%. The gap is 4.56%. In 1991 it was 6.68 + 4.06 = 10.74%. (His five-year figures aren't plain averages of the yearly ones.) Cheap means a low price-to-earnings ratio. A bankrupt company counted as -100%. Companies losing money had no ratio and were left out, which he admits is a bias too. He measured risk with older data, 1983 to 1987, so the test years stayed clean. He calls this a portfolio study. For several things at once he'd use a regression. He'd also check that the gap is too big to be luck.",
+   "clip": {
+    "video_id": "91yKnqGSb48",
+    "start": 736,
+    "end": 872,
+    "title": "Session 8 (of 42): Market Efficient II - Testing market-beating schemes and strategies"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Maybe it's your ruler that's off",
+   "text": "A method pays more than its risk should. Did it find mistakes in the market? Or was it riskier than you measured? Any test checks the method and the ruler at the same time. That's one reason the argument about beating the market never quite ends.",
+   "clip": {
+    "video_id": "91yKnqGSb48",
+    "start": 21,
+    "end": 54,
+    "title": "Session 8 (of 42): Market Efficient II - Testing market-beating schemes and strategies"
+   }
+  },
+  {
+   "title": "Count the funds that didn't make it",
+   "text": "Do hedge funds, the private funds of the wealthy, beat the market? Don't start from the ones you can find today, because the bad ones have closed. Prof. Damodaran would take every fund that was open on January 1, 2014, and follow them all. When one fails, count that money as gone.",
+   "clip": {
+    "video_id": "91yKnqGSb48",
+    "start": 1037,
+    "end": 1091,
+    "title": "Session 8 (of 42): Market Efficient II - Testing market-beating schemes and strategies"
+   }
+  },
+  {
+   "title": "So many ways to win, so few rich people",
+   "text": "Search old prices for long enough and you'll find a pattern that's only luck. Prof. Damodaran adds a confession. Almost every study that claims to beat the market leaves out the cost of trading. That helps explain why so many papers find a way to win, and so few people get rich using one.",
+   "clip": {
+    "video_id": "91yKnqGSb48",
+    "start": 1240,
+    "end": 1327,
+    "title": "Session 8 (of 42): Market Efficient II - Testing market-beating schemes and strategies"
+   }
+  },
+  {
+   "title": "Questions for anyone selling you a method",
+   "text": "Can it be tested, and was the test fair? Could you really carry it out? Is the gain big enough to matter once you've paid to trade? Has somebody tried it before? Prof. Damodaran finds that nearly everything sold as new has been tried, and dropped for a reason worth knowing.",
+   "clip": {
+    "video_id": "91yKnqGSb48",
+    "start": 1342,
+    "end": 1432,
+    "title": "Session 8 (of 42): Market Efficient II - Testing market-beating schemes and strategies"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "The market made 9% a year. A riskier method made 11%, but trading cost it 1%. For the risk it took, it should have made 10.2%. Did it beat the market?",
+   "choices": [
+    {
+     "text": "Yes. It made 2% more than the market.",
+     "reply": "It did, before costs, and with more risk than the market takes. Take off the 1%, then compare it with what that risk should pay.",
+     "correct": false
+    },
+    {
+     "text": "No. After costs it fell a little short.",
+     "reply": "Right. 11% less 1% leaves 10%, and its risk called for 10.2%. It looked like a winner until the costs and the rough ride were counted.",
+     "correct": true
+    },
+    {
+     "text": "Yes. 11% is more than the 10.2% it needed.",
+     "reply": "You're comparing it with the right number. But the 11% is before trading costs. Take off 1% and it's 10%, a touch below.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "You average 100 companies that lost their biggest customer. Prices do nothing before the news, drop 6% on the day, and climb back 4% over the next two weeks. What does that suggest?",
+   "choices": [
+    {
+     "text": "People overdid it on the day.",
+     "reply": "Right. If a 6% drop had been fair, it would have stayed at 6%. Much of it was panic, and panic wears off.",
+     "correct": true
+    },
+    {
+     "text": "It was good news for the owners in the end.",
+     "reply": "The climb makes it tempting to think so. But add it up: down 6, then up 4. The owners still ended up behind.",
+     "correct": false
+    },
+    {
+     "text": "Somebody knew before the news came out.",
+     "reply": "You'd see that as a slide in the days before. Here nothing moves until the day itself.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "In March, a company says its boss will retire in June. You're studying what that kind of news does to share prices. Which day do you line this company up on?",
+   "choices": [
+    {
+     "text": "The day in March when people found out",
+     "reply": "Right. A price moves when people learn something. By June everyone has known for three months, and the price has taken it in.",
+     "correct": true
+    },
+    {
+     "text": "The day the next boss is named",
+     "reply": "That's news too, and worth a study of its own. It answers a different question, though: what people think of the new one.",
+     "correct": false
+    },
+    {
+     "text": "The day in June when the boss leaves",
+     "reply": "That's when it happens, so it's a natural choice. But nobody learns anything new that day. The price moved when they heard.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "You think small companies that big investors ignore do better. You'll test it on the last five years. Which companies do you start with?",
+   "choices": [
+    {
+     "text": "Those that were small and ignored back then, dead or alive",
+     "reply": "Right. That's the list you could really have bought from. Some of them failed, and your result has to include those.",
+     "correct": true
+    },
+    {
+     "text": "Those on the market today that were small and ignored then",
+     "reply": "You're looking at them as they were, which is good. But you start from today's list, so the ones that went bust are already gone.",
+     "correct": false
+    },
+    {
+     "text": "Those on the market today that are small and ignored now",
+     "reply": "Five years ago you couldn't have known which ones they'd be. This list also skips every one that grew big, and every one that died.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "Two ideas get the same test, with five groups each. In the first, every group does a bit better than the one below. In the second, the top group does equally well, but the rest are all over the place. Which idea would you trust more?",
+   "choices": [
+    {
+     "text": "The second. Its winner stands out.",
+     "reply": "It does, and that's the worry. If the idea were true, the next group down should have done well too.",
+     "correct": false
+    },
+    {
+     "text": "Either. Their top groups tied.",
+     "reply": "If you only look at the winners, it's a tie. The four groups underneath tell you whether the winner won for a reason.",
+     "correct": false
+    },
+    {
+     "text": "The first. It works all the way up.",
+     "reply": "Right. If an idea is true, more of a good thing should help more. In the second test, one group out of five may have been lucky.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

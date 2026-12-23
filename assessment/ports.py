@@ -1,46 +1,33 @@
-"""Protocol contracts and domain errors for the isolated assessment runtime (§4.2, §8.3)."""
+"""What can go wrong with a short test, one error per reason."""
 
 from __future__ import annotations
 
-from typing import Literal, Protocol, runtime_checkable
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
-
-from core.domain import CriterionScore, InterpretationItem, SessionId
-
-
-class RubricGradeOutput(BaseModel):
-    """Structured per-criterion scores and plain-language justification for one interpretation response (§8.3)."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    criterion_scores: list[CriterionScore] = Field(min_length=1)
-    justification: str = Field(min_length=1)
-
-
-@runtime_checkable
-class RubricGraderPort(Protocol):
-    """Isolated rubric grader that sees strictly the Item, its rubric, and the learner's response (§4.2, §8.3)."""
-
-    def grade_interpretation(
-        self,
-        *,
-        item: InterpretationItem,
-        response_text: str,
-        session_id: SessionId | None = None,
-    ) -> RubricGradeOutput: ...
+from core.domain import SessionId
 
 
 class AssessmentNotFoundError(LookupError):
-    """Raised when an assessment_id, item_id, or session_id does not exist."""
+    """Raised when there is no such lesson, test or question for this learner."""
 
 
 class AttemptImmutableError(ValueError):
-    """Raised when attempting to mutate or re-submit a sealed or discarded Attempt (§4.2)."""
+    """Raised for a change to a test that has already been handed in or put aside."""
 
 
-class EmptyItemPoolError(RuntimeError):
-    """Raised when a session Objective has no active Items available to sample."""
+class NoShortTestError(RuntimeError):
+    """Raised when a lesson's file holds no test."""
+
+
+class TestReplacedError(LookupError):
+    """Raised for a learner's own test that can't be opened any more, because the lesson has new questions now."""
+
+    __test__ = False  # the name starts with "Test"; this keeps pytest from collecting it
+
+    def __init__(self, session_id: SessionId, session_title: str) -> None:
+        self.session_id = session_id
+        self.session_title = session_title
+        super().__init__(f"The test for {session_id} has been replaced.")
 
 
 AssessmentLockCode = Literal["session_locked", "lesson_not_ready"]

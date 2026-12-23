@@ -1,4 +1,4 @@
-"""Relational persistence for learner Mastery state and auditable MasteryEvidence records (§9, §10)."""
+"""Stores how well a learner knows each idea, and everything that showed it."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ from typing import Any, Literal
 from uuid import uuid4
 
 from core.domain import (
-    AssessmentItemRole,
     AttemptId,
     ConceptId,
     EvidenceKind,
@@ -17,7 +16,6 @@ from core.domain import (
     Mastery,
     MasteryEvidence,
     MasteryLevel,
-    SlugId,
     UserId,
 )
 from core.domain.mastery import (
@@ -29,7 +27,7 @@ from core.domain.mastery import (
 from persistence.db import Connection, Database
 from persistence.seed import ensure_user
 
-LessonEvidenceKind = Literal["lesson_ack", "beat_check", "widget_event"]
+LessonEvidenceKind = Literal["lesson_ack", "beat_check"]
 LessonMasteryTarget = Literal["introduced", "working"]
 _TransitionFn = Callable[[MasteryLevel, float, int, datetime | None, datetime | None, datetime], MasteryTransition]
 
@@ -43,8 +41,8 @@ _UPSERT_MASTERY_SQL = (
 )
 _INSERT_EVIDENCE_SQL = (
     "INSERT INTO mastery_evidence (evidence_id, user_id, concept_id, kind, from_level, to_level, "
-    "source_id, attempt_id, item_id, widget_event_id, summary, recorded_at) "
-    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    "source_id, attempt_id, item_id, summary, recorded_at) "
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 )
 
 
@@ -83,7 +81,7 @@ def _row_to_evidence(row: dict[str, Any]) -> MasteryEvidence:
 
 
 class MasteryRepository:
-    """Persists learner mastery and immutable evidence; enforces §9.1 test-only 'solid' and expanding active recall."""
+    """Reads and writes both tables. Evidence is only ever added, and only a short test can make an idea solid."""
 
     def __init__(self, db: Database) -> None:
         self._db = db
@@ -104,7 +102,6 @@ class MasteryRepository:
         summary: str,
         attempt_id: AttemptId | None,
         item_id: ItemId | None,
-        widget_event_id: SlugId | None,
         compute_next: _TransitionFn,
         recorded_at: datetime | None = None,
         connection: Connection | None = None,
@@ -153,7 +150,6 @@ class MasteryRepository:
                     source_id,
                     attempt_id,
                     item_id,
-                    widget_event_id,
                     summary,
                     now.isoformat(),
                 ),
@@ -178,13 +174,14 @@ class MasteryRepository:
         target_level: LessonMasteryTarget,
         source_id: str,
         summary: str,
-        widget_event_id: SlugId | None = None,
         recorded_at: datetime | None = None,
         connection: Connection | None = None,
     ) -> Mastery:
         """Record lesson evidence (introduced/working max); passive lesson_ack never advances stage or decay."""
         if target_level not in ("introduced", "working"):
-            raise ValueError(f"Lesson evidence cannot set mastery level {target_level!r}; solid is test-only (§9.1).")
+            raise ValueError(
+                f"Lesson evidence cannot set mastery level {target_level!r}; only a short test makes an idea solid."
+            )
         return self._write_transition(
             user_id=user_id,
             concept_id=concept_id,
@@ -193,7 +190,6 @@ class MasteryRepository:
             summary=summary,
             attempt_id=None,
             item_id=None,
-            widget_event_id=widget_event_id,
             compute_next=lambda fl, pc, ps, pv, pd, now: compute_lesson_transition(
                 kind=kind,
                 target_level=target_level,
@@ -227,7 +223,6 @@ class MasteryRepository:
             summary=summary,
             attempt_id=None,
             item_id=None,
-            widget_event_id=None,
             compute_next=lambda fl, pc, ps, _pv, _pd, now: compute_active_recall_transition(
                 from_level=fl, prev_conf=pc, prev_stage=ps, now=now
             ),
@@ -245,11 +240,10 @@ class MasteryRepository:
         item_id: ItemId,
         source_id: str,
         summary: str,
-        role: AssessmentItemRole = "current_lesson",
         recorded_at: datetime | None = None,
         connection: Connection | None = None,
     ) -> Mastery:
-        """Record isolated test evidence; missed interleaved_review preserves solid and flags immediate refresh."""
+        """Record what a short test showed about one idea."""
         return self._write_transition(
             user_id=user_id,
             concept_id=concept_id,
@@ -258,9 +252,8 @@ class MasteryRepository:
             summary=summary,
             attempt_id=attempt_id,
             item_id=item_id,
-            widget_event_id=None,
             compute_next=lambda fl, pc, ps, _pv, _pd, now: compute_assessment_transition(
-                role=role, passed=passed, from_level=fl, prev_conf=pc, prev_stage=ps, now=now
+                passed=passed, from_level=fl, prev_conf=pc, prev_stage=ps, now=now
             ),
             recorded_at=recorded_at,
             connection=connection,

@@ -1,8 +1,11 @@
 "use client";
 
+import "@/components/look/look.css";
+import "./account.css";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AuthKitProvider, useAuth } from "@workos-inc/authkit-nextjs/components";
 import { signOutAction } from "@/app/auth/actions";
+import { ACCOUNT_MENU, NAV } from "@/copy/strings";
 import {
   isOfflineMockSignedOutValues,
   OFFLINE_MOCK_COOKIE_NAME,
@@ -10,6 +13,9 @@ import {
   OFFLINE_MOCK_SIGNED_IN_VALUE,
   parseCookieValues,
 } from "@/lib/auth/config";
+import { bffGet } from "@/lib/bff";
+import { signInHref } from "@/lib/links";
+import { putAway, readSignIn, signedIn, watchSignIn } from "@/lib/signIn";
 import {
   DISABLED_AUTH_STATE,
   DiversifiedAuthContext,
@@ -58,61 +64,38 @@ function isValidAuthUser(value: unknown): value is AuthUser {
   );
 }
 
-function SessionExpiredBanner({ onDismiss }: { onDismiss: () => void }) {
-  const [returnTo] = useState(() =>
-    typeof window !== "undefined"
-      ? `${window.location.pathname}${window.location.search}`
-      : "/learn",
-  );
+const signInHere = (): string => signInHref(`${window.location.pathname}${window.location.search}`);
 
-  const href = `/login?returnTo=${encodeURIComponent(returnTo)}`;
-
+/** Said once, under the header, whichever request found out. Signing in leads back to the page it was said on. */
+function SignedOutNotice() {
+  const out = useSyncExternalStore(watchSignIn, readSignIn, () => "in") === "out";
   return (
-    <div
-      role="status"
-      data-testid="session-expired-banner"
-      className="sticky top-0 z-50 flex flex-wrap items-center justify-center gap-3 border-b border-[var(--line)] bg-[var(--paper-elevated,var(--paper))] px-4 py-2.5 text-[13px] text-[var(--ink)] shadow-sm"
-    >
-      <span>Your sign-in timed out — sign in again to save your next reply.</span>
-      <a
-        href={href}
-        className="lg-btn-primary inline-flex h-7 items-center rounded-full px-3 text-[12.5px] font-semibold"
-      >
-        Sign in
-      </a>
-      <button
-        type="button"
-        onClick={onDismiss}
-        className="text-[12px] font-medium text-[var(--muted)] hover:text-[var(--ink)]"
-      >
-        Dismiss
-      </button>
+    <div role="status">
+      {out ? (
+        <div className="pl signed-out" data-testid="signed-out">
+          <p>{ACCOUNT_MENU.signedOut}</p>
+          {/* A plain link: a prefetch must never start the sign-in early. The page may have changed since this appeared. */}
+          <a className="pl-go" data-ready="true" href={signInHere()} onClick={(e) => { e.currentTarget.href = signInHere(); }}>{NAV.signIn}</a>
+          <button type="button" className="pl-chip" onClick={putAway}>{ACCOUNT_MENU.dismiss}</button>
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function AuthKitBridge({
-  sessionExpired,
-  onClearExpired,
-  children,
-}: {
-  sessionExpired: boolean;
-  onClearExpired: () => void;
-  children: ReactNode;
-}) {
-  const { user, loading } = useAuth();
+/** AuthKit calls this whenever it couldn't ask, so also without a connection. Our own backend knows for sure. */
+const checkSignIn = (): void => void bffGet("/api/course/history?limit=1").catch(() => undefined);
 
-  useEffect(() => {
-    if (user && sessionExpired) {
-      onClearExpired();
-    }
-  }, [user, sessionExpired, onClearExpired]);
+function AuthKitBridge({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
+  const id = user?.id;
+  // They've signed in again, perhaps in another tab.
+  useEffect(() => { if (id) signedIn(); }, [id]);
 
   const value = useMemo<DiversifiedAuthState>(
     () => ({
       enabled: true,
       loading,
-      sessionExpired,
       user: user
         ? {
             id: user.id,
@@ -123,15 +106,10 @@ function AuthKitBridge({
         : null,
       signOutAction,
     }),
-    [loading, sessionExpired, user],
+    [loading, user],
   );
 
-  return (
-    <DiversifiedAuthContext.Provider value={value}>
-      {sessionExpired && !user ? <SessionExpiredBanner onDismiss={onClearExpired} /> : null}
-      {children}
-    </DiversifiedAuthContext.Provider>
-  );
+  return <DiversifiedAuthContext.Provider value={value}>{children}</DiversifiedAuthContext.Provider>;
 }
 
 function OfflineAuthBridge({
@@ -225,24 +203,14 @@ export function AuthProvider({
   mockUser?: AuthUser | null;
   children: ReactNode;
 }) {
-  const [sessionExpired, setSessionExpired] = useState(false);
-  const handleSessionExpired = useCallback(() => {
-    // Non-reloading expiry handler (B6): show a sticky banner instead of calling window.location.reload().
-    setSessionExpired(true);
-  }, []);
-  const clearSessionExpired = useCallback(() => {
-    setSessionExpired(false);
-  }, []);
-
-  if (!enabled) {
-    return <OfflineAuthBridge mockUser={mockUser}>{children}</OfflineAuthBridge>;
-  }
-
   return (
-    <AuthKitProvider onSessionExpired={handleSessionExpired}>
-      <AuthKitBridge sessionExpired={sessionExpired} onClearExpired={clearSessionExpired}>
-        {children}
-      </AuthKitBridge>
-    </AuthKitProvider>
+    <>
+      <SignedOutNotice />
+      {enabled ? (
+        <AuthKitProvider onSessionExpired={checkSignIn}><AuthKitBridge>{children}</AuthKitBridge></AuthKitProvider>
+      ) : (
+        <OfflineAuthBridge mockUser={mockUser}>{children}</OfflineAuthBridge>
+      )}
+    </>
   );
 }

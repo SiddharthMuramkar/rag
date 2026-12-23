@@ -1,235 +1,190 @@
-# `web/` — Next.js 16 App Router Frontend & WorkOS BFF (§0.3, §13.2)
+# `web/`: the website
 
-`web/` is the learner- and maintainer-facing Next.js 16 (React 19, TypeScript, Tailwind CSS 4) frontend for Diversified. It owns WorkOS authentication, a signed Backend-for-Frontend (BFF) proxy to FastAPI, the Liquid Glass public storefront and authenticated learner surfaces, generated TypeScript/Zod contracts, deterministic client-side finance math, the Valuation Workbench, and the interactive teaching widget host.
+Every page people see, their sign-in, and the only way through to the backend. It's built with Next.js 16, React 19, TypeScript and Tailwind CSS 4.
 
-## What Goes In
-- **Browser HTTP requests** for pages and API routes, gated first by `web/src/proxy.ts` using WorkOS AuthKit session cookies (`@workos-inc/authkit-nextjs`) configured in `web/src/lib/auth/config.ts` and `web/src/lib/auth/session.ts`:
-  - **Live WorkOS mode**: validates the session cookie (resolving Vercel preview callback URIs for `ragbot-*.vercel.app` hosts via `resolvePreviewRedirectUri`). Unauthenticated calls to `/api/bff/*` or `/api/rag/api/course/history` return `401`; unauthenticated visits to `/learn*`, `/progress*`, `/test*`, or `/history` redirect to `/login?returnTo=...` (sanitized by `sanitizeReturnTo` to block open redirects and auth loops). Public pages (`/`, `/curriculum`, `/how-it-works`, `/privacy`, `/terms`) remain reachable both signed out and signed in; signed-in visits to `/login` (without `?error=`) redirect to `sanitizeReturnTo(returnTo)`. Maintainer routes (`/dev*`) require `session.user.id` in `RAGBOT_MAINTAINER_IDS`, returning `404` otherwise. If WorkOS env vars are missing, APIs return `503`, `/dev*` returns `404`, and protected pages redirect to `/login?error=auth_unconfigured`.
-  - **Local offline mode**: `RAGBOT_OFFLINE=1` (hard-blocked when `VERCEL_ENV` is `production` or `preview`) bypasses WorkOS so local development and automated tests run without external auth. Adding `RAGBOT_OFFLINE_MOCK_USER=1` enables `/api/auth/offline-mock` (served directly by `web/src/proxy.ts`) for signed-in UI testing. The `diversified_offline_mock` cookie tracks mock sign-in (`1` = signed in; `0`, set by Sign out, = signed out so protected pages redirect to `/login`, and visiting `/login` signs the mock learner back in).
-- **Signed BFF proxy calls** (`web/src/app/api/bff/[...path]/route.ts`):
-  - Maps `/api/bff/<path>?<query>` to `${RAGBOT_API_URL || http://127.0.0.1:8000}/<path>?<query>` for `GET`, `POST`, `PUT`, `PATCH`, and `DELETE`, rejecting `.` or `..` path traversal (`400`).
-  - Browser `Cookie` and `Authorization` headers never leave Next.js; only `content-type`, `accept`, and `last-event-id` are forwarded.
-  - Learner identity is always set server-side by the BFF: `x-learner-id` is set to the authenticated WorkOS `user.id` and signed via `x-learner-sig` (hex HMAC-SHA256 using `RAGBOT_BFF_HMAC_SECRET`; returns `503` if unset in live mode). Offline mode sends an unsigned `x-learner-id`: the offline mock learner's own id (`offline-mock-learner`) while signed in, otherwise the backend's anonymous `offline-learner` (`resolveOfflineLearnerId` in `web/src/lib/auth/config.ts`). The two ids must differ because the backend refuses `offline-learner` where sign-in is required (such as `/history`).
-  - Relays `text/event-stream` unbuffered (`x-accel-buffering: no`, `cache-control: no-cache, no-transform`), caches `image/png` (`public, max-age=86400`), marks JSON/other responses `private, no-store`, and returns `502` with a plain error message if FastAPI is unreachable.
-- **Typed & Zod-validated backend JSON** (`web/src/generated/`):
-  - Generated directly from Python Pydantic v2 models by `scripts/generate_ts_types.py` (drift-checked in `tests/test_boundaries.py` and Guardrail #7):
-    - `web/src/generated/domain.ts` — domain models (`MasteryLevel`, `Item`, `WidgetMount`, `WidgetEvent`, `TutorTurn`, etc.).
-    - `web/src/generated/api.ts` — FastAPI request/response payloads consumed directly by feature components calling `/api/bff/api/...` through `web/src/lib/bff.ts`.
-    - `web/src/generated/widgets.ts` — per-widget props/event types plus runtime Zod validators (`WIDGET_PROPS_SCHEMAS`, `validateWidgetProps`, `isRegisteredWidgetName`) executed on every mount by `web/src/components/widgets/WidgetRenderer.tsx`.
-    - `web/src/generated/widgetRegistry.ts` — client component lookup map (`WIDGET_COMPONENTS`) pointing into `web/widgets/`.
-    - `web/src/generated/courseOutline.ts` — course class/lesson outline and totals (`COURSE_OUTLINE`, `COURSE_TOTALS`: 7 tracks, 163 lessons, 136 short tests) generated from `core.loader.load_curriculum`.
-  - Legacy v1 history responses are also parsed with a local Zod schema in `web/src/app/history/HistoryView.tsx`.
+## How a page reaches someone
 
-## What Comes Out: Route Map & Navigation Chrome
-The root layout `web/src/app/layout.tsx` loads Inter, Instrument Sans, and JetBrains Mono fonts, KaTeX CSS, `web/src/app/globals.css`, `web/src/app/rex-fusion.css`, the pre-paint theme script `web/src/components/theme/themeScript.ts`, and `web/src/components/auth/AuthProvider.tsx`.
+1. **`web/src/proxy.ts` looks at the address first.** `/learn`, `/progress`, `/test`, `/value` and `/history` need someone signed in, and send everyone else to `/login`, which brings them back afterwards. A page in `/dev` needs a maintainer. `web/src/app/dev/closed.test.tsx` proves it for every page in that folder, new ones included.
+2. **Lessons are already built.** A lesson's words, pictures and questions are part of the page, so opening one never waits for our backend. The home page and the lesson list work the same way.
+3. **The browser asks our own server for everything else,** under `/api/bff/`. `web/src/app/api/bff/[...path]/route.ts` passes it on to the backend. It never passes on cookies or a browser's word for who someone is. It adds the learner's id itself, and signs it. A streamed reply goes through as it arrives. If the backend can't be reached, the answer is a plain sentence.
 
-Navigation chrome follows the surface role:
-- **Public pages** (`/`, `/curriculum`, `/how-it-works`, `/privacy`, `/terms`): render `SiteHeader` (54 px `.rex-glass-nav` with brand mark, Curriculum / How It Works links, History link when signed in, `AuthNavControl variant="header"`, Start Learning CTA, `ThemeToggle`, and accessible mobile sheet) and `SiteFooter` (`web/src/components/landing/`).
-- **Sign-in page** (`/login`): renders a minimal 54 px `.lg-glass-bar` with `DiversifiedLogo` and `ThemeToggle` above `SignInCard` + `LoginCardActions`.
-- **Authenticated learner surfaces** (`/learn`, `/learn/[sessionId]`, `/learn/beta`, `/test/[assessmentId]`, `/progress`, `/history`): render a 52 px `.lg-glass-bar` top bar with `AuthNavControl variant="studio"` (avatar/account popover holding light/dark theme toggle, navigation links, optional Unlock All / extra actions, and Sign out; never shows raw email/name outside the signed-in popover or exposes dev routes). On `/learn/[sessionId]`, `StudioHeader` adds the `← Lessons` button, clickable course/lesson breadcrumb pill opening `SyllabusDrawer`, `StepPopover`, and a 2 px hairline progress bar.
-- `web/src/components/chrome/` (`useUnlockAllPreference.ts`, `preferencesEvent.ts`, `AppHeader.tsx`, `AccountMenu.tsx`) coordinates live `unlock_all` preference updates (`PUT /api/bff/api/curriculum/preferences`) across surfaces and supplies the fallback header for missing-lesson errors in `web/src/app/learn/[sessionId]/page.tsx`.
+Sign-in is WorkOS (`web/src/lib/auth/`). On your own computer, `RAGBOT_OFFLINE=1` skips it, and `RAGBOT_OFFLINE_MOCK_USER=1` signs in a pretend learner so the signed-in pages can be tried. Neither works on Vercel. When sign-in isn't set up at all, the public pages still work, protected pages say so, and `/dev` doesn't exist.
 
-### Public Routes
-| Route | Files | What it does |
-| --- | --- | --- |
-| `/` | `web/src/app/(public-home)/page.tsx`, `web/src/app/(public-home)/opengraph-image.tsx`, `web/src/components/landing/` (`LandingPage.tsx`, `hero/HeroStoryShowcase.tsx`, `ProductManifesto.tsx`, `GoldenLoopStrip.tsx`, `CurriculumExplorer.tsx`, `ClosingCtaBand.tsx`, `SiteHeader.tsx`, `SiteFooter.tsx`) | Public storefront with `Course` JSON-LD, interactive multi-chapter hero story, manifesto/comparison, learning loop, embedded curriculum explorer, and closing CTA. Accessible both signed out and signed in. |
-| `/curriculum` | `web/src/app/curriculum/page.tsx`, `web/src/app/curriculum/opengraph-image.tsx`, `web/src/components/landing/CurriculumExplorer.tsx` | Full searchable, filterable 7-course / 3-track curriculum explorer (163 lessons, 136 short tests, 681 exam questions) with live progress overlay when signed in, stats rail, and progression guide. |
-| `/how-it-works` | `web/src/app/how-it-works/page.tsx`, `web/src/components/landing/` (`PageHeroBand.tsx`, `ClinicPaymentDemo.tsx`, `ClosingCtaBand.tsx`) | Plain-English walkthrough of the learning loop, interactive clinic payment statement demo (powered by `lib/finance/calculators.ts`), tutor-help preview, and link to `/learn/beta`. |
-| `/login`, `/sign-in`, `/sign-up`, `/auth/callback` | `web/src/app/login/page.tsx`, `web/src/components/auth/` (`SignInCard.tsx`, `LoginCardActions.tsx`), `web/src/app/sign-in/route.ts`, `web/src/app/sign-up/route.ts`, `web/src/app/auth/callback/route.ts`, `web/src/app/api/auth/google/route.ts` | WorkOS AuthKit sign-in (Google OAuth via `/api/auth/google`). Signed-in visits to `/login` (without `?error=`) redirect to `returnTo`. Sign out is the Server Action in `web/src/app/auth/actions.ts`. |
-| `/privacy`, `/terms` | `web/src/app/privacy/page.tsx`, `web/src/app/terms/page.tsx` | Legal pages rendered with `SiteHeader`, `SiteFooter`, and structured copy from `web/src/copy/landing.ts`. |
-| `/robots.txt`, `/sitemap.xml` | `web/src/app/robots.ts`, `web/src/app/sitemap.ts` | Crawler directives (disallowing `/learn`, `/test`, `/progress`, `/history`, `/dev`, `/api`, `/login`) and public sitemap (`/`, `/curriculum`, `/how-it-works`, `/privacy`, `/terms`). |
+## Pages
 
-### Redirects & Rewrites
-| Source | Destination | Status / Location | Purpose |
-| --- | --- | --- | --- |
-| `/lessons` | `/curriculum` | 307 (`permanent: false` in `web/next.config.ts`) | Redirects legacy lessons index bookmark to the public curriculum explorer. |
-| `/widgets` | `/how-it-works` | 308 (`permanent: true` in `web/next.config.ts`) | Redirects retired widgets marketing route to `/how-it-works`. |
-| `/learn/:course` | `/learn?course=:course` | 307 (`permanent: false` in `web/next.config.ts`) | Matches the 7 legacy course slugs (`accounting`, `statistics`, `foundations-of-finance`, `corporate-finance`, `valuation`, `investment-philosophies`, `corporate-life-cycle`) so `/learn` expands and scrolls to that course. |
-| `/map`, `/map/*` | `/progress` | 308 (`web/src/proxy.ts` + `permanentRedirect` backstop in `web/src/app/map/page.tsx`) | Redirects retired concept map path to `/progress`. |
-| `/api/rag/api/course/history` | `/api/bff/api/course/history` | Rewrite (`web/next.config.ts`) | Compatibility rewrite for legacy history calls; still gated by `web/src/proxy.ts`. |
+**For everyone.** They share `SiteHeader` and `SiteFooter` in `web/src/components/landing/`.
 
-### Authenticated Learner, Maintainer & API Routes
-| Route | Who | Files | What it does |
-| --- | --- | --- | --- |
-| `/learn` (`?course=<slug>`) | signed in | `web/src/app/learn/page.tsx`, `web/src/app/learn/JourneyLoadingSkeleton.tsx`, `web/src/components/studio/` (`CourseJourneyView.tsx`, `CourseJourneyList.tsx`, `UnlockAllToggle.tsx`) | 7-course journey map grouped into 3 tracks. Loads `GET /api/bff/api/curriculum`, shows a progress ring and hero resume CTA, All / In progress / Completed filters, expandable course rows with locked reasons, and the Unlock All switch (`PUT /api/bff/api/curriculum/preferences`). |
-| `/learn/[sessionId]?beat=` | signed in | `web/src/app/learn/[sessionId]/page.tsx`, `web/src/app/learn/[sessionId]/layout.tsx` (`noindex`), `web/src/app/learn/StudioLoadingSkeleton.tsx`, `web/src/components/lesson/`, `web/src/components/studio/` (`StudioHeader.tsx`, `SyllabusDrawer.tsx`, `SourcesSheet.tsx`) | Two-pane guided lesson: conversation on the left, interactive visual stage on the right. `?beat=` deep-links to a step (used by "Review this step" links). Locked lessons (`403 session_locked`) render `LockedLesson`. |
-| `/learn/beta` | signed in | `web/src/app/learn/beta/page.tsx`, `web/src/components/valuator/` (`ValuatorWorkspace.tsx`, `GuidedValuator.tsx`, `ValuationTutorHelp.tsx`, `WorkbookGuide.tsx`, `InputsPanel.tsx`, `ValuationHeroCard.tsx`, `ValueBridgeChart.tsx`, `ProjectionChart.tsx`, `DiagnosticsPanel.tsx`, `SensitivityHeatmap.tsx`, `ProjectionTable.tsx`) | Valuation Workbench (gated by `proxy.ts` under `/learn/*` and by client auth state in `ValuatorWorkspace`). Switches between a 4-step Guided walkthrough (with pure-local `ValuationTutorHelp` drawer) and a Full Damodaran 10-year 2-stage FCFF workbook model with starter presets, per-user `localStorage` draft persistence, and CSV export. |
-| `/test/[assessmentId]` | signed in | `web/src/app/test/[assessmentId]/page.tsx`, `web/src/app/test/[assessmentId]/layout.tsx` (`noindex`), `web/src/components/assessment/` | Untimed, strictly isolated short test (§4.2). Strips answer keys while in progress; calls `GET /api/bff/api/assessment/{id}`, `POST .../save`, `.../discard`, `.../submit`, and `GET .../result` (passed / "Not yet"). Every review link targets `/learn/{sessionId}?beat={beatId}`. |
-| `/progress` | signed in | `web/src/app/progress/page.tsx`, `web/src/components/progress/` (`ProgressDashboard.tsx`, `ClassProgress.tsx`, `RefreshList.tsx`, `WhatYouKnow.tsx`, `useProgressData.ts`, `progressModel.ts`) | Read-only mastery view (`noindex`). Loads `GET /api/bff/api/curriculum` and `GET /api/bff/api/mastery` (refreshing on focus and BFCache restore) to show per-class bars, "Worth a quick refresh", and "What you know". No dates, scores, or raw IDs. |
-| `/history` | signed in | `web/src/app/history/page.tsx`, `web/src/app/history/HistoryView.tsx`, `web/src/app/history/HistoryLists.tsx` | Read-only lesson and test history from earlier versions (`noindex`, `GET /api/bff/api/course/history`, validated with a local Zod schema). |
-| `/dev/widgets`, `/dev/retrieval`, `/dev/items`, `/dev/traces` | maintainers | `web/src/app/dev/` (`layout.tsx` `noindex`, 4 pages), `web/src/components/dev/` (`WidgetsGallery.tsx`, `RetrievalPlayground.tsx`, `ItemPoolReviewer.tsx`, `SessionTraceViewer.tsx`) | Maintainer inspection tools: all 15 widgets + `widget_events` log, retrieval playground + `retrieval_calls`, item pool review/generation, and session traces + `model_calls`. Live mode requires `RAGBOT_MAINTAINER_IDS` (`404` otherwise). Never linked from learner code (Guardrail #8). |
-| `/api/bff/*` | signed in | `web/src/app/api/bff/[...path]/route.ts` | Signed BFF proxy to FastAPI (see What Goes In). |
-| `/api/health` | any | `web/src/app/api/health/route.ts` | Probes `${RAGBOT_API_URL}/health` with a 20 s timeout (`cache: "no-store"`). Returns `200 {"status":"ok"}` or `503 {"status":"unavailable"}`. |
-| `/api/auth/magic-auth/send`, `/verify`, `/api/auth/offline-mock` | public / offline | `web/src/app/api/auth/magic-auth/{send,verify}/route.ts`, `web/src/proxy.ts` | WorkOS Magic Auth endpoints (not currently invoked by learner UI) and the offline-only mock session endpoint. |
-
-## Two-Pane Lesson Component Map (`/learn/[sessionId]`)
-`web/src/app/learn/[sessionId]/page.tsx` reads route params and renders `LessonShell`. Most files live in `web/src/components/lesson/`; shared workspace chrome (`StudioHeader`, `SyllabusDrawer`, `SourcesSheet`) lives in `web/src/components/studio/`.
-
-```
-LessonShell.tsx               viewport-locked two-pane shell (StudioLoadingSkeleton while booting)
-├─ StudioHeader.tsx           (studio/) 52px .lg-glass-bar: ← Lessons, clickable syllabus breadcrumb,
-│                             StepPopover, AuthNavControl (variant="studio"), 2px hairline progress bar
-├─ useLessonSession.ts        state + BFF calls: POST /api/lesson/{id}/start, /turn, /complete;
-│                             widget saves; "Take the test" -> POST /api/assessment/create -> /test/{id}
-├─ LockedLesson.tsx           403 session_locked: plain prerequisite message + "Go to that lesson"
-├─ ResizableSplitPane.tsx     draggable split on lg+ (localStorage "diversified-split-ratio", 25–75),
-│                             desktop maximize mode ("split" | "left" | "right"), and mobile
-│                             Lesson / Visual segmented tabs below lg
-│  ├─ ChatPane.tsx            left: lesson summary, collapsible "Earlier in this lesson" history,
-│  │  │                       active step turns, inline CheckCard, ErrorBanner, ReadinessCard
-│  │  ├─ TutorMessage.tsx     editorial step header, Messages-style learner bubble, MarkdownAnswer
-│  │  │                       tutor paragraphs (GFM + KaTeX), clickable concept chips -> ConceptSheet
-│  │  ├─ CheckCard.tsx        "Check your understanding" (answers posted as answer_check)
-│  │  └─ ReadinessCard.tsx    "Take the test" / "Finish lesson", then "Next lesson: …"
-│  └─ VisualPane.tsx          right: desktop Maximize/Restore orb, prerequisite refresher banner
-│                             (active_remediation), WidgetRenderer + hydrateMount.ts, sticky
-│                             bottom-right "Sources (N)" pill opening SourcesSheet
-├─ LessonActions.tsx          floating glass footer: contextual follow-up prompt chips,
-│                             StillConfusedButton ("I don't understand"), primary CTA
-│                             (Continue / Take short test / Finish lesson), and Composer.tsx
-├─ StepPopover.tsx            "Step n of m" pill and jumpable list of visited steps
-├─ SyllabusDrawer.tsx         (studio/) left floating .lg-glass-sheet across all 7 courses + active steps
-├─ SourcesSheet.tsx           (studio/) right floating .lg-glass-sheet of deduplicated cited course sources
-└─ ConceptSheet.tsx           side sheet with plain-English concept definition (GET /api/curriculum/concepts/{id})
-```
-
-Helpers in `web/src/components/lesson/`: `hydrateMount.ts` (merges persisted `widget_states` into widget props), `lessonOutline.ts` (course-order lookups over `web/src/generated/courseOutline.ts`), `lessonErrors.ts` (maps BFF errors to plain copy), and `lessonFixtures.ts` (test fixtures).
-
-## Component Directories (`web/src/components/`)
-| Directory | Responsibility & Key Files |
+| Address | Where it comes from |
 | --- | --- |
-| `landing/` | Public storefront and marketing pages: `LandingPage.tsx`, `SiteHeader.tsx`, `SiteFooter.tsx`, `PageHeroBand.tsx`, `ProductManifesto.tsx`, `GoldenLoopStrip.tsx`, `CurriculumExplorer.tsx`, `ClinicPaymentDemo.tsx`, `ClosingCtaBand.tsx`, plus `hero/` (`HeroStoryShowcase.tsx`, `heroStoryData.ts`, `useHeroAutoScroll.ts`). |
-| `studio/` | Authenticated learner journey and workspace chrome: `CourseJourneyView.tsx`, `CourseJourneyList.tsx`, `UnlockAllToggle.tsx`, `StudioHeader.tsx`, `SyllabusDrawer.tsx`, `SourcesSheet.tsx`. |
-| `lesson/` | Two-pane lesson workspace: `LessonShell.tsx`, `useLessonSession.ts`, `ResizableSplitPane.tsx`, `ChatPane.tsx`, `TutorMessage.tsx`, `CheckCard.tsx`, `ReadinessCard.tsx`, `VisualPane.tsx`, `LessonActions.tsx`, `Composer.tsx`, `StepPopover.tsx`, `ConceptSheet.tsx`, `LockedLesson.tsx`, `hydrateMount.ts`, `lessonOutline.ts`, `lessonErrors.ts`, `lessonFixtures.ts`. |
-| `assessment/` | Isolated untimed short test (§4.2): `AssessmentSurface.tsx`, `TestInProgress.tsx`, `QuestionCard.tsx`, `QuestionNav.tsx`, `AssessmentItemInput.tsx`, `answers/` (`ChoiceInput.tsx`, `NumericInput.tsx`, `ClassificationInput.tsx`, `InterpretationInput.tsx`, `ModelTaskInput.tsx`, `shared.tsx`), `AssessmentResultView.tsx`, `reviewLinks.ts`, `useAssessmentAttempt.ts`, `isolation.test.ts`, `testFixtures.ts`. |
-| `valuator/` | Valuation Workbench (`/learn/beta`): `ValuatorWorkspace.tsx`, `GuidedValuator.tsx`, `ValuationTutorHelp.tsx` (pure-local help sheet), `WorkbookGuide.tsx`, `InputsPanel.tsx`, `NumberField.tsx`, `ValuationHeroCard.tsx`, `ValueBridgeChart.tsx`, `ProjectionChart.tsx`, `DiagnosticsPanel.tsx`, `SensitivityHeatmap.tsx`, `ProjectionTable.tsx`, `formatters.ts`. |
-| `progress/` | Read-only `/progress` surface: `ProgressDashboard.tsx`, `ClassProgress.tsx`, `RefreshList.tsx`, `WhatYouKnow.tsx`, `useProgressData.ts`, `progressModel.ts`, `progressFixtures.ts`. |
-| `widgets/` | Interactive widget host and markdown renderer: `WidgetRenderer.tsx` (Zod props validation + registry mount + event posting), `WidgetFrame.tsx`, `WidgetErrorCard.tsx`, `WidgetSlider.tsx`, `Abbrev.tsx` (plain-English abbreviation tooltips), `MarkdownAnswer.tsx` (GFM + KaTeX + `normalizeDamodaranMarkdown` + safe link/asset filtering). |
-| `auth/` | Client auth context and sign-in UI: `AuthProvider.tsx`, `authContext.ts` (`useDiversifiedAuth`), `AuthNavControl.tsx` (`header` & `studio` variants), `SignInCard.tsx`, `LoginCardActions.tsx`. |
-| `brand/` | Brand marks and reusable button/pill primitives in `BrandMark.tsx` (`DiversifiedBarsIcon`, `DiversifiedAppMark`, `DiversifiedLogo`, `StudioDeviceIcon`, `ClosingBrandMark`, `VisionPill`, `StudioPillLink`, `SwissLinkButton`, `swissButtonClass`). |
-| `theme/` | SSR-safe light/dark theme engine: `themeScript.ts` (inline pre-paint `<head>` script, key `ragbot-theme`), `theme.ts` (`useTheme` via `useSyncExternalStore`, cross-tab storage & OS media sync), `ThemeToggle.tsx` (Liquid Glass circular orb). |
-| `workspace/` | Shared workspace UI primitives: `ErrorBanner.tsx` (plain-English retryable error surface used across lessons, journey, tests, progress, and history). |
-| `dev/` | Maintainer-only inspection surfaces: `WidgetsGallery.tsx`, `RetrievalPlayground.tsx`, `ItemPoolReviewer.tsx`, `SessionTraceViewer.tsx`. |
-| `chrome/` & `lessons/` | Cross-surface preference sync and shared curriculum helpers: `chrome/useUnlockAllPreference.ts`, `chrome/preferencesEvent.ts` (`dispatchPreferencesChanged`, `onPreferencesChanged`), `chrome/AppHeader.tsx` (used as missing-lesson fallback), `chrome/AccountMenu.tsx`, `chrome/themeChoice.ts`, `chrome/menuFocus.ts`, and `lessons/lessonsModel.ts` (`currentStep`, shared with `CourseJourneyList.tsx`). |
+| `/` | `web/src/app/(public-home)/page.tsx`, `LandingPage.tsx`. A visitor does step 1 of a real lesson (`TryStep.tsx`), then sees what a lesson holds, the seven courses by the question each answers, where the material comes from, and five short answers. |
+| `/curriculum` | `AllLessons.tsx`: all seven courses and 163 lessons in order, each opening to its three step titles |
+| `/login` | `web/src/app/login/page.tsx`, `web/src/components/auth/`. `/sign-in`, `/sign-up`, `/auth/callback` and `/api/auth/google` do the work behind it. |
+| `/privacy`, `/terms` | `LegalPage.tsx`, words in `web/src/copy/legal.ts`. Every sentence is a promise about what the code does, so change the two together. `web/src/copy/landing.test.ts` fails when the browser keeps something the privacy page doesn't name. |
+| no such page, or one that broke | `web/src/app/not-found.tsx`, `error.tsx` and `global-error.tsx`, words in `web/src/copy/lost.ts`. `error.tsx` offers another try, then the lessons if the page breaks again straight away. `global-error.tsx` stands in when the root layout itself broke, so it brings its own styles. |
+| `/robots.txt`, `/sitemap.xml`, `/opengraph-image` | Files of the same name in `web/src/app/`. The picture for a shared link is drawn when the site is built (`sharePicture.tsx`). |
 
-## Domain & Utility Libraries (`web/src/lib/`)
-- **`lib/curriculum/courseCatalog.ts`**: Pure adapter combining generated `COURSE_OUTLINE` / `COURSE_TOTALS` (7 courses, 163 lessons, 136 short tests, 681 exam questions) with PR #57's 3-track grouping (`foundations`, `corporate-finance`, `valuation-investing`), slugs, levels, prerequisite metadata, outcomes, interactive tool labels, and canonical route helpers (`lessonHref`, `testHref`, `courseJourneyHref`, `courseByTrackId`, `courseBySlug`, `trackGroupOf`).
-- **`lib/finance/*`**: Pure deterministic client-side finance modules powering the Valuation Workbench (`/learn/beta`) and public interactive demos (`/how-it-works`):
-  - `calculators.ts` — pure formulas for statements (`computeStatementScenario`), WACC, CAPM/Hamada beta, DCF terminal value, NPV/IRR, debt tradeoff, TVM, bonds, FCFF reinvestment, and cash flow timelines.
-  - `damodaranData.ts` — static January 2026 Damodaran benchmarks from `fcffsimpleginzu.xlsx` (country risk premiums & tax rates, global/US industry averages and quartiles, synthetic rating spreads, `MATURE_MARKET_ERP`).
-  - `fcffValuator.ts` — 10-year 2-stage FCFF valuation engine (`evaluateFcffModel`), guided WACC builder, dilution-adjusted Black-Scholes employee option valuation, 6-step diagnostics, 2D sensitivity heatmaps, starter presets (`ALMARAI_BASELINE_INPUTS`, `VALUATOR_PRESETS`), and CSV export (`buildValuationCsv`).
-  - `guidedValuation.ts` — 4-step guided clinic / own-business valuation engine and workbook guide metadata.
-  - `format.ts` — deterministic `en-US` `formatNumber` avoiding SSR/client locale drift.
-- **`lib/valuationMath.ts` & `lib/financeMath.ts`**: Deterministic client preview math mirroring Python `core/finance/` (authoritative source for tutor math and grading) used by `web/widgets/*`:
-  - `valuationMath.ts` mirrors `core/finance/sensitivity.py`, `dcf.py`, `wacc.py`, and `multiples.py` (verified by `valuationMath.test.ts` and `valuationMath.terminal.test.ts`):
-    - `computeFcffModel`: projects 1–10 (default 5) years of FCFF, discounts explicit cash flows at WACC, computes Gordon terminal value, bridges operating value to equity value (`operating_value + excess_cash - debt`), calculates value per share and terminal value share, and classifies price gap (`undervalued`, `fairly_valued`, `overvalued` at ±5%).
-    - **Terminal reinvestment check**: computes `reinvRatio = roicT > 1e-6 ? terminal_growth_pct / terminal_roic_pct : 0` (matching `stable_reinvestment_ratio` in `core/finance/dcf.py`) without clipping. Negative `terminal_growth_pct` yields negative reinvestment (capital released, raising terminal FCFF above after-tax EBIT); `terminal_growth_pct > terminal_roic_pct` drives `terminal_reinvestment_rate_pct > 100%` and negative terminal FCFF/terminal value (flagged as unsustainable reinvestment in `web/widgets/ValuationModel.tsx`). When `wacc_pct <= terminal_growth_pct`, `computeFcffModel` returns `valuation_status: "invalid_terminal_growth"` with `null` terminal, operating, equity, and per-share outputs rather than dividing by zero.
-    - `computeFcffTornado`: symmetrically shocks six valuation drivers (`wacc_pct`, `target_operating_margin_pct`, `revenue_growth_yr1_5_pct`, `terminal_growth_pct`, `sales_to_capital_ratio`, `tax_rate_pct`), clamping inputs in `clampDriver` to preserve negative terminal growth down to `-2%` and enforce `wacc > g`, then sorts bars by `swing_dollars` descending.
-    - Also exports `computeCashFlowWaterfall`, `computeCostOfEquity`, and `computeImpliedMultiples`.
-  - `financeMath.ts` mirrors `core/finance/tvm_bonds.py` and `core/finance/wacc.py` (`discountCashFlows`, `computeTvmSnapshot`, `priceBond`, `computeBondSnapshot`, `computeWaccSnapshot`, currency/percent formatters), verified by `financeMath.test.ts`.
-- **`lib/markdown.ts` & `lib/safeHref.ts`**:
-  - `markdown.ts` (`normalizeDamodaranMarkdown`) prepares tutor and course markdown for `MarkdownAnswer.tsx` (`react-markdown` + `remark-gfm` + `remark-math` + `rehype-katex`): strips `<u>` tags without enabling `rehype-raw`, and escapes currency `$` tokens so `remark-math` never mistakes `$100 ... $200` prose for inline math while preserving LaTeX formulas and fenced/inline code blocks.
-  - `safeHref.ts` filters URLs to safe relative/http(s)/mailto protocols; `MarkdownAnswer.tsx` additionally restricts rendered `<img>` sources to `/api/bff/api/assets/`.
-- **`lib/bff.ts`**, **`lib/auth/*`** (`config.ts`, `session.ts`, `googleOAuth.ts`, `magicAuthErrors.ts`), **`lib/cn.ts`**: Typed browser BFF fetch helpers (`bffGet`, `bffPost`, `bffPut`, `BffError` with learner-safe error messages), auth session/config utilities, and Tailwind class merging.
+**For someone signed in.** `/learn`, `/progress`, `/history`, `/value`, `/value/full` share `LearnerHeader` (`web/src/components/chrome/`): the name, Lessons, Progress and the account menu. `/value` is linked from the bottom of the lesson list, `/value/full` from `/value`, and `/history` from `/progress` for someone who has results there. A lesson and a short test have a header of their own, with the same account menu.
 
-## Interactive Teaching Widgets (`web/widgets/*` — 15 Widgets)
-All 15 interactive teaching visuals live in `web/widgets/` (aliased as `@widgets/*`), mirrored 1:1 from Python Pydantic contracts in `widgets/registry.py` via `scripts/generate_ts_types.py`. Every mount passes through `web/src/components/widgets/WidgetRenderer.tsx`, which validates props at runtime with Zod (`validateWidgetProps`), wraps the widget in `WidgetFrame` (or `WidgetErrorCard` on invalid payload), and posts learner interactions to `/api/bff/api/widgets/events` during lessons (never during isolated tests). See `web/widgets/ARCHITECTURE.md` for widget authoring conventions.
-
-| # | Widget (`web/widgets/`) | Domain Focus |
+| Address | Where it comes from | What it does |
 | --- | --- | --- |
-| 1 | `StatementExplorer.tsx` | Income Statement, Balance Sheet, and Cash Flow statement linkages |
-| 2 | `StatementSorter.tsx` | Interactive line-item classification across financial statements |
-| 3 | `AccrualVsCash.tsx` | Accrual profit vs. cash-flow timing comparison |
-| 4 | `TimeValueLine.tsx` | Time value of money cash-flow timeline and PV/FV compounding |
-| 5 | `BondBuilder.tsx` | Bond pricing, coupon/yield sensitivity, and duration |
-| 6 | `RiskFreePicker.tsx` | Sovereign currency risk-free rate derivation (default spread adjustment) |
-| 7 | `CountryRiskMap.tsx` | Country equity risk premium (CRP) and mature-market ERP comparison |
-| 8 | `CostOfEquityBuilder.tsx` | CAPM & bottom-up Hamada levered beta cost-of-equity builder |
-| 9 | `WaccAssembler.tsx` | Market-value capital structure weights and WACC assembly |
-| 10 | `CashFlowWaterfall.tsx` | EBIT → after-tax operating income → FCFF / FCFE waterfall bridge |
-| 11 | `ValuationModel.tsx` | Interactive multi-year FCFF intrinsic valuation and price-gap bridge |
-| 12 | `SensitivityTornado.tsx` | Six-driver valuation sensitivity tornado chart (`computeFcffTornado`) |
-| 13 | `MultiplesComparator.tsx` | Relative valuation multiples comparison and fundamental drivers |
-| 14 | `RatioDrilldown.tsx` | Profitability, leverage, and return-on-capital ratio decomposition |
-| 15 | `ConceptMap.tsx` | Prerequisite concept relationships and mastery visualization |
+| `/learn` (`?course=<course>`) | `web/src/components/lessons/` | The lesson list. Carry on with one tap, find a lesson by any word in its titles, or open one of the seven courses. What this device remembers shows first, and the page stays usable when the backend is slow or down. |
+| `/learn/[sessionId]` (`?step=1..3`) | `web/src/components/player/` | A lesson. See below. |
+| `/learn/lab/[labId]`, `/learn/lab/[labId]/[company]` | `web/src/components/labs/` | A practice lab. The first page says what they'll find out and suggests a company. The second has three steps that work like a lesson's, and then a decision. Both are built beforehand (`web/src/generated/labs/`). `GET /api/bff/api/labs/{id}` brings back what was decided, `PUT .../decision` saves it, and `POST .../ask` reaches the tutor. |
+| `/value` (`?step=2..4`, `?own=1..4`) | `web/src/components/value/` | Value a business in four steps, with a clinic that is filled in or a business of their own. Each step has one question, one picture and the numbers behind it. The step is in the address, so Back goes back a step. Their own numbers never leave the browser. |
+| `/value/full` | `web/src/components/workbook/` | The advanced version: the professor's ten-year spreadsheet with every setting, next to real companies in the same industry. Kept in the browser too, and saved as a spreadsheet file. |
+| `/test/[assessmentId]` | `web/src/components/shorttest/` | The short test of a lesson: one question per screen, then every question explained, each with a link back to its step |
+| `/progress` | `web/src/components/progress/` | What the learner can do now, in words, newest first. Beside it, what they decided in the practice labs and a few lessons worth another look. No scores, percentages or dates. |
+| `/history` | `web/src/components/progress/HistoryPage.tsx` | "From the earlier course": what someone did before the course was rewritten, read-only. Only linked for someone who has something there (`earlier.ts`). |
+| `/dev/lesson`, `/dev/pictures`, `/dev/retrieval`, `/dev/traces` | `web/src/components/dev/` | For maintainers: a lesson before it's published, every picture, search with its scores, and every call to a model. `RAGBOT_MAINTAINER_IDS` says who may see them. Everyone else gets a 404, from `proxy.ts` and again from `web/src/app/dev/layout.tsx`. |
 
-## Learner Copy Module (`web/src/copy/`)
-All learner-visible chrome strings live in `web/src/copy/`. Components import them instead of inlining copy:
-- Page copy: `landing.ts` (landing, sign-in, privacy, terms), `lessons.ts` (`/learn`), `lesson.ts` (two-pane lesson), `assessment.ts` (short test and result), `progress.ts` (`/progress` and `/history`).
-- Shared copy: `strings.ts` (shared navigation/chrome/errors) and `labels.ts` (plain labels for mastery levels, lesson status, and test outcomes typed against generated backend enums).
-- Plain words only: learners see "lesson" (not session), "step" (not beat), "picture" or the tool's own name (not widget), "short test" (not assessment), and "class"/"course". Course-authored text renders inside `[data-course-content]`.
-- **Enforcement**:
-  - `bannedJargon.json` is the single banned-word list with two tiers: `system` (never shown anywhere, course text included) and `chrome` (never shown in app UI copy).
-  - `jargon.ts` (`findJargon`, `CHROME_TIERS`, `COURSE_CONTENT_TIERS`) compiles the list for Vitest, Playwright, and Node; `web/src/test/assertNoJargon.ts` is the DOM assertion used in component/page tests.
-  - `agent/plain_language.py` mirrors the `system` tier for the tutor's output guard, and `tests/test_plain_copy.py` keeps both in sync.
-  - **Guardrail #9 (`check_no_studio_copy` in `scripts/check_guardrails.py`)**: fails on learner-visible whole-word capitalized `"Studio"` in string literals or JSX text anywhere under `web/src` outside `app/dev/`, `components/dev/`, tests, and `generated/`. Code identifiers (`StudioHeader`, `StudioPillLink`, `StudioDeviceIcon`) and module import paths (`@/components/studio/...`) are exempt.
+**Old addresses** lead to the page that took over (`web/next.config.ts`).
 
-## Strict `/test/[assessmentId]` Isolation Rule (§4.2 & <=300-Line Ceiling)
-Short tests measure independent mastery without tutor hints, concept lookup, retrieval access, or countdown timers:
-- **Automated UI boundary & size gates**:
-  - `tests/test_boundaries.py::test_assessment_ui_surface_is_strictly_isolated` scans every non-test `.ts`/`.tsx` file under `web/src/app/test/` and `web/src/components/assessment/` and fails on any reference to lesson UI (`components/lesson/`, `LessonShell`, `useLessonSession`, `ChatPane`, `TutorMessage`, `Composer`, `VisualPane`, `ResizableSplitPane`, `StepPopover`, `ConceptSheet`), lesson/retrieval endpoints (`/api/lesson`, `/api/dev/retrieval`), or timers (`countdown`, `timer_seconds`, `setInterval`).
-  - `web/src/components/assessment/isolation.test.ts` additionally asserts that no file under `web/src/app/test/` or `web/src/components/assessment/` (excluding `*.test.*` and `testFixtures.ts`) imports `lesson`/`lessons`/`chat`/`tutor`/`retrieval`/`agent`/`curriculum`/`mastery`/`progress`, contains clocks (`setInterval`, `countdown`, `timeLeft`, `secondsLeft`, `Timer`), or **exceeds 300 lines**.
-- **Isolated `model_task` widgets**: `web/src/components/assessment/answers/ModelTaskInput.tsx` mounts `WidgetRenderer` **without** `sessionId` or `beatId`. It captures learner inputs only via `onLocalEvent` and saves drafts to `/api/bff/api/assessment/{assessment_id}/save`. No widget events reach `/api/bff/api/widgets/events` or the tutor.
-- **Backend counterpart**: `api/assessment.py` and `assessment/` never import `agent` or `retrieval`, strip answer keys and rubrics while `status == "in_progress"`, and grade `model_task` submissions deterministically via `core/finance/`.
+| Address | Leads to | Why |
+| --- | --- | --- |
+| `/lessons` | `/curriculum` | Not permanent |
+| `/how-it-works`, `/widgets` | `/#how-it-works` | Now a part of the home page |
+| `/map` and everything under it | `/progress` | The progress page says what someone can do |
+| `/learn/beta` | `/value` | Its first address |
+| `/learn/<course>`, such as `/learn/accounting` | `/learn?course=<course>` | The list opens at that course |
 
-## Browser E2E Harness (`web/e2e/`, `web/playwright.config.ts`)
-The suite runs offline Playwright (Chromium) against one production build and never builds on its own (`web/playwright.config.ts` throws when `web/.next/BUILD_ID` or `data/pipeline/05_index.jsonl` is missing).
+`/api/health` answers `ok` when the website and the backend can reach each other.
 
-What starts:
-- `backend` (`:18000`): `uv run python -m uvicorn app:app` from repo root with `RAGBOT_OFFLINE=1` and a throwaway SQLite file in a temp dir reading `data/pipeline/05_index.jsonl`.
-- `web` (`:13000`): `next start` in offline mode, browsing signed out.
-- `web-signed-in` (`:13001`): `next start` with `RAGBOT_OFFLINE_MOCK_USER=1`, signed in as the offline mock learner.
-- Every provider and auth key is blanked, so no run reaches a model, Pinecone, WorkOS, or Logfire.
-- Override ports with `PLAYWRIGHT_BACKEND_PORT`, `PLAYWRIGHT_WEB_PORT`, and `PLAYWRIGHT_SIGNED_IN_PORT`; set `PLAYWRIGHT_DATABASE_PATH` for the SQLite file; set `PLAYWRIGHT_REUSE_SERVERS=1` to reuse running servers.
+## A lesson page
 
-Files:
-- `fixtures.ts`: always import `test`/`expect` from here (never directly from `@playwright/test`) so every page gets strict console, React hydration/key warning, and failed-request diagnostics. Exports `URLS`, `VIEWPORTS`, `signedInPage`, `signedInDiagnostics`, `resetLearner`, `firstLessonIds`, `lessonPath`, and lesson/test flow helpers.
-- `support/`: `env.ts` (ports/URLs/temp DB), `diagnostics.ts` (console/network checks + `assertNoHorizontalOverflow`), `learnerDb.ts` (resets learner rows between tests), `content.ts` (reads ordered lesson IDs from `content/`), `answers.ts`, `lessonFlow.ts`, `testFlow.ts`.
-- `helpers/`: `chrome.ts`, `layout.ts` (theme, header, two-pane layout probes), `lesson.ts`.
-- Specs live in `web/e2e/*.spec.ts` (covering smoke, landing, public storefront & catalog, golden learner journey, two-pane lesson, test & results, responsive layout, zero-jargon/quiet chrome, and accessibility suites).
+```
+LessonPlayer.tsx      the page: header with the three steps, picture on one side, words on the other
+├─ SceneView          (scene/) the picture, the line under it, and its one or two controls
+│  or Clip.tsx        the professor, at the moment he explains this idea
+├─ Words.tsx          the explanation, with finance words you can tap for their meaning
+├─ Question.tsx       three choices, each with its own reply. A wrong pick leaves the rest open.
+├─ Thread.tsx         what they asked the tutor about this step, and what it said
+├─ AskBar.tsx         ask, get it simpler, or carry on. Carrying on is never blocked.
+├─ WrapUp.tsx         what they can now do, the short test, the next lesson, and one question from earlier
+├─ useOtherStep.ts    a step of another lesson, for that question or for a picture the tutor brings in
+├─ NotOpenYet.tsx     for a link to a lesson that comes later
+└─ useClassroom.ts    everything the page remembers, and its only talk with the backend
+```
 
-Run locally (once: `uv sync`, `pnpm --dir web install`, `pnpm --dir web exec playwright install chromium`):
+`useClassroom.ts` keeps the step, the answers and the picture's positions on the device, and saves them to `/api/bff/api/classroom/{lesson}` in the background. Nothing on the page waits for that. Only a question to the tutor needs the backend, and if that fails, the lesson's own simpler explanation appears instead.
+
+The page has to open fast on a phone, so it may need at most 200 KB of JavaScript before it works, React and Next included (`web/e2e/lesson.spec.ts` checks). Two habits keep it there. Links come from `lib/links.ts`, which knows no lessons. And whatever is only needed after a tap (the course list, other lessons, the word list) is fetched then, with `import()`.
+
+## Folders in `web/src/components/`
+
+| Folder | What's in it |
+| --- | --- |
+| `player/` | The lesson page, as above |
+| `scene/` | Every lesson picture. `SceneView.tsx` (title, drawing, the line underneath, the thing to try, and how tall it is on a phone), `Controls.tsx`, `icons.tsx`, `scene.css` (colors, light and dark). The 16 kinds are in `views/`, with their styles in `views.css`. They share `kit.tsx` (labels, pills, gliding numbers), `measure.ts` (how much room words take), `place.ts` (where a label hides nothing) and `domain.ts` (scales that hold still while a control moves). |
+| `lessons/` | The lesson list. `useProgress.ts` shows what the device remembers, then the backend's answer. `LessonLink.tsx` fetches a lesson early and says "Opening…" from the tap until it's on screen. |
+| `shorttest/` | The short test. `useShortTest.ts` has all its state and saving, `kept.ts` the answers kept on the device until they're saved, `start.ts` opens a test, and `afterwards.ts` says where a result leads. |
+| `progress/` | The progress page: `ProgressPage.tsx`, `abilities.ts` (which goals to show and which lessons are worth another look), `HistoryPage.tsx` and `earlier.ts` (what came before the rewrite) |
+| `landing/` | The public pages, their header and footer, and the one button that starts a lesson (`StartButton.tsx`) |
+| `labs/` | The practice labs: `ChooseCompany.tsx`, `PracticePage.tsx`, `Deciding.tsx` (the last page), `usePractice.ts` (what the device keeps, saving the decision, the talk with the tutor). Everything else on the page comes from `player/` and `scene/`. |
+| `value/` | Value a business yourself (`/value`): `ValuePage.tsx`, `questions.ts` (what each step asks and where the answer goes), `Numbers.tsx`, `pictures.ts` (the four pictures, as lesson scenes), `sums.ts` and `SumsTable.tsx` (every step of the sums), `useBusiness.ts`, `usePlace.ts`. `asking.ts`, `Ask.tsx`, `Lines.tsx` and `NumberIn.tsx` ask any list of questions about any set of numbers, and `/value/full` uses them too. |
+| `workbook/` | The full version (`/value/full`): `WorkbookPage.tsx`, `settings.ts` (every setting as data), `pictures.ts`, `Compared.tsx`, `TwoAtOnce.tsx`, `Folded.tsx`, `saved.ts` (the spreadsheet file), `useCompany.ts` |
+| `auth/` | The sign-in card, the account menu (`AuthNavControl.tsx`), and who is signed in (`AuthProvider.tsx`) |
+| `chrome/` | `LearnerHeader.tsx`, and the "Open every lesson" setting |
+| `look/` | `look.css`: the colors, type and buttons that every page shares, light and dark |
+| `theme/`, `brand/` | Light and dark, and the logo |
+| `dev/` | The pages for maintainers |
+
+## Files in `web/src/lib/`
+
+| File | What it does |
+| --- | --- |
+| `links.ts` | The address of every page, and nothing else, so anything can use it |
+| `lessons.ts`, `words.ts` | Load a lesson when it's needed, and find the words in it that can be tapped |
+| `scene/` | Works out what a picture shows, exactly as `core/scene/` does in Python. `parity.test.ts` compares the two. |
+| `progress.ts`, `keptProgress.ts`, `lessonMemory.ts` | What a learner has done and where they go next, and the same kept on the device. Signing out clears it. |
+| `finishLesson.ts`, `findLessons.ts` | Tell the backend a lesson is finished. Search the lesson titles. |
+| `curriculum/courseCatalog.ts` | The seven courses and all their lessons, for the pages that list them |
+| `curriculum/practiceLabs.ts` | Which practice labs are open, the lesson each follows and the companies in them, read from `web/src/generated/labs/index.json` |
+| `practiceMemory.ts` | How far someone is in each practice on this device, and a decision the backend hasn't got yet |
+| `finance/` | The sums behind `/value` and `/value/full`: `guidedValuation.ts` (the four steps), `fcffValuator.ts` (the ten-year model, which matches the professor's spreadsheet to several decimals), `startingCompanies.ts`, `damodaranData.ts` (his January 2026 figures). They hold numbers only. The words are in `web/src/copy/`. `parity.test.ts` compares the sums that Python does too. |
+| `bff.ts` | Calls the backend. Every failure comes back as a sentence a learner can read. |
+| `patience.ts` | Times out slow or stalled requests to the backend so a dropped phone network never hangs forever. |
+| `signIn.ts` | Tracks whether the backend still knows the learner, so a single sign-in notice appears under the header once. |
+| `spokenText.ts` | Strips bold markers from lesson text before handing it to a screen reader. |
+| `translated.ts` | Keeps pages working when a browser translator rewrites text nodes behind React's back. |
+| `useDraft.ts` | Keeps what someone is typing to the tutor in `sessionStorage` across reloads and sign-in trips. |
+| `useOffline.ts` | Catches link taps while offline and shows an inline notice instead of the browser's error page. |
+| `useUnhurried.ts` | Ignores an accidental double tap right after a press or a step change. |
+| `auth/` | WorkOS settings, sessions, and which address someone may return to |
+
+## Written by scripts, never by hand
+
+Everything in `web/src/generated/`. A check fails when it doesn't match its source.
+
+| File | From | Made by |
+| --- | --- | --- |
+| `lessons/`, `lesson-outline.json`, `lesson-words.json` | `content/lessons/`, `content/lesson_words.json`, without the tutor's notes or the short test | `scripts/publish_lessons.py` |
+| `labs/` | The practice labs, ready to show | `scripts/publish_labs.py` |
+| `domain.ts`, `api.ts`, `classroom.ts`, `lesson-steps.ts`, `courseOutline.ts` | The backend's own data classes, and the course list | `scripts/generate_ts_types.py` |
+
+Types only. Nothing in them runs in the browser.
+
+## Words
+
+Every word the app itself says lives in `web/src/copy/`, so it can be read and checked in one place: `landing.ts` (home, every lesson, sign-in), `legal.ts` (privacy and terms), `courses.ts` (the question each course answers), `lessons.ts` (`/learn`), `player.ts` (a lesson), `labs.ts`, `shortTest.ts`, `progress.ts`, `history.ts`, `value.ts`, `workbook.ts` (`/value/full`) and `lost.ts` (no such page, or one that broke). `strings.ts` has what every page shares.
+
+- Learners read "lesson", "step", "picture", "short test" and "course". `bannedJargon.json` lists the words they must never see, some only in our own text and some anywhere. `web/src/copy/jargon.test.ts` and the browser tests check it, and `agent/plain_language.py` keeps the same list out of the tutor's replies.
+- Text that comes from a lesson sits inside `data-course-content`, so the checks know the professor's words from ours.
+
+## The short test stands alone
+
+A short test shows what somebody knows on their own. So nothing on the page may help or hurry them, and nothing may give an answer away.
+
+- `tests/test_boundaries.py` reads every file under `web/src/app/test/` and `web/src/components/shorttest/`, and fails on lesson or tutor parts, on search, and on clocks. `isolation.test.ts` beside them does the same for imports.
+- The server sends no replies, and nothing that says which answer is right, until the test is handed in. `web/e2e/test-and-results.spec.ts` checks everything the browser receives.
+- An answer is kept on the device the moment it's tapped, sent at once, and sent again until the server has it. A test isn't handed in before every answer has arrived.
+
+## Browser tests
+
+`web/e2e/` clicks through the built site in Chromium. `web/playwright.config.ts` starts a backend, a signed-out website and a signed-in one, all on this computer with every key left blank. It never builds the site itself.
 
 ```bash
-uv run python -m retrieval.cli ingest   # writes data/pipeline/05_index.jsonl
-pnpm --dir web build                    # writes web/.next/BUILD_ID
-pnpm --dir web test:e2e                 # add -- --grep "<title>" or a spec path to narrow
+uv run python -m retrieval.cli ingest   # search, for the tutor
+pnpm --dir web build                    # the site
+pnpm --dir web test:e2e                 # add a file, or -- --grep "<title>", to run less
 ```
 
-- `./scripts/verify.sh` runs the suite as stage 5/5, after the build in stage 3 (`SKIP_E2E=1` skips it with an explicit SKIPPED line).
-- CI runs it in the `playwright-e2e` job of `.github/workflows/ci.yml` as `"Browser E2E (Playwright, shard N/2)"` with `retries: 1`, `forbidOnly`, HTML + JUnit reporters (`web/test-results/e2e-junit.xml`), and artifact uploads on failure.
+- Take `test` and `expect` from `fixtures.ts`, never from Playwright itself. Then every page is also checked for errors in the console and failed requests.
+- `golden-learner-journey` is the whole way of a new learner. `lesson`, `test-and-results`, `lessons-and-progress`, `practice-and-progress` and `public-pages` cover one part each, and so do `value`, `practice-labs`, `when-things-go-wrong` and `dev-retrieval-playground`. `a11y-keyboard`, `a11y-lesson`, `responsive-and-layout` and `zero-jargon-and-quiet-chrome` look at every page in one way.
+- `support/` has what tests do on a page (`lessonFlow.ts`, `testFlow.ts`) and puts a learner back to the start (`learnerDb.ts`). Tests read the expected words from the lesson files, because lessons get edited.
+- `./scripts/verify.sh` runs them last. `SKIP_E2E=1` leaves them out.
 
-## Which File To Edit To Change Behavior X
-| To change… | Edit… |
+## The picture test
+
+`pnpm --dir web test:pictures` looks at every picture of every lesson and practice the way a learner could see it, and says in plain sentences where words touch, are cut off, have a line through them or are too faint to read. It starts the built site itself. Add names, such as `4_18 7_`, to look at some of them, or `--quick` for fewer screens and positions (about 5 minutes instead of 15 on a computer with two cores).
+
+`web/pictures/plan.mjs` says what it looks at and which faults we accept, each with the reason. The measuring is in `web/pictures/in-page/`, and `web/e2e/pictures.spec.ts` spoils pictures on purpose to prove that it sees the main kinds of fault. It takes too long for `verify.sh`, so GitHub runs the quick one when a pull request changes a lesson, a practice lab or the way pictures are drawn (`.github/workflows/pictures.yml`).
+
+## Which file to edit
+
+| To change | Edit |
 | --- | --- |
-| Redirects (`/lessons`, `/widgets`, `/learn/:course`), rewrites, or Next.js build flags | `web/next.config.ts` |
-| Route protection, `/map` → `/progress`, maintainer gating (`RAGBOT_MAINTAINER_IDS`), or offline auth bypass | `web/src/proxy.ts` and `web/src/lib/auth/config.ts` |
-| BFF header allowlist, HMAC `x-learner-sig` signing, SSE relay, or upstream URL | `web/src/app/api/bff/[...path]/route.ts` |
-| Health check probe timeout or response shape | `web/src/app/api/health/route.ts` |
-| Sign-in UI, auth popover, or Google OAuth | `web/src/app/login/page.tsx`, `web/src/components/auth/`, `web/src/app/api/auth/google/route.ts`, `web/src/lib/auth/` |
-| Public storefront (`/`, `/curriculum`, `/how-it-works`, `/privacy`, `/terms`), header, or footer | `web/src/app/(public-home)/`, `web/src/app/curriculum/`, `web/src/app/how-it-works/`, `web/src/app/{privacy,terms}/`, `web/src/components/landing/` |
-| Course catalog grouping, slugs, track metadata, or route URL helpers | `web/src/lib/curriculum/courseCatalog.ts` |
-| 7-course journey home, resume hero, course filters, or Unlock All toggle (`/learn`) | `web/src/app/learn/page.tsx`, `web/src/components/studio/` (`CourseJourneyView.tsx`, `CourseJourneyList.tsx`, `UnlockAllToggle.tsx`), `web/src/components/chrome/preferencesEvent.ts` |
-| Two-pane lesson: top bar, syllabus drawer, sources sheet, conversation, visual stage, split, steps, concept sheet, or composer (`/learn/[sessionId]`) | `web/src/app/learn/[sessionId]/page.tsx`, `web/src/components/lesson/`, `web/src/components/studio/` (`StudioHeader.tsx`, `SyllabusDrawer.tsx`, `SourcesSheet.tsx`) |
-| Valuation Workbench guided walkthrough or Damodaran FCFF workbook (`/learn/beta`) | `web/src/app/learn/beta/page.tsx`, `web/src/components/valuator/`, `web/src/lib/finance/` |
-| Short test questions, draft saving, or result view (`/test/[assessmentId]`) | `web/src/app/test/[assessmentId]/page.tsx` and `web/src/components/assessment/` (keep every source file ≤300 lines and strictly isolated) |
-| Class bars, refresh list, or "What you know" (`/progress`) | `web/src/app/progress/page.tsx` and `web/src/components/progress/` |
-| Legacy v1 lesson/test history view (`/history`) | `web/src/app/history/page.tsx`, `web/src/app/history/HistoryView.tsx`, `web/src/app/history/HistoryLists.tsx` |
-| Maintainer tools (`/dev/widgets`, `/dev/retrieval`, `/dev/items`, `/dev/traces`) | `web/src/app/dev/` and `web/src/components/dev/` |
-| Interactive widgets (15), Zod host validation, `<Abbrev />`, or Markdown/KaTeX rendering | `web/widgets/ARCHITECTURE.md`, `web/widgets/`, `web/src/components/widgets/`, `web/src/lib/markdown.ts`, `web/src/lib/safeHref.ts` |
-| Client-side valuation, tornado, TVM, bond, or WACC math | `web/src/lib/valuationMath.ts`, `web/src/lib/financeMath.ts` (keep synchronized with `core/finance/`), or `web/src/lib/finance/` |
-| Any learner-visible sentence, label, or banned jargon word | `web/src/copy/` (page file, `strings.ts`, `labels.ts`, `bannedJargon.json`) |
-| Generated domain/API/widget/outline TypeScript types and Zod schemas | Edit Python Pydantic/curriculum source, then run `uv run python scripts/generate_ts_types.py` (never hand-edit `web/src/generated/`) |
-| Browser E2E servers, fixtures, helpers, or specs | `web/playwright.config.ts`, `web/e2e/` (`fixtures.ts`, `support/`, `helpers/`, `*.spec.ts`) |
-| Root shell, typography, light/dark theme tokens, Liquid Glass styles, or brand marks | `web/src/app/layout.tsx`, `web/src/app/globals.css`, `web/src/app/rex-fusion.css`, `web/src/components/theme/`, `web/src/components/brand/BrandMark.tsx` |
+| A lesson's words, picture or questions | `content/lessons/<name>.json`, then run `uv run python scripts/publish_lessons.py` (see `docs/writing-lessons.md`) |
+| The lesson page | `web/src/components/player/` and `web/src/copy/player.ts` |
+| How a kind of picture is drawn | `web/src/components/scene/views/`. Words are measured with `measure.ts` before anything is drawn and placed with `place.ts`; sizes are always true to scale. Then run the picture test, and look at `/dev/pictures` on a phone and a laptop, in light and in dark |
+| The lesson list | `web/src/components/lessons/` and `web/src/copy/lessons.ts` |
+| The short test | `web/src/components/shorttest/` and `web/src/copy/shortTest.ts` |
+| The progress page | `web/src/components/progress/` and `web/src/copy/progress.ts` |
+| What someone did in the earlier course | `web/src/components/progress/HistoryPage.tsx`, `web/src/copy/history.ts` |
+| The practice labs | The pages: `web/src/components/labs/` and `web/src/copy/labs.ts`. Their words, pictures and figures: `labs/ARCHITECTURE.md` |
+| Valuing a business, in four steps or in full | `web/src/components/value/`, `web/src/components/workbook/`, `web/src/copy/value.ts`, `web/src/copy/workbook.ts`, and `web/src/lib/finance/` for the sums |
+| What privacy and terms say | `web/src/copy/legal.ts`, together with the code it describes |
+| The home page and other public pages | `web/src/components/landing/` and `web/src/copy/landing.ts` |
+| Where an old address leads, or a build setting | `web/next.config.ts` |
+| Which pages need someone signed in | `web/src/proxy.ts` |
+| What is passed on to the backend | `web/src/app/api/bff/[...path]/route.ts` |
+| Colors, type, light and dark | `web/src/components/look/look.css`, then `web/src/app/globals.css` for what the look doesn't cover |
 
-## Hard Rules
-- **Next.js 16 `cacheComponents: true` (Guardrail #5)**: `web/next.config.ts` enables `cacheComponents: true` and `partialPrefetching: true`. Never export `runtime` or `dynamic` from any App Router page or route handler.
-- **Generated contracts are read-only (Guardrail #7)**: Never hand-edit files in `web/src/generated/`; regenerate with `uv run python scripts/generate_ts_types.py`.
-- **Keep `/test/[assessmentId]` isolated and ≤300 lines per file (§4.2)**: Never import lesson, tutor chat, concept sheet, curriculum, mastery, progress, retrieval, or timer primitives into `web/src/app/test/` or `web/src/components/assessment/`, and keep every non-test source file there at 300 lines or fewer.
-- **Signed BFF boundary**: Browser cookies and `Authorization` headers never cross into FastAPI; learner identity flows only through the BFF's server-set `x-learner-id` and HMAC-SHA256 `x-learner-sig`.
-- **No learner links to `/dev`, no learner-visible `"Studio"` copy (Guardrails #8 & #9)**: `scripts/check_guardrails.py` fails on `href="/dev…"` or `"/dev/…"` anywhere in `web/src` outside `app/dev/`, `components/dev/`, and `web/src/proxy.ts`, and `check_no_studio_copy` fails on capitalized whole-word `"Studio"` in string literals or JSX text outside dev pages, tests, and generated files.
-- **Plain copy (`bannedJargon.json`)**: Learner strings come from `web/src/copy/` and must pass `assertNoJargon`.
-- **Accessibility & dependency guardrails (Guardrails #4 & #6)**: Preserve `@media (prefers-reduced-motion: reduce)` and `@media (prefers-reduced-transparency: reduce)` in `web/src/app/globals.css`, keep `zod` pinned to `3.x`, and do not introduce banned web dependencies.
-- **No gamification or timers (§1.4)**: Do not introduce streaks, badges, XP, leaderboards, or countdown timers.
-- **Path aliases (`web/tsconfig.json`)**: Import app code via `@/*` (`web/src/*`) and widget renderers via `@widgets/*` (`web/widgets/*`).
+## Rules that must stay true
+
+- **Never export `runtime` or `dynamic` from a page or route.** `cacheComponents` is on in `web/next.config.ts`, and Next.js 16 refuses both.
+- **Never edit `web/src/generated/`.** Change the source and run the script.
+- **A person's identity comes from our server, never from their browser.**
+- **No link to `/dev` from a page a learner sees.** `scripts/check_guardrails.py` checks it.
+- **No streaks, badges, points or clocks anywhere.**
+- **Respect people who asked for less motion or less see-through glass** (`prefers-reduced-motion`, `prefers-reduced-transparency`).
+- **No new packages for charts or shared state.** `scripts/check_guardrails.py` lists what may be used.

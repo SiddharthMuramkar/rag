@@ -1,4 +1,4 @@
-"""5-stage idempotent Damodaran corpus ingestion pipeline (§7.2)."""
+"""5-stage idempotent Damodaran corpus ingestion pipeline."""
 
 from retrieval.pipeline.acquire import acquire_corpus
 from retrieval.pipeline.embed import embed_chunks

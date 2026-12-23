@@ -1,11 +1,11 @@
-"""Stage 5 (Index): upsert VectorRecords via VectorStorePort and persist local snapshot (§7.2)."""
+"""Stage 5 (Index) for rebuildable stores: replace all VectorRecords and persist the local snapshot."""
 
 from collections.abc import Sequence
 from pathlib import Path
 
 from retrieval.adapters.memory_store import InMemoryVectorStore
 from retrieval.pipeline.models import PipelineDropError, StageReport
-from retrieval.ports import VectorRecord, VectorStorePort
+from retrieval.ports import SyncStorePort, VectorRecord, VectorStorePort
 
 
 def index_records(
@@ -15,9 +15,11 @@ def index_records(
     *,
     snapshot_path: Path | None = None,
 ) -> StageReport:
-    """Idempotently replace/upsert embedded chunks into VectorStorePort and verify zero drops."""
+    """Idempotently replace the store's chunks and verify zero drops."""
     if not records:
         raise PipelineDropError("Index stage received 0 records.")
+    if isinstance(store, SyncStorePort):
+        raise TypeError("A live hosted index is never cleared; update it with retrieval.pipeline.sync.IndexSync.")
 
     store.clear()
     written = store.upsert(records)

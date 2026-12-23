@@ -1,4 +1,4 @@
-"""Deterministic concept tagger + reviewable flat concept-to-chunk artifact (§7.3)."""
+"""Deterministic concept tagger + reviewable flat concept-to-chunk artifact."""
 
 import json
 from dataclasses import dataclass
@@ -92,12 +92,12 @@ def write_concept_tags_artifact(
     manual_add: dict[ConceptId, set[ChunkId]],
     manual_remove: dict[ConceptId, set[ChunkId]],
 ) -> None:
-    """Persist the human-reviewable flat concept -> chunks mapping to disk (§7.3)."""
+    """Persist the human-reviewable flat concept -> chunks mapping to disk."""
     tags_path.parent.mkdir(parents=True, exist_ok=True)
     payload: dict[str, Any] = {
         "version": 1,
         "description": (
-            "Human-reviewable concept-to-chunk mapping (§7.3). Add chunk IDs to manual_add or "
+            "Human-reviewable concept-to-chunk mapping. Add chunk IDs to manual_add or "
             "manual_remove and re-run `uv run python -m retrieval.cli ingest`."
         ),
         "manual_add": {cid: sorted(ids) for cid, ids in sorted(manual_add.items()) if ids},

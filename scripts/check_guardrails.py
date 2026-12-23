@@ -8,7 +8,7 @@ Checks:
   1. ``vercel.json`` services layout (``web`` and ``backend`` with ``app:app``).
   2. Zero tracked ``.env*`` files (except ``.env.example``).
   3. Strict Python dependency allowlist & banlist in ``pyproject.toml``.
-  4. Strict Web dependency banlist & ``zod 3.x`` pin in ``web/package.json``.
+  4. Strict Web dependency banlist in ``web/package.json``.
   5. Next.js 16 ``cacheComponents`` compliance (no ``runtime``/``dynamic`` segment exports).
   6. Static CSS accessibility media queries in ``web/src/app/globals.css``.
   7. Pydantic -> TypeScript generated domain types are synchronized.
@@ -145,15 +145,13 @@ def check_python_dependencies(root: Path) -> int:
     return len(py_names)
 
 
-def check_web_dependencies(root: Path) -> str:
-    """Guardrail 4: strict Web dependency banlist & zod 3.x pin."""
+def check_web_dependencies(root: Path) -> int:
+    """Guardrail 4: strict Web dependency banlist."""
     pkg = json.loads((root / "web" / "package.json").read_text(encoding="utf-8"))
     web_deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
     bad_web = sorted(set(web_deps) & BANNED_WEB_DEPS)
     assert not bad_web, f"Banned web dependencies found: {bad_web}"
-    zod_ver = str(pkg.get("dependencies", {}).get("zod", ""))
-    assert re.match(r"^[~^]?3\.", zod_ver), f"web/package.json zod must stay on 3.x, got {zod_ver!r}"
-    return zod_ver
+    return len(pkg.get("dependencies", {}))
 
 
 def check_nextjs_cache_components(root: Path) -> None:
@@ -282,7 +280,7 @@ def main() -> int:
     check_vercel_services(REPO_ROOT)
     check_no_tracked_env_files(REPO_ROOT)
     py_count = check_python_dependencies(REPO_ROOT)
-    zod_ver = check_web_dependencies(REPO_ROOT)
+    web_count = check_web_dependencies(REPO_ROOT)
     check_nextjs_cache_components(REPO_ROOT)
     check_css_accessibility(REPO_ROOT)
     check_generated_ts_types(REPO_ROOT)
@@ -290,7 +288,7 @@ def main() -> int:
     studio_files = check_no_studio_copy(REPO_ROOT)
 
     print(
-        f"OK: Diversified guardrails passed (branch={branch}, py_deps={py_count}, zod={zod_ver}, ts_types=synced, "
+        f"OK: Diversified guardrails passed (branch={branch}, py_deps={py_count}, web_deps={web_count}, ts_types=synced, "
         f"dev_links=0/{dev_link_files} files, studio_copy=0/{studio_files} files)"
     )
     return 0

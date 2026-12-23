@@ -1,0 +1,568 @@
+{
+ "session_id": "session.4_20_financing_mix_wrapping_up",
+ "steps": [
+  {
+   "step": 1,
+   "title": "The cheapest money can cost you customers",
+   "concept_ids": [
+    "concept.financing_mix_tradeoff",
+    "concept.optimal_capital_structure"
+   ],
+   "opening": [
+    "You put solar panels on roofs, with a 20-year guarantee. Would people still sign if they heard you might not last the year?",
+    "So far, the cheapest mix of money has been the best one. That only holds if the business stays the same. Borrow a lot, and nervous customers go.",
+    "The most you can borrow before it hurts is your **debt capacity**. Slide up how many would leave, and watch the hill."
+   ],
+   "simpler": "Your cousin sells flowers. The cheapest spot in town is behind the station, in the dark, at half the rent of the square. It looks clever until evening, when half the people who'd buy flowers won't walk back there. The square costs more, and it leaves her with more.",
+   "scene": {
+    "title": "How much should your solar company borrow?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "scared",
+      "label": "Customers a big debt would scare off",
+      "min": 0.0,
+      "max": 0.4,
+      "step": 0.05,
+      "start": 0.0,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "best",
+      "formula": "0.6/(2*(0.6+2.4*scared))"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "How much is borrowed",
+      "lo": "0",
+      "hi": "0.6",
+      "fmt": "%"
+     },
+     "y": {
+      "label": "What it's worth",
+      "lo": "8000000.0",
+      "hi": "12000000.0",
+      "fmt": "$big"
+     },
+     "lines": [
+      {
+       "label": "If nobody leaves",
+       "y": "1e7*(1+0.6*x-0.6*x^2)",
+       "tone": "slate",
+       "dashed": true,
+       "fill": false
+      },
+      {
+       "label": "If nervous customers leave",
+       "y": "1e7*(1+0.6*x-(0.6+2.4*scared)*x^2)",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "0.5",
+       "line": 0,
+       "label": "Cheapest mix"
+      },
+      {
+       "x": "best",
+       "line": 1,
+       "label": "Best: {best|%}"
+      }
+     ],
+     "zones": []
+    },
+    "say": [
+     {
+      "when": "scared==0",
+      "text": "Nobody minds your debt. **The cheapest mix is the best one, so borrow half.**"
+     },
+     {
+      "when": "scared<25%",
+      "text": "If {100*scared|n} in 100 would leave, **the best loan drops to {best|%}**. The bank's prices haven't changed. Your business has."
+     },
+     {
+      "when": "scared==25%",
+      "text": "**The best loan has halved, to 25%.** Go for the cheapest mix anyway, and your company gains nothing at all."
+     },
+     {
+      "text": "The best loan is {best|%}. **Go for the cheapest mix, and you'd be worse off than with no loan.**"
+     }
+    ],
+    "task": {
+     "text": "Scare off enough customers to cut the best loan in half.",
+     "done": "best<=0.2501"
+    }
+   },
+   "question": {
+    "prompt": "A boat builder's money would be cheapest at 50% borrowed. But lenders would grade it poorly there, and a third of its buyers would go elsewhere. At 30%, nobody worries, and its money costs half a percent more. Which mix makes it worth more?",
+    "choices": [
+     {
+      "text": "50%. Its money is cheapest there.",
+      "reply": "It is, and if every buyer stayed, that would settle it. Slide your own scared customers up from zero, and watch the best loan move away from the cheapest one.",
+      "correct": false
+     },
+     {
+      "text": "Neither. One gain cancels the other.",
+      "reply": "They do pull opposite ways, so it's a fair guess. Compare their size, though. Half a percent is a small saving, and a third of the buyers is a third of the business.",
+      "correct": false
+     },
+     {
+      "text": "30%. It keeps all its buyers.",
+      "reply": "Right. The cheapest mix would save half a percent and lose a third of the business. When Prof. Damodaran counted scared customers at Disney, 40% stayed best. One step past it, Disney would be worth about a fifth as much.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can spot a company that should borrow less than the cheapest mix says.",
+   "notes": "The solar company is ours: $10 million with no loans, worth 10 x (1 + 0.6x - (0.6 + 2.4s)x²) with x borrowed, where s is the share of customers gone by 70%. The best loan is 50% at s = 0, 36% at 10%, 25% at 25% and 19% at 40%. His own case is Disney, 2013. He guesses the profit it loses at each grade: none down to A, 2% at A-minus, 10% at BBB, 25% at B-minus, 40% at C. Its best mix stays at 40%, where it still has an A, but the cliff gets steeper: worth $172.9 billion at 40%, $35.8 billion at 50%. So maybe stop at 35%, he says. For most companies the best mix moves down. Proper name: indirect bankruptcy costs.",
+   "clip": {
+    "video_id": "3Pn-Hh_GR94",
+    "start": 210,
+    "end": 318,
+    "title": "Session 20: Optimal Financing Mix IV - Wrapping up the Cost of Capital Approach"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Worth $10 billion, but too poor to borrow",
+   "concept_ids": [
+    "concept.optimal_capital_structure"
+   ],
+   "opening": [
+    "A photo app is worth $10 billion. A bus company is worth $1 billion. Both want loans, and the bank charges them both 5%. Which one gets into trouble first?",
+    "The app's price is mostly hope: what people think it'll earn one day. That makes it a **growth company**. But interest is due this year, and it has to come out of this year's profit. Slide both up together, and watch the red bars."
+   ],
+   "simpler": "Your uncle's antique toolbox is worth $5,000. It sits in the hall and earns nothing. Your neighbor's old truck is worth $1,000, and hauling bricks with it makes her $300 a week. You'll lend to one of them, and you want some back every Friday. You'd pick her. The truck pays, and the toolbox only sits there.",
+   "scene": {
+    "title": "Who runs out of profit first?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "loan",
+      "label": "How much each one borrows",
+      "min": 0.0,
+      "max": 0.5,
+      "step": 0.05,
+      "start": 0.0,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "app",
+      "formula": "10000000000*loan*0.05"
+     },
+     {
+      "id": "bus",
+      "formula": "1000000000*loan*0.05"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Profit",
+       "value": "50000000",
+       "tone": "blue"
+      },
+      {
+       "label": "Interest",
+       "value": "app",
+       "tone": "red"
+      },
+      {
+       "label": "Profit",
+       "value": "100000000",
+       "tone": "blue"
+      },
+      {
+       "label": "Interest",
+       "value": "bus",
+       "tone": "red"
+      }
+     ],
+     "fmt": "$big",
+     "groups": [
+      {
+       "label": "App, worth $10 billion",
+       "count": 2
+      },
+      {
+       "label": "Buses, worth $1 billion",
+       "count": 2
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "loan<0.01",
+      "text": "No loans yet. The app is worth ten times as much as the bus company, and **it makes half the profit**."
+     },
+     {
+      "when": "loan<0.07",
+      "text": "The interest takes half of everything the app makes. **The bus company hardly notices.**"
+     },
+     {
+      "when": "loan<0.12",
+      "text": "At 10% borrowed, **the interest takes every dollar the app makes**. The bus company has $95 million left."
+     },
+     {
+      "when": "loan<0.17",
+      "text": "**The $10 billion app can't pay.** The bus company is worth a tenth as much, and it's fine."
+     },
+     {
+      "when": "loan>0.48",
+      "text": "Half borrowed, and the buses still make four times their interest. **Their profit can carry it.**"
+     },
+     {
+      "text": "The app makes $50 million and owes {app|$big} of interest. **The bus company pays its {bus|$big} with ease.**"
+     }
+    ],
+    "task": {
+     "text": "Slide up until one of them can't pay.",
+     "done": "app>51000000"
+    }
+   },
+   "question": {
+    "prompt": "Shares in a young chip company have doubled in a year. Its profit hasn't moved. \"We're worth twice as much,\" says the boss, \"so we can borrow twice as much.\" What do you tell her?",
+    "choices": [
+     {
+      "text": "No. The profit hasn't doubled.",
+      "reply": "Right. Twice the debt means twice the interest, out of the same profit. A higher price says people expect more profit one day. The bank wants its money this year.",
+      "correct": true
+     },
+     {
+      "text": "No. Shares that double can halve again.",
+      "reply": "They can. But say the price never falls. The interest still has to come out of this year's profit, and that hasn't moved. Slide the app to 15% and see how far its $10 billion gets it.",
+      "correct": false
+     },
+     {
+      "text": "Yes. Its debt would be the same share as before.",
+      "reply": "That's true, and it makes this mistake easy to miss. The price doubles and the debt doubles. So does the interest, though, and the profit doesn't.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can size a loan by a company's profit, however impressive its price is.",
+   "notes": "Both companies are invented. The bank charges both 5% however much they borrow, to keep it simple. A real bank would charge the app more and more, so it would be in trouble even sooner. His own case is Baidu, the Chinese search company. Its yearly cash profit is less than 4% of what it's worth. For Disney it's about 9.35%. That's why he puts Baidu's best mix between 0 and 10% borrowed, and Disney's at 40%. His rule: the more a company earns for each dollar it's worth, the more it can carry. Companies that could carry 70% or more usually earn a huge amount for their price. Proper name: operating cash flow as a share of enterprise value.",
+   "clip": {
+    "video_id": "3Pn-Hh_GR94",
+    "start": 511,
+    "end": 586,
+    "title": "Session 20: Optimal Financing Mix IV - Wrapping up the Cost of Capital Approach"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Vale had a bad year. Does it owe too much?",
+   "concept_ids": [
+    "concept.optimal_capital_structure",
+    "concept.financing_mix_tradeoff"
+   ],
+   "opening": [
+    "Vale digs iron ore. 2013 was a bad year for ore prices, so its profit was low. On that profit, its debt capacity was 30% of its money. It had borrowed 35%. Too much? Or was 2013 the wrong year to ask?",
+    "Below the line, a company owes more than it can carry. It's **overlevered**. Above it, a company could carry more. It's **underlevered**. Judge Vale on a normal year, then look at the others."
+   ],
+   "simpler": "Your neighbor has signed up for a ten-mile race. This morning she has a cold, and she can't run three. Is ten too many for her? Ask what she runs when she's well. If it's twelve, she's fine. And if she once ran twenty with the wind behind her, don't sign her up for twenty.",
+   "scene": {
+    "title": "Above the line, a company could borrow more",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "who",
+      "label": "Look at",
+      "options": [
+       {
+        "value": "vale",
+        "label": "Vale"
+       },
+       {
+        "value": "tata",
+        "label": "Tata"
+       },
+       {
+        "value": "disney",
+        "label": "Disney"
+       },
+       {
+        "value": "baidu",
+        "label": "Baidu"
+       }
+      ],
+      "start": "vale"
+     },
+     {
+      "type": "switch",
+      "id": "normal",
+      "label": "Judge Vale on a normal year",
+      "start": false
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "scatter",
+     "x": {
+      "label": "Owes now",
+      "lo": "0",
+      "hi": "0.4",
+      "fmt": "%"
+     },
+     "y": {
+      "label": "Could carry",
+      "lo": "0",
+      "hi": "0.6",
+      "fmt": "%"
+     },
+     "spots": [
+      {
+       "x": "0.3548",
+       "y": "if(normal,0.5,0.3)",
+       "label": "Vale",
+       "tone": "blue"
+      },
+      {
+       "x": "0.29",
+       "y": "0.2",
+       "label": "Tata Motors",
+       "tone": "slate"
+      },
+      {
+       "x": "0.1158",
+       "y": "0.4",
+       "label": "Disney",
+       "tone": "slate"
+      },
+      {
+       "x": "0.0523",
+       "y": "0.1",
+       "label": "Baidu",
+       "tone": "slate"
+      }
+     ],
+     "fit": {
+      "slope": "1",
+      "base": "0",
+      "misses": true
+     }
+    },
+    "say": [
+     {
+      "when": "who==\"vale\" and normal",
+      "text": "**On a normal year, Vale could carry 50%, more than Disney.** Now it owes too little. All you changed was the year."
+     },
+     {
+      "when": "who==\"vale\"",
+      "text": "On 2013's profit, Vale could carry 30%, and it owes 35%. **It's below the line, so it owes too much.**"
+     },
+     {
+      "when": "who==\"tata\"",
+      "text": "Tata Motors owes 29% and could carry 20%. **It's below the line.** Its banks may be counting on the Tata family."
+     },
+     {
+      "when": "who==\"disney\"",
+      "text": "Disney owes 12% and could carry 40%. **It's far above the line, with plenty of room.**"
+     },
+     {
+      "text": "Baidu is a growth company, like the app. It could carry 10% at most, so **owing 5% is about right**."
+     }
+    ],
+    "task": {
+     "text": "Get Vale above the line.",
+     "done": "who==\"vale\" and normal"
+    }
+   },
+   "question": {
+    "prompt": "A heater company has had the coldest winter in fifty years, and record profit. On that profit it could carry loans for 45% of its money. It owes 30%. Does it have room for more?",
+    "choices": [
+     {
+      "text": "You can't tell from a record year.",
+      "reply": "Right. It's Vale's puzzle the other way around. A record year makes any company look strong. After a normal winter it might carry only 25%, and then it already owes too much.",
+      "correct": true
+     },
+     {
+      "text": "No. 30% is enough for any company.",
+      "reply": "One limit for everybody would be easy to remember. But Disney could carry 40%, and Baidu hardly anything. It depends on the company, and on what it makes in a normal year.",
+      "correct": false
+     },
+     {
+      "text": "Yes, for another 15% of its money.",
+      "reply": "There is, if every winter is like this one. Flip the switch and watch how far Vale moves when you change the year you judge it on.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say whether a company owes too much, judged on a normal year.",
+   "notes": "His numbers for 2013, what each owes and could carry: Disney 11.58% and 40%, Tata Motors 29% and 20%, Vale 35.48% and 30%, Baidu 5.23% and 10% (he says somewhere from 0 to 10%). Put in Vale's average profit over three years and its best mix jumps to 50%. He prefers that number: borrow on what you make in a regular year. Only the profit is averaged. Lesson 17 expected Disney to be able to borrow the most; on a normal year Vale can carry more. His fifth company, Bookscape, a private bookstore, owes 27.81% and could carry 30%, so it's about right. The heater company is invented. Set the debt on a normal year, then test it on a bad one, as in lesson 19.",
+   "clip": {
+    "video_id": "3Pn-Hh_GR94",
+    "start": 435,
+    "end": 511,
+    "title": "Session 20: Optimal Financing Mix IV - Wrapping up the Cost of Capital Approach"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Borrowing on the family's name",
+   "text": "Tata Motors belongs to a family of companies in India. It owes more than it could carry alone. So do the family's steel and chemical companies. Its consulting company owes less than it could. Prof. Damodaran suspects banks expect the family to step in if one gets into trouble. Nobody has promised that, so he calls it a dangerous game.",
+   "clip": {
+    "video_id": "3Pn-Hh_GR94",
+    "start": 357,
+    "end": 433,
+    "title": "Session 20: Optimal Financing Mix IV - Wrapping up the Cost of Capital Approach"
+   }
+  },
+  {
+   "title": "For a bank, ask a different question",
+   "text": "A bank takes in your savings and lends them out, so debt is what it works with. Prof. Damodaran doesn't ask how much it should borrow. He asks how much of its owners' money it needs. With $150 million of loans and a 7% cushion, that's $10.5 million. If it has $6 million, it has to find $4.5 million more.",
+   "clip": {
+    "video_id": "3Pn-Hh_GR94",
+    "start": 679,
+    "end": 792,
+    "title": "Session 20: Optimal Financing Mix IV - Wrapping up the Cost of Capital Approach"
+   }
+  },
+  {
+   "title": "Take away tax, and nobody should borrow",
+   "text": "Prof. Damodaran took his companies and changed one thing, the tax rate. The higher he set it, the more each of them should borrow. At zero, the best mix for every one was no loans at all. Profit matters too, and so does how much it jumps around. But the biggest reason to borrow is tax.",
+   "clip": {
+    "video_id": "3Pn-Hh_GR94",
+    "start": 792,
+    "end": 923,
+    "title": "Session 20: Optimal Financing Mix IV - Wrapping up the Cost of Capital Approach"
+   }
+  },
+  {
+   "title": "Some years owners are cheap, some years lenders are",
+   "text": "In 1999, people bought shares and asked very little extra for the risk. Lenders wanted a lot. So companies sold shares. A few years later it flipped. Loans were cheap, and so were shares, and people borrowed to buy whole companies. It's the one thing outside a company that moves its best mix.",
+   "clip": {
+    "video_id": "3Pn-Hh_GR94",
+    "start": 931,
+    "end": 1036,
+    "title": "Session 20: Optimal Financing Mix IV - Wrapping up the Cost of Capital Approach"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Two people work out how much the same company should borrow. One leaves its profit alone. The other says profit will drop if customers get nervous. Whose best mix will probably have less debt in it?",
+   "choices": [
+    {
+     "text": "Neither, because it's the same company",
+     "reply": "Sometimes that's how it turns out. Disney's best mix stayed at 40% either way. For most companies, though, counting lost customers brings it down.",
+     "correct": false
+    },
+    {
+     "text": "The one who leaves profit alone",
+     "reply": "That sum is kinder to loans: they save tax and cost interest, and nothing else happens. So it lets the company borrow more.",
+     "correct": false
+    },
+    {
+     "text": "The one who counts nervous customers",
+     "reply": "Right. That's one more cost of borrowing, so loans stop looking good sooner. Prof. Damodaran says that's how it turns out for most companies.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "A phone maker has borrowed a bit more every year, and each time it came out worth more. \"It's worked every time,\" says the boss. \"One more.\" What's he missing?",
+   "choices": [
+    {
+     "text": "Nothing. If it works, he should keep going.",
+     "reply": "It has worked, and that's why the danger is hard to see. Every loan looked like the one before. The one past the edge will look the same.",
+     "correct": false
+    },
+    {
+     "text": "The banks will get tired of lending to him.",
+     "reply": "They may go on lending for years, at a higher price. That's no comfort. An offer of a loan doesn't mean the loan is safe.",
+     "correct": false
+    },
+    {
+     "text": "The next one may scare customers away.",
+     "reply": "Right. A run of good years doesn't tell you how close the edge is. Disney's edge was a little past 40%, so Prof. Damodaran says maybe stop at 35%.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Young companies that grow fast usually owe very little. What's the best reason for that?",
+   "choices": [
+    {
+     "text": "Their shares are worth too little to borrow against.",
+     "reply": "Their shares are often worth billions. But interest comes out of this year's profit, and that's the part that's small.",
+     "correct": false
+    },
+    {
+     "text": "They don't know how much tax a loan would save.",
+     "reply": "A loan does save tax, once there's a profit to tax. With little profit there's little to save, and little to pay a bank with.",
+     "correct": false
+    },
+    {
+     "text": "They don't make enough to pay much interest.",
+     "reply": "Right. Most of their price is hope, and their profit is small. Even a modest loan could take all of it. So owing little is about right for them.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "An oil company makes a fortune when oil is expensive and very little when it's cheap. You want to know how much it can borrow. Which profit do you use?",
+   "choices": [
+    {
+     "text": "The average over good years and bad",
+     "reply": "Right. It'll owe a bit too much in bad years and a bit too little in good ones. But the good years can help pay for the bad.",
+     "correct": true
+    },
+    {
+     "text": "The worst year's, to be on the safe side",
+     "reply": "That's a good year to test a loan on. But if it set the size, the company would hardly borrow at all, and pay more tax than it has to.",
+     "correct": false
+    },
+    {
+     "text": "Last year's, because it's the latest",
+     "reply": "It's the freshest, but it mostly tells you what oil cost last year. Vale's bad 2013 made it look as if it owed too much.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "A steel maker owes 40%, and could carry 50% in a normal year. A young game studio owes 15%, and could carry 5%. Which one owes too much?",
+   "choices": [
+    {
+     "text": "The steel maker",
+     "reply": "40% does sound heavy. Set it next to what the company can carry, though, and there's room left. Now do the same for the studio.",
+     "correct": false
+    },
+    {
+     "text": "The game studio",
+     "reply": "Right. It owes three times what it can carry. The steel maker owes a bigger share, but it still has room.",
+     "correct": true
+    },
+    {
+     "text": "Neither, because both owe less than half",
+     "reply": "Half isn't a limit that fits everyone. The steel maker could carry that much. The studio can carry 5%, and it owes 15%.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

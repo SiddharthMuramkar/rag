@@ -1,0 +1,611 @@
+{
+  "minutes": 5,
+  "find_out": "how much of a real company's profit arrived as cash",
+  "can_do": "You can now open any company's yearly report, find the cash behind its profit, and say whether you trust it.",
+  "find_it": [
+    {
+      "says": "Net income",
+      "means": "Its profit, {profit|$big}. It's near the bottom of the income statement."
+    },
+    {
+      "says": "Net cash provided by operating activities",
+      "means": "The cash that came in, {cash_in|$big}. It's on the cash flow statement, under a long list of reasons."
+    },
+    {
+      "says": "Purchases of property and equipment",
+      "means": "What it spent on equipment, {equipment|$big}. It's a few lines further down."
+    },
+    {
+      "says": "Accounts receivable",
+      "means": "What customers still owed it, {customers|$big}. It's near the top of the balance sheet."
+    }
+  ],
+  "find": {
+    "title": "Did {name}'s profit reach the bank?",
+    "opening": [
+      "{name} says it made {profit|$big} {when}. That's its profit. It counts sales and costs, and some of that money may not have moved yet.",
+      "Big companies have to publish a report every year. Three of its pages matter here: what the company earned, what it owns, and where its cash moved. Turn the pages and look for the cash."
+    ],
+    "simpler": "You sell 20 cakes at a school fair for $10 each. In your notebook that's $200. But six friends will pay you next week, so there's only $140 in the tin. To see what you earned, read the notebook. To see what you have, open the tin.",
+    "says": {
+      "earned": "This page counts sales and costs. **It doesn't say who has paid.**",
+      "owns": "This page is like a photo taken on one day. It shows what {name} has and what it owes, **not what came in**.",
+      "cash": "This page follows the money. **The top line is the cash that running the business brought in.**"
+    },
+    "question": "{name} made a profit of {profit|$big}. How much cash did running the business bring in over the same year?",
+    "answers": {
+      "cash_in": {
+        "more": {
+          "text": "{cash_in|$big}, so more than its profit",
+          "reply": "Right. It's {gap|$big} more than the profit, so this profit doesn't only exist on paper. Next, find out where the extra came from."
+        },
+        "less": {
+          "text": "{cash_in|$big}, so less than its profit",
+          "reply": "Right. It's {gap|$big} less than the profit. Some of what it earned hadn't reached the bank yet. Next, find out where it is."
+        }
+      },
+      "profit": {
+        "text": "{profit|$big}, the same as its profit",
+        "reply": "That's the profit again, from the first page. It counts a sale on the day it's made, even if nobody has paid yet. Turn to the page about cash and read the top line."
+      },
+      "left": {
+        "text": "{left|$big}, the number at the bottom",
+        "reply": "That's what was left after it paid for equipment. It matters, and it comes up soon. The cash from running the business is the top line of the same page."
+      }
+    },
+    "goal": "You can turn to the right page of a company's yearly report and read off the cash it brought in."
+  },
+  "why": {
+    "more": "Why is there more cash than profit?",
+    "less": "Why is there less cash than profit?",
+    "simpler": "You drive a taxi and make $100 this week. You counted $20 for wear on the car, and nobody asked you for it, so you're holding $120. Then you remember that two riders still owe you $30. So it's $90. You never changed how much you made. You only asked where the money is.",
+    "start": "Start from the profit, **{profit|$big}**. The cash that came in was {cash_in|$big}. Add the first reason.",
+    "shares": "Staff got {shares|$big} of their pay **in shares of the company**. The owners pay for that, but no cash goes out.",
+    "goal": "You can explain why a company's cash and its profit are different, one reason at a time."
+  },
+  "use": {
+    "title": "What did {name} do with the cash?",
+    "opening": "What's left is {left|$big}. The owners could take it all, so it's called **free cash flow**. It can reach them as cash paid out, or as shares the company buys back from them. Slide to what {name} really paid.",
+    "simpler": "You earn $1,000 a month. Rent and food take $800, so $200 is really yours to hand out. Give your kids $150 and you sleep well. Give them $300 and you're dipping into savings. Do that every month, and one day there's nothing left to dip into.",
+    "says": {
+      "none": "Nothing goes to the owners yet. All **{left|$big}** stays in the business.",
+      "fits": "Its owners get {pay|$big}. **{left-pay|$big} stays** in the business.",
+      "over": "That's {pay-left|$big} more than it has left. **It has to come from savings or loans.**"
+    },
+    "question": "Say next year brings in the same cash. Could {name} pay its owners {paid|$big} again, without touching savings or borrowing?",
+    "choices": {
+      "yes": "Yes, with plenty to spare",
+      "close": "Barely, with nothing to spare",
+      "no": "No, it would come up short"
+    },
+    "goal": "You can work out what a company could safely pay its owners, and see whether it paid more than that."
+  },
+  "decide": {
+    "title": "Is {name}'s profit real?",
+    "intro": "Nobody marks this one. Say what you think, and see what speaks for it and against it.",
+    "found": "This is what you found. **Now say what you make of it.**",
+    "prompt": "So, is it real?",
+    "calls": [
+      {
+        "value": "Cash-Backed",
+        "text": "Yes. The cash is there."
+      },
+      {
+        "value": "Mixed — Watch Closely",
+        "text": "Partly. I'd keep an eye on it."
+      },
+      {
+        "value": "Cash Mirage",
+        "text": "No. Too little of it is cash."
+      }
+    ],
+    "ideas": {
+      "less_cash": {
+        "text": "If less cash came in than profit",
+        "reply": "That's the first thing to check. This year {cash_in|$big} came in against a profit of {profit|$big}. Next year, put the top line of the cash page next to the profit again."
+      },
+      "bigger_gap": {
+        "text": "If the gap got bigger",
+        "reply": "That's the one to watch. This year {gap|$big} of the profit hadn't arrived. If next year's gap is bigger again, people are paying later and later."
+      },
+      "slow_payers": {
+        "text": "If customers took longer to pay",
+        "reply": "Look at the page of what it owns. Customers owed it {customers|$big} this year. If that grows faster than sales, more and more of the profit is only a promise."
+      },
+      "overpays": {
+        "text": "If it paid its owners more than it had left",
+        "reply": "Take the cash that came in and subtract the equipment. This year that left {left|$big}, and it paid {paid|$big}. When the second number is bigger, savings or loans fill the hole."
+      },
+      "keeps_overpaying": {
+        "text": "If it kept paying out more than it had left",
+        "reply": "It did this year, by {short|$big}. One year is a choice. If it happens again, check what's in the bank and what it has borrowed."
+      }
+    },
+    "away": "Now turn it into something you can check. Which of the three pages would show it first, and what number would worry you? Write those two down. Next year it'll take you five minutes.",
+    "openers": [
+      "The numbers are with you.",
+      "There's something to that.",
+      "That's a harder case to make here."
+    ],
+    "then": [
+      "Keep one thing in mind.",
+      "Here's what to watch.",
+      "But look at the other side."
+    ]
+  },
+  "companies": {
+    "COST": {
+      "why": {
+        "opening": [
+          "{name}'s stores brought in {gap|$big} more cash than the profit it reported. Nobody gave it a present.",
+          "Some of its costs took no cash this year. And some of its bills were still waiting to be paid. Start from the profit, add the reasons one at a time, and see if you reach the cash."
+        ],
+        "reasons": [
+          {
+            "figure": "wear",
+            "label": "Wear and tear",
+            "say": "**{wear|$big} of its costs was wear** on stores and equipment it had already paid for. No cash left the bank for that."
+          },
+          {
+            "figure": "shares",
+            "label": "Pay in shares"
+          },
+          {
+            "figure": "rest",
+            "label": "Bills not paid yet",
+            "say": "The rest is mostly timing. It sells goods **before it has to pay for them**. It owed suppliers {suppliers|$big}."
+          }
+        ],
+        "question": "{name} owes its suppliers {suppliers|$big}, more than all the goods on its shelves are worth. What happens to its cash if it stops growing?",
+        "choices": [
+          {
+            "text": "Nothing. It can keep the suppliers' money.",
+            "reply": "It feels that way, because it's sitting in the bank. But every one of those bills gets paid. New ones take their place, and they only add up to more if {name} buys more."
+          },
+          {
+            "text": "The extra from unpaid bills stops coming.",
+            "right": true,
+            "reply": "Right. Each year it grows, it owes suppliers a bit more, so it holds a bit more of their cash. No growth, no extra. The cash from its own profit keeps coming."
+          },
+          {
+            "text": "It runs out of cash within weeks.",
+            "reply": "That's too gloomy. Customers still pay at the checkout every day, and the profit still comes in. Look at how tall the first bar is."
+          }
+        ]
+      },
+      "use": {
+        "spent_on": "Stores and equipment",
+        "opening": "A store that never fixes its roof soon has no customers. So {equipment|$big} of that cash went into stores and equipment.",
+        "really": "That's what it really paid. **{stays|$big} stayed** in the business.",
+        "right": "yes",
+        "replies": {
+          "yes": "Right. It had {left|$big} left and paid {paid|$big}. It could have paid almost three times as much.",
+          "close": "Look at how much of the green block it never touched. It paid {paid|$big} out of {left|$big}. That's about a third.",
+          "no": "It would be short if it paid more than was left. It paid {paid|$big}, and {left|$big} was there. Slide past that to see what short looks like."
+        }
+      },
+      "decide": {
+        "fits": [
+          "Cash-Backed"
+        ],
+        "for": "For every $1 of profit, {per_dollar|$2} of cash came in.",
+        "against": "Some of the cash belongs to suppliers who haven't been paid yet."
+      }
+    },
+    "CMG": {
+      "why": {
+        "opening": [
+          "People pay for a burrito at the counter. So {name} hardly ever waits for its money. Even so, its cash came out {gap|$big} above its profit.",
+          "If customers pay on the spot, what explains the gap? Start from the profit and add the reasons one at a time."
+        ],
+        "reasons": [
+          {
+            "figure": "wear",
+            "label": "Wear and tear",
+            "say": "**{wear|$big} of its costs was wear** on grills, tables and kitchens it had already paid for. No cash left the bank for that."
+          },
+          {
+            "figure": "shares",
+            "label": "Pay in shares"
+          },
+          {
+            "figure": "rest",
+            "label": "Everything else",
+            "say": "The rest is small. Few people owe {name} money, and it doesn't owe suppliers much. **Most of the gap was wear.**"
+          }
+        ],
+        "question": "Wear takes no cash this year. So can {name} forget about it?",
+        "choices": [
+          {
+            "text": "Yes. A cost without cash isn't real.",
+            "reply": "No cash left for it this year, that's true. But the grills are a year older, and the next ones won't be free."
+          },
+          {
+            "text": "Yes. It can charge a bit more instead.",
+            "reply": "It might. But a higher price doesn't stop a grill from wearing out. Ask what happens on the day it breaks."
+          },
+          {
+            "text": "No. One day the grills need replacing.",
+            "right": true,
+            "reply": "Right. This year it spent {equipment|$big} on restaurants and equipment, more than the {wear|$big} that wore out. The cash does go out. It goes out in a different year."
+          }
+        ]
+      },
+      "use": {
+        "spent_on": "Restaurants and equipment",
+        "opening": "{name} keeps opening restaurants and fixing old ones. That took {equipment|$big} of its cash.",
+        "really": "That's what it really paid, **{short|$big} more than was left**. Its savings shrank to cover it.",
+        "right": "no",
+        "replies": {
+          "yes": "It had {left|$big} left and paid {paid|$big}. The red block is the part that wasn't there. Slide to the real number and look for it.",
+          "close": "It isn't that close. For every $1 it had left, it paid its owners {paid_per_left|$2}. The rest came out of savings.",
+          "no": "Right. It paid {short|$big} more than was left, all of it to buy back its own shares. Savings can cover that once or twice, but not every year."
+        }
+      },
+      "decide": {
+        "fits": [
+          "Cash-Backed"
+        ],
+        "for": "{per_dollar|$2} of cash came in for every $1 of profit, and customers pay on the spot.",
+        "against": "It paid its owners {short|$big} more than it had left, so its savings shrank."
+      }
+    },
+    "PG": {
+      "why": {
+        "opening": [
+          "People buy diapers and detergent in good years and bad. So {name} is about as steady as a business gets. Its cash still came out {gap|$big} above its profit.",
+          "A steady business should have a simple answer. Add the reasons one at a time, and see which one does almost all the work."
+        ],
+        "reasons": [
+          {
+            "figure": "wear",
+            "label": "Wear and tear",
+            "say": "**{wear|$big} of its costs was wear** on factories and machines it had already paid for. That's nearly the whole gap."
+          },
+          {
+            "figure": "shares",
+            "label": "Pay in shares"
+          },
+          {
+            "figure": "rest",
+            "label": "Everything else",
+            "say": "The rest took a little back. **In a steady business, the bills it sends and the bills it gets nearly cancel out.**"
+          }
+        ],
+        "question": "Another company's cash comes out far above its profit too. Which reason would worry you?",
+        "choices": [
+          {
+            "text": "It stopped paying its suppliers.",
+            "right": true,
+            "reply": "Right. A bill paid late is still a bill. The cash looks good today and has to go out soon. At {name}, nearly the whole gap was wear, and nobody is waiting for that money."
+          },
+          {
+            "text": "Its factories wore out a bit more.",
+            "reply": "Wear is the usual reason. The factories were paid for in earlier years, so nobody is waiting for that money."
+          },
+          {
+            "text": "It paid some of the wages in shares.",
+            "reply": "That's a real cost to the owners, who each end up with a smaller slice. But no one will come asking for the cash."
+          }
+        ]
+      },
+      "use": {
+        "spent_on": "Factories and equipment",
+        "opening": "Somebody has to make all those diapers and razors. Factories and equipment took {equipment|$big} of the cash.",
+        "really": "That's what it really paid: **every dollar it had left**, and a little more.",
+        "right": "no",
+        "replies": {
+          "yes": "There was {left|$big} left, and it paid {paid|$big}. So there's nothing to spare. Slide to the real number and compare the two towers.",
+          "close": "So close. It had {left|$big} left and paid {paid|$big}. That's {short|$big} short, less than a cent in every dollar. But even that has to come from somewhere.",
+          "no": "Right, but barely. It's {short|$big} short, less than a cent in every dollar it paid. Nothing's wrong with that. But there's no cushion, so after a weak year it has to pay less or borrow."
+        }
+      },
+      "decide": {
+        "fits": [
+          "Cash-Backed"
+        ],
+        "for": "{per_dollar|$2} of cash came in for every $1 of profit, and nearly all of the extra is wear.",
+        "against": "It pays its owners everything it has left, so one weak year would pinch."
+      }
+    },
+    "MSFT": {
+      "why": {
+        "opening": [
+          "{name} made {profit|$big}, and {gap|$big} more than that came in as cash.",
+          "There's a twist. Part of the profit never was cash. Some of its investments went up in value, and nobody pays you for that. Add the reasons one at a time, and watch for the bar that goes down."
+        ],
+        "reasons": [
+          {
+            "figure": "wear",
+            "label": "Wear and tear",
+            "say": "**{wear|$big} of its costs was wear** on buildings and computers it had already paid for. No cash left the bank for that."
+          },
+          {
+            "figure": "shares",
+            "label": "Pay in shares"
+          },
+          {
+            "figure": "gains",
+            "label": "Gains on paper",
+            "say": "{gains|$big} of the profit was **investments going up in value**. No cash came with it, so it comes off."
+          },
+          {
+            "figure": "rest",
+            "label": "Paid up front",
+            "say": "Many customers pay before they use it. {prepaid|$big} had come in **for work it still has to do**."
+          }
+        ],
+        "question": "Next year, those investments lose {gains|$big} of their value. What happens?",
+        "choices": [
+          {
+            "text": "Its cash drops by {gains|$big}.",
+            "reply": "It feels as if it should. But the gain never reached the bank, so losing it takes nothing out. Look for the bar that goes down, on the way from profit to cash."
+          },
+          {
+            "text": "Nothing. It was only on paper.",
+            "reply": "It was only on paper, and it still counted in the profit. A fall counts too. The profit would shrink, and the cash wouldn't."
+          },
+          {
+            "text": "Its profit drops. Its cash doesn't.",
+            "right": true,
+            "reply": "Right. The gain never brought in a dollar, so losing it takes none out. A profit can jump or sink without any money moving. That's why you read both pages."
+          }
+        ]
+      },
+      "use": {
+        "spent_on": "Buildings and computers",
+        "opening": "{name} is building data centers for AI. Two years ago it spent {equipment_2y|$big} on equipment. This year it was {equipment|$big}.",
+        "really": "That's what it really paid. **{stays|$big} stayed** in the business.",
+        "right": "yes",
+        "replies": {
+          "yes": "Right. {stays|$big} was left even after paying them. But watch the gray block. If the building keeps growing like this, it eats the green one.",
+          "close": "It used about three quarters of what was left. That's a lot, and there was still {stays|$big} to spare.",
+          "no": "It had {left|$big} left and paid {paid|$big}, so it wasn't short. Slide past the green block to see what short looks like."
+        }
+      },
+      "decide": {
+        "fits": [
+          "Cash-Backed",
+          "Mixed — Watch Closely"
+        ],
+        "for": "{per_dollar|$2} of cash came in for every $1 of profit.",
+        "against": "{gains|$big} of the profit was only on paper, and buildings and computers took {equipment|$big} of the cash."
+      }
+    },
+    "LLY": {
+      "why": {
+        "opening": [
+          "{name} sells medicines people line up for. In one year, its sales jumped from {sales_before|$big} to {sales|$big}. Yet its cash came out {gap|$big} below its profit.",
+          "How can a company this busy be short of cash? Add the reasons one at a time. The first two help. Watch what the last one does."
+        ],
+        "reasons": [
+          {
+            "figure": "wear",
+            "label": "Wear and tear",
+            "say": "**{wear|$big} of its costs was wear** on factories it had already paid for. No cash left for that, so it goes back on."
+          },
+          {
+            "figure": "shares",
+            "label": "Pay in shares"
+          },
+          {
+            "figure": "rest",
+            "label": "Waiting to be paid",
+            "say": "Customers owed it {customers|$big}, up from {customers_before|$big}. It also made more medicine than it sold. **That's where the cash is.**"
+          }
+        ],
+        "question": "{name}'s sales grew by {sales_growth|%}. What customers owe it grew by {customers_growth|%}. What does that tell you?",
+        "choices": [
+          {
+            "text": "More of each sale is still unpaid.",
+            "right": true,
+            "reply": "Right. If people paid as fast as before, both would grow by the same amount. It's a small sign. Next year's report will show if it was a blip."
+          },
+          {
+            "text": "Customers are buying less.",
+            "reply": "They're buying much more: sales grew by {sales_growth|%}. What changed is how much of it they've paid for so far."
+          },
+          {
+            "text": "The sales aren't real.",
+            "reply": "That's a big jump from a small clue. When sales grow fast, unpaid bills grow with them. It would be a worry if it happened every year."
+          }
+        ]
+      },
+      "use": {
+        "spent_on": "Factories and equipment",
+        "opening": "When people line up for a medicine, you build more factories. Factories and equipment took {equipment|$big} of the cash.",
+        "really": "That's what it really paid, **{short|$big} more than was left**. It also borrowed more that year.",
+        "right": "no",
+        "replies": {
+          "yes": "It had {left|$big} left and paid {paid|$big}. Slide to the real number and look for the thin red block.",
+          "close": "It was close, and it still fell short. {short|$big} had to come from somewhere, and {name} borrowed more that year.",
+          "no": "Right. It paid {short|$big} more than it had left. That works while sales race ahead and lenders are happy to lend. It can't go on forever."
+        }
+      },
+      "decide": {
+        "fits": [
+          "Mixed — Watch Closely"
+        ],
+        "for": "{per_dollar*100|n} cents of cash came in for every $1 of profit, and sales are growing fast.",
+        "against": "{gap|$big} of the profit hasn't arrived. Customers still owe it, or it sits on shelves as medicine."
+      }
+    },
+    "NVDA": {
+      "why": {
+        "opening": [
+          "{name}'s profit jumped from {profit_before|$big} to {profit|$big} in one year. But its cash came out {gap|$big} below that.",
+          "Where's the rest? The first two reasons add cash back. The next two take it away. Add them one at a time."
+        ],
+        "reasons": [
+          {
+            "figure": "wear",
+            "label": "Wear and tear",
+            "say": "Only {wear|$big} of its costs was wear. **Other companies make its chips**, so it needs few factories of its own."
+          },
+          {
+            "figure": "shares",
+            "label": "Pay in shares"
+          },
+          {
+            "figure": "gains",
+            "label": "Gains on paper",
+            "say": "{gains|$big} of the profit was **investments going up in value**. No cash came with it, so it comes off."
+          },
+          {
+            "figure": "rest",
+            "label": "Waiting to be paid",
+            "say": "Customers owed it {customers|$big}, up from {customers_before|$big}. Its stock of unsold chips doubled. **That's the missing cash.**"
+          }
+        ],
+        "question": "Say the AI boom ends and some customers can't pay. Which page would warn you first?",
+        "choices": [
+          {
+            "text": "The one that counts its profit",
+            "reply": "It counts a sale on the day it's made. It would look wonderful until somebody admits the bill won't be paid."
+          },
+          {
+            "text": "The one that follows its cash",
+            "right": true,
+            "reply": "Right. The profit page counted those sales already. The cash page only counts money that came. When the gap between them grows, somebody hasn't paid yet."
+          },
+          {
+            "text": "None. You can't see it coming.",
+            "reply": "You can't know for sure. But the cash page already shows {gap|$big} that hasn't come in. That's a reason to start asking."
+          }
+        ]
+      },
+      "use": {
+        "spent_on": "Equipment",
+        "opening": "Other companies make {name}'s chips in their own factories. So it needed only {equipment|$big} of equipment.",
+        "really": "That's what it really paid. **{stays|$big} stayed** in the business.",
+        "right": "yes",
+        "replies": {
+          "yes": "Right. It had {left|$big} left and paid less than half of it. Even with some cash still missing, there was a lot to go around.",
+          "close": "It paid {paid|$big} out of {left|$big}. That's less than half of the green block.",
+          "no": "It would be short if it paid more than was left. It paid {paid|$big}, and {left|$big} was there. Slide to the real number and compare."
+        }
+      },
+      "decide": {
+        "fits": [
+          "Mixed — Watch Closely"
+        ],
+        "for": "{per_dollar*100|n} cents of cash came in for every $1 of profit, and {left|$big} was left after equipment.",
+        "against": "Customers still owe it {customers|$big}, and {gains|$big} of the profit was only on paper."
+      }
+    },
+    "XOM": {
+      "why": {
+        "opening": [
+          "{name} made {profit|$big}. Yet {cash_in|$big} of cash came in.",
+          "That sounds too good to be true. An oil company has a special reason for it. Add the reasons, and see how much the first one explains."
+        ],
+        "reasons": [
+          {
+            "figure": "wear",
+            "label": "Wear and tear",
+            "say": "**{wear|$big} of its costs was wear** on wells and refineries it had already paid for. That's more than the whole gap."
+          },
+          {
+            "figure": "rest",
+            "label": "Everything else",
+            "say": "The rest took {0-rest|$big} back. Some of it was oil and fuel waiting to be sold. **Wear explains the gap.**"
+          }
+        ],
+        "question": "Because of wear, {name} has {wear|$big} of cash that isn't in its profit. What does it need that cash for?",
+        "choices": [
+          {
+            "text": "To drill and build again",
+            "right": true,
+            "reply": "Right. It spent {equipment|$big} on wells and equipment, even more than wore out. That extra cash was never really spare."
+          },
+          {
+            "text": "For its owners. It's extra.",
+            "reply": "It could hand it out for a year or two. Then the wells run dry, and nothing has replaced them. Look at how big the wear bar is."
+          },
+          {
+            "text": "To pay for the wear it counted",
+            "reply": "Nobody sends a bill for wear. The wells were paid for in earlier years. The question is what happens when they run dry."
+          }
+        ]
+      },
+      "use": {
+        "spent_on": "Wells and equipment",
+        "opening": "Old wells run dry, so an oil company has to keep drilling new ones. Wells and equipment took {equipment|$big} of the cash.",
+        "really": "That's what it really paid, **{short|$big} more than was left**. Its savings fell by more than half.",
+        "right": "no",
+        "replies": {
+          "yes": "It had {left|$big} left and paid {paid|$big}. The red block is the part that wasn't there. Slide to the real number and look for it.",
+          "close": "It isn't close. For every $1 it had left, it paid its owners {paid_per_left|$2}. The red block is the part that came from savings.",
+          "no": "Right. It paid {short|$big} more than was left. What it had in the bank fell from {bank_before|$big} to {bank|$big}. It can't do that many more times."
+        }
+      },
+      "decide": {
+        "fits": [
+          "Cash-Backed"
+        ],
+        "for": "{per_dollar|$2} of cash came in for every $1 of profit.",
+        "against": "The cash beyond its profit is wear, and replacing what wore out took all of it."
+      }
+    },
+    "DAL": {
+      "why": {
+        "opening": [
+          "{name}'s profit jumped from {profit_before|$big} to {profit|$big} in a year. Its planes didn't do that. The airline itself earned a little less than the year before.",
+          "So what did? Go from profit to cash one reason at a time, and watch for the bar that goes down."
+        ],
+        "reasons": [
+          {
+            "figure": "wear",
+            "label": "Wear and tear",
+            "say": "**{wear|$big} of its costs was wear** on planes and equipment it had already paid for. No cash left the bank for that."
+          },
+          {
+            "figure": "gains",
+            "label": "Gains on paper",
+            "say": "{gains|$big} of the profit was **investments going up in value**. No cash came with it, so it comes off."
+          },
+          {
+            "figure": "rest",
+            "label": "Paid before flying",
+            "say": "People pay before they fly. {prepaid|$big} had come in **for trips and miles it still owes them**."
+          }
+        ],
+        "question": "Nearly all of {name}'s extra profit came from its investments. What do you check next?",
+        "choices": [
+          {
+            "text": "Whether the investments will go up again",
+            "reply": "Nobody can tell you that. The report can tell you how the airline itself is doing, so start there."
+          },
+          {
+            "text": "What selling seats earned",
+            "right": true,
+            "reply": "Right. Flying people is what it does every day, and that earned a bit less. The investments went up this year. Next year they could go down."
+          },
+          {
+            "text": "Nothing. More profit is good news.",
+            "reply": "It's good news for this year. But flying didn't earn it, so there's no reason to count on it again."
+          }
+        ]
+      },
+      "use": {
+        "spent_on": "Planes and equipment",
+        "opening": "Planes get old, and new ones cost a fortune. Planes and equipment took {equipment|$big} of the cash.",
+        "really": "That's what it really paid. **{stays|$big} stayed** in the business.",
+        "right": "yes",
+        "replies": {
+          "yes": "Right. It paid its owners about {paid_per_left*100|n} cents of every dollar it had left. An airline needs a cushion like that, because bad years come fast.",
+          "close": "Look at how much of the green block it never touched. It paid {paid|$big} out of {left|$big}.",
+          "no": "It would be short if it paid more than was left. It paid {paid|$big}, and {left|$big} was there. Slide past that to see what short looks like."
+        }
+      },
+      "decide": {
+        "fits": [
+          "Cash-Backed",
+          "Mixed — Watch Closely"
+        ],
+        "for": "{per_dollar|$2} of cash came in for every $1 of profit.",
+        "against": "About {gains/profit|%} of the profit was only on paper. Its planes didn't earn that."
+      }
+    }
+  }
+}

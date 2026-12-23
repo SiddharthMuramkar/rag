@@ -14,3 +14,15 @@ Diversified v2 adopts a LithosAI-primary 5-call-site inference stack (`tutor`, `
 - **7-frame SSE wire contract (`ack`, `status`, `visual`, `delta`, `reset`, `final`, `error`)**: Streams open immediately with `ack`/`status` before any model call; Visual tools and deterministic step-openers emit `event: visual` before prose; internal-term leaks are fixed deterministically inline while hard semantic `ModelRetry` emits `event: reset` on `ModelResponseRejectedEvent` instead of crashing.
 - **Prompt caching and deterministic latency savings**: Static **Tutor** prompt + tool schemas + **Lesson** card stay pinned in the system prefix while per-turn state (changed **Visual** inputs, mastery, prefetched RAG excerpts) moves to the trailing user message, targeting 90%+ prefix cache hits; authored step-opening **Visuals** pre-emit deterministically and `UsageLimits(request_limit=4)` bounds tool loops within Vercel serverless timeouts.
 - **Explicit failure and telemetry visibility**: Silent env-sniffing and silent `offline` prod fallbacks are banned; SQL `model_calls` (`ModelCallRecord`) and Logfire gain `provider`, `reasoning_effort`, `cached_input_tokens`, `ttft_ms`, and `fallback_used` so `/dev/traces` verifies TTFT, cache hits, and fallback rates directly.
+
+## Amendment (December 2026): the deep tutor is Kimi
+
+`tutor_deep` now defaults to `moonshotai/Kimi-K3.1-Pro-ultra` at `reasoning_effort="high"` (`max_tokens=8192`, 60 s), falling back to the three Flash tiers. The everyday `tutor` is unchanged. The cost objection above was about using Kimi for *every* turn. `tutor_deep` answers only the few questions that need it: "go deeper", lost twice on one step, a chain of "why", or careful working (`classroom/routing.py`, SPEC.md section 8.5). First words take about 5 to 10 seconds, so the `/dev/traces` gate for `tutor_deep` allows 10 seconds to first words. Real-World Lab Phase 2 shares this call site and gets the same model.
+
+## Amendment (December 2026): version 3 of the lessons
+
+Two call sites are left: `tutor` and `tutor_deep`. Every question is multiple choice and graded by comparing the pick, so `check_grading`, `rubric_grading` and `item_generation` are gone from the website. The exam in `eval/tutor_exam/` still uses `rubric_grading` for its judge.
+
+A reply now arrives as `ack`, `status`, `delta`, then `final` or `error`. There is no `visual`, because the picture is already on the page, and no `reset`, because a reply is repaired instead of being asked for again (`classroom/repair.py`). The prompt is `classroom/prompts/tutor_v4.md`.
+
+What still stands: LithosAI first, `NativeOutput` over `agent.run_stream_events()`, the logged fallback chain, the shared start of the prompt that the provider can keep ready, no guessing at a provider from `OPENAI_API_KEY`, and the telemetry in `model_calls`.

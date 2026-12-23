@@ -1,0 +1,795 @@
+{
+  "minutes": 6,
+  "find_out": "what a real company owes, how bad a year it could take, and what it makes on its money",
+  "can_do": "You can now look at any company the way a lender does and the way an owner does, and say what would change your mind.",
+  "find_it": [
+    {
+      "says": "Long-term debt",
+      "needs": "loans",
+      "means": "Its loans. Add the part it has to pay back within a year, and you get {loans|$big}. Both are on the balance sheet."
+    },
+    {
+      "says": "Operating lease liabilities",
+      "means": "The rent it has signed for. With the finance leases in the notes at the back, it comes to {rent|$big}."
+    },
+    {
+      "says": "Cash and cash equivalents",
+      "means": "What it has in the bank. With its short-term savings, it's {bank|$big}."
+    },
+    {
+      "says": "Operating income",
+      "means": "What's left of its sales before interest and tax. It's on the income statement."
+    },
+    {
+      "says": "Interest expense",
+      "needs": "interest",
+      "means": "What its loans cost it in a year, {interest|$big}. It's a line or two further down."
+    }
+  ],
+  "owes": {
+    "title": "What does {name} owe?",
+    "simpler": "A friend asks you for a loan. She says she has no debts at all. Then you hear that she's signed for a car, a gym and an apartment for the next two years. She didn't lie. Nobody calls those debts. But every one of them gets paid before you do.",
+    "loans_only": "Its loans come to **{loans|$big}**. The rent it has signed for isn't in there yet.",
+    "no_loans": "It has **no loans at all**. The rent it has signed for isn't in there yet.",
+    "question": "Say {name} used everything left over each year to pay back what it owes, rent included. How long would it take?",
+    "goal": "You can add up what a company owes, count the rent it has promised, and work out how long paying it back would take."
+  },
+  "bad_year": {
+    "title": "How bad a year could {name} take?",
+    "opening": "As a what-if, let the first kind of cost shrink along with sales, and leave the second kind alone. Now give {name} a bad year. When can't it pay everyone?",
+    "simpler": "You run a lemonade stand. No customers means no lemons to buy, so that cost disappears. But you also rent the table for $10 a day, rain or shine. On a slow day the lemons don't hurt you. The table does.",
+    "says": {
+      "usual": "A normal year. Once everyone is paid, **{usual|$big} is left**, before tax.",
+      "short": "**Now it can't pay everyone.** It's {0-over|$big} short. The costs that stay haven't moved.",
+      "still": "Sales are down {drop|%}, and it still pays everyone. **{over|$big} is left.**"
+    },
+    "goal": "You can tell which costs shrink in a bad year and which don't, and see how much trouble a company could take."
+  },
+  "makes": {
+    "title": "What does $100 make at {name}?",
+    "opening": "Lenders only want their money back. Owners want it to grow. So an owner asks two things. What does the company keep of every $100 it sells? And what does it make in a year on every $100 put into it?",
+    "simpler": "Your aunt spends $1,000 on a hot dog cart and clears $500 a year. Your uncle spends $100,000 on a restaurant and clears $20,000. He makes far more. But each dollar she put in makes 50 cents a year, and each of his makes 20.",
+    "goal": "You can compare companies by what they make on the money put into them, and ask why one makes more."
+  },
+  "decide": {
+    "title": "Would you lend to {name}, or own it?",
+    "intro": "This is practice, not advice, and nobody marks it. You don't know the price of its shares yet, so “I'd buy it” isn't on the list. A great company can still cost too much.",
+    "found": "This is what you found. **Now say what you make of it.**",
+    "lend": {
+      "prompt": "Would you lend {name} money?",
+      "calls": [
+        {
+          "value": "Safe Cushion",
+          "text": "Yes. I'd expect it all back."
+        },
+        {
+          "value": "Watch Leverage",
+          "text": "Yes, but I'd watch what it owes."
+        },
+        {
+          "value": "Fragile Credit",
+          "text": "No. It's too risky for me."
+        }
+      ],
+      "then": [
+        "Keep one thing in mind.",
+        "Here's what to watch.",
+        "But look at the other side."
+      ]
+    },
+    "own": {
+      "prompt": "Would you want to own a piece of it?",
+      "calls": [
+        {
+          "value": "Watchlist",
+          "text": "Maybe. I'd keep an eye on it."
+        },
+        {
+          "value": "Dig Deeper",
+          "text": "I'd want to know more first."
+        },
+        {
+          "value": "Pass",
+          "text": "No. It isn't for me."
+        }
+      ],
+      "then": [
+        "Keep one thing in mind.",
+        "Here's what to look into.",
+        "But look at the other side."
+      ]
+    },
+    "ideas": {
+      "owes_more": {
+        "text": "If it borrowed much more",
+        "reply": "Add up the loans and the rent again next year. This year it owed {owes|$big}, with {left|$big} left over to pay it from. If the first number grows faster than the second, paying it back takes longer."
+      },
+      "sales_fall": {
+        "text": "If its sales started to fall",
+        "reply": "Then you know its limit: a fall of about {limit|%}. You also know which costs would still be there. Watch the sales line first. It moves before the trouble does."
+      },
+      "makes_less": {
+        "text": "If it made less on the money put in",
+        "reply": "This year it was about {makes|$} on every $100. If that drops while the money put in keeps growing, the new money isn't working as hard as the old."
+      }
+    },
+    "away": "Now turn it into something you can check. Which number would show it first: what it owes, what it sells, or what it makes on $100? Write down the number that would worry you. Next year it'll take you five minutes.",
+    "openers": [
+      "The numbers are with you.",
+      "There's something to that.",
+      "That's a harder case to make here."
+    ]
+  },
+  "companies": {
+    "COST": {
+      "owes": {
+        "opening": [
+          "Before you lend anyone money, you ask who else they owe. {name} has {loans|$big} of loans.",
+          "It has also signed to rent some of its stores for years ahead. A signed promise has to be kept in good years and bad, so it counts too. Add the rent. Then look at what {name} has to pay it with."
+        ],
+        "with_rent": "With the rent it owes **{owes|$big}**. It has twice that in the bank.",
+        "choices": [
+          {
+            "text": "About eight months",
+            "reply": "That pays off the loans and forgets the rent. Flip the switch, and use the whole first tower."
+          },
+          {
+            "text": "About a year",
+            "right": true,
+            "reply": "Right. It owes {owes|$big} and has {left|$big} left over each year. It also has {bank|$big} in the bank already. A lender would sleep well."
+          },
+          {
+            "text": "About three years",
+            "reply": "Put the first tower next to the last one. They're nearly the same height, so one year almost covers it."
+          }
+        ]
+      },
+      "bad_year": {
+        "opening": "When customers stay away, {name} buys fewer groceries. That cost shrinks by itself. Others don't. The stores still need lights, rent and staff.",
+        "question": "{name} runs short when sales fall by about {limit|%}. Delta's limit is about {DAL_limit|%}. Why can {name} take so much more?",
+        "choices": [
+          {
+            "text": "It makes more on every sale.",
+            "reply": "It makes very little: about {keeps|$} on every $100, before interest and tax. What saves it is how much of its cost disappears when sales do."
+          },
+          {
+            "text": "It's a much bigger company.",
+            "reply": "It is bigger. But size doesn't pay bills. If all its costs stayed put, even a small dip in sales would sink it."
+          },
+          {
+            "text": "It can buy fewer goods.",
+            "right": true,
+            "reply": "Right. {shrinking|$big} of its costs is mostly goods for the shelves. Fewer customers, fewer goods. An airline's biggest costs are planes and people, and those stay."
+          }
+        ]
+      },
+      "makes": {
+        "opening": "{name} looks terrible on the first. Now try the second.",
+        "says": {
+          "keeps": "It keeps about **{keeps|$} of every $100** it sells, the least of the five. It sells almost everything cheaply.",
+          "makes": "It makes **{makes|$} on every $100** put in, the most of the five. The same money goes round many times a year."
+        },
+        "question": "{name} keeps {keeps|$} of every $100 it sells. Microsoft keeps {MSFT_keeps|$}. How can {name} make more on the money put in?",
+        "choices": [
+          {
+            "text": "Its money goes round far more often.",
+            "right": true,
+            "reply": "Right. It sells about {round|$} of goods a year for every $1 put in. Microsoft sells less than $1, because its data centers cost so much."
+          },
+          {
+            "text": "It must be charging higher prices.",
+            "reply": "It's known for low ones, and you can see it: only {keeps|$} of every $100 is left."
+          },
+          {
+            "text": "It has fewer owners to share with.",
+            "reply": "The number of owners doesn't change this. It's the profit next to all the money put in, whoever put it there."
+          }
+        ]
+      },
+      "decide": {
+        "lend": {
+          "fits": [
+            "Safe Cushion"
+          ],
+          "for": "It has more in the bank than it owes, and one year of spare cash would nearly clear it.",
+          "against": "It keeps so little of each sale that a price war would hurt."
+        },
+        "own": {
+          "fits": [
+            "Watchlist",
+            "Dig Deeper"
+          ],
+          "for": "It makes about {makes|$} a year on every $100 put in.",
+          "against": "You haven't seen what its shares cost, and everyone already knows it's a good company."
+        }
+      }
+    },
+    "CMG": {
+      "owes": {
+        "opening": [
+          "Ask {name} about its loans and you'll hear a lovely answer. It has none.",
+          "But it rents its restaurants, and it has signed for years ahead. If every customer left tomorrow, that rent would still be due. Count it, and see what the lovely answer was hiding."
+        ],
+        "with_rent": "No loans, and still **{owes|$big} to pay**. That's almost five times what it has in the bank.",
+        "choices": [
+          {
+            "text": "No time. It has no loans.",
+            "reply": "No loans, true. But the landlords have been promised {rent|$big}. Flip the switch and look again."
+          },
+          {
+            "text": "About ten years",
+            "reply": "Put the first tower next to the last one. The last one fits into it about three and a half times, not ten."
+          },
+          {
+            "text": "About three and a half years",
+            "right": true,
+            "reply": "Right. {owes|$big} of rent, and {left|$big} left over each year. The company with no debt turns out to have plenty of it."
+          }
+        ]
+      },
+      "bad_year": {
+        "opening": "With fewer customers, {name} buys fewer avocados and needs fewer people on each shift. The rent stays exactly the same.",
+        "question": "{name} pays no interest at all. So what stops it from surviving any bad year?",
+        "choices": [
+          {
+            "text": "The rent still has to be paid.",
+            "right": true,
+            "reply": "Right. About {staying/all_costs*10|$} of every $10 it spends stays the same, full or empty. A company without loans can still run out of money."
+          },
+          {
+            "text": "Nothing. No loans, no danger.",
+            "reply": "That's how “no debt” sounds. But slide sales down by a third or more and see what happens to the towers."
+          },
+          {
+            "text": "The tax on its profit.",
+            "reply": "No profit, no tax. That's one bill that does disappear in a bad year. Look for the ones that don't."
+          }
+        ]
+      },
+      "makes": {
+        "opening": "Try both for {name}. We counted the rent, as you did in step 1.",
+        "says": {
+          "keeps": "It keeps about **{keeps|$} of every $100** it sells, once the food, the staff and the rent are paid.",
+          "makes": "It makes **{makes|$} on every $100** put in. That counts the restaurants it rents as money put in."
+        },
+        "question": "Leave out the rent, and {name} seems to make {makes_no_rent|$} on every $100 put in. Count it, and it's {makes|$}. Which would you use?",
+        "choices": [
+          {
+            "text": "{makes_no_rent|$}. It has no loans.",
+            "reply": "It has no loans, and it still uses restaurants worth billions. Somebody put those in, and they get paid for it every month."
+          },
+          {
+            "text": "{makes|$}. It needs those restaurants.",
+            "right": true,
+            "reply": "Right. It can't sell a burrito without them. {makes|$} is still good. {makes_no_rent|$} was too good to be true."
+          },
+          {
+            "text": "Neither. They can't both be right.",
+            "reply": "They answer different questions. One leaves out the restaurants it rents, and the other counts them. Ask which one is about the whole business."
+          }
+        ]
+      },
+      "decide": {
+        "lend": {
+          "fits": [
+            "Safe Cushion",
+            "Watch Leverage"
+          ],
+          "for": "It has no loans, and it could take a fall in sales of about {limit|%}.",
+          "against": "It has promised landlords {rent|$big}, and they get paid before you do."
+        },
+        "own": {
+          "fits": [
+            "Watchlist",
+            "Dig Deeper"
+          ],
+          "for": "It makes about {makes|$} a year on every $100 put in, even with the rent counted.",
+          "against": "Its savings shrank this year to buy back shares, and its profit hardly grew."
+        }
+      }
+    },
+    "PG": {
+      "owes": {
+        "opening": [
+          "{name} owes lenders {loans|$big}. That sounds like a company in trouble.",
+          "But a number that big means nothing on its own. You need something to compare it with. First add the rent it has signed for. Then look at what it has in the bank, and at what's left over each year."
+        ],
+        "with_rent": "With the rent it owes **{owes|$big}**. The rent hardly shows, because it rents so little.",
+        "choices": [
+          {
+            "text": "A little over two years",
+            "right": true,
+            "reply": "Right. {owes|$big}, with {left|$big} left over each year. There's a catch, though. {name} pays nearly all of that to its owners, so they'd have to wait."
+          },
+          {
+            "text": "It never could. The bank balance is too small.",
+            "reply": "It doesn't have to pay it all today. Loans come due over many years, and another {left|$big} is left over each year."
+          },
+          {
+            "text": "About ten years",
+            "reply": "Put the first tower next to the last one. The last one fits into it a little more than twice."
+          }
+        ]
+      },
+      "bad_year": {
+        "opening": "If people buy less detergent, {name} makes less of it. That cost shrinks by itself. Its offices and its ads cost the same.",
+        "question": "{name} runs short if its sales fall by about {limit|%}. How worried should a lender be?",
+        "choices": [
+          {
+            "text": "Very. That could happen any year.",
+            "reply": "It could happen to some companies. But ask what {name} sells. How much less detergent would your family use in a bad year?"
+          },
+          {
+            "text": "Not at all. Nothing can hurt it.",
+            "reply": "Nothing is a big word. People can switch to a cheaper brand. It's safer than most, and safe isn't the same as certain."
+          },
+          {
+            "text": "Not very. People still wash their clothes.",
+            "right": true,
+            "reply": "Right. The slider shows what it could take. You have to judge what might come. People put off a vacation long before they stop doing laundry."
+          }
+        ]
+      },
+      "makes": {
+        "opening": "Try both for {name}, and see where it lands among the others.",
+        "says": {
+          "keeps": "It keeps about **{keeps|$} of every $100** it sells. People pay more for a name they trust.",
+          "makes": "It makes about **{makes|$} on every $100** put in. That counts what it paid for all those brands."
+        },
+        "question": "Half of everything {name} lists as its own is brands and companies it bought, such as Gillette. What does that do to the {makes|$} it makes on $100?",
+        "choices": [
+          {
+            "text": "It raises it. Brands cost nothing to keep.",
+            "reply": "They're cheap to keep, and they weren't cheap to buy. The price {name} paid counts as money put in."
+          },
+          {
+            "text": "It lowers it. The brands cost a lot.",
+            "right": true,
+            "reply": "Right. The brands earn money every day, but they weren't free. What a company pays to buy others is money put in, the same as a factory."
+          },
+          {
+            "text": "Nothing. A name isn't a real thing.",
+            "reply": "You can't touch it. But {name} paid real money for it, and people pay more at the store because of it."
+          }
+        ]
+      },
+      "decide": {
+        "lend": {
+          "fits": [
+            "Safe Cushion",
+            "Watch Leverage"
+          ],
+          "for": "People buy its products in good years and bad, and it could take a fall in sales of about {limit|%}.",
+          "against": "It owes {owes|$big} and pays nearly all its spare cash to its owners."
+        },
+        "own": {
+          "fits": [
+            "Watchlist",
+            "Dig Deeper"
+          ],
+          "for": "It makes about {makes|$} a year on every $100 put in, and it does so steadily.",
+          "against": "Its sales grow slowly, so you'd want to know what you pay for all that calm."
+        }
+      }
+    },
+    "MSFT": {
+      "owes": {
+        "opening": [
+          "{name} has more money in the bank than it has loans. So it looks as if it owes nothing at all.",
+          "But it also rents huge data centers, and it has signed for years ahead. Rent like that is due whether customers come or not. Count it, and watch the first tower."
+        ],
+        "with_rent": "That's **{rent|$big} of rent** on top. And it has signed for {not_begun|$big} more that hasn't started yet.",
+        "choices": [
+          {
+            "text": "About seven months",
+            "reply": "That covers the loans and leaves out the rent, which is more than twice as big. Flip the switch and use the whole tower."
+          },
+          {
+            "text": "About two years",
+            "right": true,
+            "reply": "Right. {owes|$big}, with {left|$big} left over each year. Keep the other number in mind, though. Count the {not_begun|$big} that hasn't started, and it's closer to seven years."
+          },
+          {
+            "text": "About ten years",
+            "reply": "Put the first tower next to the last one. The last one fits into it about twice."
+          }
+        ]
+      },
+      "bad_year": {
+        "opening": "If customers leave, {name} needs fewer computers to serve them. That cost shrinks. The people who write its software still get paid.",
+        "question": "Which of these would lower {name}'s limit, so that a smaller fall in sales leaves it short?",
+        "choices": [
+          {
+            "text": "Renting many more data centers",
+            "right": true,
+            "reply": "Right. Rent stays when customers leave, and {not_begun|$big} of it is signed and hasn't started. Every dollar that can't shrink makes a bad year worse."
+          },
+          {
+            "text": "Selling more software",
+            "reply": "More sales push the limit further away, because there's more left before anything goes wrong. Look for something that has to be paid every year."
+          },
+          {
+            "text": "Paying back some of its loans",
+            "reply": "That helps a little: less interest to pay. Look for something that adds to the block that stays the same."
+          }
+        ]
+      },
+      "makes": {
+        "opening": "{name} looks wonderful on the first. Now try the second.",
+        "says": {
+          "keeps": "It keeps about **{keeps|$} of every $100** it sells, the most of the five. Copying software costs almost nothing.",
+          "makes": "It makes **{makes|$} on every $100** put in. That's good, and less than Costco. All those data centers cost money."
+        },
+        "question": "{name} spent {equipment_2y|$big} on equipment two years ago and {equipment|$big} this year. What does it need to keep making {makes|$} on every $100?",
+        "choices": [
+          {
+            "text": "To spend even more next year",
+            "reply": "Spending more makes the pile of money bigger. It keeps making {makes|$} on every $100 only if the profit keeps up."
+          },
+          {
+            "text": "Nothing. It's Microsoft.",
+            "reply": "It has been a great business for a long time. The sum still works the same way for everyone: profit next to the money put in."
+          },
+          {
+            "text": "Profit that grows as fast as the spending",
+            "right": true,
+            "reply": "Right. Every new data center goes on the pile of money put in. If customers don't fill them, the {makes|$} shrinks."
+          }
+        ]
+      },
+      "decide": {
+        "lend": {
+          "fits": [
+            "Safe Cushion",
+            "Watch Leverage"
+          ],
+          "for": "It could take a fall in sales of about {limit|%} and still pay everyone.",
+          "against": "It has signed for {not_begun|$big} of rent that hasn't even started."
+        },
+        "own": {
+          "fits": [
+            "Watchlist",
+            "Dig Deeper"
+          ],
+          "for": "It keeps about {keeps|$} of every $100 it sells and makes {makes|$} on every $100 put in.",
+          "against": "It's putting far more money in than before, and nobody knows yet what that will earn."
+        }
+      }
+    },
+    "LLY": {
+      "owes": {
+        "opening": [
+          "{name}'s loans went from {loans_before|$big} to {loans|$big} in one year. Is that a lot?",
+          "A number like that means nothing on its own. You need something to compare it with. First add the rent it has signed for. Then look at what it has in the bank, and at what's left over each year."
+        ],
+        "with_rent": "With the rent it owes **{owes|$big}**. That's about six times what it has in the bank.",
+        "choices": [
+          {
+            "text": "About one year",
+            "reply": "That compares the last tower with the one in the middle. The first tower is the one that has to be paid."
+          },
+          {
+            "text": "It never could. It owes too much.",
+            "reply": "It doesn't all come due at once. Loans are paid back over many years, and {left|$big} is left over in each of them."
+          },
+          {
+            "text": "About five years",
+            "right": true,
+            "reply": "Right. {owes|$big}, with {left|$big} left over each year. Five years feels short while people line up for its medicines. It would feel very long if they stopped."
+          }
+        ]
+      },
+      "bad_year": {
+        "opening": "A medicine is cheap to make. Finding one takes years of research, and that goes on whether people buy the last one or not.",
+        "question": "Only {shrinking|$big} of {name}'s {all_costs|$big} of costs shrinks with its sales. Yet it could take a fall of about {limit|%}. How?",
+        "choices": [
+          {
+            "text": "It owes almost nothing.",
+            "reply": "It owes {owes|$big}. The interest is a thin slice, so that isn't the danger. But it isn't what saves {name} either."
+          },
+          {
+            "text": "It keeps a lot of every sale.",
+            "right": true,
+            "reply": "Right. About {keeps|$} of every $100 is left, before interest and tax. That's a deep cushion. An airline that keeps {DAL_keeps|$} would be in trouble long before."
+          },
+          {
+            "text": "Its sales can't really fall.",
+            "reply": "They can. Another company may find a better medicine tomorrow. The question is what's left to live on when that happens."
+          }
+        ]
+      },
+      "makes": {
+        "opening": "Try both for {name}, and see where it lands among the others.",
+        "says": {
+          "keeps": "It keeps about **{keeps|$} of every $100** it sells. Nobody else may make its newest medicines.",
+          "makes": "It makes **{makes|$} on every $100** put in. The research isn't in there. The accounts count it as gone."
+        },
+        "question": "{name} spent {research|$big} on research this year. Suppose you count ten years of research as money put in. What happens to its {makes|$}?",
+        "choices": [
+          {
+            "text": "It drops.",
+            "right": true,
+            "reply": "Right. It drops to about {makes_research|$}. Years of research were missing from the money put in. It's still very good, and closer to the truth."
+          },
+          {
+            "text": "It goes up. Research pays off.",
+            "reply": "It may well pay off. But counting it adds years of spending to the money put in, and that pulls the {makes|$} down."
+          },
+          {
+            "text": "Nothing. The research is over.",
+            "reply": "The spending is over, and the medicines it found are still being sold. That's why it belongs in the sum."
+          }
+        ]
+      },
+      "decide": {
+        "lend": {
+          "fits": [
+            "Watch Leverage",
+            "Safe Cushion"
+          ],
+          "for": "It keeps so much of every sale that it could take a fall of about {limit|%}.",
+          "against": "Its loans grew by {loans-loans_before|$big} in one year, and it owes six times what it has in the bank."
+        },
+        "own": {
+          "fits": [
+            "Dig Deeper",
+            "Watchlist"
+          ],
+          "for": "It makes about {makes_research|$} on every $100 put in, even with its research counted.",
+          "against": "A few medicines bring in a lot of the money, and another company could find a better one."
+        }
+      }
+    },
+    "NVDA": {
+      "owes": {
+        "opening": [
+          "{name} could pay back every loan it has this afternoon and hardly notice.",
+          "But you've learned to ask about promises too. Count the rent it has signed for. Then look at what it has in the bank, and at what's left over each year."
+        ],
+        "with_rent": "With the rent it owes **{owes|$big}**. It has more than five times that in the bank.",
+        "choices": [
+          {
+            "text": "About six weeks",
+            "right": true,
+            "reply": "Right. It owes {owes|$big} and has {left|$big} left over in a single year. It has also signed for {not_begun|$big} of rent that hasn't started. Even so, a few months would do."
+          },
+          {
+            "text": "About a year",
+            "reply": "Look at the last tower. What's left over in one year is more than eight times what it owes."
+          },
+          {
+            "text": "About eight years",
+            "reply": "That's the right sum upside down. What's left over each year is about eight times what it owes, not the other way round."
+          }
+        ]
+      },
+      "bad_year": {
+        "opening": "Fewer orders mean fewer chips for {name} to pay for. That cost shrinks by itself. The engineers who design the next one still come to work.",
+        "question": "{name} could lose about {limit|%} of its sales and still pay everyone. Is it a safe thing to own?",
+        "choices": [
+          {
+            "text": "Yes. Nothing can really hurt it.",
+            "reply": "Lenders have little to fear. Owners do. If half the sales went away, {name} would survive, and a piece of it would be worth far less."
+          },
+          {
+            "text": "No. It owes far too much for that.",
+            "reply": "It owes {owes|$big} and has {left|$big} left over each year. Debt isn't the danger here. Ask what happens to an owner when customers leave."
+          },
+          {
+            "text": "Safe to lend to. Less safe to own.",
+            "right": true,
+            "reply": "Right. It could pay its bills in a terrible year. But sales went from {sales_before|$big} to {sales|$big} in one year, and what shoots up can come down. Owners would feel that."
+          }
+        ]
+      },
+      "makes": {
+        "opening": "Try both for {name}. Then ask yourself how long numbers like these can last.",
+        "says": {
+          "keeps": "It keeps about **{keeps|$} of every $100** it sells. Customers want its chips badly enough to pay for them.",
+          "makes": "It makes **{makes|$} on every $100** put in. In one year, that's more than all the money in the business."
+        },
+        "question": "{name} makes {makes|$} a year on every $100 put in. What do you expect other companies to do?",
+        "choices": [
+          {
+            "text": "Give up. It's too far ahead.",
+            "reply": "Some will. But there's a lot of money in being second, and its biggest customers would love a cheaper choice."
+          },
+          {
+            "text": "Try very hard to get in",
+            "right": true,
+            "reply": "Right. A return like that is an invitation. It lasts only if something keeps others out, like a chip nobody else can make. That's what to look into next."
+          },
+          {
+            "text": "Lend it more money",
+            "reply": "They'd be glad to, and it doesn't need any. Think about the companies that would like to sell chips themselves."
+          }
+        ]
+      },
+      "decide": {
+        "lend": {
+          "fits": [
+            "Safe Cushion"
+          ],
+          "for": "It could pay back everything it owes in about six weeks.",
+          "against": "Its sales depend on one boom, and booms end."
+        },
+        "own": {
+          "fits": [
+            "Dig Deeper",
+            "Watchlist"
+          ],
+          "for": "It makes {makes|$} a year on every $100 put in, which almost nobody does.",
+          "against": "Everyone wants a share of that, and you haven't seen what its shares cost."
+        }
+      }
+    },
+    "XOM": {
+      "owes": {
+        "opening": [
+          "{name} owes lenders {loans|$big}. And what it had in the bank fell by more than half this year.",
+          "That sounds bad. Before you decide, add the rent it has signed for. Then compare it with what's left over each year."
+        ],
+        "with_rent": "With the rent it owes **{owes|$big}**. That's nearly five times what it has in the bank.",
+        "choices": [
+          {
+            "text": "It can't. It spent its savings.",
+            "reply": "Its savings did shrink, from {bank_before|$big} to {bank|$big}. But the wells keep bringing in cash: {left|$big} was left over this year."
+          },
+          {
+            "text": "A little over two years",
+            "right": true,
+            "reply": "Right. {owes|$big}, with {left|$big} left over each year. There's a catch, though. This year it paid its owners more than that, so its loans went up."
+          },
+          {
+            "text": "About ten years",
+            "reply": "Put the first tower next to the last one. The last one fits into it a little more than twice."
+          }
+        ]
+      },
+      "bad_year": {
+        "opening": "When oil gets cheaper, {name} pays less for the oil it buys. That cost shrinks by itself. Its wells and refineries cost the same to run.",
+        "question": "Say the price of oil drops by a third, and {name}'s sales drop with it. What does your picture say?",
+        "choices": [
+          {
+            "text": "It'd be fine. It's huge.",
+            "reply": "It is huge, and so are the costs that stay: {staying|$big} of them. Slide sales down past 30% and look at the towers."
+          },
+          {
+            "text": "It'd be fine. It can pump more oil.",
+            "reply": "Every oil company thinks of that, and it pushes the price down further. Slide sales down past 30% and look at the towers."
+          },
+          {
+            "text": "It would be short that year.",
+            "right": true,
+            "reply": "Right. Its limit is a fall of about {limit|%}. Oil prices have dropped by more than that before. So an oil company has to save in the good years."
+          }
+        ]
+      },
+      "makes": {
+        "opening": "Try both for {name}, and see where it lands among the others.",
+        "says": {
+          "keeps": "It keeps about **{keeps|$} of every $100** it sells. That's more than Costco and about the same as Delta.",
+          "makes": "It makes **{makes|$} on every $100** put in, the least of the five. Wells and refineries cost a fortune."
+        },
+        "question": "{name} makes {makes|$} on every $100 put in, the least of the five. What is holding it down?",
+        "choices": [
+          {
+            "text": "It needs a mountain of equipment.",
+            "right": true,
+            "reply": "Right. It has {plants|$big} in wells, refineries and equipment. A normal profit looks small next to a pile like that."
+          },
+          {
+            "text": "It sells too little.",
+            "reply": "It sells {sales|$big} a year, about as much as Costco or Microsoft. The sales are huge. Look at what it takes to make them."
+          },
+          {
+            "text": "It keeps too little of each sale.",
+            "reply": "It keeps {keeps|$} of every $100, more than Costco. And Costco makes far more on the money put in. So that isn't it."
+          }
+        ]
+      },
+      "decide": {
+        "lend": {
+          "fits": [
+            "Safe Cushion",
+            "Watch Leverage"
+          ],
+          "for": "A little over two years of spare cash would clear everything it owes.",
+          "against": "It could take a fall in sales of only about {limit|%}, and oil prices have dropped by more than that."
+        },
+        "own": {
+          "fits": [
+            "Dig Deeper",
+            "Pass"
+          ],
+          "for": "Cash keeps coming in, and {paid|$big} of it went to the owners this year.",
+          "against": "It makes only about {makes|$} a year on every $100 put in, and nobody can control the price of oil."
+        }
+      }
+    },
+    "DAL": {
+      "owes": {
+        "opening": [
+          "{name} owes lenders {loans|$big}. It also rents planes and space at airports, and it has signed for years ahead.",
+          "That rent is due whether the planes are full or empty, so it counts too. Add it. Then look at what {name} has to pay it with."
+        ],
+        "with_rent": "With the rent it owes **{owes|$big}**. That's nearly five times what it has in the bank.",
+        "choices": [
+          {
+            "text": "More than five years",
+            "right": true,
+            "reply": "Right. {owes|$big}, with {left|$big} left over each year. Five years is a long time for an airline. A lot can go wrong with fuel, weather and the economy before then."
+          },
+          {
+            "text": "Between three and four years",
+            "reply": "That pays off the loans and forgets the rent on planes and airports. Flip the switch, and use the whole first tower."
+          },
+          {
+            "text": "About one year",
+            "reply": "That compares the last tower with the one in the middle. The first tower is the one that has to be paid."
+          }
+        ]
+      },
+      "bad_year": {
+        "opening": "Flying less saves {name} fuel. That cost shrinks by itself. But the planes still have to be paid for, and so do the pilots.",
+        "question": "One seat in seven that used to be sold is now empty. Why is that enough to leave {name} short?",
+        "choices": [
+          {
+            "text": "The interest on its loans is huge.",
+            "reply": "Interest is the thinnest block in the picture. Even with no loans at all, a fall in sales of {limit_no_interest|%} would eat the whole profit."
+          },
+          {
+            "text": "Planes and crews cost the same, full or empty.",
+            "right": true,
+            "reply": "Right. {staying|$big} of its costs stays put. That's why airlines fight for every passenger, and why they get into trouble so fast."
+          },
+          {
+            "text": "Empty seats burn more fuel.",
+            "reply": "A lighter plane burns a little less, if anything. Fuel isn't the problem. Look for the block that doesn't move."
+          }
+        ]
+      },
+      "makes": {
+        "opening": "Try both for {name}, and see where it lands among the others.",
+        "says": {
+          "keeps": "It keeps about **{keeps|$} of every $100** it sells, once fuel, crews and planes are paid for.",
+          "makes": "It makes about **{makes|$} on every $100** put in. Planes cost a lot, and rivals keep tickets cheap."
+        },
+        "question": "What would help {name} most to make more than {makes|$} on every $100?",
+        "choices": [
+          {
+            "text": "Buying many more planes to fly",
+            "reply": "That adds sales, and it adds money put in as well. What it makes on each $100 stays about where it is."
+          },
+          {
+            "text": "Borrowing much more from lenders",
+            "reply": "Borrowed money is money put in too. It changes who put it in. It doesn't change what the planes earn."
+          },
+          {
+            "text": "Filling more seats on the planes it has",
+            "right": true,
+            "reply": "Right. The planes are already there, so the extra sales need no new money. That's how a business with thin profits makes a good return."
+          }
+        ]
+      },
+      "decide": {
+        "lend": {
+          "fits": [
+            "Watch Leverage",
+            "Fragile Credit"
+          ],
+          "for": "In a normal year it earns enough to pay its interest almost seven times.",
+          "against": "It could take a fall in sales of only about {limit|%} before it can't pay everyone."
+        },
+        "own": {
+          "fits": [
+            "Dig Deeper",
+            "Pass"
+          ],
+          "for": "It makes about {makes|$} a year on every $100 put in, which is decent for an airline.",
+          "against": "One bad year can wipe out the profit, and airlines have had plenty of those."
+        }
+      }
+    }
+  }
+}

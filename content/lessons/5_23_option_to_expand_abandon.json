@@ -1,0 +1,502 @@
+{
+ "session_id": "session.5_23_option_to_expand_abandon",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Two losing steps can add up to a good plan",
+   "concept_ids": [
+    "concept.npv_and_irr",
+    "concept.intrinsic_value_foundation"
+   ],
+   "opening": [
+    "You work for Ambev, a drinks company in Brazil. Selling its guaraná soda in America's big cities would cost $500 million and bring in $400 million.",
+    "The rest of the country costs $1 billion and brings in $750 million. Both lose money. But a hit could bring in $2 billion, and after a flop you'd stop.",
+    "Going on only after a hit is an **option to expand**. How likely must a hit be?"
+   ],
+   "simpler": "You take your hot sauce to a Saturday market in the next town. After paying for the table, you'll be down $50. If people pull a face, you never go back. If it's gone by noon, you'll be there every week, and that pays well. It cost you $50 to find out.",
+   "scene": {
+    "title": "Guaraná soda goes to America",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "chance",
+      "label": "Chance that America loves it",
+      "min": 0.0,
+      "max": 0.5,
+      "step": 0.05,
+      "start": 0.05,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "mean",
+      "formula": "round(chance*900e6-(1-chance)*100e6)"
+     }
+    ],
+    "view": {
+     "kind": "tree",
+     "root": "On average",
+     "branches": [
+      {
+       "label": "America loves it",
+       "chance": "chance",
+       "value": "900e6",
+       "tone": "green",
+       "twigs": []
+      },
+      {
+       "label": "It flops, so you stop",
+       "chance": "1-chance",
+       "value": "0-100e6",
+       "tone": "red",
+       "twigs": []
+      }
+     ],
+     "fmt": "$big"
+    },
+    "say": [
+     {
+      "when": "chance==0",
+      "text": "With no chance of a hit, the big cities are only a way to **lose $100 million**."
+     },
+     {
+      "when": "mean<0",
+      "text": "A hit makes $1 billion, less the $100 million the cities lost. It's too rare, so on average you **lose {0-mean|$big}**."
+     },
+     {
+      "when": "abs(mean)<1",
+      "text": "One hit in ten pays for the nine flops. **You break even.**"
+     },
+     {
+      "when": "chance<0.2",
+      "text": "**Worth starting.** You'd flop 85 times in 100, and on average you're still {mean|$big} ahead."
+     },
+     {
+      "when": "abs(chance-0.25)<0.01",
+      "text": "At one in four, you're {mean|$big} ahead. Prof. Damodaran's formula allows for every ending in between, and says **$134 million**."
+     },
+     {
+      "text": "On average you're **{mean|$big} ahead**. A flop still costs $100 million and never more, because you stop."
+     }
+    ],
+    "task": {
+     "text": "Raise the chance until the plan is worth starting.",
+     "done": "mean>1"
+    }
+   },
+   "question": {
+    "prompt": "A soup company wants to sell in India. The first step, two cities, should lose $10 million. The second, the whole country, would lose $20 million if they did it today. \"So the plan loses $30 million,\" says the accountant. What has he missed?",
+    "choices": [
+     {
+      "text": "Nothing. Two losing steps make a bigger loss.",
+      "reply": "That's right if they've promised to do both. They haven't. After the two cities they'll know more, and they can stop. In the picture, a flop costs you the big cities and nothing after that.",
+      "correct": false
+     },
+     {
+      "text": "They don't have to take the second step.",
+      "reply": "Right. If the two cities go badly, the second step never happens and that $20 million is never lost. If they go well, it could earn far more. He added up a loss they don't have to take.",
+      "correct": true
+     },
+     {
+      "text": "The first step could go better than they think.",
+      "reply": "It could. But his sum is off even if the first step goes exactly as planned. Look again at what he did with the second one.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can explain why a company might start something it expects to lose money on.",
+   "notes": "His made-up case for Ambev, $ millions: the big cities cost 500 and are worth 400, so -100. The rest costs 1,000 and is worth 750 today, to be decided within five years. He says that 750 could become 2,000, so a hit makes 2,000 - 1,000 - 100 = 900. The two endings and their chances are ours. Break-even is one in ten, and one in four gives +150. He gets +134 with an option formula: the choice is worth 234, less the 100. He uses the uncertainty of US drinks companies (34.25% a year) and doesn't say which safe rate; about 6.5% gives his 234, but that's our working, not his. His point: not knowing much works in your favor here. Proper names: negative net present value, payoff diagram.",
+   "clip": {
+    "video_id": "8ymeDSfEzrA",
+    "start": 262,
+    "end": 365,
+    "title": "Session 23: The Options to Expand and Abandon"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "\"It's strategic,\" says the boss. What do you ask?",
+   "concept_ids": [
+    "concept.intrinsic_value_foundation",
+    "concept.risk_and_diversification"
+   ],
+   "opening": [
+    "A hotel company plans ten hotels in China, and expects to lose money on them. \"It's strategic,\" says the boss. \"If they do well, we'll open a hundred more.\"",
+    "If the ten do well, every other hotel company will see it too. So Prof. Damodaran asks two things. Do you need the first step to take the second? And will the second step be yours alone? Change the answers, and see where the plan lands."
+   ],
+   "simpler": "You rent a park corner to juggle for tourists, and lose money the first week. Then crowds start to come, and next week there are six jugglers. You paid to find the good corner, and they got it for free. If the city had let only you juggle there, that losing week would have been worth it.",
+   "scene": {
+    "title": "Ten losing hotels in China. Worth it?",
+    "controls": [
+     {
+      "type": "switch",
+      "id": "license",
+      "label": "Only you may build 100 more",
+      "start": false
+     },
+     {
+      "type": "switch",
+      "id": "rival",
+      "label": "A rival opens ten first",
+      "start": false
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "map",
+     "x": {
+      "label": "Do you need the first step?",
+      "low": "Not really",
+      "high": "Yes"
+     },
+     "y": {
+      "label": "Is the next step yours alone?",
+      "low": "No",
+      "high": "Yes"
+     },
+     "corners": [
+      "Go straight in",
+      "Worth starting",
+      "Don't bother",
+      "Others follow you"
+     ],
+     "points": [
+      {
+       "label": "Your ten hotels",
+       "x": "if(rival,0.24,0.76)",
+       "y": "if(license,0.6,0.28)",
+       "tone": "blue"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "license and rival",
+      "text": "The rival ran your test for free, and only you may build more. **Skip the losing ten** and go when it pays."
+     },
+     {
+      "when": "license",
+      "text": "Now the next 100 would be yours alone. The ten haven't changed, and **they're worth losing money on**."
+     },
+     {
+      "when": "rival",
+      "text": "The rival is paying to find out. If it goes well you can follow, like everyone else. **No need to lose money.**"
+     },
+     {
+      "text": "Your ten would show if guests come. But if they do, **every other hotel company can follow you in**."
+     }
+    ],
+    "task": {
+     "text": "Make the ten hotels worth losing money on.",
+     "done": "license and not rival"
+    }
+   },
+   "question": {
+    "prompt": "A chocolate maker wants to open a shop in Japan, at a loss, to see if people there like its chocolate. Nobody can copy its recipe. And stores in Tokyo already sell out of it every week. What do you tell the boss?",
+    "choices": [
+     {
+      "text": "Go ahead. Nobody else can make it, so it'll pay off.",
+      "reply": "Owning the recipe answers one question. The other is still open: what would a losing shop teach you? Turn on the rival in the picture to see a plan that doesn't need its first step.",
+      "correct": false
+     },
+     {
+      "text": "You don't need the losing shop. You know they like it.",
+      "reply": "Right. A losing first step is a way to find something out, and those stores have found it out already. The recipe is the company's own, so it can open shops that pay from the start.",
+      "correct": true
+     },
+     {
+      "text": "Don't. If it goes well, others will do the same.",
+      "reply": "That's the right worry for the hotels. Here nobody can copy the recipe, so what comes next belongs to the company. Ask the other question: does it need to lose money to find out?",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can test a \"strategic\" plan with two questions before anyone pays for the first step.",
+   "notes": "His example is Marriott: ten hotels in China that lose money, then perhaps a hundred more. What stops Hilton or Holiday Inn from doing the same? For Ambev the answer is better, because guaraná is its own drink. The map follows his slide, which has two scales: how necessary the first investment is for the second, and how exclusive the second one is. The license, the rival and the exact spots are ours. His full list has a third question: once you've expanded, what will keep competitors out? This builds on the landlord's promise from two lessons back: a chance is worth paying for when it's yours alone.",
+   "clip": {
+    "video_id": "8ymeDSfEzrA",
+    "start": 472,
+    "end": 541,
+    "title": "Session 23: The Options to Expand and Abandon"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "You'd say yes to a losing deal if it had a way out",
+   "concept_ids": [
+    "concept.npv_and_irr",
+    "concept.intrinsic_value_foundation"
+   ],
+   "opening": [
+    "Lear makes small jets and wants help with a bigger plane. You run Airbus. You'd put in $500 million for a share worth $480 million, so you say no.",
+    "Then Lear offers to buy you out at a set price, any time for five years.",
+    "A way out like that is an **option to abandon**. The hill sketches where your share could end up. Prof. Damodaran's formula says what the way out is worth."
+   ],
+   "simpler": "A year at the gym costs $500, and you may hate it. Then the gym makes you an offer. Quit in the first month, and you get $400 back. You're as likely to hate it as before. But now a mistake costs you $100, not $500. You sign up.",
+   "scene": {
+    "title": "You put $500 million into a new plane",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "buyout",
+      "label": "Lear buys you out for",
+      "min": 0.0,
+      "max": 450000000.0,
+      "step": 50000000.0,
+      "start": 0.0,
+      "fmt": "$big"
+     }
+    ],
+    "values": [
+     {
+      "id": "deal",
+      "formula": "round((if(buyout>0,call(480e6,buyout,5,6%,0.4,1/30)-480e6*exp(-5/30)+buyout*exp(-0.3),0)-20e6)/1e6)*1e6"
+     }
+    ],
+    "view": {
+     "kind": "hill",
+     "axis": {
+      "label": "What your share could be worth in five years",
+      "lo": "0",
+      "hi": "1000000000.0",
+      "fmt": "$big"
+     },
+     "hills": [
+      {
+       "mean": "480e6",
+       "sd": "200e6",
+       "tone": "violet"
+      }
+     ],
+     "shade": {
+      "lo": "0",
+      "hi": "buyout",
+      "label": "Lear pays",
+      "tone": "green"
+     },
+     "marks": [
+      {
+       "value": "500e6",
+       "label": "You put in $500M"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "buyout==0",
+      "text": "You and Lear share the plane. You'd pay $500 million for a part worth $480 million, and **lose $20 million**."
+     },
+     {
+      "when": "buyout<=100e6",
+      "text": "Your share will hardly ever fall below {buyout|$big}, so that promise adds little. You'd still **lose {0-deal|$big}**."
+     },
+     {
+      "when": "deal<0",
+      "text": "If your share falls below {buyout|$big}, Lear buys it. That helps, and the deal still loses **{0-deal|$big}**."
+     },
+     {
+      "when": "buyout==400e6",
+      "text": "Prof. Damodaran's own example. The way out is worth $73 million, so a $20 million loss becomes a **$53 million gain**."
+     },
+     {
+      "when": "buyout<=250e6",
+      "text": "Knowing you'd get half your money back is enough. It's the same plane, and the deal is now **{deal|$big} ahead**."
+     },
+     {
+      "text": "Lear covers every bad ending below {buyout|$big}. The deal is now **{deal|$big} ahead**."
+     }
+    ],
+    "task": {
+     "text": "Raise the buyout price until you'd say yes.",
+     "done": "deal>0"
+    }
+   },
+   "question": {
+    "prompt": "Two delivery firms earn the same today. One rents its vans month by month, and pays a little extra for that. The other signed a ten-year lease. Nobody knows if drones will do this work in five years. Which would you rather own?",
+    "choices": [
+     {
+      "text": "Either one, because they earn the same today",
+      "reply": "Today they do. The difference shows up in a bad year, when one can stop and the other can't. Slide the buyout price down to zero and see what having no way out does.",
+      "correct": false
+     },
+     {
+      "text": "The one with the lease, because it pays less",
+      "reply": "It pays less as long as things go well. If drones take over, it's stuck paying for parked vans. When you can't see that far ahead, being able to stop is worth something.",
+      "correct": false
+     },
+     {
+      "text": "The one that rents month by month",
+      "reply": "Right. If drones take over, it hands back the vans and stops losing money. The other one keeps paying for years. That little extra is the price of a way out.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can say what a way out is worth, and tell which businesses have one.",
+   "notes": "His made-up case, $ millions: Airbus puts in 500 for a share worth 480, so -20. Lear will buy the share back for 400 any time in five years. With a 6% safe rate, a variance of 0.16 and a 30-year project, that right is worth 73.23, so -20 + 73 = +53. At other buyout prices the picture runs his formula again; the deal turns good near $233 million. The hill is only our sketch, and no amount is worked out from it. He says this doesn't mean Airbus will say yes, only that it's likelier. Proper names: put option, joint venture, salvage value. His wider point: easy exits make a company worth more.",
+   "clip": {
+    "video_id": "8ymeDSfEzrA",
+    "start": 593,
+    "end": 722,
+    "title": "Session 23: The Options to Expand and Abandon"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "How he got to $134 million",
+   "text": "He used a formula made for options. It asks what the rest of America is worth today, what it costs, how long you can wait, what safe money earns, and how far the guess could swing. He gave it five years, and the swings of a typical American drinks company. The choice came out at $234 million. The cities lose $100 million of that.",
+   "clip": {
+    "video_id": "8ymeDSfEzrA",
+    "start": 365,
+    "end": 441,
+    "title": "Session 23: The Options to Expand and Abandon"
+   }
+  },
+  {
+   "title": "An excuse that's always handy",
+   "text": "Once people hear about this idea, they find it everywhere. He's seen companies defend bad projects in China, or in smartphones, by saying they'll lead to something bigger. Sometimes it's true. But the bigger the market sounds, the easier that is to say, so ask your two questions.",
+   "clip": {
+    "video_id": "8ymeDSfEzrA",
+    "start": 445,
+    "end": 473,
+    "title": "Session 23: The Options to Expand and Abandon"
+   }
+  },
+  {
+   "title": "What keeps others out, weakest first",
+   "text": "Being first is the weakest: others watch and follow. Being better at something gives you a head start, until they catch up. A famous name helps for longer. A license that only a few companies get is stronger still. A patent is the strongest, because until it runs out nobody else may make the thing at all.",
+   "clip": {
+    "video_id": "8ymeDSfEzrA",
+    "start": 496,
+    "end": 528,
+    "title": "Session 23: The Options to Expand and Abandon"
+   }
+  },
+  {
+   "title": "Where to look for a way out",
+   "text": "When he looks at a company, he asks how easily it could shrink. Are its contracts short? Does pay go up and down with sales? Things like that often cost a little extra. In return, the company can stop losing money sooner. He'd pay more for one that can bend.",
+   "clip": {
+    "video_id": "8ymeDSfEzrA",
+    "start": 723,
+    "end": 765,
+    "title": "Session 23: The Options to Expand and Abandon"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "You want to sell a snack in Brazil. The first step costs $150 million and should bring in $100 million. If it goes well you could expand, and nobody else could. How much must that chance to expand be worth before you say yes?",
+   "choices": [
+    {
+     "text": "More than $150 million",
+     "reply": "You do spend $150 million. But $100 million of it should come back. Only the $50 million you don't get back has to be made up.",
+     "correct": false
+    },
+    {
+     "text": "More than $50 million",
+     "reply": "Right. The first step loses $50 million, and that's the price of the chance. If the chance is worth more than that, the plan is worth starting.",
+     "correct": true
+    },
+    {
+     "text": "Nothing makes it worth it. The first step loses money.",
+     "reply": "It does lose money if it stands alone. It also opens a door that nobody else can use, and that can be worth more than the loss.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "Which of these first steps would you be happiest to lose a little money on?",
+   "choices": [
+    {
+     "text": "The first bubble tea shop in town",
+     "reply": "Being first gets you noticed. If it's a hit, though, there'll be three more on the same street by next year.",
+     "correct": false
+    },
+    {
+     "text": "A small mine, where only you may dig",
+     "reply": "Right. If the small mine finds something, nobody else may dig there. The big step that follows is yours alone.",
+     "correct": true
+    },
+    {
+     "text": "A food truck with a very funny name",
+     "reply": "People may remember it. But the day you prove people want tacos there, another truck can park beside yours.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "An analyst says a small social media company is worth more than its numbers show, because online advertising is a huge market. When would you agree?",
+   "choices": [
+    {
+     "text": "Never, because only today's numbers count",
+     "reply": "Today's numbers leave out what a company might be able to do later. That can be worth paying for, if it's a chance others don't have.",
+     "correct": false
+    },
+    {
+     "text": "Always, because a huge market means a huge chance",
+     "reply": "It's a huge chance for everybody who wants to try. That makes it worth very little extra to this one company, unless something keeps the others out.",
+     "correct": false
+    },
+    {
+     "text": "If its users give it a way in that others don't have",
+     "reply": "Right. A huge market is open to everybody. The company needs something of its own that others can't easily copy, and its users might be that.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "For which of these would the right to walk away be worth the most?",
+   "choices": [
+    {
+     "text": "A huge company's small, risky one-year project",
+     "reply": "It's risky, so a way out has some value. But it'll be over in a year, and a failure would hardly show in the accounts.",
+     "correct": false
+    },
+    {
+     "text": "A small company's huge, safe twenty-year project",
+     "reply": "It's big and it's long. But if it's safe, they'll almost never want to leave, so the right to leave isn't worth much.",
+     "correct": false
+    },
+    {
+     "text": "A small company's huge, risky twenty-year project",
+     "reply": "Right. A lot can change in twenty years, and a failure that size could sink a small company. That's when a way out matters most.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "You put $100,000 into a friend's karaoke bar. In return, he promises to buy your share for $80,000 whenever you ask in the next three years. If he keeps his word, what's the most you can lose?",
+   "choices": [
+    {
+     "text": "$20,000",
+     "reply": "Right. However badly the bar does, you can hand your share back for $80,000. That only works if your friend still has $80,000, so think about that too.",
+     "correct": true
+    },
+    {
+     "text": "Nothing, because he'll buy it back",
+     "reply": "He'll buy it back for less than you paid. The part he doesn't cover is still yours to lose.",
+     "correct": false
+    },
+    {
+     "text": "$100,000",
+     "reply": "That's what you'd risk without his promise. With it, you can always get $80,000 back.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

@@ -1,0 +1,498 @@
+{
+ "session_id": "session.6_27_pure_arbitrage",
+ "steps": [
+  {
+   "step": 1,
+   "title": "The same mangoes, two prices. What would you do?",
+   "concept_ids": [
+    "concept.arbitrage_strategies",
+    "concept.market_efficiency"
+   ],
+   "opening": [
+    "At the north end of the market, a crate of mangoes costs $10. At the south end, a restaurant pays $14 for the very same crate. You've got a cart and a free morning.",
+    "Buy here, sell there, keep the difference. Both prices are set, so you can't lose. A sure profit from one thing at two prices is called **arbitrage**. If it's so easy, why isn't everyone rich? Make some trips and watch the prices."
+   ],
+   "simpler": "At one lunch table, Ana gives two cookies for an apple. At the next, Ben gives an apple for one cookie. You run back and forth, a cookie richer each time. Then the other kids see what you're up to. Soon Ben wants two cookies for an apple as well, and the game is over.",
+   "scene": {
+    "title": "Carrying mangoes to where they cost more",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "n",
+      "label": "Trips you've made",
+      "min": 0.0,
+      "max": 8.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "total",
+      "formula": "40*n-2.5*n*(n-1)"
+     }
+    ],
+    "view": {
+     "kind": "flow",
+     "nodes": [
+      {
+       "id": "north",
+       "label": "North end",
+       "icon": "bag",
+       "big": "{10+n/4|$2}{if(n>0 and n<8,\" ↑\",\"\")|s}",
+       "tone": "slate"
+      },
+      {
+       "id": "you",
+       "label": "You",
+       "icon": "person",
+       "big": "{total|+$}",
+       "tone": "blue"
+      },
+      {
+       "id": "south",
+       "label": "Restaurant",
+       "icon": "shop",
+       "big": "{14-n/4|$2}{if(n>0 and n<8,\" ↓\",\"\")|s}",
+       "tone": "slate"
+      }
+     ],
+     "arrows": [
+      {
+       "start": "you",
+       "end": "north",
+       "label": "you pay",
+       "tone": "red"
+      },
+      {
+       "start": "south",
+       "end": "you",
+       "label": "you get",
+       "tone": "green"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "n==0",
+      "text": "The same crate, **$4 apart**. Each trip carries ten, so the first one earns you $40."
+     },
+     {
+      "when": "n<8",
+      "text": "You've made {total|$}. The north runs low and the restaurant fills up, so **the gap is down to {4-n/2|$2}**."
+     },
+     {
+      "text": "Both ends now say $12. **One thing can't stay at two prices**, because somebody always does what you did."
+     }
+    ],
+    "task": {
+     "text": "Keep going until there's nothing left to gain.",
+     "done": "n>=8"
+    }
+   },
+   "question": {
+    "prompt": "The store on your corner sells a phone charger for $15. The airport sells the same one for $30, and has for years. Why hasn't somebody's arbitrage closed the gap?",
+    "choices": [
+     {
+      "text": "Nobody has noticed, because they're miles apart.",
+      "reply": "Every traveler notices. They grumble and pay. Noticing isn't enough, though. To close the gap you'd have to sell chargers at the airport for $30, and the store won't buy yours.",
+      "correct": false
+     },
+     {
+      "text": "The gap is too small for anyone to bother with.",
+      "reply": "Twice the price is a huge gap. Plenty of people would bother if they could. Look at the picture again, and ask who'd be buying the charger from you.",
+      "correct": false
+     },
+     {
+      "text": "The airport sells at $30. It won't buy yours at $30.",
+      "reply": "Right. Arbitrage needs two open doors, one to buy through and one to sell through. The restaurant was buying. The airport store isn't. When one door is shut, two prices can last for years.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can spot a sure profit hiding in two prices, and say why it doesn't last.",
+   "notes": "Invented market. Each trip of ten crates lifts one price 25 cents and lowers the other 25 cents, so eight trips earn 40+35+30+25+20+15+10+5 = $180. His version: two investments that will pay exactly the same money at the same times have to cost the same. If they don't, buy the cheap one, sell the expensive one and keep the difference, with no risk and none of your own money. In markets you can sell something you've borrowed (selling short), so you don't need a cart. Full name: pure arbitrage. He also shows it with options: sell a call, buy a put and buy the share, and you're left with the same sum whatever the price does (put-call parity).",
+   "clip": {
+    "video_id": "d8XtxUP2JPA",
+    "start": 32,
+    "end": 76,
+    "title": "Session 27 (of 42): Too Good to be True - Pure Arbitrage"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "A price for next year, and nobody has to guess",
+   "concept_ids": [
+    "concept.arbitrage_strategies"
+   ],
+   "opening": [
+    "You run a coffee stall, and you'll need a sack of beans in a year. You could borrow money, buy it today and pay to store it. Or you could agree on a price now, and pay when it comes.",
+    "An expert says beans will cost $150, so you're about to agree on $150.",
+    "Agreeing now on a price for later is called a **futures contract**. Slide until nobody can make a sure profit."
+   ],
+   "simpler": "You want a rug for spring. You could buy it today for $50 and pay a neighbor $5 to keep it dry. Or the seller keeps it, you shake hands on a price now, and you pay in spring. He'd ask for about $55. If he asked for $80, you'd buy it today.",
+   "scene": {
+    "title": "Two ways to get a sack of coffee next year",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "f",
+      "label": "Price you agree on for next year",
+      "min": 80.0,
+      "max": 160.0,
+      "step": 10.0,
+      "start": 150.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "Buy it today",
+       "parts": [
+        {
+         "label": "Storage",
+         "value": "14",
+         "tone": "slate"
+        },
+        {
+         "label": "Interest",
+         "value": "6",
+         "tone": "amber"
+        },
+        {
+         "label": "Sack today",
+         "value": "100",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "Agree on a price",
+       "parts": [
+        {
+         "label": "Paid next year",
+         "value": "f",
+         "tone": "violet"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "f==120",
+      "text": "Both ways cost $120, so **there's nothing to grab**. The expert's guess never came into it."
+     },
+     {
+      "when": "f>120",
+      "text": "At {f|$}, someone can buy a sack today, store it, and sell it to you. **A sure {f-120|$} for them.**"
+     },
+     {
+      "text": "At {f|$}, anyone with a sack can sell it now and agree to buy it back. **A sure {120-f|$} for them.**"
+     }
+    ],
+    "task": {
+     "text": "Slide until nobody can make a sure profit.",
+     "done": "f==120"
+    }
+   },
+   "question": {
+    "prompt": "You need a bar of gold in a year. A bar costs $1,000 today, a year's loan costs 5%, and your bank will store it for free. A dealer says: agree now to pay $1,200 next year. What do you do?",
+    "choices": [
+     {
+      "text": "Say no, and buy a bar today with the loan.",
+      "reply": "Right. That way the same bar costs you $1,050, and you know it today. You don't need any opinion about where gold is going.",
+      "correct": true
+     },
+     {
+      "text": "Wait a year, and see what gold costs then.",
+      "reply": "Then you're guessing. It could be cheaper, or a lot more expensive. With the loan you'd know the cost today: $1,050. Set the picture to $120 and see how the pieces add up.",
+      "correct": false
+     },
+     {
+      "text": "Say yes, if you think gold will pass $1,200.",
+      "reply": "If it does, you'd come out ahead. But you'd be $150 further ahead with the loan, because that gets you the same bar on the same day for $1,050.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can work out a fair price to agree on today for something you'll get next year.",
+   "notes": "Invented sack: $100 today + 6% interest + $14 storage = $120. His rule for anything you can store: futures price = today's price + interest + storage. It isn't a forecast, he stresses, because it's tied to today's price. If it's too low, an owner sells at $100, earns $6, saves $14 of storage and buys back at the agreed price. The same rule fits other things: for a stock index take off the dividends, for a bond take off its interest, for a currency use the gap between two interest rates. Proper names: spot price, cost of carry.",
+   "clip": {
+    "video_id": "d8XtxUP2JPA",
+    "start": 213,
+    "end": 320,
+    "title": "Session 27 (of 42): Too Good to be True - Pure Arbitrage"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "A trade that can't lose, until you pay for the loan",
+   "concept_ids": [
+    "concept.arbitrage_strategies",
+    "concept.trading_costs_and_taxes"
+   ],
+   "opening": [
+    "Prof. Damodaran calls arbitrage a money machine. In his example you borrow dollars, swap them for Swiss francs, earn a year's interest, and swap back at a price agreed on day one. Your $10,000 becomes $10,284, for certain.",
+    "Prof. Damodaran's loan costs 2%. Giant banks can borrow that cheaply. You can't. The gain is small, so every cost bites. Slide your loan rate up and see how long the machine runs."
+   ],
+   "simpler": "A shop two towns away pays $1 more for every scarf. That's a sure dollar each. But the bus costs $4, and you can only carry two. You'd come home $2 poorer. A trader with a truck and a thousand scarves makes the same trip and does very well.",
+   "scene": {
+    "title": "Borrow $10,000, make a sure trade, pay it back",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "rate",
+      "label": "What your loan costs",
+      "min": 0.01,
+      "max": 0.1,
+      "step": 0.01,
+      "start": 0.02,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "earn",
+      "formula": "10000*(1.01*1.12/1.1-1)"
+     },
+     {
+      "id": "left",
+      "formula": "earn-10000*rate"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "The trade earns",
+       "value": "earn",
+       "tone": "green"
+      },
+      {
+       "label": "The loan costs",
+       "value": "10000*rate",
+       "tone": "red"
+      },
+      {
+       "label": "Left for you",
+       "value": "left",
+       "tone": "auto"
+      }
+     ],
+     "fmt": "$",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "rate<=2%",
+      "text": "Borrow at {rate|%}, and this sure trade leaves you **{left|$}**. On $100 million, that's about {round(left)*10000|$}."
+     },
+     {
+      "when": "rate==3%",
+      "text": "One more point of interest, and your sure profit is a **sure loss of {-left|$}**."
+     },
+     {
+      "text": "Borrow at {rate|%}, and it costs you **{-left|$}** a year. It only ever worked for people who borrow cheaply."
+     }
+    ],
+    "task": {
+     "text": "Find the loan rate that turns it into a loss.",
+     "done": "left<0"
+    }
+   },
+   "question": {
+    "prompt": "A website offers a risk-free 9% a year to anyone with $500. Banks pay 3%. What tells you it isn't real arbitrage?",
+    "choices": [
+     {
+      "text": "Real arbitrage never happens, so it has to be fake.",
+      "reply": "It does happen, for a moment. The franc trade in the picture is the real kind. But look what it pays: $84 on $10,000, and only to someone who borrows at 2%. Put 9% beside that.",
+      "correct": false
+     },
+     {
+      "text": "If it were, giants would have swept it up already.",
+      "reply": "Right. They borrow by the billion, at rates you'll never see. A sure 9% would be gone in minutes. If it's still waiting for you, there's a risk nobody has mentioned.",
+      "correct": true
+     },
+     {
+      "text": "$500 is too little to make money on a sure thing.",
+      "reply": "It's far too little for a tiny gap. But this gap is huge, so $500 would do nicely. That's the odd part. Why would anyone with billions leave it for you?",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can check whether a \"sure\" profit would survive your own costs.",
+   "notes": "His numbers: a franc costs $1.10 today, a year's contract sells it at $1.12, dollars cost 2%, francs earn 1%. $1.10 x 1.02 = $1.1220 owed; 1.01 x $1.12 = $1.1312 back. Profit: 1.1312 - 1.1220 = $0.0092 a franc. His slide prints $0.0090, a slip in the last subtraction; everything above it is right, so we use 0.0092. The total is our sum. On $10,000: $283.64 earned, $83.64 left at 2%, and it breaks even at 2.84%. Real gaps, he says, are 1 or 2% (his slide: often a few hundredths of a percent), so you need a hundred million or more, tiny costs and speed. His view: it isn't for individual investors, and even for giants it's no long-term plan.",
+   "clip": {
+    "video_id": "d8XtxUP2JPA",
+    "start": 1516,
+    "end": 1596,
+    "title": "Session 27 (of 42): Too Good to be True - Pure Arbitrage"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "A $40 ticket to a $50 share",
+   "text": "A share sells for $50. For $8, you can buy the right to get it for $40. So you pay $48 in all, sell for $50, and pocket $2 for certain. Prof. Damodaran says this is the easiest arbitrage of all, and almost impossible to find. Anyone could spot it, so nobody leaves it lying around.",
+   "clip": {
+    "video_id": "d8XtxUP2JPA",
+    "start": 979,
+    "end": 1053,
+    "title": "Session 27 (of 42): Too Good to be True - Pure Arbitrage"
+   }
+  },
+  {
+   "title": "Build a big bond from small ones",
+   "text": "A ten-year government bond pays you fixed amounts on set dates. You could buy ten smaller bonds, one for each year, and get exactly the same payments. So the set of ten and the big one have to cost the same. With company bonds it's harder, because no two companies are equally likely to pay you back.",
+   "clip": {
+    "video_id": "d8XtxUP2JPA",
+    "start": 1341,
+    "end": 1392,
+    "title": "Session 27 (of 42): Too Good to be True - Pure Arbitrage"
+   }
+  },
+  {
+   "title": "The gaps appear when something's new",
+   "text": "In the early 1980s, people began trading bundles of home loans. Nobody was sure what they were worth, because families sometimes pay a loan off early. Those who worked it out first made money. Then everyone else learned, and the gaps closed. Prof. Damodaran says it's been the same with other new kinds of bonds.",
+   "clip": {
+    "video_id": "d8XtxUP2JPA",
+    "start": 1435,
+    "end": 1497,
+    "title": "Session 27 (of 42): Too Good to be True - Pure Arbitrage"
+   }
+  },
+  {
+   "title": "A fair price is really a narrow band",
+   "text": "In real life, you pay more to borrow than your savings earn. Storage and fees differ too. So the fair price is a narrow band rather than one exact number. While the price stays inside the band, there's nothing to grab. When it strays outside, the traders move in.",
+   "clip": {
+    "video_id": "d8XtxUP2JPA",
+    "start": 495,
+    "end": 528,
+    "title": "Session 27 (of 42): Too Good to be True - Pure Arbitrage"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A share sells for $36. For $3, you can buy the right to sell one at $40, starting now. What could you make for certain?",
+   "choices": [
+    {
+     "text": "Nothing, because the share could fall",
+     "reply": "It could. But you can use the right straight away, before the price has time to move. Both prices are already set, and that's what makes it certain.",
+     "correct": false
+    },
+    {
+     "text": "$1 a share",
+     "reply": "Right. You pay $36 for the share and $3 for the right, so $39 in all, and you sell for $40. Somebody always does exactly that, so a gap like this is gone almost at once.",
+     "correct": true
+    },
+    {
+     "text": "$4 a share",
+     "reply": "That's the gap between the two prices. But the right to sell at $40 costs you $3, so most of the gap is already spent.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "A share costs $20.00 in one market and $20.50 in another. Traders buy in the first and sell in the second as fast as they can. What happens to the two prices?",
+   "choices": [
+    {
+     "text": "The low one rises and the high one falls.",
+     "reply": "Right. All that buying pushes the first price up, and all that selling pushes the second one down. They stop when the two prices meet, or near enough that costs eat the rest.",
+     "correct": true
+    },
+    {
+     "text": "Both rise, because there's so much trading.",
+     "reply": "The buying does push one price up. But every share bought there is sold in the other market, and selling pushes that price down.",
+     "correct": false
+    },
+    {
+     "text": "Both stay put, because buying equals selling.",
+     "reply": "It's equal overall. But all the buying is in one place and all the selling is in the other, so the two prices move toward each other.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "An airline needs fuel a year from now, at a price it knows today. Nobody will sell it a futures contract. How could it get the same result by itself?",
+   "choices": [
+    {
+     "text": "Borrow money, buy the fuel now and store it.",
+     "reply": "Right. It'll have the fuel on the day it needs it, and it knows today what the loan and the storage tanks will cost. That's all a futures contract does.",
+     "correct": true
+    },
+    {
+     "text": "Sell fuel now, and buy it back in a year.",
+     "reply": "That would leave it without fuel, owing some to someone else, and still at the mercy of next year's price.",
+     "correct": false
+    },
+    {
+     "text": "Wait, and buy the fuel at next year's price.",
+     "reply": "It would get the fuel. But it wouldn't know the price until then, and knowing today is the whole point.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "A load of lumber costs $500 today. A year's loan costs $25 and storage costs $15. A builder agrees to pay you $560 for the same load next year. What's your sure profit?",
+   "choices": [
+    {
+     "text": "There isn't one. Lumber could fall.",
+     "reply": "It could, and it wouldn't hurt you. You'd already own the lumber, and the $560 is agreed.",
+     "correct": false
+    },
+    {
+     "text": "$20",
+     "reply": "Right. Buying the lumber and keeping it for a year costs you $540, and the builder has already agreed to $560.",
+     "correct": true
+    },
+    {
+     "text": "$60",
+     "reply": "$560 less $500 is $60. But the loan and the storage cost you $40 along the way.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A rare stamp costs $50 on one site, and a dealer will pay $51 for it. Sending a parcel costs $10, however many stamps are inside. Who can make money here?",
+   "choices": [
+    {
+     "text": "Anyone who buys one and sends it on",
+     "reply": "One stamp earns $1, and the parcel costs $10. You'd be $9 worse off, for certain.",
+     "correct": false
+    },
+    {
+     "text": "Someone who sends a hundred at a time",
+     "reply": "Right. A hundred stamps earn $100 and still cost $10 to send. One stamp earns $1 and costs $10. Tiny gaps belong to people who trade in huge amounts.",
+     "correct": true
+    },
+    {
+     "text": "Nobody, because $1 isn't worth having",
+     "reply": "On one stamp, it isn't. On a hundred it's $100, and the parcel still costs $10. Size is what makes a tiny gap worth having.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

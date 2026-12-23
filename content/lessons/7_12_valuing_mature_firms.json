@@ -1,0 +1,544 @@
+{
+ "session_id": "session.7_12_valuing_mature_firms",
+ "steps": [
+  {
+   "step": 1,
+   "title": "A taxi company at half price. Bargain or trap?",
+   "concept_ids": [
+    "concept.life_cycle_valuation_and_aging"
+   ],
+   "opening": [
+    "A taxi company has made $1 million a year for thirty years. It's for sale at $5 million. Companies that steady usually cost twice as much.",
+    "The past is a good guide to an old company, until its customers find a way out. These riders hate the waits, but a city rule keeps rivals out. A company that's cheap because its best days are over is called a **value trap**. Let a ride app in."
+   ],
+   "simpler": "The coffee stand outside the station has a line every morning. Nobody likes the coffee, but it's the only one within ten minutes. You could buy the stand cheap. Then a café opens across the street, and by Friday the line is gone. It turns out everyone had been stuck with it.",
+   "scene": {
+    "title": "This taxi company costs $5 million. Is it worth it?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "lost",
+      "label": "Riders who switch to a ride app",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.1,
+      "start": 0.0,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "worth",
+      "formula": "round((10-8.34*lost)*10)*1e5"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Years from now",
+      "lo": "-10",
+      "hi": "10",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Profit",
+      "lo": "0",
+      "hi": "2000000.0",
+      "fmt": "$big"
+     },
+     "lines": [
+      {
+       "label": "Taxi company",
+       "y": "if(x<=0,1e6,1e6*(1-lost*min(x/5,1)))",
+       "tone": "blue",
+       "dashed": false,
+       "fill": true
+      },
+      {
+       "label": "If nothing changes",
+       "y": "1e6",
+       "tone": "slate",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "0",
+       "line": 0,
+       "label": "Worth {worth|$bigs} today"
+      }
+     ],
+     "zones": [
+      {
+       "lo": "-10",
+       "hi": "0",
+       "label": "What you know",
+       "tone": "slate"
+      },
+      {
+       "lo": "0",
+       "hi": "10",
+       "label": "Your guess",
+       "tone": "violet"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "lost==0",
+      "text": "If the next years look like the last ones, this company is worth **$10 million**. At $5 million, it's a bargain."
+     },
+     {
+      "when": "lost<0.55",
+      "text": "{lost|%} of riders switch. It's worth {worth|$big} now, still **more than the $5 million** it costs."
+     },
+     {
+      "when": "lost<0.65",
+      "text": "Six in ten riders leave, and it's worth what it costs. **The bargain is gone.**"
+     },
+     {
+      "when": "lost>0.95",
+      "text": "Every rider leaves within five years. You'd pay $5 million for what's left, which is worth **{worth|$big}**."
+     },
+     {
+      "text": "{lost|%} of riders switch, and it's worth {worth|$big}. So at \"half price\" you'd **overpay by {5e6-worth|$big}**."
+     }
+    ],
+    "task": {
+     "text": "Let riders leave until the bargain is gone.",
+     "done": "worth<=5e6"
+    }
+   },
+   "question": {
+    "prompt": "Three old companies look cheap. Which one should worry most about a clever newcomer?",
+    "choices": [
+     {
+      "text": "The only parcel service the city allows. Parcels come late.",
+      "reply": "Right. Being the only one allowed sounds safe. But those customers will leave the day they can. A lot of money, unhappy people and a rule for protection: that's what newcomers look for.",
+      "correct": true
+     },
+     {
+      "text": "A chain of barber shops. Anyone may open one next door.",
+      "reply": "It has no rule to hide behind, so it sounds exposed. But its customers could have left any day, and they keep coming back. That's better protection than a rule.",
+      "correct": false
+     },
+     {
+      "text": "A firm that repairs church clocks for six towns.",
+      "reply": "It's small, so it feels fragile. Being small helps here. There's too little money in it for anyone to bother building something cleverer.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can look at a cheap old company and ask whether its customers like it or are stuck with it.",
+   "notes": "The taxi company is invented. Its worth is each year's profit brought back to today at 10%: $10 million if nothing changes, $5 million if 60% of riders leave over five years, $1.7 million if they all do. We let profit fall in step with riders. In real life it would fall faster, because the cars and the garage still cost money. City taxis against ride apps is his own example. His three signs that a business may be disrupted: it's big, nobody's happy with it, and rules or old habits protect it. He says he has no magic tool for predicting it. His definition of a value trap: it looks cheap next to its past, and it's cheap for a good reason.",
+   "clip": {
+    "video_id": "1esgFI00KUE",
+    "start": 1361,
+    "end": 1446,
+    "title": "Chapter/Session 12: Valuing Mature Firms"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "You buy a tenth. Who owns the rest?",
+   "concept_ids": [
+    "concept.life_cycle_valuation_and_aging"
+   ],
+   "opening": [
+    "An old food hall is split into 100 shares. Half its stalls stand empty, so with this boss a share is worth $5,000. The price is $7,000. The extra is for hope.",
+    "A better boss would fill the stalls and make a share worth $10,000. What that boss adds is the **value of control**. Each share is one vote on who's boss. You start with ten. Keep buying. Then let a family own the rest."
+   ],
+   "simpler": "You're shown a room in a shared apartment. The kitchen is filthy. As it is, the room's worth $400 to you. With a clean kitchen, $600. They want $500. So ask about the other three. If they like the kitchen this way, you'd be paying $100 for something that never comes.",
+   "scene": {
+    "title": "100 shares in an old food hall, one vote each",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "n",
+      "label": "Shares you want, out of 100",
+      "min": 10.0,
+      "max": 60.0,
+      "step": 1.0,
+      "start": 10.0,
+      "fmt": "n"
+     },
+     {
+      "type": "switch",
+      "id": "family",
+      "label": "A family holds 51 and won't sell",
+      "start": false
+     }
+    ],
+    "values": [
+     {
+      "id": "own",
+      "formula": "if(family,min(n,49),n)"
+     },
+     {
+      "id": "sum",
+      "formula": "if(own>=51,own*3000,0-own*2000)"
+     }
+    ],
+    "view": {
+     "kind": "bridge",
+     "start": {
+      "label": "Worth with this boss",
+      "value": "own*5000",
+      "tone": "auto"
+     },
+     "moves": [
+      {
+       "label": "A better boss adds",
+       "value": "if(own>=51,own*5000,0)",
+       "tone": "auto"
+      },
+      {
+       "label": "You paid",
+       "value": "0-own*7000",
+       "tone": "auto"
+      }
+     ],
+     "end_label": "Ahead or behind",
+     "fmt": "$big"
+    },
+    "say": [
+     {
+      "when": "family and n>=49",
+      "text": "**You've bought all 49 you can, and you're {0-sum|$} behind.** The family has the votes, and likes this boss."
+     },
+     {
+      "when": "family",
+      "text": "The family holds 51 shares and won't sell. This boss is staying, and **you're {0-sum|$} behind**."
+     },
+     {
+      "when": "n>51",
+      "text": "You pick the boss now, so every share is worth $10,000 to you. **You're {sum|$} ahead.**"
+     },
+     {
+      "when": "n==51",
+      "text": "**One more share, and you're {sum|$} ahead.** With 51 votes, you can bring in a boss who'll fill the stalls."
+     },
+     {
+      "when": "n==50",
+      "text": "Half the votes, and the other half can still say no. **You're {0-sum|$} behind.**"
+     },
+     {
+      "text": "{if(n<25,\"Each share cost you $7,000. With this boss, it's worth $5,000.\",\"Every share you add loses another $2,000, and the old boss is still there.\")|s} **You're {0-sum|$} behind.**"
+     }
+    ],
+    "task": {
+     "text": "Keep buying until you're ahead.",
+     "done": "sum>0"
+    }
+   },
+   "question": {
+    "prompt": "Two old cinemas are the same in every way, and both are badly run. In one, a retired couple owns most of it and won't hear of change. In the other, nobody owns more than a twentieth. Whose shares should cost more?",
+    "choices": [
+     {
+      "text": "The cinema with lots of small owners",
+      "reply": "Right. Somebody could still buy enough of it to take charge and fix it, so each share comes with a chance of something better. With the couple, that chance is close to zero.",
+      "correct": true
+     },
+     {
+      "text": "Neither, because they're the same cinema",
+      "reply": "They'd earn the same this year. But you're also buying a chance that somebody improves the place. In only one of them can somebody do it.",
+      "correct": false
+     },
+     {
+      "text": "The couple's, because they care about it",
+      "reply": "Caring helps when it leads to better choices. These two have made up their minds, and nobody can outvote them. Switch the family on in the picture, and buy every share you can.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can look at who owns a business, and say if its price has too much hope in it.",
+   "notes": "All invented. A share is worth $5,000 with half the stalls let and $10,000 with all of them, and it costs $7,000. Up to 50 shares, each one puts you $2,000 behind. With 51 you can change the boss, so you're 51 x $3,000 = $153,000 ahead. In real life the price climbs as you buy, a new boss may fail, and fewer than half the votes is often enough, because many small owners never vote. His names for the two values: 'status quo' and 'optimal'. The gap times the chance of a change is the expected value of control. Change is likelier with no rules against takeovers, one vote for every share, money easy to raise, and a company small enough to buy.",
+   "clip": {
+    "video_id": "1esgFI00KUE",
+    "start": 1501,
+    "end": 1607,
+    "title": "Chapter/Session 12: Valuing Mature Firms"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "At €46 a share, you'd have to be 174% sure",
+   "concept_ids": [
+    "concept.life_cycle_valuation_and_aging",
+    "concept.value_vs_price"
+   ],
+   "opening": [
+    "Unilever sells soap and food. By 2022 its sales had hardly grown in ten years, and an investor had bought in to push for change. A share cost about €46.",
+    "Prof. Damodaran put a share at €24, the way it was run. With four small changes, like keeping more of each sale, he got €37.",
+    "So a price asks you a question: how sure are you that the changes will come? Slide it down."
+   ],
+   "simpler": "A secondhand phone has a crack across the front. If it's only the plastic cover, the phone's worth $80 to you. If it's the screen, $40. At $60 you'd be tossing a coin. At $75 you'd want to be nearly certain. At $90 it's a bad buy even if you're certain.",
+   "scene": {
+    "title": "How sure must you be that Unilever changes?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "price",
+      "label": "Price of a share, in euros",
+      "min": 20.0,
+      "max": 46.0,
+      "step": 2.0,
+      "start": 46.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "sure",
+      "formula": "clamp((price-24.2)/12.52,0,2)"
+     }
+    ],
+    "view": {
+     "kind": "gauge",
+     "value": "sure",
+     "label": "sure, for €{price|n} a share to be fair",
+     "lo": "0",
+     "hi": "2",
+     "fmt": "%",
+     "zones": [
+      {
+       "lo": "0",
+       "hi": "0.5",
+       "label": "A gamble",
+       "tone": "green"
+      },
+      {
+       "lo": "0.5",
+       "hi": "1",
+       "label": "Nearly sure",
+       "tone": "amber"
+      },
+      {
+       "lo": "1",
+       "hi": "2",
+       "label": "Surer than sure",
+       "tone": "red"
+      }
+     ],
+     "marks": [
+      {
+       "value": "1",
+       "label": "Certain"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "price>=46",
+      "text": "At €46, you'd have to be **174% sure** that Unilever will change. Nobody can be surer than certain."
+     },
+     {
+      "when": "price>=38",
+      "text": "At €{price|n}, even a certain change isn't enough. The changed Unilever is worth €37, so you'd **overpay by €{price-36.72|n}**."
+     },
+     {
+      "when": "price>=32",
+      "text": "At €{price|n}, the price is fair only if you're **{sure|%} sure** that somebody will change it."
+     },
+     {
+      "when": "price>=26",
+      "text": "At €{price|n}, being {sure|%} sure is enough. If you'd call change a coin toss, **this is a good price**."
+     },
+     {
+      "text": "At €{price|n}, **nothing has to change**. That's no more than it's worth the way it's run today."
+     }
+    ],
+    "task": {
+     "text": "Find a price that's fair if change is a coin toss.",
+     "done": "sure>0 and sure<=0.5"
+    }
+   },
+   "question": {
+    "prompt": "An old toy company is worth $40 a share as it's run, and $70 if it's shaken up. It costs $60. Then the one investor pushing for change sells his shares and leaves. How does the price look now?",
+    "choices": [
+     {
+      "text": "It's as good as before. The company hasn't changed.",
+      "reply": "It hasn't. But as it is, it's worth $40. The other $20 was for a change that has become much less likely.",
+      "correct": false
+     },
+     {
+      "text": "It looks too high. $60 needed things to change.",
+      "reply": "Right. At $60 you had to be about two-thirds sure that change was coming. The person bringing it has walked out, and you'd still be paying for him.",
+      "correct": true
+     },
+     {
+      "text": "It looks better. Now they can get on with their work.",
+      "reply": "Peace and quiet sounds good. But carrying on as they are is worth $40 a share, and you'd be paying $60.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can turn a price into a question: how sure would I have to be that things will change?",
+   "notes": "His numbers, 2022, in euros: €24.20 as run, €36.72 restructured, price €45.60. The percentages are our sum, not his: the price is fair when 24.20 plus the chance of change times 12.52 equals the price. That's 46% at €30, 94% at €36, 174% at €46 and 171% at the real €45.60. The four changes: sales growth 2% to 3% for five years (India and China), share kept 18% to 20% (fewer brands), €2.50 instead of €1.80 of sales per euro put in (fewer takeovers), and money costing 8% instead of about 9% (more borrowing). His slide calls the gain 'about a third'. It's 52% of the lower number, so we leave it out. The investor is Nelson Peltz, with 1.5%. He reads the price as a sign that people already expect change.",
+   "clip": {
+    "video_id": "1esgFI00KUE",
+    "start": 1791,
+    "end": 1912,
+    "title": "Chapter/Session 12: Valuing Mature Firms"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Why people argue less about old companies",
+   "text": "Ask ten people what Tesla is worth and you'll hear ten different stories. Ask about Coca-Cola and they'll land close together, because its past tells most of the story. When they do disagree, it's mostly about money. How much should it borrow? How much cash should it hand to its owners?",
+   "clip": {
+    "video_id": "1esgFI00KUE",
+    "start": 767,
+    "end": 859,
+    "title": "Chapter/Session 12: Valuing Mature Firms"
+   }
+  },
+  {
+   "title": "Choose your ruler before you measure",
+   "text": "You can judge an old company's price against its profit, its sales or what it owns. Try six rulers and one will probably say it's cheap. If you were hoping to buy, that's the one you'll talk about. So Prof. Damodaran says to choose the ruler first and look second.",
+   "clip": {
+    "video_id": "1esgFI00KUE",
+    "start": 1157,
+    "end": 1187,
+    "title": "Chapter/Session 12: Valuing Mature Firms"
+   }
+  },
+  {
+   "title": "Too expensive and cheap, on the same day",
+   "text": "Prof. Damodaran thought Unilever cost far more than it was worth. Next to similar companies, though, it looked cheap. It grew more slowly, which explains some of that. A company growing that slowly usually cost about 27 times its yearly profit. Unilever cost 19. Cheaper than the others can still be too expensive.",
+   "clip": {
+    "video_id": "1esgFI00KUE",
+    "start": 1234,
+    "end": 1360,
+    "title": "Chapter/Session 12: Valuing Mature Firms"
+   }
+  },
+  {
+   "title": "Buying growth instead of growing",
+   "text": "When a big company runs short of ideas, it often buys other companies. Unilever has bought many. One, in 2000, cost $24.3 billion. Its sales still hardly grew. Prof. Damodaran thinks it paid too much for the little growth it got, and that it would be worth more if it stopped.",
+   "clip": {
+    "video_id": "1esgFI00KUE",
+    "start": 1821,
+    "end": 1850,
+    "title": "Chapter/Session 12: Valuing Mature Firms"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "An old company looks cheap. Which one fact would make you feel safest about buying it?",
+   "choices": [
+    {
+     "text": "The law stops anyone else from doing what it does.",
+     "reply": "That helps, for as long as the law holds and nobody finds a way around it. City taxis had a law too. What matters is whether people would stay without it.",
+     "correct": false
+    },
+    {
+     "text": "It has made a profit every year since 1950.",
+     "reply": "That's a fine record. The taxi company had one too, right up to the day the app arrived.",
+     "correct": false
+    },
+    {
+     "text": "Its customers could leave, and they don't.",
+     "reply": "Right. They're choosing it, so a newcomer has to beat something people like. Customers who are stuck will go as soon as there's a door.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A chain of print shops makes $600,000 a year and costs $3 million. Steady companies cost about ten times a year's profit. You expect phones to take away half its profit for good. Is $3 million cheap?",
+   "choices": [
+    {
+     "text": "No. The chain is worth nothing.",
+     "reply": "It's shrinking, and it still makes money. $300,000 a year is worth paying for, at the right price.",
+     "correct": false
+    },
+    {
+     "text": "No. It's about fair.",
+     "reply": "Right. Half the profit is $300,000 a year, and ten times that is $3 million. It looked like half price because half of its future has gone.",
+     "correct": true
+    },
+    {
+     "text": "Yes. It's half the usual price.",
+     "reply": "It would be if the past carried on. But you expect half the profit to go, so compare the price with what will be left.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A carousel company is badly run. You own 30 of its 100 shares, and you want a new boss. Which news helps you most?",
+   "choices": [
+    {
+     "text": "Someone who agrees with you now owns 21 shares.",
+     "reply": "Right. That's 51 votes between you, so the old boss can go. You don't have to own all the votes yourself. You need enough owners who want the same thing.",
+     "correct": true
+    },
+    {
+     "text": "The boss has promised to try harder.",
+     "reply": "It's kind, and it costs nothing to say. The hope in your shares needs more than a promise. It needs enough votes to bring in someone better if nothing changes.",
+     "correct": false
+    },
+    {
+     "text": "Your shares have gone up since you bought them.",
+     "reply": "That's pleasant, and you could sell. But the carousels are run the way they always were. A higher price only means that people are hoping harder.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Three companies are badly run. Which one is most likely to be run better a year from now?",
+   "choices": [
+    {
+     "text": "One of the most valuable companies in the world",
+     "reply": "Plenty of people would notice. But you'd need a mountain of money to buy enough of it to have a say.",
+     "correct": false
+    },
+    {
+     "text": "One where the founder's shares have ten votes each",
+     "reply": "The founder can outvote everyone, even while owning much less than half. As long as he's happy with it, nothing changes.",
+     "correct": false
+    },
+    {
+     "text": "A small one where every share has one vote",
+     "reply": "Right. Someone could buy enough shares to have the say, and it wouldn't take a fortune. Change needs a person who can make it happen.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "An old company is worth $50 a share as it's run, and $80 run better. It costs $45. What do you need to believe before you buy it?",
+   "choices": [
+    {
+     "text": "Only that it carries on as it is",
+     "reply": "Right. At $45 you're already paying less than the plain version is worth. If someone improves it later, that's extra.",
+     "correct": true
+    },
+    {
+     "text": "That new people will take over soon",
+     "reply": "You'd need that at $60 or $70. At $45, the company is worth more than its price without anyone lifting a finger.",
+     "correct": false
+    },
+    {
+     "text": "That it's really worth $80 today",
+     "reply": "It's worth $80 only if it's run better. You don't need that, because even as it is, it's worth $5 more than it costs.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

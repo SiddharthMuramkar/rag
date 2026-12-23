@@ -1,0 +1,499 @@
+{
+ "session_id": "session.7_20_aging_gracefully",
+ "steps": [
+  {
+   "step": 1,
+   "title": "A desk full of worries. Which can you change?",
+   "concept_ids": [
+    "concept.corporate_life_cycle",
+    "concept.life_cycle_transitions"
+   ],
+   "opening": [
+    "In the first lesson of this course you opened a small clinic, with $70,000 of your own and $30,000 from the bank. Thirty-five good years have gone by. But it's quieter now, and your desk is covered in worries.",
+    "Some you can change. Others won't move, however hard you push. Prof. Damodaran's word for handling those is serenity: you accept them, and then you adapt. Sort them."
+   ],
+   "simpler": "Your grandmother is ninety. She can't make her knees forty again. She can move the bed downstairs, sell the car and buy a better chair. She doesn't waste a morning being angry at the stairs. She spends it in the garden, and she's the calmest person you know.",
+   "scene": {
+    "title": "Worries at your 35-year-old clinic",
+    "controls": [],
+    "values": [],
+    "view": {
+     "kind": "sort",
+     "buckets": [
+      {
+       "id": "change",
+       "label": "Can change",
+       "hint": "Work on it",
+       "tone": "blue"
+      },
+      {
+       "id": "accept",
+       "label": "Can't change",
+       "hint": "Accept it, adapt",
+       "tone": "slate"
+      }
+     ],
+     "cards": [
+      {
+       "text": "A hospital opens nearby",
+       "bucket": "accept",
+       "why": "It's there to stay. Offer what it can't, like a doctor who knows every name."
+      },
+      {
+       "text": "You still owe the bank",
+       "bucket": "change",
+       "why": "Pay it down while money still comes in. Debt sinks old businesses first."
+      },
+      {
+       "text": "Families are moving out",
+       "bucket": "accept",
+       "why": "You can't call them back. Plan for fewer children and more grandparents."
+      },
+      {
+       "text": "Clinic two loses money",
+       "bucket": "change",
+       "why": "You can close it this month. The first clinic has been paying its bills."
+      },
+      {
+       "text": "You're sixty-six now",
+       "bucket": "accept",
+       "why": "Your back knows it by three o'clock. Work shorter days, or share the load."
+      },
+      {
+       "text": "Only you can run it",
+       "bucket": "change",
+       "why": "Start teaching someone tomorrow, or the clinic stops when you do."
+      }
+     ]
+    },
+    "say": [
+     {
+      "text": "Work on what will move. **Stop fighting** what won't, and plan around it."
+     }
+    ]
+   },
+   "question": {
+    "prompt": "A town's only movie theater is fifty years old, and people watch at home now. Every evening the owner writes angry letters to the streaming companies. What would do her more good?",
+    "choices": [
+     {
+      "text": "Planning a theater that can live on fewer visitors",
+      "reply": "Right. The habit is bigger than she is, so she accepts it. Then she adapts: fewer screens, films people can't get at home, a smaller heating bill. All of that is hers to decide.",
+      "correct": true
+     },
+     {
+      "text": "Waiting until people get tired of the couch",
+      "reply": "They might. But the bills come every month while she waits. Accepting that people have changed is the first half. The second half is changing the theater.",
+      "correct": false
+     },
+     {
+      "text": "Reminding the town how good a big screen is",
+      "reply": "It's cheerful, and a few might come. But people know what a big screen is like, and they've picked the couch. She'd be pushing hard at the part that won't move.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell what you can change from what you can't, and put your effort in the right place.",
+   "notes": "This is the clinic from the first lesson of the course: $70,000 of savings and a $30,000 loan. The worries are invented. Serenity is his theme for the whole lecture; he finds it in Buddhism, in Hinduism and in the Serenity Prayer. He is careful about what it isn't: a promise that nothing bad will happen, or giving up. His slide says you don't exhaust yourself on fights you can't win. Behind the cards are his own lessons: debt makes failure likelier in old age, some things no manager controls, and somebody has to be ready to take over. He also says companies with a glorious past find aging hardest, because they keep looking back at it.",
+   "clip": {
+    "video_id": "7s3-Xb2gnTY",
+    "start": 7,
+    "end": 71,
+    "title": "Chapter/Session 20: Lessons for the Road"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "When is the right time to stop?",
+   "concept_ids": [
+    "concept.life_cycle_valuation_and_aging",
+    "concept.capstone_business_valuation"
+   ],
+   "opening": [
+    "You've paid off the bank and closed clinic two. The first one will make $90,000 this year, then less every year. The new hospital offers $400,000 today, and less every year you wait. You'll sell, you tell them, when the money runs out.",
+    "No business has to last forever. Prof. Damodaran says knowing when to stop is part of running one well. The dot starts on the last year of profit. Drag it back."
+   ],
+   "simpler": "The best guest goes home while everybody still wants one more story. The other one stays until the music's off and the host is asleep on the stairs. He got three more hours out of the party. It cost him every party after that.",
+   "scene": {
+    "title": "Your clinic's last years: what you walk away with",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "stop",
+      "label": "Years before you stop",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0,
+      "start": 5.0,
+      "fmt": "yr"
+     }
+    ],
+    "values": [
+     {
+      "id": "total",
+      "formula": "1000*(400+60*stop-10*stop^2)"
+     },
+     {
+      "id": "year",
+      "formula": "1000*(110-20*stop)"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Years from now",
+      "lo": "0",
+      "hi": "10",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Money you walk away with",
+      "lo": "0",
+      "hi": "700000",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "Money you walk away with",
+       "y": "1000*(400+60*x-10*x^2)",
+       "tone": "blue",
+       "dashed": false,
+       "fill": true
+      }
+     ],
+     "dots": [
+      {
+       "x": "stop",
+       "line": 0,
+       "label": "{total|$}"
+      }
+     ],
+     "zones": [
+      {
+       "lo": "0",
+       "hi": "5",
+       "label": "Still making money",
+       "tone": "green"
+      },
+      {
+       "lo": "5",
+       "hi": "10",
+       "label": "Losing money",
+       "tone": "red"
+      }
+     ],
+     "drag": "stop"
+    },
+    "say": [
+     {
+      "when": "stop==3",
+      "text": "**$490,000**, the most you can get. You stopped while the clinic **was still making money**."
+     },
+     {
+      "when": "stop==0",
+      "text": "Sell today and you walk away with **$400,000**. There are a few good years left in it, though."
+     },
+     {
+      "when": "stop<=5",
+      "text": "Year {stop} brought in {year|$}, and the clinic's price fell by $40,000. **{if(stop<3,\"Staying was worth it.\",\"Staying cost you money.\")|s}**"
+     },
+     {
+      "when": "stop==6",
+      "text": "Six more years of work, and you walk away with **$400,000**. The hospital offered you that today."
+     },
+     {
+      "when": "stop==10",
+      "text": "You held on to the end, and **nothing is left**. Prof. Damodaran calls companies like this the walking dead."
+     },
+     {
+      "text": "Every year takes money out now. You'd walk away with **{total|$}**, and it's falling."
+     }
+    ],
+    "task": {
+     "text": "Find the year that leaves you with the most.",
+     "done": "stop==3"
+    }
+   },
+   "question": {
+    "prompt": "A soccer player is thirty-six. His club wants him as a coach, and won't hold the job open. He could play two more seasons, mostly from the bench. What should he weigh?",
+    "choices": [
+     {
+      "text": "How much he still loves playing the game",
+      "reply": "That matters, and no calculation can settle it for him. He may well decide to stay. It's better to stay knowing what it costs than to find out later.",
+      "correct": false
+     },
+     {
+      "text": "How long his legs could possibly last",
+      "reply": "That's the day stopping would be forced on him. Drag the dot to the far end, and see what's left when you wait for that.",
+      "correct": false
+     },
+     {
+      "text": "What two more seasons give him, against what he'd lose",
+      "reply": "Right. Another year is worth having when it gives you more than it takes. His last possible day as a player and his best day to stop may be years apart.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can pick a good time to stop, while the choice is still yours.",
+   "notes": "Invented: the clinic makes $90,000 in year 1 and $20,000 less each year after; a buyer pays $400,000 today and $40,000 less for each year you wait. You walk away with the profits so far plus the price: $400,000 today, $490,000 after year 3, $450,000 after year 5, nothing after year 10. The rule: stay while a year brings in more than the price drops. We left out that money later is worth less than money now, which makes stopping sooner look a bit better, and loving the work, which no calculation can price. He quotes an old country song about knowing when to hold and when to fold. A company is a legal thing, he says: when its reason for being has gone, it can go too.",
+   "clip": {
+    "video_id": "7s3-Xb2gnTY",
+    "start": 377,
+    "end": 423,
+    "title": "Chapter/Session 20: Lessons for the Road"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "You've sold the clinic. What's the money for now?",
+   "concept_ids": [
+    "concept.corporate_life_cycle",
+    "concept.debt_vs_equity"
+   ],
+   "opening": [
+    "The clinic's sold, and you have $490,000. Then the phone rings. A young doctor has $70,000, and needs $30,000 more to open her own. You know those numbers. Most new businesses close. Would you lend it?",
+    "Here's a made-up town of old shops. How many newcomers would you back?",
+    "Prof. Damodaran says economies grow on risk capital, money people can live with losing. Some of it could come from old businesses like yours."
+   ],
+   "simpler": "In an old forest, the ground is dark and not much grows there. Then one of the giants comes down, and light falls where it stood. Next spring there are twenty seedlings. Most of them won't make it. One of them will be the next giant.",
+   "scene": {
+    "title": "A town of 50 shops, 40 years from now",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "n",
+      "label": "Newcomers who get a chance",
+      "min": 0.0,
+      "max": 140.0,
+      "step": 20.0,
+      "start": 20.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "people",
+     "total": 50,
+     "groups": [
+      {
+       "label": "old ones, still open",
+       "count": "15",
+       "tone": "blue"
+      },
+      {
+       "label": "newcomers that lasted",
+       "count": "n/4",
+       "tone": "green"
+      }
+     ],
+     "icon": "shop"
+    },
+    "say": [
+     {
+      "when": "n==0",
+      "text": "Nobody backed a newcomer, so nobody lost a cent. 40 years on, **35 of the 50 windows are dark**."
+     },
+     {
+      "when": "n==140",
+      "text": "Every window is lit. It took 140 newcomers, and **105 of them closed**. Nobody could say which 35 would last."
+     },
+     {
+      "when": "n>=80",
+      "text": "{n/4} newcomers lasted and {n*3/4} closed. **The more that fail here, the brighter the town.**"
+     },
+     {
+      "text": "{n/4} newcomers lasted and {n*3/4} closed. **{35-n/4} windows are dark**, because the old shops couldn't go on forever."
+     }
+    ],
+    "task": {
+     "text": "Light every window in town.",
+     "done": "n==140"
+    }
+   },
+   "question": {
+    "prompt": "A fund pays for research into new medicines. In ten years, not one of its projects has failed. What's the likeliest reason?",
+    "choices": [
+     {
+      "text": "It's been lucky so far.",
+      "reply": "Luck can carry you through a project or two. Over ten years of new medicines, it runs out. Set the town's newcomers to none and see what else keeps failures away.",
+      "correct": false
+     },
+     {
+      "text": "It's very good at picking winners.",
+      "reply": "It may be good. But people who back new things for a living are wrong far more often than they're right. A perfect record says more about what they turned down.",
+      "correct": false
+     },
+     {
+      "text": "It says no to anything that might fail.",
+      "reply": "Right. New medicines fail all the time. A fund that never sees it happen is staying away from anything new. Somebody else has to back the ideas nobody's sure of, or they never get a chance.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can sit on either side of the table: asking for the money, or deciding whether to lend it.",
+   "notes": "The link is ours: he never says an old business's money should back a young one. He makes two separate points: a company can go once its reason for being has gone, and risk capital makes economies grow in a healthy way. The lecture before comes closer: money kept in dying companies can't reach young ones. The town is invented: after 40 years, 15 of its 50 shops are left, and three newcomers in four have closed. That fits the US data in this class (almost three in four gone after 15 years). Here he says two in three are gone by year two, which doesn't fit it, so we leave that out. His contrast is subsidy capital, money governments steer to businesses they like.",
+   "clip": {
+    "video_id": "7s3-Xb2gnTY",
+    "start": 1187,
+    "end": 1327,
+    "title": "Chapter/Session 20: Lessons for the Road"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "If there's no downside, ask again",
+   "text": "Somebody shows you a plan, and everything about it is good. Then they haven't shown you the other side, says Prof. Damodaran. Grow fast and you may fade fast. Build slowly and you may last, if you can wait that long. Every choice in business costs you something, so ask what this one costs.",
+   "clip": {
+    "video_id": "7s3-Xb2gnTY",
+    "start": 197,
+    "end": 252,
+    "title": "Chapter/Session 20: Lessons for the Road"
+   }
+  },
+  {
+   "title": "Not knowing is part of it",
+   "text": "Nobody knows what next year will bring, so people hide from it. They buy only what feels safe, or they pretend to be sure. Prof. Damodaran's biggest lesson for investors is to look it in the face. Make your best guess, say how wrong it could be, then decide. Your best finds may be where you feel least sure.",
+   "clip": {
+    "video_id": "7s3-Xb2gnTY",
+    "start": 463,
+    "end": 505,
+    "title": "Chapter/Session 20: Lessons for the Road"
+   }
+  },
+  {
+   "title": "Nobody owes you a reward",
+   "text": "Riskier investments should pay more on average. Hear that often enough and you start to feel you're owed it. Then the reward doesn't come, and people get bitter and bet even more to win it back. Prof. Damodaran says do your homework, take the risk if it's worth it, and accept that sometimes you'll get nothing.",
+   "clip": {
+    "video_id": "7s3-Xb2gnTY",
+    "start": 806,
+    "end": 863,
+    "title": "Chapter/Session 20: Lessons for the Road"
+   }
+  },
+  {
+   "title": "When you win, was it you?",
+   "text": "The best boss in the world can be sunk by a virus or a change of government. Good times can carry a poor one. Investing is the same, even over many years. Prof. Damodaran bought Nvidia in 2018 and made a lot of money, because of artificial intelligence. He never saw it coming. When you win, he says, be humble.",
+   "clip": {
+    "video_id": "7s3-Xb2gnTY",
+    "start": 919,
+    "end": 978,
+    "title": "Chapter/Session 20: Lessons for the Road"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A new highway has taken the passing traffic away from a family diner. Which of these is worth the owner's effort?",
+   "choices": [
+    {
+     "text": "Getting the highway moved back",
+     "reply": "It would fix everything, if it could happen. Roads like that don't move back. Every month spent fighting it is a month taken from the diner.",
+     "correct": false
+    },
+    {
+     "text": "Opening shorter hours for the people who live nearby",
+     "reply": "Right. The highway is there to stay. When the diner opens, what it serves and who it's for are still up to her.",
+     "correct": true
+    },
+    {
+     "text": "Proving that the highway was a mistake",
+     "reply": "She may well be right about that. Being right won't fill a table, though. What is still hers to decide?",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "The boss of an old company says, \"I've accepted that our market is shrinking, so there's nothing for me to do.\" What has he missed?",
+   "choices": [
+    {
+     "text": "Accepting comes first. Then you have to adapt.",
+     "reply": "Right. He can't bring the customers back. He can still pay down debts, sell what isn't needed and run a smaller company well.",
+     "correct": true
+    },
+    {
+     "text": "Nothing. If you can't change it, you can rest.",
+     "reply": "It sounds peaceful. But the market is only one of the things on his desk. The debts, the size and the costs are still his to choose.",
+     "correct": false
+    },
+    {
+     "text": "He shouldn't accept it. He should fight to grow.",
+     "reply": "Fighting a shrinking market can wear a company out, so he's right to accept that part. He has stopped one step too early.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Last January you could have sold your food truck for $50,000. You kept it, and it earned you $20,000 this year. Now it would sell for $25,000. Was the extra year worth it, in money?",
+   "choices": [
+    {
+     "text": "Yes. The truck earned you $20,000.",
+     "reply": "It did. In the same year its price dropped by $25,000, so you ended up behind.",
+     "correct": false
+    },
+    {
+     "text": "Yes. You still have a truck worth $25,000.",
+     "reply": "You do. Add this year's $20,000 and you have $45,000. Last January you could have had $50,000.",
+     "correct": false
+    },
+    {
+     "text": "No. You'd be $5,000 better off if you'd sold.",
+     "reply": "Right. $20,000 came in and $25,000 came off the price. It may still have been a year you enjoyed, and only you can say what that's worth.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A ninety-year-old family company makes something almost nobody needs any more. It has no debts and some money in the bank. The grandchildren want to keep it going because it has always been there. What would Prof. Damodaran suggest?",
+   "choices": [
+    {
+     "text": "Borrow against it, and try something new.",
+     "reply": "It could work, if they know something others don't. But borrowing to save an old company has turned a lot of good endings into bad ones.",
+     "correct": false
+    },
+    {
+     "text": "Close it well, and share what's left.",
+     "reply": "Right. He says a company exists for a reason, and when the reason has gone, the company can go too. Closing with money in the bank is a good ending.",
+     "correct": true
+    },
+    {
+     "text": "Keep it going. Lasting is what companies are for.",
+     "reply": "Ninety years is something to be proud of. But he says no company has to last forever. Keeping this one going would slowly spend what the family could still share.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Your neighbor is retired. She has $60,000, and it has to pay her rent for the next five years. A friend is opening a restaurant and asks her for all of it. What would you tell her?",
+   "choices": [
+    {
+     "text": "Tell him to come back when it's a success.",
+     "reply": "By then he won't need her. Somebody has to come in at the start, when nobody knows how it'll turn out. It has to be somebody who can take the loss.",
+     "correct": false
+    },
+    {
+     "text": "Lend it. New businesses make a town grow.",
+     "reply": "They do. But the money for them has to come from people who'd be fine if it never came back. She wouldn't be.",
+     "correct": false
+    },
+    {
+     "text": "Leave it to somebody who could afford to lose it.",
+     "reply": "Right. New restaurants need people to take a chance on them, and plenty of them close. This is her rent. If it goes, she can't earn it again.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

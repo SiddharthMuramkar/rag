@@ -1,54 +1,59 @@
-# `assessment/` — Isolated Assessment Engine, Grading & Pre-Test Item Generation
+# `assessment/`: the short test
 
-## What Goes In
-- **Isolated test runtime:** A learner `user_id`, `session_id` or `assessment_id`, append-only draft `Response` payloads (answer + optional `work_shown`), `CurriculumCatalog`, `AssessmentRepository`, `MasteryRepository`, an optional `clock`, and an injected `RubricGraderPort`.
-- **Pre-test item generator (`/dev/items` only):** A `Session`, target `Objective`, concept-filtered `RetrievalPort` chunks, and `ModelPort(call_site="item_generation")`.
-- **Seed item bank:** Real Damodaran post-class test questions and official solutions under `content/items/*.json` (681 items across all 136 testable sessions; 0 items on the 27 exercise-only sessions), validated against `CurriculumCatalog` at startup.
+Every lesson ends with a short test that nobody has to take. The questions are written with the lesson, in the lesson's own file. This package turns them into a test, keeps the answers, works out the result and explains every question.
 
-## What Comes Out
-- **Frozen `Assessment` snapshots (`AssessmentAttemptView`):** Answer keys, distractors, expected numeric/classification answers, model assertions, calculator configs, and rubrics are stripped while `in_progress`. Static A2UI `model_task` items expose a validated `mode="assessment"` `visual_snapshot` (`VisualSurfaceSnapshot`) with `"surface"` and `"calculator"` stripped from `initial_props`. Frozen items record explicit `item_roles` (`"current_lesson"` vs `"interleaved_review"`), overdue earlier-lesson checks (`<= 1` per test, placed after current-lesson items) are marked `is_interleaved_review=True`, and `is_repeated` / `has_repeated_items` flag familiar items only after both Form A and Form B have been seen on prior non-discarded attempts.
-- **Per-Item grades (`ItemGrade`):** Deterministic grades for `multiple_choice` (named misconception distractors), `numeric` (normalized units + tolerance), `classification`, and `model_task` (recomputed deterministically through `visuals.calculators` for static A2UI surfaces and `core/finance/` for legacy widgets so spoofed client outputs fail), plus rubric-scored `CriterionScore`s for `interpretation`, propagating `role` (`current_lesson` vs `interleaved_review`) and appending Damodaran's `Official solution:` explanation after submission.
-- **Diagnostic work order & Review with Tutor handoffs (`AssessmentResultView`):** Per-Objective critical gates (`>= 2/3` pass mark on non-critical objectives, `100%` on critical objectives, and `failed_critical_objective_ids`, strictly isolated from `interleaved_review` misses so spaced recall never fails or contaminates the current lesson), per-Concept `ConceptBreakdown` (`solid` vs `gap`), leak-free `review_handoffs` (`ReviewHandoffView`) for EVERY missed question (even after passing, routing earlier-lesson misses back to that earlier Lesson with `target_rung` `1|2|3` and zero answer keys), downstream `unlocked_session_ids` / `blocked_session_ids`, `next_session_id`, atomic `session_completions` recording on pass, role-aware `assessment_item` `MasteryEvidence` rows (the sole path that grants `solid`, §9.1), and atomic `misconception_ledger` writes (`active` on every miss including passed non-critical misses, `reviewed` via `POST /api/assessment/{id}/review-handoff`, `resolved` on clean pass).
+No model is called to make, take or grade one.
 
-## Isolation Boundary (§4.2) & Atomic Submit Transaction
-- **Strict runtime isolation (§4.2):** The isolated assessment core (`__init__.py`, `ports.py`, `item_bank.py`, `runtime.py`, `submission.py`, `sampler.py`, `grader.py`, `model_task_grader.py`, `legacy_model_metrics.py`, `open_graders.py`, `remediation.py`, `review_handoff.py`, `views.py`) never imports `agent`, `retrieval`, `labs`, `assessment.generator`, or `assessment.adapters`. Only two outer edges cross into `agent`/`retrieval`:
-  - `assessment/adapters/rubric_grader.py` calls `ModelPort(call_site="grading")` inside a strict `RubricGradingDeps` envelope containing only the `InterpretationItem`, its rubric, and the learner's response — never lesson transcripts, tutor memory, or retrieval context.
-  - `assessment/generator.py` runs strictly offline/pre-test from `/dev/items` (never during an active `Attempt`), saving candidate items as `reviewed=False` grounded in concept-filtered retrieval.
-- **Atomic submit-grade-mastery transaction:** `AssessmentRuntime.submit_assessment` grades all frozen items first (including any slow rubric call), then `assessment/submission.py` hands the evaluated grades and a `write_mastery(conn)` callback to `AssessmentRepository.finalize_submitted_attempt(...)`. Inside one SQL transaction, the repository locks the `in_progress` attempt, verifies no concurrent draft save or discard changed the attempt while grading ran (raising `AttemptImmutableError` / HTTP 409 if modified), seals the `attempts` row (`status='submitted'`, grades, breakdown, `passed`), writes `session_completions` when passed, writes every `assessment_item` `MasteryEvidence` row (with `role`), and updates `misconception_ledger` (`active` on miss, `resolved` on clean pass) on that same connection. If any write fails, the entire transaction rolls back so attempt state, mastery records, and misconceptions never diverge.
+## What a test is
 
-## Module Map
-- `assessment/runtime.py` — `AssessmentRuntime` lifecycle: create/resume frozen tests, fetch stripped views, list session attempts, append-only draft saves, penalty-free discard, submit/result entrypoints, and `start_review_handoff`.
-- `assessment/submission.py` — Post-grading submission coordination: Objective/Concept evaluation, atomic `finalize_submitted_attempt` + `assessment_item` mastery & misconception persistence, and `AssessmentResultView` assembly.
-- `assessment/sampler.py` — Pre-test frozen sampler: enforces `exhibit_ready=True`, serves disjoint Form A on attempt 1 and fresh Form B on first retake (flagging repeats only after both forms are exhausted), weights critical Objectives and thin/decayed Mastery, and appends at most one separated `interleaved_review` item.
-- `assessment/grader.py` — Unit normalization, append-only response collapsing, deterministic `multiple_choice`, `numeric`, and `classification` graders, and top-level `grade_item` / `grade_assessment` dispatch.
-- `assessment/model_task_grader.py` — Static assessment-mode A2UI `VisualSurfaceSnapshot` validation (`visuals.validator`), calculator/surface answer-key stripping, deterministic `visuals.calculators` recomputation (anti-spoofing), and unified `grade_model_task`.
-- `assessment/legacy_model_metrics.py` — Deterministic `core/finance/` recomputation for legacy widget `model_task` items (Classes 2–7).
-- `assessment/open_graders.py` — Isolated rubric grading for `interpretation` items plus `model_task` re-exports.
-- `assessment/remediation.py` — Per-Objective pass rules, critical-objective progression blocking, current-vs-interleaved Concept isolation (`solid`/`gap`), remediation beat resolution, and downstream Session unlock checks.
-- `assessment/review_handoff.py` — Leak-free post-submit `ReviewHandoffView` builder (routing earlier-lesson misses back to their Lesson and resolving `target_rung` `1|2|3` for `v2_ladder`/`v1_beats`) and isolated `active -> reviewed` misconception transition.
-- `assessment/views.py` — Answer-key-stripped Pydantic view contracts (`AssessmentItemView`, `DraftAnswerView`, `AssessmentAttemptView`, `ReviewHandoffView`, `AssessmentReviewHandoffResponse`, `AssessmentResultView`, `SessionAttemptSummary`) and projection helpers.
-- `assessment/ports.py` — `RubricGraderPort`, `RubricGradeOutput`, and domain exceptions (`AssessmentNotFoundError`, `AttemptImmutableError`, `EmptyItemPoolError`).
-- `assessment/item_bank.py` — Loader and `CurriculumCatalog` validator for baseline seed items under `content/items/*.json`.
-- `assessment/adapters/rubric_grader.py` — `ModelRubricGrader` implementing `RubricGraderPort` via `ModelPort(call_site="grading")` and `prompts/grader_v1.md`.
-- `assessment/generator.py` — `ItemPoolGenerator` for pre-test `/dev/items` item generation (`reviewed=False`) grounded in concept-filtered retrieval and `prompts/item_gen_v1.md`.
-- `assessment/prompts/grader_v1.md` & `assessment/prompts/item_gen_v1.md` — Versioned, reviewable prompt files for rubric grading and item generation.
+A lesson file in `content/lessons/` holds a `test`: a few questions, each with three or four answers and one reply per answer. `lesson_questions.py` turns each question into a multiple-choice item:
 
-## Which File To Edit To Change Behavior X
-
-| Behavior to change | File(s) to edit |
+| In the item | Comes from |
 | --- | --- |
-| Grade `multiple_choice`, `numeric` (units/tolerance), or `classification` items | `assessment/grader.py` |
-| Validate/grade static A2UI `model_task` surfaces or legacy widget recomputation | `assessment/model_task_grader.py`, `assessment/legacy_model_metrics.py` |
-| Grade `interpretation` rubric threshold | `assessment/open_graders.py` |
-| Change `exhibit_ready` filtering, Form A/B rotation, repeat detection, or interleaved review selection | `assessment/sampler.py` (decay windows live in `mastery/decay.py`) |
-| Edit rubric-grading or pre-test item-generation prompts | `assessment/prompts/grader_v1.md`, `assessment/prompts/item_gen_v1.md` (adapters in `assessment/adapters/rubric_grader.py`, `assessment/generator.py`) |
-| Change remediation beat routing, Objective pass rules, or critical-objective blocking | `assessment/remediation.py` |
-| Change post-submit Review with Tutor handoff routing or `active -> reviewed` transition | `assessment/review_handoff.py` |
-| Change atomic submit-grade-mastery coordination or result view assembly | `assessment/submission.py` (SQL transaction lives in `persistence/assessment_repo.py`) |
-| Change create/resume, append-only draft save, discard, or stripped test payloads | `assessment/runtime.py`, `assessment/views.py` |
-| Add or validate baseline seed items | `content/items/*.json`, `assessment/item_bank.py` |
+| `item_id` | `item.<lesson>_t1`, `_t2` and so on, in the order they were written |
+| `explanation` | The reply to the right answer |
+| Each wrong answer's `misconception` | The reply to that answer |
+| `concept_ids` | The first idea of the step that teaches it |
+| `step` | The step to go back to |
+| `his_own` | True when the question is adapted from the professor's own test. The page says so. |
 
-## Hard Rules (Enforced by AST Tests)
-- Isolated runtime modules (`assessment/__init__.py`, `ports.py`, `item_bank.py`, `runtime.py`, `submission.py`, `sampler.py`, `grader.py`, `model_task_grader.py`, `legacy_model_metrics.py`, `open_graders.py`, `remediation.py`, `review_handoff.py`, `views.py`, and `api/assessment.py`) must never import `agent`, `retrieval`, `labs`, `assessment.generator`, or `assessment.adapters` (§4.2).
-- Never generate items during an active `Attempt`; assessments are sampled and frozen before the test begins.
-- Never compute pass/fail from an aggregate percentage; failing any `critical: true` Objective blocks progression regardless of total score (§4.3).
+A test is all of those questions and no others. They are shuffled once, answers too, and then frozen, so the order never changes under somebody halfway through. Taking it again gives the same questions in a different order. Answers are named by where they end up on screen (`opt_1`, `opt_2`), so a name says nothing about which is right.
+
+**A lesson has a test when its file has one.** `core/lessons.with_own_test` works out `has_test` while the lessons are loaded. There is no other list to keep in step.
+
+## From start to result
+
+| Call | What happens | Where |
+| --- | --- | --- |
+| `POST /api/assessment/create` | Goes back to the test already under way, or starts a new one. The lesson has to be read to the end first, unless every lesson is open. | `runtime.py`, `eligibility.py` |
+| `GET /api/assessment/{id}` | The questions, without anything that gives an answer away, and what has been picked so far. | `views.py` |
+| `POST …/save` | Keeps one answer. Every save is kept, and the last one counts. | `runtime.py` |
+| `POST …/submit` | Grades it, remembers what it showed, and returns the result. | `lesson_result.py` |
+| `GET …/result` | The same result again, at any time. | `lesson_result.py` |
+
+The HTTP side is `api/assessment.py`. Storage is `persistence/assessment_repo.py`.
+
+## Rules that must stay true
+
+- **Nothing gives an answer away before the test is handed in.** `strip_item_answer_key` lists what may be sent. Anything else stays on the server.
+- **Two thirds is enough,** so 4 of 5. It decides the wording of the result and what counts as known. It never opens or closes a lesson.
+- **Only a good result makes an idea "solid".** An idea needs the whole test to go well and two thirds of its own questions right. A wrong pick is written down with the reply to it, so the tutor can help with that later. A blank shows nothing either way and is never held against anyone.
+- **Handing it in twice is harmless.** The second time returns the first result.
+- **Two tabs can't spoil each other.** A lesson never has two open tests. An answer that arrives while the test is being graded sends the grading round again.
+- **Everything about a result is saved together or not at all.** `finalize_submitted_attempt` seals the test and writes what was learned in one transaction.
+- **Nobody can see anyone else's test.** It looks exactly like one that doesn't exist (404).
+- **An old test never breaks a page.** Tests from before the lessons were rewritten had other kinds of questions. They stay in the database, and still count as passed or not on the lesson list. Opening one is a 410 with the lesson it belongs to, and the page offers a new one.
+- **It stands alone.** Nothing here imports `agent/`, `retrieval/` or `labs/`, and neither does `api/assessment.py`. `tests/test_boundaries.py` checks.
+
+## Which file to edit
+
+| To change | Edit |
+| --- | --- |
+| A question, an answer or a reply | The lesson's file in `content/lessons/` |
+| How questions become a test, or how they are shuffled | `lesson_questions.py` |
+| What counts as doing well | `PASS_THRESHOLD_FRACTION` in `lesson_result.py` |
+| What a result says about each question, or what is remembered | `lesson_result.py` |
+| When a test may be started | `eligibility.py` |
+| The lesson or lab a result leads to | `whats_next.py` |
+| What the page receives | `views.py`, then run `scripts/generate_ts_types.py` |
+| The words and the look | `web/src/copy/shortTest.ts` and `web/src/components/shorttest/` |

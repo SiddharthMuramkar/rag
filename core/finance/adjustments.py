@@ -58,7 +58,6 @@ class AccountingRatiosResult:
 
 
 MAX_AMORT_LIFE, MAX_FINANCE_SERIES_LEN, MAX_LEASE_SPREAD_YEARS = 50, 100, 50
-_MAX_LEASE_SPREAD_YEARS = MAX_LEASE_SPREAD_YEARS
 
 
 def _require_finite(value: float, name: str) -> float:

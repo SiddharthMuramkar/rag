@@ -1,0 +1,582 @@
+{
+ "session_id": "session.4_36_closing_thoughts",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Six people want a yes from you. Who gets one?",
+   "concept_ids": [
+    "concept.investment_hurdle_rate",
+    "concept.excess_return_spread"
+   ],
+   "opening": [
+    "It's nine in the morning, and you're Disney's boss. Six people are waiting outside your door, and each wants an answer by lunch.",
+    "You don't have to know films better than they do. One question settles most of it: will this earn more than its money costs?",
+    "For Disney, money cost 7.8% a year on average. Risky ideas have to beat more. The Rio park is a real case. The other five are made up."
+   ],
+   "simpler": "You rent out chairs for parties. A couple offers $30 for four of them, for a quiet lunch. A day without them costs you $20, so it's a yes. A rock band offers the same $30. For that crowd you'd want $100, so it's a no. The money was the same. What it had to cover wasn't.",
+   "scene": {
+    "title": "You run Disney. Six ideas, yes or no?",
+    "controls": [],
+    "values": [],
+    "view": {
+     "kind": "sort",
+     "buckets": [
+      {
+       "id": "yes",
+       "label": "Say yes",
+       "hint": "Owners gain",
+       "tone": "green"
+      },
+      {
+       "id": "no",
+       "label": "Say no",
+       "hint": "Owners lose",
+       "tone": "red"
+      }
+     ],
+     "cards": [
+      {
+       "text": "A new cartoon hero: a film, toys and a ride. Earns 7.4% a year.",
+       "bucket": "no",
+       "why": "It touches every part of Disney, so the average counts: 7.8%. It falls a little short."
+      },
+      {
+       "text": "A park in Rio. The accounts say it earns 4%. In cash, over time, 12.6%.",
+       "bucket": "yes",
+       "why": "Go by the cash. Brazil is riskier, so this money costs 8.5%, and the park clears that."
+      },
+      {
+       "text": "A film that would earn 8.3% a year.",
+       "bucket": "no",
+       "why": "It beats Disney's average. But films are risky, so their money costs 8.6%. This one misses."
+      },
+      {
+       "text": "A ride in Florida that would earn 7% a year.",
+       "bucket": "yes",
+       "why": "It's below Disney's average. But parks are calmer, so their money costs only 6.6%."
+      },
+      {
+       "text": "One-year loans to build parks. They're a bit cheaper.",
+       "bucket": "no",
+       "why": "Parks take decades to pay. The loans would be due long before that."
+      },
+      {
+       "text": "No good ideas left. Send the spare cash to the owners.",
+       "bucket": "yes",
+       "why": "It's their money. If Disney can't beat the cost, they can go and find something that does."
+      }
+     ]
+    },
+    "say": [
+     {
+      "text": "On average, Disney's money costs **7.8% a year**. Risky ideas have to beat more than that, and calm ones less."
+     }
+    ]
+   },
+   "question": {
+    "prompt": "A dairy's money costs 6% a year. Its boss wants to build a casino that should earn 9%. What do you need to know before you vote?",
+    "choices": [
+     {
+      "text": "What the dairy earns today",
+      "reply": "That tells you how the milk is selling. It'll go on selling with or without a casino. The new money has to pay its own way.",
+      "correct": false
+     },
+     {
+      "text": "Nothing else. 9% is well above 6%.",
+      "reply": "It is, and for a bigger barn that would settle it. A casino can have a terrible year. Remember the film: it beat Disney's average and still got a no.",
+      "correct": false
+     },
+     {
+      "text": "What money costs for a casino",
+      "reply": "Right. A casino is far riskier than milk, so people want more for putting their money into it. If they want 11%, this is a no. The 6% belongs to the cows.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can judge any idea by what it earns, and by what money costs for something that risky.",
+   "notes": "What money costs, from his Session 13 and 14 slides: Disney 7.81%, films 8.63%, parks 6.61%, the Rio park 8.46% (Brazil's extra risk). Rio's returns are his too: 4.18% by the accounts, 12.60% once cash and time count (Sessions 14 and 15); he works out that it adds about $3.3 billion. The hero (7.4%), the film (8.3%), the ride (7%) and the one-year loans are ours. The yes and no answers follow his three rules: invest above a hurdle rate that rises with risk, match debt to what it pays for, and give back cash you can't use well. In Session 10 he turns down a film for the same reason.",
+   "clip": {
+    "video_id": "7mCsz0Eqg6c",
+    "start": 636,
+    "end": 680,
+    "title": "Session 36: Closing Thoughts"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "You said no this morning. Look again.",
+   "concept_ids": [
+    "concept.optimal_capital_structure",
+    "concept.investment_hurdle_rate",
+    "concept.dividend_buyback_policy"
+   ],
+   "opening": [
+    "The new hero would earn 7.4% a year, and Disney's money cost 7.8%. So you sent its inventor home.",
+    "But what the money costs is up to you too. Lenders ask for less than owners do, until there's so much debt that everyone gets nervous. So your three big decisions pull on each other: what to build, how to pay for it, and what to hand back. Slide the borrowing and watch your own answer."
+   ],
+   "simpler": "A yard sale lamp would make you $8. Finding the money to buy it costs you $10, so you walk past. Then your sister lends you half and asks for very little. Now the money costs you $6. It's the same lamp, and you go back for it. But borrow from everyone you know, and they'll start asking for more.",
+   "scene": {
+    "title": "Make the new hero, or hand the money back?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "b",
+      "label": "How much of its money is borrowed",
+      "min": 0.0,
+      "max": 0.5,
+      "step": 0.1,
+      "start": 0.1,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "cost",
+      "formula": "at([0.0807,0.0781,0.0754,0.0733,0.0716,0.098],round(b*10))"
+     }
+    ],
+    "view": {
+     "kind": "flow",
+     "nodes": [
+      {
+       "id": "money",
+       "label": "Owners and lenders",
+       "icon": "people",
+       "tone": "amber"
+      },
+      {
+       "id": "disney",
+       "label": "Disney",
+       "icon": "building",
+       "tone": "blue"
+      },
+      {
+       "id": "hero",
+       "label": "Hero earns",
+       "icon": "zap",
+       "big": "7.4%",
+       "tone": "green"
+      }
+     ],
+     "arrows": [
+      {
+       "start": "money",
+       "end": "disney",
+       "label": "Costs {cost|%1}",
+       "tone": "amber"
+      },
+      {
+       "start": "disney",
+       "end": "hero",
+       "label": "Make it",
+       "tone": "green",
+       "on": "cost<0.074"
+      },
+      {
+       "start": "hero",
+       "end": "money",
+       "label": "Profit",
+       "tone": "green",
+       "on": "cost<0.074"
+      },
+      {
+       "start": "disney",
+       "end": "money",
+       "label": "Hand it back",
+       "tone": "blue",
+       "on": "cost>=0.074"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "b>=0.5",
+      "text": "Half borrowed, and lenders and customers both take fright. Money now costs {cost|%1}, so **it goes back where it came from**."
+     },
+     {
+      "when": "round(b*10)==4",
+      "text": "**The cheapest mix, by Prof. Damodaran's figures.** Money costs {cost|%1} now, so more ideas are worth doing. The hero is one."
+     },
+     {
+      "when": "cost<0.074",
+      "text": "**Your no is now a yes.** Money costs {cost|%1}, and the very same hero earns more than that."
+     },
+     {
+      "when": "b==0",
+      "text": "With nothing borrowed, money costs {cost|%1}. The hero earns only 7.4%, so **hand the money back**."
+     },
+     {
+      "text": "Money costs {cost|%1} a year, and the hero earns only 7.4%. **Hand the money back.**"
+     }
+    ],
+    "task": {
+     "text": "Borrow until your no turns into a yes.",
+     "done": "cost<0.074"
+    }
+   },
+   "question": {
+    "prompt": "A theater earns 9% a year, and its money costs 10%. A new manager safely borrows part of it, and the cost falls to 8%. The shows haven't changed. Is the theater worth keeping now?",
+    "choices": [
+     {
+      "text": "Yes. It makes a profit, so it always was.",
+      "reply": "It does make a profit. But 9% on money that cost 10% was falling a little behind every year. What changed is the cost, from 10% to 8%.",
+      "correct": false
+     },
+     {
+      "text": "No. Borrowing only adds risk.",
+      "reply": "It does add some, and too much would push the cost back up. Slide Disney to 50% and you'll see it. Here it was done safely, and the money got cheaper.",
+      "correct": false
+     },
+     {
+      "text": "Yes. The same 9% now beats the cost.",
+      "reply": "Right. The same 9% was falling behind before, and now it's getting ahead. What you earn is half the story. What the money costs is the other half.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can turn a no into a yes by changing how it's paid for, and tell when borrowing has gone too far.",
+   "notes": "What Disney's money costs at each level of debt, from his Session 20 slide: 8.07%, 7.81%, 7.54%, 7.33%, 7.16% at 40%, then 9.80% at 50%, with frightened customers counted in (lesson 18 shows 8.9% there, from lenders alone). Disney really borrowed about 12%. The hero is ours. It's as risky as Disney itself, so Disney's own cost is the right one to compare with. If the learner asks who gets the money back: lenders as repaid loans, owners as dividends or bought-back shares. Proper names: investment, financing and dividend principles, cost of capital, optimal debt ratio.",
+   "clip": {
+    "video_id": "7mCsz0Eqg6c",
+    "start": 421,
+    "end": 459,
+    "title": "Session 36: Closing Thoughts"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "This time, all three decisions are yours",
+   "concept_ids": [
+    "concept.investment_hurdle_rate",
+    "concept.optimal_capital_structure",
+    "concept.dividend_buyback_policy"
+   ],
+   "opening": [
+    "Your clinic has $200,000 to spare. A second clinic would earn 15% a year on it, and a café 5%. Or you could take it home.",
+    "What to build, how to pay for it, what to hand back. Every company in this class faced those three, and now you do. Prof. Damodaran ends by saying that sums are only tools. They show what each choice is worth. The choosing is up to you."
+   ],
+   "simpler": "You have $20 for the plant sale. Tomato seedlings would grow into $30 of tomatoes. A rare orchid would sell for $10. Or you could keep your $20. A taxi home costs $8, and a ride with your neighbor costs $1. What to buy, how to get it home, when to buy nothing: a calculator helps, but you choose.",
+   "scene": {
+    "title": "Your clinic and your cash, before and after",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "what",
+      "label": "What do you do with the $200,000?",
+      "options": [
+       {
+        "value": "home",
+        "label": "Take it home"
+       },
+       {
+        "value": "cafe",
+        "label": "A café"
+       },
+       {
+        "value": "second",
+        "label": "A second clinic"
+       }
+      ],
+      "start": "home"
+     },
+     {
+      "type": "slider",
+      "id": "loan",
+      "label": "How much is borrowed",
+      "min": 0.0,
+      "max": 0.7,
+      "step": 1.0,
+      "start": 0.3,
+      "fmt": "%",
+      "stops": [
+       0.0,
+       0.3,
+       0.45,
+       0.7
+      ]
+     }
+    ],
+    "values": [
+     {
+      "id": "cost",
+      "formula": "pick(round(loan*100),0,0.11,30,0.1,45,0.09,0.12)"
+     },
+     {
+      "id": "clinic",
+      "formula": "90000/cost"
+     },
+     {
+      "id": "new",
+      "formula": "pick(what,\"second\",30000,\"cafe\",10000,0)/cost"
+     },
+     {
+      "id": "after",
+      "formula": "clinic+new+if(what==\"home\",200000,0)"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "Before",
+       "parts": [
+        {
+         "label": "Spare cash",
+         "value": "200000",
+         "tone": "green"
+        },
+        {
+         "label": "Your clinic",
+         "value": "900000",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "After",
+       "parts": [
+        {
+         "label": "Taken home",
+         "value": "if(what==\"home\",200000,0)",
+         "tone": "green"
+        },
+        {
+         "label": "The café",
+         "value": "if(what==\"cafe\",new,0)",
+         "tone": "slate"
+        },
+        {
+         "label": "Second clinic",
+         "value": "if(what==\"second\",new,0)",
+         "tone": "violet"
+        },
+        {
+         "label": "Your clinic",
+         "value": "clinic",
+         "tone": "blue"
+        }
+       ]
+      }
+     ],
+     "fmt": "$bigs",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "what==\"second\" and cost<0.095",
+      "text": "**It's all worth $1.3 million, up from $1.1 million.** You made three decisions. Disney's boss makes the same three."
+     },
+     {
+      "when": "cost>0.115",
+      "text": "Too much debt. Your money costs 12% now, so **everything is worth less**: {after|$big} in all."
+     },
+     {
+      "when": "what==\"cafe\"",
+      "text": "The café makes a profit, but it earns 5% on money that costs {cost|%}. **You paid $200,000 for something worth {round(new/1000)*1000|$}.**"
+     },
+     {
+      "when": "what==\"second\"",
+      "text": "The second clinic earns 15% on money that costs {cost|%}. **It's worth {round(new/1000)*1000-200000|$} more than you paid.** Could your money cost less?"
+     },
+     {
+      "when": "cost<0.095",
+      "text": "You took the cash home and still came out ahead. **Cheaper money makes the clinic you have worth $100,000 more.**"
+     },
+     {
+      "text": "{if(loan==0,\"With no loan, your money costs 11% a year, so the clinic is worth less\",\"Your money costs 10% a year. You took the spare cash home, so nothing has changed\")|s}. **It's all worth {after|$big}.**"
+     }
+    ],
+    "task": {
+     "text": "Make it all worth $1.3 million.",
+     "done": "after>=1.3e6"
+    }
+   },
+   "question": {
+    "prompt": "Three bosses each have $50 million to spare, and one project in mind. Who should hand the money back to the owners?",
+    "choices": [
+     {
+      "text": "Project earns 9%. Money costs 10%, or 8% with a loan.",
+      "reply": "At 10% it's a no. But a sensible loan brings the cost down to 8%, and 9% beats that. He should change how he pays, and then build.",
+      "correct": false
+     },
+     {
+      "text": "Project earns 15%. Money costs 10%.",
+      "reply": "That project earns well above what its money costs. Every dollar she hands back is a dollar that could have earned 15%. She should build.",
+      "correct": false
+     },
+     {
+      "text": "Project earns 5%. Money costs 10% at best.",
+      "reply": "Right. However she borrows, the project earns less than its money costs. Her owners can find something better to do with it. The other two still have building to do.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can make a business's three big decisions, and see what each one does to its value.",
+   "notes": "Course numbers: the clinic has $90,000 a year free to take out, a second one earns $30,000 on $200,000. The café is invented: $10,000 a year. Worth means a steady yearly amount forever, divided by what the money costs. That's lesson 18's curve for this clinic, rounded: 11% with no loan, 10% at 30% borrowed, 9% at 45%, 12% at 70%. Second clinic: $1.2 million in all at 10%, $1.33 million at 9%. Café: $1 million and $1.11 million. It's the whole business, so the bank's part is in there too; cash from a bigger loan would come to you. Behind this step: models are tools, you take responsibility for the answer, and change is the only constant, so you'll be doing it again next year.",
+   "clip": {
+    "video_id": "7mCsz0Eqg6c",
+    "start": 112,
+    "end": 148,
+    "title": "Session 36: Closing Thoughts"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Even Prof. Damodaran got two answers",
+   "text": "Did Disney pay out too much? One of his slides says yes: from 2008 to 2012, $1.8 billion more than it could spare. Another, counting up to 2013, says it kept back $2.6 billion. Same company, same method. That fits his closing thought. With a real company, facts are rare, and most of what you work with is somebody's opinion.",
+   "clip": {
+    "video_id": "7mCsz0Eqg6c",
+    "start": 52,
+    "end": 91,
+    "title": "Session 36: Closing Thoughts"
+   }
+  },
+  {
+   "title": "Ask who gains",
+   "text": "When a company does something odd, don't assume it's a clever plan for its owners. The bosses want one thing. Big shareholders, workers, lenders and the government all want others. Prof. Damodaran says the real reason is often the simple one. Sometimes it's somebody's ego.",
+   "clip": {
+    "video_id": "7mCsz0Eqg6c",
+    "start": 158,
+    "end": 211,
+    "title": "Session 36: Closing Thoughts"
+   }
+  },
+  {
+   "title": "Six businesses, six verdicts",
+   "text": "Prof. Damodaran picked six businesses with little in common. Disney, he found, could have borrowed far more. Tata Motors owed too much. Baidu was right to owe little. Deutsche Bank had to fill its cushion before paying owners. Vale looked cheap, so he bought some. And the little bookstore's money cost more than a chain's, because its owner had everything in it.",
+   "clip": {
+    "video_id": "Tdu0QPfoYZQ",
+    "start": 864,
+    "end": 996,
+    "title": "Session 1: Corporate Finance: What is it?"
+   }
+  },
+  {
+   "title": "One last task, and a goodbye",
+   "text": "Prof. Damodaran ends by asking you to judge a company yourself. Pick one you know. Does what it builds earn more than its money costs? Does it owe too much, or too little? Is it sitting on cash it can't use? Most of the numbers are in its yearly report. Then hear him say goodbye.",
+   "clip": {
+    "video_id": "7mCsz0Eqg6c",
+    "start": 672,
+    "end": 702,
+    "title": "Session 36: Closing Thoughts"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A shipping company has $1 billion and five ideas. Two would earn more than the money costs, and they need $400 million. The other three wouldn't. What should happen to the other $600 million?",
+   "choices": [
+    {
+     "text": "Put it into the best of the other three",
+     "reply": "That keeps the money busy. But even the best of those earns less than the money costs, so the owners would lose ground.",
+     "correct": false
+    },
+    {
+     "text": "Do all five, so the good make up for the bad",
+     "reply": "They might, on paper. You'd still be better off with the two good ones alone.",
+     "correct": false
+    },
+    {
+     "text": "Hand it back to the owners",
+     "reply": "Right. The owners can find a better use for it than three weak ideas. A company that gives money back is following the rules.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A cheese maker builds a cellar where cheese ages for eight years. To pay for it, she takes a loan that's due in one year, because it's a little cheaper. What's the danger?",
+   "choices": [
+    {
+     "text": "The loan is due long before the cheese is sold.",
+     "reply": "Right. In a year she'll have to find a new loan. If lenders are nervous that month, a good cellar could still sink her.",
+     "correct": true
+    },
+    {
+     "text": "The cellar earns less than the loan costs.",
+     "reply": "It could, but nothing here says so. The trouble is the timing. Her money comes back in eight years, and the bank wants it in one.",
+     "correct": false
+    },
+    {
+     "text": "There's none. The cheaper loan is always better.",
+     "reply": "Cheaper does help, every year. But this loan runs out seven years before the cheese is ready, and she can't be sure of getting another.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A toy company turns down a board game that would earn 8% a year, because its money costs 9%. It has never borrowed a dollar. What should it look at before it says no for good?",
+   "choices": [
+    {
+     "text": "What its money would cost with a sensible loan",
+     "reply": "Right. With no loan, every dollar comes from the owners, and theirs is the kind that costs most. If a safe loan brings the cost below 8%, the same game is a yes.",
+     "correct": true
+    },
+    {
+     "text": "How many copies the game might sell",
+     "reply": "That matters, and it's already in the 8%. What the game earns is one half of the question. The other half is what the money costs.",
+     "correct": false
+    },
+    {
+     "text": "Whether other toy companies borrow",
+     "reply": "It's sensible to look around. But their loans suit them. What counts is what a loan would do to the cost of this company's money.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A report says a company is worth exactly $48.37 a share. What does the 37 cents tell you?",
+   "choices": [
+    {
+     "text": "The method behind it must be a good one.",
+     "reply": "Any method gives as many decimals as you ask for. It hands your own guesses back to you. Prof. Damodaran says models don't work out what something is worth. You do.",
+     "correct": false
+    },
+    {
+     "text": "Nothing. The guesses behind it aren't that sharp.",
+     "reply": "Right. Growth, risk and the far future all went into it, and nobody knows those to the cent. \"About $50, and here's why\" would be more honest.",
+     "correct": true
+    },
+    {
+     "text": "The work was done with great care.",
+     "reply": "Perhaps it was. But care can't turn a guess about ten years from now into something exact. Somebody had to pick the numbers that went in.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "A company earns 15% on money that costs 9%, and borrows about the right amount. For ten years it has paid its owners twice what it could afford. What's your advice?",
+   "choices": [
+    {
+     "text": "Pay out less, and put more into what works",
+     "reply": "Right. It's good at turning money into more, and it's sending too much of it away.",
+     "correct": true
+    },
+    {
+     "text": "Change nothing, because the owners are happy",
+     "reply": "They may be, for now. But paying out twice what you can afford has to stop one day, and it'll hurt more then.",
+     "correct": false
+    },
+    {
+     "text": "Borrow more, to keep the payments going",
+     "reply": "It already borrows about the right amount. More debt to cover payments it can't afford would only make its money cost more.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

@@ -1,66 +1,68 @@
-// Learner-visible copy for the Lessons home (/learn). Plain English only:
-// "lesson", "step", "short test", "class". Course-authored text (class and
-// lesson titles) is never stored here; it comes from the API and is rendered
-// inside [data-course-content].
+// Every word on the lesson list that isn't a lesson's own title.
 
-export const LESSONS_PAGE = {
-  title: "Lessons",
+import type { StepNumber } from "@/generated/lesson-steps";
+import { PRACTICE_LABS } from "@/lib/curriculum/practiceLabs";
+
+/** A step takes two to three minutes. */
+const MINUTES_LEFT: Readonly<Record<StepNumber, number>> = { 1: 8, 2: 5, 3: 3 };
+
+export const LESSONS = {
   metaTitle: "Lessons · Diversified",
-  metaDescription: "Pick up where you left off, or open any lesson that is ready for you.",
-  loading: "Loading your lessons…",
-  classesHeading: "All courses",
+  metaDescription: "Carry on where you stopped, or find another lesson.",
+  heading: "Lessons",
+  finding: "Finding your place",
+
+  hello: "Hello. You're about to open a clinic.",
+  helloText: "It's a pretend one, and you own it. Following its money is how you'll learn finance. You don't need to know anything first.",
+  start: "Start the first lesson",
+  carryOn: "Carry on",
+  startNext: "Start the next lesson",
+  threeSteps: "Three short steps, about 8 minutes",
+  stepsLeft: (step: StepNumber) => `Step ${step} of 3, about ${MINUTES_LEFT[step]} minutes left`,
+  fromStep: (step: number) => `From step ${step}:`,
+  fromLast: "From your last lesson:",
+
+  practiceFirst: "Want to try that on a real company first?",
+  allDone: "You've done every lesson",
+  allDoneText: (n: number) => `All ${n} of them stay open, so go back to any one whenever you like.`,
+  seeProgress: "See what you can do now",
+
+  halfTest: (lesson: string) => `Your short test on “${lesson}” is half done.`,
+  finishTest: "Finish it",
+
+  lost: "We can't reach your progress right now, so this is how it looked last time. Every lesson still opens.",
+  lostNew: "If you've been here before, your progress is safe. We can't reach it right now, but every lesson still opens.",
   tryAgain: "Try again",
+  signedOut: "You're signed out. Sign in and your progress comes back.",
+  signIn: "Sign in",
+
+  all: "All lessons",
+  find: "Find a lesson",
+  clear: "Clear the search",
+  found: (n: number) => (n === 1 ? "1 lesson" : `${n} lessons`),
+  near: "No lesson has all of those words. These come closest.",
+  none: (typed: string) => `Nothing matches “${typed}”.`,
+  noneHelp: "Try a simpler word. You can also ask the tutor in any lesson.",
+
+  openAll: "Open every lesson",
+  openAllOff: "Lessons open one at a time. Turn this on to go in any order.",
+  openAllOn: "Every lesson is open. Go in any order.",
+
+  count: (done: number, total: number) => (done === 0 ? `${total} lessons` : done >= total ? `All ${total} done` : `${done} of ${total} done`),
+  startHere: "Start here",
+  here: "You're here",
+  next: "Next",
+  done: "Done",
+  notOpen: "Not open yet",
+  practice: "Practice",
+  opening: "Opening…",
+  opensAfter: (title: string) => `This one opens after you finish “${title}”.`,
+  goThere: "Go to that lesson",
+
+  further: "When you're further along",
+  value: "Value a business yourself",
+  valueText: "Someone offers to buy your clinic. Work out what it might be worth, then try it with a business of your own. It makes more sense after the Valuation course.",
 } as const;
 
-export const RESUME_CARD = {
-  continueHeading: "Continue where you left off",
-  firstHeading: "Start your first lesson",
-  continueAction: "Continue",
-  startAction: "Start",
-  doneHeading: "You've finished every lesson",
-  doneLine: "Open any lesson below whenever you'd like to go over it again.",
-} as const;
-
-export const LESSON_ROW = {
-  finishTest: "Finish your short test",
-  opensAfterPrefix: "Opens after you finish",
-} as const;
-
-export type LessonsPageStrings = typeof LESSONS_PAGE;
-export type ResumeCardStrings = typeof RESUME_CARD;
-export type LessonRowStrings = typeof LESSON_ROW;
-
-/**
- * One plain sentence per class, keyed by the class id the API sends
- * (Track.track_id). Written for a newcomer; never the raw course purpose text.
- */
-export const CLASS_DESCRIPTIONS: Readonly<Record<string, string>> = {
-  "track.1_accounting":
-    "How to read a company's financial statements and what the numbers say about it.",
-  "track.2_statistics":
-    "How to describe, compare and reason about numbers, including chance and uncertainty.",
-  "track.3_foundations":
-    "The basics of money over time: risk, interest, bonds, shares and inflation.",
-  "track.4_corporate_finance":
-    "How a business decides what to invest in, how to pay for it and what to give back to its owners.",
-  "track.5_valuation": "How to work out what a business is worth, one step at a time.",
-  "track.6_investment_philosophies":
-    "The main ways people invest, and what each one believes about markets.",
-  "track.7_corporate_life_cycle":
-    "How a company changes from start-up to decline, and what that means for its value.",
-};
-
-/** The plain one-liner for a class, or null when none has been written for it. */
-export function classDescription(trackId: string): string | null {
-  return Object.hasOwn(CLASS_DESCRIPTIONS, trackId) ? CLASS_DESCRIPTIONS[trackId] : null;
-}
-
-/** "4 of 12 lessons done" ("1 of 1 lesson done" when the class has one lesson). */
-export function lessonsDone(done: number, total: number): string {
-  return `${done} of ${total} ${total === 1 ? "lesson" : "lessons"} done`;
-}
-
-/** Plain-text form of the locked-row reason: "Opens after you finish {title}". */
-export function opensAfter(previousTitle: string): string {
-  return `${LESSON_ROW.opensAfterPrefix} ${previousTitle}`;
-}
+/** What each practice lab asks, in plain words. */
+export const LAB_TITLES: Readonly<Record<string, string>> = Object.fromEntries(PRACTICE_LABS.map((lab) => [lab.id, lab.title]));

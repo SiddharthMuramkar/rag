@@ -1,6 +1,7 @@
 // Route config for public redirects and Lessons home lives in web/next.config.ts.
 // Signed-in learners can visit "/" directly without a proxy redirect loop.
 
+import { getRedirectUrl, unstable_getResponseFromNextConfig as responseFrom } from "next/experimental/testing/server";
 import { describe, expect, it } from "vitest";
 import nextConfig from "../../../next.config";
 
@@ -17,21 +18,20 @@ describe("next.config redirects", () => {
     expect(sources).not.toContain("/learn/");
     expect(sources.filter((s) => /^\/learn\/?$/i.test(s))).toEqual([]);
     expect(sources).not.toContain("/curriculum");
-    expect(sources).not.toContain("/how-it-works");
+    expect(sources).not.toContain("/");
   });
 
-  it("redirects legacy /lessons, /widgets, and /learn/:course routes to their canonical destinations", async () => {
+  it("redirects the old addresses to where their content lives now", async () => {
     const list = await redirects();
-    expect(list).toHaveLength(3);
+    expect(list).toHaveLength(6);
     const byPath = new Map(list.map((r) => [r.source, r]));
     expect(byPath.get("/lessons")).toMatchObject({
       destination: "/curriculum",
       permanent: false,
     });
-    expect(byPath.get("/widgets")).toMatchObject({
-      destination: "/how-it-works",
-      permanent: true,
-    });
+    for (const old of ["/how-it-works", "/widgets"]) {
+      expect(byPath.get(old)).toMatchObject({ destination: "/#how-it-works", permanent: true });
+    }
     const courseSource =
       "/learn/:course(accounting|statistics|foundations-of-finance|corporate-finance|valuation|investment-philosophies|corporate-life-cycle)";
     expect(byPath.get(courseSource)).toMatchObject({
@@ -56,10 +56,14 @@ describe("next.config redirects", () => {
     for (const slug of slugs) expect(slug).not.toMatch(/^session\./);
   });
 
-  it("leaves the map to the proxy and nothing points at the home page", async () => {
-    const list = await redirects();
-    expect(list.map((r) => r.source)).not.toContain("/map");
-    expect(list.map((r) => r.destination)).not.toContain("/");
+  it.each([
+    ["/map", "/progress"],
+    ["/map/track-2", "/progress"],
+    ["/learn/beta", "/value"],
+  ])("sends %s to %s for good", async (old, now) => {
+    const res = await responseFrom({ url: `https://shipped-it.dev${old}`, nextConfig });
+    expect(res.status).toBe(308);
+    expect(new URL(getRedirectUrl(res)!).pathname).toBe(now);
   });
 });
 

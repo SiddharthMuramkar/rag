@@ -1,7 +1,8 @@
-import { computeCashFlowTimeline, evaluateWacc, type TimelinePeriodInput } from "./calculators";
+// The sums behind /value: three years of cash, what it's worth today at a yearly return, and what is left for the owners.
+// Amounts are in thousands. Rates are in percent. The words are in copy/value.ts.
 
-export const WORKBOOK_URL = "https://pages.stern.nyu.edu/~adamodar/pc/fcffsimpleginzu.xlsx";
-export const WORKBOOK_SHA256 = "d6ffb67d965dc22463e4d013636befab3da431e7fc608936a82612fa73198e72";
+import { computeCashFlowTimeline, evaluateWacc, type TimelinePeriodInput } from "./calculators";
+import { findCountry, STEADY } from "./countries";
 
 export interface ForecastAssumptions {
   growth: number;
@@ -11,7 +12,12 @@ export interface ForecastAssumptions {
   workingCapitalIncrease: number;
 }
 
+/** Why there is no value to show. */
+export type ValuationProblem = "sales" | "belowZero" | "tax" | "shrink" | "range" | "growth" | "tooBig";
+
 export interface GuidedValuationInputs {
+  /** Where the business is, as countries.ts names it. Empty until they say, and for the clinic. */
+  country: string;
   currency: string;
   revenue: number;
   operatingExpenses: number;
@@ -27,7 +33,6 @@ export interface GuidedValuationInputs {
   countryPremium: number;
   beta: number;
   debtSpread: number;
-  debtWeight: number;
   stableGrowth: number;
   excessCash: number;
   debt: number;
@@ -35,6 +40,7 @@ export interface GuidedValuationInputs {
 }
 
 export const CLINIC_VALUATION_INPUTS: GuidedValuationInputs = {
+  country: "",
   currency: "USD",
   revenue: 600,
   operatingExpenses: 428,
@@ -53,13 +59,13 @@ export const CLINIC_VALUATION_INPUTS: GuidedValuationInputs = {
   countryPremium: 0,
   beta: 1.6,
   debtSpread: 2,
-  debtWeight: 40,
   stableGrowth: 3,
   excessCash: 60,
   debt: 200,
   sensitivity: 1,
 };
 
+/** Where their numbers start: the usual ones for the country, and nothing about the business itself. */
 export const OWN_VALUATION_INPUTS: GuidedValuationInputs = {
   ...CLINIC_VALUATION_INPUTS,
   revenue: 0,
@@ -68,13 +74,35 @@ export const OWN_VALUATION_INPUTS: GuidedValuationInputs = {
   depreciation: 0,
   equipmentSpending: 0,
   workingCapitalIncrease: 0,
-  laterYears: [blankForecast(CLINIC_VALUATION_INPUTS.laterYears[0]), blankForecast(CLINIC_VALUATION_INPUTS.laterYears[1])],
   excessCash: 0,
   debt: 0,
+  marketPremium: STEADY.extra,
+  ...usualIn(""),
+  laterYears: [blankForecast(CLINIC_VALUATION_INPUTS.laterYears[0]), blankForecast(CLINIC_VALUATION_INPUTS.laterYears[1])],
 };
 
-function blankForecast({ growth, margin }: ForecastAssumptions): ForecastAssumptions {
-  return { growth, margin, depreciation: 0, equipmentSpending: 0, workingCapitalIncrease: 0 };
+function blankForecast({ margin }: ForecastAssumptions): ForecastAssumptions {
+  return { growth: usualIn("").stableGrowth, margin, depreciation: 0, equipmentSpending: 0, workingCapitalIncrease: 0 };
+}
+
+/**
+ * What's usual in a country, or in America when we don't know it. Growth starts out as rising prices alone. For a loan,
+ * lenders worry about the country too, though they add only about two thirds of what owners do.
+ */
+function usualIn(country: string) {
+  const { currency, tax, safe, extra, inflation } = findCountry(country) ?? STEADY.place;
+  return { currency, taxRate: tax, riskFreeRate: safe, countryPremium: extra, debtSpread: 2 + extra / 1.52, stableGrowth: inflation };
+}
+
+/** What a new loan usually costs a small business there. */
+export const usualLoan = (country: string): number => { const { riskFreeRate, debtSpread } = usualIn(country); return riskFreeRate + debtSpread; };
+
+/** The same business somewhere else. Numbers they've changed themselves stay as they are. */
+export function movedTo(country: string, b: GuidedValuationInputs): GuidedValuationInputs {
+  const [was, now] = [usualIn(b.country), usualIn(country)];
+  const next = { ...b, country, laterYears: b.laterYears.map((y) => (y.growth === was.stableGrowth ? { ...y, growth: now.stableGrowth } : y)) as GuidedValuationInputs["laterYears"] };
+  for (const key of Object.keys(now) as Array<keyof typeof now>) if (b[key] === was[key]) Object.assign(next, { [key]: now[key] });
+  return next;
 }
 
 function forecastYear(
@@ -99,6 +127,26 @@ function forecastYear(
   };
 }
 
+/** Past half, lenders start to carry the risk that was the owners', and borrowing more stops making the mix cheaper. */
+const CHEAPEST_MIX = 50;
+
+/**
+ * How much of what the business is worth belongs to lenders, in percent. The more that is, the less everyone together
+ * wants back, and the more it's worth. So we look for the share at which the two agree.
+ */
+function lentShare(debt: number, worthAt: (share: number) => number | null): number {
+  if (!(debt > 0)) return 0;
+  // No answer means it grows faster than people want back, so it's worth more than any debt.
+  const covers = (share: number): boolean => { const worth = worthAt(share); return worth === null || (worth * share) / 100 >= debt; };
+  if (!covers(100)) return 100;
+  let [low, high] = [0, 100];
+  for (let i = 0; i < 50; i += 1) {
+    const middle = (low + high) / 2;
+    if (covers(middle)) high = middle; else low = middle;
+  }
+  return high;
+}
+
 export function evaluateGuidedValuation(inputs: GuidedValuationInputs) {
   const openingEbit = inputs.revenue - inputs.operatingExpenses - inputs.depreciation;
   const reportedEbit = openingEbit - inputs.unusualExpense;
@@ -109,62 +157,50 @@ export function evaluateGuidedValuation(inputs: GuidedValuationInputs) {
     years.push(forecastYear(revenue, revenue * assumptions.margin / 100, inputs.taxRate, assumptions));
   }
 
+  const periods: TimelinePeriodInput[] = years.map(({ fcff }, index) => ({ year: index + 1, label: "", cashFlow: fcff }));
+  periods.push({ ...periods[periods.length - 1], isTerminal: true });
+  const worthAt = (discountRate: number) => computeCashFlowTimeline({ discountRate, terminalGrowth: inputs.stableGrowth, initialOutflow: 0, periods });
+
   const equityRiskPremium = inputs.marketPremium + inputs.countryPremium;
   const preTaxCostOfDebt = inputs.riskFreeRate + inputs.debtSpread;
-  const { wacc, costOfEquity, afterTaxCostOfDebt } = evaluateWacc({
-    riskFreeRate: inputs.riskFreeRate,
-    beta: inputs.beta,
-    equityRiskPremium,
-    preTaxCostOfDebt,
-    taxRate: inputs.taxRate,
-    debtRatio: inputs.debtWeight,
+  const wantedAt = (share: number) => evaluateWacc({ riskFreeRate: inputs.riskFreeRate, beta: inputs.beta, equityRiskPremium, preTaxCostOfDebt, taxRate: inputs.taxRate, debtRatio: Math.min(share, CHEAPEST_MIX) });
+  const borrowed = lentShare(inputs.debt, (share) => {
+    const { wacc: rate } = wantedAt(share);
+    return rate === null ? null : worthAt(rate).totalPresentValue;
   });
+  const { wacc, costOfEquity, afterTaxCostOfDebt } = wantedAt(borrowed);
 
-  let issue: string | null = null;
+  let issue: ValuationProblem | null = null;
   if (inputs.revenue <= 0) {
-    issue = "Enter a positive annual revenue on Read the accounts to value the business.";
+    issue = "sales";
   } else if (inputs.excessCash < 0 || inputs.debt < 0) {
-    issue = "Enter excess cash and debt as positive amounts or zero. The formula subtracts debt.";
-  } else if (inputs.taxRate < 0 || inputs.taxRate > 100 || inputs.debtWeight < 0 || inputs.debtWeight > 100) {
-    issue = "Enter a tax rate and target debt share between 0% and 100%.";
+    issue = "belowZero";
+  } else if (inputs.taxRate < 0 || inputs.taxRate > 100) {
+    issue = "tax";
   } else if (inputs.laterYears.some(({ growth }) => growth <= -100) || inputs.stableGrowth <= -100) {
-    issue = "Enter annual growth above −100%.";
+    issue = "shrink";
   } else if (inputs.sensitivity <= 0) {
-    issue = "Enter a positive change in discount rate for the comparison.";
+    issue = "range";
   } else if (wacc === null || wacc <= -100 || wacc <= inputs.stableGrowth) {
-    issue = "The discount rate (WACC) must be greater than the lasting growth rate. Recheck both assumptions.";
+    issue = "growth";
   }
 
-  const periods: TimelinePeriodInput[] = years.map(({ fcff }, index) => ({
-    year: index + 1,
-    label: `Year ${index + 1}`,
-    cashFlow: fcff,
-  }));
-  const last = periods[periods.length - 1];
-  periods.push({ ...last, label: "Beyond the forecast", isTerminal: true });
-  const scenarios = ([
-    ["Higher discount rate", inputs.sensitivity],
-    ["Base", 0],
-    ["Lower discount rate", -inputs.sensitivity],
-  ] as const).map(([label, shift]) => {
+  // People want a little more, what the inputs say, and a little less.
+  const scenarios = [inputs.sensitivity, 0, -inputs.sensitivity].map((shift) => {
     const discountRate = wacc === null ? null : wacc + shift;
-    const timeline = issue || discountRate === null ? null : computeCashFlowTimeline({
-      discountRate,
-      terminalGrowth: inputs.stableGrowth,
-      initialOutflow: 0,
-      periods,
-    });
+    const timeline = issue || discountRate === null ? null : worthAt(discountRate);
     const operatingValue = timeline?.totalPresentValue ?? null;
     const ownerValue = operatingValue === null ? null : operatingValue + inputs.excessCash - inputs.debt;
-    return { label, discountRate, timeline, operatingValue, ownerValue };
+    return { discountRate, timeline, operatingValue, ownerValue };
   });
   const base = scenarios[1];
   if (issue === null && base.operatingValue === null) {
-    issue = "These inputs are too large to value. Recheck the amounts and rates.";
+    issue = "tooBig";
   }
   return {
     years,
     reportedEbit,
+    borrowed,
     wacc,
     afterTaxCostOfDebt,
     costOfEquity,
@@ -177,46 +213,3 @@ export function evaluateGuidedValuation(inputs: GuidedValuationInputs) {
 }
 
 export type GuidedValuation = ReturnType<typeof evaluateGuidedValuation>;
-const numberFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
-
-export function guideNumber(value: number | null): string {
-  return value === null || !Number.isFinite(value) ? "—" : numberFormatter.format(value);
-}
-
-export function buildValuationSummary(inputs: GuidedValuationInputs, result: GuidedValuation): string {
-  const n = guideNumber;
-  const { years, scenarios, base } = result;
-  const pct = (value: number | null) => value === null ? "—" : `${n(value)}%`;
-  const lines = [
-    "Business valuation",
-    `Educational estimate in thousands of ${inputs.currency || "your currency"}. All cash flows arrive at year end.`,
-    "",
-    "Forecast                         Year 1       Year 2       Year 3",
-    ...([
-      ["Revenue", "revenue"],
-      ["Operating profit", "ebit"],
-      ["Tax on operating profit", "taxes"],
-      ["Depreciation and amortization", "depreciation"],
-      ["Equipment spending", "equipmentSpending"],
-      ["Working capital increase", "workingCapitalIncrease"],
-      ["Cash flow before debt payments", "fcff"],
-    ] as const).map(([label, key]) => [
-      label.padEnd(32),
-      ...years.map((year) => n(year[key]).padStart(12)),
-    ].join(" ")),
-    "",
-    `Lasting growth ${pct(inputs.stableGrowth)}. Tax rate ${pct(inputs.taxRate)}.`,
-    `Risk-free rate ${pct(inputs.riskFreeRate)}. Market premium ${pct(inputs.marketPremium)}.`,
-    `Country premium ${pct(inputs.countryPremium)}. Exposure (beta) ${n(inputs.beta)}.`,
-    `Borrowing spread ${pct(inputs.debtSpread)}. Financing from debt ${pct(inputs.debtWeight)}.`,
-    `Excess cash ${n(inputs.excessCash)}. Debt ${n(inputs.debt)}.`,
-    "",
-    ...scenarios.map(({ label, discountRate, operatingValue, ownerValue }) =>
-      `${label} at ${pct(discountRate)}. Operating value ${n(operatingValue)}. Owner value ${n(ownerValue)}.`
-    ),
-    `Base value from cash beyond Year 3 ${pct(base.timeline?.terminalShare ?? null)}.`,
-    `Sensitivity changes the discount rate by ${n(inputs.sensitivity)} percentage points and holds cash flows fixed.`,
-  ];
-  if (result.issue) lines.push("", result.issue);
-  return lines.join("\n");
-}

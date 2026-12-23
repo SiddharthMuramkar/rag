@@ -1,4 +1,4 @@
-"""Maintainer inspection endpoints under /api/dev — retrieval playground, widgets gallery & logs (§6.2, §7.4, §11)."""
+"""The search page for maintainers, under `/api/dev/retrieval`: try a search, see why it answered so, read the log."""
 
 from typing import Annotated
 
@@ -7,7 +7,6 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from core.dag import ConceptGraph
 from core.domain import (
-    BeatId,
     ConceptId,
     Hit,
     Query,
@@ -16,15 +15,11 @@ from core.domain import (
     SourceKind,
     Track,
     TrackId,
-    Widget,
-    WidgetMount,
 )
 from core.loader import CurriculumCatalog
-from persistence.seed import DEV_WIDGETS_BEAT_ID, DEV_WIDGETS_SESSION_ID
 from retrieval.cascade import CascadeTier
 from retrieval.query_rewrite import RewriteTier
 from retrieval.service import RetrievalService
-from widgets.registry import get_fixture_mounts, list_widget_specs
 
 router = APIRouter(prefix="/api/dev", tags=["dev"])
 
@@ -129,26 +124,6 @@ class DevRetrievalLogsResponse(BaseModel):
     calls: list[RetrievalCallRecord]
 
 
-class DevWidgetGalleryItem(BaseModel):
-    """One registered widget paired with its canonical real-data fixture mount for /dev/widgets."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    spec: Widget
-    concept_ids: list[ConceptId]
-    fixture_mount: WidgetMount
-
-
-class DevWidgetsFixturesResponse(BaseModel):
-    """All registered widgets and canonical mounts rendered on /dev/widgets."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    default_session_id: SessionId
-    default_beat_id: BeatId
-    widgets: list[DevWidgetGalleryItem]
-
-
 @router.get("/retrieval/meta", response_model=DevRetrievalMetaResponse)
 def get_retrieval_meta(request: Request) -> DevRetrievalMetaResponse:
     """Return index chunk count, active hybrid/reranker adapter names, sessions, tracks, and DAG concepts."""
@@ -237,23 +212,3 @@ def get_retrieval_logs(request: Request, limit: int = 25) -> DevRetrievalLogsRes
     """Return recent retrieval_calls rows recorded in the relational database."""
     service: RetrievalService = request.app.state.retrieval
     return DevRetrievalLogsResponse(calls=service.recent_calls(limit=limit))
-
-
-@router.get("/widgets/fixtures", response_model=DevWidgetsFixturesResponse)
-def get_dev_widgets_fixtures() -> DevWidgetsFixturesResponse:
-    """Return every registered widget with its validated real-data fixture mount for /dev/widgets."""
-    specs = list_widget_specs()
-    mounts = get_fixture_mounts()
-    items = [
-        DevWidgetGalleryItem(
-            spec=spec.to_catalog_entry(),
-            concept_ids=list(spec.concept_ids),
-            fixture_mount=mount,
-        )
-        for spec, mount in zip(specs, mounts, strict=True)
-    ]
-    return DevWidgetsFixturesResponse(
-        default_session_id=DEV_WIDGETS_SESSION_ID,
-        default_beat_id=DEV_WIDGETS_BEAT_ID,
-        widgets=items,
-    )

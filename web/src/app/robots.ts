@@ -4,16 +4,16 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: ["/", "/curriculum", "/how-it-works", "/privacy", "/terms"],
+      allow: ["/", "/curriculum", "/privacy", "/terms"],
       disallow: [
         "/learn",
         "/progress",
         "/history",
+        "/value",
         "/test",
         "/login",
         "/sign-in",
         "/sign-up",
-        "/map",
         "/dev",
         "/api/",
         "/auth/",

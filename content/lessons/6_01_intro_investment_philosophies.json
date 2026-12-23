@@ -1,0 +1,573 @@
+{
+ "session_id": "session.6_01_intro_investment_philosophies",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Bad news hits a company. Would you buy?",
+   "concept_ids": [
+    "concept.investment_philosophies"
+   ],
+   "opening": [
+    "A shoe company loses its biggest customer. By lunch its shares, small slices of the company, cost 40% less. One friend buys. Another sells. Who's right?",
+    "That depends on what you believe about people. The buyer thinks scared crowds go too far. The seller thinks they're slow to face bad news.",
+    "A belief like that is an **investment philosophy**. What you do about it is your strategy. Switch the belief and see what comes next."
+   ],
+   "simpler": "A hiking magazine names one valley each summer, and crowds fill it. Your friend camps in the valley next door, where it's quiet. You copy him. Next year that one is full too, and you're stuck. He isn't. He knows people go where the magazine sends them, so he checks the new issue and picks another spot.",
+   "scene": {
+    "title": "The news is out. What will the price do next?",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "belief",
+      "label": "What do you believe about people?",
+      "options": [
+       {
+        "value": "right",
+        "label": "They get it right"
+       },
+       {
+        "value": "far",
+        "label": "They go too far"
+       },
+       {
+        "value": "slow",
+        "label": "They're slow"
+       }
+      ],
+      "start": "right"
+     },
+     {
+      "type": "switch",
+      "id": "good",
+      "label": "Make it great news instead",
+      "start": false
+     }
+    ],
+    "values": [
+     {
+      "id": "side",
+      "formula": "if(good,1,-1)"
+     },
+     {
+      "id": "now",
+      "formula": "100+40*side"
+     },
+     {
+      "id": "worth",
+      "formula": "now+side*pick(belief,\"right\",0,\"far\",-30,\"slow\",30)"
+     },
+     {
+      "id": "later",
+      "formula": "round(worth+(now-worth)*exp(-60/14))"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Days after the news",
+      "lo": "-30",
+      "hi": "60",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "One share",
+      "lo": "if(good,80,0)",
+      "hi": "if(good,220,140)",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "its price",
+       "y": "if(x<0,100,worth+(now-worth)*exp(-x/14))",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "what you think it's worth",
+       "y": "if(x<0,100,worth)",
+       "tone": "violet",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "0",
+       "line": 0,
+       "label": "{now|$}"
+      },
+      {
+       "x": "60",
+       "line": 0,
+       "label": "{later|$}"
+      }
+     ],
+     "zones": [
+      {
+       "lo": "-30",
+       "hi": "0",
+       "label": "Before",
+       "tone": "slate"
+      },
+      {
+       "lo": "0",
+       "hi": "60",
+       "label": "What you expect",
+       "tone": "violet"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "belief==\"right\"",
+      "text": "If people judge the news right, {now|$} is already fair. **There's nothing to gain** by buying or selling."
+     },
+     {
+      "when": "good and belief==\"far\"",
+      "text": "Same belief, new plan. People got carried away, so the price falls back. This time **you'd sell**."
+     },
+     {
+      "when": "good",
+      "text": "If people are slow to take in good news, the price keeps climbing. **You'd buy.**"
+     },
+     {
+      "when": "belief==\"far\"",
+      "text": "If scared people went too far, the price climbs back toward $90. **You'd buy.**"
+     },
+     {
+      "text": "If people are slow, the bad news hasn't sunk in yet. The price slides toward $30. **You'd sell.**"
+     }
+    ],
+    "task": {
+     "text": "Get \"They go too far\" to tell you to sell.",
+     "done": "good and belief==\"far\""
+    }
+   },
+   "question": {
+    "prompt": "Ines and Tom both buy shares right after they crash. Ines read that it works. Tom believes scared crowds go too far. For years they make the same money. Then so many people copy the trick that it stops working. Who's better off now?",
+    "choices": [
+     {
+      "text": "Tom. He can go looking for the next panic.",
+      "reply": "Right. The trick is gone, and his belief isn't. He can look for other places where people panic or get carried away. That's the use of a philosophy: it gives you a new plan when an old one wears out.",
+      "correct": true
+     },
+     {
+      "text": "Neither. They did the same things.",
+      "reply": "Up to today, you couldn't tell them apart. The difference starts now. Tom knows why it worked, so he knows what to look for. Flip to great news in the picture and see one belief make a second plan.",
+      "correct": false
+     },
+     {
+      "text": "Ines. She's free to copy something new.",
+      "reply": "She is, and plenty of people do that. But whatever she copies next can wear out too, and every switch costs her money. She has no way of telling a good trick from a lucky one.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell a trick that made someone money from the belief about people behind it.",
+   "notes": "The shoe company is invented: $100 before the news and $60 after. If people went too far it's worth $90; if they're slow, $30. With great news the numbers are $140, $110 and $170. His definition: 'a coherent way of thinking about markets'. A strategy is much narrower. A philosophy is what you go back to for new strategies when old ones stop working. His example of a strategy people mistake for a philosophy: buying shares that are cheap for what they earn. The study of how people really behave with money is called behavioral finance. If people always got it right, markets would be 'efficient'; lesson 7 is about that.",
+   "clip": {
+    "video_id": "5NuOTAVw6K4",
+    "start": 33,
+    "end": 123,
+    "title": "Session 1 (of 42): Introduction to Investment Philosophies"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Investing is three jobs. Which one are you good at?",
+   "concept_ids": [
+    "concept.investment_philosophies"
+   ],
+   "opening": [
+    "Give ten people $10,000 and they all have three jobs. Split it: some in shares, some lent out, some in gold. Choose which ones. Then do the buying and selling.",
+    "Anyone who tries to beat the crowd thinks they're better at one of the three. If it's the first, being in shares at the right time, that's **market timing**. If it's the second, that's **stock picking**. The third belongs to traders. Sort these six."
+   ],
+   "simpler": "Three friends plan a weekend outdoors. One reads the weather and says mountains, not the coast. One knows the trails and picks the best one. One gets everybody up at five, so you beat the crowd to the last campsite. Those are three different talents. Being good at one doesn't make you good at the others.",
+   "scene": {
+    "title": "Six investors. Which job is each one betting on?",
+    "controls": [],
+    "values": [],
+    "view": {
+     "kind": "sort",
+     "buckets": [
+      {
+       "id": "split",
+       "label": "Splitting the money",
+       "hint": "Shares, loans, gold or cash?",
+       "tone": "blue"
+      },
+      {
+       "id": "choose",
+       "label": "Choosing which ones",
+       "hint": "This company or that one?",
+       "tone": "violet"
+      },
+      {
+       "id": "trade",
+       "label": "Buying and selling",
+       "hint": "How fast? At what price?",
+       "tone": "amber"
+      }
+     ],
+     "cards": [
+      {
+       "text": "Rosa thinks all shares will fall, so she moves into cash.",
+       "bucket": "split",
+       "why": "She's betting on the whole market."
+      },
+      {
+       "text": "Kofi thinks one boot maker is worth more than it costs.",
+       "bucket": "choose",
+       "why": "He picked one company over all the others."
+      },
+      {
+       "text": "Mei buys at ten and sells at noon. She never asks why it moved.",
+       "bucket": "trade",
+       "why": "Being quick is her whole plan."
+      },
+      {
+       "text": "Lars looks for small companies that could be huge one day.",
+       "bucket": "choose",
+       "why": "Kofi wants bargains, Lars wants growth. Same job."
+      },
+      {
+       "text": "Omar swaps his shares for houses, because he thinks houses will do better.",
+       "bucket": "split",
+       "why": "It's one whole group against another."
+      },
+      {
+       "text": "Priya sees gold selling cheaper in one city, and sells it in another.",
+       "bucket": "trade",
+       "why": "She spotted a small gap and got there first."
+      }
+     ]
+    },
+    "say": [
+     {
+      "text": "To beat the crowd, you have to be better at **one of these three jobs**."
+     }
+    ]
+   },
+   "question": {
+    "prompt": "Last year nearly every share went up by about 20%. Your brother's shares went up 20% too, and he says he has a gift for choosing. What really paid off for him?",
+    "choices": [
+     {
+      "text": "Having his money in shares at all",
+      "reply": "Right. That's the first job, how to split the money, and that year it paid. His picks only kept up with everyone else's. A gift for choosing would show up as beating the other shares.",
+      "correct": true
+     },
+     {
+      "text": "Buying and selling at the right moments",
+      "reply": "You can't tell from this whether he traded once or a hundred times. You do know he ended up level with everyone else who owned shares, so it brought him nothing extra.",
+      "correct": false
+     },
+     {
+      "text": "Choosing the right companies",
+      "reply": "They did go up, so it feels that way. But nearly every share rose by the same 20%. Names pulled out of a hat would have done as well.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can hear how someone invests and say which job they think they're good at.",
+   "notes": "The people and the 20% year are invented. His names for the jobs: asset allocation, security selection and execution. After those comes a fourth, performance evaluation: did you earn enough for the risk you took? Some people believe they're good at both timing and picking, and he says that's fine. In his figure, people who read charts, value investors and growth investors all sit in the second job. Information traders and arbitrage traders, who lock in small price gaps, sit in the third. The rest of the class takes them one at a time.",
+   "clip": {
+    "video_id": "5NuOTAVw6K4",
+    "start": 713,
+    "end": 761,
+    "title": "Session 1 (of 42): Introduction to Investment Philosophies"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Is it easier to invest $10,000 or $100 billion?",
+   "concept_ids": [
+    "concept.investment_philosophies"
+   ],
+   "opening": [
+    "A **fund** invests many people's savings together. Say it has $100 billion and you have $10,000. You both spot a tiny, overlooked company. You buy some and nobody notices. The fund could buy it all and hardly feel it.",
+    "So no way of investing suits everyone. It has to fit how much you have, how soon you'll need it, how well you sleep when prices drop, and your taxes. Change who you are and see."
+   ],
+   "simpler": "Which backpack is best? For one night on the hill, a huge one only slows you down. For a month in the wild, a small one leaves you hungry. Ask a champion hiker what she carries, and you've learned what fits her back and her trip. You still have to try it on.",
+   "scene": {
+    "title": "Three ways to invest. Which could work for you?",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "money",
+      "label": "How much do you have?",
+      "options": [
+       {
+        "value": "small",
+        "label": "$10,000"
+       },
+       {
+        "value": "huge",
+        "label": "$100 billion"
+       }
+      ],
+      "start": "small"
+     },
+     {
+      "type": "pick",
+      "id": "when",
+      "label": "When will you need it?",
+      "options": [
+       {
+        "value": "later",
+        "label": "In 20 years"
+       },
+       {
+        "value": "soon",
+        "label": "Next year"
+       }
+      ],
+      "start": "later"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "cards",
+     "cards": [
+      {
+       "title": "Tiny, overlooked companies",
+       "big": "{if(money==\"small\" and when==\"later\",\"Yes\",\"No\")|s}",
+       "lines": [
+        "{if(money==\"small\",if(when==\"later\",\"Nobody notices you buying\",\"Can take years to pay off\"),if(when==\"later\",\"Too small to matter to you\",\"Too small and too slow\"))|s}"
+       ],
+       "tone": "green",
+       "icon": "search",
+       "win": "money==\"small\" and when==\"later\""
+      },
+      {
+       "title": "Buy in and push for change",
+       "big": "{if(money==\"huge\" and when==\"later\",\"Yes\",\"No\")|s}",
+       "lines": [
+        "{if(money==\"small\",if(when==\"later\",\"The boss won't call you back\",\"The boss won't call you back\"),if(when==\"later\",\"The boss has to listen\",\"Change takes too long\"))|s}"
+       ],
+       "tone": "violet",
+       "icon": "shout",
+       "win": "money==\"huge\" and when==\"later\""
+      },
+      {
+       "title": "A safe loan",
+       "big": "Yes",
+       "lines": [
+        "{if(money==\"small\",if(when==\"later\",\"Safe, but it grows slowly\",\"There when you need it\"),if(when==\"later\",\"Safe, but it grows slowly\",\"There when you need it\"))|s}"
+       ],
+       "tone": "blue",
+       "icon": "shield",
+       "win": "1"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "when==\"soon\" and money==\"small\"",
+      "text": "A bad year could hit right when you need the money. **Too little time** rules out two of the three."
+     },
+     {
+      "when": "when==\"soon\"",
+      "text": "Even $100 billion can't buy you patience. **Too little time** rules out two of the three."
+     },
+     {
+      "when": "money==\"huge\"",
+      "text": "Now tiny companies are too small to matter. The same person, with more money, needs **a different plan**."
+     },
+     {
+      "text": "With $10,000 and time to wait, you can go **where the giants can't**."
+     }
+    ],
+    "task": {
+     "text": "Get so rich that tiny companies stop working for you.",
+     "done": "money==\"huge\""
+    }
+   },
+   "question": {
+    "prompt": "Lena runs a small fund. She turned $1 million into $3 million by buying tiny companies. Now people are rushing to hand her $30 billion. What would you expect?",
+    "choices": [
+     {
+      "text": "It gets easier. More money buys better research.",
+      "reply": "It does buy more research. But there are only so many tiny companies, and $30 billion would swamp them. Switch the picture to $100 billion and see which card goes dark.",
+      "correct": false
+     },
+     {
+      "text": "It gets harder. Tiny companies fill up fast.",
+      "reply": "Right. She'd soon own whole companies, and her own buying would push their prices up. What worked with $1 million may not work with $30 billion. It's one of the few places where being small helps you.",
+      "correct": true
+     },
+     {
+      "text": "Nothing changes. A good method works at any size.",
+      "reply": "Some do. This one depends on slipping in unnoticed, and nobody goes unnoticed with $30 billion.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can name what to know about yourself before you copy anyone's way of investing.",
+   "notes": "His four questions: how you feel about risk, how much you have, how long you can wait (your time horizon), and your tax. His examples: with $10,000 or $100,000 you can't push a company to change, because nobody will listen. With $100 billion you can't buy small neglected companies without becoming their biggest owner and moving the price. The longer you can wait, the more risk you can take, because you need time to recover from a fall. The picture leaves out nerves and tax; the next lesson is about risk and lesson 6 about tax. His bottom line: there's no best philosophy for everyone, and there is one that's best for you.",
+   "clip": {
+    "video_id": "5NuOTAVw6K4",
+    "start": 921,
+    "end": 1046,
+    "title": "Session 1 (of 42): Introduction to Investment Philosophies"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "What if you don't have a philosophy?",
+   "text": "Prof. Damodaran, whose lectures this class follows, expects one of three things. You become easy prey for anyone selling a way to get rich quickly. Or you copy one trick after another, and pay costs and taxes each time you switch. Or you pick a way that doesn't suit you, and lie awake until you give up.",
+   "clip": {
+    "video_id": "5NuOTAVw6K4",
+    "start": 178,
+    "end": 258,
+    "title": "Session 1 (of 42): Introduction to Investment Philosophies"
+   }
+  },
+  {
+   "title": "Investor or trader?",
+   "text": "An investor works out what something is worth, buys it for less, and waits for the price to catch up. A trader buys at a low price, sells at a higher one, and doesn't ask why it moved. Everyone likes to say they're an investor. Prof. Damodaran tells his students not to look down on trading too soon.",
+   "clip": {
+    "video_id": "5NuOTAVw6K4",
+    "start": 525,
+    "end": 558,
+    "title": "Session 1 (of 42): Introduction to Investment Philosophies"
+   }
+  },
+  {
+   "title": "Opposite beliefs can both make money",
+   "text": "In the same market, one person buys what's been rising and another buys what's been falling. One hunts for bargains and another pays up for growth. They can't all be right on the same day. But each can do well at some time, and Prof. Damodaran says nobody has a monopoly on the right way.",
+   "clip": {
+    "video_id": "5NuOTAVw6K4",
+    "start": 634,
+    "end": 703,
+    "title": "Session 1 (of 42): Introduction to Investment Philosophies"
+   }
+  },
+  {
+   "title": "What's coming in this class",
+   "text": "First come the tools: how to think about risk, how to say what a thing is worth, and what trading costs you. Then you'll look at how markets work and where they slip up. After that come the ways to invest, one by one, so you can find the one that fits you.",
+   "clip": {
+    "video_id": "5NuOTAVw6K4",
+    "start": 763,
+    "end": 841,
+    "title": "Session 1 (of 42): Introduction to Investment Philosophies"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Three people tell you how they invest. Which one has told you what they believe about people?",
+   "choices": [
+    {
+     "text": "\"I buy companies that cost very little for what they earn.\"",
+     "reply": "Lots of people invest this way, and it can work. It's still only a rule. It doesn't say what other people get wrong that would leave a good company so cheap.",
+     "correct": false
+    },
+    {
+     "text": "\"I buy companies that pay their owners a lot of cash.\"",
+     "reply": "It's a clear rule, and it may work. But it doesn't say what other people keep getting wrong. If it stops working, there's nothing to fall back on.",
+     "correct": false
+    },
+    {
+     "text": "\"Big news makes people go too far, then they calm down.\"",
+     "reply": "Right. That's a belief about how people behave, and it can lead to many plans. If one plan stops working, the belief still tells you where to look.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "You believe people are slow to take in news. A toy maker surprises everyone with huge profits, and its share jumps 10% that morning. What does your belief tell you to do?",
+   "choices": [
+    {
+     "text": "Wait for the price to drop back first.",
+     "reply": "That makes sense if you expect people to cool off. You think they're slow, so waiting means buying after it has climbed further.",
+     "correct": false
+    },
+    {
+     "text": "Buy. There's more of a rise to come.",
+     "reply": "Right. If people are slow, today's jump is only the start, and the price climbs as the news sinks in. You could be wrong about people. But that's the plan your belief gives you.",
+     "correct": true
+    },
+    {
+     "text": "Sell. The jump has gone too far.",
+     "reply": "That's the plan for someone who thinks crowds get carried away. You believe the opposite: they haven't caught up with the news yet.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "Ada and Bo own the same ten shares and the same gold. Ada keeps 80% of her money in the shares. Bo keeps 20%. Which job did they do differently?",
+   "choices": [
+    {
+     "text": "Choosing which ones",
+     "reply": "They own the same ten, so that's the job they did alike. Look at how much each of them put in.",
+     "correct": false
+    },
+    {
+     "text": "Splitting the money",
+     "reply": "Right. They chose the same ten companies. The difference is how much of their money is in shares at all. Maybe Bo expects prices to fall, or maybe he'll need his money sooner.",
+     "correct": true
+    },
+    {
+     "text": "Buying and selling",
+     "reply": "Nothing here tells you how often they trade, or at what price. What's different is how much each of them has in shares.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "You copy a friend's way of investing. In its first year it falls 30%, you can't sleep, and you sell. A year later it has recovered, and your friend is ahead. What went wrong?",
+   "choices": [
+    {
+     "text": "You sold it a year too early.",
+     "reply": "Looking back, yes. But the next fall would bring you the same bad nights. The trouble began when you copied a plan that needs nerves you don't have.",
+     "correct": false
+    },
+    {
+     "text": "It never suited you in the first place.",
+     "reply": "Right. It works for someone who can sit through a 30% fall. You couldn't, and that counts as much as how much money you have. A plan that keeps you awake is one you'll drop at the worst moment.",
+     "correct": true
+    },
+    {
+     "text": "Your friend chose better shares than you did.",
+     "reply": "You copied them, so you owned the same ones. What differed was who could sit still while they fell.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "You have a pension you can't touch for 30 years, and savings for a car next year. Should you invest both the same way?",
+   "choices": [
+    {
+     "text": "No. One can wait and the other can't.",
+     "reply": "Right. Prof. Damodaran says one person can invest different pots in different ways. What you believe about people stays the same. The time and the tax don't.",
+     "correct": true
+    },
+    {
+     "text": "Yes. A good way of investing works for all your money.",
+     "reply": "It sounds neat. But the pension can live through several bad years, and the car money can't live through one.",
+     "correct": false
+    },
+    {
+     "text": "Yes. It's all yours, so it should all match you.",
+     "reply": "It should match you, and here you're in two situations at once. One pot has 30 years. The other has twelve months.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  }
+ ]
+}

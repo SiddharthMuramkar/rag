@@ -1,0 +1,530 @@
+{
+ "session_id": "session.4_11_hurdle_rates_bottom_up_extensions",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Tata needs 14.5% a year, Disney 8.5%. Is Tata that risky?",
+   "concept_ids": [
+    "concept.cost_of_equity",
+    "concept.currency_consistency",
+    "concept.country_risk_premium"
+   ],
+   "opening": [
+    "Tata Motors, the Indian carmaker, has to earn 14.5% a year for its owners. Disney has to earn 8.5%. Is making cars so much more dangerous than making films?",
+    "You've met the three parts of that number. The safe rate goes with the money you count in. The extra for risk goes with where a company sells. Beta goes with what it sells. Change one thing, and see which block moves most."
+   ],
+   "simpler": "Your friend's dinner abroad cost 1,500. Yours at home cost 60. Did he eat like a king? His bill is in pesos. In dollars it's 75. The other 15 is real: he had the fish, at a table by the sea. Match the money first. Then ask what the rest was for.",
+   "scene": {
+    "title": "What Tata Motors has to earn, and what would change it",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "change",
+      "label": "Change one thing about Tata",
+      "options": [
+       {
+        "value": "india",
+        "label": "Only India"
+       },
+       {
+        "value": "ads",
+        "label": "Sells ads"
+       },
+       {
+        "value": "usd",
+        "label": "In dollars"
+       }
+      ],
+      "start": "india"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "As it is",
+       "parts": [
+        {
+         "label": "For cars",
+         "value": "0.0072",
+         "tone": "blue"
+        },
+        {
+         "label": "For where it sells",
+         "value": "0.0719",
+         "tone": "amber"
+        },
+        {
+         "label": "Safe, in rupees",
+         "value": "0.0657",
+         "tone": "slate"
+        }
+       ]
+      },
+      {
+       "label": "{pick(change,\"india\",\"Only in India\",\"ads\",\"Selling ads\",\"usd\",\"In dollars\")|s}",
+       "parts": [
+        {
+         "label": "{if(change==\"ads\",\"For ads\",\"For cars\")|s}",
+         "value": "pick(change,\"india\",0.0092,\"ads\",0.0474,\"usd\",0.0072)",
+         "tone": "blue"
+        },
+        {
+         "label": "For where it sells",
+         "value": "if(change==\"india\",0.091,0.0719)",
+         "tone": "amber"
+        },
+        {
+         "label": "Safe, in {if(change==\"usd\",\"dollars\",\"rupees\")|s}",
+         "value": "if(change==\"usd\",0.0275,0.0657)",
+         "tone": "slate"
+        }
+       ]
+      }
+     ],
+     "fmt": "%1",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "change==\"usd\"",
+      "text": "**Most of the gap was the money.** In dollars Tata needs about 10.7%, next to Disney's 8.5%, and it's as risky as ever."
+     },
+     {
+      "when": "change==\"india\"",
+      "text": "If every customer were in India, **the middle block would grow**, and Tata would need 16.6%."
+     },
+     {
+      "text": "In a bad year, companies are quick to cut their ads. So **the top block jumps**, and Tata would need 18.5%."
+     }
+    ],
+    "task": {
+     "text": "Make the number drop without making Tata any safer.",
+     "done": "change==\"usd\""
+    }
+   },
+   "question": {
+    "prompt": "An Italian pasta maker starts selling in Nigeria as well as at home. It still makes pasta, and still counts in euros. Which part of what it has to earn goes up?",
+    "choices": [
+     {
+      "text": "Its beta, because the business got more dangerous",
+      "reply": "It did get riskier. But beta goes with what a company sells, and people need pasta as much as they ever did. The new danger comes from the place, so it belongs in another block.",
+      "correct": false
+     },
+     {
+      "text": "The safe rate, because Nigeria's money is shakier",
+      "reply": "It may well be. But the safe rate goes with the money you count in, and this company still counts in euros. In the picture, that block only moved when you switched to dollars.",
+      "correct": false
+     },
+     {
+      "text": "The extra for risk, because of where it sells",
+      "reply": "Right. The safe rate goes with the currency, and that's still euros. Beta goes with the product, and that's still pasta. Only the places have changed, so that's the block that grows.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can say which part of what a company must earn moves when its money, its places or its product changes.",
+   "notes": "Tata Motors in rupees, November 2013: safe rate 6.57% + beta 1.10 x 7.19% = 14.49%. The picture splits the last part in two: 7.2% is what an average share in Tata's mix of countries needs, and 0.7% is there because cars swing 1.10 times as hard. Disney needs 8.52%, in dollars. His summary: the currency goes in the safe rate, the business in the beta, the countries in the extra. The what-ifs are ours, done his way. Dollars: 2.75% instead of 6.57% gives 10.66%. India only: 9.10% instead of 7.19% gives 16.59% (the top block grows a little too). Online ads: his beta for that business, 1.30 (it's Baidu's), with Tata's debt put in, 1.66, gives 18.5%. Blocks are rounded so they add up. Proper name: cost of equity.",
+   "clip": {
+    "video_id": "I2bkISzheQA",
+    "start": 367,
+    "end": 433,
+    "title": "Session 11: Estimating Hurdle Rates - More on bottom up betas"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "How do you measure a shop with no share price?",
+   "concept_ids": [
+    "concept.beta_systematic_risk",
+    "concept.cost_of_equity"
+   ],
+   "opening": [
+    "Bookscape is a small bookstore in New York. It's a **private business**: its shares aren't traded, so there's no price to watch. How do you find out how hard they'd swing?",
+    "You measure look-alikes with a price. Which of these would you pick?",
+    "Prof. Damodaran averaged some look-alikes, took out their debt, and put in as much as he guessed Bookscape has. That gave a beta of 0.86, a bit calmer than the average share."
+   ],
+   "simpler": "You're buying an old car that has no papers. How much gas will it burn? You find twenty others of the same model and ask their owners. Then you allow for what's different about yours, like the big roof box. You've never driven it, and you already know a lot.",
+   "scene": {
+    "title": "Who can stand in for a small bookstore?",
+    "controls": [],
+    "values": [],
+    "view": {
+     "kind": "sort",
+     "buckets": [
+      {
+       "id": "yes",
+       "label": "Measure it",
+       "hint": "A good stand-in",
+       "tone": "blue"
+      },
+      {
+       "id": "no",
+       "label": "Leave it out",
+       "hint": "Not much help",
+       "tone": "slate"
+      }
+     ],
+     "cards": [
+      {
+       "text": "A chain of bookstores with traded shares",
+       "bucket": "yes",
+       "why": "Same business, and its shares have a price. Start here."
+      },
+      {
+       "text": "The family bookstore across the street",
+       "bucket": "no",
+       "why": "It's the closest match of all. But it has no share price either, so there's nothing to measure."
+      },
+      {
+       "text": "A publisher with traded shares",
+       "bucket": "yes",
+       "why": "There were too few bookstore chains, so Prof. Damodaran added publishers. They live off books too."
+      },
+      {
+       "text": "The coffee chain next door, with traded shares",
+       "bucket": "no",
+       "why": "It has a price, and it's on the same street. But its shares swing with coffee, and Bookscape sells books."
+      },
+      {
+       "text": "A traded bookstore chain on another continent",
+       "bucket": "yes",
+       "why": "The business is what counts. For Disney's theme parks, he went looking in Europe and Asia."
+      },
+      {
+       "text": "Bookscape's own profits, year by year",
+       "bucket": "no",
+       "why": "Profits get added up a few times a year at most. That's too few to show how they move with the market."
+      }
+     ]
+    },
+    "say": [
+     {
+      "text": "Ask two things. **Does it sell what Bookscape sells? And can you see a price for its shares?**"
+     }
+    ]
+   },
+   "question": {
+    "prompt": "Companies that own bowling alleys have an average beta of 1.2, and they've borrowed a lot. Your friend owns one small alley, with no debt at all. What's the best guess for its beta?",
+    "choices": [
+     {
+      "text": "Below 1.2, because it has no debt to add swing",
+      "reply": "Right. Some of that 1.2 comes from their debt. Take it out and you have the beta of running bowling alleys. Your friend has no debt to put back in, so that's the number for this one.",
+      "correct": true
+     },
+     {
+      "text": "Nobody can say, because it has no share price at all",
+      "reply": "It has no price of its own to measure. So you borrow the answer from companies that do. What you know about them tells you a lot about this one.",
+      "correct": false
+     },
+     {
+      "text": "1.2, because it's in the same business",
+      "reply": "That's the right place to start, and the business part is the same. But borrowing pushes a beta up, and your friend hasn't borrowed anything. So part of that 1.2 doesn't belong to this alley.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can find a beta for a business that has no share price.",
+   "notes": "He measured traded book companies, publishers included, because there were too few bookstores. Their average beta is 0.8130, with debt at 21.41% of the owners' part, a 40% tax rate and cash at 5% of value. Out with the debt: 0.8130 / (1 + 0.6 x 0.2141) = 0.7205. Out with the cash, which has a beta of zero: 0.7205 / 0.95 = 0.7584. Nobody knows what Bookscape would sell for, so he assumes it borrows like the others: 0.7584 x (1 + 0.6 x 0.2141) = 0.8558. The shop abroad is our example; going abroad is his habit, as with the theme parks. Same method: Tata Motors 1.10, from 76 car companies. Baidu 1.36, from 42 online advertising companies.",
+   "clip": {
+    "video_id": "I2bkISzheQA",
+    "start": 566,
+    "end": 664,
+    "title": "Session 11: Estimating Hurdle Rates - More on bottom up betas"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Everything you own is in one shop. What should it earn?",
+   "concept_ids": [
+    "concept.cost_of_equity",
+    "concept.beta_systematic_risk"
+   ],
+   "opening": [
+    "Say Bookscape's owner has put everything into the shop. If people stop buying books, the savings go, and so does the job. An investor in a hundred companies would hardly notice.",
+    "A beta is made for the investor with a hundred companies. It skips the danger that fades when you spread your money. This owner hasn't spread any, so Prof. Damodaran counts it all. That's the **total beta**."
+   ],
+   "simpler": "A company with 200 taxis hardly notices when one breaks down. A driver who owns one taxi loses the whole week. So he'd want more from every fare before he took on the same risk. The cars are the same and so are the roads. What's different is how many other cars you have.",
+   "scene": {
+    "title": "What Bookscape, a small bookstore, has to earn",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "n",
+      "label": "Businesses the owner has a piece of",
+      "min": 1.0,
+      "max": 30.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "own",
+      "formula": "round(0.047069*(sqrt((0.26+0.74/n)/0.26)-1),3)"
+     },
+     {
+      "id": "need",
+      "formula": "0.075+own"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "{if(n==1,\"Owner, nothing else\",\"Owner, spread out\")|s}",
+       "parts": [
+        {
+         "label": "Risk not spread",
+         "value": "own",
+         "tone": "red"
+        },
+        {
+         "label": "Risk nobody escapes",
+         "value": "0.047",
+         "tone": "amber"
+        },
+        {
+         "label": "Safe rate",
+         "value": "0.028",
+         "tone": "slate"
+        }
+       ]
+      },
+      {
+       "label": "Owner of many shares",
+       "parts": [
+        {
+         "label": "Risk nobody escapes",
+         "value": "0.047",
+         "tone": "amber"
+        },
+        {
+         "label": "Safe rate",
+         "value": "0.028",
+         "tone": "slate"
+        }
+       ]
+      }
+     ],
+     "fmt": "%1",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "n==1",
+      "text": "All the owner's money is in this one shop, so none of the risk is spread. It has to earn **{need|%1}**, not 7.5%."
+     },
+     {
+      "when": "n<=5",
+      "text": "With a piece of {n} businesses, a bad year for books hurts less. The shop only has to earn **{need|%1}**."
+     },
+     {
+      "when": "need>0.0801",
+      "text": "The first few businesses did most of the work. Now the shop has to earn **{need|%1}**."
+     },
+     {
+      "when": "n<30",
+      "text": "Spread over {n} businesses, there's hardly any red left. **{need|%1}** is enough."
+     },
+     {
+      "text": "Now the two stacks nearly match, at **{need|%1}** and 7.5%. What's left is the risk nobody escapes."
+     }
+    ],
+    "task": {
+     "text": "Spread the money until the shop only has to earn 8%.",
+     "done": "need<=0.0801"
+    }
+   },
+   "question": {
+    "prompt": "Your aunt's pharmacy earns 10% a year on what it's worth. A website says pharmacies need 8%, so she's pleased. Everything she owns is in it. What do you tell her?",
+    "choices": [
+     {
+      "text": "It doesn't matter. It's her own business, not an investment.",
+      "reply": "Many owners feel that way. But she could sell it and put the money somewhere calmer. If the pharmacy doesn't pay her for the risk, she's giving something up.",
+      "correct": false
+     },
+     {
+      "text": "She's right to be pleased. 10% is more than 8%.",
+      "reply": "It does beat 8%. But that bar was measured on companies with owners who hold lots of other shares. Take the picture back to one business and see what happens to the bar.",
+      "correct": false
+     },
+     {
+      "text": "The 8% is for people with many shares. She may need more.",
+      "reply": "Right. The website measured companies whose owners have spread their money. If her pharmacy fails, she loses her savings and her job. For her, 10% may be too little.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can explain why a small-business owner should ask for more than a big investor would.",
+   "notes": "Book companies' shares get about 26% of their ups and downs from the market. The link with the market is the square root, 0.51. Total beta = 0.8558 / 0.51 = 1.678, so 2.75% + 1.678 x 5.5% = 11.98%, against 7.46%. The picture rounds each block to one decimal so they add up. Owners of 2 to 30 businesses are our own estimate: the shop's own risk shrinks as 1/n, for equal pieces of similar but unrelated businesses. So 1 needs 12%, 4 need 9%, 12 need 8%. He agrees with the direction: he says an investor with a few businesses falls between the two ends. It's also why a public company can often pay more for a shop than another small owner can.",
+   "clip": {
+    "video_id": "I2bkISzheQA",
+    "start": 683,
+    "end": 821,
+    "title": "Session 11: Estimating Hurdle Rates - More on bottom up betas"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "From dollars to reais in one step",
+   "text": "Vale, the Brazilian mining company, had to earn about 11% a year in dollars. What's that in reais, Brazil's money? Prices were rising 9% a year there, and 2% in America. Add the gap of 7, and you're close. Prof. Damodaran's exact sum gives 18.9%. He likes to start in dollars, because that's where the extras for risk are measured.",
+   "clip": {
+    "video_id": "I2bkISzheQA",
+    "start": 208,
+    "end": 361,
+    "title": "Session 11: Estimating Hurdle Rates - More on bottom up betas"
+   }
+  },
+  {
+   "title": "Banks skip a step",
+   "text": "With a bank, it's close to impossible to say how much of its money is debt. So Prof. Damodaran doesn't try to take it out. For Deutsche Bank he averaged the betas of European banks, and of investment banks around the world, and left them as they were. Investment banking came out riskier, so it has to earn more.",
+   "clip": {
+    "video_id": "I2bkISzheQA",
+    "start": 436,
+    "end": 527,
+    "title": "Session 11: Estimating Hurdle Rates - More on bottom up betas"
+   }
+  },
+  {
+   "title": "Vale is mostly one business",
+   "text": "Vale lists four businesses: iron ore, other metals, fertilizers and transport. By Prof. Damodaran's estimate, iron ore is about three quarters of what it's worth. He gave Disney's movies and parks different amounts of debt. Vale's four are alike enough that he used the same amount for all of them.",
+   "clip": {
+    "video_id": "I2bkISzheQA",
+    "start": 63,
+    "end": 160,
+    "title": "Session 11: Estimating Hurdle Rates - More on bottom up betas"
+   }
+  },
+  {
+   "title": "If you're in a hurry",
+   "text": "Prof. Damodaran's website lists the beta of every type of business, for companies in America, Europe, Japan and the developing world. He works them out again at the start of each year. So you can look up your businesses, average them, and add your own debt. He thinks that beats measuring one company's share price.",
+   "clip": {
+    "video_id": "I2bkISzheQA",
+    "start": 838,
+    "end": 882,
+    "title": "Session 11: Estimating Hurdle Rates - More on bottom up betas"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A phone company counts in Turkish lira, and has to earn 35% a year. It moves its books to euros, and now the number is 9%. \"We've become much safer,\" says the boss. What really changed?",
+   "choices": [
+    {
+     "text": "Its risk, because 9% is so much lower than 35%",
+     "reply": "It looks that way. But what it sells hasn't changed, and neither has where it sells. Switch Tata to dollars in step 1 and see which block shrinks.",
+     "correct": false
+    },
+    {
+     "text": "The money it counts in, and nothing else",
+     "reply": "Right. Prices rise faster in lira, so every rate in lira is bigger. The phones, the customers and the risk are what they were.",
+     "correct": true
+    },
+    {
+     "text": "Where it sells, because euros mean Europe",
+     "reply": "Counting in euros doesn't move a single customer. It could sell every phone in Turkey and still write its numbers in euros.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Vale's owners need 11% a year in dollars, or 19% in reais, Brazil's money. A new mine should earn 15% a year in reais. Should Vale open it?",
+   "choices": [
+    {
+     "text": "Yes. In dollars it would be even more than 15%.",
+     "reply": "It goes the other way. Prices rise faster in Brazil, so 15% in reais is worth less than 15% in dollars.",
+     "correct": false
+    },
+    {
+     "text": "No. In reais, it needs 19%.",
+     "reply": "Right. The mine's 15% is counted in reais, so it has to be held up against the bar in reais. Always check that both numbers are in the same money.",
+     "correct": true
+    },
+    {
+     "text": "Yes. 15% is well above 11%.",
+     "reply": "It is, but one is in reais and the other is in dollars. That's like comparing miles with kilometers. In reais, the bar is 19%.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Your neighbor makes furniture with three helpers, and the shares aren't traded. What would tell you the most about how risky the business is?",
+   "choices": [
+    {
+     "text": "The average of every share on the market",
+     "reply": "That's always 1. It's a fair guess when you know nothing at all. Here you know what the business does, so you can do better.",
+     "correct": false
+    },
+    {
+     "text": "Big furniture companies with traded shares",
+     "reply": "Right. They sell what your neighbor sells, and their prices show how that business swings. Their size matters less than you'd think.",
+     "correct": true
+    },
+    {
+     "text": "Other small workshops on the same street",
+     "reply": "They're small, like your neighbor's. But they make other things, and they have no share prices either. So there's nothing to measure.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "The owner of a small golf shop wants to sell it. Which buyer can probably pay the most?",
+   "choices": [
+    {
+     "text": "It makes no difference, because it's the same shop",
+     "reply": "The shop is the same. What it has to earn depends on who owns it, and that changes what they can pay.",
+     "correct": false
+    },
+    {
+     "text": "Someone who'd put their life savings into it",
+     "reply": "They might love it the most. But with everything in one shop, they need it to earn more, and that means paying less for it.",
+     "correct": false
+    },
+    {
+     "text": "A big sports company with thousands of owners",
+     "reply": "Right. Most of its owners hold plenty of other shares, so they don't need as much from one shop. The less you need it to earn, the more you can pay for it.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "For someone with many shares, a restaurant has a beta of 0.9. For an owner with everything in one restaurant, it's about 1.8. A safe bond pays 3%, and an average share needs 6% more. What should that owner ask for?",
+   "choices": [
+    {
+     "text": "About 14% a year",
+     "reply": "Right. 3% for no risk at all, plus 1.8 times 6%, which is close to 11%. Someone with many shares could settle for about 8%.",
+     "correct": true
+    },
+    {
+     "text": "9% a year",
+     "reply": "That's what an average share needs: 3% plus 6%. This owner carries nearly twice the risk of an average share.",
+     "correct": false
+    },
+    {
+     "text": "About 8% a year",
+     "reply": "That uses the 0.9. It fits someone who has spread their money, and this owner has it all in one place.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  }
+ ]
+}

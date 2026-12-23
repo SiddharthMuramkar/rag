@@ -1,4 +1,4 @@
-"""Stage 2 (Segment): slide-bounded, overlapping-transcript, and multi-session sheet segmentation (§7.2)."""
+"""Stage 2 (Segment): slide-bounded, overlapping-transcript, and multi-session sheet segmentation."""
 
 import re
 from collections.abc import Sequence

@@ -1,6 +1,7 @@
-"""Provider-isolated model adapters implementing ModelPort (§5.4)."""
+"""The only place that imports an AI provider's library."""
 
-from agent.adapters.offline_adapter import build_offline_tutor_model
-from agent.adapters.pydantic_ai_adapter import PydanticAIModelAdapter
+from core.lazy_exports import lazy_exports
 
-__all__ = ["PydanticAIModelAdapter", "build_offline_tutor_model"]
+__getattr__, __all__ = lazy_exports(
+    __name__, globals(), {"agent.adapters.pydantic_ai_adapter": "PydanticAIModelAdapter"}
+)

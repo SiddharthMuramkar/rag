@@ -1,0 +1,534 @@
+{
+ "session_id": "session.1_04a_cashflow_statements_illustrations",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Young companies get fed. Grown-up ones feed you.",
+   "concept_ids": [
+    "concept.cash_flow_statement"
+   ],
+   "opening": [
+    "When you were little, your parents paid for your food and your shoes. Years later you have a job, and you're the one who buys them dinner.",
+    "Companies grow up the same way. Here are three real ones in 2019. Start with Peloton, the youngest.",
+    "A young company needs its owners' money to keep going. A grown-up one brings in more cash than it needs, and hands some back. Watch the arrow turn around."
+   ],
+   "simpler": "A baker starts a new sourdough. For two weeks she feeds it flour every morning and gets nothing back. Then it's strong enough to raise forty loaves a day. It still eats a little flour. But now it feeds the bakery.",
+   "scene": {
+    "title": "Which way did the money go in 2019?",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "co",
+      "label": "Which company?",
+      "options": [
+       {
+        "value": "peloton",
+        "label": "Peloton"
+       },
+       {
+        "value": "netflix",
+        "label": "Netflix"
+       },
+       {
+        "value": "coke",
+        "label": "Coca-Cola"
+       }
+      ],
+      "start": "peloton"
+     }
+    ],
+    "values": [
+     {
+      "id": "ops",
+      "formula": "pick(co,\"peloton\",-108.6e6,\"netflix\",-2887.3e6,\"coke\",10471e6)"
+     },
+     {
+      "id": "new",
+      "formula": "pick(co,\"peloton\",297.5e6,\"netflix\",387.1e6,\"coke\",3976e6)"
+     },
+     {
+      "id": "fund",
+      "formula": "pick(co,\"peloton\",417.2e6,\"netflix\",4505.7e6,\"coke\",-9004e6)"
+     }
+    ],
+    "view": {
+     "kind": "flow",
+     "nodes": [
+      {
+       "id": "fund",
+       "label": "Owners and lenders",
+       "icon": "people",
+       "tone": "slate"
+      },
+      {
+       "id": "work",
+       "label": "Daily business",
+       "icon": "shop",
+       "big": "{ops|+$bigs}",
+       "tone": "blue"
+      }
+     ],
+     "arrows": [
+      {
+       "start": "fund",
+       "end": "work",
+       "label": "{fund|$bigs}",
+       "tone": "blue",
+       "on": "co==\"peloton\""
+      },
+      {
+       "start": "fund",
+       "end": "work",
+       "label": "{fund|$bigs}",
+       "tone": "amber",
+       "on": "co==\"netflix\""
+      },
+      {
+       "start": "work",
+       "end": "fund",
+       "label": "{abs(fund)|$bigs}",
+       "tone": "green",
+       "on": "fund<0"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "co==\"coke\"",
+      "text": "The arrow has turned around. Customers bring in $10.5 billion, and **$9 billion goes to owners and lenders**."
+     },
+     {
+      "when": "co==\"netflix\"",
+      "text": "Netflix's daily business still uses up cash. Now it's mostly **lenders** who feed it, with $4.5 billion."
+     },
+     {
+      "text": "Selling bikes used up $109 million, and {new|$big} went into its future. **Peloton's owners put in $417 million.**"
+     }
+    ],
+    "task": {
+     "text": "Find the company that pays its owners.",
+     "done": "co==\"coke\""
+    }
+   },
+   "question": {
+    "prompt": "At a famous old airline, flying used up $2 billion this year. It sold planes for $1 billion and borrowed $1.5 billion. Is it being fed, or doing the feeding?",
+    "choices": [
+     {
+      "text": "Feeding. A company that old has grown up.",
+      "reply": "Most companies its age do feed their owners. But age only tells you what to expect. The cash tells you what happened, and here flying used up $2 billion.",
+      "correct": false
+     },
+     {
+      "text": "Being fed. Flying doesn't pay its bills.",
+      "reply": "Right. At its age, passengers should be paying for everything, with some left over for the owners. Instead it gets by on loans and on selling what it has.",
+      "correct": true
+     },
+     {
+      "text": "Feeding. It ended the year with more cash.",
+      "reply": "It did end $500 million up. But loans and plane sales did that. Flying people around used up $2 billion, and it can't sell its planes every year.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can follow a company's cash and tell whether it's being fed or doing the feeding.",
+   "notes": "Net cash flows from his slides. Peloton, year to June 2019 ($ millions): operations -109, investing -298, financing +417, nearly all new shares sold to investors. Netflix 2019 ($ billions): -2.9, -0.4, +4.5, of which 4.4 is new debt. Coca-Cola 2019: +10.5, -4.0, -9.0: 6.9 went to owners (dividends 6.8 plus buybacks 1.1, less 1.0 of new shares) and it repaid 1.8 more than it borrowed. More went out than came in, so its cash fell by 2.6. The picture leaves out investing, the second number. For Peloton that's the $298 million for its future: equipment, and savings above all. His pattern by age: minus, minus, plus when young; plus, minus, minus when mature; a shrinking company may sell what it owns.",
+   "clip": {
+    "video_id": "U954oEU7_0w",
+    "start": 180,
+    "end": 223,
+    "title": "Session 4A: The Statement of Cash Flows (Examples)"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Netflix made $1.9 billion and still had to borrow",
+   "concept_ids": [
+    "concept.cash_flow_statement",
+    "concept.capex_and_reinvestment",
+    "concept.three_statement_links"
+   ],
+   "opening": [
+    "Netflix made a profit of $1.9 billion in 2019. Yet running the business drained $2.9 billion from its bank account. Both numbers are right.",
+    "The difference is the shows. Netflix pays for a show up front, then counts the cost bit by bit over the years people watch it. In 2019 it paid $13.9 billion, and only $9.2 billion counted against profit. As a what-if, change what it pays and see which side moves."
+   ],
+   "simpler": "In September Joe buys enough logs for a whole winter of firewood, and pays $300 for them. He sells $60 of firewood that month, using up $20 of the logs. So September was a good month, and his wallet is nearly empty. The rest of the logs are in his yard.",
+   "scene": {
+    "title": "One year at Netflix, counted two ways",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "paid",
+      "label": "What Netflix pays for shows",
+      "min": 8000000000.0,
+      "max": 16000000000.0,
+      "step": 1.0,
+      "start": 13900000000.0,
+      "fmt": "$big",
+      "stops": [
+       8000000000.0,
+       9000000000.0,
+       10000000000.0,
+       11000000000.0,
+       12000000000.0,
+       13000000000.0,
+       13900000000.0,
+       15000000000.0,
+       16000000000.0
+      ]
+     }
+    ],
+    "values": [
+     {
+      "id": "real",
+      "formula": "if(abs(paid-13.9e9)<1e7,13.917e9,paid)"
+     },
+     {
+      "id": "cash",
+      "formula": "11.029e9-real"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Shows",
+       "value": "9.216e9",
+       "tone": "violet"
+      },
+      {
+       "label": "Left over",
+       "value": "1.867e9",
+       "tone": "auto"
+      },
+      {
+       "label": "Shows",
+       "value": "real",
+       "tone": "violet"
+      },
+      {
+       "label": "Left over",
+       "value": "cash",
+       "tone": "auto"
+      }
+     ],
+     "fmt": "$bigs",
+     "groups": [
+      {
+       "label": "In its profit",
+       "count": 2
+      },
+      {
+       "label": "In its bank account",
+       "count": 2
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "paid<=9.2e9",
+      "text": "It's paying for fewer shows than it uses up. Cash pours in, and **the shelf of shows slowly empties**."
+     },
+     {
+      "when": "cash>=0",
+      "text": "Spend {13.9e9-paid|$big} less, and **the account stops draining**. Would people keep their subscriptions?"
+     },
+     {
+      "when": "abs(paid-13.9e9)<1e7",
+      "text": "Netflix's profit counts only part of the bill. **Its bank account pays all of it**, and ends $2.9 billion short."
+     },
+     {
+      "when": "paid>13.9e9",
+      "text": "The account is {abs(cash)|$big} short now. **The profit looks as good as ever.**"
+     },
+     {
+      "text": "The account is still {abs(cash)|$big} short. **The profit hasn't moved at all.**"
+     }
+    ],
+    "task": {
+     "text": "Cut the spending until the bank account stops draining.",
+     "done": "cash>=0"
+    }
+   },
+   "question": {
+    "prompt": "A game studio spent $30 million this year on a game that comes out next year. It still reports a $10 million profit. Where did the $30 million go?",
+    "choices": [
+     {
+      "text": "Into the profit. Without it, they'd have made $40 million.",
+      "reply": "That would be true if it had been counted this year. A game that isn't out yet hasn't earned anything, so its cost is still waiting.",
+      "correct": false
+     },
+     {
+      "text": "Out of its bank. Profit will count it later.",
+      "reply": "Right. The cash left this year, so the cash flow statement shows it. The income statement waits until people play the game, then counts it bit by bit.",
+      "correct": true
+     },
+     {
+      "text": "Nobody knows. The studio is hiding it.",
+      "reply": "It would look that way if you read only the profit. The cash flow statement shows it leaving. That's why you read both.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can explain how a company makes a profit while its bank account drains.",
+   "notes": "Netflix 2019 ($ billions): net income 1.87; streaming costs counted 9.22 (amortization); additions to streaming content 13.92; everything else -0.05; cash from operations -2.89. So the bank breaks even at 11.03 of spending, about 2.9 less. The slider is a what-if, and it keeps this year's profit fixed. In real life spending less on shows would raise profit a little at once and more later. In 2019 it raised 4.5 of debt. His point: shows are Netflix's real investment, but accountants file them under operations, so its investing section looks almost empty. From 2017 to 2019 profit rose from 0.56 to 1.21 to 1.87, while cash from operations went from -1.8 to -2.7 to -2.9.",
+   "clip": {
+    "video_id": "U954oEU7_0w",
+    "start": 259,
+    "end": 371,
+    "title": "Session 4A: The Statement of Cash Flows (Examples)"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "An oil company can lose money and still fill the bank",
+   "concept_ids": [
+    "concept.cash_flow_statement",
+    "concept.capex_and_reinvestment",
+    "concept.depreciation_amortization"
+   ],
+   "opening": [
+    "When a cleaning company loses $5, its bank balance drops by about $5. It pays its costs in cash.",
+    "An oil company paid for its wells years ago. Each year, wear on them counts as a cost, but no cash leaves. Picture a bad year, with little cash left.",
+    "At the French oil company Total, wear was about $9 of every $100 sold in 2019. Slide it up and check the bank."
+   ],
+   "simpler": "You take wedding photos with a $3,000 camera that should last ten years. So you count $300 a year for wear. This year you lost $100 on paper. But nobody came to collect the $300. So you have $200 more in the bank than last year. One day you'll need a new camera, and that money had better be there.",
+   "scene": {
+    "title": "A bad year at an oil company",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "wear",
+      "label": "Wear on wells bought long ago",
+      "min": 0.0,
+      "max": 12.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "bridge",
+     "start": {
+      "label": "Into the bank",
+      "value": "4",
+      "tone": "auto"
+     },
+     "moves": [
+      {
+       "label": "Wear, no cash",
+       "value": "-wear",
+       "tone": "slate"
+      }
+     ],
+     "end_label": "Profit on paper",
+     "fmt": "$"
+    },
+    "say": [
+     {
+      "when": "wear==0",
+      "text": "Everyone is paid, and **$4 of every $100 is left**. With no wear to count, the profit is $4 too."
+     },
+     {
+      "when": "wear<4",
+      "text": "Wear takes {wear|$} off the profit. **The bank still got $4**, because nobody gets paid for wear."
+     },
+     {
+      "when": "wear==4",
+      "text": "The profit is gone, and **the bank still got $4**. Coca-Cola counts about this much wear."
+     },
+     {
+      "when": "wear<9",
+      "text": "On paper it lost {wear-4|$}. **The bank still got $4**, because nobody gets paid for wear."
+     },
+     {
+      "when": "wear==9",
+      "text": "About $9 is Total's real wear. **A $5 loss on paper, and $4 more in the bank.**"
+     },
+     {
+      "text": "On paper it lost {wear-4|$}, and **the bank still got $4**. One day the wells need replacing, though."
+     }
+    ],
+    "task": {
+     "text": "Slide to $9, the oil company Total's real number. Did the bank move?",
+     "done": "wear==9"
+    }
+   },
+   "question": {
+    "prompt": "A ski resort lost $2 million last year. That's after counting $5 million of wear on its lifts. It bought nothing new, and everyone paid on time. What happened to its bank balance?",
+    "choices": [
+     {
+      "text": "It went up by about $3 million.",
+      "reply": "Right. Nobody was paid for the $5 million of wear. Add it back to the loss, and $3 million came in. The lifts are a year older, though, so the resort shouldn't spend it all.",
+      "correct": true
+     },
+     {
+      "text": "It went down by about $2 million.",
+      "reply": "That's the loss on paper. It includes $5 million of wear, and no money left the bank for that. Slide the wear up and see which bar stays put.",
+      "correct": false
+     },
+     {
+      "text": "It went down by about $7 million.",
+      "reply": "That takes the wear off twice. The $2 million loss already has it in there. To find the cash, put the wear back.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell a loss that drains the bank from a loss that doesn't.",
+   "notes": "The bad year is made up; only the wear is real. Total 2019 ($ billions): depreciation, depletion and impairment 16.4 on sales of 176.2 after fuel taxes, $9.3 of every $100. It made a profit of $6.5 per $100 that year. Wear doesn't bring cash in. It's a cost that takes none out, so it's added back to get from profit to cash. Left out: new equipment, and other items that took $1.8 per $100 at Total, mostly money tied up in working capital. Coca-Cola's wear: 1.4 of 37.3, about $4. He says this is why people like to price oil companies on cash earnings, which comes later. The wells do wear out, so some cash must be saved.",
+   "clip": {
+    "video_id": "U954oEU7_0w",
+    "start": 629,
+    "end": 691,
+    "title": "Session 4A: The Statement of Cash Flows (Examples)"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Paying back $25 billion, borrowing $23 billion",
+   "text": "In 2019 Coca-Cola paid back almost $25 billion of loans. It also took out $23 billion of new ones. Grown-up companies do this all the time: as old loans come due, new ones take their place. Look at the difference. That year Coca-Cola paid back about $2 billion more than it borrowed.",
+   "clip": {
+    "video_id": "U954oEU7_0w",
+    "start": 494,
+    "end": 541,
+    "title": "Session 4A: The Statement of Cash Flows (Examples)"
+   }
+  },
+  {
+   "title": "The biggest investment is hiding",
+   "text": "Dr. Reddy's, an Indian drug company, puts a lot of money into finding new medicines. Look for it among the things that last, and you'll hardly find any. The research was already taken off before profit, and this page starts from profit. A quiet page doesn't always mean a company has stopped building for the future.",
+   "clip": {
+    "video_id": "U954oEU7_0w",
+    "start": 786,
+    "end": 862,
+    "title": "Session 4A: The Statement of Cash Flows (Examples)"
+   }
+  },
+  {
+   "title": "The page he gives up on",
+   "text": "Prof. Damodaran looks at a bank's cash flow statement and says he has no idea what's going on. Moving money in and out is what a bank does all day, so the page fills with enormous numbers that explain very little. When he studies a bank, he looks elsewhere.",
+   "clip": {
+    "video_id": "U954oEU7_0w",
+    "start": 730,
+    "end": 786,
+    "title": "Session 4A: The Statement of Cash Flows (Examples)"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Customers bring a company $8 billion of cash. It spends $3 billion on new equipment and pays $5 billion to lenders and owners. What does that look like?",
+   "choices": [
+    {
+     "text": "A young company, because it's spending so much",
+     "reply": "It spends a lot, but its own customers pay for all of it. A young company usually needs money from outside to do that.",
+     "correct": false
+    },
+    {
+     "text": "A company in trouble, with money going out twice",
+     "reply": "Money does go out in two places. It all came from customers first, so the company can afford it.",
+     "correct": false
+    },
+    {
+     "text": "A grown-up company that feeds its owners",
+     "reply": "Right. Its customers pay for everything, and there's $5 billion left to hand out. That's what a young company hopes to become.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "An old company's cash page shows money coming in from selling factories, and loans being paid back. What's probably going on?",
+   "choices": [
+    {
+     "text": "It's getting smaller, and doing it sensibly.",
+     "reply": "Right. It needs fewer factories, so it sells some and clears its debts. A shrinking company that keeps its loans is the one to worry about.",
+     "correct": true
+    },
+    {
+     "text": "It's growing fast and needs the cash.",
+     "reply": "A growing company would be buying factories. This one is selling them.",
+     "correct": false
+    },
+    {
+     "text": "It's young, and lenders are keeping it going.",
+     "reply": "Then loans would be coming in. Here the money goes the other way, back to the lenders.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A theme park pays $60 million for a ride that will run for 20 years. Which number takes the bigger hit this year?",
+   "choices": [
+    {
+     "text": "Its cash, down by $60 million",
+     "reply": "Right. The money leaves this year. Profit carries only a slice, about $3 million a year for 20 years.",
+     "correct": true
+    },
+    {
+     "text": "Its profit, down by $60 million",
+     "reply": "The whole cost would land there only if the ride lasted one year. It's shared over 20, so this year's slice is about $3 million.",
+     "correct": false
+    },
+    {
+     "text": "Neither. A ride is something it has.",
+     "reply": "It does have a ride, so it's no poorer overall. But its bank balance is $60 million lower, and that's the number that pays the bills.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "In one year, Google gave its staff almost $12 billion of its own shares and counted it as a cost. Why does its cash flow statement add that back?",
+   "choices": [
+    {
+     "text": "The staff have to pay it back.",
+     "reply": "They don't. It's part of their pay. It's added back because the bank balance never moved.",
+     "correct": false
+    },
+    {
+     "text": "No cash left the bank to pay it.",
+     "reply": "Right. It's a cost that took no cash. It isn't free, though. The owners now share the company with more people.",
+     "correct": true
+    },
+    {
+     "text": "It wasn't a real cost.",
+     "reply": "The staff got something valuable, and the owners gave up a slice of the company to pay for it. It's a real cost that took no cash.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "Which of these could lose money for a year and still end up with more cash?",
+   "choices": [
+    {
+     "text": "A new café that rents its shop and its machines",
+     "reply": "It owns very little, so it has hardly any wear to count. Rent and wages are paid in cash every month.",
+     "correct": false
+    },
+    {
+     "text": "A railroad that counts huge yearly wear on its tracks",
+     "reply": "Right. The tracks were paid for long ago. The wear comes off profit each year, and nobody has to be paid for it.",
+     "correct": true
+    },
+    {
+     "text": "A farmers' market stand that pays for everything in cash",
+     "reply": "Every cost it has is cash out of the door. If it loses $500, there's $500 less in the box.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

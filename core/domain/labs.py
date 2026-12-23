@@ -1,4 +1,4 @@
-"""Pure domain contracts for Real-World Labs, Anchor Company selections, Decision Briefs, and server-only Trap Cards."""
+"""What is saved about the practice labs: the company looked at last, decisions, and the conversation about one."""
 
 from datetime import datetime
 from typing import Any, Literal
@@ -9,9 +9,7 @@ from core.domain.ids import (
     BriefId,
     ConceptId,
     LabId,
-    SessionId,
     TickerSymbol,
-    TrackId,
     TrapCardId,
     UserId,
 )
@@ -34,68 +32,6 @@ class AnchorCompanySelection(BaseModel):
     ticker: TickerSymbol
     selected_at: datetime
     updated_at: datetime
-
-
-class TrapCard(BaseModel):
-    """A server-only Phase 2 misconception or opinion challenge card never serialized to client Phase 1 payloads."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    trap_id: TrapCardId
-    lab_id: LabId
-    ticker: TickerSymbol
-    peer_ticker: TickerSymbol | None = None
-    concept_id: ConceptId
-    severity: TrapCardSeverity
-    trigger_condition: str = Field(min_length=1)
-    challenge_prompt: str = Field(min_length=1)
-    remediation_session_id: SessionId
-
-
-class LabClientView(BaseModel):
-    """Client-safe Real-World Lab metadata omitting server-only Trap Cards."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    lab_id: LabId
-    track_id: TrackId
-    class_number: ClassNumber
-    after_session_id: SessionId
-    title: str = Field(min_length=1)
-    summary: str = Field(min_length=1)
-    is_class_gate: bool = False
-    allowed_concept_ids: list[ConceptId] = Field(min_length=1)
-    starter_macro: str = Field(default="lab_workspace", min_length=1)
-
-
-class LabDefinition(BaseModel):
-    """An authored Real-World Lab milestone including its syllabus firewall concepts and server-only Trap Cards."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    lab_id: LabId
-    track_id: TrackId
-    class_number: ClassNumber
-    after_session_id: SessionId
-    title: str = Field(min_length=1)
-    summary: str = Field(min_length=1)
-    is_class_gate: bool = False
-    allowed_concept_ids: list[ConceptId] = Field(min_length=1)
-    starter_macro: str = Field(default="lab_workspace", min_length=1)
-    trap_cards: list[TrapCard] = Field(default_factory=list)
-
-    def to_client_view(self) -> LabClientView:
-        return LabClientView(
-            lab_id=self.lab_id,
-            track_id=self.track_id,
-            class_number=self.class_number,
-            after_session_id=self.after_session_id,
-            title=self.title,
-            summary=self.summary,
-            is_class_gate=self.is_class_gate,
-            allowed_concept_ids=list(self.allowed_concept_ids),
-            starter_macro=self.starter_macro,
-        )
 
 
 class EvidencePill(BaseModel):
@@ -143,7 +79,7 @@ class DecisionBrief(BaseModel):
     peer_ticker: TickerSymbol
     verdict: LabVerdict
     evidence_pills: list[EvidencePill] = Field(min_length=2, max_length=3)
-    falsifier: str = Field(min_length=1)
+    falsifier: str = Field(description="What would change the learner's mind. Empty until they say.")
     trap_outcomes: list[TrapOutcome] = Field(default_factory=list)
     revision_count: int = Field(default=0, ge=0)
     created_at: datetime

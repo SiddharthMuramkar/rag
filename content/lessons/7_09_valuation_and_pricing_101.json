@@ -1,0 +1,538 @@
+{
+ "session_id": "session.7_09_valuation_and_pricing_101",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Is your clinic worth what someone would pay for it?",
+   "concept_ids": [
+    "concept.value_vs_price",
+    "concept.life_cycle_valuation_and_aging"
+   ],
+   "opening": [
+    "A stranger walks in and offers you $1.3 million for your clinic. Everybody wants to own one this year. Is yours worth that?",
+    "Yours brings you $90,000 a year. To get that from money earning 10% a year, you'd need $900,000.",
+    "That $900,000 is its value to you. What people pay right now is its price. Cash drives the first, and mood drives much of the second. Slide the mood and see which one moves."
+   ],
+   "simpler": "Your baby's crib will do for the next one too, so keeping it saves you $200. This year everyone in your building is having babies, and a neighbor offers $350 for it. Next year nobody is, and you'd be lucky to get $40. All the while, the crib saves you $200.",
+   "scene": {
+    "title": "What your clinic is worth, and what buyers pay",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "mood",
+      "label": "Buyers' excitement, from 0 to 10",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0,
+      "start": 9.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "price",
+      "formula": "400000+100000*mood"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "Worth to you",
+       "parts": [
+        {
+         "label": "$90,000 every year",
+         "value": "900000",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "Buyers pay",
+       "parts": [
+        {
+         "label": "Excitement",
+         "value": "max(price-900000,0)",
+         "tone": "amber"
+        },
+        {
+         "label": "{if(mood<5,\"Nervous buyers\",\"What it's worth\")|s}",
+         "value": "min(price,900000)",
+         "tone": "slate"
+        }
+       ]
+      }
+     ],
+     "fmt": "$bigs",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "mood>=8",
+      "text": "Your clinic's cash is worth **$900,000** to you. Everyone wants a clinic, so buyers pay {price|$big}. You'd sell."
+     },
+     {
+      "when": "mood>5",
+      "text": "Buyers pay {price-900000|$} more than it's worth to you. **Your clinic sees the same patients it always did.**"
+     },
+     {
+      "when": "mood==5",
+      "text": "**Price and value agree.** Sell it, and at 10% the money would bring you the same $90,000 a year."
+     },
+     {
+      "when": "mood>=1",
+      "text": "Nervous buyers offer {price|$}. **It still brings you $90,000 a year**, so you'd keep it."
+     },
+     {
+      "text": "Nobody wants a clinic, and yours is as busy as ever. **A good day to buy another one.**"
+     }
+    ],
+    "task": {
+     "text": "Find a mood where you'd rather keep your clinic.",
+     "done": "price<900000"
+    }
+   },
+   "question": {
+    "prompt": "Your café brings you $50,000 a year, the same as always. In spring, buyers offered $900,000 for it. Now they offer $350,000. You could earn 10% a year on your money elsewhere. What's the café worth to you?",
+    "choices": [
+     {
+      "text": "$900,000",
+      "reply": "Somebody did offer that, and it was a good day to sell. But it told you about the buyers in spring. The café brought in the same $50,000 then as it does now.",
+      "correct": false
+     },
+     {
+      "text": "$350,000",
+      "reply": "That's what you'd get if you sold today, and nobody can make you. Keep it, and it goes on bringing you $50,000 a year. Slide the mood down and see which stack stays put.",
+      "correct": false
+     },
+     {
+      "text": "$500,000",
+      "reply": "Right. $500,000 earning 10% would also bring you $50,000 a year. The offers tell you what buyers felt like in spring, and what they feel like now. Your cash never moved.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can tell what something is worth to you from what other people will pay for it.",
+   "notes": "The clinic's course numbers: $90,000 a year free to take out, and its money costs about 10% a year. $900,000 at 10% also gives $90,000 a year, so that's the value if the cash stays flat forever. Why not lesson 6's 25%? That bar was for a young business with its owner's whole savings in it. This clinic is steady. At 25% it would be worth $360,000. The buyers' prices are invented: $400,000 plus $100,000 for each point of excitement. He says cash flows, growth and risk drive value. Demand and supply drive price: partly those three, partly mood, momentum and following the crowd. Value isn't fixed forever, he says. New facts change it, a young company's most of all. Full name: intrinsic value.",
+   "clip": {
+    "video_id": "EP-RSiVtwA0",
+    "start": 938,
+    "end": 1016,
+    "title": "Chapter/Session 9: Valuation and Pricing 101"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Count ten years, and a $100 million company looks worthless",
+   "concept_ids": [
+    "concept.life_cycle_valuation_and_aging",
+    "concept.terminal_value_gordon"
+   ],
+   "opening": [
+    "One company has made soap for 80 years. Another is four years old and loses money. Each is worth $100 million. That sounds wrong.",
+    "Value is all the cash a company will ever bring in, with later cash counted for less because you wait for it.",
+    "Soap pays at once. The young one pays later, if all goes well. Drag the dot to where you'd stop counting. Whatever comes after is called the **terminal value**."
+   ],
+   "simpler": "At 18, your cousin starts work and earns from the first week. You go to college for four years, and pay for it. At 22 your cousin has savings and you have a loan. Anyone counting only those four years would bet on your cousin. Your best-paid years are still ahead.",
+   "scene": {
+    "title": "How soon each company's $100 million arrives",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "yrs",
+      "label": "Years you count",
+      "min": 0.0,
+      "max": 40.0,
+      "step": 1.0,
+      "start": 10.0,
+      "fmt": "yr"
+     }
+    ],
+    "values": [
+     {
+      "id": "young",
+      "formula": "[0,-4.5,-10.3,-16.3,-21.1,-23.6,-24.7,-24.0,-23.1,-21.8,-20.2,-18.2,-15.6,-12.4,-8.5,-4.1,1.0,6.4,12.1,17.8,23.4,28.9,34.0,38.8,43.3,47.4,51.3,54.8,58.1,61.1,64.0,66.6,69.0,71.3,73.4,75.3,77.1,78.8,80.3,81.7,83.1]"
+     },
+     {
+      "id": "soap",
+      "formula": "[0.0,5.6,10.8,15.8,20.4,24.9,29.0,33.0,36.7,40.2,43.5,46.7,49.6,52.4,55.1,57.6,59.9,62.2,64.3,66.2,68.1,69.9,71.6,73.1,74.6,76.0,77.4,78.6,79.8,80.9,82.0,83.0,83.9,84.8,85.7,86.5,87.2,87.9,88.6,89.2,89.8]"
+     },
+     {
+      "id": "y",
+      "formula": "round(at(young,yrs))"
+     },
+     {
+      "id": "s",
+      "formula": "round(at(soap,yrs))"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Years you count",
+      "lo": "0",
+      "hi": "40",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Value so far",
+      "lo": "-40e6",
+      "hi": "115e6",
+      "fmt": "$big"
+     },
+     "lines": [
+      {
+       "label": "Young company",
+       "y": "1e6*(at(young,floor(x))+(x-floor(x))*(at(young,floor(x)+1)-at(young,floor(x))))",
+       "tone": "blue",
+       "dashed": false,
+       "fill": true
+      },
+      {
+       "label": "Soap company",
+       "y": "1e6*(at(soap,floor(x))+(x-floor(x))*(at(soap,floor(x)+1)-at(soap,floor(x))))",
+       "tone": "slate",
+       "dashed": false,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "yrs",
+       "line": 0,
+       "label": "{1e6*y|$bigs}"
+      }
+     ],
+     "zones": [],
+     "drag": "yrs"
+    },
+    "say": [
+     {
+      "when": "yrs==0",
+      "text": "Nothing counted yet. **All $100 million of each is still ahead.**"
+     },
+     {
+      "when": "yrs==10",
+      "text": "Stop after 10 years and the young company is $20 million down. **What comes later is worth $120 million.**"
+     },
+     {
+      "when": "yrs<16",
+      "text": "After {yrs|yr}, soap has brought in {1e6*s|$big}. The young company is still **{0-1e6*y|$big} down**."
+     },
+     {
+      "when": "yrs==16",
+      "text": "The young company has only now paid back its early losses. **Nearly all its $100 million is still ahead.**"
+     },
+     {
+      "when": "yrs<34",
+      "text": "The young company has reached {1e6*y|$big}. **{1-y/100|%} of its value is still to come.**"
+     },
+     {
+      "text": "At last the young company is catching up with soap. **You had to believe in it for decades.**"
+     }
+    ],
+    "task": {
+     "text": "Find the year the young company has paid back its losses.",
+     "done": "yrs==16"
+    }
+   },
+   "question": {
+    "prompt": "You work out that a young medicine company is worth $80 million. Then you notice that the years after year ten are worth $95 million on their own. How can one part be worth more than the whole?",
+    "choices": [
+     {
+      "text": "The first ten years use up more than they bring in.",
+      "reply": "Right. They take away $15 million, and the later years have to make up for it. That's normal for a young company. It also means everything rests on years nobody can see yet.",
+      "correct": true
+     },
+     {
+      "text": "Cash that comes later is worth more.",
+      "reply": "It's the other way around. The longer you wait for a dollar, the less it counts today. The later years are worth so much because there's far more cash in them.",
+      "correct": false
+     },
+     {
+      "text": "It can't. You must have added something up wrong.",
+      "reply": "It's always worth checking. But put the dot on year 10. The young company is $20 million down, and what comes later is worth $120 million. Together that's its $100 million.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say where a young company's value comes from, and why ten years isn't enough to see it.",
+   "notes": "Both companies are invented. Soap: $6 million in year one, growing 2% a year forever, brought back at 8% a year. Young: uses up $33 million over six years, then climbs to about $45 million a year by year 25, brought back at 10% for the extra risk. After ten years soap has 44 of its 100, the young one is at minus 20. So 120% of the young one's value comes after year ten. He says 90, 95, 'even 120%' is normal for a young company, and to forget rules like 'never more than 75%'. You make money on such companies when you sell, he says, more than from cash along the way. His steps: guess the cash, then bring it back at a rate that fits the risk.",
+   "clip": {
+    "video_id": "EP-RSiVtwA0",
+    "start": 745,
+    "end": 842,
+    "title": "Chapter/Session 9: Valuation and Pricing 101"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "How do you turn a founder's story into numbers?",
+   "concept_ids": [
+    "concept.narrative_and_numbers"
+   ],
+   "opening": [
+    "A founder tells you about her new food company. It has a giant market, a secret recipe, and no factories to build. You'd love to believe her. But what's it worth?",
+    "Prof. Damodaran says every part of a story has to change a number. A bigger market means more sales. A recipe nobody can copy means keeping more of each sale. A claim that changes no number is only a nice story. Sort hers."
+   ],
+   "simpler": "Your ten-year-old wants a puppy. He'll walk it every day, it'll hardly eat, and it'll never be sick. It's a lovely story. Turn each promise into a number: hours a week, food bills, vet bills. Now you can see what the puppy would cost, and which promise to argue about.",
+   "scene": {
+    "title": "Which number does each of the founder's claims change?",
+    "controls": [],
+    "values": [],
+    "view": {
+     "kind": "sort",
+     "buckets": [
+      {
+       "id": "sales",
+       "label": "What it sells",
+       "hint": "More or fewer sales",
+       "tone": "green"
+      },
+      {
+       "id": "keeps",
+       "label": "What it keeps",
+       "hint": "Profit from each sale",
+       "tone": "blue"
+      },
+      {
+       "id": "spends",
+       "label": "What it spends",
+       "hint": "To be able to grow",
+       "tone": "red"
+      },
+      {
+       "id": "risk",
+       "label": "How risky it is",
+       "hint": "What could go wrong",
+       "tone": "amber"
+      }
+     ],
+     "cards": [
+      {
+       "text": "\"Everyone in China needs this\"",
+       "bucket": "sales",
+       "why": "A bigger market can mean more sales. She still has to win them."
+      },
+      {
+       "text": "\"Nobody can copy our recipe\"",
+       "bucket": "keeps",
+       "why": "With no copycats, she can keep more of each sale."
+      },
+      {
+       "text": "\"We don't need a factory\"",
+       "bucket": "spends",
+       "why": "She can grow without buying much, so more cash is left."
+      },
+      {
+       "text": "\"It sells in bad times too\"",
+       "bucket": "risk",
+       "why": "Steady sales mean fewer shocks, and safer cash is worth more."
+      },
+      {
+       "text": "\"Half the market will be ours\"",
+       "bucket": "sales",
+       "why": "A bigger slice is more sales. Ask who she'll take it from."
+      },
+      {
+       "text": "\"We have cash for three years\"",
+       "bucket": "risk",
+       "why": "Running out of cash is how young companies die. This helps."
+      }
+     ]
+    },
+    "say": [
+     {
+      "text": "Each claim here changes one of **four numbers**. With a company this young, the story is most of what you have."
+     }
+    ]
+   },
+   "question": {
+    "prompt": "Another founder sells eyeglasses. \"We'll charge half what everyone else does,\" he says, \"so all their customers will come to us.\" You put his story into numbers. What happens?",
+    "choices": [
+     {
+      "text": "It gets safer, because people love low prices.",
+      "reply": "They do, and that should help sales. But a company that keeps so little from each pair can run out of cash fast. If anything, it's riskier.",
+      "correct": false
+     },
+     {
+      "text": "Sales go up, and it keeps less from each one.",
+      "reply": "Right. This claim moves two numbers, and he told you about only one. Whether the company is worth more depends on which one wins, so ask him to show you both.",
+      "correct": true
+     },
+     {
+      "text": "Sales go up, and the other numbers stay put.",
+      "reply": "That's the half he told you. But at half the price, there's much less left from each pair once it's been made. Follow a claim through all four numbers.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can take a sales pitch apart and ask which number each claim changes.",
+   "notes": "The founder is invented; the matches are his: a big market such as China goes into sales, and so does winning a large share of it. Being hard to copy goes into profit margins. Growing without much building goes into what must be put back in. Low risk goes into the rate used to bring cash back to today, and into the chance of failing. He adds tax breaks, which go into taxes. He calls a good valuation a bridge between stories and numbers. A story with no numbers is a fairy tale; numbers with no story are only cells in a spreadsheet. The younger the company, the more the story leads and the more investors disagree.",
+   "clip": {
+    "video_id": "EP-RSiVtwA0",
+    "start": 624,
+    "end": 719,
+    "title": "Chapter/Session 9: Valuation and Pricing 101"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Growing can make a company worth less",
+   "text": "Growth sounds like good news. It brings more sales, and it also costs money: new factories, new people, new products. If a company spends more on growing than the growth ever brings back, it gets bigger and is worth less. So when someone tells you a company is growing fast, ask what it's paying for that.",
+   "clip": {
+    "video_id": "EP-RSiVtwA0",
+    "start": 258,
+    "end": 294,
+    "title": "Chapter/Session 9: Valuation and Pricing 101"
+   }
+  },
+  {
+   "title": "A $110 share can cost as much as a $1,100 one",
+   "text": "Prof. Damodaran mentions a share that cost about $1,100, and a few months later about $110. It hadn't crashed. The company had cut every share into ten, so each owner had ten times as many. The price of one share tells you nothing by itself. You have to compare it with something, like what the company sells or earns.",
+   "clip": {
+    "video_id": "EP-RSiVtwA0",
+    "start": 1089,
+    "end": 1133,
+    "title": "Chapter/Session 9: Valuation and Pricing 101"
+   }
+  },
+  {
+   "title": "What do you compare a newborn with?",
+   "text": "To price a company, people divide its price by something and compare it with similar ones. A newborn has no sales or profit, so they divide by its number of users. Later they use sales, then profit, and in old age what the company owns. Tell Prof. Damodaran a company's age, he says, and he can guess which one they'll pick.",
+   "clip": {
+    "video_id": "EP-RSiVtwA0",
+    "start": 1325,
+    "end": 1475,
+    "title": "Chapter/Session 9: Valuation and Pricing 101"
+   }
+  },
+  {
+   "title": "Copying a price doesn't remove the doubt",
+   "text": "Many investors won't put a value on a young company. There's too much they don't know, they say. So they look at what similar ones sell for and use that. Prof. Damodaran isn't convinced. Nobody knows how many of its users will ever pay. The doubt is still there, only now it's hidden behind the curtain.",
+   "clip": {
+    "video_id": "EP-RSiVtwA0",
+    "start": 1511,
+    "end": 1548,
+    "title": "Chapter/Session 9: Valuation and Pricing 101"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Three things happen to a coffee company in one week. Which one changes its value, and not only its price?",
+   "choices": [
+    {
+     "text": "Thousands of people buy its shares at once",
+     "reply": "A rush of buyers pushes the price up. They're buying from each other, though. None of it changes what the company earns.",
+     "correct": false
+    },
+    {
+     "text": "It finds a way to waste half as much coffee",
+     "reply": "Right. That saves money this year and every year after, so there's more cash still to come. The price may take a while to notice.",
+     "correct": true
+    },
+    {
+     "text": "A newspaper names it the share of the year",
+     "reply": "That could send the price up by lunchtime. But the paper hasn't sold a single extra cup, so the cash to come is what it was.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Your uncle never buys into a company if most of its value comes after year ten. \"Too far away,\" he says. What will he miss?",
+   "choices": [
+    {
+     "text": "Almost every old company, good or bad",
+     "reply": "Old companies bring in cash from the start, so a good part of their value arrives within ten years. His rule would let plenty of them through.",
+     "correct": false
+    },
+    {
+     "text": "Almost every young company, good or bad",
+     "reply": "Right. Young companies spend first and earn later, so nearly all their value is far off. He'd skip the duds, and the next giant too.",
+     "correct": true
+    },
+    {
+     "text": "Nothing that was worth having",
+     "reply": "Far-off cash is harder to be sure of, so he has a point. But some of today's biggest companies would have failed his rule when they were young.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A young company doing well won't have cash to pay its owners for many years. If you owned a part, how would you most likely make money from it?",
+   "choices": [
+    {
+     "text": "From the cash it pays you each year",
+     "reply": "That's how an old, steady company rewards you. This one needs all its cash for itself.",
+     "correct": false
+    },
+    {
+     "text": "You wouldn't, until it starts paying you",
+     "reply": "You'd get nothing along the way. But your part can still grow in value, and you can sell it to someone who wants to wait for the rest.",
+     "correct": false
+    },
+    {
+     "text": "By selling your part later for more",
+     "reply": "Right. The price later will reflect the cash that's finally on its way. That also means a lot depends on what people think of it on the day you sell.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A restaurant company has a new plan. From now on, other people will pay to open each new restaurant, and it will take a fee. Which number does that change most directly?",
+   "choices": [
+    {
+     "text": "What it must spend to grow",
+     "reply": "Right. It can have hundreds of new restaurants without paying for the kitchens. It'll also keep a smaller part of what each one makes, so check that number too.",
+     "correct": true
+    },
+    {
+     "text": "What people pay for a meal",
+     "reply": "The new owners may set the prices. The plan itself is about who pays to open the doors.",
+     "correct": false
+    },
+    {
+     "text": "How much people like the food",
+     "reply": "That's what the whole company rests on. But the plan doesn't change the menu. It changes who pays for the building.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "A spreadsheet says a small games company will sell $5 billion a year in ten years' time. What should you ask first?",
+   "choices": [
+    {
+     "text": "What has to happen for it to sell that much?",
+     "reply": "Right. Behind every number there should be a story you can check. Who are all these players, and why would they pick this company?",
+     "correct": true
+    },
+    {
+     "text": "Can you work it out to the nearest dollar?",
+     "reply": "That would look careful. But it's a guess about ten years from now, and more digits won't make it a better one.",
+     "correct": false
+    },
+    {
+     "text": "Did you add everything up correctly?",
+     "reply": "Worth checking. But a sum can be perfect and still rest on something that will never happen.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

@@ -358,9 +358,8 @@ describe("Next.js /api/health endpoint non-leakage", () => {
 describe("WorkOS proxy matcher coverage and maintainer gate hardening", () => {
   it("matches every protected learner, dev, and BFF path (including static-extension suffixes)", () => {
     const protectedPaths = [
-      "/map",
-      "/map/focus",
-      "/map/chart.png",
+      "/value",
+      "/value/full",
       "/progress",
       "/progress/class-1",
       "/progress/export.svg",
@@ -394,13 +393,13 @@ describe("WorkOS proxy matcher coverage and maintainer gate hardening", () => {
     }
   });
 
-  it("redirects unauthenticated requests on /map, /progress, /learn/*, /test/*, and /history/* to /login", async () => {
+  it("redirects unauthenticated requests on /value/*, /progress, /learn/*, /test/*, and /history/* to /login", async () => {
     configureHostedWorkos();
     authkitMock.mockResolvedValue({ session: { user: null }, headers: new Headers() });
 
     for (const pathname of [
-      "/map",
-      "/map/focus",
+      "/value",
+      "/value/full",
       "/progress",
       "/progress/class-1",
       "/learn",
@@ -456,7 +455,7 @@ describe("WorkOS proxy matcher coverage and maintainer gate hardening", () => {
     authkitMock.mockResolvedValue({ session: { user: null }, headers: new Headers() });
 
     await proxy(
-      new NextRequest("https://ragbot-pr-99.vercel.app/map", {
+      new NextRequest("https://ragbot-pr-99.vercel.app/progress", {
         headers: { "x-forwarded-host": "evil.attacker.com" },
       }),
     );

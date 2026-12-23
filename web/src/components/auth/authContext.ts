@@ -13,7 +13,6 @@ export type DiversifiedAuthState = {
   enabled: boolean;
   loading: boolean;
   user: AuthUser | null;
-  sessionExpired?: boolean;
   signOutAction?: () => Promise<void>;
 };
 

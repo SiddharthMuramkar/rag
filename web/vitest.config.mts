@@ -7,20 +7,18 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
-      "@widgets": fileURLToPath(new URL("./widgets", import.meta.url)),
     },
   },
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
-    include: ["src/**/*.test.{ts,tsx}", "widgets/**/*.test.{ts,tsx}"],
+    include: ["src/**/*.test.{ts,tsx}"],
     coverage: {
       provider: "v8",
       reporter: ["text", "json-summary", "lcov"],
-      include: ["src/**/*.{ts,tsx}", "widgets/**/*.{ts,tsx}"],
+      include: ["src/**/*.{ts,tsx}"],
       exclude: [
         "src/**/*.test.{ts,tsx}",
-        "widgets/**/*.test.{ts,tsx}",
         "src/test/**",
         "src/generated/**",
         "src/**/*.d.ts",

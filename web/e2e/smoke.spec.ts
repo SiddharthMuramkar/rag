@@ -26,7 +26,7 @@ test.describe("e2e harness smoke", () => {
   });
 
   test("signed-out public storefront routes render with clean diagnostics", async ({ page }) => {
-    for (const path of ["/", "/curriculum", "/how-it-works"]) {
+    for (const path of ["/", "/curriculum"]) {
       const res = await page.goto(path);
       expect(res?.status(), `${path} status`).toBe(200);
       await expect(page.locator("h1").first()).toBeVisible();
@@ -46,12 +46,12 @@ test.describe("e2e harness smoke", () => {
     expect(body.tracks).toHaveLength(TRACK_COUNT);
   });
 
-  test("signed-in journey, first lesson, and beta valuator render without page errors", async ({
+  test("signed-in journey, first lesson, and valuing a business render without page errors", async ({
     signedInPage,
     signedInDiagnostics,
   }) => {
     const [firstLesson] = firstLessonIds(1);
-    for (const path of ["/learn", lessonPath(firstLesson), "/learn/beta"]) {
+    for (const path of ["/learn", lessonPath(firstLesson), "/value", "/value/full"]) {
       const res = await signedInPage.goto(path);
       expect(res?.status(), `${path} status`).toBe(200);
       await expect(signedInPage.locator("body")).not.toBeEmpty();

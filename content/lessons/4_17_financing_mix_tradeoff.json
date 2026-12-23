@@ -1,0 +1,541 @@
+{
+ "session_id": "session.4_17_financing_mix_tradeoff",
+ "steps": [
+  {
+   "step": 1,
+   "title": "A loan can shrink your tax bill",
+   "concept_ids": [
+    "concept.financing_mix_tradeoff",
+    "concept.after_tax_cost_of_debt"
+   ],
+   "opening": [
+    "Your clinic makes $160,000 a year. Say you paid for it all yourself. Or say a bank put in $500,000, for $30,000 a year. Which way means less tax?",
+    "Interest is a cost, so it comes off before tax is worked out. What an owner keeps doesn't. So the loan shrinks your tax bill. That's its **tax benefit**. You keep less, but you put in half a million less. Try some tax rates from 2013."
+   ],
+   "simpler": "You're paid $100 to sing at a party. The town takes a quarter of whatever is left after costs. Use your own speaker and it takes $25. Rent your sister's for $20 and it takes a quarter of $80, which is $20. Between you and your sister, you've kept $5 more.",
+   "scene": {
+    "title": "The same clinic, paid for two ways",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "t",
+      "label": "Tax rate",
+      "min": 0.0,
+      "max": 0.4,
+      "step": 1.0,
+      "start": 0.25,
+      "fmt": "%1",
+      "stops": [
+       0.0,
+       0.25,
+       0.325,
+       0.4
+      ]
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "All your money",
+       "parts": [
+        {
+         "label": "Tax",
+         "value": "160000*t",
+         "tone": "red"
+        },
+        {
+         "label": "Yours",
+         "value": "160000*(1-t)",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "Part is the bank's",
+       "parts": [
+        {
+         "label": "Tax",
+         "value": "130000*t",
+         "tone": "red"
+        },
+        {
+         "label": "The bank",
+         "value": "30000",
+         "tone": "amber"
+        },
+        {
+         "label": "Yours",
+         "value": "130000*(1-t)",
+         "tone": "blue"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "t==0",
+      "text": "**No tax, so nothing to save.** You and the bank split the same $160,000 you'd have kept alone."
+     },
+     {
+      "when": "t==25%",
+      "text": "At 25%, China's rate, the loan cuts the tax by **{30000*t|$}**. You and the bank keep that between you."
+     },
+     {
+      "when": "t==32.5%",
+      "text": "At India's 32.5%, the loan cuts the tax by **{30000*t|$}**. Nothing changed at the clinic, and you save more."
+     },
+     {
+      "text": "At America's 40%, it cuts the tax by **{30000*t|$}** a year. The higher the tax, the more a loan is worth."
+     }
+    ],
+    "task": {
+     "text": "Find the tax rate where the loan saves nothing.",
+     "done": "t==0"
+    }
+   },
+   "question": {
+    "prompt": "Ana and Ben each make $50,000 a year from a hat shop. Ana pays her bank $10,000 of it in interest. Ben pays $10,000 to his uncle, who owns part of his shop. Who pays less tax?",
+    "choices": [
+     {
+      "text": "Ana. Her $10,000 counts as a cost.",
+      "reply": "Right. Interest comes off before tax, so Ana is taxed on $40,000. Ben is taxed on all $50,000, because an owner's share comes out after tax. The same money left both shops, and only hers shrank the tax bill.",
+      "correct": true
+     },
+     {
+      "text": "Neither. They both paid out $10,000.",
+      "reply": "The same amount went out, but at different moments. Ana's went before the tax was worked out, and Ben's after. Look at the bank's part in the picture. The tax is only counted on what's left.",
+      "correct": false
+     },
+     {
+      "text": "Ben. His $10,000 stays in the family.",
+      "reply": "That may be nice for the family. To the tax office, though, his uncle is an owner, and what owners take is profit. Profit gets taxed first. Only Ana's $10,000 comes off before that.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can work out how much tax a loan saves, once you know the tax rate.",
+   "notes": "The clinic's year is the course's: $160,000 before interest and tax, 25% tax, 6% from the bank. A $500,000 loan costs 30,000, so tax is 25% of 130,000 = 32,500 instead of 40,000. The saving is always the tax rate times the interest. You take home less, but you've put in $500,000 less. Rates from his slide 8, for 2013: 40% US, 32.5% India, 25% China. (For Disney's own sums he uses 36.1%.) Brazil's 34% is left out here, because it gives owners' money a tax break too. No tax, and no fear of going bust: then it doesn't matter how much you borrow. That's the Miller-Modigliani theorem (see the extras).",
+   "clip": {
+    "video_id": "pQYRAt6Z7Gw",
+    "start": 406,
+    "end": 442,
+    "title": "Session 17: Optimal Financing Mix I - The Trade Off"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "The company may go bust. Would you still buy?",
+   "concept_ids": [
+    "concept.financing_mix_tradeoff"
+   ],
+   "opening": [
+    "You've found the car you want. Then you read that its maker may go bust. Who'd service it? Who'd honor the five-year guarantee? You walk away, and so do thousands of others.",
+    "Every loan makes going bust a bit more likely. The damage that would do is called the **bankruptcy cost**, and much of it comes from fear, long before any judge steps in. Some businesses feel it more than others."
+   ],
+   "simpler": "A plumber does good work at a fair price. Then you hear he owes money all over town. Would you pay him up front for a new bathroom? Nobody else will either. No one has shut him down. The talk is doing it.",
+   "scene": {
+    "title": "You hear the company may go bust",
+    "controls": [],
+    "values": [],
+    "view": {
+     "kind": "sort",
+     "buckets": [
+      {
+       "id": "stay",
+       "label": "I'd still buy",
+       "hint": "You're done in a minute",
+       "tone": "green"
+      },
+      {
+       "id": "go",
+       "label": "I'd walk away",
+       "hint": "You'd need them next year",
+       "tone": "red"
+      }
+     ],
+     "cards": [
+      {
+       "text": "A loaf of bread",
+       "bucket": "stay",
+       "why": "You'll eat it today. It doesn't matter who's open next year."
+      },
+      {
+       "text": "A boiler with a ten-year guarantee",
+       "bucket": "go",
+       "why": "A guarantee is only as good as the company behind it."
+      },
+      {
+       "text": "A plane ticket for next summer",
+       "bucket": "go",
+       "why": "You pay now and fly later. If the airline stops flying, your money may be gone."
+      },
+      {
+       "text": "A haircut",
+       "bucket": "stay",
+       "why": "You walk out with everything you paid for."
+      },
+      {
+       "text": "A new kitchen, half paid up front",
+       "bucket": "go",
+       "why": "A company in trouble will have spent your deposit by the time you call."
+      },
+      {
+       "text": "A hammer",
+       "bucket": "stay",
+       "why": "It works the same, even if its maker is gone by spring."
+      }
+     ]
+    },
+    "say": [
+     {
+      "text": "The longer you'd need the company, the faster you run. **So the less it should borrow.**"
+     }
+    ]
+   },
+   "question": {
+    "prompt": "A rumor says a supermarket chain can't pay its debts. Its shops are as full as ever. Who's likely to cause it trouble first?",
+    "choices": [
+     {
+      "text": "Its suppliers",
+      "reply": "Right. They deliver food today and get paid weeks later, so they'd be left with the bill. They'll want cash at the door. That alone can finish a chain with full shops.",
+      "correct": true
+     },
+     {
+      "text": "Its shoppers",
+      "reply": "They'd run if they had something to lose. But they pay, take the bread and go home. Look for someone who's still waiting for the chain to keep a promise.",
+      "correct": false
+     },
+     {
+      "text": "Nobody, until a court closes it",
+      "reply": "It'd be nice if trouble waited for a judge. But anyone the chain owes will move as soon as they hear, and the rumor starts coming true.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can spot which businesses are hurt most by the fear that they won't last.",
+   "notes": "The cards are ours. He splits the cost in two. Direct: courts and lawyers, which he says here can take 30% to 40% of what a bankrupt company has (in lecture 21, 5 to 10% of what it was worth). Indirect: people think you're in trouble, so customers leave, suppliers want cash and good staff look for other jobs. What counts is the chance of going bust times what it would cost. Even a giant raises that chance when it borrows more. His slide says the indirect cost is highest for Tata Motors, because cars last for years and need service, and lower for Disney and Baidu. In lesson 20 he puts numbers on this for Disney.",
+   "clip": {
+    "video_id": "pQYRAt6Z7Gw",
+    "start": 506,
+    "end": 583,
+    "title": "Session 17: Optimal Financing Mix I - The Trade Off"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Which of these four should borrow the most?",
+   "concept_ids": [
+    "concept.financing_mix_tradeoff"
+   ],
+   "opening": [
+    "So a loan has two sides. It saves tax, and it keeps bosses careful with money. It can also sink you, bring in a lender's rules, and leave you no room to borrow later.",
+    "Here are four real companies in 2013. A card lights up when that company has a good reason to borrow.",
+    "You have to weigh one side against the other, and it comes out differently for every company."
+   ],
+   "simpler": "How much coffee should a person drink? For a nurse on a night shift, two cups are a blessing. For someone who lies awake till three, one is too many. No number is right for everyone. Say who's drinking, how they sleep and what the night holds, and you can find one.",
+   "scene": {
+    "title": "Who has a good reason to borrow?",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "ask",
+      "label": "Compare their",
+      "options": [
+       {
+        "value": "tax",
+        "label": "Tax"
+       },
+       {
+        "value": "care",
+        "label": "Bosses"
+       },
+       {
+        "value": "steady",
+        "label": "Profit"
+       },
+       {
+        "value": "solid",
+        "label": "Property"
+       },
+       {
+        "value": "room",
+        "label": "Plans"
+       },
+       {
+        "value": "all",
+        "label": "All five"
+       }
+      ],
+      "start": "tax"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "cards",
+     "cards": [
+      {
+       "title": "Disney",
+       "big": "{pick(ask,\"tax\",\"40%\",\"care\",\"Need a push\",\"steady\",\"Steady\",\"solid\",\"Partly solid\",\"room\",\"Shifting\",\"3 of 5\")|s}",
+       "lines": [
+        "{pick(ask,\"tax\",\"America's tax rate\",\"care\",\"Owners are far from the bosses\",\"steady\",\"Parks, television and films\",\"solid\",\"Parks are solid, films aren't\",\"room\",\"Entertainment is changing\",\"Tax, bosses and steady profit\")|s}"
+       ],
+       "tone": "blue",
+       "icon": "art",
+       "win": "ask==\"tax\" or ask==\"care\" or ask==\"steady\" or ask==\"all\""
+      },
+      {
+       "title": "Vale (mines)",
+       "big": "{pick(ask,\"tax\",\"34%\",\"care\",\"Watched\",\"steady\",\"Jumpy\",\"solid\",\"Solid\",\"room\",\"Clear\",\"2 of 5\")|s}",
+       "lines": [
+        "{pick(ask,\"tax\",\"Owners get a tax break there too\",\"care\",\"A few big owners keep watch\",\"steady\",\"Ore prices rise and crash\",\"solid\",\"You can walk around a mine\",\"room\",\"Settled, though ore prices swing\",\"Solid property and clear plans\")|s}"
+       ],
+       "tone": "blue",
+       "icon": "gem",
+       "win": "ask==\"solid\" or ask==\"room\""
+      },
+      {
+       "title": "Tata Motors (cars)",
+       "big": "{pick(ask,\"tax\",\"32.5%\",\"care\",\"Watched\",\"steady\",\"Jumpy\",\"solid\",\"Solid\",\"room\",\"Clear\",\"2 of 5\")|s}",
+       "lines": [
+        "{pick(ask,\"tax\",\"India's tax rate\",\"care\",\"The family keeps watch\",\"steady\",\"Bad years hit car sales hard\",\"solid\",\"Factories and machines\",\"room\",\"Settled, so it knows its needs\",\"Solid property and clear plans\")|s}"
+       ],
+       "tone": "blue",
+       "icon": "car",
+       "win": "ask==\"solid\" or ask==\"room\""
+      },
+      {
+       "title": "Baidu (web search)",
+       "big": "{pick(ask,\"tax\",\"25%\",\"care\",\"Watched\",\"steady\",\"Jumpy\",\"solid\",\"Ideas\",\"room\",\"Wide open\",\"0 of 5\")|s}",
+       "lines": [
+        "{pick(ask,\"tax\",\"China's tax rate\",\"care\",\"The founder runs it\",\"steady\",\"Young, and hard to predict\",\"solid\",\"Nothing a bank could sell\",\"room\",\"It may need cash in a hurry\",\"No good reason yet\")|s}"
+       ],
+       "tone": "blue",
+       "icon": "search",
+       "win": "0"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "ask==\"tax\"",
+      "text": "The higher the tax rate, the more a loan saves. **Disney** has the most to gain."
+     },
+     {
+      "when": "ask==\"care\"",
+      "text": "Interest has to be paid, so bosses can't waste money. That helps most where **nobody is watching them**."
+     },
+     {
+      "when": "ask==\"steady\"",
+      "text": "Interest is due in good years and bad. **Disney** earns the steadiest money, so it's the safest borrower."
+     },
+     {
+      "when": "ask==\"solid\"",
+      "text": "Lenders relax, and make fewer rules, when they can **see what they're lending on**."
+     },
+     {
+      "when": "ask==\"room\"",
+      "text": "Borrow now, and you have less room to borrow later. That suits companies that **know what they'll need**."
+     },
+     {
+      "text": "**Disney has three good reasons, and Baidu has none.** Prof. Damodaran expects Disney to borrow the most, and Baidu the least."
+     }
+    ],
+    "task": {
+     "text": "Look at each one. Then count up all five.",
+     "done": "ask==\"all\""
+    }
+   },
+   "question": {
+    "prompt": "Your friend runs a two-year-old app company. It hasn't made a profit yet. \"Big companies borrow billions,\" she says. \"It saves them tax. We should do it too.\" What do you tell her?",
+    "choices": [
+     {
+      "text": "Don't. With no profit, there's no tax to save.",
+      "reply": "Right. She'd get all the bad sides of a loan without the main good one, and she has nothing to pay the interest with. Prof. Damodaran says young companies should get most of their money from owners.",
+      "correct": true
+     },
+     {
+      "text": "Don't. Loans are bad for any company.",
+      "reply": "This one would be bad for hers. But Disney has a big tax bill to cut, and steady money to pay the interest, so a loan can do it good. Go through the five questions with her company in mind.",
+      "correct": false
+     },
+     {
+      "text": "Do it, but start with a small loan.",
+      "reply": "Small is wiser than large. But even a small loan has to be paid from something, and hers would save no tax. She'd be taking the risk for nothing.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can look at a company and say whether it should borrow a lot, a little or nothing.",
+   "notes": "From lecture 17 and slide 8. His five headings: tax benefits, added discipline, expected bankruptcy cost, agency cost, flexibility. Tax: Brazil partly taxes owners' money less, so he guesses Vale gains the least from borrowing, despite 34%. Discipline: seven insiders hold Vale's voting shares, Baidu's founder runs it, Tata Motors belongs to a family group. Agency cost is the clash between owners and lenders: lowest at Vale and Tata, highest at Baidu, mixed at Disney. Plans: he'd let Disney keep some borrowing back, because entertainment is changing; he calls Vale settled, though his slide says its needs swing with ore prices. Counting the reasons is our shortcut; he weighs them. Lesson 18 puts a number on Disney's best mix, and lesson 20 on the others.",
+   "clip": {
+    "video_id": "pQYRAt6Z7Gw",
+    "start": 748,
+    "end": 905,
+    "title": "Session 17: Optimal Financing Mix I - The Trade Off"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "A loan can keep a boss careful",
+   "text": "A company that makes easy money and owes nothing can get sloppy. Who'd notice one bad project? Interest changes that, because it's due every year, good or bad. Waste enough and the company can't pay, and the boss is out of a job. Prof. Damodaran calls it an extreme way to get someone's attention.",
+   "clip": {
+    "video_id": "pQYRAt6Z7Gw",
+    "start": 441,
+    "end": 506,
+    "title": "Session 17: Optimal Financing Mix I - The Trade Off"
+   }
+  },
+  {
+   "title": "Every loan comes with rules",
+   "text": "What's good for owners can be bad for a bank. Owners might take wild chances with the money, or pay themselves too much of it. So banks write rules into the loan. Borrow more and the rules get tighter. Prof. Damodaran compares it to a straitjacket: the more you owe, the harder it is to move.",
+   "clip": {
+    "video_id": "pQYRAt6Z7Gw",
+    "start": 585,
+    "end": 623,
+    "title": "Session 17: Optimal Financing Mix I - The Trade Off"
+   }
+  },
+  {
+   "title": "A world where borrowing doesn't matter",
+   "text": "Take away tax. Say nobody ever goes bust, bosses never waste money, and everyone is honest with lenders. Now a loan has no good side and no bad side. Borrow nothing or borrow a billion, and the company is worth the same. That's the most famous idea in this part of finance, worked out by Miller and Modigliani.",
+   "clip": {
+    "video_id": "pQYRAt6Z7Gw",
+    "start": 957,
+    "end": 1064,
+    "title": "Session 17: Optimal Financing Mix I - The Trade Off"
+   }
+  },
+  {
+   "title": "Tell me your age and I'll guess your debt",
+   "text": "A young company should hardly borrow, Prof. Damodaran says. It isn't making money yet, or it's putting everything back in. As growth slows, there's more cash than it can use, and it can afford a loan. Many companies wait too long. Nobody likes to admit they've grown up.",
+   "clip": {
+    "video_id": "pQYRAt6Z7Gw",
+    "start": 320,
+    "end": 399,
+    "title": "Session 17: Optimal Financing Mix I - The Trade Off"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A government decides to tax the profit that companies pay out to their owners at a lower rate. The rules for interest stay the same. What will companies probably do?",
+   "choices": [
+    {
+     "text": "Borrow more than before",
+     "reply": "Lower tax does leave them with more money to pay interest. But the reason to choose a loan over owners' money was the tax gap, and that has shrunk.",
+     "correct": false
+    },
+    {
+     "text": "Borrow less than before",
+     "reply": "Right. Loans had an advantage because interest escapes tax and owners' money doesn't. Now that gap is smaller, so there's less reason to borrow.",
+     "correct": true
+    },
+    {
+     "text": "Nothing, because interest is taxed the same",
+     "reply": "Interest is the same. The thing they compare it with has changed: owners' money has become cheaper to use.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "Two companies are the same size and earn the same. One makes chewing gum. The other makes elevators and services them for thirty years. Which should be more careful about borrowing?",
+   "choices": [
+    {
+     "text": "Neither, because they earn the same",
+     "reply": "They earn the same today. Start a rumor about each one, though, and only one of them would lose its customers.",
+     "correct": false
+    },
+    {
+     "text": "The chewing gum company",
+     "reply": "Gum earns little on each pack, so that's a fair worry. But people will buy gum from a company in trouble. They won't buy thirty years of service from one.",
+     "correct": false
+    },
+    {
+     "text": "The elevator company",
+     "reply": "Right. Nobody puts in an elevator if its maker might be gone in five years. The fear alone would cost it orders. People buying gum won't even ask.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "For decades, one company sold all the electricity in its region, and it borrowed heavily. Now rivals are allowed in. It still makes a good profit. What should happen to its debt?",
+   "choices": [
+    {
+     "text": "It should borrow more, to beat its rivals.",
+     "reply": "It might want the money for a fight. But its profit has become less certain, and that's when interest is hardest to pay.",
+     "correct": false
+    },
+    {
+     "text": "It can stay the same, since it still makes a profit.",
+     "reply": "It does, today. But a loan has to be paid from the bad years too, and with rivals around there will be more of those.",
+     "correct": false
+    },
+    {
+     "text": "It should owe less than before.",
+     "reply": "Right. Its profit used to be certain, and now it can be taken away. With more bad years possible, the same debt is more dangerous.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "Owners think a company's bosses throw money away on bad ideas. So they push it to take out a big loan. If that works, what will the bosses do differently?",
+   "choices": [
+    {
+     "text": "Say no to more bad projects",
+     "reply": "Right. With interest due every year, a bad project can sink them. The loan doesn't make them any smarter. It makes mistakes more expensive.",
+     "correct": true
+    },
+    {
+     "text": "Find more good projects",
+     "reply": "That would be lovely. A loan can't give anyone better ideas, though. It can only make the bad ones hurt.",
+     "correct": false
+    },
+    {
+     "text": "Pay the owners more",
+     "reply": "The interest has to be paid first, so there may be less to share out. What the owners want is less waste.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "Which of these should borrow the most?",
+   "choices": [
+    {
+     "text": "A lab that's working on its first new drug",
+     "reply": "It has no sales yet, so it has no tax to save and nothing to pay interest with. Its best asset is an idea.",
+     "correct": false
+    },
+    {
+     "text": "A busy toll road that pays a high rate of tax",
+     "reply": "Right. Its money is steady, a lender can see what it's lending on, and there's a big tax bill to cut.",
+     "correct": true
+    },
+    {
+     "text": "A fashion brand that has one great year in three",
+     "reply": "In the great year it could pay with ease. The interest would still be due in the other two.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

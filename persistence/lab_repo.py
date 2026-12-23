@@ -1,9 +1,10 @@
-"""Relational repository for Anchor Company selections, Lab sessions, Decision Briefs, and completions."""
+"""What is stored about the practice labs: the company looked at last, decisions, conversations and finished labs."""
 
 from __future__ import annotations
 
 import json
 from contextlib import nullcontext
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
@@ -13,6 +14,7 @@ from core.domain import (
     DecisionBrief,
     LabId,
     LabSessionState,
+    SessionId,
     TickerSymbol,
     UserId,
 )
@@ -76,11 +78,41 @@ def _row_to_lab_session(row: dict[str, Any]) -> LabSessionState:
     )
 
 
+@dataclass(frozen=True)
+class LabRecord:
+    """Everything stored about one learner that a single lab needs to know."""
+
+    lesson_finished: bool
+    unlock_all: bool
+    completed_lab_ids: set[LabId]
+    company: TickerSymbol | None
+    decisions: list[DecisionBrief]
+    session: LabSessionState | None
+
+
 class LabRepository:
-    """SQLite/Postgres repository implementing the Anchor Company and Decision Brief persistence contract."""
+    """Reads and writes the practice labs' four tables."""
 
     def __init__(self, db: Database) -> None:
         self._db = db
+
+    def load(self, *, user_id: UserId, lab_id: LabId, after_session_id: SessionId, connection: Connection) -> LabRecord:
+        """Read everything about one lab over one connection. `after_session_id` is the lesson that opens it."""
+        prefs = connection.fetch_one("SELECT unlock_all FROM user_preferences WHERE user_id = ?", (user_id,))
+        lesson = connection.fetch_one(
+            "SELECT 1 AS found FROM session_completions WHERE user_id = ? AND session_id = ?",
+            (user_id, after_session_id),
+        )
+        last = self.get_anchor_company(user_id, connection=connection)
+        briefs = self.list_decision_briefs(user_id=user_id, connection=connection)
+        return LabRecord(
+            lesson_finished=lesson is not None,
+            unlock_all=bool(prefs and int(prefs["unlock_all"])),
+            completed_lab_ids=self.list_completed_lab_ids(user_id=user_id, connection=connection),
+            company=last.ticker if last else None,
+            decisions=[b for b in briefs if b.lab_id == lab_id and not b.verdict.is_baseline_snapshot],
+            session=self.get_lab_session(user_id=user_id, lab_id=lab_id, connection=connection),
+        )
 
     def get_anchor_company(
         self,
@@ -106,18 +138,14 @@ class LabRepository:
         if connection is None:
             ensure_user(self._db, user_id)
         ts = _utc(now)
-        ts_iso = ts.isoformat()
         with nullcontext(connection) if connection is not None else self._db.transaction() as conn:
-            existing = conn.fetch_one(
-                "SELECT user_id, ticker, selected_at, updated_at FROM anchor_companies WHERE user_id = ?",
-                (user_id,),
-            )
-            selected_at = datetime.fromisoformat(str(existing["selected_at"])) if existing is not None else ts
+            earlier = self.get_anchor_company(user_id, connection=conn)
+            selected_at = earlier.selected_at if earlier is not None else ts
             conn.execute(
                 "INSERT INTO anchor_companies (user_id, ticker, selected_at, updated_at) "
                 "VALUES (?, ?, ?, ?) "
                 "ON CONFLICT (user_id) DO UPDATE SET ticker = excluded.ticker, updated_at = excluded.updated_at",
-                (user_id, ticker, selected_at.isoformat(), ts_iso),
+                (user_id, ticker, selected_at.isoformat(), ts.isoformat()),
             )
         return AnchorCompanySelection(user_id=user_id, ticker=ticker, selected_at=selected_at, updated_at=ts)
 
@@ -248,10 +276,7 @@ class LabRepository:
             ensure_user(self._db, user_id)
         ts_iso = _utc(completed_at).isoformat()
         with nullcontext(connection) if connection is not None else self._db.transaction() as conn:
-            owner_row = conn.fetch_one(
-                "SELECT user_id FROM decision_briefs WHERE brief_id = ?",
-                (brief_id,),
-            )
+            owner_row = conn.fetch_one("SELECT user_id FROM decision_briefs WHERE brief_id = ?", (brief_id,))
             if owner_row is None or str(owner_row["user_id"]) != user_id:
                 raise PermissionError(f"Decision brief {brief_id!r} does not belong to user {user_id!r}.")
             conn.execute(
@@ -269,8 +294,5 @@ class LabRepository:
         connection: Connection | None = None,
     ) -> set[LabId]:
         with nullcontext(connection) if connection is not None else self._db.transaction() as conn:
-            rows = conn.fetch_all(
-                "SELECT lab_id FROM lab_completions WHERE user_id = ?",
-                (user_id,),
-            )
+            rows = conn.fetch_all("SELECT lab_id FROM lab_completions WHERE user_id = ?", (user_id,))
         return {str(row["lab_id"]) for row in rows}

@@ -1,4 +1,4 @@
-"""Typed intermediate artifact contracts for the 5-stage ingestion pipeline (§7.2)."""
+"""Typed intermediate artifact contracts for the 5-stage ingestion pipeline."""
 
 from typing import Any, Literal
 

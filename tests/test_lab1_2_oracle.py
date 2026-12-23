@@ -1,4 +1,4 @@
-"""Permanent mathematical oracle for #105 Lab 1.2 across all Core-8 companies, Trap Cards, snapshots, and progression gate."""
+"""Permanent mathematical oracle for lab 1.2: the eight companies' ratios, the checked mistakes and the snapshots."""
 
 from __future__ import annotations
 
@@ -18,16 +18,11 @@ from core.finance.lab_screen import (
     compute_lab1_2_screen,
     stress_test_revenue_shock,
 )
-from core.finance.statements import compute_balance_sheet, compute_income_statement
-from core.loader import load_curriculum
-from core.progression import compute_curriculum_progression, ordered_catalog_sessions
-from labs.firewall import select_phase2_trap_cards, strip_trap_cards_for_client
 from labs.library import (
     get_baseline_snapshot,
     get_company,
     get_contrast_peer,
     get_filing_traps_for_pair,
-    get_lab_definition,
     list_all_companies,
     load_real_world_lab_library,
     verify_company_lab1_2,
@@ -247,79 +242,9 @@ def test_core8_lab1_2_screen_finite_four_family_ratios_and_statements_parity(tic
     assert ratios_b.current_ratio == screen.current_ratio
     assert ratios_b.quick_ratio == screen.quick_ratio
 
-    # Cross-check core.finance.statements (Balance Sheet & Income Statement)
-    extra_fin_curr = 0.0 if bs.finance_lease_in_headline_debt else bs.finance_lease_current
-    bs_res = compute_balance_sheet(
-        cash=bs.cash,
-        short_term_investments=bs.short_term_investments,
-        restricted_cash=bs.restricted_cash,
-        accounts_receivable=bs.accounts_receivable,
-        inventory=bs.inventories,
-        other_current_assets=bs.current_assets - total_cash - bs.accounts_receivable - bs.inventories,
-        ppe_net=bs.ppe_net,
-        rou_assets=bs.rou_assets,
-        intangibles=bs.goodwill_and_intangibles,
-        other_noncurrent_assets=(
-            bs.total_assets
-            - bs.current_assets
-            - bs.ppe_net
-            - bs.rou_assets
-            - bs.goodwill_and_intangibles
-            - bs.restricted_cash
-        ),
-        accounts_payable=bs.accounts_payable,
-        deferred_revenue=bs.deferred_revenue_current,
-        short_term_debt=bs.short_term_debt,
-        operating_lease_current=bs.operating_lease_current,
-        other_current_liabilities=(
-            bs.current_liabilities
-            - bs.accounts_payable
-            - bs.deferred_revenue_current
-            - bs.short_term_debt
-            - bs.operating_lease_current
-            - extra_fin_curr
-        ),
-        long_term_debt=bs.long_term_debt,
-        operating_lease_noncurrent=bs.operating_lease_noncurrent,
-        finance_lease_liabilities=bs.extra_finance_leases,
-        other_long_term_liabilities=(
-            bs.total_liabilities
-            - (bs.current_liabilities - extra_fin_curr)
-            - bs.long_term_debt
-            - bs.operating_lease_noncurrent
-            - bs.extra_finance_leases
-        ),
-        book_equity=bs.book_equity,
-        noncontrolling_interest=bs.noncontrolling_interest,
-    )
-    assert bs_res.balances is True
-    assert bs_res.total_debt == pytest.approx(screen.basis_b_debt, abs=0.05)
-    assert bs_res.net_debt == pytest.approx(screen.basis_b_net_debt, abs=0.05)
-    assert bs_res.invested_capital == pytest.approx(screen.basis_b_invested_capital, abs=0.05)
-    # compute_balance_sheet places extra_finance_leases under non-current liabilities, so for companies whose
-    # finance_lease_current sits outside headline debt (COST, MSFT) its denominator excludes extra_fin_curr.
-    expected_bs_cl = bs.current_liabilities - extra_fin_curr
-    assert bs_res.current_ratio == pytest.approx(bs.current_assets / expected_bs_cl, abs=0.01)
-    assert bs_res.quick_ratio == pytest.approx((total_cash + bs.accounts_receivable) / expected_bs_cl, abs=0.01)
-    if extra_fin_curr == 0.0:
-        assert bs_res.current_ratio == screen.current_ratio
-        assert bs_res.quick_ratio == screen.quick_ratio
-
-    opex_other = (inc.revenue - inc.cogs_or_variable_primary) - inc.ebit - inc.rd_expense
-    non_op = inc.pretax_income - inc.ebit + inc.interest_expense_is
-    is_res = compute_income_statement(
-        inc.revenue,
-        inc.cogs_or_variable_primary,
-        sga=opex_other,
-        rd=inc.rd_expense,
-        interest_expense=inc.interest_expense_is,
-        non_operating_income=non_op,
-        tax_rate=inc.effective_tax_rate,
-    )
-    assert is_res.operating_income == pytest.approx(inc.ebit, abs=0.05)
-    assert is_res.operating_margin_pct == screen.operating_margin_pct
-    assert is_res.taxable_income == pytest.approx(inc.pretax_income, abs=0.05)
-    assert is_res.net_income == pytest.approx(inc.net_income_consolidated, abs=1.0)
+    # The screen starts from the statements the company filed
+    assert screen.basis_b_invested_capital == pytest.approx(ic_b, abs=0.05)
+    assert inc.pretax_income * (1.0 - inc.effective_tax_rate) == pytest.approx(inc.net_income_consolidated, abs=1.0)
 
 
 @pytest.mark.parametrize("ticker", CORE8_TICKERS)
@@ -862,15 +787,10 @@ def test_core8_lab1_2_baseline_snapshots_exact_metric_and_pill_parity(ticker: st
         assert f"{screen.stressed_all_in_interest_coverage:.2f}x" in truths_joined
 
 
-def test_anchor_company_switch_carryover_invariants_all_core8() -> None:
-    """Anchor switching preserves neutral spoiler-free Lab 1.2 snapshots, valid Core-8 peers, and isolated Trap Cards."""
+def test_snapshots_are_neutral_and_belong_to_their_own_company() -> None:
     companies = list_all_companies()
     core8_set = {co.ticker for co in companies}
     assert core8_set == set(CORE8_TICKERS)
-
-    lab_def = get_lab_definition("lab.1_2")
-    client_view = strip_trap_cards_for_client(lab_def)
-    assert "trap_cards" not in client_view.model_dump()
 
     for co in companies:
         peer = get_contrast_peer(co.ticker, "lab.1_2")
@@ -888,91 +808,18 @@ def test_anchor_company_switch_carryover_invariants_all_core8() -> None:
         assert len(snap.neutral_filing_truths) == 2
         assert all(len(t.strip()) >= 30 for t in snap.neutral_filing_truths)
 
-        # Ensure Lab 1.1 carryover snapshot also exists cleanly for every Anchor switch
         snap_1_1 = get_baseline_snapshot(co.ticker, "lab.1_1")
         assert snap_1_1.ticker == co.ticker
         assert snap_1_1.verdict.is_baseline_snapshot is True
 
-        # Spoiler-free check: no opinionated verdicts and no leaked Trap Card prompts or IDs
+        # No decisions and no checked mistakes given away.
         surface_text = " ".join([*snap.neutral_filing_truths, *(p.label for p in snap.evidence_pills)]).lower()
         for banned in BANNED_OPINION_OR_SPOILER_PHRASES:
             assert banned not in surface_text, f"{co.ticker} baseline snapshot leaked banned phrase {banned!r}"
 
         traps = get_filing_traps_for_pair("lab.1_2", anchor_ticker=co.ticker, peer_ticker=peer)
         assert len(traps) == 2
+        assert all(trap.ticker == co.ticker and trap.peer_ticker == peer for trap in traps)
         for trap in traps:
             assert trap.concept_error_prompt.lower() not in surface_text
             assert trap.opinion_stress_prompt.lower() not in surface_text
-
-        # Switching to this anchor selects strictly its 4 Phase 2 Trap Cards (2 [ERR] + 2 [OP]) with zero bleed
-        phase2_cards = select_phase2_trap_cards(lab_def, anchor_ticker=co.ticker, peer_ticker=peer)
-        assert len(phase2_cards) == 4
-        assert all(card.ticker == co.ticker and card.peer_ticker == peer for card in phase2_cards)
-        assert sum(1 for card in phase2_cards if card.severity == "concept_error") == 2
-        assert sum(1 for card in phase2_cards if card.severity == "opinion_stress") == 2
-
-
-def test_progression_lab1_2_gate_unlocks_class2_and_unlock_all_bypasses() -> None:
-    """lab.1_2 gates Class 2 once Class 1 finishes, unlocks Class 2 on completion, and unlock_all bypasses cleanly."""
-    catalog = load_curriculum()
-    ordered = ordered_catalog_sessions(catalog)
-    class1_sessions = [s.session_id for s in ordered if s.track_id == "track.1_accounting"]
-    class2_first = next(s for s in ordered if s.track_id == "track.2_statistics")
-    assert class1_sessions[-1] == "session.1_06a_financial_ratios_illustrations"
-
-    # 1. Incomplete Class 1 (missing final objective) keeps both lab.1_2 and Class 2 locked
-    p_incomplete = compute_curriculum_progression(
-        catalog,
-        completed_session_ids=class1_sessions[:-1],
-        enabled_lab_ids={"lab.1_1", "lab.1_2"},
-    )
-    assert p_incomplete.get_lab("lab.1_2").unlocked is False
-    assert p_incomplete.get_lab("lab.1_2").is_class_gate is True
-    assert p_incomplete.get_track("track.2_statistics").unlocked is False
-    assert p_incomplete.get_session(class2_first.session_id).unlocked is False
-
-    # 2. All Class 1 objectives finished (even with lab.1_1 complete) unlocks lab.1_2 but holds Class 2 gated
-    p_gated = compute_curriculum_progression(
-        catalog,
-        completed_session_ids=class1_sessions,
-        completed_lab_ids={"lab.1_1"},
-        enabled_lab_ids={"lab.1_1", "lab.1_2"},
-    )
-    assert p_gated.get_lab("lab.1_2").enabled is True
-    assert p_gated.get_lab("lab.1_2").unlocked is True
-    assert p_gated.get_lab("lab.1_2").completed is False
-    assert p_gated.get_track("track.2_statistics").unlocked is False
-    assert p_gated.get_session(class2_first.session_id).unlocked is False
-    assert "Lab 1.2" in (p_gated.get_session(class2_first.session_id).locked_reason or "")
-
-    # 3. Class 1 objectives + lab.1_2 complete -> Class 2 unlocks and resume advances to Class 2 session 1
-    p_unlocked = compute_curriculum_progression(
-        catalog,
-        completed_session_ids=class1_sessions,
-        completed_lab_ids={"lab.1_2"},
-        enabled_lab_ids={"lab.1_1", "lab.1_2"},
-    )
-    assert p_unlocked.get_lab("lab.1_2").completed is True
-    assert p_unlocked.get_track("track.1_accounting").lab_completed_count == 1
-    assert p_unlocked.get_track("track.2_statistics").unlocked is True
-    assert p_unlocked.get_session(class2_first.session_id).unlocked is True
-    assert p_unlocked.get_session(class2_first.session_id).locked_reason is None
-    assert p_unlocked.resume_session_id == class2_first.session_id
-
-    # 4. unlock_all=True cleanly bypasses both Class 1 session prerequisites and the enabled lab.1_2 gate
-    p_bypass = compute_curriculum_progression(
-        catalog,
-        completed_session_ids=(),
-        completed_lab_ids=(),
-        enabled_lab_ids={"lab.1_1", "lab.1_2"},
-        unlock_all=True,
-    )
-    assert p_bypass.unlock_all is True
-    assert p_bypass.get_lab("lab.1_2").unlocked is True
-    assert p_bypass.get_lab("lab.1_2").locked_reason is None
-    assert p_bypass.get_track("track.2_statistics").unlocked is True
-    assert p_bypass.get_session(class2_first.session_id).unlocked is True
-    assert p_bypass.get_session(class2_first.session_id).locked_reason is None
-    assert all(p_bypass.get_track(t.track_id).unlocked for t in catalog.tracks)
-    assert all(p_bypass.get_lab(lid).unlocked for lid in p_bypass.ordered_lab_ids)
-    assert len(p_bypass.ordered_lab_ids) == 17

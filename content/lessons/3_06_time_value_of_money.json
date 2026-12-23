@@ -1,0 +1,559 @@
+{
+ "session_id": "session.3_06_time_value_of_money",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Is an extra $30 worth waiting a year for?",
+   "concept_ids": [
+    "concept.time_value_of_money"
+   ],
+   "opening": [
+    "A friend owes you $1,000. She can pay today, or in a year with $30 on top. Which would you take?",
+    "Waiting costs you three things. You can't use the money yet. Prices go up, so it'll buy less. And she might never pay. So a dollar now is worth more than a dollar later. That's called the **time value of money**. Slide her extra up until it covers all three, then change the year."
+   ],
+   "simpler": "A neighbor wants your ticket for tonight's game, and promises you one for next season. You'd miss tonight. The team could be worse by then. And he might forget. So one for one isn't a fair swap. You'd want two tickets back.",
+   "scene": {
+    "title": "A friend wants to repay $1,000 a year late",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "extra",
+      "label": "What your friend adds",
+      "min": 0.0,
+      "max": 130.0,
+      "step": 10.0,
+      "start": 30.0,
+      "fmt": "$"
+     },
+     {
+      "type": "pick",
+      "id": "year",
+      "label": "What kind of year is it?",
+      "options": [
+       {
+        "value": "calm",
+        "label": "Normal"
+       },
+       {
+        "value": "dear",
+        "label": "Prices jump"
+       },
+       {
+        "value": "shaky",
+        "label": "Shaky job"
+       }
+      ],
+      "start": "calm"
+     }
+    ],
+    "values": [
+     {
+      "id": "prices",
+      "formula": "if(year==\"dear\",60,30)"
+     },
+     {
+      "id": "risk",
+      "formula": "if(year==\"shaky\",70,30)"
+     },
+     {
+      "id": "cost",
+      "formula": "20+prices+risk"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "What your friend adds",
+       "parts": [
+        {
+         "label": "The extra",
+         "value": "extra",
+         "tone": "green"
+        }
+       ]
+      },
+      {
+       "label": "What waiting costs",
+       "parts": [
+        {
+         "label": "Might not pay",
+         "value": "risk",
+         "tone": "amber"
+        },
+        {
+         "label": "Prices go up",
+         "value": "prices",
+         "tone": "red"
+        },
+        {
+         "label": "Can't use it",
+         "value": "20",
+         "tone": "violet"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "extra==0",
+      "text": "The same $1,000, a year later, leaves you **{cost|$} worse off**."
+     },
+     {
+      "when": "extra==cost",
+      "text": "**Now it's fair.** $1,000 today, or {1000+extra|$} in a year. That's {extra/10|n}% for the wait."
+     },
+     {
+      "when": "extra>cost",
+      "text": "Your friend adds more than the wait costs you. **Let her wait**, and you come out ahead."
+     },
+     {
+      "when": "year==\"dear\"",
+      "text": "Prices are climbing faster, so waiting costs you {cost|$}. **An extra {extra|$} doesn't cover it.**"
+     },
+     {
+      "when": "year==\"shaky\"",
+      "text": "Your friend could lose her job, so waiting costs you {cost|$}. **An extra {extra|$} doesn't cover it.**"
+     },
+     {
+      "text": "Say waiting costs you {cost|$}. Your friend adds only {extra|$}, so **take the $1,000 today**."
+     }
+    ],
+    "task": {
+     "text": "Raise the extra until the two stacks match.",
+     "done": "extra==cost"
+    }
+   },
+   "question": {
+    "prompt": "You lend your brother $200. A year later he pays back exactly $200 and says, \"There, you've lost nothing.\" Is he right?",
+    "choices": [
+     {
+      "text": "No. You waited a year, and $200 buys less now.",
+      "reply": "Right. The number's the same, but the money isn't worth as much as it was. A fair deal would have paid you a little more than $200.",
+      "correct": true
+     },
+     {
+      "text": "Yes. You got back every dollar you lent.",
+      "reply": "Every dollar did come back. But they buy a little less than they did, and you went a year without them. Slide the extra down to $0 and see what's left uncovered.",
+      "correct": false
+     },
+     {
+      "text": "No, but only because he might not have paid.",
+      "reply": "That was a real worry on day one. He did pay, though, and you're still behind: you spent a year without the money, and it buys less now.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say why money later is worth less than money now, and what makes the gap bigger.",
+   "notes": "The $20/$30/$30 split is ours. It adds up to the 8% a year he uses next, a rate he says already covers all three reasons. Prices jump = 6% ($60). Shaky job = 7% ($70). His three reasons: people prefer to spend now, inflation, uncertainty. The more of any one, the higher the rate. In step 3 that rate gets its name, the discount rate.",
+   "clip": {
+    "video_id": "PMENh4UWr-Y",
+    "start": 13,
+    "end": 100,
+    "title": "Session 6: The Time Value of Money"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Would you swap $10 million later for $5 million now?",
+   "concept_ids": [
+    "concept.discounting_compounding",
+    "concept.time_value_of_money"
+   ],
+   "opening": [
+    "Your ticket wins $10 million, paid in ten years. A stranger offers you $5 million for it today. It sounds like an insult.",
+    "But money you have now can grow, and the growth grows too. Say yours could earn 8% a year. How much today would grow into $10 million by then?",
+    "What you'd need today is the prize's **present value**, and working back to it is called **discounting**. Move payday further off and watch."
+   ],
+   "simpler": "A strawberry patch doubles every year as the plants send out runners. Someone promises you 40 plants in two years. Ten plants today would be as good, because you'd have 20 next year and 40 the year after. The longer the wait, the fewer you'd need to start with.",
+   "scene": {
+    "title": "What you'd need today to reach $10 million",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "yrs",
+      "label": "Years until payday",
+      "min": 6.0,
+      "max": 30.0,
+      "step": 1.0,
+      "start": 10.0,
+      "fmt": "yr"
+     }
+    ],
+    "values": [
+     {
+      "id": "worth",
+      "formula": "round(pv(10e6,8%,yrs)/1e5)*1e5"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Years from now, with your wait shaded",
+      "lo": "-1.2",
+      "hi": "30",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Your money",
+      "lo": "0",
+      "hi": "11500000.0",
+      "fmt": "$big"
+     },
+     "lines": [
+      {
+       "label": "Growing 8% until payday",
+       "y": "min(pv(10e6,8%,yrs-max(x,0)),10e6)",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "0",
+       "line": 0,
+       "label": "{worth|$bigs} today"
+      },
+      {
+       "x": "yrs",
+       "line": 0,
+       "label": "$10 million"
+      }
+     ],
+     "zones": [
+      {
+       "lo": "0",
+       "hi": "yrs",
+       "label": "",
+       "tone": "blue"
+      }
+     ],
+     "drag": "yrs"
+    },
+    "say": [
+     {
+      "when": "yrs>=28",
+      "text": "Only **{worth|$big}** today. Left to grow at 8% for {yrs|yr}, it becomes the full $10 million."
+     },
+     {
+      "when": "yrs==9",
+      "text": "**A tie.** In 9 years at 8%, the $5 million offer would grow into $10 million too."
+     },
+     {
+      "when": "worth>5e6",
+      "text": "With {yrs|yr} to wait, it's worth **{worth|$big}** today. That beats $5 million, so keep the ticket."
+     },
+     {
+      "text": "**{worth|$big}** today would grow into $10 million in {yrs|yr}. The $5 million offer beats that, so take it."
+     }
+    ],
+    "task": {
+     "text": "Find the wait that shrinks today's amount to $1 million.",
+     "done": "worth<=1e6"
+    }
+   },
+   "question": {
+    "prompt": "Your aunt will give you $50,000 now, or $100,000 when you retire in 20 years. Your money could earn 8% a year. Which is worth more today?",
+    "choices": [
+     {
+      "text": "They're about equal. Waiting that long halves it.",
+      "reply": "Waiting does shrink it, and halving is a fair guess. At 8% that takes only nine years, though. Over 20 years it shrinks to about a fifth. Move payday and check.",
+      "correct": false
+     },
+     {
+      "text": "The $50,000. It could grow well past $100,000.",
+      "reply": "Right. At 8% it doubles in about nine years, and doubles again in the next nine. $100,000 that far away is worth only about $21,000 today.",
+      "correct": true
+     },
+     {
+      "text": "The $100,000. It's twice as much money.",
+      "reply": "It's twice the number. But the $50,000 would be growing all that time, and it passes $100,000 soon after year nine. Move payday to 20 years and see how little you'd need today.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can compare cash now with a bigger sum that's years away.",
+   "notes": "His example: $10 million in ten years at 8%, so divide by 1.08 ten times: $4.63 million. The $5 million offer is ours. Going forward instead (multiplying by 1.08) is compounding; bringing it back is discounting. He says 8% has all three reasons for waiting in it. It's also what you could earn on the next best thing that's equally risky, so using it on the prize is a fair comparison. His other example: $100 billion ten years out may be worth only $35 billion today, which is about 11% a year. On growth: $100 million of sales growing 50% a year is $150 million, then $225 million, so he warns against leaving a high growth rate running.",
+   "clip": {
+    "video_id": "PMENh4UWr-Y",
+    "start": 403,
+    "end": 452,
+    "title": "Session 6: The Time Value of Money"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "A $100 million contract that's worth $75 million",
+   "concept_ids": [
+    "concept.discounting_compounding",
+    "concept.time_value_of_money"
+   ],
+   "opening": [
+    "A baseball player signs a ten-year deal. It pays $8 million a year for five years, then $12 million a year. The headlines call it a $100 million contract.",
+    "But those dollars arrive in ten different years, so you can't add them up yet. Bring each one back to today first, using what the money could earn elsewhere. That yearly rate is called the **discount rate**. The faded tops show what the wait takes away."
+   ],
+   "simpler": "A restaurant owes you three free dinners: one tonight, one next year, one in five years. You can't feed three friends with that tonight. Tonight's counts in full. Next year's counts for a bit less, and the far-off one for less again. Mark each one down first, then add them up.",
+   "scene": {
+    "title": "What a $100 million contract is worth",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "rate",
+      "label": "What a year of waiting costs",
+      "min": 0.0,
+      "max": 0.15,
+      "step": 0.01,
+      "start": 0.05,
+      "fmt": "%"
+     },
+     {
+      "type": "switch",
+      "id": "flip",
+      "label": "Pay the big years first",
+      "start": false
+     }
+    ],
+    "values": [
+     {
+      "id": "signed",
+      "formula": "annuity(8e6,rate,5)+pv(annuity(12e6,rate,5),rate,5)"
+     },
+     {
+      "id": "turned",
+      "formula": "annuity(12e6,rate,5)+pv(annuity(8e6,rate,5),rate,5)"
+     },
+     {
+      "id": "deal",
+      "formula": "if(flip,turned,signed)"
+     },
+     {
+      "id": "gain",
+      "formula": "round((turned-signed)/1e5)*1e5"
+     }
+    ],
+    "view": {
+     "kind": "timeline",
+     "count": "10",
+     "first": 1,
+     "value": "if(i<=5,if(flip,12e6,8e6),if(flip,8e6,12e6))",
+     "rate": "rate",
+     "tone": "auto",
+     "fmt": "$big",
+     "unit": "Year",
+     "total_label": "Worth today"
+    },
+    "say": [
+     {
+      "when": "rate==0",
+      "text": "If waiting cost nothing, it'd be worth the full **$100 million**. That's the only way the headlines are true."
+     },
+     {
+      "when": "flip",
+      "text": "Same $100 million, but the big years come first. Worth **{deal|$big}** today, about {gain|$big} more."
+     },
+     {
+      "when": "rate>=10%",
+      "text": "At {rate|%}, the wait takes more than half of the last payment. The deal is worth **{deal|$big}** today."
+     },
+     {
+      "text": "Mark each payment down for its wait, then add them up. The $100 million deal is worth **{deal|$big}** today."
+     }
+    ],
+    "task": {
+     "text": "Find the one rate that makes the headlines true.",
+     "done": "rate==0"
+    }
+   },
+   "question": {
+    "prompt": "A solar roof costs $10,000 and will save you $1,000 a year for ten years. The salesman says it pays for itself. Does it?",
+    "choices": [
+     {
+      "text": "Yes. Ten years at $1,000 a year makes $10,000.",
+      "reply": "The sum is right, and it's the one he wants you to do. It treats $1,000 in year ten like $1,000 now. Slide the cost of waiting to 0% and you'll see what he's assuming.",
+      "correct": false
+     },
+     {
+      "text": "No. Later savings are worth less than cash today.",
+      "reply": "Right. At 5% a year, those ten savings are worth about $7,700 today, and you'd hand over $10,000. To break even it would have to save you nearly $1,300 a year.",
+      "correct": true
+     },
+     {
+      "text": "Yes, unless you have to borrow the money.",
+      "reply": "A loan would make the cost easy to see. Your own $10,000 has a cost too, because it could be earning something elsewhere. Either way, the later savings are worth less.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say why a deal paid over many years is worth less than its headline.",
+   "notes": "From his own class test: $8 million a year for five years, then $12 million a year for five, first payment in a year, at 5% = $75.34 million. The player is made up. Big years first = $79.09 million (ours). His rule: cash flows at different points in time can't be added until they're brought to the same point. His second rule: a good investment depends on when you get the money as well as how much. A run of equal payments is called an annuity.",
+   "clip": {
+    "video_id": "PMENh4UWr-Y",
+    "start": 204,
+    "end": 250,
+    "title": "Session 6: The Time Value of Money"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Money only comes in five shapes",
+   "text": "A single payment. The same amount every year. An amount that grows a little every year. Or either of those last two, going on forever. Prof. Damodaran says every stream of money in finance is some mix of these five. Learn to bring each one back to today, and you can put a value on almost anything.",
+   "clip": {
+    "video_id": "PMENh4UWr-Y",
+    "start": 304,
+    "end": 378,
+    "title": "Session 6: The Time Value of Money"
+   }
+  },
+  {
+   "title": "What $100 a year is worth, if it never stops",
+   "text": "It sounds like a fortune, but at 8% it's worth $1,250. Put $1,250 in an account that pays 8%, and it hands you $100 every year without ever running out. The payments go on forever. The ones far in the future are worth almost nothing today.",
+   "clip": {
+    "video_id": "PMENh4UWr-Y",
+    "start": 838,
+    "end": 873,
+    "title": "Session 6: The Time Value of Money"
+   }
+  },
+  {
+   "title": "When 10% a year is really more than 10%",
+   "text": "If interest is added once a year, 10% means 10%. Add it every month instead, and each month's interest starts earning interest of its own. By the end of the year you've made nearly 10.5%. Loans work the same way against you, so ask how often the interest is added.",
+   "clip": {
+    "video_id": "PMENh4UWr-Y",
+    "start": 583,
+    "end": 649,
+    "title": "Session 6: The Time Value of Money"
+   }
+  },
+  {
+   "title": "Why pesos can need a higher rate than dollars",
+   "text": "The three reasons for not waiting are all packed into the discount rate. One of them is rising prices, so the rate depends on the money you're paid in. If prices climb faster in Argentina than in America, a payment in pesos loses more while you wait. It needs a higher rate than the same deal in dollars.",
+   "clip": {
+    "video_id": "PMENh4UWr-Y",
+    "start": 118,
+    "end": 169,
+    "title": "Session 6: The Time Value of Money"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Three people each promise you $1,000 in a year's time. Which promise is worth the most to you today?",
+   "choices": [
+    {
+     "text": "A friend with a steady job, where prices double each year",
+     "reply": "She'll pay you. But if prices double, her $1,000 will buy only half of what it buys today.",
+     "correct": false
+    },
+    {
+     "text": "A friend with a steady job, where prices hardly rise",
+     "reply": "Right. You'll very likely be paid, and the money will still buy about as much. The less that can go wrong while you wait, the more a promise is worth.",
+     "correct": true
+    },
+    {
+     "text": "A friend who's out of work, where prices hardly rise",
+     "reply": "The money would hold its value. But there's a real chance it never arrives, and that makes the promise worth less now.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A money lender charges 1% a week and adds it to what you owe. You pay nothing until the year is up. How much interest will you owe?",
+   "choices": [
+    {
+     "text": "Exactly 52% of what you borrowed",
+     "reply": "That's 1% for each of 52 weeks. But week two charges you on week one's interest as well, and it goes on like that all year. It ends up near 68%.",
+     "correct": false
+    },
+    {
+     "text": "More than 52% of what you borrowed",
+     "reply": "Right. It comes to about 68%. Each week's interest is charged interest in the weeks that follow, so the debt grows faster than a flat 1% a week.",
+     "correct": true
+    },
+    {
+     "text": "About 12% of what you borrowed",
+     "reply": "That would be close for 1% a month. Here it comes round 52 times in a year, and each time the debt is a bit bigger.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "You're owed $5,000 in six years. Then savings rates everywhere jump from 3% to 7%. What happens to the value of that promise today?",
+   "choices": [
+    {
+     "text": "Nothing. You'll still be paid $5,000.",
+     "reply": "The payment is the same. But $5,000 in six years is competing with what your cash could earn until then, and that has gone up.",
+     "correct": false
+    },
+    {
+     "text": "It rises. Higher rates are good for your money.",
+     "reply": "They're good for money you have. This money isn't yours for six years, so it misses out on those better rates. That makes the promise worth less.",
+     "correct": false
+    },
+    {
+     "text": "It falls. You'd need less today to reach $5,000.",
+     "reply": "Right. At 3% you'd have to put away about $4,200 today to reach $5,000. At 7% about $3,300 would do it. The better your money can do elsewhere, the less a far-off promise is worth.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "To settle a court case, you're offered $1 million now, $1 million in three years and $1 million in ten years. Your lawyer calls it a $3 million deal. Is it?",
+   "choices": [
+    {
+     "text": "No. Only the first $1 million is really worth anything.",
+     "reply": "The later payments are worth less than $1 million, but they still count. Even the one that's ten years away is worth about $600,000 today.",
+     "correct": false
+    },
+    {
+     "text": "No. It's worth less, because most of it comes later.",
+     "reply": "Right. Prof. Damodaran puts it at about $2.5 million. He uses 3% a year for the payment the government backs, and 5% for the last one, which is less certain to come.",
+     "correct": true
+    },
+    {
+     "text": "Yes. Three payments of $1 million make $3 million.",
+     "reply": "That's true if waiting costs nothing. But two of the payments are years away, so each of those is worth less than $1 million today.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "Two jobs each pay $90,000 over three years. One pays $40,000, then $30,000, then $20,000. The other pays $20,000, then $30,000, then $40,000. Which pay is worth more today?",
+   "choices": [
+    {
+     "text": "The one that ends at $40,000",
+     "reply": "A rising wage feels better, and it may promise more in year four. Over these three years, though, it keeps you waiting longest for the most money.",
+     "correct": false
+    },
+    {
+     "text": "The one that starts at $40,000",
+     "reply": "Right. The totals match, but you get more of the money sooner, and you can put it to work.",
+     "correct": true
+    },
+    {
+     "text": "Neither. Both add up to $90,000.",
+     "reply": "The totals do match. But one job hands you $20,000 more in year one, and money you have sooner is worth more.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

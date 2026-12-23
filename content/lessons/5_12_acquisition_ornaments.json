@@ -1,0 +1,579 @@
+{
+ "session_id": "session.5_12_acquisition_ornaments",
+ "steps": [
+  {
+   "step": 1,
+   "title": "What's it worth for two companies to join up?",
+   "concept_ids": [
+    "concept.intrinsic_value_foundation"
+   ],
+   "opening": [
+    "Put beehives in an orchard and you get more apples and more honey. Two companies can be like that too.",
+    "Procter & Gamble, which makes soap, bought Gillette, which makes razors. By Prof. Damodaran's math they were worth $281 billion apart and, at best, $298 billion together.",
+    "What joining adds is called **synergy**. Pay all of it to Gillette's owners, and the buyer has gained nothing."
+   ],
+   "simpler": "Your ox pulls one cart a day. Your neighbor's does too. Yoked together, they pull three. That third cart is what joining is worth. If you give him two carts a day, you keep one, the same as before. Give him more, and you'd have been better off alone.",
+   "scene": {
+    "title": "Procter & Gamble buys Gillette. How much extra?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "extra",
+      "label": "Extra paid for Gillette",
+      "min": 0.0,
+      "max": 30000000000.0,
+      "step": 1000000000.0,
+      "start": 10000000000.0,
+      "fmt": "$big"
+     },
+     {
+      "type": "slider",
+      "id": "wait",
+      "label": "Years before the gains arrive",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "yr"
+     }
+    ],
+    "values": [
+     {
+      "id": "gain",
+      "formula": "pv(17.185e9,7.81%,wait)"
+     }
+    ],
+    "view": {
+     "kind": "gauge",
+     "value": "extra",
+     "label": "extra, on top of what Gillette is worth",
+     "lo": "0",
+     "hi": "30e9",
+     "fmt": "$big",
+     "zones": [
+      {
+       "lo": "0",
+       "hi": "gain",
+       "label": "Worth it",
+       "tone": "green"
+      },
+      {
+       "lo": "gain",
+       "hi": "30e9",
+       "label": "Too much",
+       "tone": "red"
+      }
+     ],
+     "marks": []
+    },
+    "say": [
+     {
+      "when": "extra==0",
+      "text": "Joining is worth {gain|$big}. Pay nothing extra and **the buyer keeps all of it**. Would Gillette's owners agree to that?"
+     },
+     {
+      "when": "wait>0 and extra>gain and extra<=17e9",
+      "text": "Fine if the gains came at once. But wait {wait|yr}, and joining is worth only {gain|$big}. The buyer **loses {extra-gain|$big}**."
+     },
+     {
+      "when": "extra>gain",
+      "text": "Joining is worth {gain|$big}. Pay {extra|$big} extra and the buyer **loses {extra-gain|$big}**."
+     },
+     {
+      "when": "gain-extra<1e9",
+      "text": "**{extra|$big} is about the most to pay.** Nearly everything that joining adds now goes to Gillette's owners."
+     },
+     {
+      "text": "Joining is worth {gain|$big}. Pay {extra|$big} extra and the buyer is still **{gain-extra|$big} ahead**."
+     }
+    ],
+    "task": {
+     "text": "Find the most the buyer could pay without losing.",
+     "done": "extra<=gain and gain-extra<1e9"
+    }
+   },
+   "question": {
+    "prompt": "Two bakeries are worth $1 million each. Sharing one kitchen would make the pair worth $2.3 million. You own one of them. What's the most you should pay for the other?",
+    "choices": [
+     {
+      "text": "$1 million",
+      "reply": "That's what it's worth alone, and you'd love to pay that. But the owner may know what joining adds. You could go higher and still come out ahead.",
+      "correct": false
+     },
+     {
+      "text": "$1.3 million",
+      "reply": "Right. It's worth $1 million alone, and joining adds $300,000. Pay the full $1.3 million and you've gained nothing. So try to pay less.",
+      "correct": true
+     },
+     {
+      "text": "$2.3 million",
+      "reply": "That's what the pair would be worth, and you already own $1 million of it. Pay $2.3 million and you'd be $1 million worse off.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can work out what it's worth for two companies to join, and the most to pay for it.",
+   "notes": "His slide, in $ billions: Procter & Gamble 221.3 alone, Gillette 59.9 alone, together 281.2 with no gains and 298.4 with them, so 17.2. It's a best case: costs cut by $250 million a year and growth of 12.5% in place of 11.6%, both at once. If the gains take 3 years, 17.2 / 1.0781^3 = 13.7; he says 13 or 14. In the lecture he also says the buyer paid $25 billion extra. We leave that out. It isn't on his slide, and the companies' announcement in January 2005 put the whole deal at about $57 billion, 18% above Gillette's share price, so nearer $9 billion extra. His method: value each company alone, add them, then value the two as one with the gains built in. The extra paid is called the premium.",
+   "clip": {
+    "video_id": "QneDmX_WUyA",
+    "start": 407,
+    "end": 481,
+    "title": "Session 12: Acquisition Ornaments: Synergy, control & complexity"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Would you pay extra for a share with a vote?",
+   "concept_ids": [
+    "concept.intrinsic_value_foundation"
+   ],
+   "opening": [
+    "Four friends own an umbrella shop, a quarter each. The boss closes it whenever it rains. Rosa would buy it and keep it open, so to her it's worth $60,000 more.",
+    "Who can ask for that extra? Only the friends whose share comes with a vote. The others can't stop a sale. What a better boss would add is the **value of control**. Prof. Damodaran splits it among the votes alone. Slide both and see."
+   ],
+   "simpler": "Six friends split the gas for a long drive. Two of them choose the music, and it's awful. So the others offer those two their snacks to change it. If only one person chose, she'd get all the snacks. If the music were great, nobody would offer a crumb.",
+   "scene": {
+    "title": "Four shares of an umbrella shop, a quarter each",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "add",
+      "label": "What a better boss would add",
+      "min": 0.0,
+      "max": 80000.0,
+      "step": 20000.0,
+      "start": 60000.0,
+      "fmt": "$"
+     },
+     {
+      "type": "slider",
+      "id": "votes",
+      "label": "Shares that come with a vote",
+      "min": 1.0,
+      "max": 4.0,
+      "step": 1.0,
+      "start": 2.0,
+      "fmt": "n",
+      "stops": [
+       1.0,
+       2.0,
+       4.0
+      ]
+     }
+    ],
+    "values": [
+     {
+      "id": "each",
+      "formula": "add/votes"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "{if(votes>=1,\"1 vote\",\"No vote\")|s}",
+       "parts": [
+        {
+         "label": "Vote",
+         "value": "if(votes>=1,each,0)",
+         "tone": "green"
+        },
+        {
+         "label": "Quarter",
+         "value": "50000",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "{if(votes>=2,\"1 vote\",\"No vote\")|s}",
+       "parts": [
+        {
+         "label": "Vote",
+         "value": "if(votes>=2,each,0)",
+         "tone": "green"
+        },
+        {
+         "label": "Quarter",
+         "value": "50000",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "{if(votes>=3,\"1 vote\",\"No vote\")|s}",
+       "parts": [
+        {
+         "label": "Vote",
+         "value": "if(votes>=3,each,0)",
+         "tone": "green"
+        },
+        {
+         "label": "Quarter",
+         "value": "50000",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "{if(votes>=4,\"1 vote\",\"No vote\")|s}",
+       "parts": [
+        {
+         "label": "Vote",
+         "value": "if(votes>=4,each,0)",
+         "tone": "green"
+        },
+        {
+         "label": "Quarter",
+         "value": "50000",
+         "tone": "blue"
+        }
+       ]
+      }
+     ],
+     "fmt": "$bigs",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "add==0",
+      "text": "Nobody could run it any better, so there's no extra to share. **All four shares are worth the same.**"
+     },
+     {
+      "when": "votes==1",
+      "text": "Only one share has a vote, so it gets all {add|$}. **{if(add>50000,\"Now the vote is worth more than the quarter\",\"The fewer votes there are, the more each is worth\")|s}.**"
+     },
+     {
+      "when": "votes==4",
+      "text": "Every share has a vote, so they all split the {add|$}. **No share is worth more than another.**"
+     },
+     {
+      "when": "add>=80000",
+      "text": "This boss must be terrible. A better one would add {add|$}, so **each vote is worth {each|$}**."
+     },
+     {
+      "when": "add<=20000",
+      "text": "This boss does a decent job. A better one would add only {add|$}, so **each vote is worth {each|$}**."
+     },
+     {
+      "text": "A better boss could pay {add|$} extra to get in. Two shares have a vote, so **each vote is worth {each|$}**."
+     }
+    ],
+    "task": {
+     "text": "Make a vote worth more than its quarter. Then make it worth nothing.",
+     "done": "add==0"
+    }
+   },
+   "question": {
+    "prompt": "Two companies each have two kinds of share. At the first, the kind with a vote costs 2% more. At the second, it costs 40% more. What's the likeliest reason?",
+    "choices": [
+     {
+      "text": "The second is the better company to have a say in.",
+      "reply": "It feels natural to pay more for a say in something good. But if it's already run well, what would you change? Slide what a better boss would add down to $0 and see.",
+      "correct": false
+     },
+     {
+      "text": "More of the second one's shares come with a vote.",
+      "reply": "That would make each vote cheaper, because more of them split what a better boss would add. Give all four shares a vote in the picture and see.",
+      "correct": false
+     },
+     {
+      "text": "People think the second could be run much better.",
+      "reply": "Right. The more a better boss would add, the more a vote is worth. So buyers must see plenty to fix there. The gap between the two prices tells you what they think of the bosses.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can say when a share with a vote is worth paying more for, and when it isn't.",
+   "notes": "The shop is invented. Rosa buys all four quarters, and could pay up to $260,000 for a shop worth $200,000 as it's run. The sale needs only the votes, so the rest can't hold out for more. His method: split the company's value as it's run among all the shares, and what better bosses would add among the votes only. Adris, spring 2010: 5,469 million kuna as run, or 334 for each of 16.364 million shares; 5,735 run better, or 28 more for each of the 9.616 million with a vote. People paid 345 with a vote, 279 without. He also weighs the chance of change: zero if the bosses hold all the votes, up to 100% in a takeover. If things improved without a sale, every share would gain; he leaves that out.",
+   "clip": {
+    "video_id": "QneDmX_WUyA",
+    "start": 679,
+    "end": 750,
+    "title": "Session 12: Acquisition Ornaments: Synergy, control & complexity"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "1,026 pages to explain one year. Would you pay less?",
+   "concept_ids": [
+    "concept.intrinsic_value_foundation"
+   ],
+   "opening": [
+    "Citigroup, the bank, once needed 1,026 pages for its yearly report. Intel, the chip maker, needed 215. Say both made the same profit at the same risk. Would you pay the same for them?",
+    "Here are 100 made-up buyers. Each pays $100 a share for companies nobody can follow.",
+    "Most people would pay less, says Prof. Damodaran. What you can't follow is more often hiding bad news than good. Buying more of it doesn't help."
+   ],
+   "simpler": "Two crates of apples cost the same. One is open. The other is nailed shut, and the seller hands you forty pages about how fine they are. You'd offer less for the shut one. If they were all perfect, he'd have opened it. And ten shut crates are no safer than one.",
+   "scene": {
+    "title": "100 buyers of companies nobody can follow",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "n",
+      "label": "Companies each buyer owns",
+      "min": 1.0,
+      "max": 25.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "n",
+      "stops": [
+       1.0,
+       4.0,
+       9.0,
+       16.0,
+       25.0
+      ]
+     },
+     {
+      "type": "slider",
+      "id": "price",
+      "label": "What they pay for a share",
+      "min": 70.0,
+      "max": 100.0,
+      "step": 5.0,
+      "start": 100.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "ahead",
+      "formula": "sum(each(i,1,100,if(90-price+25*nq((i-0.5)/100)/sqrt(n)>=0,1,0)))"
+     }
+    ],
+    "view": {
+     "kind": "dots",
+     "count": 100,
+     "value": "90-price+25*nq((i-0.5)/100)/sqrt(n)",
+     "axis": {
+      "label": "Gained or lost on each share",
+      "lo": "-80",
+      "hi": "80",
+      "fmt": "$"
+     },
+     "split": "0",
+     "low_label": "{100-ahead|n} lose money",
+     "high_label": "{ahead|n} come out ahead",
+     "low_tone": "red",
+     "high_tone": "green"
+    },
+    "say": [
+     {
+      "when": "price<=80 and n>=9",
+      "text": "At {price|$} with {n|n} companies each, **{ahead|n} of 100 come out ahead**. Now spreading works for them."
+     },
+     {
+      "when": "ahead>=60",
+      "text": "**Paying less did it.** At {price|$} a share, {ahead|n} of 100 come out ahead, bad surprises and all."
+     },
+     {
+      "when": "price==90",
+      "text": "At $90, the bad surprises are already paid for. **Half come out ahead and half behind**, as in any fair deal."
+     },
+     {
+      "when": "price==100 and n>1",
+      "text": "With {n|n} companies each, **{100-ahead|n} of 100 lose**. The surprises lean one way, so spreading only makes a loss surer."
+     },
+     {
+      "when": "price==100",
+      "text": "Each company looks worth $100 a share. But **{100-ahead|n} of 100 buyers lose**, because the surprises are mostly bad."
+     },
+     {
+      "text": "At {price|$} a share, {ahead|n} of 100 come out ahead. **They still need to pay less.**"
+     }
+    ],
+    "task": {
+     "text": "Get at least 60 of the 100 out of the red.",
+     "done": "ahead>=60"
+    }
+   },
+   "question": {
+    "prompt": "A shop can buy used phones in sealed boxes for $50 each, which is what a working one is worth. \"We'll take 300,\" says the owner, \"so the good and bad ones even out.\" What should the shop do?",
+    "choices": [
+     {
+      "text": "Pay less for each box",
+      "reply": "Right. A sealed box can hide a dead battery. It can't hide a phone that's better than working. The surprises all go one way, so buying more only makes the loss surer.",
+      "correct": true
+     },
+     {
+      "text": "Take only a few, to be careful",
+      "reply": "A small order means a small loss. It's still a loss, because every box costs more than you should expect to find inside.",
+      "correct": false
+     },
+     {
+      "text": "Take all 300, so it evens out",
+      "reply": "That works when some boxes hold good surprises. Here the price is already what a working phone is worth. Give the buyers in the picture more companies each, and watch the lucky ones vanish.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can explain why something you can't see into should cost less, and why buying more of it won't help.",
+   "notes": "Pages from his slide: Citigroup 1,026, AIG 720, Pfizer 460, General Electric 410, IBM 353, Exxon Mobil 332, Walmart 244, Microsoft 218, Intel 215. The 100 buyers are made up: what's hidden costs $10 a share on average, give or take $25, and owning n companies divides the give or take by the square root of n. That spreading won't help is from his own class test: it only averages out surprises that can go both ways. In the lecture he compares two companies with the same profit, growth, return and cost of capital, one simple and one complex. To allow for it, he'd expect less cash, ask for a higher return, count on less growth, or pay less for each $1 of profit.",
+   "clip": {
+    "video_id": "QneDmX_WUyA",
+    "start": 759,
+    "end": 797,
+    "title": "Session 12: Acquisition Ornaments: Synergy, control & complexity"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "When synergy is only an excuse",
+   "text": "A bank says a company is worth $100 million. The owners won't sell for less than $150 million. So someone calls the extra $50 million synergy, and the math works. Prof. Damodaran calls that a plug: something put in to fill a hole. Work out what joining is worth before you hear the price.",
+   "clip": {
+    "video_id": "QneDmX_WUyA",
+    "start": 152,
+    "end": 177,
+    "title": "Session 12: Acquisition Ornaments: Synergy, control & complexity"
+   }
+  },
+  {
+   "title": "Where does the extra come from?",
+   "text": "Some of it is savings. Two companies don't need two head offices. Savings are easy to count. The rest is growth: selling one company's products in the other's stores, or finding projects neither could do alone. That's harder to count. If nobody can say which it is, be careful.",
+   "clip": {
+    "video_id": "QneDmX_WUyA",
+    "start": 177,
+    "end": 254,
+    "title": "Session 12: Acquisition Ornaments: Synergy, control & complexity"
+   }
+  },
+  {
+   "title": "Value the company twice",
+   "text": "Buyers often pay 20% or 25% extra to be in charge, as if that were a rule. Prof. Damodaran values the company twice: the way it's run, and the way you'd run it. He did that in 2010 for Adris, a Croatian tobacco company. The gap between the two made a vote worth about 8% extra. People were paying almost 24%.",
+   "clip": {
+    "video_id": "QneDmX_WUyA",
+    "start": 525,
+    "end": 677,
+    "title": "Session 12: Acquisition Ornaments: Synergy, control & complexity"
+   }
+  },
+  {
+   "title": "Does a long report lower the price?",
+   "text": "Prof. Damodaran lined up America's 100 biggest companies. Between two with the same profit, growth and risk, every 100 extra pages in the yearly report went with a price about 30 cents lower for each $1 the owners had put in. He knows counting pages is crude. So he also wrote a long list of questions that scores how hard a company is to follow.",
+   "clip": {
+    "video_id": "QneDmX_WUyA",
+    "start": 873,
+    "end": 917,
+    "title": "Session 12: Acquisition Ornaments: Synergy, control & complexity"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "The flower shop next to yours is worth $200,000. Joined up, you'd share one van and save $8,000 a year, for good. You want 10% a year. What's the most you'd pay for it?",
+   "choices": [
+    {
+     "text": "$280,000",
+     "reply": "Right. At 10%, saving $8,000 a year is worth $80,000 to you. Pay the full $280,000 and you've gained nothing, so try for less.",
+     "correct": true
+    },
+    {
+     "text": "$200,000",
+     "reply": "That's what it's worth to anyone. You'd also save $8,000 a year that nobody else would, so you can go higher and still come out ahead.",
+     "correct": false
+    },
+    {
+     "text": "$208,000",
+     "reply": "You've counted one year of savings. They come every year, so at 10% they're worth $80,000 today.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Joining two airlines will save $50 million, all of it in five years' time. A banker counts the full $50 million today. Is that right?",
+   "choices": [
+    {
+     "text": "No. In today's money, it's worth less.",
+     "reply": "Right. It also might not arrive. The longer you have to wait for a gain, the less extra you should pay for it.",
+     "correct": true
+    },
+    {
+     "text": "Yes. A saving is a saving, whenever it comes.",
+     "reply": "It'll be welcome when it comes. But you'd be paying for it today and waiting five years to get it.",
+     "correct": false
+    },
+    {
+     "text": "No. Savings don't count. Only growth does.",
+     "reply": "Savings count, and they're the easiest part to work out. The trouble here is how long they take.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Run better, a company would be worth $2 billion more. There's a 20% chance that voters can force the change. It has 400 million voting shares. How much does the vote add to each one?",
+   "choices": [
+    {
+     "text": "$1",
+     "reply": "Right. A 20% chance of $2 billion is worth $400 million today. Share that among 400 million votes and you get $1 each.",
+     "correct": true
+    },
+    {
+     "text": "$5",
+     "reply": "That would be right if the change were certain. There's only a one-in-five chance of it.",
+     "correct": false
+    },
+    {
+     "text": "Nothing",
+     "reply": "A one-in-five chance isn't much, but it isn't nothing. A fifth of $2 billion is still a lot of money.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "A chain of roller rinks is run badly, and a better boss would make it worth far more. But one family holds 80% of the votes and won't sell. You own a share with a vote. How much extra is that vote worth?",
+   "choices": [
+    {
+     "text": "A lot. There's so much to fix.",
+     "reply": "There is, and that's usually what makes a vote worth having. But whoever wants to fix it needs more than half of the votes, and the family isn't selling.",
+     "correct": false
+    },
+    {
+     "text": "Next to nothing. The family decides.",
+     "reply": "Right. A vote is worth what it can change. The family can outvote everyone else together, so nobody who wants the boss's job has a reason to pay you for yours.",
+     "correct": true
+    },
+    {
+     "text": "As much as any of the family's votes.",
+     "reply": "On paper they count the same. But theirs win every time and yours can't. Someone who'd run the rinks better would need theirs.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Two candy companies have the same profit, growth and risk. One makes one candy bar in one factory. The other owns parts of forty companies in twelve countries. Which should cost less?",
+   "choices": [
+    {
+     "text": "The second, because there's more you can't see",
+     "reply": "Right. Forty small companies leave a lot of places for bad news to hide, and good news usually gets announced.",
+     "correct": true
+    },
+    {
+     "text": "Neither, because their numbers are the same",
+     "reply": "The numbers match. How far you can trust them doesn't. The second one has far more to hide behind.",
+     "correct": false
+    },
+    {
+     "text": "The first, because one candy bar is risky",
+     "reply": "Depending on one candy bar does sound risky. But you've been told the risk is the same. What's different is how much you can check.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

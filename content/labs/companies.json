@@ -1,0 +1,10 @@
+[
+  { "ticker": "COST", "slug": "costco", "name": "Costco", "about": "Big packs of almost everything, for paying members", "icon": "bag" },
+  { "ticker": "CMG", "slug": "chipotle", "name": "Chipotle", "about": "Burritos and bowls, made while you wait", "icon": "shop" },
+  { "ticker": "PG", "slug": "procter-and-gamble", "name": "Procter & Gamble", "about": "Pampers, Tide, Gillette and more", "icon": "home" },
+  { "ticker": "MSFT", "slug": "microsoft", "name": "Microsoft", "about": "Windows, Xbox and computers for rent", "icon": "laptop" },
+  { "ticker": "LLY", "slug": "eli-lilly", "name": "Eli Lilly", "about": "Medicines, such as Zepbound for weight loss", "icon": "clinic" },
+  { "ticker": "NVDA", "slug": "nvidia", "name": "Nvidia", "about": "The chips behind most new AI", "icon": "zap" },
+  { "ticker": "XOM", "slug": "exxon-mobil", "name": "Exxon Mobil", "about": "Oil, gas and fuel", "icon": "factory" },
+  { "ticker": "DAL", "slug": "delta", "name": "Delta", "about": "Flights around the world", "icon": "plane" }
+]

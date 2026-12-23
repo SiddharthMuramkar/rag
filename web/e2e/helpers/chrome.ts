@@ -23,11 +23,11 @@ type Locator = ReturnType<Page["locator"]>;
 /** Accessible name of AuthNavControl's trigger button and popover menu. */
 export const ACCOUNT_MENU_LABEL = "Account menu";
 
-/** Selector matching both public (SiteHeader) and app/lesson/test (lg-glass-bar) headers. */
-export const APP_HEADER_SELECTOR = "header.rex-glass-nav, header.lg-glass-bar";
+/** Every page's one header: public (SiteHeader), a lesson, the pages for learners (LearnerHeader), and the practice labs. */
+export const APP_HEADER_SELECTOR = "header.site-head, header.pl-head, header.learner-head, header.lg-glass-bar";
 
 /** Logo aria-labels excluded from the interactive header control cap. */
-const LOGO_LABELS = new Set<string>([BRAND.homeLabel, "Back to Diversified home"]);
+const LOGO_LABELS = new Set<string>([BRAND.homeLabel]);
 
 /** Same constants as src/test/assertNoJargon.ts (that module is Vitest-side; this runs in a page). */
 const COURSE_CONTENT_SELECTOR = "[data-course-content]";
@@ -44,9 +44,9 @@ const SKIPPED_TAGS = ["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE"] as const;
 /** Header control caps (visible interactive controls outside open menus/dialogs, logo excluded). */
 export const HEADER_CONTROL_CAP = {
   signedOut: 4,
-  signedInPublic: 5,
-  lesson: 4,
-  test: 2,
+  signedInPublic: 2,
+  lesson: 5, // the way back, three steps, the account menu
+  test: 7, // the way back, five questions, the account menu
   app: 6,
 } as const;
 
@@ -170,24 +170,12 @@ export async function closeAccountMenu(page: Page): Promise<void> {
   await expect(accountButton(page)).toBeFocused();
 }
 
-/**
- * Waits for the header's auth slot to settle:
- * - Signed in: Account menu trigger is visible (on mobile public SiteHeader, Account lives inside
- *   the mobile navigation sheet so the "Open navigation menu" trigger is visible instead).
- * - Signed out: no Account menu trigger or loading placeholder is shown.
- */
+/** Waits for the header's auth slot to settle: the Account menu button signed in, neither it nor a placeholder signed out. */
 export async function waitForHeaderAuth(page: Page, signedIn: boolean): Promise<void> {
   const banner = page.getByRole("banner");
   await expect(banner.getByTestId("account-placeholder")).toHaveCount(0);
   if (signedIn) {
-    const mobilePublicHeader = await banner.evaluate(
-      (el) => el.classList.contains("rex-glass-nav") && window.innerWidth < 768,
-    );
-    if (mobilePublicHeader) {
-      await expect(banner.getByRole("button", { name: "Open navigation menu" })).toBeVisible();
-    } else {
-      await expect(accountButton(page)).toBeVisible();
-    }
+    await expect(accountButton(page)).toBeVisible();
     return;
   }
   await expect(accountButton(page)).toHaveCount(0);
@@ -266,7 +254,7 @@ export async function expectQuietHeader(
   await expect(page.getByRole("banner"), `${label}: one banner`).toHaveCount(1);
   const header = page.locator(APP_HEADER_SELECTOR).filter({ visible: true });
   await expect(header, `${label}: one app header`).toHaveCount(1);
-  const isPublic = await header.evaluate((el) => el.classList.contains("rex-glass-nav"));
+  const isPublic = await header.evaluate((el) => el.classList.contains("site-head"));
   const variant = await header.getAttribute("data-variant");
   const pathname = new URL(page.url()).pathname;
   await waitForHeaderAuth(page, signedIn);
@@ -275,7 +263,7 @@ export async function expectQuietHeader(
     ? HEADER_CONTROL_CAP.signedOut
     : isPublic
       ? HEADER_CONTROL_CAP.signedInPublic
-      : variant === "lesson"
+      : variant === "lesson" || pathname.startsWith("/learn/session.")
         ? HEADER_CONTROL_CAP.lesson
         : pathname.startsWith("/test/")
           ? HEADER_CONTROL_CAP.test

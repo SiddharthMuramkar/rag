@@ -1,4 +1,4 @@
-"""Provider SDK factory, LithosAI/Moonshot profiles, settings, and logged FallbackModel chains (§6.1-§6.2)."""
+"""Provider SDK factory, LithosAI/Moonshot profiles, settings, and logged FallbackModel chains."""
 
 from __future__ import annotations
 
@@ -19,18 +19,16 @@ from pydantic_ai.providers.moonshotai import MoonshotAIProvider
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
 
-from agent.adapters.offline_adapter import build_offline_tutor_model
-from agent.adapters.offline_assessment_models import build_offline_grader_model, build_offline_item_gen_model
-from agent.adapters.offline_check_grader import build_offline_check_grader_model
-from agent.check_grader import CheckGraderDeps
+from agent.adapters.offline_script import build_scripted_model
 from agent.ports import (
     LITHOS_FLASH_FAST,
     LITHOS_FLASH_STD,
     LITHOS_FLASH_ULTRA,
+    LITHOS_KIMI_PRO_ULTRA,
     CallSite,
     ModelSiteConfig,
+    ScriptedReply,
 )
-from agent.tutor_types import TutorDeps
 
 logger = logging.getLogger(__name__)
 
@@ -152,21 +150,24 @@ class FallbackTracker:
         return True
 
 
+_FLASH_TIERS = (LITHOS_FLASH_ULTRA, LITHOS_FLASH_FAST, LITHOS_FLASH_STD)
+
+
 def build_fallback_sites(
-    site: ModelSiteConfig,
-    *,
-    fallback_model: ModelSiteConfig | None = None,
+    site: ModelSiteConfig, *, fallback_model: ModelSiteConfig | None = None, call_site: CallSite | None = None
 ) -> list[ModelSiteConfig]:
-    """Expand LithosAI Flash tiers (ultra -> fast -> base) and append optional cross-provider fallback."""
+    """List the models to try in order: slower LithosAI Flash tiers, then any cross-provider fallback.
+
+    A learner is waiting on the deep tutor, so its Kimi model falls back to every Flash tier.
+    """
     if site.provider == "offline":
         return [site]
-    candidates: list[ModelSiteConfig] = [site]
-    if site.provider == "lithos":
-        if site.model_id == LITHOS_FLASH_ULTRA:
-            candidates.append(site.model_copy(update={"model_id": LITHOS_FLASH_FAST}))
-            candidates.append(site.model_copy(update={"model_id": LITHOS_FLASH_STD}))
-        elif site.model_id == LITHOS_FLASH_FAST:
-            candidates.append(site.model_copy(update={"model_id": LITHOS_FLASH_STD}))
+    slower: tuple[str, ...] = ()
+    if site.provider == "lithos" and site.model_id in _FLASH_TIERS:
+        slower = _FLASH_TIERS[_FLASH_TIERS.index(site.model_id) + 1 :]
+    elif site.provider == "lithos" and site.model_id == LITHOS_KIMI_PRO_ULTRA and call_site == "tutor_deep":
+        slower = _FLASH_TIERS
+    candidates = [site, *(site.model_copy(update={"model_id": model_id}) for model_id in slower)]
     if fallback_model is not None and fallback_model.provider != "offline":
         seen = {(c.provider, c.model_id) for c in candidates}
         if (fallback_model.provider, fallback_model.model_id) not in seen:
@@ -188,15 +189,9 @@ def _construct_single_model(
     http_client: Any | None = None,
 ) -> Model:
     if site.provider == "offline":
-        if call_site in ("tutor", "tutor_deep") and isinstance(deps, TutorDeps):
-            return build_offline_tutor_model(deps)
-        if call_site == "check_grading" or isinstance(deps, CheckGraderDeps):
-            return build_offline_check_grader_model(deps)
-        if call_site == "rubric_grading":
-            return build_offline_grader_model(deps)
-        if call_site == "item_generation":
-            return build_offline_item_gen_model(deps)
-        raise RuntimeError(f"Offline FunctionModel not implemented for call_site={call_site!r}.")
+        if isinstance(deps, ScriptedReply):
+            return build_scripted_model(deps)
+        raise RuntimeError(f"Nothing can answer {call_site!r} without a provider: its deps have no scripted reply.")
 
     if not site.api_key_env:
         raise RuntimeError(f"Missing api_key_env configuration for provider {site.provider!r}.")
@@ -254,7 +249,7 @@ def construct_provider_model(
     http_client: Any | None = None,
 ) -> Model:
     """Instantiate a Pydantic AI Model or logged FallbackModel chain strictly inside agent/adapters/."""
-    candidates = build_fallback_sites(site, fallback_model=fallback_model)
+    candidates = build_fallback_sites(site, fallback_model=fallback_model, call_site=call_site)
     models = [
         _construct_single_model(candidate, call_site=call_site, deps=deps, http_client=http_client)
         for candidate in candidates

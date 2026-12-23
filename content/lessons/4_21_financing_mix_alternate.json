@@ -1,0 +1,510 @@
+{
+ "session_id": "session.4_21_financing_mix_alternate",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Every loan looks good if you only count the good part",
+   "concept_ids": [
+    "concept.optimal_capital_structure"
+   ],
+   "opening": [
+    "A salesman visits a café worth $100,000. Interest lowers your tax bill every year, he says. So every $10,000 you borrow makes this place worth $2,500 more. Borrow all you can.",
+    "The salesman is right about the tax. But a big loan can sink you. Count both: add the tax benefit, then take off the chance of going bust times the damage. That's the café's **adjusted present value**."
+   ],
+   "simpler": "You're clearing the table after dinner for ten. Every extra plate you carry saves a trip. Count only the trips, and you'd carry all ten at once. But the higher the stack, the likelier you'll drop it, and then the plates are gone too. Count both, and four at a time is about right.",
+   "scene": {
+    "title": "What a loan does to a $100,000 café",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "loan",
+      "label": "How much the café borrows",
+      "min": 10000.0,
+      "max": 80000.0,
+      "step": 10000.0,
+      "start": 30000.0,
+      "fmt": "$"
+     },
+     {
+      "type": "switch",
+      "id": "risk",
+      "label": "Count the chance of going bust",
+      "start": false
+     }
+    ],
+    "values": [
+     {
+      "id": "saved",
+      "formula": "0.25*loan"
+     },
+     {
+      "id": "chance",
+      "formula": "pick(round(loan/10000),1,0.01,2,0.01,3,0.02,4,0.03,5,0.06,6,0.2,7,0.45,0.75)"
+     },
+     {
+      "id": "cost",
+      "formula": "if(risk,chance*30000,0)"
+     }
+    ],
+    "view": {
+     "kind": "bridge",
+     "start": {
+      "label": "With no loan",
+      "value": "100000",
+      "tone": "auto"
+     },
+     "moves": [
+      {
+       "label": "Tax it saves",
+       "value": "saved",
+       "tone": "auto"
+      },
+      {
+       "label": "{if(risk,\"Cost of the risk\",\"Risk, not counted\")|s}",
+       "value": "-cost",
+       "tone": "red"
+      }
+     ],
+     "end_label": "With the loan",
+     "fmt": "$"
+    },
+    "say": [
+     {
+      "when": "risk and loan==50000",
+      "text": "**The best loan.** It saves $12,500 of tax, and a 6% chance of losing $30,000 costs only $1,800."
+     },
+     {
+      "when": "risk and loan==80000",
+      "text": "A 75% chance of losing $30,000 costs $22,500. **The café is now worth less than with no loan.**"
+     },
+     {
+      "when": "risk and loan>50000",
+      "text": "Too much. A {chance|%} chance of losing $30,000 costs {cost|$}, so **the loan adds only {saved-cost|$}**."
+     },
+     {
+      "when": "risk",
+      "text": "A {chance|%} chance of losing $30,000 costs {cost|$}. The tax saved is far bigger, so **there's room to borrow more**."
+     },
+     {
+      "when": "loan==80000",
+      "text": "The biggest loan looks best of all, **{saved|$} better off**. Now count the chance of going bust."
+     },
+     {
+      "text": "Borrow {loan|$}, save {saved|$} of tax. Nobody has counted the risk, so **more always looks better**."
+     }
+    ],
+    "task": {
+     "text": "Count the risk. Then find the loan that adds the most.",
+     "done": "risk and loan==50000"
+    }
+   },
+   "question": {
+    "prompt": "A loan would save a candy factory $50,000 of tax. It would also bring a 1 in 5 chance of going bust, and going bust would destroy $300,000. Does the loan make the factory worth more?",
+    "choices": [
+     {
+      "text": "Yes. It saves $50,000 and will most likely be fine.",
+      "reply": "Four times out of five it will be fine. The fifth time costs $300,000, though, and spread over all five that's $60,000 each. Switch on the risk in the picture and slide the loan up.",
+      "correct": false
+     },
+     {
+      "text": "No. The risk costs $60,000, more than the tax it saves.",
+      "reply": "Right. One fifth of $300,000 is $60,000. Take that from the $50,000 saved, and the factory is worth $10,000 less with the loan than without it.",
+      "correct": true
+     },
+     {
+      "text": "No. No tax saving is worth a chance of going bust.",
+      "reply": "Going bust is awful, so it's a natural rule. But it would turn down good loans too. If the chance were 1 in 20, the risk would cost $15,000, and the loan would be worth taking.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can spot what's missing when someone tells you to borrow as much as you can.",
+   "notes": "The café is invented. Tax saved = 25% of the loan: interest saves tax every year for as long as the loan lasts, and worked back to today that adds up to loan x tax rate. Chances of going bust: 1, 1, 2, 3, 6, 20, 45, 75%; damage $30,000. Worth with the loan: $102,200 at $10,000, best $110,700 at $50,000, $97,500 at $80,000. His Disney table: no debt $132.3 billion, best $152.0 billion at 40% borrowed, $139.5 billion at 50%, with damage set at 25% of value. He says most people who use this method give up on the risk part and leave it out, so value always rises with debt. Proper names: unlevered firm value, expected bankruptcy cost.",
+   "clip": {
+    "video_id": "kcWtcZHUX6g",
+    "start": 153,
+    "end": 232,
+    "title": "Session 21: Optimal Financing Mix V - Alternate Approaches"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Nobody gets fired for doing what everyone else does",
+   "concept_ids": [
+    "concept.comparable_peer_selection",
+    "concept.optimal_capital_structure"
+   ],
+   "opening": [
+    "How much should your company borrow? The easy answer is to copy the average in your industry. If it goes wrong, it goes wrong for everyone, and nobody blames you.",
+    "You run a chain of bowling alleys, and the other chains have borrowed 35%. Which of these should move your number?",
+    "The average is about the others. If they all borrow too much, so will you. Start there, then ask what's different about you."
+   ],
+   "simpler": "Everyone on your street roasts a chicken for 90 minutes. Do the same, and if dinner goes wrong, nobody blames you. But your oven runs hot and your chicken is small. So you start from their 90 minutes and take some off.",
+   "scene": {
+    "title": "Other bowling chains borrow 35%. What about yours?",
+    "controls": [],
+    "values": [],
+    "view": {
+     "kind": "sort",
+     "buckets": [
+      {
+       "id": "more",
+       "label": "Borrow more",
+       "hint": "go above 35%",
+       "tone": "amber"
+      },
+      {
+       "id": "less",
+       "label": "Borrow less",
+       "hint": "go below 35%",
+       "tone": "blue"
+      },
+      {
+       "id": "none",
+       "label": "Not a reason",
+       "hint": "it says nothing about you",
+       "tone": "slate"
+      }
+     ],
+     "cards": [
+      {
+       "text": "Your lanes stay full in bad years",
+       "bucket": "more",
+       "why": "Money that keeps coming can pay the interest, whatever kind of year it is."
+      },
+      {
+       "text": "Three rivals took out bigger loans",
+       "bucket": "none",
+       "why": "That's news about them. Nothing at your own chain has changed."
+      },
+      {
+       "text": "You rent every building you use",
+       "bucket": "less",
+       "why": "That rent is a debt already. And there's no building a lender could sell."
+      },
+      {
+       "text": "You pay more tax than they do",
+       "bucket": "more",
+       "why": "Interest shrinks a tax bill. The bigger yours is, the more a loan saves."
+      },
+      {
+       "text": "If it goes wrong, nobody will blame you",
+       "bucket": "none",
+       "why": "That makes copying safe for the boss. It doesn't make the loan safe for the chain."
+      },
+      {
+       "text": "Your family runs it and counts every cent",
+       "bucket": "less",
+       "why": "A loan can keep careless bosses careful. Yours don't need one for that."
+      }
+     ]
+    },
+    "say": [
+     {
+      "text": "The average is where you start. **Only what's different about you should move you away from it.**"
+     }
+    ]
+   },
+   "question": {
+    "prompt": "Trucking companies have borrowed about 45% of their money, on average. One of them is much bigger than the rest, and its profit hardly moves from year to year. Where should its debt be?",
+    "choices": [
+     {
+      "text": "At 45%. That's what has worked for the others.",
+      "reply": "It's the safe answer for the boss's job. But 45% is only the place to start. Two things set this company apart, its size and its steady profit, and both say it can carry more.",
+      "correct": false
+     },
+     {
+      "text": "Above 45%. It can pay in a bad year too.",
+      "reply": "Right. It has a tax bill to lower, like the others, and less chance of being sunk by the interest. Start at 45%, then go up for what makes it different.",
+      "correct": true
+     },
+     {
+      "text": "Below 45%. With profit that steady, it needs no loan.",
+      "reply": "It may not need one. But a loan saves tax, and this company can count on paying the interest. That makes borrowing better for it than for its rivals.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can start from what rivals borrow, then say why a company should be above or below that.",
+   "notes": "The bowling chain, its rivals' 35% and the truckers' 45% are invented. Rent counts as debt, as in lesson 12. His slide calls the industry average the safest place to be, and lists what should move you: a higher tax rate, fewer insiders among the owners and steadier income point to more debt; owning mostly things you can't touch points to less. Aloud he adds that larger, safer companies can carry more, and that an Irish company among other Europeans pays less tax, so it should borrow less. He jokes that a finance boss who copies the others won't lose the job: if you're wrong, you have lots of company. The flaw he names: if everybody else borrows too much, so do you. Proper names: relative analysis, comparable companies.",
+   "clip": {
+    "video_id": "kcWtcZHUX6g",
+    "start": 587,
+    "end": 650,
+    "title": "Session 21: Optimal Financing Mix V - Alternate Approaches"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Ask three ways. What if the answers don't agree?",
+   "concept_ids": [
+    "concept.optimal_capital_structure",
+    "concept.comparable_peer_selection"
+   ],
+   "opening": [
+    "Prof. Damodaran asked several ways how much Disney should borrow. The answers ran from 15% to 40%. What a mess. But Disney had borrowed only 12%. Every answer was higher.",
+    "So even rough answers can point the way. Three ways to ask: find the mix that costs least, see what rivals do, and set the tax saved against the risk. The dashed line is what each company had borrowed around 2013. Find where the answers split."
+   ],
+   "simpler": "You ask three people the way to the station. One says ten minutes, one says twenty, one says half an hour. But they all point left, so you go left. If two had pointed left and one right, you'd have stopped to look at a map.",
+   "scene": {
+    "title": "How much to borrow, asked three ways",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "co",
+      "label": "Which company?",
+      "options": [
+       {
+        "value": "disney",
+        "label": "Disney"
+       },
+       {
+        "value": "tata",
+        "label": "Tata Motors"
+       },
+       {
+        "value": "baidu",
+        "label": "Baidu"
+       }
+      ],
+      "start": "disney"
+     }
+    ],
+    "values": [
+     {
+      "id": "real",
+      "formula": "pick(co,\"disney\",0.1158,\"tata\",0.2928,0.0523)"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Cheapest mix",
+       "value": "pick(co,\"disney\",0.4,\"tata\",0.2,0.1)",
+       "tone": "blue"
+      },
+      {
+       "label": "What rivals do",
+       "value": "pick(co,\"disney\",0.1544,\"tata\",0.1872,0.0183)",
+       "tone": "slate"
+      },
+      {
+       "label": "Counting the risk",
+       "value": "pick(co,\"disney\",0.4,\"tata\",0.2,0.2)",
+       "tone": "blue"
+      }
+     ],
+     "fmt": "%",
+     "line": {
+      "value": "real",
+      "label": "Borrowed {real|%}"
+     },
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "co==\"baidu\"",
+      "text": "Two answers say borrow more, its rivals say less. **No clear direction.** Prof. Damodaran would leave Baidu as it is."
+     },
+     {
+      "when": "co==\"tata\"",
+      "text": "All three answers are below the line. However you ask, **Tata Motors has borrowed too much**."
+     },
+     {
+      "text": "All three answers are above the line. However you ask, **Disney has borrowed too little**."
+     }
+    ],
+    "task": {
+     "text": "Find the company where the three answers split.",
+     "done": "co==\"baidu\""
+    }
+   },
+   "question": {
+    "prompt": "A supermarket chain has borrowed 10% of its money. The three answers come out at 30%, 35% and 25%. What do they tell you?",
+    "choices": [
+     {
+      "text": "It should borrow more.",
+      "reply": "Right. All three are above 10%, so they agree on the direction. They don't agree how far. Go up a bit at a time, and keep checking.",
+      "correct": true
+     },
+     {
+      "text": "Nothing, until they agree.",
+      "reply": "They almost never will. Look at which side they're on, though: all three say 10% is too low. Disney's bars don't match either, and they still point one way.",
+      "correct": false
+     },
+     {
+      "text": "It should borrow 30%.",
+      "reply": "That's the one in the middle, and a fair guess. But each answer is built on guesses of its own, so none of them is exact. Disney's three ran from 15% to 40%.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can use three rough answers to tell which way a company should move.",
+   "notes": "From his slides, 2013 to 2014. Really borrowed: Disney 11.58%, Tata Motors 29.28%, Baidu 5.23%. Cheapest mix (cost of capital): 40, 20, 10%. Counting the risk (adjusted present value): 40, 20, 20%. Average of its industry: 15.44, 18.72, 1.83%, at market prices, like the companies' own figures. His summary slide prints 28.54% for Disney's industry, which isn't in his industry table, so we use the table's 15.44%. Both are above 11.58%. He asked Disney two more ways: from its operating income, 35%, and against the whole market, 19%. Vale is left out because his answers depend on the year. Baidu's rivals borrow just as little, he says, so it should probably carry on as it is. His last word: no single method works every time, so try several and use your judgment.",
+   "clip": {
+    "video_id": "kcWtcZHUX6g",
+    "start": 977,
+    "end": 1035,
+    "title": "Session 21: Optimal Financing Mix V - Alternate Approaches"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "How would anyone know the chance of going bust?",
+   "text": "Look back and count. A colleague of Prof. Damodaran takes bonds, which are loans a company gets from the public, and checks what happened to them over ten years. Of those graded A, like Disney's, fewer than 1 in 100 failed. Of those graded B-minus, 45 in 100 did. The grade gives you the chance.",
+   "clip": {
+    "video_id": "kcWtcZHUX6g",
+    "start": 327,
+    "end": 369,
+    "title": "Session 21: Optimal Financing Mix V - Alternate Approaches"
+   }
+  },
+  {
+   "title": "What would Disney be worth with no debt?",
+   "text": "Work backward. With its loans, Disney was worth about $138 billion. Take away the tax they were saving it, about $6 billion. Add back the small cost of the risk, about $0.2 billion. That leaves $132 billion. From there Prof. Damodaran tried bigger loans, and the best one, 40% borrowed, took Disney to $152 billion. Lesson 19's sum gave a bigger gain. Both say borrow more.",
+   "clip": {
+    "video_id": "kcWtcZHUX6g",
+    "start": 373,
+    "end": 487,
+    "title": "Session 21: Optimal Financing Mix V - Alternate Approaches"
+   }
+  },
+  {
+   "title": "What if two methods give two answers?",
+   "text": "For Disney, the cheapest mix and the best loan after counting the risk were the same: 40%. That won't always happen. When they differ, Prof. Damodaran asks how sure you are about the damage going bust would do. If you trust that number, trust the method that uses it. If it's a wild guess, go with the cheapest mix.",
+   "clip": {
+    "video_id": "kcWtcZHUX6g",
+    "start": 556,
+    "end": 582,
+    "title": "Session 21: Optimal Financing Mix V - Alternate Approaches"
+   }
+  },
+  {
+   "title": "Learn from all the rivals, not only their average",
+   "text": "An average throws a lot away. Some carmakers borrow far more than others, and there are reasons. So Prof. Damodaran took 56 of them and looked for the pattern: how much tax they pay, how much cash comes in, how much they spend on factories. A company like Tata Motors would normally have borrowed about 19%. It had 29%.",
+   "clip": {
+    "video_id": "kcWtcZHUX6g",
+    "start": 772,
+    "end": 889,
+    "title": "Session 21: Optimal Financing Mix V - Alternate Approaches"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A boss adds up the tax a loan would save. She never counts the chance of going bust. What size of loan will look best to her?",
+   "choices": [
+    {
+     "text": "The biggest one",
+     "reply": "Right. With only the good part on her list, every extra dollar borrowed looks like a gain. Nothing ever tells her to stop.",
+     "correct": true
+    },
+    {
+     "text": "No loan at all",
+     "reply": "That's where you'd end up if you counted only the risk. She did the reverse and counted only the saving, so every extra dollar looks good.",
+     "correct": false
+    },
+    {
+     "text": "About half",
+     "reply": "Half might well be sensible. But she has no way to find it, because nothing on her list ever says stop.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "A small loan saves a print shop $40,000 of tax, with a 10% chance of $100,000 in damage. A big loan saves $80,000, with a 60% chance of the same damage. Which adds more to what the shop is worth?",
+   "choices": [
+    {
+     "text": "The small loan",
+     "reply": "Right. The small one saves $40,000 and its risk costs $10,000, so it adds $30,000. The big one saves $80,000 and its risk costs $60,000, so it adds $20,000.",
+     "correct": true
+    },
+    {
+     "text": "The big loan",
+     "reply": "It saves twice as much tax. Its risk is six times as big, though: 60% of $100,000 is $60,000. That leaves $20,000, against $30,000 for the small one.",
+     "correct": false
+    },
+    {
+     "text": "Neither adds anything",
+     "reply": "Both could sink the shop, so it's fair to be careful. But a 10% chance of $100,000 costs $10,000, and the small loan saves four times that.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Film and television companies have borrowed 37% on average. Sizzle only makes movies, and owns few buildings or machines. It has borrowed 10%. Which reason best explains staying below the average?",
+   "choices": [
+    {
+     "text": "Its profit is steadier than the others'.",
+     "reply": "Steady profit makes interest easy to pay, so it would point to more debt. And a company that lives on movies is rarely steady.",
+     "correct": false
+    },
+    {
+     "text": "Lenders would have little they could sell.",
+     "reply": "Right. A building can be checked and sold. A half-finished film can't. So lenders worry more, and Sizzle's debt belongs below the average.",
+     "correct": true
+    },
+    {
+     "text": "It pays a higher tax rate than the others.",
+     "reply": "A higher rate would pull the other way, because interest would save it more. What sets Sizzle apart is how little there is behind a loan.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "Every airline in one region has borrowed about 70% of its money. A new airline copies them. What's the danger?",
+   "choices": [
+    {
+     "text": "They may all have borrowed too much.",
+     "reply": "Right. An average only tells you what the others do, and they can all be wrong together. Copy the number and you copy the mistake.",
+     "correct": true
+    },
+    {
+     "text": "It will pay more tax than the others do.",
+     "reply": "With the same mix, its interest saves tax much as theirs does. The danger is that 70% may be too much for every one of them.",
+     "correct": false
+    },
+    {
+     "text": "Its boss will be blamed if it goes wrong.",
+     "reply": "The boss is the safest person here. When everyone did the same thing, nobody gets singled out. It's the airline that's in danger.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Two companies have each borrowed 20%. For the first, the three answers are 30%, 35% and 40%. For the second, they're 10%, 20% and 35%. Which would you tell to borrow more?",
+   "choices": [
+    {
+     "text": "The first",
+     "reply": "Right. All three of its answers are above 20%. They don't agree how far to go, but they all agree which way.",
+     "correct": true
+    },
+    {
+     "text": "Both",
+     "reply": "The second does have a 35% on its list. It also has an answer that says borrow less, and one that says stay put. That's not enough to act on.",
+     "correct": false
+    },
+    {
+     "text": "Neither",
+     "reply": "The answers do differ, and they nearly always will. For the first company, though, every one of them is above 20%, so the direction is clear.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-"""OpenAI embedding adapter — sole retrieval importer of the OpenAI SDK (§0.4)."""
+"""OpenAI embedding adapter — sole retrieval importer of the OpenAI SDK."""
 
 import os
 from collections.abc import Sequence

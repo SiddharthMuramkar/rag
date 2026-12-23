@@ -1,0 +1,537 @@
+{
+ "session_id": "session.5_08_estimating_growth",
+ "steps": [
+  {
+   "step": 1,
+   "title": "How fast is this orchard really growing?",
+   "concept_ids": [
+    "concept.growth_from_reinvestment",
+    "concept.sensitivity_and_value_drivers"
+   ],
+   "opening": [
+    "\"My orchard is growing 80% a year,\" says a man who'd like you to buy it. You check his notebook and it's true. He picked 100 tons last year and 180 this year.",
+    "Then you turn back a page. Last year there was a late frost. The year before, he'd picked 150.",
+    "Every growth rate starts somewhere, and the seller gets to choose where. Start from another year and see what you'd really be buying."
+   ],
+   "simpler": "A fox got in last year and left you with 40 ducks. This year you have 80, so they've doubled. But the year before the fox, there were 85. \"They've doubled\" is true, and it tells you nothing about next year.",
+   "scene": {
+    "title": "Six harvests, and the growth you're promised",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "start",
+      "label": "Start counting from year",
+      "min": 1.0,
+      "max": 5.0,
+      "step": 1.0,
+      "start": 5.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "h",
+      "formula": "[90,120,115,150,100,180]"
+     },
+     {
+      "id": "base",
+      "formula": "at(h,start-1)"
+     },
+     {
+      "id": "g",
+      "formula": "(180/base)^(1/(6-start))-1"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Year (5 had a late frost, 6 is this year)",
+      "lo": "1",
+      "hi": "6",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Tons",
+      "lo": "0",
+      "hi": "200",
+      "fmt": "n"
+     },
+     "lines": [
+      {
+       "label": "Tons picked",
+       "y": "at(h,floor(x)-1)*(1-(x-floor(x)))+at(h,floor(x))*(x-floor(x))",
+       "tone": "green",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "{g|%} a year, every year",
+       "y": "base*(1+g)^(x-start)",
+       "tone": "violet",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "start",
+       "line": 0,
+       "label": "{base|n} tons"
+      },
+      {
+       "x": "6",
+       "line": 0,
+       "label": "180 tons"
+      }
+     ],
+     "zones": [],
+     "drag": "start"
+    },
+    "say": [
+     {
+      "when": "start==5",
+      "text": "80% a year would mean about 10 tons in year 1. This orchard gave **90 tons** that year."
+     },
+     {
+      "when": "start==4",
+      "text": "Start from the year before the frost and it's only **{g|%} a year**. Same trees, same apples."
+     },
+     {
+      "when": "start==1",
+      "text": "Over all six harvests it's **{g|%} a year**. This line comes closest to what really happened."
+     },
+     {
+      "text": "Start from year {start|n} and it's **{g|%} a year**. One orchard, and a new answer each time."
+     }
+    ],
+    "task": {
+     "text": "Find the start that makes the growth look slowest.",
+     "done": "start==4"
+    }
+   },
+   "question": {
+    "prompt": "A ski village says its visitors have doubled in two years. Two winters ago, there was hardly any snow. What do you do with that?",
+    "choices": [
+     {
+      "text": "Ignore it. The number can't be true.",
+      "reply": "It probably is true, like the owner's 80%. The trouble is where it starts. Move the start in the picture and see how much that changes.",
+      "correct": false
+     },
+     {
+      "text": "Compare this winter with one that had normal snow.",
+      "reply": "Right. Count from the worst winter and any winter after it looks great. Against a normal one, you'd see whether the village is really growing.",
+      "correct": true
+     },
+     {
+      "text": "Expect them to double again in the next two years.",
+      "reply": "They did double, so it's tempting. But they doubled from a winter with no snow. For that to happen again, the snow would have to vanish first.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can hear a growth rate and ask the question that matters: since when?",
+   "notes": "The harvests are the earnings in his own class test (Telsome Publishing, $ millions: 90, 120, 115, 150, 100, 180), turned into tons of apples. The rates are compounded: (180/start)^(1/years) - 1, so 14.9%, 10.7%, 16.1%, 9.5% and 80%. A plain average of the yearly changes says 21.25%, and he warns that plain averages come out too high. His three reasons a past growth rate isn't a fact: what you measure (sales, profit, profit per share), which years, and how you average. He looks at past growth but isn't bound by it, because fast growers often don't stay fast.",
+   "clip": {
+    "video_id": "fRNcP9xjk-8",
+    "start": 130,
+    "end": 194,
+    "title": "Session 8: Estimating Growth"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Two numbers decide how fast you can grow",
+   "concept_ids": [
+    "concept.growth_from_reinvestment"
+   ],
+   "opening": [
+    "A business grows when it puts money back in and that money earns something. Your clinic made $120,000 after tax and put back $30,000. That's a quarter.",
+    "If it earns 15%, you'll make $4,500 more next year, which is nearly 4% growth.",
+    "The share you put back is your **reinvestment rate**. What it earns is your **return on capital**. Multiply the two and you have your growth. See what happens when one is tiny."
+   ],
+   "simpler": "Every fall you keep some corn to plant. Keep only a handful, and next year's field is tiny, however good your soil. Keep half the barn and plant it in gravel, and you get almost nothing back. A big harvest takes plenty of seed and good soil, both at once.",
+   "scene": {
+    "title": "Your clinic: what goes in, what comes out",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "share",
+      "label": "Share of profit you put back",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "start": 0.25,
+      "fmt": "%"
+     },
+     {
+      "type": "slider",
+      "id": "ret",
+      "label": "What that money earns in a year",
+      "min": 0.0,
+      "max": 0.3,
+      "step": 0.01,
+      "start": 0.15,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "back",
+      "formula": "120000*share"
+     },
+     {
+      "id": "g",
+      "formula": "share*ret"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "This year's profit",
+       "parts": [
+        {
+         "label": "Taken out",
+         "value": "120000-back",
+         "tone": "green"
+        },
+        {
+         "label": "Put back",
+         "value": "back",
+         "tone": "violet"
+        }
+       ]
+      },
+      {
+       "label": "Next year's profit",
+       "parts": [
+        {
+         "label": "New",
+         "value": "back*ret",
+         "tone": "violet"
+        },
+        {
+         "label": "Same as before",
+         "value": "120000",
+         "tone": "blue"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "share>=0.8 and g<=0.03",
+      "text": "You put back {back|$} and made {back*ret|$} more. **Nearly all your profit bought {g|%1} growth.**"
+     },
+     {
+      "when": "share==0",
+      "text": "Put nothing back and next year looks like this one. **No growth**, however good your ideas are."
+     },
+     {
+      "when": "ret==0",
+      "text": "You put back {back|$} and it earns nothing. **No growth**, however much you put in."
+     },
+     {
+      "when": "share<=0.1 and ret>=0.2",
+      "text": "Each dollar earns a superb {ret|%}. So few go back in that the clinic **hardly grows**."
+     },
+     {
+      "when": "g>=0.15",
+      "text": "{share|%} times {ret|%} is **{g|%} growth**. You'd need a lot of good projects to keep that up."
+     },
+     {
+      "text": "Put back {share|%} of the profit, earn {ret|%} on it, and the clinic grows **{g|%1}**: {back*ret|$} more next year."
+     }
+    ],
+    "task": {
+     "text": "Put back nearly everything and still hardly grow.",
+     "done": "share>=0.8 and share*ret<=0.03"
+    }
+   },
+   "question": {
+    "prompt": "A company promises to grow 20% a year for ten years. It puts half of its profit back in. What would have to be true?",
+    "choices": [
+     {
+      "text": "It has to sell 20% more every year.",
+      "reply": "That's the same promise, said another way. The growth has to come from somewhere. What would that half have to earn to turn into 20%?",
+      "correct": false
+     },
+     {
+      "text": "Nothing special. Half is more than enough for 20%.",
+      "reply": "Half is a big share, and that helps. But a share only turns into growth once you multiply it by what it earns. At 10%, they'd grow by 5%.",
+      "correct": false
+     },
+     {
+      "text": "What it puts back has to earn 40% a year.",
+      "reply": "Right. Half of 40% is 20%. Very few companies find projects that good, year after year. Now you know what to ask them.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can work out how fast a business can grow, and check whether a promise adds up.",
+   "notes": "His formula: growth in operating income = reinvestment rate x return on capital, with 70% x 30% = 21%. For owners' profit: share kept back x return on equity, 60% x 20% = 12%. Clinic: 30,000/120,000 = 25%, times 15% (what its second clinic earns: 30,000 on 200,000) = 3.75%. This assumes the old business keeps earning what it did; if that changes there's a one-time jump (see the extra). Return on capital is the number he most wants to get right, and it leans on accountants' figures. His names: fundamental, sustainable or intrinsic growth.",
+   "clip": {
+    "video_id": "fRNcP9xjk-8",
+    "start": 291,
+    "end": 444,
+    "title": "Session 8: Estimating Growth"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Sirius loses $4 for every $1 it sells. Now what?",
+   "concept_ids": [
+    "concept.sensitivity_and_value_drivers",
+    "concept.growth_from_reinvestment"
+   ],
+   "opening": [
+    "In 2006, Sirius sold satellite radio, and lost more than $4 for every $1 that came in. No growth rate can fix that. Grow a loss and you get a bigger loss.",
+    "So Prof. Damodaran made two guesses. Sales would grow almost fifty times over, and each sale would start to pay.",
+    "By year ten, Sirius would keep 20 cents of each dollar, like the best company in radio. That part is called its **margin**."
+   ],
+   "simpler": "You charge $2 for a donkey ride, and each ride costs you $3 in hay. So you buy ten more donkeys. Now you lose money ten times as fast. More donkeys only help once a ride brings in more than the hay it takes.",
+   "scene": {
+    "title": "Sirius Radio's next ten years, from 2006",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "true",
+      "label": "What goes right at Sirius?",
+      "options": [
+       {
+        "value": "sales",
+        "label": "Sales take off"
+       },
+       {
+        "value": "each",
+        "label": "Each sale pays"
+       },
+       {
+        "value": "both",
+        "label": "Both"
+       }
+      ],
+      "start": "both"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "timeline",
+     "count": "10",
+     "first": 1,
+     "value": "1e6*if(true==\"each\",187,at([562,1125,2025,3239,4535,5669,6803,7823,8605,9035],i-1))*(if(true==\"sales\",0-4.1992,0.2-4.3992/2^i))",
+     "tone": "auto",
+     "fmt": "$big",
+     "unit": "Year",
+     "total_label": "Ten years added up"
+    },
+    "say": [
+     {
+      "when": "true==\"sales\"",
+      "text": "Nearly fifty times the sales, and every $1 of them still loses over $4. **Growth alone loses $208 billion.**"
+     },
+     {
+      "when": "true==\"each\"",
+      "text": "Each sale starts to pay, but hardly anyone is listening. After ten years Sirius **still hasn't earned back its losses**."
+     },
+     {
+      "text": "Sales take off and each sale starts to pay. Sirius loses money for four years, then ends **$3.9 billion ahead**."
+     }
+    ],
+    "task": {
+     "text": "Find the way to lose $200 billion.",
+     "done": "true==\"sales\""
+    }
+   },
+   "question": {
+    "prompt": "A scooter company loses $2 on every ride. \"We'll fix that by growing,\" says the boss. \"Next year we'll do ten times as many rides.\" What do you want to hear next?",
+    "choices": [
+     {
+      "text": "Nothing. Bigger companies make more money.",
+      "reply": "Size often helps, because some costs get shared out. But he has to say how. At a loss of $2 a ride, ten times the rides is ten times the loss.",
+      "correct": false
+     },
+     {
+      "text": "Where all those new riders will come from.",
+      "reply": "Fair question, and he'd need an answer. But if he finds them, he loses ten times as much. Let only the sales grow at Sirius and see what happens.",
+      "correct": false
+     },
+     {
+      "text": "How each ride will start to make money.",
+      "reply": "Right. At a loss of $2 a ride, more rides mean more losses. Growth only helps once each ride pays its way. From then on, it helps a lot.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can look at a company that loses money and ask what has to come true for it to be worth something.",
+   "notes": "His slide, $ millions. Sales 187 in 2006, then 562, 1,125, 2,025, 3,239, 4,535, 5,669, 6,803, 7,823, 8,605, 9,035: 48 times bigger. Margin -419.92% now; each year it closes half the gap to 20%, so 19.57% in year 10. With both guesses the bars match his yearly results, from -1,125 to 1,768. The other two cases are ours: sales grow but the margin stays at -419.92%, or the margin improves on sales of 187 (total -448). The totals are before tax and investment and aren't brought back to today, so they aren't a value. The 20% came from Clear Channel, the oldest and most profitable company in radio.",
+   "clip": {
+    "video_id": "fRNcP9xjk-8",
+    "start": 630,
+    "end": 773,
+    "title": "Session 8: Estimating Growth"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Why not ask the people who run it?",
+   "text": "They know the company best. They also can't be neutral about it. What boss will tell you he's bad at his job? Experts who follow the company for a living have a different problem. They're watching the next few months, and their long-term guesses haven't been good.",
+   "clip": {
+    "video_id": "fRNcP9xjk-8",
+    "start": 244,
+    "end": 287,
+    "title": "Session 8: Estimating Growth"
+   }
+  },
+  {
+   "title": "You can grow by getting better, once",
+   "text": "A company earns 5% on its money. It tightens up and earns 10%. Its profit doubles that year, and it hasn't invested a cent. That's real growth, and weak companies have the most of it to find. But a business can only get so good, so it can't go on forever.",
+   "clip": {
+    "video_id": "fRNcP9xjk-8",
+    "start": 551,
+    "end": 620,
+    "title": "Session 8: Estimating Growth"
+   }
+  },
+  {
+   "title": "How much did they grow from a loss?",
+   "text": "Last year a company lost $100. This year it made $100. By what percentage did it grow? There's no answer. You can say it was a good year, and that's all. Prof. Damodaran also warns that growth gets harder as a company gets bigger, so a small company's rate won't last.",
+   "clip": {
+    "video_id": "fRNcP9xjk-8",
+    "start": 195,
+    "end": 228,
+    "title": "Session 8: Estimating Growth"
+   }
+  },
+  {
+   "title": "Growth sends you a bill",
+   "text": "Turning small sales into big ones takes money. For Sirius, Prof. Damodaran guessed $1 put in for every $1.50 of new sales. Then he ran a check. By year ten, was it earning a believable return on all that money? If the answer had been 3%, or 300%, he'd have gone back and changed his guesses.",
+   "clip": {
+    "video_id": "fRNcP9xjk-8",
+    "start": 773,
+    "end": 882,
+    "title": "Session 8: Estimating Growth"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A café had 40 customers a day two years ago. Last year the road outside was dug up, and it had 10. Now it has 44. What's a fair way to put it?",
+   "choices": [
+    {
+     "text": "It's up by a tenth in two years.",
+     "reply": "Right. 40 to 44 compares two normal years. Last year tells you about the roadwork, and very little about the café.",
+     "correct": true
+    },
+    {
+     "text": "It hasn't really grown at all.",
+     "reply": "It's good to be careful. But 44 is more than the 40 it had in a normal year, so there is some growth.",
+     "correct": false
+    },
+    {
+     "text": "It has more than quadrupled in a year.",
+     "reply": "From 10 to 44, that's true. It's also what the café would like you to hear. It starts from the year when nobody could reach the door.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A toy maker makes $50 million after tax and puts $40 million of it back in. It earns 10% a year on that money. How fast can it grow?",
+   "choices": [
+    {
+     "text": "8% a year",
+     "reply": "Right. It puts back four-fifths, and four-fifths of 10% is 8%. Put back less, or earn less on it, and growth slows.",
+     "correct": true
+    },
+    {
+     "text": "10% a year",
+     "reply": "It would grow that fast if everything went back in. It keeps $10 million out, so only four-fifths of the profit is working.",
+     "correct": false
+    },
+    {
+     "text": "80% a year",
+     "reply": "That's the share it puts back. Growth also depends on what that money earns, and it earns 10%.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "Farm A puts back 80% of its profit and earns 5% on it. Farm B puts back 30% and earns 20% on it. Which one grows faster?",
+   "choices": [
+    {
+     "text": "They grow at the same speed",
+     "reply": "They could, with other numbers. Multiply the two for each farm. A gets 4% and B gets 6%.",
+     "correct": false
+    },
+    {
+     "text": "Farm B",
+     "reply": "Right. For B, 30% of 20% is 6% a year. For A, 80% of 5% is 4%. Using a little well beat using a lot badly.",
+     "correct": true
+    },
+    {
+     "text": "Farm A",
+     "reply": "It puts back far more. But at 5%, that comes to 4% growth. Farm B gets 6% out of much less.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A video app sells $100 million a year and loses $10 million. In four years it expects to sell $600 million and keep 10 cents of each dollar. What profit would that be?",
+   "choices": [
+    {
+     "text": "$50 million",
+     "reply": "That takes off the $10 million it loses today. By year four that loss is over, and it keeps 10 cents of each of its $600 million.",
+     "correct": false
+    },
+    {
+     "text": "You can't say, because it's losing money now",
+     "reply": "You can't grow a loss into a profit with one growth rate. But guess the sales, and guess what it keeps from each dollar, and you can.",
+     "correct": false
+    },
+    {
+     "text": "$60 million",
+     "reply": "Right. Sales times the part it keeps. Both guesses have to come true. If it still lost 10 cents on each dollar, the same sales would lose $60 million.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "Two young companies each lose money, and each doubles its sales. At the first, the loss on every sale is shrinking. At the second, it isn't. What do you expect?",
+   "choices": [
+    {
+     "text": "Both are in trouble, because they lose money.",
+     "reply": "Losing money while you're young is common. What matters is which way the loss on each sale is heading.",
+     "correct": false
+    },
+    {
+     "text": "Growth could rescue the first and sink the second.",
+     "reply": "Right. Once a sale starts to pay, more sales mean more profit. Until then, more sales mean more losses.",
+     "correct": true
+    },
+    {
+     "text": "Both will be fine once they're big enough.",
+     "reply": "Size can bring costs down, and that may be what's happening at the first. At the second, every new sale still adds to the loss.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

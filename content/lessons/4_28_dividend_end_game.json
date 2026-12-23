@@ -1,0 +1,699 @@
+{
+ "session_id": "session.4_28_dividend_end_game",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Before you copy the average, look who's in it",
+   "concept_ids": [
+    "concept.dividend_buyback_policy"
+   ],
+   "opening": [
+    "How much should your family spend on food in a month? You could look up the average and aim for that.",
+    "Companies do the same when they decide how much of their profit to pay their owners. In 2013 Disney paid out 22%, and 11 other entertainment companies averaged 30%. Each dot is one company.",
+    "Is 22% too little? It depends who's in the average. Compare Disney with companies like itself before you answer."
+   ],
+   "simpler": "At Grandma's 90th birthday there are six kids, all of them five. Add up everyone's age, share it out, and the average guest is 17. So you buy party games for a 17-year-old. The kids get bored, and Grandma goes to bed. Next time, look who's in the room first.",
+   "scene": {
+    "title": "Is Disney's 22% a lot or a little?",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "who",
+      "label": "Compare Disney with…",
+      "options": [
+       {
+        "value": "all",
+        "label": "Everyone"
+       },
+       {
+        "value": "pay",
+        "label": "Small ones that pay"
+       },
+       {
+        "value": "none",
+        "label": "Small ones that don't"
+       },
+       {
+        "value": "big",
+        "label": "Other giants"
+       }
+      ],
+      "start": "all"
+     }
+    ],
+    "values": [
+     {
+      "id": "avg",
+      "formula": "pick(who,\"all\",0.3010,\"pay\",0.8898,\"none\",0,0.2138)"
+     }
+    ],
+    "view": {
+     "kind": "scatter",
+     "x": {
+      "label": "Giants on the left, small ones on the right",
+      "lo": "0.01",
+      "hi": "0.99",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Share of profit paid to owners",
+      "lo": "-0.05",
+      "hi": "1.25",
+      "fmt": "%"
+     },
+     "spots": [
+      {
+       "x": "0.16",
+       "y": "0.0585",
+       "tone": "slate"
+      },
+      {
+       "x": "0.25",
+       "y": "0.3511",
+       "tone": "slate"
+      },
+      {
+       "x": "0.34",
+       "y": "0.2317",
+       "tone": "slate"
+      },
+      {
+       "x": "0.45",
+       "y": "0.5976",
+       "tone": "slate"
+      },
+      {
+       "x": "0.515",
+       "y": "0.9103",
+       "tone": "slate"
+      },
+      {
+       "x": "0.58",
+       "y": "1.1613",
+       "tone": "slate"
+      },
+      {
+       "x": "0.69",
+       "y": "0.0",
+       "tone": "slate"
+      },
+      {
+       "x": "0.755",
+       "y": "0.0",
+       "tone": "slate"
+      },
+      {
+       "x": "0.82",
+       "y": "0.0",
+       "tone": "slate"
+      },
+      {
+       "x": "0.885",
+       "y": "0.0",
+       "tone": "slate"
+      },
+      {
+       "x": "0.95",
+       "y": "0.0",
+       "tone": "slate"
+      },
+      {
+       "x": "0.16",
+       "y": "if(who==\"all\" or who==\"big\",0.0585,-1)",
+       "tone": "amber"
+      },
+      {
+       "x": "0.25",
+       "y": "if(who==\"all\" or who==\"big\",0.3511,-1)",
+       "tone": "amber"
+      },
+      {
+       "x": "0.34",
+       "y": "if(who==\"all\" or who==\"big\",0.2317,-1)",
+       "tone": "amber"
+      },
+      {
+       "x": "0.45",
+       "y": "if(who==\"all\" or who==\"pay\",0.5976,-1)",
+       "tone": "amber"
+      },
+      {
+       "x": "0.515",
+       "y": "if(who==\"all\" or who==\"pay\",0.9103,-1)",
+       "tone": "amber"
+      },
+      {
+       "x": "0.58",
+       "y": "if(who==\"all\" or who==\"pay\",1.1613,-1)",
+       "tone": "amber"
+      },
+      {
+       "x": "0.69",
+       "y": "if(who==\"all\" or who==\"none\",0.0000,-1)",
+       "tone": "amber"
+      },
+      {
+       "x": "0.755",
+       "y": "if(who==\"all\" or who==\"none\",0.0000,-1)",
+       "tone": "amber"
+      },
+      {
+       "x": "0.82",
+       "y": "if(who==\"all\" or who==\"none\",0.0000,-1)",
+       "tone": "amber"
+      },
+      {
+       "x": "0.885",
+       "y": "if(who==\"all\" or who==\"none\",0.0000,-1)",
+       "tone": "amber"
+      },
+      {
+       "x": "0.95",
+       "y": "if(who==\"all\" or who==\"none\",0.0000,-1)",
+       "tone": "amber"
+      },
+      {
+       "x": "0.07",
+       "y": "0.2158",
+       "label": "Disney",
+       "tone": "blue"
+      }
+     ],
+     "fit": {
+      "slope": "0",
+      "base": "avg",
+      "label": "Average {avg|%}",
+      "misses": false
+     }
+    },
+    "say": [
+     {
+      "when": "who==\"all\"",
+      "text": "Next to the average of everyone else, Disney looks **stingy**. But look how far apart the dots are."
+     },
+     {
+      "when": "who==\"pay\"",
+      "text": "Two chains of movie theaters and a wrestling company. Next to them, Disney looks **very stingy**. Are they like Disney?"
+     },
+     {
+      "when": "who==\"none\"",
+      "text": "Five small companies that pay nothing at all. Next to them **Disney looks generous**, and it hasn't changed a thing."
+     },
+     {
+      "text": "The three other giants pay out 21%. **Next to companies like itself, Disney is ordinary.**"
+     }
+    ],
+    "task": {
+     "text": "Make Disney look generous. Then find the fairest comparison.",
+     "done": "who==\"big\""
+    }
+   },
+   "question": {
+    "prompt": "Your family's brewery is 40 years old and steady. Breweries pay out 10% of their profit on average, and most of them are two years old and growing fast. How much should yours pay out?",
+    "choices": [
+     {
+      "text": "Don't copy them. They need that cash to grow.",
+      "reply": "Right. The 10% describes young companies that need every dollar. Look at breweries as settled as yours, and you'll probably find they pay out a lot more.",
+      "correct": true
+     },
+     {
+      "text": "Under 10%. An old brewery should be careful.",
+      "reply": "Careful sounds right for an old business. But a steady profit and nothing new to build means it has more to spare than the young ones do.",
+      "correct": false
+     },
+     {
+      "text": "About 10%, to stay in line with the others.",
+      "reply": "Staying in line feels safe. But the others are young and building. Copy them, and you'd hold on to cash with nothing to build. Ask who's in the average first.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can ask who's in an average before you let it tell you what to do.",
+   "notes": "From his 2013 slide: 17 companies, 12 with a profit. We divide dividends by net income, both from the slide: Disney 21.6%, Fox 5.8, Time Warner 35.1, Viacom 23.2, Cinemark 59.8, Regal 91.0, World Wrestling 116.1, five at zero. The slide's own payout column seems to use another period: it gives World Wrestling 318% and an average of 41%, which its dollars don't support, so we don't use it. Averages: the 11 others 30%, small payers 89%, giants 21%. The giants are worth $39 billion or more, the small ones under $5 billion; the grouping is ours. He says only Time Warner is really close to Disney, and that an average is fine if everyone in a group does roughly the same. Names: payout ratio, peer group.",
+   "clip": {
+    "video_id": "rTHDKTIt200",
+    "start": 113,
+    "end": 191,
+    "title": "Session 28: Dividend Policy - The End Game"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "An old phone company needs the cash its owners live on",
+   "concept_ids": [
+    "concept.dividend_buyback_policy"
+   ],
+   "opening": [
+    "You run an old phone company. For years it has made steady money and paid most of it to its owners. That's why they bought it.",
+    "Then everything changes. You need a new network, for $60 million a year. The company makes $100 million, and its owners expect $80 million. You can't do both.",
+    "A company collects owners who like what it pays. Change the payout and you upset them, unless you let them choose."
+   ],
+   "simpler": "Every Sunday you cook a big lunch, and the whole family comes for it. Now you want your Sundays for a class. Stop cooking and they'll be hurt. Do both and you'll be worn out. Give up the class and you're stuck. So your brother takes over the lunch, you take the class, and everyone goes where they like.",
+   "scene": {
+    "title": "One year at the old phone company",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "way",
+      "label": "What should the boss do?",
+      "options": [
+       {
+        "value": "same",
+        "label": "Carry on"
+       },
+       {
+        "value": "cut",
+        "label": "Cut the payout"
+       },
+       {
+        "value": "loan",
+        "label": "Borrow"
+       },
+       {
+        "value": "split",
+        "label": "Split in two"
+       }
+      ],
+      "start": "same"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "cards",
+     "cards": [
+      {
+       "title": "Its owners",
+       "big": "{pick(way,\"cut\",40e6,80e6)|$bigs}",
+       "lines": [
+        "{pick(way,\"cut\",\"They expect $80M\",\"split\",\"From the old company, as always\",\"They get what they expect\")|s}"
+       ],
+       "tone": "blue",
+       "icon": "people",
+       "win": "way!=\"cut\""
+      },
+      {
+       "title": "The new network",
+       "big": "{pick(way,\"same\",20e6,60e6)|$bigs}",
+       "lines": [
+        "{pick(way,\"same\",\"It needs $60M\",\"split\",\"New owners put in what's missing\",\"It gets what it needs\")|s}"
+       ],
+       "tone": "violet",
+       "icon": "zap",
+       "win": "way!=\"same\""
+      },
+      {
+       "title": "New debt",
+       "big": "{pick(way,\"loan\",40e6,0)|$bigs}",
+       "lines": [
+        "{pick(way,\"loan\",\"And again next year\",\"Nobody has to be paid back\")|s}"
+       ],
+       "tone": "amber",
+       "icon": "bank",
+       "win": "way!=\"loan\""
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "way==\"same\"",
+      "text": "Owners are happy. But the network gets a third of what it needs, and **rivals are building theirs**."
+     },
+     {
+      "when": "way==\"cut\"",
+      "text": "The network gets built. But these owners came for the cash, and you've halved it. **They could vote you out.**"
+     },
+     {
+      "when": "way==\"loan\"",
+      "text": "Everyone's happy this year. But that's **$40 million of new debt every year** you keep it up."
+     },
+     {
+      "text": "Two companies now. One goes on paying. The other finds owners who'd rather have growth. **That's a spin-off.**"
+     }
+    ],
+    "task": {
+     "text": "Find the way out that lights up all three.",
+     "done": "way==\"split\""
+    }
+   },
+   "question": {
+    "prompt": "Two companies tell their owners the yearly payments will stop, so they can invest. One is a water company that has paid for 50 years. The other is a software firm that never paid much. Whose share price falls harder?",
+    "choices": [
+     {
+      "text": "The water company's. Its owners came for the cash.",
+      "reply": "Right. A company collects owners who like what it pays. The water company's owners will sell and look elsewhere. The software firm's never expected much, so little has changed for them.",
+      "correct": true
+     },
+     {
+      "text": "Neither. It's the same news, for the same good reason.",
+      "reply": "It is the same news, and a good reason helps in the end. But the people hearing it are different. One group has counted on those payments for 50 years.",
+      "correct": false
+     },
+     {
+      "text": "The software firm's. Young companies are riskier.",
+      "reply": "Its price may well jump around more from day to day. But nobody bought it for the payments. Ask what each company's owners came for.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say why a payout is hard to change, and name a way out that lets owners choose.",
+   "notes": "The $100, $80 and $60 million are invented. After a split, $20 million of profit is left for the network and new owners put in the other $40 million; they accept no payout because they came for growth. His example is the old American phone companies: protected, steady, paying big dividends. In the mid-1990s new rules and technology made them riskier, and they couldn't afford the payout any more. His four paths: announce the cut bravely (you won't stay boss for long), keep paying and borrow or sell new shares (the weak way, and many did it), cut back on building (rivals get ahead), or make the growing part a separate company and let owners choose. 'If it works', he adds. Name for owners who like what a company pays: the clientele effect.",
+   "clip": {
+    "video_id": "rTHDKTIt200",
+    "start": 422,
+    "end": 549,
+    "title": "Session 28: Dividend Policy - The End Game"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "What can a ski resort promise its owners?",
+   "concept_ids": [
+    "concept.dividend_buyback_policy"
+   ],
+   "opening": [
+    "One winter leaves a ski resort $11 million for its owners. The next leaves $1 million. They'd love the same amount every year. What could it promise them?",
+    "Promise too much, and the resort has to borrow after a dry winter. Promise too little, and cash stays behind after a snowy one. Prof. Damodaran would rather pay out whatever is left each year. He calls that a **residual dividend**."
+   ],
+   "simpler": "Some Saturdays you catch ten fish more than your family can eat, and some Saturdays one. You promised your neighbor five every Sunday. On bad weeks you buy them. On good weeks the rest fill your freezer. So you change the rule: she gets whatever's left over. Now you never buy fish, and nothing sits in the freezer.",
+   "scene": {
+    "title": "Four winters at the ski resort",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "promise",
+      "label": "Promised every winter",
+      "min": 1000000.0,
+      "max": 11000000.0,
+      "step": 1000000.0,
+      "start": 6000000.0,
+      "fmt": "$big"
+     },
+     {
+      "type": "switch",
+      "id": "share",
+      "label": "Pay out whatever's left instead",
+      "start": false
+     }
+    ],
+    "values": [
+     {
+      "id": "short",
+      "formula": "sum(each(k,0,3,max(promise-at([8e6,11e6,1e6,4e6],k),0)))"
+     },
+     {
+      "id": "idle",
+      "formula": "sum(each(k,0,3,max(at([8e6,11e6,1e6,4e6],k)-promise,0)))"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "Good snow",
+       "parts": [
+        {
+         "label": "Borrowed",
+         "value": "if(share,0,max(promise-8e6,0))",
+         "tone": "amber"
+        },
+        {
+         "label": "Stays behind",
+         "value": "if(share,0,max(8e6-promise,0))",
+         "tone": "slate"
+        },
+        {
+         "label": "Owners",
+         "value": "if(share,8e6,min(8e6,promise))",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "Record snow",
+       "parts": [
+        {
+         "label": "Borrowed",
+         "value": "if(share,0,max(promise-11e6,0))",
+         "tone": "amber"
+        },
+        {
+         "label": "Stays behind",
+         "value": "if(share,0,max(11e6-promise,0))",
+         "tone": "slate"
+        },
+        {
+         "label": "Owners",
+         "value": "if(share,11e6,min(11e6,promise))",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "Hardly any",
+       "parts": [
+        {
+         "label": "Borrowed",
+         "value": "if(share,0,max(promise-1e6,0))",
+         "tone": "amber"
+        },
+        {
+         "label": "Stays behind",
+         "value": "if(share,0,max(1e6-promise,0))",
+         "tone": "slate"
+        },
+        {
+         "label": "Owners",
+         "value": "if(share,1e6,min(1e6,promise))",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "Late snow",
+       "parts": [
+        {
+         "label": "Borrowed",
+         "value": "if(share,0,max(promise-4e6,0))",
+         "tone": "amber"
+        },
+        {
+         "label": "Stays behind",
+         "value": "if(share,0,max(4e6-promise,0))",
+         "tone": "slate"
+        },
+        {
+         "label": "Owners",
+         "value": "if(share,4e6,min(4e6,promise))",
+         "tone": "blue"
+        }
+       ]
+      }
+     ],
+     "fmt": "$bigs",
+     "show_total": false,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "share",
+      "text": "Nothing borrowed, and nothing left behind. **Owners get all $24 million**, a lot in one winter and a little in the next."
+     },
+     {
+      "when": "promise==1e6",
+      "text": "**The only promise it never breaks.** Owners get $4 million in four winters, and $20 million stays behind."
+     },
+     {
+      "when": "promise==6e6",
+      "text": "$6 million is what an average winter leaves. The resort still **borrows {short|$big}, and leaves {idle|$big} behind**."
+     },
+     {
+      "when": "promise>=11e6",
+      "text": "Nothing stays behind now. But only the record winter covers the promise, and it **borrows {short|$big}** for the others."
+     },
+     {
+      "text": "The resort borrows {short|$big} after poor winters, and {idle|$big} stays behind after good ones. **Neither one goes away.**"
+     }
+    ],
+    "task": {
+     "text": "Find a way to borrow nothing and leave nothing behind.",
+     "done": "share"
+    }
+   },
+   "question": {
+    "prompt": "A film studio promised its owners $8 million every year. After its flops, it had to borrow to pay them. After its hits, $30 million sat in the bank with nothing to do. What was wrong with the promise?",
+    "choices": [
+     {
+      "text": "It was too low.",
+      "reply": "After a hit, it was. But make it bigger, and the studio would have borrowed even more after a flop. Slide the resort's promise up and watch what it borrows.",
+      "correct": false
+     },
+     {
+      "text": "It was the same every year.",
+      "reply": "Right. After a flop, $8 million was too much. After a hit, it was too little. No other fixed amount would have cured both. Paying out whatever was left each year would have.",
+      "correct": true
+     },
+     {
+      "text": "It was too high.",
+      "reply": "After a flop, it was. But make it smaller, and even more cash would have sat in the bank after a hit. Slide the resort's promise down and watch what stays behind.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say why no fixed payment suits a company whose profit jumps around, and what it could do instead.",
+   "notes": "Invented: four winters that leave $8, $11, $1 and $4 million, $24 million in all, $6 million on average. A promise of $6 million is $5 and $2 million short in two of them, and leaves $2 and $5 million behind in the others. A real company can save in good years to cover bad ones, which is one reason fixed payers sit on cash. His argument: owners are entitled to what's left, so a fixed dividend never really fitted them. Two ways to share what's left: buy back shares when there's cash (lesson 24), or pay a special dividend every year. He says profits now jump around so much that many companies can't keep fixed dividends going, and he expects others to follow America into buybacks.",
+   "clip": {
+    "video_id": "rTHDKTIt200",
+    "start": 600,
+    "end": 667,
+    "title": "Session 28: Dividend Policy - The End Game"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Two habits that set most payouts",
+   "text": "Prof. Damodaran has two words for how companies decide what to pay. One is inertia: they pay what they paid last year. The other is \"me too\": they look around and pay what everyone else pays. Neither habit starts by asking how much this company has left to give.",
+   "clip": {
+    "video_id": "rTHDKTIt200",
+    "start": 44,
+    "end": 75,
+    "title": "Session 28: Dividend Policy - The End Game"
+   }
+  },
+  {
+   "title": "What you'd expect a company like Disney to pay",
+   "text": "Prof. Damodaran skips the industry and looks at every company in the country instead. Fast growers pay out less, and so do risky companies. Put in Disney's growth, risk and debt, and you'd expect it to pay out about 27% of its profit. It paid 22%. That looks a bit low, until you count all the shares it bought back.",
+   "clip": {
+    "video_id": "rTHDKTIt200",
+    "start": 198,
+    "end": 371,
+    "title": "Session 28: Dividend Policy - The End Game"
+   }
+  },
+  {
+   "title": "Why the first dividends looked like loans",
+   "text": "People lent money to companies long before they bought shares. They were used to a fixed payment every year. So when companies wanted to sell shares, they made them look familiar and promised big, steady payments too. The habit stuck. Prof. Damodaran thinks it belongs to another age.",
+   "clip": {
+    "video_id": "rTHDKTIt200",
+    "start": 560,
+    "end": 601,
+    "title": "Session 28: Dividend Policy - The End Game"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "When is it safe for a company to copy the average payout in its industry?",
+   "choices": [
+    {
+     "text": "When its profit is about the same size as theirs",
+     "reply": "Size is worth checking. But two companies with the same profit can need very different amounts of it, if one is growing fast and the other isn't.",
+     "correct": false
+    },
+    {
+     "text": "When the others grow, borrow and take risks much as it does",
+     "reply": "Right. Then what suits them probably suits it too. If half of them are growing fast and the other half are shrinking, their average fits nobody.",
+     "correct": true
+    },
+    {
+     "text": "When there are enough companies to make the average exact",
+     "reply": "More companies do make an average steadier. But a thousand companies unlike this one still only tell you about companies unlike this one.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "You run a small gym in a village and charge $30 a month. The average gym charges $70, and most of them are in big cities, with pools. Are you too cheap?",
+   "choices": [
+    {
+     "text": "You can't tell yet. Look at gyms like yours.",
+     "reply": "Right. The $70 comes from gyms with pools and city rents. If other village gyms charge $45, you may be too cheap. If they charge $25, you aren't.",
+     "correct": true
+    },
+    {
+     "text": "No. A village gym should always be cheap.",
+     "reply": "It should probably cost less than a city gym with a pool. But how much less? If other village gyms charge $45, you're giving yours away.",
+     "correct": false
+    },
+    {
+     "text": "Yes. You could go up to about $70.",
+     "reply": "You could try, but your members would be paying a city price without the pool. The average is about those gyms. It says very little about yours.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A newspaper company makes steady money and pays most of it to its owners. Its new video business needs every dollar it can find. How can it keep both kinds of owners happy?",
+   "choices": [
+    {
+     "text": "Make the video business a separate company",
+     "reply": "Right. Owners who want steady cash can keep the newspaper, and owners who want growth can keep the videos. Nobody has to live with a payout they don't like.",
+     "correct": true
+    },
+    {
+     "text": "Pay everyone half as much as before",
+     "reply": "It feels fair, and it frees up some cash. But owners who came for the cash get half of it, and the video business still doesn't get all it needs.",
+     "correct": false
+    },
+    {
+     "text": "Keep paying, and borrow for the videos",
+     "reply": "Nobody complains this year. But the loans pile up for as long as it goes on, and they have to be paid back out of the same steady money.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A shipping company has anything from $2 million to $20 million left for its owners each year. The boss promises them $2 million a year, \"so we can never break it.\" What's the trouble with that?",
+   "choices": [
+    {
+     "text": "It'll break the promise in a bad year.",
+     "reply": "In its worst years there's still $2 million, so this one should hold. That's the reason he picked it. Look at what happens in the best years.",
+     "correct": false
+    },
+    {
+     "text": "In good years, most of the owners' money stays behind.",
+     "reply": "Right. The promise is safe because it's tiny. After a $20 million year, $18 million is still in the company. Sharing what's left each year would get it to the owners.",
+     "correct": true
+    },
+    {
+     "text": "Nothing. A promise you can keep is the best kind.",
+     "reply": "It's better than one that breaks. But compare it with the $20 million of a good year, and ask where the other $18 million goes.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "A farm has $2 million left for its owners in a wet year and nothing in a dry one. It promised them $1 million every year. The last two years were both dry. What has the farm had to do?",
+   "choices": [
+    {
+     "text": "Find $1 million from loans or savings",
+     "reply": "That covers one dry year. There have been two in a row, and the promise was due in both.",
+     "correct": false
+    },
+    {
+     "text": "Nothing, because there was no money to share",
+     "reply": "That's how it works when owners share what's left. This farm made a fixed promise, so the money was due whatever the weather did.",
+     "correct": false
+    },
+    {
+     "text": "Find $2 million from loans or savings",
+     "reply": "Right. The $1 million was due in dry years too, and there have been two of them. Had it promised to share what was left, it would owe nobody anything.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

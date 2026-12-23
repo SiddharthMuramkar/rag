@@ -23,7 +23,8 @@ export interface UnlockAllPreference {
   toggle: () => Promise<void>;
 }
 
-export function useUnlockAllPreference(): UnlockAllPreference {
+/** `known` is the setting as the page last heard it from the backend, so a page that has it never fetches it again. */
+export function useUnlockAllPreference(known: boolean | null = null): UnlockAllPreference {
   const router = useRouter();
   const [value, setValue] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
@@ -71,7 +72,7 @@ export function useUnlockAllPreference(): UnlockAllPreference {
   }, []);
 
   const toggle = useCallback(async () => {
-    const current = valueRef.current;
+    const current = known ?? valueRef.current;
     if (current === null || busyRef.current) return;
     const next = !current;
     versionRef.current += 1;
@@ -98,7 +99,7 @@ export function useUnlockAllPreference(): UnlockAllPreference {
       busyRef.current = false;
       setBusy(false);
     }
-  }, [router]);
+  }, [known, router]);
 
-  return { value, busy, error, load, toggle };
+  return { value: busy ? value : (known ?? value), busy, error, load, toggle };
 }

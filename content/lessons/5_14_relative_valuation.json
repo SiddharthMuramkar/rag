@@ -1,0 +1,509 @@
+{
+ "session_id": "session.5_14_relative_valuation",
+ "steps": [
+  {
+   "step": 1,
+   "title": "What's a house worth? Ask the street.",
+   "concept_ids": [
+    "concept.value_vs_price",
+    "concept.peer_group_comparables"
+   ],
+   "opening": [
+    "A small house near you is for sale at $350,000. Bigger ones on the same street sold for up to $570,000. So the small one looks like a good deal.",
+    "Hardly anyone adds up the bricks and the wood. They look at what similar houses sold for. But you can't compare a big house with a small one yet. Bring them all to the same size first. Then look again at which one is expensive."
+   ],
+   "simpler": "You want to sell a bag of baby clothes. Nobody counts the stitches. You look at what other bags sold for. But one had 10 pieces for $30, and another had 4 pieces for $16. Work out the price of one piece first. Then you can compare.",
+   "scene": {
+    "title": "Four houses on the same street",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "how",
+      "label": "Show the prices",
+      "options": [
+       {
+        "value": "sign",
+        "label": "On the sign"
+       },
+       {
+        "value": "same",
+        "label": "As if all the same size"
+       }
+      ],
+      "start": "sign"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "No. 3",
+       "value": "if(how==\"sign\",570000,380000)",
+       "tone": "slate",
+       "note": "{pick(how,\"sign\",\"3,000 sq ft\",\"same\",\"2,000 sq ft\")|s}"
+      },
+      {
+       "label": "No. 8",
+       "value": "if(how==\"sign\",400000,400000)",
+       "tone": "slate",
+       "note": "{pick(how,\"sign\",\"2,000 sq ft\",\"same\",\"2,000 sq ft\")|s}"
+      },
+      {
+       "label": "No. 12",
+       "value": "if(how==\"sign\",315000,420000)",
+       "tone": "slate",
+       "note": "{pick(how,\"sign\",\"1,500 sq ft\",\"same\",\"2,000 sq ft\")|s}"
+      },
+      {
+       "label": "For sale",
+       "value": "if(how==\"sign\",350000,560000)",
+       "tone": "blue",
+       "note": "{pick(how,\"sign\",\"1,250 sq ft\",\"same\",\"2,000 sq ft\")|s}"
+      }
+     ],
+     "fmt": "$",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "how==\"same\"",
+      "text": "At the same size, it's **the most expensive by far**: $280 a square foot. The others sold for about $200."
+     },
+     {
+      "text": "Going by the signs, the house for sale is **one of the cheapest** on the street."
+     }
+    ],
+    "task": {
+     "text": "Make all four houses the same size, and look again.",
+     "done": "how==\"same\""
+    }
+   },
+   "question": {
+    "prompt": "You want to sell your food truck. Four trucks sold in your city this year, for anything from $30,000 to $90,000. What do you need before those prices can help you?",
+    "choices": [
+     {
+      "text": "What each owner paid for the truck when it was new",
+      "reply": "That tells you who lost the least. Your buyer cares about what trucks like yours sell for today, once you've allowed for how much business each one does.",
+      "correct": false
+     },
+     {
+      "text": "What each of the four trucks sells in a week",
+      "reply": "Right. A truck that sells twice as much should cost about twice as much. Divide each price by what the truck sells, and you can work out yours. Prof. Damodaran calls that a standardized price.",
+      "correct": true
+     },
+     {
+      "text": "The average of the four prices",
+      "reply": "An average is quick. But it mixes big busy trucks with small quiet ones, so it describes a truck nobody owns. Going by the signs on the street would've fooled you in the same way.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can compare the prices of things that aren't the same size.",
+   "notes": "His example: a realtor says $500,000 because of what nearby houses sold for. Price per square foot lets you compare a five-bedroom house with a two-bedroom one. Buying on eBay or StubHub works the same way. The four houses are invented: $190, $200, $210 and $280 a square foot. At 2,000 square feet that makes $380,000, $400,000, $420,000 and $560,000. His three parts: a standardized price, similar things that have sold, and some way to allow for the differences that are left (a new roof, a garden). Working out what something is worth from the cash it brings in is the other approach, intrinsic valuation.",
+   "clip": {
+    "video_id": "WDZwqSierZ4",
+    "start": 83,
+    "end": 163,
+    "title": "Session 14: Relative Valuation - First Principles"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Let me pick the neighbors, and I can sell you anything",
+   "concept_ids": [
+    "concept.peer_group_comparables",
+    "concept.value_vs_price"
+   ],
+   "opening": [
+    "A driving school makes $50,000 a year. The owner wants $500,000 for it, which is ten times as much. Is that a lot?",
+    "You'd look at what other schools sold for. The owner has a list, and your brother has another.",
+    "\"Ten times\" is called a **multiple**, and pricing by comparison is called **relative valuation**. Most companies are priced like this. But somebody has to choose the other schools. Switch lists and watch what moves."
+   ],
+   "simpler": "You're selling your jacket for $40. You show the buyer five jackets at $80 in a fancy shop, and yours looks like a steal. She points at five for $10 in the thrift store, and yours looks like a rip-off. It's the same jacket. You each chose what to hold it up against.",
+   "scene": {
+    "title": "A driving school for ten times what it makes",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "list",
+      "label": "Compare it with",
+      "options": [
+       {
+        "value": "owner",
+        "label": "The owner's list"
+       },
+       {
+        "value": "brother",
+        "label": "Your brother's list"
+       },
+       {
+        "value": "alike",
+        "label": "Schools like it"
+       }
+      ],
+      "start": "owner"
+     }
+    ],
+    "values": [
+     {
+      "id": "mid",
+      "formula": "pick(list,\"owner\",14,\"brother\",7,\"alike\",10)"
+     }
+    ],
+    "view": {
+     "kind": "gauge",
+     "value": "10",
+     "label": "times what it makes in a year",
+     "lo": "0",
+     "hi": "20",
+     "fmt": "n",
+     "zones": [
+      {
+       "lo": "0",
+       "hi": "0.8*mid",
+       "label": "Cheap",
+       "tone": "green"
+      },
+      {
+       "lo": "0.8*mid",
+       "hi": "1.2*mid",
+       "label": "Fair",
+       "tone": "slate"
+      },
+      {
+       "lo": "1.2*mid",
+       "hi": "20",
+       "label": "Expensive",
+       "tone": "red"
+      }
+     ],
+     "marks": [
+      {
+       "value": "mid",
+       "label": "Schools on the list"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "list==\"owner\"",
+      "text": "The schools on the owner's list sold for about 14 times what they make. Next to those, ten looks **cheap**."
+     },
+     {
+      "when": "list==\"brother\"",
+      "text": "Same school, same price. But the schools on your brother's list sold for about 7 times. Now ten looks **expensive**."
+     },
+     {
+      "text": "Schools with the same growth and the same risks sold for about ten times. So it's **a fair price**."
+     }
+    ],
+    "task": {
+     "text": "Make the very same school look expensive.",
+     "done": "list==\"brother\""
+    }
+   },
+   "question": {
+    "prompt": "An agent says, \"This salon costs 8 times what it makes. The last five I sold went for 12. It's a steal.\" What's the best thing to ask her?",
+    "choices": [
+     {
+      "text": "How did you work out the 8?",
+      "reply": "It's worth checking, and it takes a minute. The 12 is where a story can hide. Switch lists in the picture and see how much work the other number does.",
+      "correct": false
+     },
+     {
+      "text": "Which five, and how are they like this one?",
+      "reply": "Right. She's selling, and she chose the five. Maybe they were busier, or in a richer part of town. What helps you is the price of salons like this one.",
+      "correct": true
+     },
+     {
+      "text": "Would the owner take 7 times instead?",
+      "reply": "You might save some money. But you'd be haggling from her comparison. If her five were all in a richer part of town, even 7 could be too much.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can hear that something is cheap, and know to ask what it was compared with.",
+   "notes": "The driving school is invented. The lists average 14, 7 and 10 times; 'fair' is drawn as within a fifth of the list's average. His version: let him choose the multiple and the companies to compare with, and he can tell any story he likes. He got there from an episode of Seinfeld: Jerry says he isn't crazy, look at the man across the hall. To sell something, find something even more overpriced to stand it next to. The companies on the list are called comparables. He thinks working out what a company is really worth is more likely to be right in the long run, and he still does both.",
+   "clip": {
+    "video_id": "WDZwqSierZ4",
+    "start": 356,
+    "end": 414,
+    "title": "Session 14: Relative Valuation - First Principles"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "The laundromat with the loan looks half price",
+   "concept_ids": [
+    "concept.companion_variables_mismatch",
+    "concept.operating_to_equity_bridge"
+   ],
+   "opening": [
+    "Two laundromats stand side by side. Each makes $100,000 a year and is worth $1 million. Then one owner borrows against hers and buys a boat. Now she's asking less than half that.",
+    "Whoever buys the second one takes over the loan. So its price covers only the owner's part, while the $100,000 has to pay the bank as well. Divide its price by the $100,000, and the answer fools you. Slide the loan up."
+   ],
+   "simpler": "Two tailors will make you the same suit. One charges $300. The other says $120, and \"you pay for the cloth when it comes\". The cloth is $180. If you only look at the price tags, the second one seems like the bargain of the year. You'll have paid $300 either way.",
+   "scene": {
+    "title": "Two identical laundromats, one with a loan",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "loan",
+      "label": "Loan on the second one",
+      "min": 0.0,
+      "max": 900000.0,
+      "step": 100000.0,
+      "start": 0.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "tag",
+      "formula": "1000000-loan"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "No loan",
+       "parts": [
+        {
+         "label": "Price tag",
+         "value": "1000000",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "With a loan",
+       "parts": [
+        {
+         "label": "The loan",
+         "value": "loan",
+         "tone": "amber"
+        },
+        {
+         "label": "Price tag",
+         "value": "tag",
+         "tone": "blue"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "loan==0",
+      "text": "No loans yet. Each one costs **10 times** the $100,000 it makes in a year."
+     },
+     {
+      "when": "loan>=900000",
+      "text": "A $1 million laundromat with a **$100,000** price tag. It looks like a gift, until the bank calls."
+     },
+     {
+      "when": "loan>=500000",
+      "text": "The tag says {tag|$}, {tag/100000|n} times what it makes. It looks **half price or better**, and it isn't."
+     },
+     {
+      "text": "The tag says {tag|$}, only **{tag/100000|n} times** what it makes. Add the loan and it's 10 again."
+     }
+    ],
+    "task": {
+     "text": "Make the second one look half price.",
+     "done": "loan>=500000"
+    }
+   },
+   "question": {
+    "prompt": "A website ranks clothing companies from cheap to expensive. It divides the price of all their shares by profit before interest is paid. Companies with big debts fill the top of the list. Why?",
+    "choices": [
+     {
+      "text": "Companies with big debts are cheaper to buy.",
+      "reply": "Their shares do cost less. But the debt comes with the company. Slide the loan up and look at the whole stack: it's still as tall as the one next door.",
+      "correct": false
+     },
+     {
+      "text": "The lenders' part was left out of the price.",
+      "reply": "Right. Profit before interest has to pay lenders and owners, so the price has to include both. Prof. Damodaran calls that being consistent. Fix it, and many of those bargains disappear.",
+      "correct": true
+     },
+     {
+      "text": "Borrowing helped them to make more profit.",
+      "reply": "It can help a business grow. That wouldn't put them at the top of this list, though. The list counts all of the profit and only part of the price.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can spot a price that only looks low because it leaves out the debt.",
+   "notes": "The laundromats are invented, and the $100,000 is before interest. His example is a ratio he calls inconsistent: the price of the owners' shares over EBITDA, which is earnings before interest, taxes, depreciation and amortization. That profit belongs to lenders and owners together. Companies that borrow to buy back shares then look cheap 'for all the wrong reasons'. His rule: owners' price over owners' profit (as in the price-to-earnings ratio), or everyone's price over everyone's profit. Everyone's price, less cash, is enterprise value; that's two lessons on. His second check: did every company on the list count its profit by the same rules? If one counts more generously, it looks cheap too.",
+   "clip": {
+    "video_id": "WDZwqSierZ4",
+    "start": 692,
+    "end": 793,
+    "title": "Session 14: Relative Valuation - First Principles"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Almost everyone does it this way",
+   "text": "Prof. Damodaran once gathered about 550 research reports on companies from around the world. About 450 set the price by comparing. Only about 45 worked it out from the company's own cash. When one company buys another, it's closer to half and half. Even then, a comparison often sneaks in at the end.",
+   "clip": {
+    "video_id": "WDZwqSierZ4",
+    "start": 190,
+    "end": 256,
+    "title": "Session 14: Relative Valuation - First Principles"
+   }
+  },
+  {
+   "title": "If you're wrong, you're wrong together",
+   "text": "Comparing is easy to defend. If you work out what a company is worth, everyone can see your guesses about growth and risk, and argue with them. Say \"12 times\" and the guesses are hidden. And if it goes wrong, plenty of others got it wrong too. Prof. Damodaran thinks that's a big reason people like it.",
+   "clip": {
+    "video_id": "WDZwqSierZ4",
+    "start": 415,
+    "end": 479,
+    "title": "Session 14: Relative Valuation - First Principles"
+   }
+  },
+  {
+   "title": "Your closest match may sell something else",
+   "text": "You'd compare a software company with other software companies. Prof. Damodaran says to look at three things first: how much cash it makes, how fast it's growing and how risky it is. Companies that match on those are the real neighbors. For Microsoft, he says, none of them might be in software.",
+   "clip": {
+    "video_id": "WDZwqSierZ4",
+    "start": 1002,
+    "end": 1050,
+    "title": "Session 14: Relative Valuation - First Principles"
+   }
+  },
+  {
+   "title": "Four checks, in this order",
+   "text": "Define it: what was divided by what? Describe it: what's normal, looking at every company? Analyze it: what should push it up or down? Then apply it. Prof. Damodaran says people get into trouble when they start with the last one. In the next lessons you'll do all four with real companies.",
+   "clip": {
+    "video_id": "WDZwqSierZ4",
+    "start": 611,
+    "end": 681,
+    "title": "Session 14: Relative Valuation - First Principles"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Two barbershops sold last month. One has 4 chairs and went for $120,000. The other has 8 chairs and went for $200,000. Which buyer paid more, once you compare fairly?",
+   "choices": [
+    {
+     "text": "The one with 8 chairs, at $200,000",
+     "reply": "That's the bigger bill. It also bought twice as many chairs. Divide each price by its chairs and look again.",
+     "correct": false
+    },
+    {
+     "text": "The one with 4 chairs, at $30,000 a chair",
+     "reply": "Right. The bigger shop works out at $25,000 a chair. The higher price tag was the better deal.",
+     "correct": true
+    },
+    {
+     "text": "Neither. Bigger shops cost more, so it's even",
+     "reply": "Bigger shops do cost more. To know if it's even, you have to divide. It's $30,000 a chair against $25,000.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "You're pricing a campsite. You've found three that sold nearby, and worked out the price for each tent space. One of them is on a lake, and yours isn't. What's left to do?",
+   "choices": [
+    {
+     "text": "Nothing. The price per space makes them equal.",
+     "reply": "It makes them equal in size. People also pay for the lake, so that price is too high for a site without one.",
+     "correct": false
+    },
+    {
+     "text": "Allow for the lake before you use that price.",
+     "reply": "Right. Dividing takes care of size. It doesn't take care of the view. Take something off the lake one, and it can still help you.",
+     "correct": true
+    },
+    {
+     "text": "Start again with sites exactly like yours.",
+     "reply": "You'd never finish. No two are exactly alike. Keep the ones you have, and allow for what's different.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "Two reports cover the same airline on the same day. Both use the same price and the same profit. One says it's cheap, the other says it's expensive. How can that be?",
+   "choices": [
+    {
+     "text": "One of them must have added up wrong.",
+     "reply": "It's fair to suspect that. But they agree on the price and the profit, so they agree on the number. They disagree about what's normal.",
+     "correct": false
+    },
+    {
+     "text": "The price must have moved during the day.",
+     "reply": "Prices do move. These two used the same one, though. What's different is what they measured it against.",
+     "correct": false
+    },
+    {
+     "text": "They compared it with different companies.",
+     "reply": "Right. The number is the same in both reports. What changed is what they put it next to. So look at the list before you look at the verdict.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Hotel A costs $3 million and owes nothing. Hotel B costs $1 million, and you'd have to take over its $2 million loan. They have the same rooms and make the same money. Which is cheaper?",
+   "choices": [
+    {
+     "text": "Hotel A. A loan makes a hotel worth less.",
+     "reply": "The loan doesn't change the rooms or what they earn. It changes who gets paid. Add it to the price of B, and the two cost the same.",
+     "correct": false
+    },
+    {
+     "text": "Neither. Each one costs $3 million in all.",
+     "reply": "Right. The loan is part of what you pay for Hotel B. You'd be paying it to the bank, not to the seller.",
+     "correct": true
+    },
+    {
+     "text": "Hotel B. It's a third of the price.",
+     "reply": "It's a third of the price today. The other $2 million arrives with the keys, and it's yours to pay.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "You're comparing two shoe companies. One owes a lot, and the other owes nothing. Which way of comparing is fair?",
+   "choices": [
+    {
+     "text": "Shares alone, divided by profit before interest",
+     "reply": "That profit belongs to the lenders as well, but their part of the price is missing. The company that owes a lot will look cheap.",
+     "correct": false
+    },
+    {
+     "text": "Shares plus debt, divided by profit after interest",
+     "reply": "Now the lenders are in the price, but their interest has been taken out of the profit. The company that owes a lot will look expensive.",
+     "correct": false
+    },
+    {
+     "text": "Shares plus debt, divided by profit before interest",
+     "reply": "Right. Everyone's price goes with everyone's profit. The price of the shares alone would go with what's left for the owners after interest.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

@@ -1,0 +1,530 @@
+{
+ "session_id": "session.4_09_hurdle_rates_beta_fundamentals",
+ "steps": [
+  {
+   "step": 1,
+   "title": "When money's tight, what do people stop buying?",
+   "concept_ids": [
+    "concept.beta_systematic_risk"
+   ],
+   "opening": [
+    "Money's tight this year. Do you buy a new car, or fix the old one? Most people fix the old one. The showroom goes quiet, and the garage next door stays full.",
+    "Here are four real companies. Each one's beta says how hard its share swings with the market.",
+    "A beta starts with what the company sells. People can put off jewelry. They don't put off cigarettes. Push the market down and see who's hurt."
+   ],
+   "simpler": "One friend paints portraits. The other unblocks sinks. In a good year they're both busy. When money's short, nobody needs a portrait, and sinks still block. So the painter's pay jumps up and down, and the plumber's hardly moves.",
+   "scene": {
+    "title": "What beta says each share would do",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "m",
+      "label": "The whole market moves by",
+      "min": -0.2,
+      "max": 0.2,
+      "step": 0.05,
+      "start": 0.1,
+      "fmt": "+%"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Jewelry",
+       "value": "2.45*m",
+       "tone": "auto",
+       "note": "Bulgari"
+      },
+      {
+       "label": "Software",
+       "value": "1.25*m",
+       "tone": "auto",
+       "note": "Microsoft"
+      },
+      {
+       "label": "Cigarettes",
+       "value": "0.6*m",
+       "tone": "auto",
+       "note": "Philip Morris"
+      },
+      {
+       "label": "Gold mine",
+       "value": "-0.15*m",
+       "tone": "auto",
+       "note": "Harmony"
+      }
+     ],
+     "fmt": "%",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "m<=-0.2",
+      "text": "The jeweler would lose about half, cigarettes only {-0.6*m|%}. The gold mine **would go up a little**. Worried people often buy gold."
+     },
+     {
+      "when": "m<0",
+      "text": "The jeweler would fall {-2.45*m|%} and cigarettes {-0.6*m|%}. People **put off the necklace** and keep smoking."
+     },
+     {
+      "when": "m==0",
+      "text": "A flat year, so nobody swings. **Push it one way or the other.**"
+     },
+     {
+      "text": "A good year. People treat themselves, so the jeweler would jump **{2.45*m|%}**. Smokers buy about what they always do."
+     }
+    ],
+    "task": {
+     "text": "Drop the market by 20% and find the share that goes up.",
+     "done": "m<=-0.2"
+    }
+   },
+   "question": {
+    "prompt": "A bad year hits a whole city. One company rents out limousines for weddings and parties. Another runs the city's buses. Whose share would you expect to fall further?",
+    "choices": [
+     {
+      "text": "Both the same. They both drive people around.",
+      "reply": "They're in the same trade, but they don't sell the same thing. One sells a treat. The other gets people to work. Look at jewelry and cigarettes in the picture again.",
+      "correct": false
+     },
+     {
+      "text": "The bus company's. Its riders have the least to spare.",
+      "reply": "They may well feel the squeeze first. But what would they give up? They still have to get to work, and the bus is the cheap way. Some drivers might even switch to it.",
+      "correct": false
+     },
+     {
+      "text": "The limousine company's. A limousine is easy to skip.",
+      "reply": "Right. It's a treat, so it's one of the first things to go. People still have to get to work, so the buses keep running. The steadier business has the lower beta.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can guess how hard a company's share will swing from what it sells.",
+   "notes": "Betas from his slide: Bulgari 2.45, Qwest (phones) 1.85, Microsoft 1.25, General Electric 1.15, Exxon Mobil 0.70, Altria (Philip Morris) 0.60, Harmony Gold -0.15. Betas change over time, so don't quote these as today's. Each bar is beta x the market's move. As in the last lesson, that leaves the safe rate out. His words for things people can put off: discretionary, cyclical. He also gives car makers and housing (high), food makers (low), and Gucci or Tiffany against a discount store. Cigarettes hold up because people are hooked. He says gold has been a good hedge against rising prices; 'worried people often buy gold' is our plain version. More in the extras. Real shares also move on their own news.",
+   "clip": {
+    "video_id": "moFnk44scfg",
+    "start": 374,
+    "end": 436,
+    "title": "Session 9: Estimating Hurdle Rates - Betas and Fundamentals"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Two taxi firms, one bad year",
+   "concept_ids": [
+    "concept.beta_systematic_risk"
+   ],
+   "opening": [
+    "Two taxi firms each sell $100,000 of rides and keep $20,000. One owns its cars and pays drivers a salary. The other pays drivers by the trip, in their own cars.",
+    "A bad year comes. The second firm's costs shrink with its trips. Most of the first firm's don't. Costs that stay put are called **fixed costs**, and the more a company has, the higher its beta. Slide the sales and watch the red blocks."
+   ],
+   "simpler": "You pay $40 a month for the swimming pool, however often you go. Your neighbor pays $4 a visit. Then you both catch the flu and stay home for a month. She pays nothing. You still pay $40, because your cost doesn't care whether you swim.",
+   "scene": {
+    "title": "Where every dollar of sales goes",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "chg",
+      "label": "Sales change by",
+      "min": -0.25,
+      "max": 0.25,
+      "step": 0.05,
+      "start": 0.0,
+      "fmt": "+%"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "Owns its cars",
+       "parts": [
+        {
+         "label": "Profit",
+         "value": "100000*(1+chg)*0.8-60000",
+         "tone": "green"
+        },
+        {
+         "label": "Per trip",
+         "value": "100000*(1+chg)*0.2",
+         "tone": "slate"
+        },
+        {
+         "label": "Fixed",
+         "value": "60000",
+         "tone": "red"
+        }
+       ]
+      },
+      {
+       "label": "Pays by the trip",
+       "parts": [
+        {
+         "label": "Profit",
+         "value": "100000*(1+chg)*0.3-10000",
+         "tone": "green"
+        },
+        {
+         "label": "Per trip",
+         "value": "100000*(1+chg)*0.7",
+         "tone": "slate"
+        },
+        {
+         "label": "Fixed",
+         "value": "10000",
+         "tone": "red"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "chg<=-0.25",
+      "text": "Both lost a quarter of their sales. The first firm's profit is **gone**. The second still keeps **$12,500**."
+     },
+     {
+      "when": "chg<0",
+      "text": "Sales are down {-chg|%} at both. The first firm's profit is down **{-4*chg|%}**, and the second's {-1.5*chg|%}."
+     },
+     {
+      "when": "chg==0",
+      "text": "An ordinary year. Both keep **$20,000**, so you'd think they were the same."
+     },
+     {
+      "when": "chg>=0.25",
+      "text": "A quarter more sales, and the first firm **doubles** its profit. The second is up {1.5*chg|%}."
+     },
+     {
+      "text": "Good years are great for the first firm. Its profit is up **{4*chg|%}**, and the second's {1.5*chg|%}."
+     }
+    ],
+    "task": {
+     "text": "Find the drop in sales that wipes out one firm's profit.",
+     "done": "chg<=-0.25"
+    }
+   },
+   "question": {
+    "prompt": "An airline flies tourists to an island. A man sells them sandwiches at the airport. A bad year comes, and a fifth of the tourists stay home. Whose profit falls harder?",
+    "choices": [
+     {
+      "text": "The airline's. Its planes and crews cost about the same.",
+      "reply": "Right. A half-empty plane still needs its pilots and almost as much fuel. The sandwich man can buy less bread. Airlines are Prof. Damodaran's own example of big fixed costs and a high beta.",
+      "correct": true
+     },
+     {
+      "text": "Both the same. They lost the same share of customers.",
+      "reply": "They did lose the same share. What it does to their profit is another story. Slide the taxi firms down by 20% and compare the two green blocks.",
+      "correct": false
+     },
+     {
+      "text": "The sandwich man's. He's small, so any drop hurts more.",
+      "reply": "Small businesses can run out of money faster. But size doesn't decide how hard a profit swings. Ask whose bills stay the same when fewer people turn up. He can buy less bread.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell which of two businesses a bad year will hurt more, from how its costs behave.",
+   "notes": "Invented firms. First: $60,000 fixed plus 20% of sales. Second: $10,000 fixed plus 70% of sales. So a 1% change in sales moves the first firm's profit 4% and the second's 1.5%. His names: operating leverage; fixed and variable costs. Companies don't publish the split, so he looks at how much operating profit moves when sales move (see the extras). Within one industry the split can differ: he says Southwest has lower fixed costs than other airlines, so its beta should be lower. A phone company, Qwest, had a beta of 1.85 although people keep their phones in a bad year. He puts that down to fixed costs and heavy borrowing, which is step 3.",
+   "clip": {
+    "video_id": "moFnk44scfg",
+    "start": 436,
+    "end": 473,
+    "title": "Session 9: Estimating Hurdle Rates - Betas and Fundamentals"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "What does borrowing do to Disney's shares?",
+   "concept_ids": [
+    "concept.beta_systematic_risk"
+   ],
+   "opening": [
+    "Disney's parks and films are the same whether it owes money or not. But interest gets paid before the owners do. It's one more fixed cost.",
+    "So borrowing is the third thing that pushes a beta up, after what you sell and your fixed costs. A company with debt is called levered. Take the debt away and you have the beta of the business, the **unlevered beta**. In 2013, Disney's was about 1.1. Now add debt."
+   ],
+   "simpler": "Two friends wait tables at one café, and each earns $500 in a good week. One lives with her parents. The other pays $200 in rent, so she has $300 to spend. In a slow week they earn $250. The first has half as much as before. The second is down to $50.",
+   "scene": {
+    "title": "Disney's beta, with more and more debt",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "d",
+      "label": "Disney borrows, out of every $100",
+      "min": 0.0,
+      "max": 90.0,
+      "step": 2.0,
+      "start": 16.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "beta",
+      "formula": "1.1119*(1+0.639*d/(100-d))"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Dollars borrowed in every $100",
+      "lo": "0",
+      "hi": "90",
+      "fmt": "$"
+     },
+     "y": {
+      "label": "Beta",
+      "lo": "0",
+      "hi": "8",
+      "fmt": "n"
+     },
+     "lines": [
+      {
+       "label": "Disney's shares",
+       "y": "1.1119*(1+0.639*x/(100-x))",
+       "tone": "blue",
+       "dashed": false,
+       "fill": true
+      },
+      {
+       "label": "The whole market",
+       "y": "1",
+       "tone": "slate",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "d",
+       "line": 0,
+       "label": "Beta {beta|n2}"
+      }
+     ],
+     "zones": [],
+     "drag": "d"
+    },
+    "say": [
+     {
+      "when": "d==0",
+      "text": "No debt at all. A beta of **1.11** is the swing in the parks and films themselves."
+     },
+     {
+      "when": "d<12",
+      "text": "A little debt hardly shows. It adds **{beta-1.11|n2}** to the beta of the business."
+     },
+     {
+      "when": "d<=20",
+      "text": "Close to where Disney really was. The debt adds **{beta-1.11|n2}** to its beta. The rest is the business."
+     },
+     {
+      "when": "d<=56",
+      "text": "The business hasn't changed at all, but debt has now added **{beta-1.11|n2}** to its beta."
+     },
+     {
+      "when": "d<80",
+      "text": "Now it climbs fast. The shares swing **{beta|n1} times** as hard as the market."
+     },
+     {
+      "text": "The parks haven't changed. The shares swing **{beta|n1} times** as hard as the market. Some companies are bought with this much debt."
+     }
+    ],
+    "task": {
+     "text": "Borrow until the shares swing 5 times as hard as the market.",
+     "done": "beta>=5"
+    }
+   },
+   "question": {
+    "prompt": "Your friend wants shares in a supermarket chain. \"People always buy food,\" she says, \"so this share can't swing much.\" The chain has borrowed 80% of its money. What do you tell her?",
+    "choices": [
+     {
+      "text": "She's right. Food is about as steady as a business gets.",
+      "reply": "The stores are steady. The share is another matter, because its owners are paid last. Slide Disney up to $80 and see what debt does to a business that hasn't changed.",
+      "correct": false
+     },
+     {
+      "text": "The debt makes it safer, because the lenders share the losses.",
+      "reply": "Lenders do put money in. But they're owed a fixed amount, in good years and bad ones. The losses hit the owners first, so more debt means a rougher ride for them.",
+      "correct": false
+     },
+     {
+      "text": "The stores are steady, but the debt can make the share jumpy.",
+      "reply": "Right. The business may be as calm as she says. But interest comes first, and the owners get what's left. With that much debt, a small dip in sales can wipe out most of it.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can explain how a calm business can have a very jumpy share.",
+   "notes": "Disney, October 2008 to September 2013: beta 1.25, measured from its share price. Debt averaged 19.44% of the owners' part (about $16 of every $100), and the tax rate was 36.1%. Take the debt out: 1.25 / (1 + (1 - 0.361) x 0.1944) = 1.11. Put any amount back: beta = 1.1119 x (1 + 0.639 x debt / owners' part). His table: half borrowed gives 1.82, 80% gives 3.95, 90% gives 7.51. The 0.639 is there because interest cuts the tax bill. Names: levered beta (the share's), unlevered beta (the business's). A beta measured from share prices already has the debt in it. At very high debt, lenders carry some of the risk too, so real betas rise a bit less than this.",
+   "clip": {
+    "video_id": "moFnk44scfg",
+    "start": 583,
+    "end": 744,
+    "title": "Session 9: Estimating Hurdle Rates - Betas and Fundamentals"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Tell me the beta you want",
+   "text": "Prof. Damodaran says that with 30 minutes at a data screen, he could print a page to back up nearly any beta you ask for. Measure Vale against Brazil's market and you get one number. Measure it against America's and you get another. So he'd rather start from the business.",
+   "clip": {
+    "video_id": "moFnk44scfg",
+    "start": 97,
+    "end": 176,
+    "title": "Session 9: Estimating Hurdle Rates - Betas and Fundamentals"
+   }
+  },
+  {
+   "title": "Why own something that earns less than a safe bond?",
+   "text": "Harmony Gold, a mining company, had a beta of −0.15. A share like that tends to rise when the others fall. You'd expect it to earn a bit less than a safe bond, and people buy it anyway. They're buying insurance for the years when the rest of their savings do badly.",
+   "clip": {
+    "video_id": "moFnk44scfg",
+    "start": 323,
+    "end": 373,
+    "title": "Session 9: Estimating Hurdle Rates - Betas and Fundamentals"
+   }
+  },
+  {
+   "title": "Oil prices jump. Exxon's beta is low.",
+   "text": "Oil goes up and down all the time, yet Exxon Mobil's beta was only 0.70. A jump in oil is good for Exxon and bad for most other companies, so its share often moves against the crowd. Beta doesn't count every swing. It counts the ones a share makes together with everyone else.",
+   "clip": {
+    "video_id": "moFnk44scfg",
+    "start": 296,
+    "end": 323,
+    "title": "Session 9: Estimating Hurdle Rates - Betas and Fundamentals"
+   }
+  },
+  {
+   "title": "Spotting fixed costs from the outside",
+   "text": "Companies don't tell you which costs are fixed. So Prof. Damodaran watches what happens when sales move. If sales rise 10% and profit from the business rises 20%, a lot of the costs must be fixed. From 1987 to 2013, Disney's two moved almost in step. At a typical entertainment company, profit moved about a third more than sales.",
+   "clip": {
+    "video_id": "moFnk44scfg",
+    "start": 477,
+    "end": 580,
+    "title": "Session 9: Estimating Hurdle Rates - Betas and Fundamentals"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A grocery store, a department store and a luxury jeweler all have shares you can buy. Put them in order, calmest first.",
+   "choices": [
+    {
+     "text": "Department store, grocery store, jeweler",
+     "reply": "You've placed the jeweler well. People can make last year's coat do, though, and they still have to eat tonight. So the grocery store is the calmest.",
+     "correct": false
+    },
+    {
+     "text": "Grocery store, department store, jeweler",
+     "reply": "Right. The easier something is to go without, the harder its sales swing. Nobody skips dinner because the market fell. Plenty of people skip the necklace.",
+     "correct": true
+    },
+    {
+     "text": "Jeweler, department store, grocery store",
+     "reply": "Rich customers do have more to spend. But a necklace is the easiest thing of all to put off, so the jeweler's sales swing the most. It's the jumpiest of the three.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "A company closes its own office for hiring staff. From now on it pays an outside firm by the hour, only when there's work. What happens to its beta?",
+   "choices": [
+    {
+     "text": "Nothing, because it still sells the same things.",
+     "reply": "What it sells hasn't changed. How its costs behave has, and that moves a beta too.",
+     "correct": false
+    },
+    {
+     "text": "It goes up, because the company now depends on outsiders.",
+     "reply": "Depending on others can bring its own problems. For the beta, what matters is how the cost behaves. This one now drops when business is slow.",
+     "correct": false
+    },
+    {
+     "text": "It goes down, because that cost now shrinks in a slow year.",
+     "reply": "Right. A fixed cost has turned into one that follows the work. Profit swings less, so the share should too.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "Sales rose 10% at two toy makers. One's profit rose 12%, and the other's rose 40%. What would you expect in a bad year?",
+   "choices": [
+    {
+     "text": "The second one's profit will fall much harder.",
+     "reply": "Right. When a few more sales send profit soaring, a lot of the costs must be fixed. That works in both directions.",
+     "correct": true
+    },
+    {
+     "text": "They'll fall about the same, because both sell toys.",
+     "reply": "They might lose the same share of sales. But the second one's profit moves four percent for every one percent of sales, up or down.",
+     "correct": false
+    },
+    {
+     "text": "The second one will cope better, because it's stronger.",
+     "reply": "It looks stronger in a good year. But the fixed costs that lifted its profit will still be there when sales fall.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A chain of movie theaters owes a lot of money, and its beta is 0.93. It sells new shares and pays off every loan. What happens to its beta?",
+   "choices": [
+    {
+     "text": "It rises, because there are more shares to swing.",
+     "reply": "There are more owners to share the profit. But no lender stands in line ahead of them now, so a bad year hurts each of them less.",
+     "correct": false
+    },
+    {
+     "text": "It falls, because only the theaters' own swing is left.",
+     "reply": "Right. With no interest to pay, nothing adds to the swing any more. In Prof. Damodaran's version of this question, the beta drops to 0.75.",
+     "correct": true
+    },
+    {
+     "text": "It stays at 0.93, because it runs the same theaters.",
+     "reply": "The theaters are the same, and so is their part of the beta. The debt was adding to it, and now the debt is gone.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "Two clothing chains run the same kind of stores, with the same kind of costs. One has a beta of 1.0 and the other 1.8. What's the likeliest reason?",
+   "choices": [
+    {
+     "text": "The second chain is badly run.",
+     "reply": "It might be. But a beta doesn't tell you how good the managers are. It tells you how hard the share swings with the market.",
+     "correct": false
+    },
+    {
+     "text": "The second chain has borrowed more.",
+     "reply": "Right. They sell the same thing and their costs behave the same way. Borrowing is the third thing that moves a beta, and it's the only one left.",
+     "correct": true
+    },
+    {
+     "text": "The second chain has nicer stores.",
+     "reply": "Nicer stores might earn more. A high beta isn't a prize, though. It says the share swings harder, and debt does that.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

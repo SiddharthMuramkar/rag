@@ -1,0 +1,525 @@
+{
+ "session_id": "session.2_03_data_descriptives_lead_in",
+ "steps": [
+  {
+   "step": 1,
+   "title": "How can four in five earn less than average?",
+   "concept_ids": [
+    "concept.mean_vs_median"
+   ],
+   "opening": [
+    "A small company says its average pay is $70,000. You take the job. Then you meet the others. Of the five people there, four earn $45,000 or less.",
+    "The company didn't lie. An average shares out all the pay evenly, and the boss earns a lot. So line everyone up instead, lowest paid to highest, and look at the one in the middle. That's the **median**. Now give the boss a raise."
+   ],
+   "simpler": "Five friends count their shoes. Four of them have 2, 3, 3 and 4 pairs. The fifth has a whole room of them: 88 pairs. On average, that's 20 pairs each. Nobody there has anything like 20. The one in the middle has 3.",
+   "scene": {
+    "title": "What five people at one company earn",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "boss",
+      "label": "What the boss earns",
+      "min": 50000.0,
+      "max": 400000.0,
+      "step": 10000.0,
+      "start": 200000.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "average",
+      "formula": "(150000+boss)/5"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Ana",
+       "value": "30000",
+       "tone": "slate"
+      },
+      {
+       "label": "Ben",
+       "value": "35000",
+       "tone": "slate"
+      },
+      {
+       "label": "Cleo",
+       "value": "40000",
+       "tone": "blue"
+      },
+      {
+       "label": "Dev",
+       "value": "45000",
+       "tone": "slate"
+      },
+      {
+       "label": "The boss",
+       "value": "boss",
+       "tone": "amber"
+      },
+      {
+       "label": "The average",
+       "value": "average",
+       "tone": "amber"
+      },
+      {
+       "label": "The middle",
+       "value": "median([30000,35000,40000,45000,boss])",
+       "tone": "blue"
+      }
+     ],
+     "fmt": "$bigs",
+     "groups": [
+      {
+       "label": "What they earn",
+       "count": 5
+      },
+      {
+       "label": "To sum up",
+       "count": 2
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "boss<=50000",
+      "text": "Nobody is far from the rest, so the average and the middle **agree on $40,000**."
+     },
+     {
+      "when": "boss<=120000",
+      "text": "The average is {average|$}. It's pulling away from the middle, **which is still $40,000**."
+     },
+     {
+      "when": "average>100000",
+      "text": "The boss got a raise, and the average jumped to **{average|$}**. The middle didn't move a dollar."
+     },
+     {
+      "text": "The average is {average|$}, and four of the five earn less than that. Cleo, in the middle, earns **$40,000**."
+     }
+    ],
+    "task": {
+     "text": "Get the average above $100,000 without giving the other four a raise.",
+     "done": "average>100000"
+    }
+   },
+   "question": {
+    "prompt": "At a toy store, the average customer spends $50. The median customer spends $8. Who's keeping this store alive?",
+    "choices": [
+     {
+      "text": "You can't tell. The two numbers can't both be right.",
+      "reply": "They can, because they answer different questions. Raise the boss's pay, and watch the average leave the middle behind.",
+      "correct": false
+     },
+     {
+      "text": "Customers who spend far more than $50",
+      "reply": "Right. Half of them spend $8 or less. To pull the average up to $50, some of the others must spend a lot more than that. When the average sits far above the middle, look for giants.",
+      "correct": true
+     },
+     {
+      "text": "All the customers who spend about $50",
+      "reply": "That's what the average suggests. But half of them spend $8 or less, so $50 isn't a normal visit. It comes from the giants, like the boss's pay.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell when a few giants are dragging an average away, and use the middle instead.",
+   "notes": "The pay is invented: $30,000, $35,000, $40,000, $45,000 and the boss. With the boss on $200,000 the average is $70,000; on $50,000 it's $40,000, the same as the median; on $400,000 it's $110,000. His version: take 101 numbers, rank them, and the 51st is the median, with 50 above and 50 below. The average still matters, because other measures are built on it. A third measure, the mode, is the most common value; he says finance rarely uses it. When the numbers are balanced on both sides, the average does the job alone. Another word for average is the mean.",
+   "clip": {
+    "video_id": "uKstNleBOkA",
+    "start": 131,
+    "end": 250,
+    "title": "Session 3: Descriptive Statistics"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Both buses take 30 minutes. One could cost you the job.",
+   "concept_ids": [
+    "concept.mean_vs_median"
+   ],
+   "opening": [
+    "Two buses go to your new job. Both take 30 minutes on average. You give yourself 40. On one you're never late. On the other you're late every week.",
+    "The average can't tell the two buses apart. You need to know roughly how far a usual trip lands from it. That's the **standard deviation**, a grim name for how much something swings. Here are 100 trips on one bus. Make it swing more."
+   ],
+   "simpler": "Two towns get the same amount of rain in a year. In one, a little falls every week. In the other, it all comes in three wild weeks. The average week is the same in both. In one you grow tomatoes. In the other you lose your roof.",
+   "scene": {
+    "title": "100 trips on a bus that takes 30 minutes on average",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "miss",
+      "label": "A usual trip is off by (minutes)",
+      "min": 1.0,
+      "max": 15.0,
+      "step": 1.0,
+      "start": 3.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "v",
+      "formula": "sqrt(ln(1+(miss/30)^2))"
+     },
+     {
+      "id": "late",
+      "formula": "sum(each(i,1,100,if(30*exp(v*nq((i-0.5)/100)-v*v/2)>=40,1,0)))"
+     }
+    ],
+    "view": {
+     "kind": "dots",
+     "count": 100,
+     "value": "30*exp(v*nq((i-0.5)/100)-v*v/2)",
+     "axis": {
+      "label": "Minutes the trip took",
+      "lo": "0",
+      "hi": "90",
+      "fmt": "n"
+     },
+     "split": "40",
+     "low_label": "{100-late|n} on time",
+     "high_label": "{late|n} late (over 40)",
+     "low_tone": "green",
+     "high_tone": "red"
+    },
+    "say": [
+     {
+      "when": "late==0",
+      "text": "Every trip lands close to 30 minutes. Give yourself 40, and **you're never late**."
+     },
+     {
+      "when": "late<10",
+      "text": "The average is still 30 minutes. Now you're late on **{late} {if(late==1,\"day\",\"days\")|s} in 100**."
+     },
+     {
+      "when": "miss<15",
+      "text": "Late on **{late} days in 100**, and the average is still 30 minutes. It never warned you."
+     },
+     {
+      "text": "Late **one day in five**, and some trips take over an hour. The average hasn't moved."
+     }
+    ],
+    "task": {
+     "text": "Be late one day in ten, with the average still at 30.",
+     "done": "late>=10"
+    }
+   },
+   "question": {
+    "prompt": "You rent a taxi and owe $250 for it every evening. The airport brings in about $300 a day. The stadium brings $900 on a game day and nothing on the others, so it averages $300 too. Where do you work?",
+    "choices": [
+     {
+      "text": "Either one. They average the same.",
+      "reply": "They do, over a long time. But you owe $250 tonight, and tonight isn't an average. With no game on, you'd have nothing to pay with.",
+      "correct": false
+     },
+     {
+      "text": "The airport. It covers the $250 every day.",
+      "reply": "Right. The average is the same, but the airport hardly swings. With a bill due every evening, a few empty days at the stadium could finish you.",
+      "correct": true
+     },
+     {
+      "text": "The stadium. $900 beats anything the airport can do.",
+      "reply": "What a day that would be. To average $300, though, it has to bring in nothing two days out of three. Could you pay $250 on those evenings?",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell two equal averages apart by how much they swing.",
+   "notes": "The buses are invented. The average stays at 30 minutes, and the slider is the standard deviation. No trip can take less than zero, so the long ones stretch further than the short ones. At 3 minutes no trip in 100 passes 40; at 8, eleven do; at 15, twenty do. To work it out: take each distance from the average, square it, average the squares, then take the square root. The number before the root is the variance. He calls the range (highest minus lowest) the simplest measure of spread, and says it throws away nearly all the data. A standard deviation comes in the same units as the data.",
+   "clip": {
+    "video_id": "uKstNleBOkA",
+    "start": 289,
+    "end": 398,
+    "title": "Session 3: Descriptive Statistics"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Say shares made 10% a year. Give or take what?",
+   "concept_ids": [
+    "concept.mean_vs_median"
+   ],
+   "opening": [
+    "Say shares made 10% a year on average. (The next lesson has the real number.) \"So that's what I'll make,\" says your cousin. But past years are a sample, and samples wobble.",
+    "An average from past years could be off, and the **standard error** says by about how much. It's big when the years swing a lot, and small when you have plenty. Shares swing by about 20 points in a usual year."
+   ],
+   "simpler": "You've burned two candles from a new box. One lasted three hours, and the other lasted seven. So a candle lasts five? Maybe. Don't plan a long dinner around it. After 40 candles you could say five hours, give or take half an hour, and people would listen.",
+   "scene": {
+    "title": "Where the real average for shares could be",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "years",
+      "label": "Years of records you have",
+      "min": 4.0,
+      "max": 100.0,
+      "step": 1.0,
+      "start": 10.0,
+      "fmt": "n",
+      "stops": [
+       4.0,
+       6.0,
+       8.0,
+       10.0,
+       15.0,
+       20.0,
+       30.0,
+       40.0,
+       50.0,
+       60.0,
+       80.0,
+       100.0
+      ]
+     }
+    ],
+    "values": [
+     {
+      "id": "se",
+      "formula": "0.2/sqrt(years)"
+     }
+    ],
+    "view": {
+     "kind": "hill",
+     "axis": {
+      "label": "The real average, per year",
+      "lo": "-0.2",
+      "hi": "0.4",
+      "fmt": "%"
+     },
+     "hills": [
+      {
+       "mean": "0.1",
+       "sd": "se",
+       "tone": "violet"
+      }
+     ],
+     "shade": {
+      "lo": "0.1-2*se",
+      "hi": "0.1+2*se",
+      "label": "95% sure",
+      "tone": "violet"
+     },
+     "marks": [
+      {
+       "value": "0.1",
+       "label": "Past average: 10%"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "years>=100",
+      "text": "A whole century of records, and it's still only **between 6% and 14%**. Nobody can tell you the exact number."
+     },
+     {
+      "when": "years>=80",
+      "text": "{years} years, and the best you can say is **between 6% and 14%**. It took most of a century to get here."
+     },
+     {
+      "when": "years<=10",
+      "text": "{years} years of records: somewhere between **{0.1-2*se|%} and {0.1+2*se|%}**. That's hardly an answer."
+     },
+     {
+      "when": "years<=30",
+      "text": "{years} years: between **{0.1-2*se|%} and {0.1+2*se|%}**. Better, and still very wide."
+     },
+     {
+      "text": "{years} years: between **{0.1-2*se|%} and {0.1+2*se|%}**. Each extra year helps less than the last."
+     }
+    ],
+    "task": {
+     "text": "Narrow it down to between 6% and 14%.",
+     "done": "years>=80"
+    }
+   },
+   "question": {
+    "prompt": "A fund is four years old. It has made 14% a year on average, and its years swing by about 20 points. \"Expect 14%,\" says the ad. What do you think?",
+    "choices": [
+     {
+      "text": "Four years can't tell you. It could be far lower.",
+      "reply": "Right. With swings that big and only four years, the real average could be 20 points either way: from about −6% to 34%. The 14% might be skill, and it might be a lucky start.",
+      "correct": true
+     },
+     {
+      "text": "Expect less than 14%. Good runs always end.",
+      "reply": "Luck doesn't owe anybody a bad year. The trouble is that you can't tell yet how good this fund is. Four years leave room for almost anything.",
+      "correct": false
+     },
+     {
+      "text": "14% sounds fair. That's what it has made.",
+      "reply": "It's what four years made. Slide the picture down to four years, and see how wide the hill gets. The real average could be hiding almost anywhere.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can turn \"the average is 10%\" into an honest range.",
+   "notes": "His example: 100 years of returns, average 10%, standard error 2%. With 67% confidence the real average is between 8% and 12%; with 95%, between 6% and 14% (two standard errors each way); with 99%, three each way. Standard error = standard deviation divided by the square root of the number of years. A usual swing of 20 points over 100 years gives 2 points; over 10 years 6.3, so −3% to 23%; over 25 years 4, so 2% to 18%. Four times the years only halves the range. It also assumes the future will be like the past. Don't mix them up: standard deviation is about single years, standard error about the average.",
+   "clip": {
+    "video_id": "uKstNleBOkA",
+    "start": 711,
+    "end": 825,
+    "title": "Session 3: Descriptive Statistics"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "When there's a floor and no ceiling",
+   "text": "A share price can't fall below zero, and nothing limits how high it can climb. So prices lean one way. Most are bunched together at the low end, and a few are enormous. Whenever something has a floor and no ceiling, expect its average to sit above its middle.",
+   "clip": {
+    "video_id": "uKstNleBOkA",
+    "start": 959,
+    "end": 1049,
+    "title": "Session 3: Descriptive Statistics"
+   }
+  },
+  {
+   "title": "Highest minus lowest can fool you",
+   "text": "The quickest way to show a spread is to take the highest number and subtract the lowest. That uses two numbers and throws away all the others, so one freak day can spoil it. Prof. Damodaran would rather line them all up and look one tenth of the way along, then two tenths, and so on.",
+   "clip": {
+    "video_id": "uKstNleBOkA",
+    "start": 472,
+    "end": 526,
+    "title": "Session 3: Descriptive Statistics"
+   }
+  },
+  {
+   "title": "Measure swings in percent",
+   "text": "Prof. Damodaran's example is one Apple share at around $600. Its price moves by more dollars than a $10 share ever could. That doesn't make it wilder. Divide the usual swing by the average price first. Then you can fairly compare a big price with a small one, or pounds with kilograms.",
+   "clip": {
+    "video_id": "uKstNleBOkA",
+    "start": 614,
+    "end": 703,
+    "title": "Session 3: Descriptive Statistics"
+   }
+  },
+  {
+   "title": "Quiet for years, then enormous",
+   "text": "Two lists of numbers can swing by the same amount in a usual year, and still behave very differently. One hardly ever goes far from normal. The other is calm for years, and then something huge happens. Statisticians say the second one has fat tails. A later lesson shows you what they look like.",
+   "clip": {
+    "video_id": "uKstNleBOkA",
+    "start": 1065,
+    "end": 1125,
+    "title": "Session 3: Descriptive Statistics"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Ten students take a test. Nine of them score between 70 and 80. One fell asleep and scored 5. Which is lower, the average score or the middle one?",
+   "choices": [
+    {
+     "text": "The middle one, because it ignores the 5.",
+     "reply": "It does ignore the 5, and that's why it stays in the seventies. The average has to make room for it, so it's the average that drops.",
+     "correct": false
+    },
+    {
+     "text": "Neither. One student can't change much.",
+     "reply": "One number can, if it's far enough away. The average falls by about 7 points here. The middle hardly moves.",
+     "correct": false
+    },
+    {
+     "text": "The average. One very low score drags it down.",
+     "reply": "Right. Giants pull an average up, and one tiny number can pull it down. The middle score hardly notices.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "You're moving to a new city. The average rent for an apartment there is $2,000, and the median is $1,300. What would an ordinary apartment cost you?",
+   "choices": [
+    {
+     "text": "About $2,000. That's the average for the city.",
+     "reply": "It's what they'd cost if every rent were shared out evenly. In real life, half the apartments cost $1,300 or less.",
+     "correct": false
+    },
+    {
+     "text": "About $1,650, halfway between the two.",
+     "reply": "Mixing the two lets the giants back in. The median is already the middle of all the rents.",
+     "correct": false
+    },
+    {
+     "text": "About $1,300. A few huge rents pull the average up.",
+     "reply": "Right. Half the apartments cost $1,300 or less. The palaces on the river are in the average too, and you weren't going to rent one.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A shop sells 40 to 60 umbrellas every day of the year, except one. On the day of the big storm it sold 900. \"Our sales swing between 40 and 900,\" says the owner. What's misleading?",
+   "choices": [
+    {
+     "text": "One freak day makes its sales look wild.",
+     "reply": "Right. The other 364 days looked alike. Highest minus lowest only looks at two days, so one odd day can spoil it.",
+     "correct": true
+    },
+    {
+     "text": "The 900 must have been a mistake.",
+     "reply": "It could easily be real, because storms sell umbrellas. The trouble is letting one day speak for the whole year.",
+     "correct": false
+    },
+    {
+     "text": "Nothing. 40 and 900 are both real numbers.",
+     "reply": "They are, and that's why it sounds fair. But they describe two days, and they hide the other 363.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "A medicine has to stay between 2 and 8 degrees. Two fridges both average 5. Fridge A hardly ever strays by more than 1 degree. Fridge B often strays by 4. Which is safe?",
+   "choices": [
+    {
+     "text": "Both. They average 5, right in the middle.",
+     "reply": "The average is perfect in both. The medicine doesn't feel the average, though. It feels the 9 degrees on Tuesday.",
+     "correct": false
+    },
+    {
+     "text": "B. Its cold spells make up for its warm ones.",
+     "reply": "On paper they do, and that's how B gets such a lovely average. Medicine that spoiled on the warm day stays spoiled.",
+     "correct": false
+    },
+    {
+     "text": "A. It stays well inside the limits.",
+     "reply": "Right. Five plus or minus 1 is always safe. B goes up to 9 and down to 1, and either could ruin the medicine.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "You've timed 400 trips on the bus to work. They average 35 minutes, and a usual trip is off by 10. What can you be surest about?",
+   "choices": [
+    {
+     "text": "How long tomorrow's trip will take",
+     "reply": "Tomorrow is one trip, and a usual trip is off by 10 minutes. More records don't calm the traffic. They only tell you more about the average.",
+     "correct": false
+    },
+    {
+     "text": "Neither, because the trips swing so much",
+     "reply": "They do swing. But over 400 trips the long ones and the short ones mostly cancel out, so you know the average very well.",
+     "correct": false
+    },
+    {
+     "text": "How long the bus takes on average",
+     "reply": "Right. 400 trips pin the average down to within a minute or so. Any single trip still swings by 10.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

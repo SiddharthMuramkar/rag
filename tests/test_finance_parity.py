@@ -1,7 +1,7 @@
-"""Cross-language golden fixture verification for Class 1, Rung 1, and Real-World Lab calculators (#89).
+"""The valuation pages do their sums in the browser. Python does the same sums, and both must give the same answers.
 
-The same JSON fixture (`tests/fixtures/finance_golden.json`) is read by both pytest here and
-Vitest in `web/src/lib/finance/class1Math.test.ts` to guarantee exact Python <-> TypeScript parity.
+`fixtures/finance_golden.json` holds each sum with its answer. This file checks the answers against `core/`, and
+`web/src/lib/finance/parity.test.ts` checks the website's own sums against them. Rates are in whole percent.
 """
 
 from __future__ import annotations
@@ -12,47 +12,58 @@ from typing import Any
 
 import pytest
 
-from visuals.calculators import dispatch_finance_calculation
+from core.finance import compute_wacc, discount_cash_flows, price_bond
+from core.scene.functions import perp, pv
 
-FIXTURE_PATH = Path(__file__).resolve().parent / "fixtures" / "finance_golden.json"
-REQUIRED_BROWSER_OPERATIONS = frozenset(
-    {
-        "simple_pnl",
-        "revenue_stress",
-        "income_statement",
-        "balance_sheet",
-        "cash_flow_statement",
-        "rd_capitalization",
-        "lease_capitalization",
-        "accounting_ratios",
-        "lab1_1_cash_check",
-        "lab1_2_stress_test",
-        "lab1_2_screen",
-    }
+GOLDEN: dict[str, list[dict[str, Any]]] = json.loads(
+    (Path(__file__).resolve().parent / "fixtures" / "finance_golden.json").read_text(encoding="utf-8")
 )
 
 
-def _load_cases() -> list[dict[str, Any]]:
-    raw = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
-    assert raw["version"] == 1
-    cases: list[dict[str, Any]] = raw["cases"]
-    assert len(cases) >= len(REQUIRED_BROWSER_OPERATIONS)
-    return cases
+@pytest.mark.parametrize("case", GOLDEN["cost_of_capital"])
+def test_what_money_costs_a_business(case: dict[str, Any]) -> None:
+    mixed = compute_wacc(
+        risk_free_rate_pct=case["safe_rate"],
+        beta=case["beta"],
+        equity_risk_premium_pct=case["premium"],
+        pre_tax_cost_of_debt_pct=case["loan_rate"],
+        tax_rate_pct=case["tax_rate"],
+        debt_weight_pct=case["debt_share"],
+    )
+    assert (mixed.cost_of_equity_pct, mixed.after_tax_cost_of_debt_pct, mixed.wacc_pct) == (
+        case["owners_want"],
+        case["lenders_cost"],
+        case["both_cost"],
+    )
 
 
-GOLDEN_CASES = _load_cases()
+@pytest.mark.parametrize("case", GOLDEN["cash_today"])
+def test_what_future_cash_is_worth_today(case: dict[str, Any]) -> None:
+    cash, rate, growth = case["cash"], case["rate"] / 100, case["growth"] / 100
+    forever = perp(cash[-1] * (1 + growth), rate, growth)
+    assert discount_cash_flows(cash, case["rate"]) == case["these_years"]
+    assert round(pv(forever, rate, len(cash)), 2) == case["every_year_after"]
 
 
-def test_golden_fixture_covers_all_browser_mirrored_operations() -> None:
-    """Every browser-mirrored Class 1, Rung 1, and Lab operation has golden parity vectors."""
-    covered = {case["operation"] for case in GOLDEN_CASES}
-    assert REQUIRED_BROWSER_OPERATIONS.issubset(covered)
-    ids = [case["id"] for case in GOLDEN_CASES]
-    assert len(ids) == len(set(ids)), "Golden case IDs must be unique"
-
-
-@pytest.mark.parametrize("case", GOLDEN_CASES, ids=[c["id"] for c in GOLDEN_CASES])
-def test_python_matches_shared_golden_fixture_exactly(case: dict[str, Any]) -> None:
-    """Authoritative Python dispatcher reproduces every golden fixture case exactly."""
-    computed = dispatch_finance_calculation(case["operation"], case["params"])
-    assert computed.result == case["expected"]
+@pytest.mark.parametrize("case", GOLDEN["company_loans"])
+def test_what_a_companys_loans_are_worth_and_what_that_makes_its_money_cost(case: dict[str, Any]) -> None:
+    owners_money, tax = case["shares"] * case["share_price"], case["tax_rate"]
+    loans = price_bond(
+        face_value=case["borrowed"],
+        coupon_rate_pct=case["interest"] / case["borrowed"] * 100,
+        maturity_years=case["years"],
+        yield_pct=case["loan_rate"],
+    )
+    mixed = compute_wacc(
+        risk_free_rate_pct=case["safe_rate"],
+        beta=case["beta_without_debt"] * (1 + (1 - tax / 100) * loans / owners_money),
+        equity_risk_premium_pct=case["premium"],
+        pre_tax_cost_of_debt_pct=case["loan_rate"],
+        tax_rate_pct=tax,
+        debt_weight_pct=loans / (loans + owners_money) * 100,
+    )
+    assert (loans, mixed.cost_of_equity_pct, mixed.wacc_pct) == (
+        case["loans_today"],
+        case["owners_want"],
+        case["both_cost"],
+    )

@@ -1,0 +1,529 @@
+{
+ "session_id": "session.4_08_hurdle_rates_regression_betas",
+ "steps": [
+  {
+   "step": 1,
+   "title": "When the market drops, how far does your share drop?",
+   "concept_ids": [
+    "concept.beta_systematic_risk",
+    "concept.regression_and_beta"
+   ],
+   "opening": [
+    "Your street has a steakhouse and a noodle bar. In a good year, the steakhouse is packed. In a bad year it's half empty. The noodle bar stays busy either way.",
+    "Shares differ like that too. Each dot is one month. Further right, the whole stock market did better. Higher up, this share did better.",
+    "The tilt that fits best is called **beta**. The steeper it is, the harder the share swings with the market."
+   ],
+   "simpler": "Turn the burner up one notch and a thin pan is smoking in a minute. A heavy pot hardly notices. Turn it down, and the thin pan cools first too. Cook with a pan for a month and you know how jumpy it is.",
+   "scene": {
+    "title": "One dot for every month",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "tilt",
+      "label": "Tilt the line",
+      "min": 0.0,
+      "max": 3.0,
+      "step": 0.1,
+      "start": 1.0,
+      "fmt": "n1"
+     }
+    ],
+    "values": [
+     {
+      "id": "mx",
+      "formula": "avg(each(i,1,41,gauss(i+3)))"
+     },
+     {
+      "id": "me",
+      "formula": "avg(each(i,1,41,gauss(i+650)))"
+     },
+     {
+      "id": "k",
+      "formula": "sum(each(i,1,41,(gauss(i+3)-mx)*(gauss(i+650)-me)))/sum(each(i,1,41,(gauss(i+3)-mx)^2))"
+     },
+     {
+      "id": "miss",
+      "formula": "avg(each(i,1,41,abs((1.5-tilt)*0.036*(gauss(i+3)-mx)+0.026*(gauss(i+650)-me-k*(gauss(i+3)-mx)))))"
+     }
+    ],
+    "view": {
+     "kind": "scatter",
+     "x": {
+      "label": "The whole market that month",
+      "lo": "-0.1",
+      "hi": "0.1",
+      "fmt": "%"
+     },
+     "y": {
+      "label": "This share that month",
+      "lo": "-0.15",
+      "hi": "0.15",
+      "fmt": "%"
+     },
+     "spots": [
+      {
+       "x": "0.036*(gauss(15+3)-mx)",
+       "y": "1.5*0.036*(gauss(15+3)-mx)+0.026*(gauss(15+650)-me-k*(gauss(15+3)-mx))",
+       "label": "Market +8%, share +12%",
+       "tone": "green"
+      }
+     ],
+     "cloud": {
+      "count": 41,
+      "x": "0.036*(gauss(i+3)-mx)",
+      "y": "1.5*0.036*(gauss(i+3)-mx)+0.026*(gauss(i+650)-me-k*(gauss(i+3)-mx))"
+     },
+     "fit": {
+      "slope": "tilt",
+      "base": "0",
+      "misses": true
+     }
+    },
+    "say": [
+     {
+      "when": "abs(tilt-1.5)<0.05",
+      "text": "The best fit. When the market moves 10%, this share moves about **15%**, up or down. Its beta is 1.5."
+     },
+     {
+      "when": "tilt<=0.3",
+      "text": "A nearly flat line says the market doesn't matter to this share. **The dots say it does.**"
+     },
+     {
+      "when": "tilt>=2.2",
+      "text": "Too steep. It says a 10% market drop costs this share {tilt*0.1|%}. **The dots disagree.**"
+     },
+     {
+      "when": "abs(tilt-1)<0.05",
+      "text": "A tilt of 1 says this share moves as far as the market does. **These dots are steeper than that.**"
+     },
+     {
+      "when": "tilt<1.5",
+      "text": "The dots are steeper than your line. A typical red gap is **{miss|%1}**."
+     },
+     {
+      "text": "Now your line is steeper than the dots. A typical red gap is **{miss|%1}**."
+     }
+    ],
+    "task": {
+     "text": "Tilt the line until it fits the dots best.",
+     "done": "abs(tilt-1.5)<0.05"
+    }
+   },
+   "question": {
+    "prompt": "Your friend picks the share with the steepest line. \"Look at it climb,\" he says. What is he really buying?",
+    "choices": [
+     {
+      "text": "Bigger jumps when the market rises, and bigger drops when it falls",
+      "reply": "Right. A steep line swings hard both ways. It says nothing about whether the company is any good. It tells you how rough the ride will be.",
+      "correct": true
+     },
+     {
+      "text": "Bigger jumps when the market rises, and smaller drops when it falls",
+      "reply": "Everyone would love that share. But it's one straight line through the good months and the bad ones. If it's steep going up, it's steep going down.",
+      "correct": false
+     },
+     {
+      "text": "A price that has been rising faster than the others",
+      "reply": "On a price chart, steep does mean rising fast. This isn't a price chart. Each dot compares one month for the market and the share. Look at the bottom left, where both fell.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can look at a cloud of dots and say how hard a share swings when the market moves.",
+   "notes": "The 41 dots are invented, built so the best tilt is exactly 1.5. The real case is Disney: 59 monthly returns against the S&P 500 over five years, slope 1.25, R squared 73%, standard error 0.10. Proper names: a regression, its slope, the market index. A computer picks the line with the smallest squared misses; the picture shows the average miss. He says everyone is taught to get betas this way and that it's not a great way to think about them. Clip: Disney's own cloud of dots, the best-fit line and its slope.",
+   "clip": {
+    "video_id": "4jKYuSt40N8",
+    "start": 503,
+    "end": 568,
+    "title": "Session 8: Estimating Hurdle Rates - Regression Betas"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "A share went up 30%. The market did most of that.",
+   "concept_ids": [
+    "concept.beta_systematic_risk",
+    "concept.regression_and_beta"
+   ],
+   "opening": [
+    "Your cousin can't stop talking about his share. It went up 30% last year. Then you look it up, and the whole market went up 20%.",
+    "So the market handed your cousin some of his 30%. If his share has a high beta, meaning it swings hard, the market handed him even more. What's left after that is called **alpha**. Slide the beta and see how much of it there is."
+   ],
+   "simpler": "Your soup got 9 out of 10 at the party. But everyone had walked all day and was starving, and even the plain bread got a 7. So 7 of those points came from empty stomachs. The soup earned the other 2.",
+   "scene": {
+    "title": "The market rose 20%. This share rose 30%.",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "beta",
+      "label": "How hard the share swings (its beta)",
+      "min": 0.5,
+      "max": 3.0,
+      "step": 0.1,
+      "start": 1.0,
+      "fmt": "n1"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "bridge",
+     "start": {
+      "label": "What you'd expect",
+      "value": "0.2*beta",
+      "tone": "auto"
+     },
+     "moves": [
+      {
+       "label": "Left over",
+       "value": "round(0.3-0.2*beta,4)",
+       "tone": "auto"
+      }
+     ],
+     "end_label": "What it did",
+     "fmt": "%"
+    },
+    "say": [
+     {
+      "when": "abs(beta-1.5)<0.05",
+      "text": "A share with this beta should've made 30% anyway. **Nothing is left over.**"
+     },
+     {
+      "when": "beta>1.5",
+      "text": "A share this jumpy should've made {0.2*beta|%}. It made 30%, so it's **{0.2*beta-0.3|%} short**."
+     },
+     {
+      "when": "beta<=1.05",
+      "text": "A share like this should've made about {0.2*beta|%}. The other **{0.3-0.2*beta|%} didn't come from the market**."
+     },
+     {
+      "text": "You'd expect {0.2*beta|%} from a share this jumpy. Only **{0.3-0.2*beta|%}** is left over."
+     }
+    ],
+    "task": {
+     "text": "Slide until there's nothing left to brag about.",
+     "done": "beta>1.45"
+    }
+   },
+   "question": {
+    "prompt": "The market fell 20% last year. A share with a beta of 1.5 fell 25%. How did it do?",
+    "choices": [
+     {
+      "text": "Worse than expected. It fell further than the market.",
+      "reply": "It did fall further. But a beta of 1.5 means it usually moves one and a half times as far as the market. That would be 30%, and it only fell 25%.",
+      "correct": false
+     },
+     {
+      "text": "Better than expected. Its beta pointed to a 30% fall.",
+      "reply": "Right. It lost less than its beta said it would, so its alpha is positive. You'd still have less money than before. Alpha only tells you how it did for the risk it carried.",
+      "correct": true
+     },
+     {
+      "text": "As expected. The market fell, so it fell too.",
+      "reply": "It did fall when the market fell. But a beta of 1.5 turns a 20% fall in the market into a 30% one, and this share stopped at 25%.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell a share that did well from one that got a lift from the market.",
+   "notes": "His own example: a beta of 2 and a market up 20%, so you'd expect 40%; with an alpha of 9% it delivers 49%. Like him, the picture leaves the safe rate out. The full version: expected = safe rate x (1 - beta) + beta x market. For Disney, October 2008 to September 2013: intercept 0.712% a month against an expected -0.0105%, so 0.723% a month, or 9.02% a year. Full name: Jensen's alpha. It only looks back; he calls it a postmortem. Across all shares it averages about zero, because shares together can't beat themselves.",
+   "clip": {
+    "video_id": "4jKYuSt40N8",
+    "start": 700,
+    "end": 753,
+    "title": "Session 8: Estimating Hurdle Rates - Regression Betas"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "How much must Disney earn to be worth it?",
+   "concept_ids": [
+    "concept.beta_systematic_risk",
+    "concept.investment_hurdle_rate"
+   ],
+   "opening": [
+    "In 2013, a safe government bond paid under 3% a year. Would you sit through Disney's swings for that? You'd want extra for the risk: twice the beta, twice the extra.",
+    "Add it up: about 10% for Disney, says Prof. Damodaran. But a beta is only an estimate, so it has a range.",
+    "That 10% is the price of its owners' money, called the **cost of equity**. If you expect more, Disney is worth buying."
+   ],
+   "simpler": "A friend asks you to cook. Dinner for two at home? You'd do it for $50. A wedding for two hundred, outdoors, in the rainy season? You'd want far more before you said yes. The more that can go wrong, the higher your price.",
+   "scene": {
+    "title": "Is your guess for Disney high enough?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "guess",
+      "label": "Your guess for Disney, a year",
+      "min": 0.06,
+      "max": 0.14,
+      "step": 0.005,
+      "start": 0.09,
+      "fmt": "%1"
+     },
+     {
+      "type": "switch",
+      "id": "top",
+      "label": "Beta at the top of its range",
+      "start": false
+     }
+    ],
+    "values": [
+     {
+      "id": "risk",
+      "formula": "if(top,0.083,0.072)"
+     },
+     {
+      "id": "need",
+      "formula": "0.028+risk"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "It has to earn",
+       "parts": [
+        {
+         "label": "Extra for risk",
+         "value": "risk",
+         "tone": "amber"
+        },
+        {
+         "label": "Safe rate",
+         "value": "0.028",
+         "tone": "slate"
+        }
+       ]
+      },
+      {
+       "label": "You expect",
+       "parts": [
+        {
+         "label": "Your guess",
+         "value": "guess",
+         "tone": "violet"
+        }
+       ]
+      }
+     ],
+     "fmt": "%1",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "top and guess>0.101 and guess<0.111",
+      "text": "**Your yes became a no**, and you never changed your guess. Disney may be jumpier than it looked."
+     },
+     {
+      "when": "top and guess>0.111",
+      "text": "Even at the top of the range, {guess|%1} beats {need|%1}. **That's a yes you can lean on.**"
+     },
+     {
+      "when": "top",
+      "text": "At the top of the range Disney has to earn {need|%1}. **Your {guess|%1} is even further off.**"
+     },
+     {
+      "when": "guess>0.101",
+      "text": "Disney has to earn {need|%1}, and you expect {guess|%1}. **That's a yes, if its beta is right.**"
+     },
+     {
+      "when": "guess>0.099",
+      "text": "You'd be paid for sitting through the swings, **and not a cent more**. This is the least to accept."
+     },
+     {
+      "text": "You expect {guess|%1}. For swings like these Disney has to earn {need|%1}, so **you'd be underpaid**."
+     }
+    ],
+    "task": {
+     "text": "Find a guess that's a yes now, and a no at the top of beta's range.",
+     "done": "top and guess>0.101 and guess<0.111"
+    }
+   },
+   "question": {
+    "prompt": "A safe bond pays 3%. An average share should earn 5% on top of that, so 8% in all. What's the least you'd want from a share with a beta of 2?",
+    "choices": [
+     {
+      "text": "16% a year",
+      "reply": "That doubles the whole 8%. But 3% of it is what a safe bond pays for no risk at all, and a jumpier share doesn't earn you more of that. Only the 5% doubles.",
+      "correct": false
+     },
+     {
+      "text": "10% a year",
+      "reply": "That's the extra for its risk, twice 5%. You'd get 3% from a safe bond without any risk, so the extra has to come on top of it.",
+      "correct": false
+     },
+     {
+      "text": "13% a year",
+      "reply": "Right. 3% for no risk at all, plus twice the usual 5%. Earn less than that and you'd be putting up with a rough ride for too little pay.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can work out the least a share should earn before you'd buy it.",
+   "notes": "Disney, November 2013: ten-year US government bond 2.75%, extra for an average share 5.76% (weighted by where Disney operates), beta 1.25. 2.75 + 1.25 x 5.76 = 9.95%. Range: 1.25 plus or minus two standard errors of 0.10 is 1.05 to 1.45, with 95% confidence, which gives 8.80% to 11.10%. The picture rounds its blocks so they add up: 10.0% at a beta of 1.25, and 11.1% at 1.45. The guess is the learner's own. He says that if your own work tells you a share will earn 11, 12 or 13%, it's a good one to buy, and 9.95% is the benchmark. One number, two uses: an investor has to earn it to break even, and Disney's managers use it as the hurdle for new projects. Proper names: riskfree rate, equity risk premium.",
+   "clip": {
+    "video_id": "4jKYuSt40N8",
+    "start": 1010,
+    "end": 1114,
+    "title": "Session 8: Estimating Hurdle Rates - Regression Betas"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "How much of the risk is Disney's own?",
+   "text": "The dots also show where a share's ups and downs come from. About 73% of Disney's came from the whole market. The other 27% was its own news, like a hit movie or a flop. Own shares in lots of companies and that part evens out. Own four or five, and a lot of it stays with you. Reports call the 73% its R squared.",
+   "clip": {
+    "video_id": "4jKYuSt40N8",
+    "start": 901,
+    "end": 954,
+    "title": "Session 8: Estimating Hurdle Rates - Regression Betas"
+   }
+  },
+  {
+   "title": "Good managers, or a good year for everyone?",
+   "text": "From 2008 to 2013, Disney made about 9% a year more than its beta promised. Was that its managers? When oil prices jump, every oil company looks well run. So Prof. Damodaran compared Disney with its industry. The industry hadn't done well, so he thinks you could argue that the managers earned some credit.",
+   "clip": {
+    "video_id": "4jKYuSt40N8",
+    "start": 753,
+    "end": 816,
+    "title": "Session 8: Estimating Hurdle Rates - Regression Betas"
+   }
+  },
+  {
+   "title": "Four choices hide behind every beta",
+   "text": "How many years of dots? Days, weeks or months? Do you count the cash the company pays out? And which market do you compare it with? For Disney, Prof. Damodaran used five years, months, the cash counted, and the 500 biggest American companies. Choose differently and you get a different beta. With daily dots, he says, it's almost useless.",
+   "clip": {
+    "video_id": "4jKYuSt40N8",
+    "start": 262,
+    "end": 463,
+    "title": "Session 8: Estimating Hurdle Rates - Regression Betas"
+   }
+  },
+  {
+   "title": "What if Disney earns its owners too little?",
+   "text": "Miss a loan payment and you can go bankrupt. Earn your owners less than they need, and nothing happens that day. If it goes on, though, the share price drops. Later, angry owners may try to replace the managers. Prof. Damodaran adds that this only bites if you believe a company belongs to its owners.",
+   "clip": {
+    "video_id": "4jKYuSt40N8",
+    "start": 1135,
+    "end": 1184,
+    "title": "Session 8: Estimating Hurdle Rates - Regression Betas"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A share's dots follow a line with a tilt of 0.5. One month, the whole market drops 8%. What's your best guess for the share?",
+   "choices": [
+    {
+     "text": "It drops about 4%.",
+     "reply": "Right. A tilt of 0.5 means it moves about half as far as the market, up or down. It's a guess, though. Real months land above and below the line.",
+     "correct": true
+    },
+    {
+     "text": "It drops about 8%, like everything else.",
+     "reply": "That would be a tilt of 1. This share has a flatter line, so it usually moves half as far.",
+     "correct": false
+    },
+    {
+     "text": "It drops about 12%.",
+     "reply": "That's what a tilt of 1.5 would do. At 0.5, the share moves half as far as the market.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "You watch a restaurant chain's share for years. When the market rises 5%, it usually rises about 10%. When the market falls 5%, it falls about 10%. What's its beta?",
+   "choices": [
+    {
+     "text": "About 5",
+     "reply": "5% is the gap between the two moves. Beta asks how many times as far the share goes, and 10% is twice 5%.",
+     "correct": false
+    },
+    {
+     "text": "About 0.5",
+     "reply": "Those are the right two numbers, the other way up. A beta of 0.5 would mean it moves half as far as the market. This one moves twice as far.",
+     "correct": false
+    },
+    {
+     "text": "About 2",
+     "reply": "Right. It moves about twice as far as the market, both ways. That's a rough ride, whatever you think of the food.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "The market rose 10% last year. Share A, with a beta of 1, rose 14%. Share B, with a beta of 2, rose 18%. Which one did better than it should have?",
+   "choices": [
+    {
+     "text": "Share A. You'd have expected 10%.",
+     "reply": "Right. A beat its 10% by 4. B should have made 20% and came up short. The bigger number isn't always the better result.",
+     "correct": true
+    },
+    {
+     "text": "Share B, because it made the most money.",
+     "reply": "It made more. It also swings twice as hard as the market, and this was a good year. With a beta of 2 you'd expect 20%, so 18% is a little short.",
+     "correct": false
+    },
+    {
+     "text": "Both. They each beat the market.",
+     "reply": "They both beat the market's 10%. But with a beta of 2, B should have made 20%, and it missed.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A report gives a chemical company a beta of 1.8 and says it could be off by 0.6 either way. What does that tell you?",
+   "choices": [
+    {
+     "text": "Its beta is 1.8, because that's what was measured.",
+     "reply": "1.8 is the best single guess. But it came from scattered dots, and another five years of dots would give a different number.",
+     "correct": false
+    },
+    {
+     "text": "Its real beta is probably between 1.2 and 2.4.",
+     "reply": "Right. A beta comes from scattered dots, so it always has a range. Ask for it. If you'd only buy at 1.2, that's a warning.",
+     "correct": true
+    },
+    {
+     "text": "Its beta can't be used, because it isn't exact.",
+     "reply": "Every beta has a range, Disney's too. You can still use it. A wide range tells you to leave room for being wrong.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "Disney's owners need about 10% a year. A new project, as risky as Disney itself, should earn them 7% a year. What should its managers do?",
+   "choices": [
+    {
+     "text": "Leave it. The owners need more for this risk.",
+     "reply": "Right. 7% is a profit, but the owners could take the same risk somewhere else and expect more. Keep saying yes to projects like that and the share price suffers.",
+     "correct": true
+    },
+    {
+     "text": "Do it. 7% a year is still a profit.",
+     "reply": "It is a profit. But the owners are taking Disney's risk to get it, and for that risk they need about 10%.",
+     "correct": false
+    },
+    {
+     "text": "Do it. 7% is more than a safe bond pays.",
+     "reply": "It beats the 3% or so a safe bond paid in 2013. But this project can flop and a safe bond can't. The owners need to be paid for that.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

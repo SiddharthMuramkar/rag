@@ -1,0 +1,653 @@
+{
+ "session_id": "session.4_04_hurdle_rates_defining_risk",
+ "steps": [
+  {
+   "step": 1,
+   "title": "You expected 15% from each clinic. What did you get?",
+   "concept_ids": [
+    "concept.risk_and_diversification"
+   ],
+   "opening": [
+    "Lend $200,000 to the government at 3%, and you can write down today what you'll have in a year. Put it into a second clinic and you'd expect 15%. You could do far better, or lose money.",
+    "Here are 20 clinics, one dot each. The line is your guess.",
+    "How far the real result can land from the one you expected is called **risk**. Make the clinics harder to guess and watch the dots."
+   ],
+   "simpler": "You tell everyone the walk to the next village takes an hour. On the flat road, it always does. On the forest path, one day you find a shortcut and it takes 40 minutes. The next day you're lost for two hours. The path is the riskier way to go, even though an hour is still your best guess.",
+   "scene": {
+    "title": "20 new clinics, each expected to earn 15%",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "off",
+      "label": "A typical clinic misses your guess by",
+      "min": 0.0,
+      "max": 0.15,
+      "step": 0.01,
+      "start": 0.03,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "all",
+      "formula": "[1.46, 1.19, -0.58, 0.08, 0.24, -0.96, -0.76, 0.41, -1.83, 1.83, -2.49, -1.19, -1.46, 0.76, 0.58, -0.08, 2.49, 0.96, -0.41, -0.24]"
+     },
+     {
+      "id": "lost",
+      "formula": "sum(each(i,0,19,if(0.15+off*at(all,i)<0,1,0)))"
+     },
+     {
+      "id": "best",
+      "formula": "0.15+off*2.49"
+     },
+     {
+      "id": "worst",
+      "formula": "0.15-off*2.49"
+     }
+    ],
+    "view": {
+     "kind": "scatter",
+     "x": {
+      "label": "Clinic 1 to clinic 20",
+      "lo": "0",
+      "hi": "21",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "What each one earned in a year",
+      "lo": "-0.3",
+      "hi": "0.6",
+      "fmt": "%"
+     },
+     "spots": [
+      {
+       "x": "1",
+       "y": "0.15+off*(1.46)",
+       "tone": "green"
+      },
+      {
+       "x": "2",
+       "y": "0.15+off*(1.19)",
+       "tone": "green"
+      },
+      {
+       "x": "3",
+       "y": "0.15+off*(-0.58)",
+       "tone": "green"
+      },
+      {
+       "x": "4",
+       "y": "0.15+off*(0.08)",
+       "tone": "green"
+      },
+      {
+       "x": "5",
+       "y": "0.15+off*(0.24)",
+       "tone": "green"
+      },
+      {
+       "x": "6",
+       "y": "0.15+off*(-0.96)",
+       "tone": "green"
+      },
+      {
+       "x": "7",
+       "y": "0.15+off*(-0.76)",
+       "tone": "green"
+      },
+      {
+       "x": "8",
+       "y": "0.15+off*(0.41)",
+       "tone": "green"
+      },
+      {
+       "x": "if(0.15+off*(-1.83)<0,-9,9)",
+       "y": "0.15+off*(-1.83)",
+       "tone": "green"
+      },
+      {
+       "x": "if(0.15+off*(-1.83)<0,9,-9)",
+       "y": "0.15+off*(-1.83)",
+       "tone": "red"
+      },
+      {
+       "x": "10",
+       "y": "0.15+off*(1.83)",
+       "tone": "green"
+      },
+      {
+       "x": "if(0.15+off*(-2.49)<0,-9,11)",
+       "y": "0.15+off*(-2.49)",
+       "tone": "green"
+      },
+      {
+       "x": "if(0.15+off*(-2.49)<0,11,-9)",
+       "y": "0.15+off*(-2.49)",
+       "tone": "red"
+      },
+      {
+       "x": "if(0.15+off*(-1.19)<0,-9,12)",
+       "y": "0.15+off*(-1.19)",
+       "tone": "green"
+      },
+      {
+       "x": "if(0.15+off*(-1.19)<0,12,-9)",
+       "y": "0.15+off*(-1.19)",
+       "tone": "red"
+      },
+      {
+       "x": "if(0.15+off*(-1.46)<0,-9,13)",
+       "y": "0.15+off*(-1.46)",
+       "tone": "green"
+      },
+      {
+       "x": "if(0.15+off*(-1.46)<0,13,-9)",
+       "y": "0.15+off*(-1.46)",
+       "tone": "red"
+      },
+      {
+       "x": "14",
+       "y": "0.15+off*(0.76)",
+       "tone": "green"
+      },
+      {
+       "x": "15",
+       "y": "0.15+off*(0.58)",
+       "tone": "green"
+      },
+      {
+       "x": "16",
+       "y": "0.15+off*(-0.08)",
+       "tone": "green"
+      },
+      {
+       "x": "17",
+       "y": "0.15+off*(2.49)",
+       "tone": "green"
+      },
+      {
+       "x": "18",
+       "y": "0.15+off*(0.96)",
+       "tone": "green"
+      },
+      {
+       "x": "19",
+       "y": "0.15+off*(-0.41)",
+       "tone": "green"
+      },
+      {
+       "x": "20",
+       "y": "0.15+off*(-0.24)",
+       "tone": "green"
+      }
+     ],
+     "fit": {
+      "slope": "0",
+      "base": "0.15",
+      "misses": true
+     }
+    },
+    "say": [
+     {
+      "when": "off==0",
+      "text": "Every clinic earned exactly 15%. **That's what no risk looks like.**"
+     },
+     {
+      "when": "off>=0.149",
+      "text": "{lost} of the 20 lost money and one made {best|%}. **Together they still average 15%.**"
+     },
+     {
+      "when": "lost==0",
+      "text": "The best made {best|%} and the worst made {worst|%}. A typical clinic missed your guess by **{off|%}**."
+     },
+     {
+      "when": "lost==1",
+      "text": "You expected 15% from all 20, and **one has lost money**. A typical miss of {off|%} was enough."
+     },
+     {
+      "text": "{lost} clinics lost money, and the best one made {best|%}. A typical one missed your guess by **{off|%}**."
+     }
+    ],
+    "task": {
+     "text": "Make them hard enough to guess that one loses money.",
+     "done": "lost>=1"
+    }
+   },
+   "question": {
+    "prompt": "Two food trucks are for sale, and each should earn you $40,000 a year. One always lands near that. The other has made anything from a loss to $90,000. Which is riskier?",
+    "choices": [
+     {
+      "text": "The first, because it can never make $90,000",
+      "reply": "Missing a great year is a pity, and it's the price of a calm one. Risk is how far a result can stray from your guess. The first truck hardly strays at all.",
+      "correct": false
+     },
+     {
+      "text": "Neither, because you expect $40,000 from both",
+      "reply": "On average you do. But you'll live through the real years, one at a time. The clinics in the picture average 15% at every setting, and look how far apart they end up.",
+      "correct": false
+     },
+     {
+      "text": "The second, because it can land far from $40,000",
+      "reply": "Right. Risk is about the distance, and it counts the great years along with the bad ones. The truck may still be a good buy. You'd want more for putting up with it.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can say how risky an idea is by how far it could land from your guess, up or down.",
+   "notes": "The clinics are invented; 15% is the course's second clinic. The 20 misses average zero, and their average size is the number on the slider. At 7% the first clinic loses money (2%). At 15%, four lose and the best makes 52%. His definition: how far actual returns land from the expected return. His examples: a one-year US government bond paying 0.5% (you always get what you expected, if the government can't fail to pay), a ten-year bond held for one year (its price can move), and Google shares (you expect 15%, and might get 150% or lose 30%). The usual measures are the variance and the standard deviation. He also likes 'danger plus opportunity'.",
+   "clip": {
+    "video_id": "qofdyX0vudk",
+    "start": 242,
+    "end": 346,
+    "title": "Session 4: Defining and Measuring Risk"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "A Disney film flops. Do Disney's owners care?",
+   "concept_ids": [
+    "concept.risk_and_diversification"
+   ],
+   "opening": [
+    "Disney once made a film called The Lone Ranger, and it flopped. If all your savings were in one film company, a flop like that might cost you a fifth of them.",
+    "Now say you own pieces of 50 companies. One has a flop, another has a hit, and the bumps even out. That's called **diversification**. But some bad news hits all 50 at once. That's **market risk**. Try both kinds."
+   ],
+   "simpler": "Everyone brings one dish to the village feast. If you came with only your own pie and you burned it, you'd go hungry. With fifty dishes on the table, nobody misses one burned pie. Then it starts to rain, and it rains on all fifty.",
+   "scene": {
+    "title": "100 coins of savings, after some bad news",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "news",
+      "label": "The bad news",
+      "options": [
+       {
+        "value": "flop",
+        "label": "One film flops"
+       },
+       {
+        "value": "rates",
+        "label": "Interest rates jump"
+       }
+      ],
+      "start": "flop"
+     },
+     {
+      "type": "slider",
+      "id": "n",
+      "label": "Companies you own a piece of",
+      "min": 1.0,
+      "max": 50.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "n",
+      "stops": [
+       1.0,
+       2.0,
+       4.0,
+       5.0,
+       10.0,
+       50.0
+      ]
+     }
+    ],
+    "values": [
+     {
+      "id": "lost",
+      "formula": "if(news==\"flop\",20/n,10)"
+     }
+    ],
+    "view": {
+     "kind": "people",
+     "total": 100,
+     "groups": [
+      {
+       "label": "still yours",
+       "count": "100-lost",
+       "tone": "blue"
+      },
+      {
+       "label": "lost",
+       "count": "lost",
+       "tone": "red"
+      }
+     ],
+     "icon": "coin"
+    },
+    "say": [
+     {
+      "when": "news==\"flop\" and n==1",
+      "text": "All your savings are in one film company. Its film flops, and you lose **20 coins**."
+     },
+     {
+      "when": "news==\"flop\" and n==50",
+      "text": "Spread over 50 companies, the flop costs you **less than half a coin**. You'd hardly notice."
+     },
+     {
+      "when": "news==\"flop\"",
+      "text": "Spread over {n} companies, the same flop costs you only **{20/n|n} coins**."
+     },
+     {
+      "when": "n==1",
+      "text": "Interest rates jump, so loans cost more everywhere. You lose **10 coins**. Would owning more companies help?"
+     },
+     {
+      "when": "n<50",
+      "text": "You own {n} companies, and you still lose **10 coins**. This news reached all of them."
+     },
+     {
+      "text": "50 companies, and you still lose **10 coins**. You can't spread this away, so you'd want extra for it."
+     }
+    ],
+    "task": {
+     "text": "Own 50 companies, and find the news that still hurts.",
+     "done": "news==\"rates\" and n==50"
+    }
+   },
+   "question": {
+    "prompt": "You own small pieces of 60 companies. Three bad things are in the news today. Which one should worry you most?",
+    "choices": [
+     {
+      "text": "One of your 60 companies went broke last night.",
+      "reply": "It's awful for that company, and for anyone who owned nothing else. For you it's one piece in sixty, and the other 59 carry on.",
+      "correct": false
+     },
+     {
+      "text": "People everywhere are losing their jobs and spending less.",
+      "reply": "Right. Nearly all 60 sell to people who are spending less, so nothing you own makes up for it. That kind of risk stays with you however many companies you buy.",
+      "correct": true
+     },
+     {
+      "text": "There was no snow this year, so every ski resort lost money.",
+      "reply": "That's a bigger hit, because it could reach several of your companies. Most of the 60 have nothing to do with snow, though, so much of it still evens out.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell which bad news would still hurt after you've spread your money around.",
+   "notes": "The coin amounts are invented: a flop costs a film company's owner 20%, a jump in rates costs any owner 10%. Flop loss = 20 / number of companies. His Disney examples: The Lone Ranger; the California Adventure park, about a billion dollars that might not pay off; trouble in broadcasting, which would reach perhaps five to fifteen companies; and higher interest rates, which hurt almost everyone. His names are firm-specific risk and market risk (or macro risk). Only market risk belongs in the hurdle rate, because the investors who set the price have spread the rest away. The next step says who they are. In real life rates don't hit every company equally; that difference is what beta measures, a few lessons on.",
+   "clip": {
+    "video_id": "qofdyX0vudk",
+    "start": 359,
+    "end": 481,
+    "title": "Session 4: Defining and Measuring Risk"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Disney's biggest owner didn't set its price",
+   "concept_ids": [
+    "concept.risk_and_diversification",
+    "concept.investment_hurdle_rate"
+   ],
+   "opening": [
+    "In 2009, nobody owned more of Disney than Steve Jobs. He'd sold it his film company, Pixar. You'd think the share price depended on him. It didn't. So what does it take to set that price?",
+    "You have to own a lot and trade a lot. Whoever does both is called the **marginal investor**. When a company works out what a project must earn, theirs are the worries that count."
+   ],
+   "simpler": "The oldest family on the lane has forty hens, and keeps every egg. Two bakers buy and sell eggs at the market all morning. If you want to know why eggs cost what they do today, ask the bakers. The family has more hens than anyone, and nobody at the market has seen them.",
+   "scene": {
+    "title": "What does it take to set Disney's share price?",
+    "controls": [
+     {
+      "type": "switch",
+      "id": "own",
+      "label": "Own a huge slice of Disney",
+      "start": false
+     },
+     {
+      "type": "switch",
+      "id": "trade",
+      "label": "Buy and sell its shares all day",
+      "start": false
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "map",
+     "x": {
+      "label": "How much you own",
+      "low": "A little",
+      "high": "A lot"
+     },
+     "y": {
+      "label": "How much you trade",
+      "low": "Never",
+      "high": "All day"
+     },
+     "corners": [
+      "Busy, but tiny",
+      "Sets the price",
+      "Small and quiet",
+      "Big, but silent"
+     ],
+     "points": [
+      {
+       "label": "You",
+       "x": "if(own,0.88,0.14)",
+       "y": "if(trade,0.62,0.24)",
+       "tone": "blue"
+      },
+      {
+       "label": "Steve Jobs",
+       "x": "0.66",
+       "y": "0.24",
+       "tone": "slate"
+      },
+      {
+       "label": "Big funds",
+       "x": "0.62",
+       "y": "0.6",
+       "tone": "green"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "own and trade",
+      "text": "**Now you set the price**, like the funds that invest people's savings. They own hundreds of companies, so one flop hardly hurts."
+     },
+     {
+      "when": "own",
+      "text": "You own as much as Steve Jobs did, and like him you never sell. **The price doesn't know you're there.**"
+     },
+     {
+      "when": "trade",
+      "text": "You're busy all day with a few shares. **You're too small to move the price.**"
+     },
+     {
+      "text": "You own a few shares and leave them alone. **The price won't notice you.**"
+     }
+    ],
+    "task": {
+     "text": "Get yourself to where the price is set.",
+     "done": "own and trade"
+    }
+   },
+   "question": {
+    "prompt": "Big funds own most of a toy company and trade its shares all day. \"Our new toy might flop,\" says the boss. \"So I'll ask it to earn extra.\" What do you tell him?",
+    "choices": [
+     {
+      "text": "Don't. The people who set your price won't feel a flop.",
+      "reply": "Right. They own hundreds of companies, and one toy's luck gets lost among them. If its sales rose and fell with the whole economy, he should ask for extra.",
+      "correct": true
+     },
+     {
+      "text": "Good. The founder still owns a lot and would be upset.",
+      "reply": "He'd mind, and he owns a lot. But if he never sells, his worries don't reach the price. The funds' worries do. It's Steve Jobs at Disney all over again.",
+      "correct": false
+     },
+     {
+      "text": "Good. A flop would do a lot of harm to the company.",
+      "reply": "It would, and he might lose sleep over it. But a higher bar is there to pay owners for their risk, and these owners have already spread this one away.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can work out whose worries count when a company sets the bar for a project.",
+   "notes": "He checks Disney's 17 biggest owners in 2009: mostly institutions, plus Jobs. To be the marginal investor you must own a lot and trade it. Jobs didn't trade; neither did Larry Ellison, with about 23% of Oracle. Institutions do both and hold many companies, so for Disney he's comfortable assuming the marginal investor is diversified. He thinks the same holds for Vale, Tata Motors, Baidu and Deutsche Bank, a little less surely. The map is a sketch, not measured. If the marginal investor isn't diversified, as with Bookscape or your clinic, the company's own risk counts too and the bar goes up; he takes that up later in the class. Pixar comes from his Session 2.",
+   "clip": {
+    "video_id": "qofdyX0vudk",
+    "start": 897,
+    "end": 1004,
+    "title": "Session 4: Defining and Measuring Risk"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "The bar has two parts",
+   "text": "Start with what you'd earn on something with no risk at all. Then add extra for the risk you're taking. The riskier the project, the bigger the extra. Together that's the hurdle rate. It won't make you happy, Prof. Damodaran says. It's what you need to break even. The next lesson finds the first part. The second is harder, so it gets six.",
+   "clip": {
+    "video_id": "qofdyX0vudk",
+    "start": 69,
+    "end": 122,
+    "title": "Session 4: Defining and Measuring Risk"
+   }
+  },
+  {
+   "title": "All the risk is ahead of you",
+   "text": "Once something has happened, there's no risk left in it. Risk is about what comes next. Yet every way of measuring it looks backward, because the past is the only place with numbers in it. Prof. Damodaran uses those numbers anyway, and tries not to forget that.",
+   "clip": {
+    "video_id": "qofdyX0vudk",
+    "start": 328,
+    "end": 357,
+    "title": "Session 4: Defining and Measuring Risk"
+   }
+  },
+  {
+   "title": "Watch out for a promise with no danger in it",
+   "text": "Who wouldn't like to make 70% in a year? Prof. Damodaran says you can hope for that, if you're ready to live with the danger beside it. People fall for scams when they think they've found one without the other. A business takes risks because it expects to be paid for them, and never for the thrill.",
+   "clip": {
+    "video_id": "qofdyX0vudk",
+    "start": 165,
+    "end": 213,
+    "title": "Session 4: Defining and Measuring Risk"
+   }
+  },
+  {
+   "title": "Why Prof. Damodaran keeps a rough tool",
+   "text": "Some ways of measuring risk use five numbers for each company. The old way uses one, called beta. The newer ones explain the past better, and they're not much better at the future. If the answer will be rough either way, he'd sooner get it from one number. You'll meet beta soon.",
+   "clip": {
+    "video_id": "qofdyX0vudk",
+    "start": 809,
+    "end": 851,
+    "title": "Session 4: Defining and Measuring Risk"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Two projects are the same in every other way. The first should earn 10%, give or take 5. The second should earn 10%, give or take 20. Which one would a sensible owner drop?",
+   "choices": [
+    {
+     "text": "The second one",
+     "reply": "Right. You'd expect no more from it, and you'd have to put up with far bigger misses. Nobody should take on extra risk for nothing.",
+     "correct": true
+    },
+    {
+     "text": "The first one",
+     "reply": "It will never have a great year, that's true. But the second one's great years come with terrible ones, and on average they pay the same.",
+     "correct": false
+    },
+    {
+     "text": "Neither of them",
+     "reply": "It's fair to say they should earn the same. One of them could land 20 points away from that, though, and it offers nothing for the worry.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "You expected a new shop to make $50,000. It made $80,000. \"See?\" says your partner. \"There was no risk.\" What's wrong with that?",
+   "choices": [
+    {
+     "text": "Nothing. You guessed too low, and that's all.",
+     "reply": "You did guess too low. The size of the miss still tells you something: this is a hard shop to predict.",
+     "correct": false
+    },
+    {
+     "text": "Missing by $30,000 shows how far it could stray.",
+     "reply": "Right. This time the miss was a nice one. A shop that can beat your guess by that much could have fallen short by as much.",
+     "correct": true
+    },
+    {
+     "text": "Nothing. It's only risk if you can lose money.",
+     "reply": "That's how most people use the word. Here it means how far you can land from your guess, and $30,000 is a long way in either direction.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "You own pieces of 40 companies. One makes umbrellas and another makes sunscreen. It rains all summer. How does your money do?",
+   "choices": [
+    {
+     "text": "Very well, because umbrellas sell out",
+     "reply": "One of your companies has a great year. Another has a poor one, and the other 38 hardly notice the rain.",
+     "correct": false
+    },
+    {
+     "text": "About as usual, because the two even out",
+     "reply": "Right. One company's bad summer is the other's good one. With 40 companies there's a lot of that going on.",
+     "correct": true
+    },
+    {
+     "text": "Badly, because sunscreen doesn't sell",
+     "reply": "The sunscreen company has a poor year. The umbrella company has a wonderful one, and you own a piece of both.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Big funds own a company, and it wants to build a cruise ship. Which of these is a good reason to ask more of it than usual?",
+   "choices": [
+    {
+     "text": "People skip cruises when the whole economy is weak.",
+     "reply": "Right. When that happens, most of what the funds own is having a bad year too. They can't spread that risk away, so they want more for it.",
+     "correct": true
+    },
+    {
+     "text": "Its famous captain might leave in the first year.",
+     "reply": "That could hurt the ship. For owners with pieces of hundreds of companies, it's one small piece of bad luck among many.",
+     "correct": false
+    },
+    {
+     "text": "A rival might launch a ship on the same route.",
+     "reply": "A real worry for whoever runs the ship. But one ship's lost guests are another ship's new ones, and the funds may own both.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A founder owns 30% of a company and does 5% of the trading in its shares. Foreign funds own 20% and do 45% of it. Who sets the price?",
+   "choices": [
+    {
+     "text": "The founder",
+     "reply": "He owns more than anyone. But he hardly trades, so the price rarely hears from him.",
+     "correct": false
+    },
+    {
+     "text": "Both, about equally",
+     "reply": "They both own a lot. Prices come from people buying and selling, though, and the funds do nine times as much of that.",
+     "correct": false
+    },
+    {
+     "text": "The foreign funds",
+     "reply": "Right. They own a lot and they trade a lot, so their buying and selling moves the price. You need both.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  }
+ ]
+}

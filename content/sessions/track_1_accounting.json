@@ -30,14 +30,12 @@
             "track_id": "track.1_accounting",
             "order": 1,
             "title": "Preview: Why Accounting Matters in Finance",
+            "name": "What's really yours in a business",
             "summary": "Start with one neighborhood clinic invoice to see why profit and bank cash differ, what the three accounting questions ask, and how these 12 lessons fit together.",
             "lesson_id": "lesson.1_00_preview",
             "objective_ids": [
               "obj.1_00_preview"
-            ],
-            "callbacks": [],
-            "has_test": false,
-            "is_capstone": false
+            ]
           },
           "objectives": [
             {
@@ -50,72 +48,7 @@
               "critical": false,
               "outcome_ref": 1
             }
-          ],
-          "lesson": {
-            "lesson_id": "lesson.1_00_preview",
-            "session_id": "session.1_00_preview",
-            "pedagogy_version": "v2_ladder",
-            "beats": [],
-            "rungs": [
-              {
-                "rung": 1,
-                "title": "Opening day at the clinic",
-                "guiding_question": "You open the Neighborhood Clinic with $50,000 of your own cash and a $30,000 bank loan. Why do the clinic's resources always match who funded them?",
-                "summary": "Start from Opening Day with zero filings or formulas: $50,000 in founder cash plus a $30,000 bank loan gives the clinic $80,000 in bank cash (Total Assets = $80,000), balanced exactly by $30,000 owed to the lender (Total Liabilities) plus $50,000 belonging to the founder (Owner Equity). Establish that Assets = Liabilities + Equity is not a rule memorized for bookkeeping — it is two views of the exact same pool of resources.",
-                "concept_ids": [
-                  "concept.accounting_identity"
-                ],
-                "starter_macro": "clinic_scenario",
-                "source_refs": []
-              },
-              {
-                "rung": 2,
-                "title": "Send a bill, buy gear, and watch both sides stay balanced",
-                "guiding_question": "When the clinic buys $12,000 of exam equipment for cash and finishes a $1,000 checkup billed on credit, why does profit rise even though cash drops to $68,000 — and why does the balance never break?",
-                "summary": "Let the learner test the clinic's first two real events: spending $12,000 of cash on exam equipment swaps one asset for another (cash falls from $80,000 to $68,000 while equipment rises by $12,000, leaving Total Assets unchanged), and completing a $1,000 checkup on credit adds $1,000 of Accounts Receivable and $1,000 of profit inside Owner Equity ($51,000) so Total Assets ($81,000) still equal Liabilities ($30,000) plus Owner Equity ($51,000). Toggle collecting the $1,000 bill to show cash rising from $68,000 to $69,000 while Accounts Receivable drops to $0 and profit remains unchanged at $1,000.",
-                "concept_ids": [
-                  "concept.accounting_identity"
-                ],
-                "starter_macro": "clinic_scenario",
-                "source_refs": []
-              },
-              {
-                "rung": 3,
-                "title": "Accounting as a record of events — and your 12-lesson map",
-                "guiding_question": "Once that $1,000 check clears into the clinic's bank account ($69,000 cash, $12,000 equipment, $81,000 total assets), which three plain questions anchor every financial statement we will study next?",
-                "summary": "Step back from the completed clinic cycle ($69,000 cash + $12,000 equipment = $81,000 Assets; $30,000 bank loan + $51,000 Owner Equity; $1,000 earned profit and $1,000 operating cash flow) to frame Prof. Damodaran's promise: you do not need to memorize debits and credits to analyze a business. Accounting simply records real events so anyone can answer three plain questions — how much profit did the business earn (Income Statement), what does it own and owe on one date (Balance Sheet), and what cash actually moved in and out (Cash Flow Statement) — setting up the 11 lessons ahead.",
-                "concept_ids": [
-                  "concept.accounting_identity"
-                ],
-                "starter_macro": "clinic_scenario",
-                "source_refs": []
-              }
-            ],
-            "learning_goals": [
-              {
-                "goal_id": "goal.1_00_balance_identity",
-                "objective_id": "obj.1_00_preview",
-                "concept_id": "concept.accounting_identity",
-                "statement": "Explain in plain English why Assets always equal Liabilities plus Owner Equity as two views of the same pool of resources.",
-                "evidence_hint": "Explains that every dollar of the clinic's $80,000 opening resources came either from the $30,000 bank lender or the $50,000 owner, rather than treating equity as a separate pile of cash."
-              },
-              {
-                "goal_id": "goal.1_00_transaction_keeps_balance",
-                "objective_id": "obj.1_00_preview",
-                "concept_id": "concept.accounting_identity",
-                "statement": "Predict how a single business event such as buying equipment or billing a patient changes at least two lines so the accounting equation still holds.",
-                "evidence_hint": "Predicts both sides of a clinic event — for example, buying $12,000 of exam gear swaps cash for equipment with no drop in total assets, or billing $1,000 raises receivables and equity together."
-              },
-              {
-                "goal_id": "goal.1_00_bill_not_cash",
-                "objective_id": "obj.1_00_preview",
-                "concept_id": "concept.accounting_identity",
-                "statement": "Distinguish earning $1,000 of profit when care is delivered from collecting $1,000 into the bank account.",
-                "evidence_hint": "States that sending the $1,000 bill creates a receivable and $1,000 of profit immediately, while collecting cash later only turns the receivable into bank cash ($68,000 to $69,000) with zero new profit."
-              }
-            ],
-            "optional_practice": []
-          }
+          ]
         },
         {
           "session": {
@@ -124,16 +57,12 @@
             "track_id": "track.1_accounting",
             "order": 2,
             "title": "1. Financial Statements: An Overview",
+            "name": "Why profit isn't the same as cash",
             "summary": "See why accountants act as historians, how the three statements connect inside a real company like Coca-Cola, and how to sort unfamiliar line items into the right home.",
             "lesson_id": "lesson.1_01_financial_statements_overview",
             "objective_ids": [
               "obj.1_01_financial_statements_overview"
-            ],
-            "callbacks": [
-              "concept.accounting_identity"
-            ],
-            "has_test": false,
-            "is_capstone": false
+            ]
           },
           "objectives": [
             {
@@ -149,87 +78,7 @@
               "critical": false,
               "outcome_ref": 1
             }
-          ],
-          "lesson": {
-            "lesson_id": "lesson.1_01_financial_statements_overview",
-            "session_id": "session.1_01_financial_statements_overview",
-            "pedagogy_version": "v2_ladder",
-            "beats": [],
-            "rungs": [
-              {
-                "rung": 1,
-                "title": "One clinic month, three different questions",
-                "guiding_question": "The Neighborhood Clinic earned $18,000 in profit this month, yet its bank balance fell from $100,000 to $80,000. Why does a single business need three separate statements to tell the full story?",
-                "summary": "Start from the clinic's monthly numbers: $30,000 earned revenue ($10,000 cash plus $20,000 billed on credit), $12,000 operating expenses, and an $18,000 equipment purchase leave $18,000 accrual profit, -$2,000 operating cash flow, $80,000 ending cash, and $118,000 in assets matched by $118,000 in owner equity. Show why accountants act as historians recording past events across three lenses: performance over a period (Income Statement), what is owned and owed on one date (Balance Sheet), and bank cash in and out (Cash Flow Statement).",
-                "concept_ids": [
-                  "concept.three_statement_links",
-                  "concept.income_statement",
-                  "concept.balance_sheet",
-                  "concept.cash_flow_statement"
-                ],
-                "starter_macro": "clinic_scenario",
-                "source_refs": []
-              },
-              {
-                "rung": 2,
-                "title": "Sort real Coca-Cola filing lines into their statement homes",
-                "guiding_question": "When you open Coca-Cola's FY2019 Form 10-K, how do you tell whether an unfamiliar line belongs on the Income Statement, the Balance Sheet, or the Cash Flow Statement?",
-                "summary": "Classify six audited Coca-Cola FY2019 Form 10-K lines: Net Operating Revenues ($37,266M) and Cost of Goods Sold ($14,619M) measure period flows on the Income Statement; Trade Accounts Receivable ($3,971M) and Long-Term Debt ($27,516M) capture point-in-time balances on the Balance Sheet; Purchases of PP&E (-$2,054M) and Dividends Paid (-$6,845M) track actual cash movements on the Cash Flow Statement. Build a reliable three-question filter: period earnings flow, single-date stock, or cash checkbook entry.",
-                "concept_ids": [
-                  "concept.income_statement",
-                  "concept.balance_sheet",
-                  "concept.cash_flow_statement"
-                ],
-                "starter_macro": "statement_sorter",
-                "source_refs": []
-              },
-              {
-                "rung": 3,
-                "title": "How Damodaran bridges all three statements at Coca-Cola",
-                "guiding_question": "How do Coca-Cola's FY2019 Income Statement, Cash Flow Statement, and Balance Sheet lock together mathematically so nothing can disappear between them?",
-                "summary": "Connect Coca-Cola's FY2019 Form 10-K exhibits: $37,266M revenue and $10,086M operating income flow down to $8,985M audited net income, which both opens the Cash Flow Statement ($10,471M audited operating cash flow) and builds Retained Earnings inside $21,098M book equity (after -$6,845M dividends). Ending cash and marketable securities ($11,175M) anchor the top of the $86,381M Balance Sheet, where Assets strictly equal $65,283M Liabilities plus $21,098M Equity. Emphasize Damodaran's core caution: accounting statements are structured historical records, not market value estimates.",
-                "concept_ids": [
-                  "concept.three_statement_links",
-                  "concept.balance_sheet",
-                  "concept.income_statement",
-                  "concept.cash_flow_statement"
-                ],
-                "starter_macro": "three_statements",
-                "source_refs": []
-              }
-            ],
-            "learning_goals": [
-              {
-                "goal_id": "goal.1_01_statement_roles",
-                "objective_id": "obj.1_01_financial_statements_overview",
-                "concept_id": "concept.income_statement",
-                "statement": "Distinguish what the Income Statement, Balance Sheet, and Cash Flow Statement each measure in plain English.",
-                "evidence_hint": "Separates period earnings flows, point-in-time asset and claim snapshots, and actual bank cash movements without mixing them up."
-              },
-              {
-                "goal_id": "goal.1_01_sort_filing_items",
-                "objective_id": "obj.1_01_financial_statements_overview",
-                "concept_id": "concept.balance_sheet",
-                "statement": "Place unfamiliar business line items such as receivables, debt, revenue, and dividends into their correct financial statement.",
-                "evidence_hint": "Correctly places real Coca-Cola 10-K items by asking whether each line is a period earnings item, a balance on one date, or a cash movement."
-              },
-              {
-                "goal_id": "goal.1_01_cash_vs_profit_gap",
-                "objective_id": "obj.1_01_financial_statements_overview",
-                "concept_id": "concept.cash_flow_statement",
-                "statement": "Explain why a profitable period can still end with less cash in the bank.",
-                "evidence_hint": "Points to uncollected customer invoices or upfront equipment outlays in the clinic example rather than assuming profit equals bank cash."
-              },
-              {
-                "goal_id": "goal.1_01_three_statement_links",
-                "objective_id": "obj.1_01_financial_statements_overview",
-                "concept_id": "concept.three_statement_links",
-                "statement": "Trace the two links tying the three statements together through net income and ending cash.",
-                "evidence_hint": "Explains how net income flows into retained earnings and opens operating cash flow, while ending cash returns to the balance sheet."
-              }
-            ],
-            "optional_practice": []
-          }
+          ]
         },
         {
           "session": {
@@ -238,17 +87,12 @@
             "track_id": "track.1_accounting",
             "order": 3,
             "title": "2. Income Statements: Measuring Profits",
+            "name": "When a sale counts, and what it cost",
             "summary": "Learn accrual vs. cash accounting, how accountants separate operating, financing, and capital expenses, and why revenue timing creates deferred revenue.",
             "lesson_id": "lesson.1_02_income_statements",
             "objective_ids": [
               "obj.1_02_income_statements"
-            ],
-            "callbacks": [
-              "concept.accounting_identity",
-              "concept.three_statement_links"
-            ],
-            "has_test": true,
-            "is_capstone": false
+            ]
           },
           "objectives": [
             {
@@ -266,113 +110,7 @@
               "critical": true,
               "outcome_ref": 1
             }
-          ],
-          "lesson": {
-            "lesson_id": "lesson.1_02_income_statements",
-            "session_id": "session.1_02_income_statements",
-            "pedagogy_version": "v2_ladder",
-            "beats": [],
-            "rungs": [
-              {
-                "rung": 1,
-                "title": "A busy clinic earns $40,000 in profit while bank cash drops $5,000",
-                "guiding_question": "In one month, the Neighborhood Clinic delivers $120,000 of care, spends $80,000 on supplies and staff, and collects only $75,000 so far. Did the clinic earn a profit or lose money?",
-                "summary": "Open with the Neighborhood Clinic's busy month: $75,000 in cash visits plus $45,000 in billed insurer invoices deliver $120,000 of earned revenue. Subtracting $36,000 in direct clinical supplies leaves $84,000 in contribution before $44,000 of rent and staff salaries, producing $40,000 of accrual profit — yet operating cash flow is -$5,000 ($75,000 cash in minus $80,000 cash out), pulling bank cash from $100,000 down to $95,000 while $45,000 sits in Accounts Receivable. Introduce accrual revenue recognition cleanly: revenue is recorded when service is delivered, not when the check arrives, and upfront prepaid fees sit as deferred revenue until earned.",
-                "concept_ids": [
-                  "concept.income_statement",
-                  "concept.accrual_vs_cash",
-                  "concept.revenue_recognition"
-                ],
-                "starter_macro": "clinic_scenario",
-                "source_refs": []
-              },
-              {
-                "rung": 2,
-                "title": "Shift collection timing and upfront equipment across four quarters",
-                "guiding_question": "When the clinic buys $15,000 of equipment up front and waits a quarter to collect customer bills, why do quarterly profit and cash flow diverge sharply — yet land on the exact same $75,000 total?",
-                "summary": "Manipulate upfront equipment outlay ($15,000) and collection lag (0 to 2 quarters) across four quarters. In Q1, the full $15,000 equipment check and a one-quarter collection lag push free cash flow to -$12,000 even while accrual profit is +$14,250 because capital equipment is spread over its useful life through depreciation rather than expensed all at once. As receivables clear in Q2 (+$18,500 cash vs +$17,250 profit), Q3 (+$21,500 vs +$20,250), and Q4 (+$47,000 vs +$23,250), cumulative four-quarter accrual profit ($75,000) equals cumulative free cash flow ($75,000) to the dollar. Contrast this with prepaid customer fees, which boost bank cash immediately but remain deferred revenue until service is performed.",
-                "concept_ids": [
-                  "concept.accrual_vs_cash",
-                  "concept.revenue_recognition",
-                  "concept.cogs_and_gross_margin"
-                ],
-                "starter_macro": "accrual_vs_cash",
-                "source_refs": []
-              },
-              {
-                "rung": 3,
-                "title": "Trace Coca-Cola's FY2019 income statement from revenue to net income",
-                "guiding_question": "On Coca-Cola's FY2019 Form 10-K, how do Gross Profit, Operating Income (EBIT), EBITDA, and Net Income separate beverage economics from corporate overhead, lender interest, and taxes?",
-                "summary": "Walk down Coca-Cola's audited FY2019 Form 10-K income ladder: Net Operating Revenues of $37,266M minus Cost of Goods Sold of $14,619M leave $22,647M Gross Profit (60.8% gross margin). Subtracting $12,103M in Selling, General, and Administrative overhead and $458M in other operating charges yields $10,086M Operating Income (EBIT, 27.1% operating margin) — core business profit before financing or taxes. Below EBIT sit interest income ($563M), interest expense ($946M, a financing cost), equity income ($1,049M), and other income ($34M), producing $10,786M pretax income and $8,985M audited Consolidated Net Income (24.1% net margin) after $1,801M income taxes. Adding $1,365M Depreciation and Amortization back to $10,086M EBIT gives $11,451M EBITDA — a pre-tax operating proxy, never free cash flow, because it omits interest, taxes, working capital, and $2,054M of capital expenditures.",
-                "concept_ids": [
-                  "concept.income_statement",
-                  "concept.cogs_and_gross_margin",
-                  "concept.operating_income_ebit",
-                  "concept.ebitda"
-                ],
-                "starter_macro": "three_statements",
-                "source_refs": []
-              }
-            ],
-            "learning_goals": [
-              {
-                "goal_id": "goal.1_02_accrual_vs_cash_timing",
-                "objective_id": "obj.1_02_income_statements",
-                "concept_id": "concept.accrual_vs_cash",
-                "statement": "Explain why accrual accounting records revenue when earned and matches expenses to the same period, allowing positive profit alongside negative short-term cash flow.",
-                "evidence_hint": "Explains in their own words why the clinic earns $40,000 profit while losing $5,000 in bank cash due to $45,000 in unpaid insurer bills, and why four-quarter profit and cash disagree each quarter yet converge at $75,000."
-              },
-              {
-                "goal_id": "goal.1_02_revenue_recognition",
-                "objective_id": "obj.1_02_income_statements",
-                "concept_id": "concept.revenue_recognition",
-                "statement": "Determine when revenue should be recognized versus deferred when customer cash arrives before or after service delivery.",
-                "evidence_hint": "Correctly contrasts an unpaid delivered visit (recognized as revenue plus accounts receivable) with an upfront prepaid membership or maintenance contract (recorded as cash plus deferred revenue until delivered)."
-              },
-              {
-                "goal_id": "goal.1_02_expense_homes_and_ebit",
-                "objective_id": "obj.1_02_income_statements",
-                "concept_id": "concept.operating_income_ebit",
-                "statement": "Separate direct product costs (COGS to Gross Profit), operating overhead (SG&A to Operating Income / EBIT), financing costs (interest), and multi-year capital outlays (depreciation).",
-                "evidence_hint": "Traces Coca-Cola from $37,266M revenue to $22,647M gross profit and $10,086M EBIT before lender interest and taxes, and explains why multi-year equipment hits profit gradually via depreciation."
-              },
-              {
-                "goal_id": "goal.1_02_ebitda_not_free_cash",
-                "objective_id": "obj.1_02_income_statements",
-                "concept_id": "concept.ebitda",
-                "statement": "Compute EBITDA by adding Depreciation and Amortization back to EBIT and explain why EBITDA is not spendable free cash flow.",
-                "evidence_hint": "Calculates Coca-Cola's $11,451M EBITDA ($10,086M EBIT plus $1,365M D&A) and points out that EBITDA still omits cash needed for interest, income taxes, working capital, and equipment replacement."
-              }
-            ],
-            "optional_practice": [
-              {
-                "practice_id": "prac.1_02_prepaid_maintenance",
-                "concept_id": "concept.revenue_recognition",
-                "prompt": "On October 1, a commercial cooling service collects $24,000 in cash upfront for a 12-month preventive maintenance contract running from October through September. By December 31 (three months of service delivered), how much revenue belongs on the Q4 Income Statement, and how much cash was collected?",
-                "expected_idea": "Only three of the twelve months ($6,000) are earned and recognized as Q4 revenue; the remaining $18,000 sits on the Balance Sheet as deferred revenue even though all $24,000 of cash arrived on October 1.",
-                "choices": [
-                  "$6,000 revenue earned in Q4 and $24,000 cash collected on October 1",
-                  "$24,000 revenue earned in Q4 and $24,000 cash collected on October 1",
-                  "$6,000 revenue earned in Q4 and $6,000 cash collected on October 1",
-                  "$0 revenue until all twelve months of maintenance finish"
-                ],
-                "correct_choice": "$6,000 revenue earned in Q4 and $24,000 cash collected on October 1"
-              },
-              {
-                "practice_id": "prac.1_02_ebit_ebitda_gym",
-                "concept_id": "concept.ebitda",
-                "prompt": "A regional fitness chain reports $500,000 in annual revenue, $200,000 in direct class and facility supplies, $180,000 in rent and marketing overhead, $40,000 in equipment depreciation, $15,000 in loan interest, and $13,000 in income taxes. What are its Operating Income (EBIT) and EBITDA, and why can owners not treat all of EBITDA as spendable cash?",
-                "expected_idea": "Gross profit of $300,000 minus $180,000 overhead and $40,000 depreciation equals $80,000 EBIT; adding back $40,000 depreciation yields $120,000 EBITDA, which still omits $15,000 interest, $13,000 taxes, and future equipment replacement.",
-                "choices": [
-                  "$80,000 EBIT and $120,000 EBITDA; EBITDA still ignores interest, income taxes, and replacing worn equipment.",
-                  "$120,000 EBIT and $160,000 EBITDA; rent is excluded from operating income.",
-                  "$52,000 EBIT and $92,000 EBITDA; EBITDA equals leftover bank cash after every bill.",
-                  "$80,000 EBIT and $40,000 EBITDA; depreciation is subtracted a second time."
-                ],
-                "correct_choice": "$80,000 EBIT and $120,000 EBITDA; EBITDA still ignores interest, income taxes, and replacing worn equipment."
-              }
-            ]
-          }
+          ]
         },
         {
           "session": {
@@ -381,17 +119,12 @@
             "track_id": "track.1_accounting",
             "order": 4,
             "title": "2A. Income Statements: Illustrations",
+            "name": "Profit and loss at real companies",
             "summary": "Compare real income statements across the corporate life cycle — young Peloton, fast-growing Netflix, and mature Coca-Cola — plus sector quirks in oil, banks, and pharma.",
             "lesson_id": "lesson.1_02a_income_statements_illustrations",
             "objective_ids": [
               "obj.1_02a_income_statements_illustrations"
-            ],
-            "callbacks": [
-              "concept.accounting_identity",
-              "concept.three_statement_links"
-            ],
-            "has_test": true,
-            "is_capstone": false
+            ]
           },
           "objectives": [
             {
@@ -406,103 +139,7 @@
               "critical": false,
               "outcome_ref": 1
             }
-          ],
-          "lesson": {
-            "lesson_id": "lesson.1_02a_income_statements_illustrations",
-            "session_id": "session.1_02a_income_statements_illustrations",
-            "pedagogy_version": "v2_ladder",
-            "beats": [],
-            "rungs": [
-              {
-                "rung": 1,
-                "title": "Why Peloton earns a 42% gross margin yet posts a -$202.3M operating loss",
-                "guiding_question": "In FY2019, Peloton more than doubled revenue to $915.0M and kept 41.9% as gross profit. Where did all that profit go before reaching the bottom line?",
-                "summary": "Inspect Peloton's FY2019 S-1 alone before comparing peers: $915.0M revenue ($719.2M connected fitness products, $181.1M subscriptions, $14.7M other) minus $531.4M Cost of Goods Sold yields $383.6M gross profit (41.9% gross margin). Below gross profit, $585.8M of operating expenses — led by $324.0M Sales and Marketing, $207.0M General and Administrative, and $54.8M R&D — swing Peloton to a -$202.3M operating loss (-22.1% operating margin) and -$195.6M net loss after $6.7M other income and $0.1M taxes.",
-                "concept_ids": [
-                  "concept.cogs_and_gross_margin",
-                  "concept.operating_income_ebit"
-                ],
-                "starter_macro": "three_statements",
-                "source_refs": []
-              },
-              {
-                "rung": 2,
-                "title": "Watch operating leverage narrow Peloton's loss on a 20% revenue lift",
-                "guiding_question": "If Peloton adds 20% more revenue without expanding its fixed marketing and corporate overhead, why does its operating loss shrink by far more than 20%?",
-                "summary": "Stay with Peloton alone and stress revenue up 20% from $915.0M to $1,098.0M (+$183.0M). Because variable hardware and delivery costs rise with sales while fixed marketing, software, and administrative overhead remain steady, operating loss narrows dramatically from -$202.3M to -$80.8M (+$121.4M swing). Show how operating leverage cuts both ways: high fixed overhead magnifies losses at small scale, yet powers rapid margin recovery once revenue clears the fixed-cost base.",
-                "concept_ids": [
-                  "concept.cogs_and_gross_margin",
-                  "concept.operating_income_ebit"
-                ],
-                "starter_macro": "three_statements",
-                "source_refs": []
-              },
-              {
-                "rung": 3,
-                "title": "Contrast across the life cycle: Peloton, Netflix, Coca-Cola, and tax rates",
-                "guiding_question": "How do margins, tax rates, and income statement structures shift from young Peloton to growth-stage Netflix and mature Coca-Cola — and what changes in banks, oil, or pharma?",
-                "summary": "Place young Peloton (41.9% gross margin, -22.1% operating margin, minimal $0.1M tax due to losses) beside mature Coca-Cola ($37,266M revenue, 60.8% gross margin, 27.1% operating margin, $1,801M tax on $10,786M pretax income = 16.7% effective tax rate) and note growth-stage Netflix ($20,156.4M revenue, 38.3% gross margin, 12.9% operating margin, 9.5% effective tax rate versus the 21% U.S. statutory marginal rate). Highlight Damodaran's tax rule — effective tax rates reflect today's credits and deferred taxes, while marginal tax rates govern incremental taxable profit — plus sector quirks: commodity price swings in oil, interest income acting as core revenue at banks, and expensed R&D lowering reported margins in pharma.",
-                "concept_ids": [
-                  "concept.cogs_and_gross_margin",
-                  "concept.operating_income_ebit",
-                  "concept.effective_vs_marginal_tax"
-                ],
-                "starter_macro": "three_statements",
-                "source_refs": []
-              }
-            ],
-            "learning_goals": [
-              {
-                "goal_id": "goal.1_02a_gross_vs_operating_gap",
-                "objective_id": "obj.1_02a_income_statements_illustrations",
-                "concept_id": "concept.cogs_and_gross_margin",
-                "statement": "Diagnose why a young company can earn healthy gross margins while posting deep operating losses.",
-                "evidence_hint": "Separates direct product or service costs (COGS) from heavy customer-acquisition and corporate overhead (SG&A and R&D) using Peloton's FY2019 figures."
-              },
-              {
-                "goal_id": "goal.1_02a_operating_leverage_lifecycle",
-                "objective_id": "obj.1_02a_income_statements_illustrations",
-                "concept_id": "concept.operating_income_ebit",
-                "statement": "Explain how fixed overhead creates operating leverage and why operating margins widen from young to mature firms.",
-                "evidence_hint": "Traces how a 20% revenue increase swings Peloton's operating profit sharply because fixed overhead stays flat, and contrasts that with mature Coca-Cola's 27.1% operating margin."
-              },
-              {
-                "goal_id": "goal.1_02a_effective_vs_marginal_tax",
-                "objective_id": "obj.1_02a_income_statements_illustrations",
-                "concept_id": "concept.effective_vs_marginal_tax",
-                "statement": "Contrast effective tax rates reported on the income statement with statutory marginal tax rates applied to incremental profits.",
-                "evidence_hint": "Explains why Coca-Cola (16.7%) and Netflix (9.5%) report effective rates below the 21% U.S. statutory rate, and identifies when marginal rates apply."
-              }
-            ],
-            "optional_practice": [
-              {
-                "practice_id": "prac.1_02a_retailer_margin_gap",
-                "concept_id": "concept.operating_income_ebit",
-                "prompt": "Harbor Home Goods reports $400M in annual revenue, $220M in Cost of Goods Sold, and $160M in Selling, General, and Administrative overhead. That gives a 45% gross margin ($180M) but only a 5% operating margin ($20M). What is the clearest diagnosis of this wide gap?",
-                "expected_idea": "Heavy fixed store, marketing, and corporate overhead consumes almost all of gross profit, creating high operating leverage.",
-                "choices": [
-                  "Heavy fixed store, marketing, and corporate overhead consumes almost all of gross profit, creating high operating leverage.",
-                  "Harbor Home Goods is losing money on every item it sells before paying rent or staff.",
-                  "Income taxes are unusually high and are reducing operating income by 40 percentage points.",
-                  "Inventory costs are misclassified inside financing expense instead of Cost of Goods Sold."
-                ],
-                "correct_choice": "Heavy fixed store, marketing, and corporate overhead consumes almost all of gross profit, creating high operating leverage."
-              },
-              {
-                "practice_id": "prac.1_02a_marginal_tax_rate",
-                "concept_id": "concept.effective_vs_marginal_tax",
-                "prompt": "Ridgeview Software reports $100M in pretax income and $11M in income tax expense (an 11% effective tax rate) thanks to prior loss carryforwards, while its home country's statutory marginal tax rate is 21%. Once carryforwards are used up, how much tax will an extra $10M of taxable profit trigger?",
-                "expected_idea": "$2.1M, because incremental taxable income is taxed at the 21% marginal rate rather than the 11% historical effective rate.",
-                "choices": [
-                  "$1.1M, because the historical 11% effective tax rate applies forever to every new dollar earned.",
-                  "$2.1M, because incremental taxable income is taxed at the 21% marginal rate rather than the 11% historical effective rate.",
-                  "$0.0M, because software companies do not pay cash income taxes on operating profit.",
-                  "$3.2M, because both the 11% effective rate and the 21% marginal rate apply together."
-                ],
-                "correct_choice": "$2.1M, because incremental taxable income is taxed at the 21% marginal rate rather than the 11% historical effective rate."
-              }
-            ]
-          }
+          ]
         },
         {
           "session": {
@@ -511,17 +148,12 @@
             "track_id": "track.1_accounting",
             "order": 5,
             "title": "3. Balance Sheets: Asset Base and Debt Due",
+            "name": "What a business owns, and what it owes",
             "summary": "Understand what a balance sheet really measures (historical cost vs. fair value), why goodwill is a plug number, how debt differs from equity, and what working capital ties up.",
             "lesson_id": "lesson.1_03_balance_sheets",
             "objective_ids": [
               "obj.1_03_balance_sheets"
-            ],
-            "callbacks": [
-              "concept.three_statement_links",
-              "concept.income_statement"
-            ],
-            "has_test": true,
-            "is_capstone": false
+            ]
           },
           "objectives": [
             {
@@ -537,111 +169,7 @@
               "critical": false,
               "outcome_ref": 1
             }
-          ],
-          "lesson": {
-            "lesson_id": "lesson.1_03_balance_sheets",
-            "session_id": "session.1_03_balance_sheets",
-            "pedagogy_version": "v2_ladder",
-            "beats": [],
-            "rungs": [
-              {
-                "rung": 1,
-                "title": "Assets on one side, debt and owner claims on the other",
-                "guiding_question": "After the Neighborhood Clinic puts in $100,000 of owner cash, borrows an $80,000 bank loan, earns $26,000 profit, and buys a $120,000 scanner, why does the scanner stay on the books at historical cost rather than today's resale bid?",
-                "summary": "Build the clinic's balance sheet snapshot: $206,000 Total Assets ($58,000 bank cash, $28,000 unpaid customer invoices, and $120,000 diagnostic equipment) equal $80,000 bank debt plus $126,000 owner equity ($100,000 contributed capital plus $26,000 retained profit). Contrast historical-cost accounting with market value, and separate Debt (a fixed contractual promise with priority in distress) from Equity (the residual claim that absorbs upside and downside).",
-                "concept_ids": [
-                  "concept.balance_sheet",
-                  "concept.debt_vs_equity"
-                ],
-                "starter_macro": "clinic_scenario",
-                "source_refs": []
-              },
-              {
-                "rung": 2,
-                "title": "How receivables tie up working capital and depreciation wears down assets",
-                "guiding_question": "When the clinic grows billed sales to $40,000 in unpaid receivables while equipment depreciates over its useful life, how do working capital and depreciation reshape the Balance Sheet?",
-                "summary": "Explore the second clinic scenario ($50,000 revenue with $40,000 sitting in unpaid receivables, $20,000 operating expenses, $100,000 equipment, $210,000 Assets = $80,000 Debt + $130,000 Equity, yet -$10,000 operating cash flow). Define Non-Cash Working Capital as operating current assets (receivables and inventory) minus non-debt current liabilities (accounts payable), deliberately excluding cash and short-term debt. Pair that with straight-line depreciation, which reduces Net PP&E each year by accumulated depreciation without representing a market appraisal.",
-                "concept_ids": [
-                  "concept.working_capital",
-                  "concept.depreciation_amortization"
-                ],
-                "starter_macro": "clinic_scenario",
-                "source_refs": []
-              },
-              {
-                "rung": 3,
-                "title": "Read Coca-Cola's FY2019 Balance Sheet like Damodaran",
-                "guiding_question": "Coca-Cola lists $86,381M of Total Assets, $65,283M of Total Liabilities (including $42,763M of total debt), $16,764M of Goodwill, and $21,098M of Book Equity. Why is Book Equity only a small fraction of what investors pay for the company?",
-                "summary": "Walk through Coca-Cola's FY2019 Form 10-K Balance Sheet: $11,175M cash and marketable securities, $3,971M receivables, $3,379M inventory, $10,838M Net PP&E, and $16,764M Goodwill — an accounting plug recording what Coca-Cola paid above the fair value of identifiable net assets in past acquisitions, not an appraisal of the Coke brand. On the right side sit $65,283M Total Liabilities (including $15,247M short-term debt and $27,516M long-term debt, or $42,763M total debt) and $21,098M Book Equity. Reinforce why historical cost, depreciation, and unrecorded brand power separate accounting book value from market value.",
-                "concept_ids": [
-                  "concept.balance_sheet",
-                  "concept.debt_vs_equity",
-                  "concept.working_capital",
-                  "concept.depreciation_amortization"
-                ],
-                "starter_macro": "three_statements",
-                "source_refs": []
-              }
-            ],
-            "learning_goals": [
-              {
-                "goal_id": "goal.1_03_historical_cost_and_goodwill",
-                "objective_id": "obj.1_03_balance_sheets",
-                "concept_id": "concept.balance_sheet",
-                "statement": "Explain why balance sheet assets reflect historical cost and why goodwill is an acquisition accounting plug rather than brand market value.",
-                "evidence_hint": "Separates recorded book value from market value and describes goodwill as purchase price paid above acquired net assets."
-              },
-              {
-                "goal_id": "goal.1_03_debt_vs_equity_claims",
-                "objective_id": "obj.1_03_balance_sheets",
-                "concept_id": "concept.debt_vs_equity",
-                "statement": "Distinguish contractual debt claims from residual shareholders' equity on a balance sheet.",
-                "evidence_hint": "Identifies fixed repayment obligations and senior priority for lenders versus residual ownership claims for equity holders."
-              },
-              {
-                "goal_id": "goal.1_03_non_cash_working_capital",
-                "objective_id": "obj.1_03_balance_sheets",
-                "concept_id": "concept.working_capital",
-                "statement": "Compute Non-Cash Working Capital by excluding cash and short-term debt from current assets and current liabilities.",
-                "evidence_hint": "Includes operating items like receivables, inventory, and accounts payable while explicitly leaving out cash and short-term borrowings."
-              },
-              {
-                "goal_id": "goal.1_03_depreciation_book_value",
-                "objective_id": "obj.1_03_balance_sheets",
-                "concept_id": "concept.depreciation_amortization",
-                "statement": "Trace how accumulated depreciation systematically reduces an asset's net book value over its useful life.",
-                "evidence_hint": "Computes net book value as original cost minus accumulated depreciation and notes that it does not track secondhand resale prices."
-              }
-            ],
-            "optional_practice": [
-              {
-                "practice_id": "prac.1_03_garage_lift_depreciation",
-                "concept_id": "concept.depreciation_amortization",
-                "prompt": "Northside Auto Garage buys a hydraulic lift for $50,000, expects a 5-year useful life with $0 salvage value, and uses straight-line depreciation ($10,000 per year). Two full years later, a neighboring shop offers $38,000 for it. Under conventional historical-cost accounting, what net book value appears on Northside's Balance Sheet?",
-                "expected_idea": "$30,000, because original cost ($50,000) minus two years of accumulated depreciation ($20,000) equals $30,000 regardless of the resale offer.",
-                "choices": [
-                  "$50,000, because fixed equipment stays at purchase price until sold.",
-                  "$38,000, because balance sheets immediately mark equipment to the highest outside offer.",
-                  "$30,000, because original cost ($50,000) minus two years of accumulated depreciation ($20,000) equals $30,000 regardless of the resale offer.",
-                  "$20,000, because the balance sheet reports only accumulated depreciation."
-                ],
-                "correct_choice": "$30,000, because original cost ($50,000) minus two years of accumulated depreciation ($20,000) equals $30,000 regardless of the resale offer."
-              },
-              {
-                "practice_id": "prac.1_03_non_cash_working_capital",
-                "concept_id": "concept.working_capital",
-                "prompt": "Maple Hardware reports $30M in cash, $25M in accounts receivable, $35M in inventory, $20M in accounts payable, and $15M in short-term bank debt. Using Damodaran's valuation definition, what is Maple Hardware's Non-Cash Working Capital?",
-                "expected_idea": "$40M, computed as ($25M receivables + $35M inventory) minus $20M accounts payable, excluding both cash and short-term bank debt.",
-                "choices": [
-                  "$55M, computed as all current assets ($90M) minus all current liabilities ($35M).",
-                  "$40M, computed as ($25M receivables + $35M inventory) minus $20M accounts payable, excluding both cash and short-term bank debt.",
-                  "$25M, computed by subtracting short-term bank debt ($15M) from receivables and inventory minus payables.",
-                  "$70M, computed as cash plus receivables plus inventory minus accounts payable."
-                ],
-                "correct_choice": "$40M, computed as ($25M receivables + $35M inventory) minus $20M accounts payable, excluding both cash and short-term bank debt."
-              }
-            ]
-          }
+          ]
         },
         {
           "session": {
@@ -650,17 +178,12 @@
             "track_id": "track.1_accounting",
             "order": 6,
             "title": "3A. Balance Sheets: Illustrations",
+            "name": "What Toyota and Coca-Cola really own",
             "summary": "Inspect real balance sheets across company stages: Peloton's negative book equity, Netflix's $24.5B content library and debt, and why cash and debt are the cleanest lines.",
             "lesson_id": "lesson.1_03a_balance_sheets_illustrations",
             "objective_ids": [
               "obj.1_03a_balance_sheets_illustrations"
-            ],
-            "callbacks": [
-              "concept.income_statement",
-              "concept.cogs_and_gross_margin"
-            ],
-            "has_test": true,
-            "is_capstone": false
+            ]
           },
           "objectives": [
             {
@@ -675,103 +198,7 @@
               "critical": false,
               "outcome_ref": 1
             }
-          ],
-          "lesson": {
-            "lesson_id": "lesson.1_03a_balance_sheets_illustrations",
-            "session_id": "session.1_03a_balance_sheets_illustrations",
-            "pedagogy_version": "v2_ladder",
-            "beats": [],
-            "rungs": [
-              {
-                "rung": 1,
-                "title": "Peloton's pre-IPO stockholders' deficit with $378.1M in cash",
-                "guiding_question": "On June 30, 2019, Peloton held $864.5M in assets (including $378.1M in cash and marketable securities) against $462.0M in liabilities — yet its S-1 reported a -$538.6M stockholders' deficit. How can both be true at once?",
-                "summary": "Focus on Peloton's June 30, 2019 S-1 Balance Sheet alone: $864.5M Total Assets ($378.1M cash and marketable securities, $136.6M inventory, $249.7M Net PP&E) exceed $462.0M Total Liabilities (including $90.8M customer deposits and deferred revenue) by $402.5M. The missing bridge is $941.1M of Redeemable Convertible Preferred Stock sitting between liabilities and common equity, leaving a -$538.6M common stockholders' deficit from early losses. Once those preferred shares convert to common stock at IPO, pro forma book equity flips cleanly to +$402.5M — proving negative book equity does not automatically mean bankruptcy.",
-                "concept_ids": [
-                  "concept.balance_sheet",
-                  "concept.debt_vs_equity"
-                ],
-                "starter_macro": "three_statements",
-                "source_refs": []
-              },
-              {
-                "rung": 2,
-                "title": "Where Netflix's $24.5B content library and $925M deferred revenue live",
-                "guiding_question": "A streaming business owns few factories, yet its Balance Sheet holds tens of billions in assets and customer prepayments. How do you classify Netflix's unusual lines?",
-                "summary": "Sort six audited Netflix FY2019 Form 10-K line items to build intuition for modern intangible-heavy balance sheets. Highlight two key Balance Sheet entries: Non-Current Content Assets ($24,505M) represent capitalized shows and films waiting to be amortized over future viewer years, while Deferred Revenue ($925M) represents monthly membership fees already collected in cash before the viewing month is delivered — an operating liability that lowers working capital rather than financial debt.",
-                "concept_ids": [
-                  "concept.balance_sheet",
-                  "concept.working_capital"
-                ],
-                "starter_macro": "statement_sorter",
-                "source_refs": []
-              },
-              {
-                "rung": 3,
-                "title": "Compare Peloton and Netflix: why cash and debt are the cleanest numbers",
-                "guiding_question": "Across Peloton's hardware-plus-subscription balance sheet and Netflix's $34.0B content-heavy balance sheet, which two lines can an analyst trust most directly?",
-                "summary": "Contrast Peloton ($864.5M assets, $378.1M cash, $462.0M liabilities, $402.5M pro forma equity) against Netflix FY2019 ($33,975.7M Total Assets, where $24,504.6M — 72.1% — is non-current content assets versus just $565.2M PP&E; $5,018.4M cash; $7,582.2M book equity). On Netflix's $26,393.6M liability side, cleanly separate $14,759.3M Long-Term Debt (contractual borrowing) from operating obligations like $4,413.6M current content liabilities, $3,334.3M non-current content liabilities, and $924.7M deferred revenue. Anchor Damodaran's takeaway: because historical assets carry accounting judgment while cash and contractual debt sit closest to current reality, cash and true interest-bearing debt are the cleanest lines on any balance sheet.",
-                "concept_ids": [
-                  "concept.debt_vs_equity",
-                  "concept.balance_sheet",
-                  "concept.working_capital"
-                ],
-                "starter_macro": "three_statements",
-                "source_refs": []
-              }
-            ],
-            "learning_goals": [
-              {
-                "goal_id": "goal.1_03a_negative_book_equity",
-                "objective_id": "obj.1_03a_balance_sheets_illustrations",
-                "concept_id": "concept.balance_sheet",
-                "statement": "Diagnose how accumulated losses or redeemable preferred stock can produce negative book equity even when a company holds substantial cash.",
-                "evidence_hint": "Explains Peloton's -$538.6M S-1 stockholders' deficit alongside $941.1M redeemable preferred stock and $378.1M cash without equating negative book equity to insolvency."
-              },
-              {
-                "goal_id": "goal.1_03a_unusual_assets_and_deferred_rev",
-                "objective_id": "obj.1_03a_balance_sheets_illustrations",
-                "concept_id": "concept.working_capital",
-                "statement": "Interpret industry-specific operating assets like streaming content libraries and operating liabilities like customer deposits and deferred revenue.",
-                "evidence_hint": "Identifies Netflix's $24,504.6M content library as its primary operating asset and explains why prepaid deferred revenue acts as helpful working-capital float."
-              },
-              {
-                "goal_id": "goal.1_03a_separate_true_debt",
-                "objective_id": "obj.1_03a_balance_sheets_illustrations",
-                "concept_id": "concept.debt_vs_equity",
-                "statement": "Separate true interest-bearing debt from operating liabilities and explain why cash and debt are the cleanest balance sheet figures.",
-                "evidence_hint": "Distinguishes Netflix's $14,759.3M long-term debt from content liabilities and deferred revenue, and notes that cash and debt best reflect current contractual reality."
-              }
-            ],
-            "optional_practice": [
-              {
-                "practice_id": "prac.1_03a_distributor_deficit_conversion",
-                "concept_id": "concept.balance_sheet",
-                "prompt": "Crestline Medical Distributors holds $120M in Total Assets, $75M in Total Liabilities, $85M in Redeemable Convertible Preferred Stock, and a -$40M common stockholders' deficit right before its IPO. What happens to Crestline's common book equity when the preferred stock converts into common shares at IPO?",
-                "expected_idea": "Book equity flips from -$40M to +$45M ($120M assets minus $75M liabilities), showing the pre-IPO deficit came from mezzanine preferred classification rather than insolvency.",
-                "choices": [
-                  "Book equity stays at -$40M because preferred stock conversion never affects equity.",
-                  "Book equity drops to -$125M because preferred shares become new long-term debt.",
-                  "Book equity flips from -$40M to +$45M ($120M assets minus $75M liabilities), showing the pre-IPO deficit came from mezzanine preferred classification rather than insolvency.",
-                  "Total assets must increase by $85M to balance the conversion."
-                ],
-                "correct_choice": "Book equity flips from -$40M to +$45M ($120M assets minus $75M liabilities), showing the pre-IPO deficit came from mezzanine preferred classification rather than insolvency."
-              },
-              {
-                "practice_id": "prac.1_03a_distributor_wc_and_debt",
-                "concept_id": "concept.debt_vs_equity",
-                "prompt": "Crestline Medical Distributors reports $22M cash, $18M receivables, $14M inventory, $20M accounts payable, $16M customer deposits (deferred revenue), $10M short-term bank notes, and $60M long-term bonds. What are its Non-Cash Working Capital and its total interest-bearing debt?",
-                "expected_idea": "-$4M Non-Cash Working Capital (($18M + $14M) - ($20M + $16M)) and $70M interest-bearing debt ($10M bank notes + $60M bonds).",
-                "choices": [
-                  "-$4M Non-Cash Working Capital (($18M + $14M) - ($20M + $16M)) and $70M interest-bearing debt ($10M bank notes + $60M bonds).",
-                  "+$8M Non-Cash Working Capital and $106M total debt including payables and customer deposits.",
-                  "+$18M Non-Cash Working Capital (including cash) and $60M total debt (excluding short-term bank notes).",
-                  "-$14M Non-Cash Working Capital and $86M total debt including customer deposits."
-                ],
-                "correct_choice": "-$4M Non-Cash Working Capital (($18M + $14M) - ($20M + $16M)) and $70M interest-bearing debt ($10M bank notes + $60M bonds)."
-              }
-            ]
-          }
+          ]
         },
         {
           "session": {
@@ -780,17 +207,12 @@
             "track_id": "track.1_accounting",
             "order": 7,
             "title": "4. Cash Flow Statements: Cash In and Out",
+            "name": "Where did the cash go?",
             "summary": "Read the checkbook statement across Operations, Investing, and Financing, see why growing working capital drains cash, and compare dividends against share buybacks.",
             "lesson_id": "lesson.1_04_cashflow_statements",
             "objective_ids": [
               "obj.1_04_cashflow_statements"
-            ],
-            "callbacks": [
-              "concept.cogs_and_gross_margin",
-              "concept.balance_sheet"
-            ],
-            "has_test": true,
-            "is_capstone": false
+            ]
           },
           "objectives": [
             {
@@ -806,112 +228,7 @@
               "critical": true,
               "outcome_ref": 1
             }
-          ],
-          "lesson": {
-            "lesson_id": "lesson.1_04_cashflow_statements",
-            "session_id": "session.1_04_cashflow_statements",
-            "pedagogy_version": "v2_ladder",
-            "beats": [],
-            "rungs": [
-              {
-                "rung": 1,
-                "title": "Follow the clinic checkbook across Operations, Investing, and Financing",
-                "guiding_question": "The Neighborhood Clinic reported $18,000 in profit and borrowed an $80,000 bank loan, yet its bank balance dropped by $47,000 to $53,000. Where did every dollar of cash go?",
-                "summary": "Walk through the clinic's three cash buckets: starting from $100,000 cash, Operations produced -$7,000 ($18,000 profit minus $25,000 still uncollected in Receivables), Investing spent -$120,000 on diagnostic equipment, and Financing brought in +$80,000 from a bank loan — a -$47,000 net cash change to $53,000 ending cash. Show how the Cash Flow Statement acts as the company's checkbook, translating accrual profit back into actual bank inflows and outflows.",
-                "concept_ids": [
-                  "concept.cash_flow_statement",
-                  "concept.accrual_vs_cash"
-                ],
-                "starter_macro": "clinic_scenario",
-                "source_refs": []
-              },
-              {
-                "rung": 2,
-                "title": "Reconcile profit to cash over four quarters: non-cash add-backs, working capital, and CapEx",
-                "guiding_question": "Why does Free Cash Flow plunge to -$17,000 in Quarter 1 while Accrual Profit shows +$13,000 — yet both land on the exact same $70,000 after four quarters?",
-                "summary": "Explore the four-quarter clinic cash waterfall with $20,000 upfront equipment spending and a one-quarter collection lag. In Quarter 1, upfront capital spending and unpaid receivables pull cash flow sharply below profit; over all four quarters, once bills collect and equipment depreciates completely, cumulative accrual profit and cumulative free cash flow converge to $70,000. Lock in the Operating Cash Flow bridge: start with Net Income, add back non-cash charges like depreciation, subtract increases in receivables or inventory (cash tied up), and add increases in accounts payable (cash kept longer).",
-                "concept_ids": [
-                  "concept.accrual_vs_cash",
-                  "concept.working_capital",
-                  "concept.capex_and_reinvestment"
-                ],
-                "starter_macro": "accrual_vs_cash",
-                "source_refs": []
-              },
-              {
-                "rung": 3,
-                "title": "Coca-Cola's FY2019 checkbook: CapEx, dividends, and share buybacks",
-                "guiding_question": "Coca-Cola generated $10,471M of Operating Cash Flow in FY2019, yet its cash balance fell by $2,581M. Is a shrinking bank balance here a warning sign or a sign of strength?",
-                "summary": "Trace Coca-Cola's FY2019 Cash Flow Statement: $8,985M audited net income plus $1,365M depreciation and operating adjustments yield +$10,471M Operating Cash Flow. Investing Cash Flow is -$3,976M (including -$2,054M CapEx for plants and equipment), leaving strong internal cash surplus. Financing Cash Flow is -$9,004M because Coca-Cola returned -$6,845M in cash dividends and -$1,103M in net share buybacks (plus -$72M currency impact = -$2,581M net cash change). Contrast sticky cash dividends with flexible buybacks, and show why diagnosing the cause of a cash drop matters more than the sign alone.",
-                "concept_ids": [
-                  "concept.cash_flow_statement",
-                  "concept.accrual_vs_cash",
-                  "concept.capex_and_reinvestment",
-                  "concept.working_capital"
-                ],
-                "starter_macro": "three_statements",
-                "source_refs": []
-              }
-            ],
-            "learning_goals": [
-              {
-                "goal_id": "goal.1_04_ocf_reconciliation",
-                "objective_id": "obj.1_04_cashflow_statements",
-                "concept_id": "concept.accrual_vs_cash",
-                "statement": "Reconcile Net Income to Operating Cash Flow by adding back non-cash expenses and adjusting for working-capital shifts.",
-                "evidence_hint": "Adds back depreciation or amortization and applies the correct cash signs for changes in receivables, inventory, and payables."
-              },
-              {
-                "goal_id": "goal.1_04_working_capital_cash_sign",
-                "objective_id": "obj.1_04_cashflow_statements",
-                "concept_id": "concept.working_capital",
-                "statement": "Explain why rising inventory or receivables drains cash while rising accounts payable preserves cash.",
-                "evidence_hint": "States clearly that a growing operating current asset is a cash outflow and a growing operating current liability is a cash inflow."
-              },
-              {
-                "goal_id": "goal.1_04_capex_investing_bucket",
-                "objective_id": "obj.1_04_cashflow_statements",
-                "concept_id": "concept.capex_and_reinvestment",
-                "statement": "Distinguish upfront capital expenditures in Investing Cash Flow from gradual depreciation on the Income Statement.",
-                "evidence_hint": "Explains why buying long-lived equipment hits cash immediately in Investing Cash Flow while depreciation spreads the accounting expense over years."
-              },
-              {
-                "goal_id": "goal.1_04_financing_payouts",
-                "objective_id": "obj.1_04_cashflow_statements",
-                "concept_id": "concept.cash_flow_statement",
-                "statement": "Classify debt issuance, debt repayment, cash dividends, and share buybacks inside Financing Cash Flow and interpret why cash rose or fell.",
-                "evidence_hint": "Distinguishes healthy cash returns to shareholders (dividends and buybacks) from operating cash burn when interpreting a lower ending cash balance."
-              }
-            ],
-            "optional_practice": [
-              {
-                "practice_id": "prac.1_04_inventory_wc_ocf_bridge",
-                "concept_id": "concept.working_capital",
-                "prompt": "Valley Foods Wholesale reports $12M in Net Income and $3M in depreciation. During the year, inventory rises by $5M, accounts receivable rise by $2M, and accounts payable rise by $3M. What is Valley Foods' Operating Cash Flow?",
-                "expected_idea": "$11M, computed as $12M Net Income + $3M depreciation - $5M inventory increase - $2M receivables increase + $3M payables increase.",
-                "choices": [
-                  "$19M, because rising inventory and receivables add to operating cash flow.",
-                  "$15M, because working-capital changes only appear inside Investing Cash Flow.",
-                  "$11M, computed as $12M Net Income + $3M depreciation - $5M inventory increase - $2M receivables increase + $3M payables increase.",
-                  "$5M, because depreciation and payables increases both subtract cash."
-                ],
-                "correct_choice": "$11M, computed as $12M Net Income + $3M depreciation - $5M inventory increase - $2M receivables increase + $3M payables increase."
-              },
-              {
-                "practice_id": "prac.1_04_distribution_cash_drop",
-                "concept_id": "concept.cash_flow_statement",
-                "prompt": "Pinecrest Bottling reports +$90M Operating Cash Flow, -$20M CapEx, -$55M cash dividends, and -$30M share buybacks, leaving its year-end bank balance $15M lower than last year. What is the right takeaway from that -$15M drop in cash?",
-                "expected_idea": "Pinecrest generated $70M of cash after CapEx and deliberately returned $85M to shareholders, signaling mature cash distribution rather than operating distress.",
-                "choices": [
-                  "Pinecrest is burning cash in its core business and will soon run out of money.",
-                  "Pinecrest generated $70M of cash after CapEx and deliberately returned $85M to shareholders, signaling mature cash distribution rather than operating distress.",
-                  "Dividends and buybacks should have been subtracted from Operating Cash Flow before reporting $90M.",
-                  "CapEx exceeded Operating Cash Flow, forcing Pinecrest to sell factories."
-                ],
-                "correct_choice": "Pinecrest generated $70M of cash after CapEx and deliberately returned $85M to shareholders, signaling mature cash distribution rather than operating distress."
-              }
-            ]
-          }
+          ]
         },
         {
           "session": {
@@ -920,17 +237,12 @@
             "track_id": "track.1_accounting",
             "order": 8,
             "title": "4A. Cash Flow Statements: Illustrations",
+            "name": "Following the cash at real companies",
             "summary": "Compare real cash-flow signatures across the life cycle: Peloton funding negative cash flow with investors, Netflix spending $13.9B on shows, and Coca-Cola's cash machine.",
             "lesson_id": "lesson.1_04a_cashflow_statements_illustrations",
             "objective_ids": [
               "obj.1_04a_cashflow_statements_illustrations"
-            ],
-            "callbacks": [
-              "concept.balance_sheet",
-              "concept.debt_vs_equity"
-            ],
-            "has_test": true,
-            "is_capstone": false
+            ]
           },
           "objectives": [
             {
@@ -945,103 +257,7 @@
               "critical": false,
               "outcome_ref": 1
             }
-          ],
-          "lesson": {
-            "lesson_id": "lesson.1_04a_cashflow_statements_illustrations",
-            "session_id": "session.1_04a_cashflow_statements_illustrations",
-            "pedagogy_version": "v2_ladder",
-            "beats": [],
-            "rungs": [
-              {
-                "rung": 1,
-                "title": "Netflix's $4.7B profit-to-cash gap inside Operating Cash Flow",
-                "guiding_question": "In FY2019, Netflix reported +$1,866.9M in audited Net Income yet burned -$2,887.3M in Operating Cash Flow. How can a highly profitable streamer run nearly $2.9B negative in operating cash?",
-                "summary": "Examine Netflix's FY2019 Form 10-K alone first: audited Net Income was +$1,866.9M, yet Operating Cash Flow was -$2,887.3M because U.S. accounting rules place Additions to Streaming Content Assets (-$13,916.7M) inside Operating Cash Flow while Amortization of Streaming Content Assets adds back +$9,216.2M. Preserve that GAAP operating classification while explaining the economic reality: spending $13.9B upfront on original shows acts like growth reinvestment (far larger than Netflix's -$253.0M PP&E CapEx inside -$387.1M Investing Cash Flow), requiring +$4,469.3M in debt issuance (inside +$4,505.7M Financing Cash Flow) to lift ending cash by +$1,231.7M to $5,018.4M.",
-                "concept_ids": [
-                  "concept.capex_and_reinvestment",
-                  "concept.cash_flow_statement"
-                ],
-                "starter_macro": "three_statements",
-                "source_refs": []
-              },
-              {
-                "rung": 2,
-                "title": "Track Netflix's content dollars across all three statements",
-                "guiding_question": "When Netflix borrows $4.5B and spends $13.9B making new shows, which lines land on the Cash Flow Statement, which stay on the Balance Sheet, and which touch the Income Statement?",
-                "summary": "Sort six real Netflix FY2019 Form 10-K line items to see how growth reinvestment links all three statements: cash outlays for Additions to Streaming Content (-$13,917M) and Proceeds from Debt Issuance ($4,469M) appear on the Cash Flow Statement; unamortized Non-Current Content Assets ($24,505M) and prepaid Deferred Revenue ($925M) sit on the Balance Sheet; Streaming Revenues ($20,156M) and Interest Expense ($626M) flow through the Income Statement.",
-                "concept_ids": [
-                  "concept.three_statement_links",
-                  "concept.cash_flow_statement"
-                ],
-                "starter_macro": "statement_sorter",
-                "source_refs": []
-              },
-              {
-                "rung": 3,
-                "title": "Read corporate life-cycle signatures: Netflix, Peloton, and Coca-Cola",
-                "guiding_question": "How do the three cash-flow signs (Operating, Investing, Financing) tell you whether a company is in early build-out, heavy growth reinvestment, or mature cash return?",
-                "summary": "Compare Netflix's growth-reinvestment signature (-$2,887.3M Operating, -$387.1M Investing, +$4,505.7M Financing from debt — alongside young Peloton's -$108.6M Operating, -$297.5M Investing, +$417.2M equity-funded Financing) directly against mature Coca-Cola's cash-machine signature (+$10,471M Operating, -$3,976M Investing with -$2,054M CapEx, -$9,004M Financing returning -$6,845M dividends and -$1,103M buybacks). Show how reading (-, -, +) versus (+, -, -) together reveals both life-cycle stage and true reinvestment burden without being fooled by narrow PP&E CapEx labels.",
-                "concept_ids": [
-                  "concept.capex_and_reinvestment",
-                  "concept.cash_flow_statement",
-                  "concept.three_statement_links"
-                ],
-                "starter_macro": "three_statements",
-                "source_refs": []
-              }
-            ],
-            "learning_goals": [
-              {
-                "goal_id": "goal.1_04a_content_reinvestment_gap",
-                "objective_id": "obj.1_04a_cashflow_statements_illustrations",
-                "concept_id": "concept.capex_and_reinvestment",
-                "statement": "Explain why Netflix's -$13.9B content additions create a wide gap between accounting profit and Operating Cash Flow while functioning economically as growth reinvestment.",
-                "evidence_hint": "Notes that U.S. GAAP classifies content additions inside Operating Cash Flow and compares -$13.9B upfront spend against +$9.2B content amortization."
-              },
-              {
-                "goal_id": "goal.1_04a_lifecycle_cash_signatures",
-                "objective_id": "obj.1_04a_cashflow_statements_illustrations",
-                "concept_id": "concept.cash_flow_statement",
-                "statement": "Diagnose a company's corporate life-cycle stage from the signs of its Operating, Investing, and Financing cash flows.",
-                "evidence_hint": "Contrasts young or heavy-reinvestment (-, -, +) profiles funded by debt or equity (Peloton, Netflix) with mature (+, -, -) cash-return profiles (Coca-Cola)."
-              },
-              {
-                "goal_id": "goal.1_04a_cross_statement_reinvestment",
-                "objective_id": "obj.1_04a_cashflow_statements_illustrations",
-                "concept_id": "concept.three_statement_links",
-                "statement": "Trace how financing inflows and capitalized reinvestment link the Cash Flow Statement back to Balance Sheet debt and long-lived assets.",
-                "evidence_hint": "Connects Netflix's +$4.5B debt issuance and -$13.9B content cash outlays to its $14.8B long-term debt and $24.5B content asset base."
-              }
-            ],
-            "optional_practice": [
-              {
-                "practice_id": "prac.1_04a_publisher_cash_shortfall",
-                "concept_id": "concept.capex_and_reinvestment",
-                "prompt": "Meridian Media Publishing reports $40M in Net Income, $110M in non-cash amortization of prior titles, and $185M in cash outlays for new title production (classified inside Operating Cash Flow under accounting rules), with no other working-capital changes. What is Meridian's Operating Cash Flow?",
-                "expected_idea": "-$35M, computed as $40M Net Income + $110M amortization - $185M cash spent on new titles.",
-                "choices": [
-                  "+$150M, because new title production cash outlays are always excluded from Operating Cash Flow.",
-                  "+$40M, because title amortization and new title spending cancel each other out automatically.",
-                  "-$35M, computed as $40M Net Income + $110M amortization - $185M cash spent on new titles.",
-                  "-$75M, because Net Income is ignored once title spending exceeds amortization."
-                ],
-                "correct_choice": "-$35M, computed as $40M Net Income + $110M amortization - $185M cash spent on new titles."
-              },
-              {
-                "practice_id": "prac.1_04a_publisher_lifecycle_signature",
-                "concept_id": "concept.cash_flow_statement",
-                "prompt": "Meridian Media Publishing posts -$35M Operating Cash Flow, -$15M Investing Cash Flow, and +$70M Financing Cash Flow from new debt and equity issuance, raising its bank cash by $20M. What does this (-, -, +) signature tell an analyst?",
-                "expected_idea": "Meridian is in a heavy growth-reinvestment phase relying on external capital to fund expansion, the mirror image of a mature (+, -, -) firm returning surplus cash to owners.",
-                "choices": [
-                  "Meridian is a mature cash cow returning surplus operating cash through dividends and buybacks.",
-                  "Meridian is in a heavy growth-reinvestment phase relying on external capital to fund expansion, the mirror image of a mature (+, -, -) firm returning surplus cash to owners.",
-                  "Because ending cash rose by $20M, Meridian's operations must be self-funding without outside capital.",
-                  "Meridian is liquidating its core operating assets to pay down debt."
-                ],
-                "correct_choice": "Meridian is in a heavy growth-reinvestment phase relying on external capital to fund expansion, the mirror image of a mature (+, -, -) firm returning surplus cash to owners."
-              }
-            ]
-          }
+          ]
         },
         {
           "session": {
@@ -1050,17 +266,12 @@
             "track_id": "track.1_accounting",
             "order": 9,
             "title": "5. Accounting Inconsistencies & Consequences",
+            "name": "Costs and debts the accounts miss",
             "summary": "Fix the four big places 20th-century manufacturing rules distort modern companies: deferred taxes, stock-based compensation, lease debt, and capitalizing R&D.",
             "lesson_id": "lesson.1_05_accounting_inconsistencies",
             "objective_ids": [
               "obj.1_05_accounting_inconsistencies"
-            ],
-            "callbacks": [
-              "concept.debt_vs_equity",
-              "concept.cash_flow_statement"
-            ],
-            "has_test": true,
-            "is_capstone": false
+            ]
           },
           "objectives": [
             {
@@ -1075,103 +286,7 @@
               "critical": false,
               "outcome_ref": 1
             }
-          ],
-          "lesson": {
-            "lesson_id": "lesson.1_05_accounting_inconsistencies",
-            "session_id": "session.1_05_accounting_inconsistencies",
-            "pedagogy_version": "v2_ladder",
-            "beats": [],
-            "rungs": [
-              {
-                "rung": 1,
-                "title": "Same Multi-Year Bet, Two Opposite Accounting Stories",
-                "guiding_question": "If a factory buys a 5-year machine for $100M while a drugmaker spends $100M on 5-year research, why do accounting rules spread the machine's cost across 5 years yet expense the entire research bill in Year 1?",
-                "summary": "Accounting rules built for factories capitalize physical equipment onto the Balance Sheet and spread depreciation over its useful life, while expensing multi-year research and development immediately because its payoff is uncertain. In the picture on screen, Amgen reports $0 Research Asset even after spending $3,030M on current R&D; capitalizing Amgen's R&D over 5 years uncovers an $8,993.6M Research Asset, raises R&D-adjusted EBIT from $5,594.0M to $6,098.2M (+$504.2M net lift), and lifts Book Equity from $17,869.0M to $26,862.6M.",
-                "concept_ids": [
-                  "concept.rd_and_lease_capitalization",
-                  "concept.operating_income_ebit"
-                ],
-                "starter_macro": "accounting_cleanup",
-                "source_refs": []
-              },
-              {
-                "rung": 2,
-                "title": "Capitalize R&D & Convert Leases Without Double-Counting Debt",
-                "guiding_question": "When you capitalize R&D onto the Balance Sheet or treat operating leases as debt, why can Operating Income rise at the exact same time Pre-Tax Return on Invested Capital falls — and what changes after the 2019 lease rule (ASC 842)?",
-                "summary": "Capitalizing R&D adds current R&D back to EBIT and subtracts amortization of past R&D, raising profit whenever research spending grows, while adding the unamortized Research Asset to Invested Capital — which pulls Amgen's Pre-Tax ROIC down from 25.44% to 19.69% on a 5-year life ($6,098.2M adjusted EBIT on $30,978.6M adjusted capital). Toggling the post-ASC 842 switch shows why checking the filing date matters whenever a company leases stores or offices: pre-2019 filings kept operating leases in footnotes and required capitalizing commitments onto debt, whereas post-2019 filings already include operating lease liabilities inside reported debt so adding footnote commitments again would double-count debt.",
-                "concept_ids": [
-                  "concept.rd_and_lease_capitalization",
-                  "concept.operating_income_ebit"
-                ],
-                "starter_macro": "accounting_cleanup",
-                "source_refs": []
-              },
-              {
-                "rung": 3,
-                "title": "Four Cleanups Before Comparing Any Company",
-                "guiding_question": "Which four accounting inconsistencies distort raw filings across modern firms — and what disciplined economic fix puts every business on a level field?",
-                "summary": "Damodaran's four cleanups turn accounting statements into comparable economic records: (1) capitalize multi-year R&D into a Research Asset; (2) treat multi-year operating leases as debt without double-counting post-ASC 842 liabilities, as seen on Nordstrom where $2,119M of leases already sit inside $4,795M total debt while reclassifying +$99.59M of imputed lease interest lifts EBIT from $784.0M to $883.59M; (3) separate accrual effective tax rates and deferred taxes from cash taxes paid and the marginal tax rate on the next dollar of profit; and (4) keep stock-based compensation as a real dilution expense instead of adding it back like depreciation.",
-                "concept_ids": [
-                  "concept.rd_and_lease_capitalization",
-                  "concept.effective_vs_marginal_tax",
-                  "concept.operating_income_ebit"
-                ],
-                "starter_macro": "accounting_cleanup",
-                "source_refs": []
-              }
-            ],
-            "learning_goals": [
-              {
-                "goal_id": "goal.1_05.rd_capitalization_effect",
-                "objective_id": "obj.1_05_accounting_inconsistencies",
-                "concept_id": "concept.rd_and_lease_capitalization",
-                "statement": "Explain why expensing multi-year R&D understates both Operating Income (when R&D is growing) and Invested Capital, and trace how capitalizing R&D changes EBIT (+Current R&D minus Amortization) and Book Equity (+Research Asset) without changing cash.",
-                "evidence_hint": "Learner traces both the profit numerator (EBIT rises when current R&D exceeds amortization) and the capital denominator (adding the Research Asset expands Invested Capital and can lower overstated ROIC), while noting cash balance is unchanged."
-              },
-              {
-                "goal_id": "goal.1_05.lease_debt_no_double_count",
-                "objective_id": "obj.1_05_accounting_inconsistencies",
-                "concept_id": "concept.operating_income_ebit",
-                "statement": "Explain why contractual operating leases behave like debt and why post-2019 filings (ASC 842 and IFRS 16) require verifying lease liabilities already on the Balance Sheet before adding debt.",
-                "evidence_hint": "Learner states that adding footnote lease present value on top of a post-2019 Balance Sheet double-counts debt, and explains that separating imputed lease interest out of operating expenses lifts stated EBIT."
-              },
-              {
-                "goal_id": "goal.1_05.tax_and_sbc_discipline",
-                "objective_id": "obj.1_05_accounting_inconsistencies",
-                "concept_id": "concept.effective_vs_marginal_tax",
-                "statement": "Explain why deferred taxes separate Income Statement tax expense from cash taxes paid and why effective tax rates differ from the marginal tax rate, while treating stock-based compensation as a real ownership-dilution expense rather than a non-cash addback.",
-                "evidence_hint": "Learner contrasts temporary effective tax rates and deferred tax timing with the statutory marginal rate on incremental profit, and explains that paying employees in stock dilutes owners unlike depreciation of a past asset."
-              }
-            ],
-            "optional_practice": [
-              {
-                "practice_id": "prac.1_05.software_rd_restatement",
-                "concept_id": "concept.rd_and_lease_capitalization",
-                "prompt": "A software firm reports EBIT of $120M after expensing $80M of current-year R&D. Over a 4-year amortizable life, amortization of prior R&D is $55M and the unamortized Research Asset is $150M. What is its Adjusted EBIT, and what happens to Book Equity?",
-                "expected_idea": "Adjusted EBIT equals $120M + $80M - $55M = $145M (+$25M net lift), and capitalizing unamortized prior R&D adds the $150M Research Asset directly to Book Equity and Invested Capital while leaving cash unchanged.",
-                "choices": [
-                  "Adjusted EBIT $145M; Book Equity increases by $150M",
-                  "Adjusted EBIT $95M; Book Equity decreases by $150M",
-                  "Adjusted EBIT $200M; Book Equity increases by $80M",
-                  "Adjusted EBIT $145M; Book Equity stays unchanged"
-                ],
-                "correct_choice": "Adjusted EBIT $145M; Book Equity increases by $150M"
-              },
-              {
-                "practice_id": "prac.1_05.lease_commitment_post_asc842",
-                "concept_id": "concept.operating_income_ebit",
-                "prompt": "A retailer's 2024 Balance Sheet already reports $600M in Operating Lease Liabilities alongside $900M in Long-Term Bonds. Its lease footnote shows $600M present value of future store lease commitments. What is the retailer's Total Lease-Adjusted Debt?",
-                "expected_idea": "Under post-2019 ASC 842 rules, the $600M present value of operating leases is already recognized on the Balance Sheet, so Total Lease-Adjusted Debt is $900M + $600M = $1,500M; adding the footnote figure again would double-count leases.",
-                "choices": [
-                  "$1,500M (count the $600M lease liability once)",
-                  "$2,100M (add the $600M footnote present value on top of the Balance Sheet)",
-                  "$900M (exclude operating lease liabilities from debt)",
-                  "$1,200M (count only half of lease liabilities as debt)"
-                ],
-                "correct_choice": "$1,500M (count the $600M lease liability once)"
-              }
-            ]
-          }
+          ]
         },
         {
           "session": {
@@ -1180,17 +295,12 @@
             "track_id": "track.1_accounting",
             "order": 10,
             "title": "5A. Accounting Inconsistencies: Illustrations",
+            "name": "Taxes, hidden promises and research",
             "summary": "Apply cleanup adjustments to real companies: Amgen's 10-year R&D capitalization, Nordstrom's post-ASC 842 store leases, Peloton's stock-pay addback, Netflix's $19.49B content obligations, and global cash versus book taxes.",
             "lesson_id": "lesson.1_05a_accounting_inconsistencies_illustrations",
             "objective_ids": [
               "obj.1_05a_accounting_inconsistencies_illustrations"
-            ],
-            "callbacks": [
-              "concept.cash_flow_statement",
-              "concept.capex_and_reinvestment"
-            ],
-            "has_test": true,
-            "is_capstone": false
+            ]
           },
           "objectives": [
             {
@@ -1204,107 +314,7 @@
               "critical": false,
               "outcome_ref": 1
             }
-          ],
-          "lesson": {
-            "lesson_id": "lesson.1_05a_accounting_inconsistencies_illustrations",
-            "session_id": "session.1_05a_accounting_inconsistencies_illustrations",
-            "pedagogy_version": "v2_ladder",
-            "beats": [],
-            "rungs": [
-              {
-                "rung": 1,
-                "title": "Amgen's Hidden $13.28B Research Asset",
-                "guiding_question": "Amgen spent $3,030.0M on current R&D and over $18B across the prior decade, yet its Balance Sheet shows $0 for internally built research — how large is the missing asset once capitalized over a 10-year drug life?",
-                "summary": "Focusing solely on Amgen's 10-year R&D exhibit, amortizing the prior decade of R&D spending ($663M up to $3,266M) produces $1,694.1M in current-year amortization and leaves $13,283.6M of unamortized Research Asset on the Balance Sheet. Replacing the $3,030.0M immediate expense with $1,694.1M amortization adds +$1,335.9M to Operating Income (lifting R&D-adjusted EBIT from $5,594.0M to $6,929.9M) and raises Book Equity from $17,869.0M to $31,152.6M.",
-                "concept_ids": [
-                  "concept.rd_and_lease_capitalization"
-                ],
-                "starter_macro": "accounting_cleanup",
-                "source_refs": []
-              },
-              {
-                "rung": 2,
-                "title": "Why Amgen's Profit Rises While Its ROIC Drops",
-                "guiding_question": "Slide Amgen's R&D amortizable life between 5 and 10 years: why does capitalizing R&D raise Amgen's operating profit by nearly a quarter yet pull Pre-Tax ROIC down from 25.44% to 19.65%?",
-                "summary": "At a 10-year life, capitalizing Amgen's R&D lifts EBIT by +23.9% ($5,594.0M to $6,929.9M) and Net Income ($4,196M to $5,532M), but adding the $13,283.6M Research Asset expands Invested Capital by +60.4% ($21,985M to $35,269M). Because the capital denominator grows much faster than the profit numerator, GAAP had overstated Amgen's profitability: Pre-Tax ROIC falls from 25.44% to 19.65% and ROE falls from 23.48% to 17.76% — a downward shift that still holds even if you shorten the life to 5 years (19.69% Pre-Tax ROIC).",
-                "concept_ids": [
-                  "concept.rd_and_lease_capitalization"
-                ],
-                "starter_macro": "accounting_cleanup",
-                "source_refs": []
-              },
-              {
-                "rung": 3,
-                "title": "Nordstrom Post-ASC 842 Leases, Peloton Stock Pay & Global Taxes",
-                "guiding_question": "Across real filings, how do Nordstrom's $2,119M already-recognized leases, Peloton's $89.5M stock-pay addback, and Dr. Reddy's negative book tax rate each trap an uncritical reader?",
-                "summary": "On Nordstrom's FY2019 Balance Sheet, $244M current and $1,875M non-current operating lease liabilities ($2,119M total, matching $2,701M of undiscounted commitments [$333M, $353M, $327M, $300M, $252M plus $1,136M thereafter] discounted at 4.7%) already sit alongside $2,676M long-term debt for $4,795M total debt; post-ASC 842 cleanup adds zero duplicate debt and only reclassifies +$99.59M imputed lease interest, lifting EBIT from $784.0M to $883.59M (Pre-Tax ROIC 15.93% to 17.96%). Separately, Peloton's FY2019 S-1 converts a -$195.6M Net Loss into -$71.3M Reported Adjusted EBITDA only by adding back $89.5M of stock-based compensation (stripping that dilution addback leaves -$160.8M), Netflix discloses $19.49B of streaming content obligations ($7.75B on-Balance-Sheet plus $11.74B off-Balance-Sheet) beyond its $14.76B long-term debt, and global filings show wide gaps between book and cash taxes — from Peloton (0.0%), Netflix (9.47% book rate, $658M DTA), and Coca-Cola (16.70%, -$2,284M DTL) to Toyota (28.88%), HSBC (34.76%), and Dr. Reddy's (-5.83% book credit despite paying ₹4,769M in cash taxes).",
-                "concept_ids": [
-                  "concept.rd_and_lease_capitalization",
-                  "concept.effective_vs_marginal_tax"
-                ],
-                "starter_macro": "accounting_cleanup",
-                "source_refs": []
-              }
-            ],
-            "learning_goals": [
-              {
-                "goal_id": "goal.1_05a.amgen_roic_paradox",
-                "objective_id": "obj.1_05a_accounting_inconsistencies_illustrations",
-                "concept_id": "concept.rd_and_lease_capitalization",
-                "statement": "Explain why capitalizing Amgen's 10-year R&D lifts EBIT (+$1,335.9M) yet lowers ROE (23.48% to 17.76%) and Pre-Tax ROIC (25.44% to 19.65% R&D-only).",
-                "evidence_hint": "Learner explains that adding the $13,283.6M Research Asset increases Invested Capital by +60.4% ($21,985M to $35,269M), outpacing the +23.9% EBIT increase and revealing that GAAP overstated Amgen's return on capital."
-              },
-              {
-                "goal_id": "goal.1_05a.nordstrom_post_asc842",
-                "objective_id": "obj.1_05a_accounting_inconsistencies_illustrations",
-                "concept_id": "concept.rd_and_lease_capitalization",
-                "statement": "Read Nordstrom's FY2019 post-ASC 842 lease schedule ($244M current plus $1,875M non-current = $2,119M already on the Balance Sheet) alongside $2,676M long-term debt without double-counting debt.",
-                "evidence_hint": "Learner verifies that Total Lease-Adjusted Debt stays $4,795M ($2,676M + $2,119M counted once) while reclassifying +$99.59M of imputed lease interest ($2,119M at 4.7%) lifts EBIT from $784.0M to $883.59M."
-              },
-              {
-                "goal_id": "goal.1_05a.peloton_sbc_addback_trap",
-                "objective_id": "obj.1_05a_accounting_inconsistencies_illustrations",
-                "concept_id": "concept.rd_and_lease_capitalization",
-                "statement": "Isolate and critique Peloton's FY2019 stock-based compensation addback ($89.5M), explaining why stripping it shifts Adjusted EBITDA from -$71.3M to -$160.8M.",
-                "evidence_hint": "Learner states that adding back $89.5M of stock pay cuts Peloton's reported operating loss by more than half while hiding recurring share dilution paid to employees in place of cash salaries."
-              },
-              {
-                "goal_id": "goal.1_05a.book_vs_cash_taxes",
-                "objective_id": "obj.1_05a_accounting_inconsistencies_illustrations",
-                "concept_id": "concept.effective_vs_marginal_tax",
-                "statement": "Compare effective book tax rates, deferred taxes, and cash taxes paid across global companies (such as Netflix, Coca-Cola, HSBC, and Dr. Reddy's) and explain why low or negative effective rates cannot be projected forever.",
-                "evidence_hint": "Learner notes that Dr. Reddy's -5.83% book rate reflects a tax credit even though it paid ₹4,769M in cash taxes, and Netflix's 9.47% rate reflects temporary timing/credits rather than its permanent marginal rate."
-              }
-            ],
-            "optional_practice": [
-              {
-                "practice_id": "prac.1_05a.fictional_rd_roic_shift",
-                "concept_id": "concept.rd_and_lease_capitalization",
-                "prompt": "Meridian Bio reports EBIT of $300M, Book Equity of $1,000M, zero debt, and zero cash (30.0% Pre-Tax ROIC) after expensing $150M of current R&D. Capitalizing its multi-year R&D yields $90M of current amortization and a $500M unamortized Research Asset. What are Meridian Bio's Adjusted EBIT and Adjusted Pre-Tax ROIC?",
-                "expected_idea": "Adjusted EBIT rises to $300M + $150M - $90M = $360M (+20%), while Adjusted Invested Capital expands to $1,000M + $500M = $1,500M (+50%), pulling Pre-Tax ROIC down from 30.0% to $360M / $1,500M = 24.0%.",
-                "choices": [
-                  "Adjusted EBIT $360M; Adjusted Pre-Tax ROIC drops to 24.0%",
-                  "Adjusted EBIT $360M; Adjusted Pre-Tax ROIC rises to 36.0%",
-                  "Adjusted EBIT $240M; Adjusted Pre-Tax ROIC drops to 16.0%",
-                  "Adjusted EBIT $450M; Adjusted Pre-Tax ROIC stays 30.0%"
-                ],
-                "correct_choice": "Adjusted EBIT $360M; Adjusted Pre-Tax ROIC drops to 24.0%"
-              },
-              {
-                "practice_id": "prac.1_05a.fictional_lease_post_asc842",
-                "concept_id": "concept.rd_and_lease_capitalization",
-                "prompt": "Harbor Outfitters' post-2019 Balance Sheet reports $800M in Long-Term Debt and $400M in Operating Lease Liabilities ($1,200M combined), alongside stated EBIT of $250M and a 5.0% pre-tax cost of debt. Under post-ASC 842 cleanup, what are its Lease-Adjusted Total Debt and Lease-Adjusted EBIT?",
-                "expected_idea": "Because the $400M operating lease liability is already on the Balance Sheet, Lease-Adjusted Total Debt stays $1,200M (zero double-count), and reclassifying $400M x 5.0% = $20M of imputed lease interest out of operating expenses lifts EBIT to $270M.",
-                "choices": [
-                  "Total Debt $1,200M; Adjusted EBIT $270M",
-                  "Total Debt $1,600M; Adjusted EBIT $270M",
-                  "Total Debt $1,200M; Adjusted EBIT $230M",
-                  "Total Debt $800M; Adjusted EBIT $250M"
-                ],
-                "correct_choice": "Total Debt $1,200M; Adjusted EBIT $270M"
-              }
-            ]
-          }
+          ]
         },
         {
           "session": {
@@ -1313,17 +323,12 @@
             "track_id": "track.1_accounting",
             "order": 11,
             "title": "6. Financial Ratios: Margins, Returns, Leverage & Coverage",
+            "name": "How to tell a good business from a big one",
             "summary": "Scale dollar statements into comparable ratios across five families — margins, accounting returns (ROE vs. ROIC), efficiency, leverage, and interest coverage.",
             "lesson_id": "lesson.1_06_financial_ratios",
             "objective_ids": [
               "obj.1_06_financial_ratios"
-            ],
-            "callbacks": [
-              "concept.capex_and_reinvestment",
-              "concept.rd_and_lease_capitalization"
-            ],
-            "has_test": true,
-            "is_capstone": false
+            ]
           },
           "objectives": [
             {
@@ -1337,102 +342,7 @@
               "critical": false,
               "outcome_ref": 1
             }
-          ],
-          "lesson": {
-            "lesson_id": "lesson.1_06_financial_ratios",
-            "session_id": "session.1_06_financial_ratios",
-            "pedagogy_version": "v2_ladder",
-            "beats": [],
-            "rungs": [
-              {
-                "rung": 1,
-                "title": "Matching Numerator & Denominator to the Question",
-                "guiding_question": "A lender asks whether a business can pay its annual interest bill safely, while an owner asks how much profit each invested dollar earns — which numerator and denominator answers each question on Coca-Cola?",
-                "summary": "Every financial ratio scales one statement line by a matching base so companies of different sizes can be compared cleanly: margins divide profit by revenue, ROE matches Net Income to Book Equity (shareholders only), ROIC matches After-Tax Operating Income to Invested Capital (lenders and owners combined, net of cash), and Interest Coverage divides EBIT by interest expense. On Coca-Cola's FY2019 filing, Operating Margin is 27.06% ($10,086M / $37,266M), After-Tax ROIC is 15.95% on ending invested capital ($52,686M; 16.10% on prior-year capital), Stated and All-In Interest Coverage is 10.66x ($10,086M / $946M), Debt/EBITDA is 3.73x, and Current Ratio is 0.76x.",
-                "concept_ids": [
-                  "concept.accounting_ratios",
-                  "concept.roe_and_roic"
-                ],
-                "starter_macro": "ratio_stress",
-                "source_refs": []
-              },
-              {
-                "rung": 2,
-                "title": "The Consistency Rule & Stress-Testing Coverage",
-                "guiding_question": "Why does Coca-Cola's Return on Equity (47.15% on prior-year book equity) look almost triple its After-Tax ROIC — and what happens to Operating Margin and All-In Coverage when sales dip 10% and borrowing rates jump +200 bps?",
-                "summary": "Borrowing money or repurchasing shares shrinks Book Equity and can lift ROE mechanically whenever operating returns top after-tax borrowing costs, even though core operating ROIC does not change at all. Meanwhile, fixed operating costs and fixed debt service amplify downturns: under a -10% revenue shock and +200 bps borrowing rate bump on screen, Coca-Cola's Operating Margin slips from 27.06% to 23.18% (2.29x operating leverage), After-Tax ROIC drops from 15.95% to 12.29%, Debt/EBITDA rises from 3.73x to 4.68x, and All-In Interest Coverage tightens sharply from 10.66x to 4.32x.",
-                "concept_ids": [
-                  "concept.roe_and_roic",
-                  "concept.accounting_ratios"
-                ],
-                "starter_macro": "ratio_stress",
-                "source_refs": []
-              },
-              {
-                "rung": 3,
-                "title": "Decomposing ROIC & Reading Liquidity in Context",
-                "guiding_question": "How does splitting ROIC into After-Tax Operating Margin times Capital Turnover explain two different ways to earn high returns — and why shouldn't Coca-Cola's 0.76x Current Ratio automatically trigger alarm?",
-                "summary": "After-Tax ROIC equals After-Tax Operating Margin multiplied by Invested Capital Turnover: Coca-Cola pairs a high 22.54% after-tax operating margin (27.06% EBIT margin at a 16.70% effective tax rate) with modest 0.71x capital turnover ($37,266M revenue / $52,686M invested capital) to deliver 15.95% ending-capital ROIC (16.10% on prior-year capital), whereas a low-margin grocer can reach the same ROIC through rapid turnover. Likewise, a standalone 0.76x Current Ratio looks weak only until you read it alongside Coca-Cola's 10.66x interest coverage and $10,471M operating cash flow backing its short-term commercial paper.",
-                "concept_ids": [
-                  "concept.roe_and_roic",
-                  "concept.accounting_ratios"
-                ],
-                "starter_macro": "ratio_stress",
-                "source_refs": []
-              }
-            ],
-            "learning_goals": [
-              {
-                "goal_id": "goal.1_06.roe_vs_roic_consistency",
-                "objective_id": "obj.1_06_financial_ratios",
-                "concept_id": "concept.roe_and_roic",
-                "statement": "Apply numerator-denominator consistency to distinguish ROE (Net Income over Book Equity) from ROIC (After-Tax EBIT over Invested Capital) and explain how debt or buybacks can boost ROE without improving operating ROIC.",
-                "evidence_hint": "Learner explains that equity-only profit must be divided by equity while firm-wide operating profit must be divided by debt plus equity minus cash, and shows why debt-funded buybacks raise ROE while leaving ROIC flat."
-              },
-              {
-                "goal_id": "goal.1_06.roic_margin_x_turnover",
-                "objective_id": "obj.1_06_financial_ratios",
-                "concept_id": "concept.roe_and_roic",
-                "statement": "Decompose After-Tax ROIC into After-Tax Operating Margin times Invested Capital Turnover and identify whether a business wins through pricing power (margin) or capital efficiency (turnover).",
-                "evidence_hint": "Learner multiplies Coca-Cola's 22.54% after-tax margin by its 0.71x capital turnover (~16% ROIC) and contrasts that high-margin profile with a low-margin, high-turnover business earning comparable returns."
-              },
-              {
-                "goal_id": "goal.1_06.coverage_and_liquidity_context",
-                "objective_id": "obj.1_06_financial_ratios",
-                "concept_id": "concept.accounting_ratios",
-                "statement": "Interpret Interest Coverage (stated and all-in), Debt/EBITDA, and Current Ratio together under revenue and rate stress instead of relying on a single cutoff rule.",
-                "evidence_hint": "Learner explains why a -10% revenue drop and +200 bps rate bump compress Coca-Cola's All-In Coverage from 10.66x to 4.32x, and why a 0.76x Current Ratio is manageable when operating cash flow and coverage remain strong."
-              }
-            ],
-            "optional_practice": [
-              {
-                "practice_id": "prac.1_06.wholesaler_lender_coverage",
-                "concept_id": "concept.accounting_ratios",
-                "prompt": "A regional food wholesaler earns EBIT of $60M, pays $20M in annual interest (3.0x interest coverage), and holds a 1.4x Current Ratio. If a downturn cuts EBIT by 40% while interest stays fixed at $20M, what is its new Interest Coverage — and why does a lender care more about that drop than the 1.4x Current Ratio?",
-                "expected_idea": "A 40% drop cuts EBIT to $36M, reducing Interest Coverage to $36M / $20M = 1.8x; because debt interest stays fixed every year while inventory in a 1.4x current ratio can stall in a downturn, coverage directly reveals the shrinking earnings buffer above default.",
-                "choices": [
-                  "1.8x coverage; fixed interest stays due every year even when operating profit drops",
-                  "3.0x coverage; interest expense falls automatically with lower EBIT",
-                  "1.2x coverage; a 1.4x current ratio always guarantees debt payments",
-                  "5.0x coverage; lower EBIT increases lender safety"
-                ],
-                "correct_choice": "1.8x coverage; fixed interest stays due every year even when operating profit drops"
-              },
-              {
-                "practice_id": "prac.1_06.roe_vs_roic_buyback",
-                "concept_id": "concept.roe_and_roic",
-                "prompt": "A consumer-goods company has EBIT of $200M, a 20% tax rate, zero debt, and $1,000M of Book Equity (ROIC = 16.0%, ROE = 16.0%). It borrows $500M at 5% interest ($25M per year) to repurchase $500M of shares. What happens to its ROIC and ROE?",
-                "expected_idea": "Total Invested Capital remains $500M debt + $500M equity = $1,000M and After-Tax EBIT remains $200M x 0.80 = $160M, so ROIC stays 16.0%; Net Income becomes ($200M - $25M) x 0.80 = $140M on $500M Book Equity, lifting ROE to 28.0% purely through leverage.",
-                "choices": [
-                  "ROIC stays 16.0%, while ROE jumps to 28.0%",
-                  "Both ROIC and ROE jump to 28.0%",
-                  "ROIC drops to 12.0%, while ROE stays 16.0%",
-                  "Both ROIC and ROE remain 16.0%"
-                ],
-                "correct_choice": "ROIC stays 16.0%, while ROE jumps to 28.0%"
-              }
-            ]
-          }
+          ]
         },
         {
           "session": {
@@ -1441,17 +351,12 @@
             "track_id": "track.1_accounting",
             "order": 12,
             "title": "6A. Financial Ratios: Illustrations",
+            "name": "Peloton, Coca-Cola and Netflix compared",
             "summary": "Diagnose real peer companies across life-cycle stages — spotting competitive moats in ROIC, the dark side of growth in turnover, debt tradeoffs, and why less is more.",
             "lesson_id": "lesson.1_06a_financial_ratios_illustrations",
             "objective_ids": [
               "obj.1_06a_financial_ratios_illustrations"
-            ],
-            "callbacks": [
-              "concept.rd_and_lease_capitalization",
-              "concept.effective_vs_marginal_tax"
-            ],
-            "has_test": true,
-            "is_capstone": false
+            ]
           },
           "objectives": [
             {
@@ -1465,109 +370,7 @@
               "critical": true,
               "outcome_ref": 1
             }
-          ],
-          "lesson": {
-            "lesson_id": "lesson.1_06a_financial_ratios_illustrations",
-            "session_id": "session.1_06a_financial_ratios_illustrations",
-            "pedagogy_version": "v2_ladder",
-            "beats": [],
-            "rungs": [
-              {
-                "rung": 1,
-                "title": "Coca-Cola's Complete FY2019 Diagnostic Card",
-                "guiding_question": "Reading Coca-Cola alone before comparing any rival, what full story do its FY2019 margins, ROIC, interest coverage, and near-term liquidity tell together?",
-                "summary": "Opening exclusively on Coca-Cola's FY2019 filing shows why no single metric tells the whole story: strong pricing power produces a 60.77% Gross Margin and 27.06% Operating Margin, generating 15.95% After-Tax ROIC on ending invested capital (16.10% on prior-year capital) at 0.71x turnover. On safety, Coca-Cola pairs a 0.76x Current Ratio ($20,411M current assets vs. $26,973M current liabilities, including $15,247M short-term debt) with deep solvency backing: 10.66x interest coverage, 3.73x Debt/EBITDA, and +$10,471M Operating Cash Flow.",
-                "concept_ids": [
-                  "concept.accounting_ratios",
-                  "concept.roe_and_roic"
-                ],
-                "starter_macro": "ratio_stress",
-                "source_refs": []
-              },
-              {
-                "rung": 2,
-                "title": "Stress-Testing Coca-Cola in a Real Downturn",
-                "guiding_question": "If a recession cuts Coca-Cola's revenue by 15% and raises refinancing rates by +200 bps at the same time, does its coverage cushion survive?",
-                "summary": "Keeping the focus on Coca-Cola under a -15% revenue shock and +200 bps rate bump tests how operating and financial leverage compound. Because fixed costs remain sticky (2.29x operating leverage), Operating Margin narrows from 27.06% to 20.89%, After-Tax ROIC steps down from 15.95% to 10.46%, Debt/EBITDA climbs from 3.73x to 5.36x, and All-In Interest Coverage falls from 10.66x to 3.67x — tighter, yet still firmly profitable and well above 1.0x coverage.",
-                "concept_ids": [
-                  "concept.accounting_ratios",
-                  "concept.roe_and_roic"
-                ],
-                "starter_macro": "ratio_stress",
-                "source_refs": []
-              },
-              {
-                "rung": 3,
-                "title": "Lend To or Own? Coca-Cola vs. Netflix Under Stress",
-                "guiding_question": "Netflix posts a higher Current Ratio (0.90x vs. Coca-Cola's 0.76x) and faster Capital Turnover — so why does a lender worry far more about Netflix once revenue drops 20% and borrowing rates rise +200 bps?",
-                "summary": "Comparing Netflix's FY2019 filing ($20,156.5M revenue, $14,759.3M long-term debt separate from $7,747.9M on-Balance-Sheet content liabilities and $11,742.2M off-Balance-Sheet content commitments) against Coca-Cola separates near-term liquidity from real debt safety. Netflix starts with a 12.92% Operating Margin, 13.61% ending-capital After-Tax ROIC (19.98% on prior-year capital at 1.71x turnover before FY2019's debt expansion), 4.16x Interest Coverage, and -$2,887.3M Operating Cash Flow; under -20% revenue and +200 bps rates, Netflix's high fixed content costs (6.05x operating leverage) flip Operating Margin to -3.41%, ROIC to -2.87%, and All-In Coverage to -0.60x. Defending any verdict takes two concrete figures plus one honest caveat — such as Coca-Cola's 10.66x coverage and +$10.47B cash flow tempered by short-term debt rollover, or Netflix's rapid turnover tempered by negative cash flow and its temporary 9.47% effective tax rate.",
-                "concept_ids": [
-                  "concept.roe_and_roic",
-                  "concept.accounting_ratios"
-                ],
-                "starter_macro": "ratio_stress",
-                "source_refs": []
-              }
-            ],
-            "learning_goals": [
-              {
-                "goal_id": "goal.1_06a.coverage_vs_liquidity",
-                "objective_id": "obj.1_06a_financial_ratios_illustrations",
-                "concept_id": "concept.accounting_ratios",
-                "statement": "Contrast interest coverage against near-term liquidity across Coca-Cola (10.66x Interest Coverage, 0.76x Current Ratio) and Netflix (4.16x Interest Coverage, 0.90x Current Ratio), explaining why a higher Current Ratio does not automatically make a borrower safer.",
-                "evidence_hint": "Learner explains that Netflix's 0.90x current ratio masks -$2,887.3M operating cash flow and fragile 4.16x interest coverage (which flips to -0.60x under -20% sales and +200 bps), whereas Coca-Cola's 0.76x current ratio sits atop 10.66x coverage and +$10.47B OCF."
-              },
-              {
-                "goal_id": "goal.1_06a.margin_vs_turnover_roic",
-                "objective_id": "obj.1_06a_financial_ratios_illustrations",
-                "concept_id": "concept.roe_and_roic",
-                "statement": "Explain how Coca-Cola (27.06% Operating Margin, 0.71x Capital Turnover) and Netflix (12.92% Operating Margin, 1.16x ending / 1.71x prior-year Capital Turnover) reach double-digit ROIC via opposite economic engines.",
-                "evidence_hint": "Learner contrasts Coca-Cola's wide margin and slower turnover against Netflix's thinner margin and faster capital turnover, and notes why ending vs. prior-year invested capital shifts ROIC when a growing firm adds heavy capital mid-year."
-              },
-              {
-                "goal_id": "goal.1_06a.defend_finding_with_caveat",
-                "objective_id": "obj.1_06a_financial_ratios_illustrations",
-                "concept_id": "concept.accounting_ratios",
-                "statement": "Defend one clear lender-versus-owner finding using at least two audited figures and one explicit accounting or risk caveat.",
-                "evidence_hint": "Learner backs a concrete claim (e.g., lending to Coca-Cola over Netflix) with two matching numbers (such as 3.67x stressed all-in coverage vs. -0.60x, or +$10.47B vs. -$2.89B OCF) and names one caveat (such as KO's short-term debt rollover or NFLX's 9.47% temporary tax rate and $11.74B off-Balance-Sheet content obligations)."
-              },
-              {
-                "goal_id": "goal.1_06a.cleanup_caveats_in_ratios",
-                "objective_id": "obj.1_06a_financial_ratios_illustrations",
-                "concept_id": "concept.roe_and_roic",
-                "statement": "Identify how unadjusted accounting items (off-Balance-Sheet obligations, temporary effective tax rates, or uncapitalized leases/R&D) can skew raw ratio comparisons before making an investment decision.",
-                "evidence_hint": "Learner flags that normalizing Netflix's 9.47% effective tax rate toward a marginal rate lowers its after-tax ROIC, and that adding $11.74B of off-Balance-Sheet content commitments raises its effective fixed-obligation burden."
-              }
-            ],
-            "optional_practice": [
-              {
-                "practice_id": "prac.1_06a.filing_strength_and_risk",
-                "concept_id": "concept.accounting_ratios",
-                "prompt": "Apex Industrial's latest filing shows 22.0% Operating Margin, 17.5% After-Tax ROIC, 9.2x Interest Coverage, +$620M Operating Cash Flow, a 0.85x Current Ratio, and $300M of short-term debt maturing within 12 months. Which takeaway best defends one strength with two figures and one honest caveat?",
-                "expected_idea": "A disciplined diagnosis cites two aligned operating/solvency strengths (17.5% ROIC and 9.2x Interest Coverage backed by +$620M OCF) while flagging the concrete near-term liquidity caveat (0.85x Current Ratio with $300M of debt maturing inside 12 months).",
-                "choices": [
-                  "Strong returns and debt buffer (17.5% ROIC and 9.2x coverage), with the caveat that a 0.85x Current Ratio and $300M near-term debt require steady refinancing access",
-                  "Automatic default risk solely because the Current Ratio sits below 1.0x, regardless of 9.2x Interest Coverage",
-                  "Risk-free borrower because 22.0% Operating Margin eliminates any need to check short-term debt maturities",
-                  "Weak business quality because +$620M Operating Cash Flow cannot offset a 0.85x Current Ratio"
-                ],
-                "correct_choice": "Strong returns and debt buffer (17.5% ROIC and 9.2x coverage), with the caveat that a 0.85x Current Ratio and $300M near-term debt require steady refinancing access"
-              },
-              {
-                "practice_id": "prac.1_06a.turnover_vs_margin_roic",
-                "concept_id": "concept.roe_and_roic",
-                "prompt": "Retailer X earns a 6.0% after-tax operating margin and turns its invested capital 3.0x per year. Brand Y earns a 24.0% after-tax operating margin and turns its invested capital 0.6x per year. Which company earns the higher After-Tax ROIC?",
-                "expected_idea": "After-Tax ROIC equals After-Tax Operating Margin multiplied by Capital Turnover: Retailer X earns 6.0% x 3.0 = 18.0% ROIC, outpacing Brand Y's 24.0% x 0.6 = 14.4% ROIC through capital efficiency.",
-                "choices": [
-                  "Retailer X (18.0% ROIC vs. Brand Y's 14.4%)",
-                  "Brand Y (24.0% ROIC vs. Retailer X's 6.0%)",
-                  "Both earn the exact same 15.0% ROIC",
-                  "Cannot compare ROIC without first knowing each firm's ROE"
-                ],
-                "correct_choice": "Retailer X (18.0% ROIC vs. Brand Y's 14.4%)"
-              }
-            ]
-          }
+          ]
         }
       ]
     }

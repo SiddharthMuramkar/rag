@@ -13,11 +13,8 @@ from core.domain import (
     LabVerdict,
     SessionId,
     TickerSymbol,
-    TrackId,
-    TrapCard,
     TrapCardId,
 )
-from core.domain.labs import ClassNumber
 from labs.filing_models import (
     AnnualBalanceSheet,
     AnnualCashFlow,
@@ -76,48 +73,12 @@ class FilingTrapSpec(BaseModel):
     opinion_stress_trigger: str = Field(min_length=1)
     opinion_stress_prompt: str = Field(min_length=1)
 
-    def to_concept_error_card(self) -> TrapCard:
-        return TrapCard(
-            trap_id=f"{self.trap_id}.err",
-            lab_id=self.lab_id,
-            ticker=self.ticker,
-            peer_ticker=self.peer_ticker,
-            concept_id=self.concept_id,
-            severity="concept_error",
-            trigger_condition=self.concept_error_trigger,
-            challenge_prompt=self.concept_error_prompt,
-            remediation_session_id=self.remediation_session_id,
-        )
-
-    def to_opinion_stress_card(self) -> TrapCard:
-        return TrapCard(
-            trap_id=f"{self.trap_id}.op",
-            lab_id=self.lab_id,
-            ticker=self.ticker,
-            peer_ticker=self.peer_ticker,
-            concept_id=self.concept_id,
-            severity="opinion_stress",
-            trigger_condition=self.opinion_stress_trigger,
-            challenge_prompt=self.opinion_stress_prompt,
-            remediation_session_id=self.remediation_session_id,
-        )
-
-    def to_trap_cards(self) -> tuple[TrapCard, TrapCard]:
-        return (self.to_concept_error_card(), self.to_opinion_stress_card())
-
 
 class LabSpecEntry(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     lab_id: LabId
-    track_id: TrackId
-    class_number: ClassNumber
-    after_session_id: SessionId
-    title: str = Field(min_length=1)
-    summary: str = Field(min_length=1)
-    is_class_gate: bool
     allowed_concept_ids: list[ConceptId] = Field(min_length=1)
-    starter_macro: str = Field(default="lab_workspace", min_length=1)
 
 
 class Core8CompanyEntry(BaseModel):

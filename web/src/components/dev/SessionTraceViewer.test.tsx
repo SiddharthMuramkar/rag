@@ -76,14 +76,6 @@ const MOCK_CALLS: DevCallsResponse = {
 const MOCK_TRACE: DevSessionTraceResponse = {
   session_id: "session.1_00_preview",
   user_id: "offline-learner",
-  progress: null,
-  summary: MOCK_SUMMARY,
-  turns: [],
-  model_calls: MOCK_CALLS.model_calls,
-  retrieval_calls: [],
-  widget_events: [],
-  remediation_paths: [],
-  mastery_evidence: [],
   timeline: [
     {
       timestamp: "2026-12-16T08:00:00Z",
@@ -126,6 +118,7 @@ describe("SessionTraceViewer (/dev/traces)", () => {
     expect(screen.getAllByText("lithosai").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText("tutor_deep")).toBeInTheDocument();
     expect(screen.getByText("mcall.demo1")).toBeInTheDocument();
+    expect(screen.getByText("1 model_call")).toBeInTheDocument();
 
     // Telemetry summary strip: TTFT, cache-hit rate, fallback health
     const kpiStrip = screen.getByTestId("traces-telemetry-summary");

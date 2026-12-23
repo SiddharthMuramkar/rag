@@ -1,0 +1,585 @@
+{
+ "session_id": "session.7_04_transitions",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Where do big companies get their money? Guess first.",
+   "concept_ids": [
+    "concept.life_cycle_transitions"
+   ],
+   "opening": [
+    "You build skateboards in your garage, and your savings paid for the first ten. Now a chain of stores wants a thousand. That takes a workshop and ten more people. Your savings won't cover that.",
+    "So you let others in. First come **venture capitalists**, who put money into young companies for a slice. Later you can sell slices to anyone, as shares on the stock market. Let it grow up, and see who ends up paying."
+   ],
+   "simpler": "At eight, you buy candy with your own coins. At sixteen, your parents pay for driving lessons, and they want to know how it's going. At nineteen, the whole family chips in for college. Then you get a job, and you pay for nearly everything yourself. If you need a car, you ask the bank before your aunts.",
+   "scene": {
+    "title": "Every $100 a skateboard company spends to grow: who pays?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "age",
+      "label": "Age of the company",
+      "min": 1.0,
+      "max": 30.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "yr",
+      "stops": [
+       1.0,
+       2.0,
+       3.0,
+       4.0,
+       6.0,
+       9.0,
+       11.0,
+       12.0,
+       13.0,
+       14.0,
+       15.0,
+       16.0,
+       18.0,
+       20.0,
+       25.0,
+       30.0
+      ]
+     }
+    ],
+    "values": [
+     {
+      "id": "late",
+      "formula": "if(age<11,0,ncdf((age-16)/2.4))"
+     },
+     {
+      "id": "out",
+      "formula": "ncdf((age-3)/0.7)"
+     },
+     {
+      "id": "open",
+      "formula": "if(age<11,0,ncdf((age-10.6)/0.8))"
+     },
+     {
+      "id": "sav",
+      "formula": "round(100*(1-late)*(1-out))"
+     },
+     {
+      "id": "inv",
+      "formula": "round(100*(1-late)*out*(1-open))"
+     },
+     {
+      "id": "pub",
+      "formula": "round(100*(1-late)*out*open+5*late)"
+     },
+     {
+      "id": "loan",
+      "formula": "round(24*late)"
+     },
+     {
+      "id": "own",
+      "formula": "100-sav-inv-pub-loan"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Your savings",
+       "value": "sav",
+       "tone": "blue",
+       "note": "nobody asks"
+      },
+      {
+       "label": "Investors",
+       "value": "inv",
+       "tone": "violet",
+       "note": "want a say"
+      },
+      {
+       "label": "Stock market",
+       "value": "pub",
+       "tone": "slate",
+       "note": "everyone watches"
+      },
+      {
+       "label": "Loans",
+       "value": "loan",
+       "tone": "amber",
+       "note": "want it back"
+      },
+      {
+       "label": "Own profit",
+       "value": "own",
+       "tone": "green",
+       "note": "already its own"
+      }
+     ],
+     "fmt": "$",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "age>=25",
+      "text": "**Its own profit pays {own|$}, the stock market only {pub|$}.** People still trade its shares all day, but with each other."
+     },
+     {
+      "when": "age>=15",
+      "text": "It makes a profit now, and that pays {own|$} of every $100. **It needs outsiders less every year.**"
+     },
+     {
+      "when": "age>=11",
+      "text": "It sells shares to the public, who pay {pub|$} of every $100. **Now everyone can see its numbers.**"
+     },
+     {
+      "when": "age>=5",
+      "text": "Investors pay for everything now. They own a slice of the company, so **they want a say in it**."
+     },
+     {
+      "when": "age>=3",
+      "text": "Investors pay {inv|$} of every $100. They get a slice of the company for it, so **they want a say**."
+     },
+     {
+      "text": "**Your savings pay for {if(age==1,\"all\",\"nearly all\")|s} of it.** Nobody can overrule you, and nobody can help when they run out."
+     }
+    ],
+    "task": {
+     "text": "Find who pays most once it's grown up.",
+     "done": "age>=25"
+    }
+   },
+   "question": {
+    "prompt": "Your aunt buys $1,000 of shares in a hundred-year-old cola company. \"Now they can build a new factory with my money,\" she says. Is she right?",
+    "choices": [
+     {
+      "text": "No. It went to whoever sold her the shares.",
+      "reply": "Right. A company that old hardly ever sells new shares, so she bought hers from another owner. If it does build a factory, most of the money will be its own profit.",
+      "correct": true
+     },
+     {
+      "text": "Yes. That's what the stock market is for.",
+      "reply": "It is, on the day a company first sells its shares. After that, the same shares pass from owner to owner. Let the skateboard company turn 30 and see how little the stock market pays.",
+      "correct": false
+     },
+     {
+      "text": "Partly. The company gets some of it.",
+      "reply": "Sharing it out would seem fair. But the company was paid once, long ago, when it first sold those shares. Your aunt paid the last person who owned them.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say who pays for a company's growth at each age, and what they want in return.",
+   "notes": "The skateboard company and its ages are invented. The grown-up mix rests on his chart: for US companies on the stock market, 65, 70 or 75% of the money for growth is their own profit (retained earnings). When they go outside, they pick bonds over new shares, partly because selling shares costs more in fees, most of all for smaller companies. The split of the rest is ours: 24 in loans, 5 in new shares. That a company gets nothing when old shares change hands is plain fact, not from this lecture. He sorts the changes into money, running the business and who you answer to. Venture rounds: pre-seed, seed, then series A, B, C. Tired old companies may end up with private equity (see the extra).",
+   "clip": {
+    "video_id": "erRg4CL13VM",
+    "start": 1423,
+    "end": 1504,
+    "title": "Chapter/Session 4: Corporate Life Cycle - Transitions"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "What if nobody's handing out money this year?",
+   "concept_ids": [
+    "concept.life_cycle_transitions"
+   ],
+   "opening": [
+    "Your skateboard company is five, growing fast and spending more than it earns. You'd planned to ask investors for more. Then the news turns bad, and they stop calling back. You've done nothing wrong.",
+    "Money from people who can afford to lose it is called **risk capital**, and it comes in waves. It dried up when the first internet boom ended, and shrank again in 2022. Make the dry spell longer, and see who's left."
+   ],
+   "simpler": "A squirrel never knows how long winter will be. Some winters end in February, and some drag on into April. In a long one, the squirrel that buried plenty comes through, and the one next door runs out. Both climb equally well. The time to bury more nuts was October, when they were lying all over the ground.",
+   "scene": {
+    "title": "100 made-up young companies, and the cash they've saved",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "dry",
+      "label": "Months investors stay away",
+      "min": 0.0,
+      "max": 24.0,
+      "step": 1.0,
+      "start": 3.0,
+      "fmt": "n"
+     },
+     {
+      "type": "slider",
+      "id": "keep",
+      "label": "Months of cash a typical one keeps",
+      "min": 10.0,
+      "max": 26.0,
+      "step": 1.0,
+      "start": 12.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "out",
+      "formula": "sum(each(i,1,100,if((keep+3.6*nq((i-0.5)/100))<dry,1,0)))"
+     }
+    ],
+    "view": {
+     "kind": "dots",
+     "count": 100,
+     "value": "(keep+3.6*nq((i-0.5)/100))",
+     "axis": {
+      "label": "Months of cash in the bank",
+      "lo": "0",
+      "hi": "36",
+      "fmt": "n"
+     },
+     "split": "dry",
+     "low_label": "{out} run out",
+     "high_label": "{100-out} make it",
+     "low_tone": "red",
+     "high_tone": "green"
+    },
+    "say": [
+     {
+      "when": "dry>=18 and out<=10",
+      "text": "No new money for {dry} months, and **{100-out} of 100 came through**. They took cash while it was easy to get."
+     },
+     {
+      "when": "dry==0",
+      "text": "Investors are handing out money. A typical company has **{keep} months of cash** in the bank."
+     },
+     {
+      "when": "out<=5",
+      "text": "No new money for {dry} {if(dry==1,\"month\",\"months\")|s}. With about {keep} months saved, **nearly all of them get by**."
+     },
+     {
+      "when": "out<50",
+      "text": "No new money for {dry} months. **{out} of 100 have run out**, and most did nothing wrong."
+     },
+     {
+      "text": "No new money for {dry} months. **{out} of 100 are gone**, the good ones along with the bad."
+     }
+    ],
+    "task": {
+     "text": "Keep investors away for 18 months, and save 90 companies.",
+     "done": "dry>=18 and out<=10"
+    }
+   },
+   "question": {
+    "prompt": "Nina's translation app has fourteen months of cash. Investors call her every week. She'd rather wait a year, when the company should be worth more. What would you tell her?",
+    "choices": [
+     {
+      "text": "Good plan. A better price is worth the wait.",
+      "reply": "A better price is worth a lot, and her cash does last the year. But that leaves her two months to find somebody, and a dry spell can run far longer. Slide the months up and see.",
+      "correct": false
+     },
+     {
+      "text": "By then, they may have stopped calling.",
+      "reply": "Right. In a year the company may be worth more, and there may be nobody to sell to. With two months of cash left, she couldn't wait for them to come back. Money is easiest to get before you need it.",
+      "correct": true
+     },
+     {
+      "text": "Get a bank loan for now, and wait.",
+      "reply": "A bank wants the same payment every month. A young company that isn't earning yet can't promise that, and in a dry spell it would have one more bill.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can ask how many months a young company could last if nobody gave it a cent.",
+   "notes": "The 100 companies are invented. A typical one keeps 12 months of cash and most are within about four months of that, so an 18-month dry spell stops 95 of them. With 23 months in the bank, only 8 or so run out. The waves are his: venture capital grew through the 1990s, faded after the dot-com crash, came back until 2008, faded again, rose for a decade and dropped sharply in 2022. He says it isn't a tap that stays open. New share sales rise and fall with it, because risk capital is risk capital wherever it comes from. Keeping more cash is our conclusion; his point is that you can quickly get strapped.",
+   "clip": {
+    "video_id": "erRg4CL13VM",
+    "start": 637,
+    "end": 708,
+    "title": "Chapter/Session 4: Corporate Life Cycle - Transitions"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Two ways onto the stock market, and a catch in each",
+   "concept_ids": [
+    "concept.life_cycle_transitions"
+   ],
+   "opening": [
+    "Your skateboard company is eleven, and ready for the stock market. A bank offers to run it all. It finds the buyers and promises you a price, for a fee.",
+    "But it promises a low price, to be safe. If your shares jump on day one, you sold too cheaply.",
+    "So some companies skip the bank and let the crowd set the price. That's a **direct listing**. It sounds better. See what reaches the company."
+   ],
+   "simpler": "Your school prints a cookbook to pay for a new roof. A shop will sell it, but prices it low and keeps a cut. Or families can sell each other the copies they already have, for whatever they'll pay. Those prices are fair. But that money goes to the families, and the roof still leaks.",
+   "scene": {
+    "title": "$100 million of shares. What reaches the company?",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "way",
+      "label": "How it sells its shares",
+      "options": [
+       {
+        "value": "bank",
+        "label": "Through a bank"
+       },
+       {
+        "value": "direct",
+        "label": "Straight to the public"
+       }
+      ],
+      "start": "bank"
+     },
+     {
+      "type": "slider",
+      "id": "jump",
+      "label": "First-day jump, if a bank sets the price",
+      "min": 0.0,
+      "max": 0.8,
+      "step": 0.05,
+      "start": 0.15,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "low",
+      "formula": "1e5*round(1000*if(way==\"bank\",1-1/(1+jump),0))"
+     },
+     {
+      "id": "fee",
+      "formula": "1e5*round(1000*if(way==\"bank\",0.04/(1+jump),0))"
+     },
+     {
+      "id": "own",
+      "formula": "1e8*if(way==\"bank\",0,1)"
+     },
+     {
+      "id": "get",
+      "formula": "1e8-low-fee-own"
+     }
+    ],
+    "view": {
+     "kind": "bridge",
+     "start": {
+      "label": "Shares are worth",
+      "value": "1e8",
+      "tone": "auto"
+     },
+     "moves": [
+      {
+       "label": "Sold too cheaply",
+       "value": "0-low",
+       "tone": "auto"
+      },
+      {
+       "label": "Bank's fee",
+       "value": "0-fee",
+       "tone": "auto"
+      },
+      {
+       "label": "To owners who sell",
+       "value": "0-own",
+       "tone": "auto"
+      }
+     ],
+     "end_label": "Company gets",
+     "fmt": "$big"
+    },
+    "say": [
+     {
+      "when": "way==\"direct\"",
+      "text": "No bank, no fee, no low price. But it's usually the owners who are selling, so **the company itself gets nothing**."
+     },
+     {
+      "when": "jump==0",
+      "text": "The bank got the price exactly right. The company pays only the fee, and gets **{get|$big}**."
+     },
+     {
+      "when": "jump>=0.5",
+      "text": "{if(jump>0.79,\"An\",\"A\")|s} {jump|%} jump looks like a triumph. It means shares worth $100 million were **sold for {1e8-low|$big}**."
+     },
+     {
+      "text": "The shares jump {jump|%} on day one. That's **{low|$big} the company missed**, and the fee takes {fee|$big} more."
+     }
+    ],
+    "task": {
+     "text": "Skip the bank. What does the company get?",
+     "done": "way==\"direct\""
+    }
+   },
+   "question": {
+    "prompt": "A music app has all the cash it needs. Its founders and first backers want to sell some of their own shares to the public. Which way suits them?",
+    "choices": [
+     {
+      "text": "Through a bank, because a promised price is safer",
+      "reply": "A promise is worth something, and here it costs a fee and a low price. An app that people already know, and that needs no cash, can do without it.",
+      "correct": false
+     },
+     {
+      "text": "Straight to the public, without a bank",
+      "reply": "Right. The company doesn't need money, so it loses nothing by getting none. The sellers pay no fee, and they get whatever people are willing to pay.",
+      "correct": true
+     },
+     {
+      "text": "Neither. Only the company can sell shares.",
+      "reply": "Owners can sell theirs, too. In a direct listing, they're usually the ones who do the selling, and the money goes to them.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say what a company gains, and what it gives up, by skipping the bank.",
+   "notes": "The $100 million is invented. Through a bank at a 15% jump: sold for $87 million, less a 4% fee of $3.5 million, leaves $83.5 million. At an 80% jump: $55.6 million, less the fee, leaves $53.3 million. He gives the fee as 3 to 5%, and says jumps of 50 or 80% show that banks aren't great at pricing. 15% is close to the usual first-day jump he gives elsewhere. He says a company can't keep the cash from a direct listing 'as it stands now'. US rules changed in 2020 and 2021, so now it may. A law firm found nobody had done it by June 2023, and we found no case since, so the lesson says 'usually'.",
+   "clip": {
+    "video_id": "erRg4CL13VM",
+    "start": 1029,
+    "end": 1185,
+    "title": "Chapter/Session 4: Corporate Life Cycle - Transitions"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "A fifth or a sixth?",
+   "text": "A company is worth $100 million, and an investor puts in $20 million. \"That buys me a fifth,\" he says. \"No,\" says the founder. \"With your money in it, the company's worth $120 million, so you get a sixth.\" Both can do the math. Prof. Damodaran says the answer comes down to who needs the other more.",
+   "clip": {
+    "video_id": "erRg4CL13VM",
+    "start": 405,
+    "end": 451,
+    "title": "Chapter/Session 4: Corporate Life Cycle - Transitions"
+   }
+  },
+  {
+   "title": "Why Uber waited",
+   "text": "Going public means showing everyone your numbers, and hearing about it when one quarter is bad. So some companies put it off. In 2016 Uber was still private, though it had raised billions, some of it from a Saudi fund. Prof. Damodaran says waiting has become easier, because big investors now buy into private companies too.",
+   "clip": {
+    "video_id": "erRg4CL13VM",
+    "start": 871,
+    "end": 960,
+    "title": "Chapter/Session 4: Corporate Life Cycle - Transitions"
+   }
+  },
+  {
+   "title": "Would you buy shares in an empty box?",
+   "text": "A famous investor starts a company that does nothing, and people buy its shares because they trust the name. Then it goes shopping for a real company and joins with it. The organizers can keep as much as 15% to 20% of the money for themselves. Prof. Damodaran says that's very hard for everyone else to earn back.",
+   "clip": {
+    "video_id": "erRg4CL13VM",
+    "start": 1189,
+    "end": 1306,
+    "title": "Chapter/Session 4: Corporate Life Cycle - Transitions"
+   }
+  },
+  {
+   "title": "How private equity makes its money",
+   "text": "The buyers look for a company that's run badly and doesn't owe much. They buy out its owners, partly with borrowed money, and try to fix it. Success means selling it to the public again for a lot more. Prof. Damodaran lists what can go wrong: the wrong company, too high a price, or too much debt when bad times come.",
+   "clip": {
+    "video_id": "erRg4CL13VM",
+    "start": 1594,
+    "end": 1744,
+    "title": "Chapter/Session 4: Corporate Life Cycle - Transitions"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A snack company has been on the stock market for thirty years. It wants to build a $100 million factory. Where will most of the money probably come from?",
+   "choices": [
+    {
+     "text": "New shares, sold on the stock market",
+     "reply": "That's how it raised money when it was young. A grown company rarely goes back for more. New shares are the most expensive money to raise.",
+     "correct": false
+    },
+    {
+     "text": "Profit it has kept from earlier years",
+     "reply": "Right. On Prof. Damodaran's chart, companies on the stock market get 65 to 75 cents of each new dollar that way. It's money they already have, and nobody charges them a fee for it.",
+     "correct": true
+    },
+    {
+     "text": "Venture capitalists, who back big plans",
+     "reply": "They back young companies, where a small slice might grow a hundred times over. A thirty-year-old snack company can't offer them that.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A company on the stock market needs $50 million, and its own profit won't cover it. What is it most likely to do?",
+   "choices": [
+    {
+     "text": "Borrow the money",
+     "reply": "Right. After their own profit, grown companies turn to loans first. New shares cost more in fees, and they'd give away more of the company.",
+     "correct": true
+    },
+    {
+     "text": "Sell new shares to the public",
+     "reply": "It could. But it costs more than borrowing, so most companies leave it for later. They usually sell shares in quantity once, when they first go public.",
+     "correct": false
+    },
+    {
+     "text": "Ask a venture capitalist",
+     "reply": "They look for young companies that might grow a hundred times over. A company that's already on the stock market is past that age.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Two scooter companies are equally good. One raised plenty of cash in 2021. The other waited until 2022, when investors had pulled back. A year later, which one is likelier to be open?",
+   "choices": [
+    {
+     "text": "The one that waited, since it gave less away",
+     "reply": "Holding on to more of your company is a good thing, as long as there is a company. By the time it asked, few investors were listening.",
+     "correct": false
+    },
+    {
+     "text": "Either one, since they're equally good",
+     "reply": "You'd hope so. But young companies live on other people's money for years. When that dries up, being good doesn't pay the rent.",
+     "correct": false
+    },
+    {
+     "text": "The one with cash from 2021",
+     "reply": "Right. Neither was better run. One of them had money in the bank when investors pulled back, and that was enough.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A company sells its first shares through a bank at $20 each. By the evening they trade at $36, and the founder opens champagne. Is she right to celebrate?",
+   "choices": [
+    {
+     "text": "Not really. Each share could have brought up to $16 more.",
+     "reply": "Right. The company got $20 a share, and the bank's customers got the rest. A big jump feels like a win. It also means the price was set too low.",
+     "correct": true
+    },
+    {
+     "text": "Yes. The company earned the extra $16 on each share.",
+     "reply": "That $16 went to whoever bought at $20. The company sold its shares that morning, so it had nothing left to gain by the evening.",
+     "correct": false
+    },
+    {
+     "text": "Yes. The bank did a great job for her.",
+     "reply": "It did a great job for its buyers. They paid $20 for something worth $36. A good price for her would have left no jump at all.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "A battery company needs $200 million to build a factory. \"List your shares without a bank,\" says a friend. \"You'll save the fee.\" What's the problem?",
+   "choices": [
+    {
+     "text": "The price would come out too low.",
+     "reply": "It's the other way around. A bank sets the price low to be safe. A crowd pays what it thinks the shares are worth.",
+     "correct": false
+    },
+    {
+     "text": "Nobody buys shares unless a bank is involved.",
+     "reply": "People do, when they already know the company. The crowd sets a price by itself. The problem is where the money ends up.",
+     "correct": false
+    },
+    {
+     "text": "The money usually goes to owners who are selling.",
+     "reply": "Right. The company would save the fee on money it never gets. It needs $200 million of its own, so it has to sell new shares, and a bank is the usual way to do that.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

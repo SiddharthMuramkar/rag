@@ -1,0 +1,503 @@
+{
+ "session_id": "session.5_09_terminal_value",
+ "steps": [
+  {
+   "step": 1,
+   "title": "How can forever have a price?",
+   "concept_ids": [
+    "concept.terminal_value_gordon",
+    "concept.intrinsic_value_foundation"
+   ],
+   "opening": [
+    "Your clinic has no last day. Its $90,000 of free cash could keep growing 3% a year, long after you've retired. So what's it worth? You'd have to add up forever.",
+    "You can add up forever, because far-off money is worth less today. The faded tops show how much. You guess a few years carefully, then put one number on everything after, called the **terminal value**. Count more years and watch it shrink."
+   ],
+   "simpler": "You cut a cheese in half and eat one piece. Tomorrow you eat half of what's left. You can go on like that forever, and you'll never eat more than one cheese. The far-off slices are real. They're so thin that all of them together hardly count.",
+   "scene": {
+    "title": "Your clinic's cash, year after year",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "years",
+      "label": "Years you count one by one",
+      "min": 1.0,
+      "max": 60.0,
+      "step": 1.0,
+      "start": 5.0,
+      "fmt": "yr"
+     }
+    ],
+    "values": [
+     {
+      "id": "got",
+      "formula": "round(growing(90000,3%,10%,years)/1000)*1000"
+     },
+     {
+      "id": "after",
+      "formula": "round((90000/7%-growing(90000,3%,10%,years))/1000)*1000"
+     }
+    ],
+    "view": {
+     "kind": "timeline",
+     "count": "years",
+     "first": 1,
+     "value": "90000*1.03^(i-1)",
+     "rate": "10%",
+     "tone": "auto",
+     "fmt": "$bigs",
+     "unit": "Year",
+     "total_label": "Counted so far, in today's money"
+    },
+    "say": [
+     {
+      "when": "years==60",
+      "text": "Sixty years in, all the years still to come add only **$25,000**. Forever comes to $1.3 million, and stops there."
+     },
+     {
+      "when": "after<100000",
+      "text": "After {years|yr}, all the years still to come add less than $100,000. **Forever has a price: $1.3 million.**"
+     },
+     {
+      "when": "years>10",
+      "text": "Count {years|yr} and you have {got|$}. Everything after that still adds **{after|$}**."
+     },
+     {
+      "text": "Count {years|yr} and you have {got|$}. Everything after that adds **{after|$}**, more than you've counted."
+     }
+    ],
+    "task": {
+     "text": "Count until all the later years add less than $100,000.",
+     "done": "after<100000"
+    }
+   },
+   "question": {
+    "prompt": "A city is selling the tolls from a bridge, $1 million a year, forever. \"They never end,\" says the mayor, \"so no price is too high.\" What's wrong with that?",
+    "choices": [
+     {
+      "text": "Nothing. Money that never ends is worth any price.",
+      "reply": "It does sound priceless. But a dollar in fifty years is worth less than a cent today, so the far-off years hardly add up. Count to 60 in the picture and watch the total slow down.",
+      "correct": false
+     },
+     {
+      "text": "The bridge won't last forever, so count only 50 years.",
+      "reply": "It may not, and that's worth asking. But even if it did, the years after fifty would add less than $100,000 to a total of about $10 million.",
+      "correct": false
+     },
+     {
+      "text": "Each later year adds less, so the total stops growing.",
+      "reply": "Right. If you want 10% a year, all those tolls together are worth $10 million, and no more. They'll still be paid in fifty years. They're worth very little today.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can explain how something that never ends can still have a price.",
+   "notes": "The clinic: $90,000 of free cash next year, growing 3% a year, with investors wanting 10%. Total 90,000 / (10% - 3%) = $1.29 million. The first 5 years come to $360,000 (28%), 10 years $620,000 (48%), 39 years $1,187,000. His slide says critics complain that the terminal value is often 80% or more of the answer. He isn't worried: most of what you earn on a share also comes later, when you sell it. Two honest ways to get the number: assume the business keeps going (a growing perpetuity, whose endless sum has a finite answer), or assume it's sold off on a set day (liquidation value).",
+   "clip": {
+    "video_id": "83yR6EFEl5Y",
+    "start": 77,
+    "end": 117,
+    "title": "Session 9: Terminal Value"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "What's wrong with growing 9% a year forever?",
+   "concept_ids": [
+    "concept.terminal_value_gordon",
+    "concept.risk_free_rate"
+   ],
+   "opening": [
+    "A calf doubles its weight in two months. Nobody expects that to go on. With businesses, people forget. They see 9% growth and write down 9% forever.",
+    "Your terminal value, one number for all later years, is next year's cash divided by a gap: what investors want, minus the growth. A small gap makes it huge. But nothing outgrows the economy forever. So Prof. Damodaran never goes above the safe rate, here 4%."
+   ],
+   "simpler": "Two rabbits become twelve by the end of summer. If that went on, in a few years there'd be more rabbits than grass. It never happens. The field is only so big, and no family of rabbits can outgrow the field it lives in.",
+   "scene": {
+    "title": "How much of the town could your clinic be?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "g",
+      "label": "Your clinic's growth, forever",
+      "min": 0.0,
+      "max": 0.09,
+      "step": 0.005,
+      "start": 0.03,
+      "fmt": "%1"
+     }
+    ],
+    "values": [
+     {
+      "id": "v",
+      "formula": "round(90000/(10%-g)/10000)*10000"
+     },
+     {
+      "id": "whole",
+      "formula": "if(g>0.0401,ln(1000)/ln((1+g)/1.04),9999)"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Years from now",
+      "lo": "0",
+      "hi": "350",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Share of all the town's business",
+      "lo": "0",
+      "hi": "1.1",
+      "fmt": "%"
+     },
+     "lines": [
+      {
+       "label": "Your clinic",
+       "y": "min(0.001*((1+g)/1.04)^x,1)",
+       "tone": "blue",
+       "dashed": false,
+       "fill": true
+      },
+      {
+       "label": "Everyone else",
+       "y": "1-min(0.001*((1+g)/1.04)^x,1)",
+       "tone": "slate",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "min(whole,350)",
+       "line": 0,
+       "label": "{if(whole<=350,\"All of it in year\",if(g>0.0501,\"Taking over\",\"Still tiny\"))|s} {if(whole<=350,whole,\"\")|n}"
+      }
+     ],
+     "zones": []
+    },
+    "say": [
+     {
+      "when": "g>=0.0899",
+      "text": "At 9% it's worth **$9 million**, if you believe one clinic can be the whole town in 147 years."
+     },
+     {
+      "when": "whole<=300",
+      "text": "At {g|%1} it's worth {v|$big}. To believe that, you have to believe **it swallows the town** in {whole|n} years."
+     },
+     {
+      "when": "g>0.0401",
+      "text": "At {g|%1} it's worth {v|$big}. But the town grows 4%, so in {whole|n} years **the clinic would be all of it**."
+     },
+     {
+      "when": "g==0",
+      "text": "It never grows, and it's still worth **$900,000**. That's easy to believe."
+     },
+     {
+      "text": "Growing {g|%1} a year, your clinic is worth **{v|$big}**. The town grows 4%, so your clinic stays tiny."
+     }
+    ],
+    "task": {
+     "text": "Grow until your clinic is the whole town.",
+     "done": "whole<=300"
+    }
+   },
+   "question": {
+    "prompt": "You work out that a café chain is worth $20 million if it grows 3% a year forever. The seller wants $35 million. \"Try 6%,\" he says. \"It's only three points more.\" What do you tell him?",
+    "choices": [
+     {
+      "text": "That's fine, as long as it grew 6% last year.",
+      "reply": "Plenty of companies grow 6% for a few years. Forever is different. Once it's as big as its market, it can only grow as fast as everyone else.",
+      "correct": false
+     },
+     {
+      "text": "No café chain can outgrow the whole economy forever.",
+      "reply": "Right. At 6% forever, it would end up bigger than everything around it. Three points sounds small, but it adds $15 million to the answer. So check this guess first.",
+      "correct": true
+     },
+     {
+      "text": "Fair enough. Three points is a small change.",
+      "reply": "It sounds small. But this number is touchy, and those three points turn $20 million into $35 million. Slide from 3% to 6% and watch what they do to your clinic.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can spot a growth guess that's too good to be true, and know where to stop it.",
+   "notes": "Formula: next year's cash / (discount rate - growth). Clinic: 90,000 / (10% - g): $900,000 at 0%, 1.29 million at 3%, 1.5 at 4%, 2.25 at 6%, 9 at 9%. The town is made up: the clinic does a thousandth of its business, and the town grows 4%, so the clinic is all of it after ln(1000) / ln((1+g)/1.04) years. Why the safe rate is his limit: it holds inflation plus a real interest rate, and the economy grows by inflation plus real growth, so one can stand in for the other. Growth can be lower, even below zero for a business that's fading. Proper names: stable growth, risk-free rate.",
+   "clip": {
+    "video_id": "83yR6EFEl5Y",
+    "start": 265,
+    "end": 360,
+    "title": "Session 9: Terminal Value"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Three orchards grow. One ends up worth less.",
+   "concept_ids": [
+    "concept.terminal_value_gordon",
+    "concept.growth_from_reinvestment",
+    "concept.excess_return_spread"
+   ],
+   "opening": [
+    "Three orchards each make $120,000 a year. All three want to grow, so each uses some profit to buy land and plant trees. One finds good soil, one finds ordinary soil, and one finds stones.",
+    "Say money costs 10% a year. New trees add value only if they earn more than that, and the extra is called the **excess return**. With no growth, all three orchards are worth the same. Speed it up and watch."
+   ],
+   "simpler": "Each new goat costs you a jug of milk a day in feed. If she gives two jugs, buy more goats. If she gives one, your herd gets bigger and you don't. If she gives half a jug, every new goat leaves you poorer. From the road, all three farms look like they're doing well.",
+   "scene": {
+    "title": "What each orchard is worth",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "g",
+      "label": "Growth every year, forever",
+      "min": 0.0,
+      "max": 0.04,
+      "step": 0.005,
+      "start": 0.0,
+      "fmt": "%1"
+     }
+    ],
+    "values": [
+     {
+      "id": "up",
+      "formula": "round((round(120*(1-g/15%)/(10%-g))*1000-1200000)/1000)*1000"
+     },
+     {
+      "id": "down",
+      "formula": "round((1200000-round(120*(1-g/5%)/(10%-g))*1000)/1000)*1000"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Good soil",
+       "value": "round(120*(1-g/15%)/(10%-g))*1000",
+       "tone": "green",
+       "note": "earns 15%"
+      },
+      {
+       "label": "Ordinary soil",
+       "value": "round(120*(1-g/10%)/(10%-g))*1000",
+       "tone": "slate",
+       "note": "earns 10%"
+      },
+      {
+       "label": "Stony soil",
+       "value": "round(120*(1-g/5%)/(10%-g))*1000",
+       "tone": "red",
+       "note": "earns 5%"
+      }
+     ],
+     "fmt": "$big",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "g==0",
+      "text": "Nobody grows, so all three orchards are worth the same: **$1.2 million**."
+     },
+     {
+      "when": "g>=0.0399",
+      "text": "To grow 4%, the stony orchard puts back 80% of its profit. **It has lost two-thirds of its value.**"
+     },
+     {
+      "when": "g>=0.0349",
+      "text": "The stony orchard grew as fast as the others, and **lost more than half its value** doing it."
+     },
+     {
+      "text": "At {g|%1} growth, good soil gains {up|$} and stony soil loses {down|$}. **Ordinary soil doesn't move at all.**"
+     }
+    ],
+    "task": {
+     "text": "Grow until the stony orchard has lost half its value.",
+     "done": "round(120*(1-g/5%)/(10%-g))*1000<=600000"
+    }
+   },
+   "question": {
+    "prompt": "Each new gym a chain opens earns 7% a year. The money for it costs 9%. The boss plans 30 more, so the chain will be much bigger. What happens to its value?",
+    "choices": [
+     {
+      "text": "It rises. The chain makes more profit every year.",
+      "reply": "The profit does rise. But the owners gave up money to get it, and that money could have earned 9% elsewhere. Watch the stony orchard in the picture.",
+      "correct": false
+     },
+     {
+      "text": "It stays the same. More gyms cost more money.",
+      "reply": "That's what happens when the two match, like the ordinary soil. Here the gyms earn 7% and the money costs 9%, so each new one loses ground.",
+      "correct": false
+     },
+     {
+      "text": "It falls. New gyms earn less than their money costs.",
+      "reply": "Right. The chain gets bigger, makes more profit, and is worth less. Its owners would do better to take the cash and use it somewhere else.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can tell growth that makes a business worth more from growth that makes it worth less.",
+   "notes": "Value = profit after tax x (1 - growth / return on new investment) / (cost of capital - growth). At 3% growth: $1.37 million, $1.2 million, $0.69 million. At 4%: 1.47, 1.2, 0.4. When the return equals the cost of capital, growth cancels out. His rule of thumb once a company has settled down: for four companies in five, set the return equal to the cost of capital, because rivals catch up. For the one in five with a strong, lasting edge, he goes 2 or 3 points above. He thinks this guess matters more than the growth rate. The orchards are invented.",
+   "clip": {
+    "video_id": "83yR6EFEl5Y",
+    "start": 463,
+    "end": 550,
+    "title": "Session 9: Terminal Value"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Sometimes a business does stop",
+   "text": "When the owner of a small private business retires, the business often goes with her. The tools get sold, one by one, and that's the end. So for these Prof. Damodaran doesn't count on forever. He asks what everything would sell for on the last day, and uses that as the final number.",
+   "clip": {
+    "video_id": "83yR6EFEl5Y",
+    "start": 117,
+    "end": 154,
+    "title": "Session 9: Terminal Value"
+   }
+  },
+  {
+   "title": "Eight times what?",
+   "text": "Many people guess five years with care. Then they multiply year five's profit by eight, because similar companies sell for about eight times profit. Prof. Damodaran says that borrows the most important number from the market. The five careful years are there to distract you.",
+   "clip": {
+    "video_id": "83yR6EFEl5Y",
+    "start": 207,
+    "end": 261,
+    "title": "Session 9: Terminal Value"
+   }
+  },
+  {
+   "title": "How long can fast growth last?",
+   "text": "Not as long as you'd think. Prof. Damodaran says a typical fast grower in America keeps it up for three to five years, and about 99 in 100 slow down within ten. So he never allows more than ten. A small company in a huge market gets longer than a giant in a crowded one.",
+   "clip": {
+    "video_id": "83yR6EFEl5Y",
+    "start": 361,
+    "end": 433,
+    "title": "Session 9: Terminal Value"
+   }
+  },
+  {
+   "title": "A grown-up company is a safer bet",
+   "text": "If you say a company will slow to a crawl, change the rest of the story too. A settled company is usually less risky than a young one. It can borrow more, and its money costs less. It wouldn't make sense to change the growth and leave everything else as it was.",
+   "clip": {
+    "video_id": "83yR6EFEl5Y",
+    "start": 549,
+    "end": 578,
+    "title": "Session 9: Terminal Value"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "In a friend's math, 70% of a company's value comes from \"everything after year ten\". He says, \"So my guesses for the first ten years hardly matter.\" Is he right?",
+   "choices": [
+    {
+     "text": "No. If one number is that big, his math is wrong.",
+     "reply": "It does look odd, but it's normal. A business that keeps going has most of its years ahead of it.",
+     "correct": false
+    },
+    {
+     "text": "No. The later number starts from where year ten ends.",
+     "reply": "Right. If the first ten years go better, the company is bigger when \"everything after\" begins. So that number grows as well.",
+     "correct": true
+    },
+    {
+     "text": "Yes. Only 30% of the value depends on them.",
+     "reply": "Only 30% of the value arrives in those years. But the other 70% starts from where they leave off, so change them and both parts move.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "Which of these could you value without a number for \"everything after\"?",
+   "choices": [
+    {
+     "text": "A swimming school that has been full for thirty years",
+     "reply": "It'll probably be full next year too, and long after your guesses run out. You'd need one number for all of that.",
+     "correct": false
+    },
+    {
+     "text": "A food stall you'll run for one summer and then sell",
+     "reply": "Right. It has a last day. Add up the summer's cash and what the stall sells for, and nothing is left out.",
+     "correct": true
+    },
+    {
+     "text": "A young seed company that's growing fast",
+     "reply": "You could guess its next few years with care. But if it's any good, most of its cash comes after that.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A travel company has been growing 25% a year. A report values it as if it grows 8% a year from now on, forever. \"We were careful,\" it says. \"We cut the growth by two-thirds.\" Were they?",
+   "choices": [
+    {
+     "text": "Yes. 8% is far below what it's doing now.",
+     "reply": "It is far below. But last year's growth isn't the test. Ask what anything can keep up forever, and 8% is too fast.",
+     "correct": false
+    },
+    {
+     "text": "Yes. A company that managed 25% can manage 8%.",
+     "reply": "It could, for some years. Then it'll be so big that there's nobody left to sell to at that speed.",
+     "correct": false
+    },
+    {
+     "text": "No. 8% forever still outgrows the whole economy.",
+     "reply": "Right. It sounds modest next to 25%. But whole economies grow far more slowly, so at 8% the company would one day be bigger than all of it.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A company will have $10 million of cash next year, and investors want 10%. With 2% growth forever, it's worth $125 million. A banker changes the growth to 6%. What happens to the value?",
+   "choices": [
+    {
+     "text": "It doubles, to $250 million.",
+     "reply": "Right. You divide by the gap between 10% and the growth. That gap was 8% and now it's 4%. Nothing grows 6% forever, though, so ask the banker why.",
+     "correct": true
+    },
+    {
+     "text": "It triples, to $375 million.",
+     "reply": "The growth did triple. But you divide by the gap between 10% and the growth, and that gap was cut in half.",
+     "correct": false
+    },
+    {
+     "text": "It goes up 4%, to $130 million.",
+     "reply": "It's only four points, so that feels right. But those four points are half of the gap you're dividing by.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Two pizza chains make the same profit today. New shops earn 10% a year at both, and the money for them costs 10%. One grows 1% a year forever, the other 3%. Which is worth more?",
+   "choices": [
+    {
+     "text": "The one that grows 1%",
+     "reply": "It does hand over more cash today, because it opens fewer shops. The other hands over more later, and here the two come out even.",
+     "correct": false
+    },
+    {
+     "text": "Neither. They're worth the same.",
+     "reply": "Right. Each new shop earns exactly what its money costs. Opening more of them makes a chain bigger and leaves its value where it was.",
+     "correct": true
+    },
+    {
+     "text": "The one that grows 3%",
+     "reply": "One day it'll be the bigger one. But each new shop earns only what its money costs, so there's nothing extra for the owners.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

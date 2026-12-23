@@ -16,10 +16,7 @@ from core.finance.adjustments import (
     compute_lease_capitalization,
     compute_rd_capitalization,
 )
-from core.finance.statements import compute_balance_sheet
 from retrieval.pipeline.sheet_entries import build_real_statements_entries
-from widgets.schemas import ratio_drilldown, statement_explorer
-from widgets.schemas.statement_explorer import CompanyFiling
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DATASET_PATH = REPO_ROOT / "content" / "datasets" / "real_statements.json"
@@ -44,7 +41,7 @@ def _vals(rows: dict[str, dict[str, Any]], key: str) -> list[float]:
 
 
 def test_zero_assessment_only_companies_schema_and_consumers() -> None:
-    """Dataset excludes Google/Alphabet/Navistar, validates CompanyFiling schema, and feeds consumers cleanly."""
+    """Dataset excludes Google/Alphabet/Navistar, points only at rows it has, and feeds the search corpus."""
     raw_text = DATASET_PATH.read_text(encoding="utf-8")
     assert ASSESSMENT_ONLY_RE.search(raw_text) is None, "Assessment-only company leaked into real_statements.json"
 
@@ -60,19 +57,18 @@ def test_zero_assessment_only_companies_schema_and_consumers() -> None:
         "global_tax_comparison",
     }
 
-    for comp_raw in companies:
-        filing = CompanyFiling.model_validate(comp_raw)
-        targets = {f"{stmt.id}.{row.key}" for stmt in filing.statements for row in stmt.rows}
-        for stmt in filing.statements:
-            for row in stmt.rows:
-                assert len(row.values) == len(stmt.periods)
-                for target in row.flows_to:
-                    assert target in targets, f"{filing.ticker}: broken flows_to {target!r}"
+    for company in companies:
+        statements = company["statements"]
+        assert {stmt["id"] for stmt in statements} == {"income_statement", "balance_sheet", "cash_flow"}
+        targets = {f"{stmt['id']}.{row['key']}" for stmt in statements for row in stmt["rows"]}
+        for stmt in statements:
+            for row in stmt["rows"]:
+                assert len(row["values"]) == len(stmt["periods"])
+                for target in row.get("flows_to", []):
+                    assert target in targets, f"{company['ticker']}: broken flows_to {target!r}"
 
     entries = build_real_statements_entries(payload)
     assert len(entries) == 29  # 8 companies * 3 statements + 5 adjustment exhibits
-    assert len(statement_explorer.build_fixture().companies) == 8
-    assert len(ratio_drilldown.build_fixture().companies) >= 2
 
 
 def test_all_eight_companies_vertical_subtotals_and_three_statement_identities() -> None:
@@ -253,23 +249,6 @@ def test_all_eight_companies_vertical_subtotals_and_three_statement_identities()
             assert abs((tl + mezz + eq) - ta) <= 1e-4, f"{ticker} BS[{idx}]: L+M+E != TA"
             assert abs(ta - tle) <= 1e-4, f"{ticker} BS[{idx}]: TA != TLE"
 
-            cash_val = _vals(bs, "cash" if "cash" in bs else "cash_st_inv")[idx]
-            rou_val = _vals(bs, "rou_assets")[idx] if "rou_assets" in bs else 0.0
-            ol_c = _vals(bs, "operating_lease_current")[idx] if "operating_lease_current" in bs else 0.0
-            ol_nc = _vals(bs, "operating_lease_noncurrent")[idx] if "operating_lease_noncurrent" in bs else 0.0
-            lt_debt = _vals(bs, "lt_debt")[idx] if "lt_debt" in bs else 0.0
-            res = compute_balance_sheet(
-                cash=cash_val,
-                rou_assets=rou_val,
-                other_noncurrent_assets=ta - cash_val - rou_val,
-                operating_lease_current=ol_c,
-                long_term_debt=lt_debt,
-                operating_lease_noncurrent=ol_nc,
-                other_long_term_liabilities=(tl - ol_c - lt_debt - ol_nc) + mezz,
-                book_equity=eq,
-            )
-            assert res.balances is True, f"{ticker} BS[{idx}] failed core/finance compute_balance_sheet"
-
         # 3. Cash Flow reconciliation + IS starting-line linkage across all periods.
         inc = _stmt_rows(comp, "income_statement")
         cf_stmt = next(s for s in comp["statements"] if s["id"] == "cash_flow")
@@ -330,8 +309,14 @@ def test_primary_filing_and_damodaran_slide_anchors() -> None:
     )
 
     # Peloton FY2019 S-1 (Session 3A Slide 3): -$538.6M deficit + $941.1M mezzanine -> +$402.5M pro forma equity
+    pton_is = _stmt_rows(by_ticker["PTON"], "income_statement")
     pton_bs = _stmt_rows(by_ticker["PTON"], "balance_sheet")
     pton_cf = _stmt_rows(by_ticker["PTON"], "cash_flow")
+    assert [_vals(pton_is, key)[2] for key in ("total_revenue", "gross_profit", "operating_income")] == [
+        915.0,
+        383.6,
+        -202.3,
+    ]
     assert _vals(pton_bs, "mezzanine") == [406.3, 941.1]
     assert _vals(pton_bs, "book_equity") == [-315.6, -538.6]
     assert round(_vals(pton_bs, "mezzanine")[1] + _vals(pton_bs, "book_equity")[1], 1) == 402.5

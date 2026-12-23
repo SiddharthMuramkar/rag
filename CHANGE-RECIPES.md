@@ -1,134 +1,121 @@
-# Diversified Change Recipes
+# Change recipes
 
-Literal, step-by-step instructions for the seven most common changes in Diversified. Every command below runs offline with zero live API spend (`RAGBOT_OFFLINE=1`). See [ARCHITECTURE.md](ARCHITECTURE.md) for the high-level subsystem map and each package's `ARCHITECTURE.md` for internal helpers.
+Step by step, the changes people make most often. Every command here runs on your own computer with the scripted tutor, so none of them needs a key or costs anything.
+
+[ARCHITECTURE.md](ARCHITECTURE.md) says which folder does what. Each folder's own `ARCHITECTURE.md` goes deeper.
 
 ---
 
-## 1. Add a new widget
+## 1. Change a lesson
 
-Diversified enforces the **three-file rule** (`widgets/ARCHITECTURE.md`). `web/src/components/widgets/WidgetRenderer.tsx` dispatches widgets dynamically from the auto-generated `web/src/generated/widgetRegistry.ts`, so you do **not** edit `WidgetRenderer.tsx` by hand.
+A lesson's words, pictures, questions, clips and short test live in one file. [docs/writing-lessons.md](docs/writing-lessons.md) says what belongs in it, with a complete example, and how to review one.
 
-### Files to touch (in order)
-1. **`widgets/schemas/<snake_name>.py`** (new file) — Define and export `TITLE`, `TEACHES`, `CONCEPT_IDS` (valid `concept.*` IDs from `content/concepts/*.json`), `PROPS_MODEL`, `EVENT_MODEL`, and `build_fixture()`. Use real filings/rates via `widgets/schemas/_datasets.py` (`content/datasets/real_statements.json`, `content/datasets/damodaran_2026.json`) — never placeholder values. If new financial formulas are required, add pure stdlib functions in `core/finance/` and mirror them in `web/src/lib/financeMath.ts`.
-2. **`widgets/registry.py`** — Add one `("<PascalName>", "widgets.schemas.<snake_name>")` entry to `REGISTRY`.
-3. **`web/widgets/<PascalName>.tsx`** (new file) — Default-export a self-explanatory React component typed with `WidgetComponentProps<"<PascalName>">` from `@/generated/widgets`. Wrap every financial abbreviation with `<Abbrev />` (`web/src/components/widgets/Abbrev.tsx`) and emit typed events through `onWidgetEvent`.
-4. **Run codegen** — Execute `uv run python scripts/generate_ts_types.py` to regenerate `web/src/generated/widgets.ts` (props/event types + Zod validators) and `web/src/generated/widgetRegistry.ts` (wiring `<PascalName>` into `web/src/components/widgets/WidgetRenderer.tsx`).
-5. **`content/sessions/track_<n>_*.json`** — Add a `WidgetMount` for `"<PascalName>"` in at least one `Beat.widgets` list so learners reach it in curriculum sessions (and to satisfy the all-registered-widgets-mounted boundary check).
-6. **`tests/test_boundaries.py`, `tests/test_widgets.py`, & `web/widgets/widgets.test.tsx`** — Add `"<PascalName>"` to `required_widgets` and update the `mounted_names` count in `tests/test_boundaries.py`; add schema/event round-trip tests in `tests/test_widgets.py` and a React render/interaction test in `web/widgets/widgets.test.tsx`. Inspect the live fixture card at `/dev/widgets` (`web/src/app/dev/widgets/page.tsx`).
+1. **`content/lessons/<name>.json`**: the lesson.
+2. **`content/lesson_words.json`**: only when a finance word is new or its meaning changes. It holds the one line a learner sees when they tap the word.
+3. Publish it with the command below. It checks the lesson, then writes the website's copies under `web/`. Save those with the lesson, and never edit them by hand.
+4. If you changed a picture, look at it, and let the picture test look at it in every position of its controls. Give it the start of the lesson's name. It needs the built site (`pnpm --dir web build`), but not a new build for every change to a lesson.
 
-### Command that verifies it worked
 ```bash
-uv run python scripts/generate_ts_types.py --check && RAGBOT_OFFLINE=1 uv run pytest tests/test_widgets.py tests/test_boundaries.py -q && pnpm --dir web typecheck && pnpm --dir web test widgets/widgets.test.tsx src/components/widgets/WidgetRenderer.test.tsx
+uv run python scripts/publish_lessons.py
+pnpm --dir web test:pictures 4_18
+```
+
+To change a rule that every lesson must follow, edit `core/lesson_checks/`.
+
+---
+
+## 2. Add a lesson
+
+1. **`content/sessions/track_<n>_*.json`**: the course's own list. Add the lesson's id to `session_ids`, and an entry with its `session` (the professor's title, the `name` learners see, summary, place in the course) and its `objectives` (what it teaches, and which ideas).
+2. **`content/concepts/`**: only if it teaches a new idea. See recipe 6.
+3. **`content/lessons/<name>.json`**: the lesson, under the same name. Then publish it as in recipe 1.
+4. **`tests/test_course_outline.py`** and **`tests/test_migrations.py`**: they count the lessons, so raise the numbers.
+
+```bash
+uv run python scripts/publish_lessons.py
+RAGBOT_OFFLINE=1 uv run pytest tests/test_dag.py tests/test_course_outline.py tests/test_lessons.py tests/test_publish_lessons.py tests/test_migrations.py -q
 ```
 
 ---
 
-## 2. Add a new session
+## 3. Change how the tutor talks
 
-Sessions, Objectives, and Lessons/Beats live as module bundles in `content/sessions/*.json`, cross-validated against the Concept DAG by `core/loader.py` and seeded into SQL on startup by `persistence/seed.py`. Every `Objective` requires at least **4 reviewed seed items** in `content/items/` so retakes draw fresh questions.
+[classroom/ARCHITECTURE.md](classroom/ARCHITECTURE.md) follows one question from the page to the reply, and says which file does what.
 
-### Files to touch (in order)
-1. **`content/concepts/track_<n>_*.json`** (if introducing new concepts) — Define every `concept_id` referenced by the session and set `introduced_in_session_id` to the new `session.<slug>` (see Recipe 7).
-2. **`content/curriculum/tracks.json`** (only if creating a brand-new Module) — Add the new `module.<slug>` to the parent Track's `module_ids`.
-3. **`content/sessions/track_<n>_*.json`** — Append the new `session.<slug>` to `module.session_ids` and add a `{ "session", "objectives", "lesson" }` bundle under `sessions`:
-   - Every session with `order > 1` in its track must declare at least one earlier `concept_id` in `session.callbacks` (`ConceptGraph.validate_session_callbacks` in `core/dag.py`).
-   - Every `WidgetMount` in `lesson.beats[*].widgets` must reference a registered widget from `widgets/registry.py` (the `"$real_statements"` token hydrates automatically from `content/datasets/real_statements.json`).
-4. **`content/items/track_1_and_3_items.json` or `content/items/track_2_4_5_6_7_items.json`** (or a new `content/items/*.json`) — Author at least 4 reviewed (`"reviewed": true, "active": true`) seed items per new `Objective`. Point every distractor and `remediation_beat_id` to valid concepts and beats in the session (`assessment/item_bank.py` validates all references).
-5. **`tests/test_capstone.py`** — Update the expected total session count assertion (`len(sessions)`) if you expanded the 12-session baseline, and verify the new session unlocks cleanly when its prerequisites reach `working`.
+1. **`classroom/prompts/tutor_v4.md`**: its voice, and what it refuses.
+2. **`classroom/context.py`**: only if it needs to know something more about the page. Whatever is the same for every question in a lesson stays first, so the provider can keep it ready.
+3. **`classroom/routing.py`**: when the tutor that thinks first takes over, and how long a reply may be.
+4. **`classroom/wording.py`** and **`classroom/repair.py`**: what is fixed in a reply before the learner sees it.
+5. **`classroom/offline.py`**: the scripted tutor. Keep it close to the real one, because the tests talk to it.
 
-### Command that verifies it worked
 ```bash
-RAGBOT_OFFLINE=1 uv run pytest tests/test_dag.py tests/test_domain.py tests/test_boundaries.py tests/test_assessment.py tests/test_capstone.py -q
+RAGBOT_OFFLINE=1 uv run pytest tests/test_classroom_ask.py tests/test_classroom_tutor.py tests/test_classroom_fuzz.py -q
+```
+
+These tests can't tell you whether the tutor teaches well. Read some real replies too, before the change goes live.
+
+---
+
+## 4. Change the model behind the tutor
+
+The app asks for a model by the job it does: `tutor` answers most questions, and `tutor_deep` thinks first. `agent/routing.py` reads which model does which job.
+
+1. **Settings**: for a provider the app already knows (`lithos`, `moonshotai`, `openai`, `vercel_gateway`), set `TUTOR_MODEL` and `TUTOR_DEEP_MODEL` to `<provider>:<model>`. `FALLBACK_MODEL` answers when the first one fails. No code changes.
+2. **`agent/routing.py`**: only to change what happens without any setting, or to add a provider.
+3. **`agent/adapters/provider_factory.py`**: only for a new provider. Nothing outside `agent/adapters/` may import a provider's library. Add its name to `test_provider_sdks_only_in_adapters` in `tests/test_boundaries.py`, which checks that.
+
+```bash
+RAGBOT_OFFLINE=1 uv run pytest tests/test_inference_stack.py tests/test_classroom_ask.py tests/test_boundaries.py -q
+```
+
+Every call to a model is written down with its time, its tokens and its cost. Look at them on `/dev/traces`.
+
+---
+
+## 5. Change how a short test is graded or explained
+
+To change a question or a reply, edit the lesson's file (recipe 1) and stop there. A pick is right when it matches the right answer, so no model takes part: `assessment/` can't import `agent/` or `retrieval/`.
+
+1. **`assessment/lesson_questions.py`**: how a lesson's questions become a test. That is their ids, their shuffled order and the idea each one is about. An open test is kept as it was when it began, so a change here only reaches tests started afterwards.
+2. **`assessment/lesson_result.py`**: grading, what is remembered, the pass mark (`PASS_THRESHOLD_FRACTION`) and what the result says about each question. Every write stays inside `finalize_submitted_attempt` in `persistence/assessment_repo.py`, so a result is saved whole or not at all.
+3. **`assessment/views.py`**: only if the page needs something new. If the learner may see it before handing the test in, also name it in `strip_item_answer_key`. Then run `uv run python scripts/generate_ts_types.py`.
+4. **`web/src/components/shorttest/`** and **`web/src/copy/shortTest.ts`**: the page, and every word on it.
+
+```bash
+RAGBOT_OFFLINE=1 uv run pytest tests/test_short_test.py tests/test_short_test_result.py tests/test_short_test_changes.py tests/test_boundaries.py -q
 ```
 
 ---
 
-## 3. Change what the tutor does when a user is confused
+## 6. Add an idea
 
-Confusion handling separates deterministic DAG planning from LLM prose: `agent/checks.py` detects confusion signals, `agent/decomposition.py` walks the Concept DAG to the learner's deepest unmastered prerequisite frontier and builds the mandatory reassembly chain, `agent/turn_planner.py` computes the next state, and `agent/tutor.py` renders a schema-validated `TutorTurn` using `agent/prompts/tutor_v1.md`.
+An idea is something a learner can understand or not yet, such as "the balance sheet". The course's map of ideas says which ones come first. It must never go in a circle, and the app won't start if it does.
 
-### Files to touch (in order)
-1. **`agent/checks.py`** — Edit `_CONFUSION_PHRASES` or `is_confusion_signal()` to change what learner phrasing triggers decomposition, or `evaluate_check_answer()` to change comprehension check grading.
-2. **`agent/decomposition.py`** — Edit `advance_decomposition()` (frontier walk via `ConceptGraph.find_frontier`), `select_widget_for_concept()` (remediation widget selection from `widgets/registry.py`), `build_decomposition_check()` (single-concept probe), or `build_reassembly_statement()` (explicit frontier-to-target reassembly).
-3. **`agent/turn_planner.py`** — Edit `plan_lesson_turn()` if changing how `action="confused"`, wrong check answers, or completed remediation steps update `LessonProgress` and `RemediationPath`.
-4. **`agent/prompts/tutor_v1.md`, `agent/tutor.py`, & `agent/tutor_validation.py`** — Update the **Adaptive Decomposition & Mandatory Reassembly** instructions (or create `agent/prompts/tutor_v<N>.md` and bump `PROMPT_VERSION` in `agent/tutor.py` so `model_calls.prompt_version` tracks the rollout), update `TutorDeps` in `agent/tutor.py` if context changes, and update structured output validators (`validate_tutor_turn`, `validate_widget_mounts`, `validate_reassembly`) in `agent/tutor_validation.py`.
-5. **`agent/adapters/offline_composer.py` & `agent/adapters/offline_adapter.py`** — Mirror the updated confusion/reassembly turn composition and tool call order so zero-key offline mode and CI stay faithful to live behavior.
-6. **`tests/test_decomposition.py` & `tests/test_tutor.py`** — Update or add tests covering confusion detection, multi-level DAG walkback, widget mounting at each step, and explicit reassembly before `advance=True`.
+1. **`content/concepts/track_<n>_*.json`**: add the idea to `concepts`. Add a line to `edges` for each idea it builds on and each idea that builds on it, with the reason. A link to another course goes in the file of the idea that comes later.
+2. **`content/concept_lexicon.json`**: the phrases that give the idea away in a lecture. Search uses them to find the passages about it. To correct one passage by hand, use `manual_add` or `manual_remove` in `content/concept_tags.json`.
+3. **`content/sessions/track_<n>_*.json`**: name the idea in the `objectives` of the lesson that teaches it.
+4. **`tests/test_dag.py`**: it counts the ideas and their links, so raise the numbers.
 
-### Command that verifies it worked
 ```bash
-RAGBOT_OFFLINE=1 uv run pytest tests/test_decomposition.py tests/test_tutor.py tests/test_boundaries.py -q
+RAGBOT_OFFLINE=1 uv run python -m retrieval.cli ingest
+RAGBOT_OFFLINE=1 uv run pytest tests/test_dag.py tests/test_domain.py tests/test_retrieval.py -q
 ```
 
 ---
 
-## 4. Swap the vector store
+## 7. Change where the lectures are kept for search
 
-All retrieval callers depend strictly on `VectorStorePort` (`retrieval/ports.py`). Adapters are selected by environment configuration inside `retrieval/adapters/factory.py`, so `retrieval/service.py`, `agent/`, and `api/` require zero edits.
+Everything that searches goes through `retrieval/ports.py`, so nothing outside `retrieval/` changes.
 
-### Files to touch (in order)
-1. **`retrieval/ports.py`** — Verify your implementation matches `VectorStorePort` (`store_id`, `upsert`, `query` with mandatory `concepts` hard filter plus optional `tracks`, `max_difficulty`, `source_kinds`, `top_k`, `count`, `clear`). Keep vendor types out of `ports.py`.
-2. **`retrieval/adapters/<new_store>.py`** (new file) — Implement `VectorStorePort` following `retrieval/adapters/memory_store.py` and `retrieval/adapters/pinecone_store.py`. Keep all vendor SDK imports strictly inside this adapter file and enforce hard `concepts` and `max_difficulty` filtering inside `query()`.
-3. **`retrieval/adapters/factory.py`** — Add a new `elif store_choice == "<name>":` branch in `build_adapters()` that lazy-imports your adapter when `DIVERSIFIED_VECTOR_STORE=<name>` is set (keeping `RAGBOT_OFFLINE=1` pinned to `"memory"`).
-4. **`tests/test_boundaries.py`** — Add an AST boundary test modeled on `test_pinecone_only_in_pinecone_adapter` ensuring the new vector store SDK is never imported outside `retrieval/adapters/<new_store>.py`.
-5. **`tests/test_retrieval.py`** — Add contract tests for the new adapter covering `upsert`, `count`, `clear`, hard concept-filter precision (`1.0`), and `max_difficulty` compliance (`1.0`).
+1. **`retrieval/adapters/<name>.py`**: a new file that does what `VectorStorePort` asks. Follow `memory_store.py` and `pinecone_store.py`. A search that names ideas must only return passages about those ideas.
+2. **`retrieval/adapters/factory.py`**: a branch in `build_adapters()` that imports your file when `DIVERSIFIED_VECTOR_STORE=<name>`. `RAGBOT_OFFLINE=1` must still choose `memory`.
+3. **`tests/test_boundaries.py`**: a check like `test_pinecone_only_in_pinecone_adapter`, so the new library stays in its one file.
+4. **`tests/test_retrieval.py`**: the same checks the other stores pass.
 
-### Command that verifies it worked
 ```bash
-RAGBOT_OFFLINE=1 uv run pytest tests/test_retrieval.py tests/test_boundaries.py -q && RAGBOT_OFFLINE=1 uv run python -m retrieval.cli ingest && RAGBOT_OFFLINE=1 uv run python -m retrieval.cli eval
-```
-To benchmark a newly wired store in a local or staging environment (using your environment's store configuration without committing secrets), run `uv run python -m retrieval.cli --store <name> ingest` followed by `uv run python -m retrieval.cli --store <name> eval` and confirm `concept_precision=1.0000`, `difficulty_compliance=1.0000`, and `recall@k` above the `--min-recall` threshold in `retrieval/cli.py`.
-
----
-
-## 5. Swap the model
-
-Every LLM call routes through `ModelPort` (`agent/ports.py`) implemented by `PydanticAIModelAdapter` (`agent/adapters/pydantic_ai_adapter.py`). Tutoring, item generation, and rubric grading can each run on a different model, and every invocation writes a `ModelCallRecord` row to SQL `model_calls` (`persistence/model_calls.py`, visible at `/api/dev/calls` and `/dev/traces`).
-
-### Files to touch (in order)
-1. **Runtime config (for existing providers: `offline`, `openai`, `vercel_gateway`, `lithos`)** — No code changes needed. Set `TUTOR_MODEL`, `ITEM_GEN_MODEL`, and/or `GRADING_MODEL` using `<provider>:<model_id>` syntax resolved by `ModelRoutingConfig.from_env()` in `agent/ports.py` (keep `RAGBOT_OFFLINE=1` for local deterministic runs).
-2. **`agent/ports.py`** (only if changing default models or adding a new provider) — Update `ProviderKind`, `_resolve_site()`, and default model IDs in `ModelRoutingConfig.from_env()`. Never import provider SDKs in `agent/ports.py`.
-3. **`agent/adapters/pydantic_ai_adapter.py`** (only if adding a new provider SDK) — Add the provider branch in `_construct_provider_model()`. This is the sole file allowed to import `pydantic_ai.models.*` and `pydantic_ai.providers.*`.
-4. **`tests/test_decomposition.py` & `tests/test_boundaries.py`** — Add routing and `list_model_calls()` logging assertions in `tests/test_decomposition.py` (confirming `call_site`, `model_id`, `prompt_version`, latency, and `first_attempt_valid` persist via `persistence/model_calls.py`). If you introduced a new SDK package, add its module prefix to `banned_prefixes` in `test_provider_sdks_only_in_adapters` inside `tests/test_boundaries.py`.
-
-### Command that verifies it worked
-```bash
-RAGBOT_OFFLINE=1 uv run pytest tests/test_decomposition.py tests/test_tutor.py tests/test_assessment.py tests/test_boundaries.py -q
+RAGBOT_OFFLINE=1 uv run pytest tests/test_retrieval.py tests/test_boundaries.py -q
+RAGBOT_OFFLINE=1 uv run python -m retrieval.cli eval
+RAGBOT_OFFLINE=1 uv run python -m retrieval.cli eval-beginner
 ```
 
----
-
-## 6. Change how an item type is graded
-
-Assessment grading is strictly isolated from the tutor and RAG retrieval (`tests/test_boundaries.py` forbids importing `agent` or `retrieval` anywhere in `assessment/runtime.py`, `assessment/submission.py`, `assessment/grader.py`, `assessment/open_graders.py`, `assessment/remediation.py`, or `api/assessment.py`). Closed, numeric, classification, and widget `model_task` items are graded deterministically; `interpretation` items run through an isolated `RubricGraderPort`.
-
-### Files to touch (in order)
-1. **`core/domain/assessment.py`** (only if adding/changing `Item` or `ItemGrade` schema fields) — Update the Pydantic contract and re-run `uv run python scripts/generate_ts_types.py` to keep `web/src/generated/domain.ts` synchronized.
-2. **`assessment/grader.py`** — Edit `_grade_multiple_choice()`, `_grade_numeric()` / `normalize_unit()` / `_UNIT_ALIASES`, `_grade_classification()`, or `grade_item()` dispatch for closed/numeric/classification rules.
-3. **`assessment/open_graders.py`** — Edit `recompute_model_metrics()` / `grade_model_task()` (always recomputing via `core/finance/` so client-spoofed outputs fail) or `grade_interpretation()` (enforcing rubric coverage and point bounds).
-4. **`assessment/prompts/grader_v1.md` & `assessment/adapters/rubric_grader.py`** (if changing open-ended rubric scoring) — Update the versioned grader prompt (or add `assessment/prompts/grader_v<N>.md` and bump `GRADER_PROMPT_VERSION` in `assessment/adapters/rubric_grader.py`) and adjust `_format_grading_prompt()` while keeping `RubricGradingDeps` strictly limited to item, rubric, and learner response.
-5. **`assessment/runtime.py`, `assessment/submission.py`, & `assessment/remediation.py`** (only if changing objective pass rules, critical-objective gating, or per-Concept beat routing) — Preserve zero imports of `agent` or `retrieval` and keep atomic attempt sealing + mastery evidence persistence inside `assessment/submission.py` (invoked by `assessment/runtime.py`) calling `persistence/assessment_repo.py` and `persistence/mastery_repo.py` in one transaction.
-6. **`tests/test_assessment.py` & `tests/test_assessment_atomic.py`** — Add tests verifying the new grading behavior, tolerance/unit edge cases, spoofed-output rejection, and atomic mastery evidence recording.
-
-### Command that verifies it worked
-```bash
-RAGBOT_OFFLINE=1 uv run pytest tests/test_assessment.py tests/test_assessment_atomic.py tests/test_boundaries.py -q
-```
-If step 1 changed `core/domain/assessment.py`, also run `uv run python scripts/generate_ts_types.py --check && pnpm --dir web typecheck`.
-
----
-
-## 7. Add a new concept and wire its prerequisites
-
-Concepts and prerequisite edges live together inside `content/concepts/track_<n>_*.json` (there is no separate `edges.json`). `core/loader.py` loads all `content/concepts/*.json` files into `ConceptGraph` (`core/dag.py`), which enforces unique IDs, valid endpoints, acyclicity (`CycleError`), and deterministic topological ordering.
-
-### Files to touch (in order)
-1. **`content/concepts/track_<n>_*.json`** — Append the new `Concept` (`concept_id: "concept.<slug>"`, `name`, `plain_definition`, `track_id`, `introduced_in_session_id`, `difficulty`, `abbreviations`) to `"concepts"`, and append every incoming and outgoing `ConceptEdge` (`prerequisite_id`, `dependent_id`, `reason`) to `"edges"`. Cross-track prerequisite edges are supported and belong in the dependent concept's track file.
-2. **`content/concept_lexicon.json`** (and optionally `manual_add` / `manual_remove` in **`content/concept_tags.json`**) — Add deterministic phrase patterns under `"concept_patterns"["concept.<slug>"]` so Stage 3 tagging (`retrieval/pipeline/tagger.py`) links relevant Damodaran slides, notes, and transcripts to the new concept.
-3. **`content/sessions/track_<n>_*.json`** (when teaching or calling back to the concept) — Reference `"concept.<slug>"` in the target `Objective.concept_ids`, `Beat.concept_id`, `Paragraph.terms`, or downstream `Session.callbacks`, and mount any associated widget if `widgets/schemas/<name>.py` declares it in `CONCEPT_IDS`.
-4. **`tests/test_dag.py`** — Update the exact baseline counts (`len(concepts)`, `len(edges)`, `len(order)`) and add assertions checking `prerequisites_of()`, `dependents_of()`, and topological precedence for the new concept.
-
-### Command that verifies it worked
-```bash
-RAGBOT_OFFLINE=1 uv run python -m retrieval.cli ingest && RAGBOT_OFFLINE=1 uv run pytest tests/test_dag.py tests/test_retrieval.py tests/test_boundaries.py -q
-```
+To score the new store itself, add `--store <name>` right after `retrieval.cli`, first with `ingest` and then with `eval`. That uses your keys and can cost money.

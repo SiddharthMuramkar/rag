@@ -9,7 +9,7 @@ from core.finance.adjustments import (
     compute_lease_capitalization,
     compute_rd_capitalization,
 )
-from core.finance.simple_models import RevenueStressResult, compute_revenue_stress
+from core.finance.revenue_stress import RevenueStressResult, compute_revenue_stress
 
 
 @dataclass(frozen=True)

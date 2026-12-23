@@ -22,7 +22,6 @@ from core.finance.adjustments import (
     compute_rd_capitalization,
 )
 from core.finance.lab_checks import stress_test_revenue_shock
-from core.finance.statements import compute_balance_sheet
 from labs import (
     get_baseline_snapshot,
     get_company,
@@ -393,47 +392,6 @@ def test_exact_accounting_identities_across_all_years(ticker: str) -> None:
     # Balance Sheet: Assets - Liabilities - Equity == 0 for every year
     for bs in company.balance_sheets:
         assert bs.total_assets - bs.total_liabilities - bs.book_equity == 0.0
-        other_ca = bs.current_assets - (bs.cash + bs.short_term_investments + bs.accounts_receivable + bs.inventories)
-        other_nca = bs.total_assets - (
-            bs.current_assets + bs.ppe_net + bs.rou_assets + bs.goodwill_and_intangibles + bs.restricted_cash
-        )
-        other_cl = bs.current_liabilities - (
-            bs.accounts_payable + bs.deferred_revenue_current + bs.short_term_debt + bs.operating_lease_current
-        )
-        other_ltl = bs.total_liabilities - (
-            bs.current_liabilities
-            + bs.long_term_debt
-            + bs.operating_lease_noncurrent
-            + bs.finance_lease_current
-            + bs.finance_lease_noncurrent
-        )
-        computed = compute_balance_sheet(
-            cash=bs.cash,
-            short_term_investments=bs.short_term_investments,
-            restricted_cash=bs.restricted_cash,
-            accounts_receivable=bs.accounts_receivable,
-            inventory=bs.inventories,
-            other_current_assets=other_ca,
-            ppe_net=bs.ppe_net,
-            rou_assets=bs.rou_assets,
-            intangibles=bs.goodwill_and_intangibles,
-            other_noncurrent_assets=other_nca,
-            accounts_payable=bs.accounts_payable,
-            deferred_revenue=bs.deferred_revenue_current,
-            short_term_debt=bs.short_term_debt,
-            operating_lease_current=bs.operating_lease_current,
-            other_current_liabilities=other_cl,
-            long_term_debt=bs.long_term_debt,
-            operating_lease_noncurrent=bs.operating_lease_noncurrent,
-            finance_lease_liabilities=bs.finance_lease_current + bs.finance_lease_noncurrent,
-            other_long_term_liabilities=other_ltl,
-            book_equity=bs.book_equity,
-            noncontrolling_interest=bs.noncontrolling_interest,
-        )
-        assert computed.balances is True
-        assert computed.total_assets == bs.total_assets
-        assert computed.total_liabilities == bs.total_liabilities
-        assert computed.total_liabilities_and_equity == bs.total_assets
 
     # Income Statement: Pretax - Tax == NI, ETR matches, Revenue - Var - Fix == EBIT
     for inc in company.income_statements:

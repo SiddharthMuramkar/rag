@@ -1,10 +1,13 @@
-"""Tests for pure linear progression, DB progression persistence, and curriculum/lesson progression APIs."""
+"""Which lessons are open, what counts as finished, and where to carry on: the rule itself, in the database, and over HTTP."""
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
+from httpx import Response
 
 from api.app import create_app
 from core.loader import load_curriculum
@@ -12,6 +15,7 @@ from core.progression import compute_curriculum_progression, ordered_catalog_ses
 from persistence.db import Database
 from persistence.migrator import apply_migrations
 from persistence.progression import (
+    CompletionKind,
     get_unlock_all,
     list_completed_session_ids,
     record_session_completion,
@@ -31,31 +35,21 @@ def test_linear_progression_unlocks_step_by_step_and_across_class_boundaries() -
     assert p0.get_session(ordered[0].session_id).unlocked is True
     assert p0.get_session(ordered[0].session_id).locked_reason is None
     assert p0.get_session(ordered[1].session_id).unlocked is False
-    assert ordered[0].title in (p0.get_session(ordered[1].session_id).locked_reason or "")
+    assert ordered[0].name in (p0.get_session(ordered[1].session_id).locked_reason or "")
     assert p0.get_track("track.1_accounting").unlocked is True
     assert p0.get_track("track.2_statistics").unlocked is False
     assert p0.resume_session_id == ordered[0].session_id
 
-    # Complete all sessions in Class 1 -> Lab 1.2 unlocks; Class 2 stays gated until Lab 1.2 is completed.
+    # The last lesson of course 1 opens course 2 straight away, and the practice beside it.
     class1_ids = [s.session_id for s in ordered if s.track_id == "track.1_accounting"]
     class2_first = next(s for s in ordered if s.track_id == "track.2_statistics")
     p_c1 = compute_curriculum_progression(catalog, completed_session_ids=class1_ids)
     assert p_c1.get_track("track.1_accounting").completed_count == len(class1_ids)
     assert p_c1.get_track("track.1_accounting").total_count == len(class1_ids)
     assert p_c1.get_lab("lab.1_2").unlocked is True
-    assert p_c1.get_track("track.2_statistics").unlocked is False
-    assert p_c1.get_session(class2_first.session_id).unlocked is False
-    assert "Lab 1.2" in (p_c1.get_session(class2_first.session_id).locked_reason or "")
-
-    # Completing Lab 1.2 unlocks Class 2's first session automatically.
-    p_c1_done = compute_curriculum_progression(
-        catalog,
-        completed_session_ids=class1_ids,
-        completed_lab_ids={"lab.1_2"},
-    )
-    assert p_c1_done.get_track("track.2_statistics").unlocked is True
-    assert p_c1_done.get_session(class2_first.session_id).unlocked is True
-    assert p_c1_done.resume_session_id == class2_first.session_id
+    assert p_c1.get_track("track.2_statistics").unlocked is True
+    assert p_c1.get_session(class2_first.session_id).unlocked is True
+    assert p_c1.resume_session_id == class2_first.session_id
 
     # Started incomplete unlocked session takes precedence as resume_session_id when unlock_all=True.
     mid_session = ordered[40].session_id
@@ -73,6 +67,36 @@ def test_linear_progression_unlocks_step_by_step_and_across_class_boundaries() -
     # When all 163 sessions are completed, resume_session_id falls back cleanly to the final session.
     p_done = compute_curriculum_progression(catalog, completed_session_ids={s.session_id for s in ordered})
     assert p_done.resume_session_id == ordered[-1].session_id
+
+
+def test_resume_starts_from_the_lesson_touched_last() -> None:
+    """Someone who opened every lesson and jumped ahead carries on there, not at the first lesson they left half done."""
+    catalog = load_curriculum()
+    ids = [s.session_id for s in ordered_catalog_sessions(catalog)]
+
+    def resume(
+        last: str, *, done: set[str] | None = None, started: set[str] | None = None, open_all: bool = True
+    ) -> str:
+        progression = compute_curriculum_progression(
+            catalog,
+            completed_session_ids=done or set(),
+            started_session_ids=started or set(),
+            unlock_all=open_all,
+            last_session_id=last,
+        )
+        assert progression.resume_session_id is not None
+        return progression.resume_session_id
+
+    # Two lessons half done: the later visit wins, whichever comes first in the course.
+    assert resume(ids[60], started={ids[0], ids[60]}) == ids[60]
+    assert resume(ids[0], started={ids[0], ids[60]}) == ids[0]
+    # The last lesson touched is finished: the next unfinished one after it, wrapping round at the end of the course.
+    assert resume(ids[60], done={ids[60], ids[61]}, started={ids[0], ids[60]}) == ids[62]
+    assert resume(ids[-1], done={ids[-1]}, started={ids[-1]}) == ids[0]
+    # Back in guided order, a lesson they were already in can still be carried on with.
+    assert resume(ids[60], started={ids[60]}, open_all=False) == ids[60]
+    # In guided order this changes nothing: finish one, get the next.
+    assert resume(ids[1], done={ids[0], ids[1]}, started={ids[0], ids[1]}, open_all=False) == ids[2]
 
 
 def test_progression_persistence_round_trip_and_idempotency(tmp_path: Path) -> None:
@@ -109,137 +133,119 @@ def test_progression_persistence_round_trip_and_idempotency(tmp_path: Path) -> N
         db.close()
 
 
-def test_curriculum_preferences_and_non_test_completion_api(tmp_path: Path) -> None:
-    """HTTP API enforces linear locks, allows exercise-only /complete, rejects /complete on has_test=True, and persists unlock_all."""
+def test_finishing_again_keeps_the_first_time_and_never_undoes_a_passed_test(tmp_path: Path) -> None:
+    """Either kind of completion opens the next lesson; a later one never moves the date or downgrades a pass."""
+    db = Database(f"sqlite:///{tmp_path / 'again.db'}")
+    apply_migrations(db)
+    catalog = load_curriculum()
+    seed_baseline_rows(db, catalog.tracks, catalog.concept_graph, catalog=catalog)
+    sid = "session.1_02_income_statements"
+
+    def _record(kind: CompletionKind, day: int) -> tuple[str, str]:
+        when = datetime(2026, 12, day, tzinfo=UTC)
+        record_session_completion(db, user_id="learner-a", session_id=sid, completion_kind=kind, completed_at=when)
+        with db.transaction() as conn:
+            row = conn.fetch_one("SELECT completion_kind, completed_at FROM session_completions")
+        assert row is not None
+        return row["completion_kind"], row["completed_at"][:10]
+
+    assert _record("lesson_completed", 1) == ("lesson_completed", "2026-12-01")
+    assert _record("test_passed", 2) == ("test_passed", "2026-12-01")
+    assert _record("lesson_completed", 3) == ("test_passed", "2026-12-01")
+    assert list_completed_session_ids(db, user_id="learner-a") == {sid}
+
+
+def test_finishing_a_lesson_opens_the_next_and_one_switch_opens_them_all(tmp_path: Path) -> None:
     app = create_app(f"sqlite:///{tmp_path / 'api_prog.db'}")
-    headers = {"x-learner-id": "learner.api_prog"}
+    first, second, third = [s.session_id for s in ordered_catalog_sessions(app.state.catalog)[:3]]
+    last_course = "session.7_00_class_overview"
+
+    def finish(session_id: str) -> Response:
+        return client.post(f"/api/classroom/{session_id}/finish")
+
     try:
-        with TestClient(app) as client:
-            # Initial curriculum: unlock_all=False, resume_session_id=session.1_00_preview
-            cur0 = client.get("/api/curriculum", headers=headers).json()
-            assert cur0["unlock_all"] is False
-            assert cur0["resume_session_id"] == "session.1_00_preview"
-            assert cur0["tracks"][0]["unlocked"] is True
-            assert cur0["tracks"][1]["unlocked"] is False
+        with TestClient(app, headers={"x-learner-id": "learner.api_prog"}) as client:
+            fresh = client.get("/api/curriculum").json()
+            assert (fresh["unlock_all"], fresh["resume_session_id"]) == (False, first)
+            assert [track["unlocked"] for track in fresh["tracks"][:2]] == [True, False]
 
-            # Completing locked session returns 403
-            locked_comp = client.post(
-                "/api/lesson/session.1_01_financial_statements_overview/complete", headers=headers
-            )
-            assert locked_comp.status_code == 403
+            # A lesson counts once its last step has been reached, whether or not it has a test.
+            assert finish(last_course).status_code == 403
+            assert finish("session.missing_xyz").status_code == 404
+            assert finish(first).status_code == 409
+            assert client.put(f"/api/classroom/{first}/progress", json={"step": 3}).status_code == 200
+            done = finish(first).json()
+            assert (done["finished"], done["has_test"], done["next_session_id"]) == (True, True, second)
+            assert client.get("/api/curriculum").json()["resume_session_id"] == second
+            assert client.get(f"/api/classroom/{third}").status_code == 403
 
-            # Completing unknown session returns 404
-            assert client.post("/api/lesson/session.missing_xyz/complete", headers=headers).status_code == 404
+            assert client.put(f"/api/classroom/{second}/progress", json={"step": 3}).status_code == 200
+            assert finish(second).status_code == 200
 
-            # Completing unlocked exercise-only session 1.00 unlocks session 1.01
-            c0 = client.post("/api/lesson/session.1_00_preview/complete", headers=headers)
-            assert c0.status_code == 200
-            c0_body = c0.json()
-            assert c0_body["session_completed"] is True
-            assert c0_body["next_session_id"] == "session.1_01_financial_statements_overview"
+            # The switch opens every lesson and every lab, and takes nothing back.
+            assert client.put("/api/curriculum/preferences", json={"unlock_all": True}).json() == {"unlock_all": True}
+            opened = client.get("/api/curriculum").json()
+            assert opened["unlock_all"] is True
+            assert all(track["unlocked"] for track in opened["tracks"])
+            lessons = [s for track in opened["tracks"] for module in track["modules"] for s in module["sessions"]]
+            assert len(lessons) == 163 and all(lesson["unlocked"] for lesson in lessons)
+            labs = [lab for track in opened["tracks"] for lab in track["labs"]]
+            assert len(labs) == 17 and all(lab["unlocked"] for lab in labs)
+            assert client.get(f"/api/classroom/{last_course}").status_code == 200
 
-            # Completing session 1.01 unlocks testable session 1.02
-            c1 = client.post("/api/lesson/session.1_01_financial_statements_overview/complete", headers=headers)
-            assert c1.status_code == 200
-            assert c1.json()["next_session_id"] == "session.1_02_income_statements"
-
-            # Calling /complete on a testable session (has_test=True) must return 400!
-            bad_comp = client.post("/api/lesson/session.1_02_income_statements/complete", headers=headers)
-            assert bad_comp.status_code == 400
-
-            # Persisted unlock_all toggle unlocks all 7 classes & all 163 sessions
-            pref = client.put("/api/curriculum/preferences", json={"unlock_all": True}, headers=headers)
-            assert pref.status_code == 200
-            assert pref.json()["unlock_all"] is True
-
-            cur1 = client.get("/api/curriculum", headers=headers).json()
-            assert cur1["unlock_all"] is True
-            assert all(t["unlocked"] for t in cur1["tracks"])
-            assert all(s["unlocked"] for t in cur1["tracks"] for m in t["modules"] for s in m["sessions"])
-            all_labs = [lab for t in cur1["tracks"] for lab in t["labs"]]
-            assert len(all_labs) == 17
-            assert all(lab["unlocked"] for lab in all_labs)
+            times = [lesson["completed_at"] for lesson in lessons]
+            assert times[0] and times[1] and times[0] <= times[1], "the progress page lists the newest lesson first"
+            assert set(times[2:]) == {None}
     finally:
         app.state.db.close()
 
 
-def test_seventeen_real_world_lab_milestones_and_class_end_gating() -> None:
-    """Progression models all 17 Real-World Labs, keeps mid-Class Labs non-blocking, and gates only enabled Class-end Labs."""
+def test_the_seventeen_practices_follow_real_lessons() -> None:
     from core.lab_milestones import REAL_WORLD_LAB_MILESTONES
 
     catalog = load_curriculum()
-    ordered = ordered_catalog_sessions(catalog)
-    session_ids = {s.session_id for s in ordered}
-    track_ids = {t.track_id for t in catalog.tracks}
-
-    # All 17 milestones span Classes 1-7 with valid session anchors and exactly 7 Class-end gates.
+    track_of = {s.session_id: s.track_id for s in catalog.sessions}
     assert len(REAL_WORLD_LAB_MILESTONES) == 17
     assert {m.class_number for m in REAL_WORLD_LAB_MILESTONES} == {1, 2, 3, 4, 5, 6, 7}
-    assert sum(1 for m in REAL_WORLD_LAB_MILESTONES if m.is_class_gate) == 7
+    assert {m.lab_id for m in REAL_WORLD_LAB_MILESTONES if m.enabled} == {"lab.1_1", "lab.1_2"}  # the two we built
     for milestone in REAL_WORLD_LAB_MILESTONES:
-        assert milestone.track_id in track_ids
-        assert milestone.after_session_id in session_ids
-        if milestone.class_number == 1:
-            assert milestone.enabled is True  # Class 1 labs (Lab 1.1 & Lab 1.2) are live in #104/#105
-        else:
-            assert milestone.enabled is False  # Classes 2-7 stay disabled until their Lab tickets ship
+        assert track_of[milestone.after_session_id] == milestone.track_id
 
-    class1_ids = [s.session_id for s in ordered if s.track_id == "track.1_accounting"]
-    class2_first = next(s for s in ordered if s.track_id == "track.2_statistics")
-    after_1_04a_idx = next(
-        i for i, s in enumerate(ordered) if s.session_id == "session.1_04a_cashflow_statements_illustrations"
+
+@pytest.mark.parametrize("labs_done", [set(), {"lab.1_1"}, {"lab.1_1", "lab.1_2"}])
+@pytest.mark.parametrize("labs_built", [None, set(), {"lab.1_1", "lab.1_2", "lab.2_2", "lab.4_3"}])
+def test_no_practice_ever_holds_a_lesson_back(labs_done: set[str], labs_built: set[str] | None) -> None:
+    """Whatever is built or finished, the lessons that are open are the same. Walk the whole course in order."""
+    catalog = load_curriculum()
+    ordered = [s.session_id for s in ordered_catalog_sessions(catalog)]
+    done: list[str] = []
+    for sid, following in zip(ordered, [*ordered[1:], None], strict=True):
+        done.append(sid)
+        if sid[8:9] == (following or "")[8:9] and len(done) % 20:
+            continue  # look at every course end, and now and then in between
+        state = compute_curriculum_progression(
+            catalog, completed_session_ids=done, completed_lab_ids=labs_done, enabled_lab_ids=labs_built
+        )
+        assert [s for s in ordered if state.get_session(s).unlocked] == ordered[: len(done) + 1]
+        assert state.resume_session_id == (following or sid)
+
+
+def test_a_practice_opens_with_the_lesson_it_follows_and_stays_done() -> None:
+    catalog = load_curriculum()
+    ordered = [s.session_id for s in ordered_catalog_sessions(catalog)]
+    before = ordered[: ordered.index("session.1_04a_cashflow_statements_illustrations")]
+    shut = compute_curriculum_progression(catalog, completed_session_ids=before)
+    opened = compute_curriculum_progression(catalog, completed_session_ids=ordered[: len(before) + 1])
+    assert (shut.get_lab("lab.1_1").unlocked, opened.get_lab("lab.1_1").unlocked) == (False, True)
+    assert catalog.get_session("session.1_04a_cashflow_statements_illustrations").name in str(
+        shut.get_lab("lab.1_1").locked_reason
     )
-    sessions_through_1_04a = [s.session_id for s in ordered[: after_1_04a_idx + 1]]
-    next_after_1_04a = ordered[after_1_04a_idx + 1]
 
-    # Mid-Class Lab 1.1 is recommended/non-blocking even when enabled.
-    p_mid = compute_curriculum_progression(
-        catalog,
-        completed_session_ids=sessions_through_1_04a,
-    )
-    lab_1_1 = p_mid.get_lab("lab.1_1")
-    assert lab_1_1.enabled is True
-    assert lab_1_1.unlocked is True
-    assert lab_1_1.is_class_gate is False
-    assert p_mid.get_session(next_after_1_04a.session_id).unlocked is True
+    # Someone who finished it before the rules changed keeps it, whatever else they have done.
+    kept = compute_curriculum_progression(catalog, completed_session_ids=(), completed_lab_ids={"lab.1_2"})
+    assert kept.get_lab("lab.1_2").completed is True
+    assert kept.get_lab("lab.1_2").unlocked is True
+    assert kept.get_track("track.1_accounting").lab_completed_count == 1
 
-    # Default (Lab 1.2 enabled by default in #105): completing Class 1 unlocks Lab 1.2 and gates Class 2 until Lab 1.2 is completed.
-    p_default = compute_curriculum_progression(catalog, completed_session_ids=class1_ids)
-    assert p_default.get_lab("lab.1_2").enabled is True
-    assert p_default.get_lab("lab.1_2").unlocked is True
-    assert p_default.get_lab("lab.1_2").completed is False
-    assert p_default.get_session(class2_first.session_id).unlocked is False
-    assert p_default.get_track("track.2_statistics").unlocked is False
-    assert "Lab 1.2" in (p_default.get_session(class2_first.session_id).locked_reason or "")
-
-    # Explicitly disabling all labs still keeps Class 2 unblocked when testing legacy/override mode.
-    p_no_labs = compute_curriculum_progression(
-        catalog,
-        completed_session_ids=class1_ids,
-        enabled_lab_ids=set(),
-    )
-    assert p_no_labs.get_session(class2_first.session_id).unlocked is True
-    assert p_no_labs.get_track("track.2_statistics").unlocked is True
-
-    # Completing Lab 1.2 unlocks Class 2 under the default enabled milestone set.
-    p_cleared = compute_curriculum_progression(
-        catalog,
-        completed_session_ids=class1_ids,
-        completed_lab_ids={"lab.1_2"},
-    )
-    assert p_cleared.get_lab("lab.1_2").completed is True
-    assert p_cleared.get_session(class2_first.session_id).unlocked is True
-    assert p_cleared.get_track("track.2_statistics").unlocked is True
-    assert p_cleared.resume_session_id == class2_first.session_id
-
-    # unlock_all overrides both gated Lessons and enabled Class-end Labs cleanly.
-    p_override = compute_curriculum_progression(
-        catalog,
-        completed_session_ids=(),
-        enabled_lab_ids={"lab.1_2", "lab.2_2"},
-        unlock_all=True,
-    )
-    assert p_override.get_lab("lab.1_2").unlocked is True
-    assert p_override.get_lab("lab.2_2").unlocked is True
-    assert p_override.get_session(class2_first.session_id).unlocked is True
-    assert p_override.get_track("track.2_statistics").unlocked is True
+    everything = compute_curriculum_progression(catalog, completed_session_ids=(), unlock_all=True)
+    assert all(lab.unlocked for lab in everything.labs.values())

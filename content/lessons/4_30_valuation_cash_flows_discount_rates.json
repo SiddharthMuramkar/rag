@@ -1,0 +1,535 @@
+{
+ "session_id": "session.4_30_valuation_cash_flows_discount_rates",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Disney made $10 billion. How much was free?",
+   "concept_ids": [
+    "concept.fcff_reinvestment"
+   ],
+   "opening": [
+    "Your job pays $4,000 a month. Tax takes some. Then the car needs tires and the roof leaks. What's free to spend is a lot less.",
+    "Companies are the same. Disney made about $10 billion in 2013. Say its owners and lenders want $6 billion of it.",
+    "Take off tax and what Disney put back in. What's left is free for everyone who put money in: its **free cash flow to the firm**."
+   ],
+   "simpler": "Nina makes $20 a week babysitting. Mom takes $5 toward groceries. Nina spends $8 on a first-aid class, so that more parents will trust her. That leaves $7 to spend. It isn't much. She could skip the class and have $15 now, and fewer families would call her next year.",
+   "scene": {
+    "title": "Where Disney's $10 billion went in 2013",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "put",
+      "label": "Put back into Disney",
+      "min": 100000000.0,
+      "max": 6900000000.0,
+      "step": 100000000.0,
+      "start": 3700000000.0,
+      "fmt": "$bigs"
+     }
+    ],
+    "values": [
+     {
+      "id": "back",
+      "formula": "if(put==3.7e9,3732e6,min(put,6920e6))+if(put>=6.85e9,6920e6-put,0)"
+     },
+     {
+      "id": "free",
+      "formula": "6920e6-back"
+     },
+     {
+      "id": "cut",
+      "formula": "1-back/3732e6"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Tax",
+       "value": "3112e6",
+       "tone": "red"
+      },
+      {
+       "label": "Put back into Disney",
+       "value": "back",
+       "tone": "violet"
+      },
+      {
+       "label": "Free to pay out",
+       "value": "free",
+       "tone": "green"
+      }
+     ],
+     "fmt": "$big",
+     "line": {
+      "value": "6e9",
+      "label": "$6 billion wanted"
+     },
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "put>=6.85e9",
+      "text": "Every dollar left after tax went back into the business. Disney made $10 billion, and **nothing is free**."
+     },
+     {
+      "when": "put<=1e8",
+      "text": "{free|$big} is free, and Disney builds next to nothing. **Soon it'll have nothing new to sell.**"
+     },
+     {
+      "when": "free>=6e9",
+      "text": "You found {free|$big}. **You also canceled {cut|%} of the new things Disney was building and buying.**"
+     },
+     {
+      "when": "put==3.7e9",
+      "text": "Tax took $3.1 billion, and $3.7 billion went back into Disney. **Only $3.2 billion was free**, less than a third."
+     },
+     {
+      "when": "put>3.7e9",
+      "text": "Only {free|$big} is free. That's no bad sign, **if what Disney is building pays off**."
+     },
+     {
+      "text": "{free|$big} is free now. But **{cut|%} of the new things Disney was building and buying** are gone."
+     }
+    ],
+    "task": {
+     "text": "Find $6 billion to hand out. What did you cancel?",
+     "done": "free>=6e9"
+    }
+   },
+   "question": {
+    "prompt": "Two dance schools each make $100,000 a year after tax. The first has $90,000 of it free, the second only $20,000. \"So the first is the better business,\" says your friend. What has he missed?",
+    "choices": [
+     {
+      "text": "The tax that both of them still have to pay",
+      "reply": "Tax is easy to forget, so it's worth checking. But both of these numbers are after tax. The gap between them comes from what each one put back.",
+      "correct": false
+     },
+     {
+      "text": "Nothing. More free cash makes a better business.",
+      "reply": "It's nice to have more to hand out this year. But the second may be building something that pays for years. Cut what Disney puts back, and look at what goes with it.",
+      "correct": false
+     },
+     {
+      "text": "What the second is building with its other $80,000",
+      "reply": "Right. If that $80,000 is opening another school that will pay for years, the second could be worth more. If it's being wasted, your friend has a point. Free cash alone can't tell you.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can work out how much cash a whole business leaves free, and say why a small number isn't always bad.",
+   "notes": "From his slide, in $ millions: operating income 10,032; tax at 31.02%, the rate Disney really paid, 3,112, leaving 6,920; put back 3,732 (his word is reinvestment), or 53.9%; free 3,188 (the captions garble that as 3.88 billion). Finding 6,000 means putting back 900 instead, a cut of 76%. The slide's spending and depreciation figures don't add up to its 3,629 of net spending, because he also corrected for accounting distortions, so only the total is used here. It counts companies Disney bought. The tax is worked out as if Disney had no loans, since the tax saved by interest is already inside the cost of capital. This cash is before interest and loan repayments. After those, you'd have the free cash flow to equity from session 26.",
+   "clip": {
+    "video_id": "BFFhDAYFZM4",
+    "start": 458,
+    "end": 580,
+    "title": "Session 30: Valuation - Cash Flows & Discount Rates"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "What's your part of the parking lot worth?",
+   "concept_ids": [
+    "concept.wacc",
+    "concept.fcfe_equity_cash_flow"
+   ],
+   "opening": [
+    "You own a parking lot, bought with a loan. Each year the bank takes its interest first, and $6,000 is left for you.",
+    "The bank is paid first, so it settles for a low rate. You're paid last, so you want more. A blend of the two sits in between.",
+    "Your rate is the **cost of equity**, and the blend is the **cost of capital**. Cash that only you get goes with your rate."
+   ],
+   "simpler": "The box at home holds 20 cookies, and the family eats 5 a day. It lasts four days. Your son has his own bag of 6, and he eats 3 a day. It lasts two. Each pile goes with the people eating it. Mix up the numbers, and somebody runs out when you don't expect it.",
+   "scene": {
+    "title": "What your $6,000 a year looks worth",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "rate",
+      "label": "The rate you use",
+      "min": 0.04,
+      "max": 0.09,
+      "step": 0.005,
+      "start": 0.06,
+      "fmt": "%1"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "The rate you use",
+      "lo": "0.04",
+      "hi": "0.09",
+      "fmt": "%"
+     },
+     "y": {
+      "label": "What it looks worth",
+      "lo": "0",
+      "hi": "160000",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "Your part of the parking lot",
+       "y": "6000/x",
+       "tone": "blue",
+       "dashed": false,
+       "fill": true
+      }
+     ],
+     "dots": [
+      {
+       "x": "rate",
+       "line": 0,
+       "label": "{6000/rate|$}"
+      }
+     ],
+     "zones": [
+      {
+       "lo": "0.0475",
+       "hi": "0.0525",
+       "label": "Bank",
+       "tone": "amber"
+      },
+      {
+       "lo": "0.0575",
+       "hi": "0.0625",
+       "label": "Blend",
+       "tone": "slate"
+      },
+      {
+       "lo": "0.0725",
+       "hi": "0.0775",
+       "label": "You",
+       "tone": "blue"
+      }
+     ],
+     "drag": "rate"
+    },
+    "say": [
+     {
+      "when": "abs(rate-0.075)<0.001",
+      "text": "**Your cash, your rate: $80,000.** Value the whole parking lot at the blend, take off its loan, and you get the same."
+     },
+     {
+      "when": "abs(rate-0.06)<0.001",
+      "text": "At the blend, 6%, your part looks worth $100,000. **But that rate is partly the bank's, and none of this cash is.**"
+     },
+     {
+      "when": "abs(rate-0.05)<0.001",
+      "text": "At the bank's rate, it looks worth $120,000. **But the bank is paid first, and you're paid last.**"
+     },
+     {
+      "when": "rate<0.075",
+      "text": "At {rate|%1}, your part looks worth {6000/rate|$}. **The lower the rate, the richer you look.**"
+     },
+     {
+      "text": "At {rate|%1}, your part looks worth only {6000/rate|$}. **You'd sell it too cheaply.**"
+     }
+    ],
+    "task": {
+     "text": "Find the rate that fits cash only you get.",
+     "done": "abs(rate-0.075)<0.001"
+    }
+   },
+   "question": {
+    "prompt": "A buyer looks at a marina with a big loan. He takes all the cash it makes, before the bank is paid, and uses the return its owner wants. Then he takes off the loan. What happens to his answer?",
+    "choices": [
+     {
+      "text": "It comes out too low.",
+      "reply": "Right. Part of that cash goes to the bank, which is happy with a low rate. Use the owner's high rate on all of it, and it looks worth less than it is. He'd offer too little and lose the marina.",
+      "correct": true
+     },
+     {
+      "text": "It comes out right, since he took off the loan.",
+      "reply": "Taking off the loan is the right last step when you count all the cash. But shared cash needs the shared rate, and he used the owner's.",
+      "correct": false
+     },
+     {
+      "text": "It comes out too high.",
+      "reply": "That's what the blend did to your part of the parking lot. Here it's the other way around: shared cash, and the owner's high rate. Drag the dot to the right and see what that does.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can match the rate to the money you're counting, and say which way a mix-up goes wrong.",
+   "notes": "Invented: the whole lot makes $12,000 a year and is worth $200,000 at 6%, steady forever, with no tax. The bank lent $120,000 at 5%, so it takes $6,000. You get the other $6,000, and your part is worth $80,000, or 7.5%. The blend: 60% at 5% and 40% at 7.5% is 6%. So both ways agree: $12,000 at 6%, less the loan, is $80,000. His rule: say how you worked out the cash, and he can say which rate goes with it. The currency has to match too: rupees need a rate in rupees. His rates for 2013: Disney 7.8% (cost of capital, dollars), Tata Motors 13.5% (cost of equity, rupees), Deutsche Bank 8.8% (cost of equity, euros). Class 5 works through both mix-ups.",
+   "clip": {
+    "video_id": "BFFhDAYFZM4",
+    "start": 604,
+    "end": 669,
+    "title": "Session 30: Valuation - Cash Flows & Discount Rates"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "This bank makes a profit. Why can't it pay its owners?",
+   "concept_ids": [
+    "concept.fcfe_equity_cash_flow"
+   ],
+   "opening": [
+    "Your bank lends your savings to a man who never pays them back. You still get your money. The bank keeps a cushion of its owners' money for days like that.",
+    "In 2013, Deutsche Bank held 15 euros for every hundred it lent. Prof. Damodaran thought it would need 18 by 2018.",
+    "Three more in every hundred sounds like nothing. It's 25 billion euros. Profit fills the cushion first, and owners get what's left."
+   ],
+   "simpler": "Ben earns $10 a week after school, and a bit more each month. But he once broke a neighbor's window, so there's a rule. He has to fill a $60 accident jar before he can spend anything. For weeks he's earning and his pockets are empty. Then the jar is full, and the money is finally his.",
+   "scene": {
+    "title": "The cushion Deutsche Bank has to fill",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "yrs",
+      "label": "Years of profit poured in",
+      "min": 0.0,
+      "max": 6.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "yr"
+     }
+    ],
+    "values": [
+     {
+      "id": "brought",
+      "formula": "at([0,0.602,2.203,3.988,5.971,8.164,8.287],yrs)"
+     },
+     {
+      "id": "full",
+      "formula": "at([0,0.602,2.805,6.793,12.764,20.928,25.222],yrs)/0.25222"
+     }
+    ],
+    "view": {
+     "kind": "people",
+     "total": 110,
+     "groups": [
+      {
+       "label": "filled",
+       "count": "full",
+       "tone": "blue"
+      },
+      {
+       "label": "still empty",
+       "count": "100-round(full)",
+       "tone": "red"
+      },
+      {
+       "label": "for its owners",
+       "count": "if(yrs>=6,2.439/0.25222,0)",
+       "tone": "green"
+      }
+     ],
+     "icon": "coin"
+    },
+    "say": [
+     {
+      "when": "yrs==0",
+      "text": "It needs 25 billion euros more, shown as 100 coins. **Say it all comes out of profit.**"
+     },
+     {
+      "when": "yrs==1",
+      "text": "After a loss in 2013, year 1 should bring 0.6 billion euros. **It fills 2 coins in 100.**"
+     },
+     {
+      "when": "yrs==5",
+      "text": "Year 5 should bring {brought|n1} billion, the best yet, **and it's still only {full}% full**. The owners have had nothing."
+     },
+     {
+      "when": "yrs>=6",
+      "text": "**Full at last, in year six.** Only now is there something for its owners: about 2.4 billion euros."
+     },
+     {
+      "text": "Year {yrs} should bring {brought|n1} billion euros. It all goes in, and the cushion is only **{full}% full**."
+     }
+    ],
+    "task": {
+     "text": "Pour in profit until the cushion is full.",
+     "done": "yrs>=6"
+    }
+   },
+   "question": {
+    "prompt": "A bank says, \"We'll make $500 million this year, so expect a big payout.\" It also plans to lend $4 billion more, and the rules ask for a cushion of 10% of that. What could it pay its owners?",
+    "choices": [
+     {
+      "text": "Nothing",
+      "reply": "$4 billion is far more than the profit, so that's a natural guess. But most of the money a bank lends comes from savers. Its owners only put up the cushion, a tenth of it.",
+      "correct": false
+     },
+     {
+      "text": "$100 million",
+      "reply": "Right. 10% of $4 billion is $400 million, and that comes out of the $500 million first. A bank that wants to grow fast may have little or nothing left for its owners.",
+      "correct": true
+     },
+     {
+      "text": "$500 million",
+      "reply": "That's what it made. But it can't lend more without a bigger cushion, and that comes out of profit first. Fill Deutsche Bank's cushion and see how long its owners waited.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can work out what a bank could pay its owners, and why that can be nothing in a year with a profit.",
+   "notes": "His slide from November 2013, billions of euros, a forecast and not what happened: cushion 66.6 in 2013 (15.13% of the 440 he counts as assets), 91.8 in 2018 (18% of 510), so 25.2 more: that's the 100 coins. Profit 2014-2018: 0.6, 2.2, 4.0, 6.0, 8.2, together 20.9, as the return on owners' money climbs from -1.1% to 8%. Year six uses his long-run figures: profit 8.3, less the last 4.3 and 1.6 for growth, leaves 2.4. He goes year by year, and owners' part is -4.0, -2.6, -1.0, 0.7, 2.7. A minus means they may have to put money in. We let later profit catch up instead; five years come to -4.3 either way. Proper names: regulatory capital, tier 1 capital, potential dividend. He valued it at the owners' rate, 8.8%.",
+   "clip": {
+    "video_id": "BFFhDAYFZM4",
+    "start": 284,
+    "end": 386,
+    "title": "Session 30: Valuation - Cash Flows & Discount Rates"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Why pretend Disney has no loans?",
+   "text": "When Prof. Damodaran works out Disney's tax, he acts as if it had no loans. In real life, interest lowers the tax bill. But that saving is already built into the rate he'll use later on. Count it in the cash as well, and he'd be counting it twice.",
+   "clip": {
+    "video_id": "BFFhDAYFZM4",
+    "start": 135,
+    "end": 169,
+    "title": "Session 30: Valuation - Cash Flows & Discount Rates"
+   }
+  },
+  {
+   "title": "Why Prof. Damodaran stopped trusting dividends",
+   "text": "Before the crisis of 2008, he valued a bank by what it paid its owners. He trusted banks to pay only what they could afford. Deutsche Bank had paid 2.1 billion euros out of a 6.5 billion profit, and he built his whole sum on that. After the crisis he couldn't. Now he works out what a bank could pay.",
+   "clip": {
+    "video_id": "BFFhDAYFZM4",
+    "start": 230,
+    "end": 281,
+    "title": "Session 30: Valuation - Cash Flows & Discount Rates"
+   }
+  },
+  {
+   "title": "The rate gets too much attention",
+   "text": "People spend days on finding the perfect rate. Prof. Damodaran thinks most of them would do better to spend that time on the cash. When a valuation goes badly wrong, he says, the usual reason is a bad guess about how much cash will come in.",
+   "clip": {
+    "video_id": "BFFhDAYFZM4",
+    "start": 606,
+    "end": 640,
+    "title": "Session 30: Valuation - Cash Flows & Discount Rates"
+   }
+  },
+  {
+   "title": "The rate should change as the company does",
+   "text": "Disney's money cost about 7.8% a year in 2013. Prof. Damodaran doesn't use that forever. He expects Disney to borrow a bit more as the years go by, so he lets the rate fall to about 7.3% over ten years. With young, fast-growing companies it matters even more.",
+   "clip": {
+    "video_id": "BFFhDAYFZM4",
+    "start": 885,
+    "end": 974,
+    "title": "Session 30: Valuation - Cash Flows & Discount Rates"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A factory's business made $90 million. Tax takes 30% of that. It spent $15 million more on machines than wore out, and put $10 million into extra materials. How much was free for its owners and lenders?",
+   "choices": [
+    {
+     "text": "$38 million",
+     "reply": "Right. Tax takes $27 million and leaves $63 million. Then $25 million goes back into the business. What's left can go to the lenders and the owners.",
+     "correct": true
+    },
+    {
+     "text": "$63 million",
+     "reply": "That's what's left after tax. The machines and the extra materials cost another $25 million, and that cash is gone too.",
+     "correct": false
+    },
+    {
+     "text": "$65 million",
+     "reply": "That takes off the machines and the materials, which is right. But the tax office has to be paid as well, and it takes $27 million.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "A trucking company has $40 million free before it pays anyone who put money in. Interest and loan repayments take $25 million this year. How much could its owners have?",
+   "choices": [
+    {
+     "text": "$15 million",
+     "reply": "Right. The $40 million belongs to lenders and owners together, and the lenders are paid first. Owners share whatever's left.",
+     "correct": true
+    },
+    {
+     "text": "$20 million",
+     "reply": "Splitting it down the middle sounds fair. But lenders are owed a set amount, $25 million, and owners get the rest, whatever that turns out to be.",
+     "correct": false
+    },
+    {
+     "text": "$40 million",
+     "reply": "That's free for everyone who put money in, and lenders are first in line. $25 million of it is theirs this year.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "You want to value only the owners' part of a bus company. What do you start with?",
+   "choices": [
+    {
+     "text": "The cash left after lenders are paid, at the owners' rate",
+     "reply": "Right. That cash is only for the owners, so it goes with the return only they want. You don't take off the debt at the end, because the lenders have been paid already.",
+     "correct": true
+    },
+    {
+     "text": "All the cash, at the owners' rate",
+     "reply": "All the cash is shared with the lenders, who are happy with less. Use the owners' high rate on it and the answer comes out too low.",
+     "correct": false
+    },
+    {
+     "text": "The cash left after lenders are paid, at the blended rate",
+     "reply": "That's the right cash. But the blend has the lenders' low rate in it, and none of this cash goes to them. The answer would come out too high.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "A bank has paid the same dividend for ten years. This year it's losing money, and its safety cushion is too small. It pays the dividend anyway. Can you value the bank by that dividend?",
+   "choices": [
+    {
+     "text": "Yes. Ten steady years prove it can afford it.",
+     "reply": "Ten years is a good record, and before 2008 many people relied on records like that. This year it's losing money, so the dividend has to come from somewhere it shouldn't.",
+     "correct": false
+    },
+    {
+     "text": "Yes. What owners get is all that matters to them.",
+     "reply": "It matters that they keep getting it. If the bank eats into its cushion to pay them now, they may get nothing later, or be asked to put money in.",
+     "correct": false
+    },
+    {
+     "text": "No. It's paying out money that its cushion needs.",
+     "reply": "Right. A dividend tells you what a bank pays, and that isn't always what it can afford. Work out what's left after the cushion instead.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "A bank makes $80 million this year. Its safety cushion has to grow by $100 million. What could it pay its owners?",
+   "choices": [
+    {
+     "text": "$80 million, since that's its profit.",
+     "reply": "It did make that much. But the cushion comes first, and it needs all of the $80 million and more.",
+     "correct": false
+    },
+    {
+     "text": "Nothing. It's $20 million short.",
+     "reply": "Right. All of the profit goes into the cushion and it still isn't full. The bank may even have to ask its owners for the missing $20 million.",
+     "correct": true
+    },
+    {
+     "text": "$20 million, the gap between the two.",
+     "reply": "The gap is $20 million, but it's money the bank is missing. The cushion needs more than the bank made.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

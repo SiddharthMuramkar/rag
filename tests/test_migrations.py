@@ -9,9 +9,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.app import create_app
-from core.domain import LessonProgress, ModelCallRecord
+from core.domain import ModelCallRecord
+from core.loader import load_curriculum
 from persistence.db import Connection, Database
-from persistence.lessons import get_lesson_progress, upsert_lesson_progress
 from persistence.mastery_repo import MasteryRepository
 from persistence.migrator import DEFAULT_MIGRATIONS_DIR, _split_sql_statements, applied_versions, apply_migrations
 from persistence.model_calls import list_model_calls, record_model_call
@@ -55,6 +55,10 @@ def test_migrations_create_all_20_normative_tables_and_are_idempotent(tmp_path: 
         "007_v2_memory_and_telemetry.sql",
         "008_v2_labs_and_briefs.sql",
         "009_v2_retrieval_preview_only.sql",
+        "010_classroom.sql",
+        "011_tutor_usage.sql",
+        "012_tutor_usage_extra.sql",
+        "013_tutor_turn_claims.sql",
     ]
     assert first == expected_migrations
     assert second == []
@@ -146,7 +150,7 @@ def test_fastapi_app_boots_and_serves_health() -> None:
         "concepts": 76,
         "edges": 148,
         "sessions": 163,
-        "items": 730,
+        "lessons": 163,
     }
     app.state.db.close()
 
@@ -154,32 +158,19 @@ def test_fastapi_app_boots_and_serves_health() -> None:
 def test_cold_start_skips_redundant_seeding_when_content_hash_matches(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """S13: Second create_app on a seeded DB skips baseline and item upserts via seed_metadata."""
+    """A second start on a seeded database writes nothing, because the stored fingerprint matches."""
     from persistence import cli as persistence_cli
 
     dsn = f"sqlite:///{tmp_path / 'seeded.db'}"
     rc = persistence_cli.main(["seed", "--dsn", dsn])
     assert rc == 0
-
     calls: list[str] = []
-
-    def fail_baseline(*_args: object, **_kwargs: object) -> None:
-        calls.append("baseline")
-
-    def fail_items(*_args: object, **_kwargs: object) -> list[object]:
-        calls.append("items")
-        return []
-
-    monkeypatch.setattr(persistence_cli, "seed_baseline_rows", fail_baseline)
-    monkeypatch.setattr(persistence_cli, "load_seed_items", fail_items)
+    monkeypatch.setattr(persistence_cli, "seed_baseline_rows", lambda *_args, **_kwargs: calls.append("baseline"))
 
     app = create_app(dsn)
     try:
         assert calls == []
-        client = TestClient(app)
-        resp = client.get("/health")
-        assert resp.status_code == 200
-        assert resp.json()["items"] == 730
+        assert TestClient(app).get("/health").status_code == 200
     finally:
         app.state.db.close()
 
@@ -288,6 +279,10 @@ def test_v2_additive_migrations_preserve_existing_learner_data_and_enforce_const
         "007_v2_memory_and_telemetry.sql",
         "008_v2_labs_and_briefs.sql",
         "009_v2_retrieval_preview_only.sql",
+        "010_classroom.sql",
+        "011_tutor_usage.sql",
+        "012_tutor_usage_extra.sql",
+        "013_tutor_turn_claims.sql",
     ]
     assert apply_migrations(db) == []
 
@@ -384,7 +379,7 @@ def test_v2_additive_migrations_preserve_existing_learner_data_and_enforce_const
                 assert upper.count("ADD COLUMN") == 1, f"{fname} must use one ADD COLUMN per ALTER TABLE: {stmt}"
 
 
-def test_persistence_round_trips_v2_telemetry_progress_and_review_stage(tmp_path: Path) -> None:
+def test_persistence_round_trips_v2_telemetry_and_review_stage(tmp_path: Path) -> None:
     db = Database(f"sqlite:///{tmp_path / 'roundtrip.db'}")
     apply_migrations(db)
 
@@ -443,22 +438,6 @@ def test_persistence_round_trips_v2_telemetry_progress_and_review_stage(tmp_path
     assert calls[0].ttft_ms == 520
     assert calls[0].fallback_used is True
 
-    progress = LessonProgress(
-        user_id="user.alice",
-        session_id="session.1_02",
-        current_beat_id="beat.1_02_01",
-        active_rung=2,
-        visual_state={"surface_id": "surf.accrual_01", "inputs": {"month": 2}},
-        goal_evidence={"goal.1_02_timing": "observed"},
-        updated_at=now,
-    )
-    upsert_lesson_progress(db, progress)
-    loaded = get_lesson_progress(db, user_id="user.alice", session_id="session.1_02")
-    assert loaded is not None
-    assert loaded.active_rung == 2
-    assert loaded.visual_state == {"surface_id": "surf.accrual_01", "inputs": {"month": 2}}
-    assert loaded.goal_evidence == {"goal.1_02_timing": "observed"}
-
     with db.transaction() as conn:
         conn.execute(
             "INSERT INTO mastery (user_id, concept_id, level, confidence, evidence_count, review_stage) "
@@ -482,7 +461,6 @@ def test_persistence_round_trips_v2_telemetry_progress_and_review_stage(tmp_path
 
 def test_seed_baseline_rows_reconciles_obsolete_concept_edges_and_updated_tracks(tmp_path: Path) -> None:
     """Re-seeding an existing DB removes obsolete concept_edges, syncs reasons, and updates moved track_ids."""
-    from core.loader import load_curriculum
     from persistence.seed import seed_baseline_rows
 
     catalog = load_curriculum()

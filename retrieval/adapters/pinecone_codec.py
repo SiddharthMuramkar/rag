@@ -1,11 +1,11 @@
-"""Pure Pinecone payload/filter/hybrid codec — zero `pinecone` SDK imports (§7.4)."""
+"""Pure Pinecone payload/filter/hybrid codec — zero `pinecone` SDK imports."""
 
 import json
 from collections.abc import Sequence
 from typing import Any
 
 from core.domain import Chunk, ConceptId, Hit, SessionId, SourceKind, TrackId
-from retrieval.ports import RetrievalBackendError, ScoredRecord, SparseVector, VectorRecord
+from retrieval.ports import RetrievalBackendError, ScoredRecord, SparseVector, StoredPassage, VectorRecord
 
 
 def build_pinecone_filter(
@@ -20,7 +20,7 @@ def build_pinecone_filter(
 ) -> dict[str, Any] | None:
     """Translate structured Query constraints into a Pinecone metadata filter dictionary."""
     if not preview_only and not concepts and not session_ids and not tracks:
-        raise ValueError("Retrieval requires at least one concept, session, or track filter (§7.3, §15).")
+        raise ValueError("Retrieval requires at least one concept, session, or track filter.")
     clauses: list[dict[str, Any]] = []
     if concepts:
         clauses.append({"concept_ids": {"$in": list(concepts)}})
@@ -43,6 +43,9 @@ def build_pinecone_filter(
     if len(clauses) == 1:
         return clauses[0]
     return {"$and": clauses}
+
+
+FINGERPRINT_KEY = "embed_fingerprint"
 
 
 def chunk_to_metadata(chunk: Chunk) -> dict[str, Any]:
@@ -133,12 +136,15 @@ def parse_sparse_embedding(row: Any) -> SparseVector:
     )
 
 
-def build_upsert_vector(record: VectorRecord) -> dict[str, Any]:
+def build_upsert_vector(record: VectorRecord, fingerprint: str | None = None) -> dict[str, Any]:
     """Format a VectorRecord as a Pinecone upsert dictionary (with sparse_values when present)."""
+    metadata = chunk_to_metadata(record.chunk)
+    if fingerprint is not None:
+        metadata[FINGERPRINT_KEY] = fingerprint
     item: dict[str, Any] = {
         "id": record.chunk.chunk_id,
         "values": list(record.vector),
-        "metadata": chunk_to_metadata(record.chunk),
+        "metadata": metadata,
     }
     if record.sparse_vector is not None and record.sparse_vector.indices:
         item["sparse_values"] = {
@@ -177,3 +183,32 @@ def parse_rerank_rows(
         chunk = by_id[batch[int(idx)]["id"]]
         hits.append(Hit(chunk=chunk, score=round(float(score), 6), stage="rerank"))
     return hits
+
+
+def _field(source: Any, name: str, default: Any = None) -> Any:
+    """Read a field from an SDK object or a plain dictionary."""
+    value = source.get(name, default) if isinstance(source, dict) else getattr(source, name, default)
+    return default if value is None else value
+
+
+def parse_listed_ids(page: Any) -> list[str]:
+    """Read the ids from one page of `index.list` (SDK objects, dictionaries, or bare strings)."""
+    items = page if isinstance(page, list) else _field(page, "vectors", [])
+    return [item if isinstance(item, str) else str(_field(item, "id", "")) for item in items]
+
+
+def parse_stored_vector(vector: Any) -> StoredPassage:
+    """Read chunk, fingerprint, and vectors from one fetched record; an unreadable chunk becomes None."""
+    metadata = dict(_field(vector, "metadata", {}))
+    try:
+        chunk: Chunk | None = metadata_to_chunk(metadata)
+    except RetrievalBackendError:
+        chunk = None
+    sparse = _field(vector, "sparse_values")
+    fingerprint = metadata.get(FINGERPRINT_KEY)
+    return StoredPassage(
+        chunk=chunk,
+        fingerprint=fingerprint if isinstance(fingerprint, str) else None,
+        vector=[float(v) for v in _field(vector, "values", [])],
+        sparse_vector=None if sparse is None else parse_sparse_embedding(sparse),
+    )

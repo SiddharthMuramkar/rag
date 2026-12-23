@@ -1,4 +1,4 @@
-"""Stage 4 (Embed): generate dense (and optional sparse) vectors and write 04_embedded.jsonl (§7.2)."""
+"""Stage 4 (Embed): generate dense (and optional sparse) vectors and write 04_embedded.jsonl."""
 
 from collections.abc import Sequence
 from pathlib import Path

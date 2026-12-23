@@ -1,10 +1,11 @@
-"""Idempotent seeding of curriculum catalog rows (modules, sessions, objectives, and beats)."""
+"""Writes the course outline to the database: modules, sessions, objectives, and one row per lesson step."""
 
 from __future__ import annotations
 
 import json
 
 from core.loader import CurriculumCatalog
+from core.reading import step_id
 from persistence.db import Connection
 
 _UPSERT_MODULE_SQL = """
@@ -18,12 +19,12 @@ ON CONFLICT (module_id) DO UPDATE SET
 _UPSERT_SESSION_SQL = """
 INSERT INTO sessions (
     session_id, module_id, track_id, sort_order, title, summary,
-    lesson_id, objective_ids_json, callbacks_json, has_test, is_capstone
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    lesson_id, objective_ids_json, has_test
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (session_id) DO UPDATE SET
     module_id = excluded.module_id, track_id = excluded.track_id, sort_order = excluded.sort_order,
     title = excluded.title, summary = excluded.summary, objective_ids_json = excluded.objective_ids_json,
-    callbacks_json = excluded.callbacks_json, has_test = excluded.has_test, is_capstone = excluded.is_capstone
+    has_test = excluded.has_test
 """
 
 _UPSERT_OBJECTIVE_SQL = """
@@ -34,18 +35,17 @@ ON CONFLICT (objective_id) DO UPDATE SET
     critical = excluded.critical, outcome_ref = excluded.outcome_ref
 """
 
-_UPSERT_BEAT_SQL = """
-INSERT INTO beats (
-    beat_id, session_id, sort_order, concept_id, title, paragraphs_json, widgets_json, check_json
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-ON CONFLICT (beat_id) DO UPDATE SET
-    sort_order = excluded.sort_order, concept_id = excluded.concept_id, title = excluded.title,
-    paragraphs_json = excluded.paragraphs_json, widgets_json = excluded.widgets_json, check_json = excluded.check_json
+# The rows learners' places point at. Rows from earlier versions of a lesson are never touched, and neither is the text
+# in an old row: lessons are read from their files now.
+_UPSERT_STEP_SQL = """
+INSERT INTO beats (beat_id, session_id, sort_order, concept_id, title, paragraphs_json)
+VALUES (?, ?, ?, ?, ?, '[]')
+ON CONFLICT (beat_id) DO UPDATE SET concept_id = excluded.concept_id, title = excluded.title
 """
 
 
 def seed_catalog_rows(conn: Connection, catalog: CurriculumCatalog) -> set[str]:
-    """Upsert modules, sessions, objectives, and beats while skipping unchanged rows."""
+    """Bring the course outline up to date, writing only the rows that changed."""
     mod_rows = {
         str(r["module_id"]): (
             str(r["track_id"]),
@@ -70,13 +70,11 @@ def seed_catalog_rows(conn: Connection, catalog: CurriculumCatalog) -> set[str]:
             str(r["summary"]),
             str(r["lesson_id"]),
             str(r["objective_ids_json"]),
-            str(r["callbacks_json"]),
             int(r["has_test"]),
-            int(r["is_capstone"]),
         )
         for r in conn.fetch_all(
             "SELECT session_id, module_id, track_id, sort_order, title, summary, "
-            "lesson_id, objective_ids_json, callbacks_json, has_test, is_capstone FROM sessions"
+            "lesson_id, objective_ids_json, has_test FROM sessions"
         )
     }
     obj_rows = {
@@ -91,20 +89,9 @@ def seed_catalog_rows(conn: Connection, catalog: CurriculumCatalog) -> set[str]:
             "SELECT objective_id, session_id, description, concept_ids_json, critical, outcome_ref FROM objectives"
         )
     }
-    beat_rows = {
-        str(r["beat_id"]): (
-            str(r["session_id"]),
-            int(r["sort_order"]),
-            str(r["concept_id"]),
-            str(r["title"]),
-            str(r["paragraphs_json"]),
-            str(r["widgets_json"]),
-            r["check_json"],
-        )
-        for r in conn.fetch_all(
-            "SELECT beat_id, session_id, sort_order, concept_id, title, "
-            "paragraphs_json, widgets_json, check_json FROM beats"
-        )
+    step_rows = {
+        str(r["beat_id"]): (str(r["concept_id"]), str(r["title"]))
+        for r in conn.fetch_all("SELECT beat_id, concept_id, title FROM beats")
     }
 
     seeded_sessions: set[str] = set()
@@ -118,9 +105,7 @@ def seed_catalog_rows(conn: Connection, catalog: CurriculumCatalog) -> set[str]:
             s.summary,
             s.lesson_id,
             json.dumps(s.objective_ids),
-            json.dumps(s.callbacks),
             int(s.has_test),
-            int(s.is_capstone),
         )
         if sess_rows.get(s.session_id) != s_sig:
             conn.execute(_UPSERT_SESSION_SQL, (s.session_id, *s_sig))
@@ -128,30 +113,8 @@ def seed_catalog_rows(conn: Connection, catalog: CurriculumCatalog) -> set[str]:
             o_sig = (o.session_id, o.description, json.dumps(o.concept_ids), int(o.critical), o.outcome_ref)
             if obj_rows.get(o.objective_id) != o_sig:
                 conn.execute(_UPSERT_OBJECTIVE_SQL, (o.objective_id, *o_sig))
-        lesson = catalog.get_lesson(s.session_id)
-        for b in lesson.beats:
-            b_sig = (
-                b.session_id,
-                b.order,
-                b.concept_id,
-                b.title,
-                json.dumps([p.model_dump(mode="json") for p in b.paragraphs]),
-                json.dumps([w.model_dump(mode="json") for w in b.widgets]),
-                json.dumps(b.check.model_dump(mode="json")) if b.check else None,
-            )
-            if beat_rows.get(b.beat_id) != b_sig:
-                conn.execute(_UPSERT_BEAT_SQL, (b.beat_id, *b_sig))
-        if lesson.pedagogy_version == "v2_ladder" and not lesson.beats and lesson.rungs:
-            slug = s.session_id.removeprefix("session.")
-            for rung in lesson.rungs:
-                beat_id = f"beat.{slug}.rung_{rung.rung}"
-                paragraphs_json = json.dumps(
-                    [
-                        {"text": rung.guiding_question, "terms": list(rung.concept_ids)},
-                        {"text": rung.summary, "terms": list(rung.concept_ids)},
-                    ]
-                )
-                b_sig = (s.session_id, rung.rung, rung.concept_ids[0], rung.title, paragraphs_json, "[]", None)
-                if beat_rows.get(beat_id) != b_sig:
-                    conn.execute(_UPSERT_BEAT_SQL, (beat_id, *b_sig))
+        for step in catalog.lessons.get(s.session_id).steps if s.session_id in catalog.lessons else ():
+            here, shown = step_id(s.session_id, step.step), (step.concept_ids[0], step.title)
+            if step_rows.get(here) != shown:
+                conn.execute(_UPSERT_STEP_SQL, (here, s.session_id, step.step, *shown))
     return seeded_sessions

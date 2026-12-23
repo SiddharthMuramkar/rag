@@ -32,7 +32,7 @@ dev = [
 build = "python -m retrieval.cli build-index && python -m persistence.cli seed --if-configured"
 
 [tool.hatch.build.targets.wheel]
-packages = ["core", "persistence", "retrieval", "visuals", "widgets", "agent", "labs", "assessment", "mastery", "api"]
+packages = ["core", "persistence", "retrieval", "agent", "classroom", "labs", "assessment", "mastery", "api"]
 
 [tool.ruff]
 target-version = "py312"
@@ -43,7 +43,7 @@ select = ["E", "F", "I", "UP", "B"]
 ignore = ["E501", "UP031", "UP047"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["core", "persistence", "retrieval", "visuals", "widgets", "agent", "labs", "assessment", "mastery", "api"]
+known-first-party = ["core", "persistence", "retrieval", "agent", "classroom", "labs", "assessment", "mastery", "api"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -55,6 +55,3 @@ strict_equality = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = [
-    "live: calls external providers (Pinecone/LLM); skipped in offline verification",
-]

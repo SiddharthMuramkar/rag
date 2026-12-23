@@ -1,0 +1,519 @@
+{
+ "session_id": "session.6_23_following_insiders",
+ "steps": [
+  {
+   "step": 1,
+   "title": "The boss is buying shares. Is that a good sign?",
+   "concept_ids": [
+    "concept.information_trading"
+   ],
+   "opening": [
+    "You want dinner in a strange town. Through a window you see the cook, eating there on her night off. That's a good sign. She knows that kitchen.",
+    "Bosses know their company too, and they may trade its shares, if they report it and don't use secret news.",
+    "People inside a company are called **insiders**. In a 1998 study, shares that insiders bought made 22% over the next year. Shares they sold made 14%."
+   ],
+   "simpler": "The man at the phone stall buys one of his own phones. That's better than a stranger buying one, because he's had them all open on his bench. But ask ten stall owners who did the same. About four of those phones will have let them down.",
+   "scene": {
+    "title": "A sketch of 100 shares, one year after bosses traded them",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "who",
+      "label": "Show shares the bosses",
+      "options": [
+       {
+        "value": "bought",
+        "label": "Bought"
+       },
+       {
+        "value": "sold",
+        "label": "Sold"
+       }
+      ],
+      "start": "bought"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "dots",
+     "count": 100,
+     "value": "exp(pick(who,\"bought\",0.1091,\"sold\",0.0432)+0.4308*nq((i-0.5)/100))-1",
+     "axis": {
+      "label": "Gain or loss that year",
+      "lo": "-0.75",
+      "hi": "2",
+      "fmt": "%"
+     },
+     "split": "0",
+     "low_label": "{if(who==\"bought\",\"40 fell\",\"These fell\")|s}",
+     "high_label": "{if(who==\"bought\",\"60 rose\",\"These rose\")|s}",
+     "low_tone": "red",
+     "high_tone": "green"
+    },
+    "say": [
+     {
+      "when": "who==\"sold\"",
+      "text": "Bosses sold these 100. They averaged 14%, and the picture looks **almost the same**. The hint is weak."
+     },
+     {
+      "text": "Bosses bought all 100 of these, in their own companies. On average they made **22%**, and **40 fell** anyway."
+     }
+    ],
+    "task": {
+     "text": "Switch to the shares bosses sold. How different do they look?",
+     "done": "who==\"sold\""
+    }
+   },
+   "question": {
+    "prompt": "The boss of a theme park company buys $1 million of its shares. Your friend says, \"It can't lose now.\" What would you say?",
+    "choices": [
+     {
+      "text": "\"True. Nobody knows the company better than the boss.\"",
+      "reply": "The boss does know more than you. That isn't the same as knowing the future. Insiders bought every share in the first picture, and 40 of the 100 fell.",
+      "correct": false
+     },
+     {
+      "text": "\"It's a good sign, but about four in ten still fall.\"",
+      "reply": "Right. It's a hint worth having, because on average those shares did better. Any one of them can still let you down, so don't let it be your only reason to buy.",
+      "correct": true
+     },
+     {
+      "text": "\"It means nothing. Bosses are only guessing too.\"",
+      "reply": "They do get it wrong. But across many companies, the shares they bought beat the ones they sold by about 8% in a year. That's a real gap. It's no promise about any one share.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say how much weight to give a boss who buys shares in the company.",
+   "notes": "The study (Lakonishok and Lee, 1998): shares with heavy insider buying returned 22.2% over the next 12 months, against 14.4% after heavy selling. Both rose. Four in ten is his rough figure for shares that fall although insiders were buying. He calls it a noisy signal. The 100 dots are our sketch: spread like typical single shares (about 43% a year), so that 40 fall and the average is 22.2%. With the same spread, 46 of the sold ones fall; that count isn't from the study. By law, insiders are managers, directors and anyone owning over 5% of the company. If they both buy and sell, count the difference.",
+   "clip": {
+    "video_id": "GcoTiTBrYMY",
+    "start": 155,
+    "end": 217,
+    "title": "Session 23 (of 42): Information Trading - Following the Insiders"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "You can copy the boss, but you'll be late",
+   "concept_ids": [
+    "concept.information_trading",
+    "concept.market_efficiency"
+   ],
+   "opening": [
+    "The boss of a furniture maker buys shares and reports it on a form. A public list of those forms used to come out three to five weeks later.",
+    "Researchers checked both dates. If you'd bought on the day of the form, the price was still climbing. If you'd waited for the list, almost nothing was left. These days the list comes out much sooner. Bring it forward, and see whether that helps you."
+   ],
+   "simpler": "On Monday a store tells its staff that a game console will be half price. They buy theirs, and tell their friends. The sign goes up on Friday, and there are none left. Would a sign on Tuesday help you? Not much. Everyone else on the street can read it too.",
+   "scene": {
+    "title": "The price after a boss buys shares",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "days",
+      "label": "Days until the purchase is public",
+      "min": 1.0,
+      "max": 35.0,
+      "step": 1.0,
+      "start": 35.0,
+      "fmt": "n",
+      "stops": [
+       1.0,
+       2.0,
+       7.0,
+       14.0,
+       21.0,
+       28.0,
+       35.0
+      ]
+     },
+     {
+      "type": "switch",
+      "id": "early",
+      "label": "You hear about it on day one",
+      "start": false
+     }
+    ],
+    "values": [
+     {
+      "id": "paid",
+      "formula": "if(early,50,54)"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Days after the boss reports it",
+      "lo": "0",
+      "hi": "56",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Share price (made up)",
+      "lo": "48",
+      "hi": "57",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "Share price (made up)",
+       "y": "50+4*if(x<days,(1-exp(-3*x/days))/(1-exp(-3)),1)",
+       "tone": "blue",
+       "dashed": false,
+       "fill": true
+      }
+     ],
+     "dots": [
+      {
+       "x": "if(early,0,days)",
+       "line": 0,
+       "label": "You pay {paid|$}"
+      }
+     ],
+     "zones": [
+      {
+       "lo": "0",
+       "hi": "days",
+       "label": "",
+       "tone": "slate"
+      },
+      {
+       "lo": "days",
+       "hi": "56",
+       "label": "It's public",
+       "tone": "blue"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "early",
+      "text": "You knew on day one, so you paid $50 and caught the whole $4. **Hardly anyone outside can know that early.**"
+     },
+     {
+      "when": "days<=2",
+      "text": "It's public after {if(days==1,\"one day\",\"two days\")|s}, and you still pay **$54**. Everyone else reads it as fast as you do."
+     },
+     {
+      "when": "days<35",
+      "text": "It's public after {days} days. The climb gets steeper, and you still pay **$54**."
+     },
+     {
+      "text": "The purchase becomes public after five weeks. By then the price has gone from $50 to **$54**."
+     }
+    ],
+    "task": {
+     "text": "Find a way to pay less than $54.",
+     "done": "paid<54"
+    }
+   },
+   "question": {
+    "prompt": "An app tells you within a minute when a boss's purchase appears on the public list. How much should you expect to gain from it?",
+    "choices": [
+     {
+      "text": "Next to nothing. Others read it as fast.",
+      "reply": "Right. Being quick only helps if you're quicker than the others. The gain went to whoever knew before the list came out.",
+      "correct": true
+     },
+     {
+      "text": "About 22%, like the shares insiders bought.",
+      "reply": "Shares in general had good years in that study. What you'd add by following insiders was much smaller, and most of it was gone once the list was out.",
+      "correct": false
+     },
+     {
+      "text": "A lot. You'd be ahead of almost everyone.",
+      "reply": "You'd be ahead of people who read about it next week. But big investors watch the same list all day, and the price moves when they do. Make it public after one day and see what you pay.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say why copying insiders from a public list earns so little, however quickly you read it.",
+   "notes": "The $50 share and its $4 climb are invented to show the shape. The finding is his: early studies counted from the date insiders filed, and prices kept rising. Counted from the date the filing was made public, the return all but vanished. He says the wait was three, four or five weeks, and that the internet has squeezed it without changing the result. This is the efficient market idea from the last lesson: once everyone can know something, it's in the price. His own verdict: by all means look at what insiders do, but he doubts you can make money on it. He dates the American fair-disclosure rule (Regulation Fair Disclosure) to 2002. That's a slip: it took effect in October 2000, so the extra says 2000. Don't repeat his date.",
+   "clip": {
+    "video_id": "GcoTiTBrYMY",
+    "start": 319,
+    "end": 403,
+    "title": "Session 23 (of 42): Information Trading - Following the Insiders"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Which of these four insiders should you watch?",
+   "concept_ids": [
+    "concept.information_trading"
+   ],
+   "opening": [
+    "Four people bought shares in their own companies last week. One is the boss of a giant supermarket chain. One is an office clerk. Do all four tell you something?",
+    "In the studies, big buys by the people at the top told investors the most. They told more at small companies, too. A giant has 50 experts digging already, so there's little left to learn. Ask one question at a time and see who's still standing."
+   ],
+   "simpler": "You want to know if a new tablet is any good. The cleaner at the factory bought a cheap case for one. The chief designer bought ten tablets for her family. Whose shopping tells you more? And you'd only ask if nobody had reviewed it yet. For a famous one, you'd read the reviews.",
+   "scene": {
+    "title": "Four people bought shares in their own companies",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "tests",
+      "label": "Questions you've asked",
+      "min": 0.0,
+      "max": 3.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "cards",
+     "cards": [
+      {
+       "title": "Boss of a giant supermarket chain",
+       "big": "$2 million",
+       "lines": [
+        "50 experts follow it"
+       ],
+       "tone": "blue",
+       "icon": "shop",
+       "win": "tests<3"
+      },
+      {
+       "title": "Boss of a tiny toy maker",
+       "big": "$2,000",
+       "lines": [
+        "Nobody follows it"
+       ],
+       "tone": "blue",
+       "icon": "dice",
+       "win": "tests<2"
+      },
+      {
+       "title": "Finance chief of a tiny seed company",
+       "big": "$400,000",
+       "lines": [
+        "Nobody follows it"
+       ],
+       "tone": "blue",
+       "icon": "sprout",
+       "win": "1"
+      },
+      {
+       "title": "Clerk at a tiny trucking company",
+       "big": "$3,000",
+       "lines": [
+        "Nobody follows it"
+       ],
+       "tone": "blue",
+       "icon": "truck",
+       "win": "tests<1"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "tests==0",
+      "text": "Each of these looks like good news. **Are all four worth your time?**"
+     },
+     {
+      "when": "tests==1",
+      "text": "Are they at the top? **The clerk drops out.** She sees one desk, and the others see the whole company."
+     },
+     {
+      "when": "tests==2",
+      "text": "Is it a big bet? **The toy boss drops out.** For a boss, $2,000 could mean anything."
+     },
+     {
+      "text": "Is the company little known? **The giant drops out**, with 50 experts on it. Only the finance chief is left."
+     }
+    ],
+    "task": {
+     "text": "Keep asking until only one person is left.",
+     "done": "tests==3"
+    }
+   },
+   "question": {
+    "prompt": "You have time to look into one of these. Which one?",
+    "choices": [
+     {
+      "text": "Six receptionists at a small clinic chain each buy $200 of shares.",
+      "reply": "Six at once sounds like news, and the company is small. But none of them sees the whole business, and $200 isn't a big bet.",
+      "correct": false
+     },
+     {
+      "text": "A director of the country's biggest bank buys $50,000 of its shares.",
+      "reply": "A director does see a lot. But a bank that size has experts on it all day, so there's little left to discover.",
+      "correct": false
+     },
+     {
+      "text": "The boss of a little-known hearing-aid maker sells half her shares.",
+      "reply": "Right. She's at the top, it's a big move, and few people follow the company. In the studies, selling was an even stronger sign than buying. Find out why before you do anything.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can pick out the few insider trades that might be worth looking into.",
+   "notes": "The four buyers are invented. The evidence: Bettis, Vickrey and Vickrey found that following only large trades by top executives may earn something extra. Lakonishok and Lee found the link strongest at small companies, with almost none at large ones. Fifty analysts and a flood of news stories is how he describes a well-watched company. His test answer adds uncertainty: small, lightly followed and in a changing business is best. Looking into one means finding out more, never buying blind; four in ten still go wrong. Insiders may also use options instead of shares, so he suggests watching for sudden jumps in trading.",
+   "clip": {
+    "video_id": "GcoTiTBrYMY",
+    "start": 404,
+    "end": 507,
+    "title": "Session 23 (of 42): Information Trading - Following the Insiders"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Selling says more than buying",
+   "text": "People sell for all sorts of reasons, so you'd think buying would say more. In the studies it was the other way round. After insiders sold, a share was more likely to do badly than it was to do well after they bought. Either way it's only a hint, and it's wrong about four times in ten.",
+   "clip": {
+    "video_id": "GcoTiTBrYMY",
+    "start": 183,
+    "end": 217,
+    "title": "Session 23 (of 42): Information Trading - Following the Insiders"
+   }
+  },
+  {
+   "title": "It worked better in the old days",
+   "text": "Companies used to invite a few favorite experts in and tell them things first. In 2000 America put a stop to that, and it got stricter about insiders as well. The gains from following them have shrunk a lot. One study says they've almost disappeared.",
+   "clip": {
+    "video_id": "GcoTiTBrYMY",
+    "start": 241,
+    "end": 308,
+    "title": "Session 23 (of 42): Information Trading - Following the Insiders"
+   }
+  },
+  {
+   "title": "The trades nobody reports",
+   "text": "Some people act on secret news and don't report it, because it's illegal. You can still see their footprints. Before a big announcement, the price often starts to move on its own. Prof. Damodaran says he's cynical, and takes it to mean that somebody knew. They make a lot of money, if they aren't caught.",
+   "clip": {
+    "video_id": "GcoTiTBrYMY",
+    "start": 509,
+    "end": 583,
+    "title": "Session 23 (of 42): Information Trading - Following the Insiders"
+   }
+  },
+  {
+   "title": "Where inside tips are allowed",
+   "text": "In some countries, companies may tell a few chosen investors the news first. Those few do well. Everyone else can see that the game is tilted, so many of them stay away. With fewer people buying and selling, trades cost more and push the price further.",
+   "clip": {
+    "video_id": "GcoTiTBrYMY",
+    "start": 679,
+    "end": 737,
+    "title": "Session 23 (of 42): Information Trading - Following the Insiders"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A headline says, \"Insiders are selling, so this share is about to fall.\" Going by the study, what's wrong with that?",
+   "choices": [
+    {
+     "text": "Insiders usually sell at the wrong time.",
+     "reply": "In the study their timing was a little better than chance. The shares they sold did do worse than the ones they bought.",
+     "correct": false
+    },
+    {
+     "text": "Insiders aren't allowed to sell their shares.",
+     "reply": "They are, as long as they report it and don't act on secret news. That's how the newspaper knows.",
+     "correct": false
+    },
+    {
+     "text": "Shares that insiders sold still rose, on average.",
+     "reply": "Right. They made about 14% in the next year. The ones insiders bought made more, so selling points to a weaker year. It doesn't promise a fall.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "You buy ten different shares, only because insiders bought them. What should you expect?",
+   "choices": [
+    {
+     "text": "All ten will rise if you wait a year.",
+     "reply": "The study did look a year ahead. Even so, about four in ten of the shares insiders bought went down.",
+     "correct": false
+    },
+    {
+     "text": "Only about four of them will rise.",
+     "reply": "It's a better sign than that. About six in ten rose.",
+     "correct": false
+    },
+    {
+     "text": "About four of them will fall.",
+     "reply": "Right. Six or so should rise, and on average you may do a little better than most. You'd have to be ready for the four.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A newsletter costs $50 a month. It tells you what insiders bought three weeks ago. What's most likely true?",
+   "choices": [
+    {
+     "text": "It'd be worth it if it covered more companies.",
+     "reply": "More companies would mean more old news. What's missing is time.",
+     "correct": false
+    },
+    {
+     "text": "It's worth little, because the price has moved.",
+     "reply": "Right. Whatever those purchases had to say, other people have read it and acted on it. You'd be paying for old news.",
+     "correct": true
+    },
+    {
+     "text": "It's worth the money, because insiders know most.",
+     "reply": "They do know most. But you're hearing it three weeks late, along with everyone else who reads the public list.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Where is watching insiders most likely to tell you something new?",
+   "choices": [
+    {
+     "text": "A famous carmaker that 50 experts follow",
+     "reply": "Those experts have been through every number and spoken to the bosses. An insider's purchase adds very little.",
+     "correct": false
+    },
+    {
+     "text": "A small maker of hospital sensors that few people follow",
+     "reply": "Right. Nobody else is digging, so a big purchase by someone at the top could be the first sign of something.",
+     "correct": true
+    },
+    {
+     "text": "A giant airline in a business that's changing fast",
+     "reply": "A changing business does leave more to find out. But a giant has plenty of people already looking.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "A finance chief buys $50,000 of the company's shares in March and sells $200,000 of them in April. How would you count that?",
+   "choices": [
+    {
+     "text": "As a good sign, because the buying came first",
+     "reply": "The buying was real, but far more money went out than went in. Look at the two together.",
+     "correct": false
+    },
+    {
+     "text": "As a sale of $150,000",
+     "reply": "Right. Take what was bought away from what was sold. The studies count the difference, because insiders often do both.",
+     "correct": true
+    },
+    {
+     "text": "As nothing, because one cancels out the other",
+     "reply": "Part of it cancels out. After that, $150,000 of selling is left.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  }
+ ]
+}

@@ -1,12 +1,26 @@
-"""TDD tests for #92: 5-call-site LithosAI routing, FallbackModel, SSE usage dedup, and 7-frame streaming."""
+"""Which model answers, what happens when it can't, and what is written down about every call."""
 
 from __future__ import annotations
 
 from typing import Any
 
 import pytest
+from pydantic import BaseModel
 
 from agent.ports import ModelRoutingConfig, ModelSiteConfig
+
+
+class Reply(BaseModel):
+    """What the stand-in models below write."""
+
+    say: list[str]
+
+
+class Reader:
+    """What a tutor brings along to read its own half-written replies. This one waits for the whole reply."""
+
+    def read_partial(self, raw_json: str) -> None:
+        return None
 
 
 def _clear_model_env(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -26,10 +40,6 @@ def _clear_model_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "MOONSHOTAI_BASE_URL",
         "TUTOR_MODEL",
         "TUTOR_DEEP_MODEL",
-        "CHECK_GRADING_MODEL",
-        "RUBRIC_GRADING_MODEL",
-        "GRADING_MODEL",
-        "ITEM_GEN_MODEL",
         "FALLBACK_MODEL",
         "TUTOR_MAX_TOKENS",
         "TUTOR_TIMEOUT_S",
@@ -37,24 +47,12 @@ def _clear_model_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "TUTOR_DEEP_MAX_TOKENS",
         "TUTOR_DEEP_TIMEOUT_S",
         "TUTOR_DEEP_REASONING_EFFORT",
-        "CHECK_GRADING_MAX_TOKENS",
-        "CHECK_GRADING_TIMEOUT_S",
-        "CHECK_GRADING_REASONING_EFFORT",
-        "RUBRIC_GRADING_MAX_TOKENS",
-        "RUBRIC_GRADING_TIMEOUT_S",
-        "RUBRIC_GRADING_REASONING_EFFORT",
-        "GRADING_MAX_TOKENS",
-        "GRADING_TIMEOUT_S",
-        "GRADING_REASONING_EFFORT",
-        "ITEM_GEN_MAX_TOKENS",
-        "ITEM_GEN_TIMEOUT_S",
-        "ITEM_GEN_REASONING_EFFORT",
     )
     for key in keys:
         monkeypatch.delenv(key, raising=False)
 
 
-def test_lithosai_five_call_site_defaults_match_spec(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_both_tutors_have_a_model_and_limits_without_any_setting(monkeypatch: pytest.MonkeyPatch) -> None:
     _clear_model_env(monkeypatch)
     monkeypatch.setenv("RAGBOT_PROVIDER", "lithosai")
     monkeypatch.setenv("LITHOSAI_API_KEY", "test-lithos-key")
@@ -69,34 +67,13 @@ def test_lithosai_five_call_site_defaults_match_spec(monkeypatch: pytest.MonkeyP
     assert cfg.tutor.temperature is None
 
     assert cfg.tutor_deep.provider == "lithos"
-    assert cfg.tutor_deep.model_id == "deepseek-ai/DeepSeek-V4.1-Flash-ultra"
-    assert cfg.tutor_deep.reasoning_effort == "low"
-    assert cfg.tutor_deep.max_tokens == 4096
-    assert cfg.tutor_deep.timeout_s == 45.0
-
-    assert cfg.check_grading.provider == "lithos"
-    assert cfg.check_grading.model_id == "deepseek-ai/DeepSeek-V4.1-Flash-ultra"
-    assert cfg.check_grading.reasoning_effort == "none"
-    assert cfg.check_grading.max_tokens == 300
-    assert cfg.check_grading.timeout_s == 15.0
-
-    assert cfg.rubric_grading.provider == "lithos"
-    assert cfg.rubric_grading.model_id == "deepseek-ai/DeepSeek-V4.1-Flash-ultra"
-    assert cfg.rubric_grading.reasoning_effort == "low"
-    assert cfg.rubric_grading.max_tokens == 4096
-    assert cfg.rubric_grading.timeout_s == 45.0
-
-    assert cfg.item_generation.provider == "lithos"
-    assert cfg.item_generation.model_id == "moonshotai/Kimi-K3.1-Pro-ultra"
-    assert cfg.item_generation.reasoning_effort == "low"
-    assert cfg.item_generation.max_tokens == 6000
-    assert cfg.item_generation.timeout_s == 90.0
+    assert cfg.tutor_deep.model_id == "moonshotai/Kimi-K3.1-Pro-ultra"
+    assert cfg.tutor_deep.reasoning_effort == "high"
+    assert cfg.tutor_deep.max_tokens == 8192
+    assert cfg.tutor_deep.timeout_s == 60.0
 
     assert cfg.for_site("tutor") == cfg.tutor
     assert cfg.for_site("tutor_deep") == cfg.tutor_deep
-    assert cfg.for_site("check_grading") == cfg.check_grading
-    assert cfg.for_site("rubric_grading") == cfg.rubric_grading
-    assert cfg.for_site("item_generation") == cfg.item_generation
 
 
 def test_no_implicit_openai_api_key_sniffing(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -105,8 +82,26 @@ def test_no_implicit_openai_api_key_sniffing(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setenv("OPENAI_API_KEY", "sk-should-not-be-sniffed")
 
     cfg = ModelRoutingConfig.from_env()
-    for site in (cfg.tutor, cfg.tutor_deep, cfg.check_grading, cfg.rubric_grading, cfg.item_generation):
+    for site in (cfg.tutor, cfg.tutor_deep):
         assert site.provider == "offline"
+
+
+def test_offline_wins_over_every_model_setting(monkeypatch: pytest.MonkeyPatch) -> None:
+    _clear_model_env(monkeypatch)
+    monkeypatch.setenv("RAGBOT_OFFLINE", "1")
+    monkeypatch.setenv("RAGBOT_PROVIDER", "lithosai")
+    monkeypatch.setenv("TUTOR_MODEL", "openai:gpt-4o-mini")
+    monkeypatch.setenv("FALLBACK_MODEL", "openai:gpt-4o-mini")
+
+    cfg = ModelRoutingConfig.from_env()
+    assert [site.provider for site in cfg.all_sites()] == ["offline", "offline"]
+    assert cfg.fallback_model is None
+
+
+def test_a_job_without_a_model_says_so() -> None:
+    """The website has no judge. Only the tutor exam sets one."""
+    with pytest.raises(ValueError, match="rubric_grading"):
+        ModelRoutingConfig.offline_defaults().for_site("rubric_grading")
 
 
 def test_production_unconfigured_fails_fast_even_with_openai_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -125,7 +120,7 @@ def test_explicit_provider_prefixes_moonshotai_and_fallback_model(monkeypatch: p
     monkeypatch.setenv("LITHOSAI_API_KEY", "lithos-k")
     monkeypatch.setenv("TUTOR_DEEP_MODEL", "moonshotai:kimi-k3-thinking")
     monkeypatch.setenv("TUTOR_DEEP_REASONING_EFFORT", "max")
-    monkeypatch.setenv("RUBRIC_GRADING_MODEL", "lithos:moonshotai/Kimi-K3.1-Pro-ultra")
+    monkeypatch.setenv("TUTOR_MODEL", "lithos:moonshotai/Kimi-K3.1-Pro-ultra")
     monkeypatch.setenv("FALLBACK_MODEL", "openai:gpt-4o-mini")
 
     cfg = ModelRoutingConfig.from_env()
@@ -135,8 +130,8 @@ def test_explicit_provider_prefixes_moonshotai_and_fallback_model(monkeypatch: p
     assert cfg.tutor_deep.api_key_env == "MOONSHOTAI_API_KEY"
     assert cfg.tutor_deep.base_url == "https://api.moonshot.ai/v1"
 
-    assert cfg.rubric_grading.provider == "lithos"
-    assert cfg.rubric_grading.model_id == "moonshotai/Kimi-K3.1-Pro-ultra"
+    assert cfg.tutor.provider == "lithos"
+    assert cfg.tutor.model_id == "moonshotai/Kimi-K3.1-Pro-ultra"
 
     assert cfg.fallback_model is not None
     assert cfg.fallback_model.provider == "openai"
@@ -254,7 +249,7 @@ def test_build_model_settings_and_moonshot_provider_profile(monkeypatch: pytest.
     assert settings["timeout"] == 90.0
     assert settings["openai_reasoning_effort"] == "max"
 
-    model = construct_provider_model(kimi_site, call_site="item_generation", deps=None)
+    model = construct_provider_model(kimi_site, call_site="tutor_deep", deps=None)
     assert isinstance(model, OpenAIChatModel)
     assert isinstance(model._provider, MoonshotAIProvider)
     assert model.profile["supports_json_schema_output"] is True
@@ -281,7 +276,6 @@ async def test_lithosai_sse_cumulative_usage_deduplicated_and_telemetry_persiste
     from pydantic_ai import Agent, NativeOutput
 
     from agent.adapters.pydantic_ai_adapter import PydanticAIModelAdapter
-    from core.domain import Paragraph, TutorReply
     from core.loader import load_curriculum
     from persistence.db import Database
     from persistence.migrator import apply_migrations
@@ -292,12 +286,7 @@ async def test_lithosai_sse_cumulative_usage_deduplicated_and_telemetry_persiste
     monkeypatch.setenv("RAGBOT_PROVIDER", "lithosai")
     monkeypatch.setenv("LITHOSAI_API_KEY", "test-lithos-key")
 
-    reply_json = TutorReply(
-        say=[Paragraph(text="Cash coming in today beats a promise of cash next year.")],
-        cited_chunk_ids=[],
-        goal_evidence_updates=[],
-        advance_suggestion=False,
-    ).model_dump_json()
+    reply_json = Reply(say=["Cash coming in today beats a promise of cash next year."]).model_dump_json()
 
     def handler(request: httpx2.Request) -> httpx2.Response:
         sse = _make_lithos_sse_bytes(
@@ -316,14 +305,14 @@ async def test_lithosai_sse_cumulative_usage_deduplicated_and_telemetry_persiste
     http_client = httpx2.AsyncClient(transport=httpx2.MockTransport(handler))
     try:
         adapter = PydanticAIModelAdapter(config=ModelRoutingConfig.from_env(), db=db, http_client=http_client)
-        agent: Agent[None, TutorReply] = Agent(None, output_type=NativeOutput(TutorReply, strict=True))
+        agent: Agent[Reader, Reply] = Agent(None, output_type=NativeOutput(Reply, strict=True))
         final_chunk = None
         async for chunk in adapter.run_structured_stream(
             agent=agent,
             user_prompt="Explain time value of money",
-            deps=None,
+            deps=Reader(),
             call_site="tutor",
-            prompt_version="tutor_v2",
+            prompt_version="tutor_v4",
             session_id="session.1_00_preview",
         ):
             if chunk.is_final:
@@ -366,7 +355,6 @@ async def test_fallback_model_cascades_on_429_503_and_timeout_and_logs_fallback(
     from pydantic_ai import Agent, NativeOutput
 
     from agent.adapters.pydantic_ai_adapter import PydanticAIModelAdapter
-    from core.domain import Paragraph, TutorReply
     from core.loader import load_curriculum
     from persistence.db import Database
     from persistence.migrator import apply_migrations
@@ -380,7 +368,7 @@ async def test_fallback_model_cascades_on_429_503_and_timeout_and_logs_fallback(
     monkeypatch.setenv("OPENAI_API_KEY", "test-openai-key")
 
     attempted_models: list[str] = []
-    reply_json = TutorReply(say=[Paragraph(text="Recovered via fallback model.")]).model_dump_json()
+    reply_json = Reply(say=["Recovered via fallback model."]).model_dump_json()
 
     def handler(request: httpx2.Request) -> httpx2.Response:
         body = json.loads(request.content.decode())
@@ -402,15 +390,15 @@ async def test_fallback_model_cascades_on_429_503_and_timeout_and_logs_fallback(
     http_client = httpx2.AsyncClient(transport=httpx2.MockTransport(handler))
     try:
         adapter = PydanticAIModelAdapter(config=ModelRoutingConfig.from_env(), db=db, http_client=http_client)
-        agent: Agent[None, TutorReply] = Agent(None, output_type=NativeOutput(TutorReply, strict=True))
+        agent: Agent[Reader, Reply] = Agent(None, output_type=NativeOutput(Reply, strict=True))
         with caplog.at_level(logging.WARNING):
             final_chunk = None
             async for chunk in adapter.run_structured_stream(
                 agent=agent,
                 user_prompt="Test fallback",
-                deps=None,
+                deps=Reader(),
                 call_site="tutor",
-                prompt_version="tutor_v2",
+                prompt_version="tutor_v4",
                 session_id="session.1_00_preview",
             ):
                 if chunk.is_final:
@@ -450,7 +438,6 @@ async def test_fallback_exhaustion_raises_model_execution_error_and_logs_call_id
 
     from agent.adapters.pydantic_ai_adapter import PydanticAIModelAdapter
     from agent.ports import ModelExecutionError
-    from core.domain import TutorReply
     from core.loader import load_curriculum
     from persistence.db import Database
     from persistence.migrator import apply_migrations
@@ -471,14 +458,14 @@ async def test_fallback_exhaustion_raises_model_execution_error_and_logs_call_id
     http_client = httpx2.AsyncClient(transport=httpx2.MockTransport(handler))
     try:
         adapter = PydanticAIModelAdapter(config=ModelRoutingConfig.from_env(), db=db, http_client=http_client)
-        agent: Agent[None, TutorReply] = Agent(None, output_type=NativeOutput(TutorReply, strict=True))
+        agent: Agent[Reader, Reply] = Agent(None, output_type=NativeOutput(Reply, strict=True))
         with pytest.raises(ModelExecutionError) as exc_info:
             async for _ in adapter.run_structured_stream(
                 agent=agent,
                 user_prompt="Will exhaust",
-                deps=None,
+                deps=Reader(),
                 call_site="tutor",
-                prompt_version="tutor_v2",
+                prompt_version="tutor_v4",
                 session_id="session.1_00_preview",
             ):
                 pass
@@ -497,375 +484,6 @@ async def test_fallback_exhaustion_raises_model_execution_error_and_logs_call_id
     finally:
         await http_client.aclose()
         db.close()
-
-
-def _parse_sse(body: str) -> list[tuple[str, dict[str, object]]]:
-    import json
-
-    frames: list[tuple[str, dict[str, object]]] = []
-    for raw_block in body.split("\n\n"):
-        block = raw_block.strip()
-        if not block:
-            continue
-        event_name = "message"
-        data_lines: list[str] = []
-        for line in block.splitlines():
-            if line.startswith("event:"):
-                event_name = line.split(":", 1)[1].strip()
-            elif line.startswith("data:"):
-                data_lines.append(line.split(":", 1)[1].strip())
-        if data_lines:
-            frames.append((event_name, json.loads("\n".join(data_lines))))
-    return frames
-
-
-def test_tutor_agent_uses_native_output_tutor_reply_strict() -> None:
-    from pydantic_ai import NativeOutput
-
-    from agent.tutor import tutor_agent
-    from core.domain import TutorReply
-
-    assert isinstance(tutor_agent.output_type, NativeOutput)
-    assert tutor_agent.output_type.outputs is TutorReply
-    assert tutor_agent.output_type.strict is True
-
-
-def test_sse_7_frame_contract_immediate_ack_status_visual_before_delta_and_zero_tool_names() -> None:
-    """SSE opens with ack -> plain-English status -> visual before delta, with zero internal tool names."""
-    from fastapi.testclient import TestClient
-
-    from api.app import create_app
-
-    app = create_app(":memory:")
-    sid = "session.1_00_preview"
-    internal_tool_names = (
-        "retrieve_source",
-        "compute_finance",
-        "mount_widget",
-        "read_widget_state",
-        "get_mastery",
-        "record_evidence",
-        "show_scene",
-        "compose_visual",
-        "patch_visual",
-    )
-    try:
-        with TestClient(app) as client:
-            assert client.post(f"/api/lesson/{sid}/start").status_code == 200
-            # On v2_ladder lessons, stepping from Rung 1 -> Rung 2 emits a deterministic pre-prose visual frame.
-            res = client.post(
-                f"/api/lesson/{sid}/turn/stream",
-                json={"action": "continue"},
-            )
-            assert res.status_code == 200
-            frames = _parse_sse(res.text)
-            names = [name for name, _ in frames]
-
-            assert names[0] == "ack"
-            assert names[1] == "status"
-            assert "visual" in names
-            assert "delta" in names
-            assert names[-1] == "final"
-            assert names.index("visual") < names.index("delta")
-
-            for name, payload in frames:
-                if name in ("status", "delta", "reset", "error"):
-                    blob = str(payload)
-                    for tool in internal_tool_names:
-                        assert tool not in blob, f"Leaked internal tool name {tool!r} in {name} frame: {payload}"
-    finally:
-        app.state.db.close()
-
-
-def test_sse_tool_call_and_result_emit_plain_status_and_visual_before_delta(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Streamed FunctionToolCallEvent / FunctionToolResultEvent emit plain status + visual frames before delta."""
-    import json
-
-    from fastapi.testclient import TestClient
-    from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
-    from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
-
-    import agent.adapters.pydantic_ai_adapter as adapter_mod
-    from api.app import create_app
-    from core.domain import Paragraph, TutorReply
-
-    calls = 0
-
-    def _sync_fn(_msgs: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
-        return ModelResponse(
-            parts=[TextPart(content=TutorReply(say=[Paragraph(text="Balance sheet check.")]).model_dump_json())]
-        )
-
-    async def _stream_fn(_msgs: list[ModelMessage], _info: AgentInfo):
-        nonlocal calls
-        calls += 1
-        if calls == 1:
-            yield {
-                0: DeltaToolCall(
-                    name="retrieve_source",
-                    json_args=json.dumps({"text": "accounting identity", "k": 2}),
-                ),
-                1: DeltaToolCall(
-                    name="mount_widget",
-                    json_args=json.dumps({"widget": "ClinicInvoice", "anchor": "inline"}),
-                ),
-            }
-            return
-        raw = TutorReply(
-            say=[Paragraph(text="The accounting identity keeps assets balanced with claims.")],
-        ).model_dump_json()
-        yield raw[:30]
-        yield raw[30:]
-
-    from api.identity import DEFAULT_OFFLINE_USER_ID
-    from persistence.progression import set_unlock_all
-
-    app = create_app(":memory:")
-    sid = "session.3_02_structure_of_business"
-    try:
-        set_unlock_all(app.state.db, user_id=DEFAULT_OFFLINE_USER_ID, unlock_all=True)
-        with TestClient(app) as client:
-            assert client.post(f"/api/lesson/{sid}/start").status_code == 200
-            monkeypatch.setattr(
-                adapter_mod,
-                "_construct_provider_model",
-                lambda site, *, call_site, deps: FunctionModel(_sync_fn, stream_function=_stream_fn),
-            )
-            res = client.post(
-                f"/api/lesson/{sid}/turn/stream",
-                json={"action": "message", "message": "Show me the balance sheet visual."},
-            )
-            assert res.status_code == 200
-            frames = _parse_sse(res.text)
-            status_msgs = [str(p["message"]) for n, p in frames if n == "status"]
-            assert "Checking the course notes…" in status_msgs
-            assert "Preparing the interactive picture…" in status_msgs
-            visual_mounts = [
-                m
-                for n, p in frames
-                if n == "visual"
-                for m in (p.get("mounts") or [])  # type: ignore[union-attr]
-            ]
-            assert any(m["widget"] == "ClinicInvoice" and m["anchor"] == "inline" for m in visual_mounts)
-            names = [n for n, _ in frames]
-            assert max(i for i, n in enumerate(names) if n == "visual") < names.index("delta")
-            assert names[-1] == "final"
-    finally:
-        app.state.db.close()
-
-
-def test_sse_inline_internal_term_scrub_without_reset_or_retry(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Internal-term leaks in TutorReply are scrubbed inline in delta & final with zero resets and zero retries."""
-    from fastapi.testclient import TestClient
-    from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
-    from pydantic_ai.models.function import AgentInfo, FunctionModel
-
-    import agent.adapters.pydantic_ai_adapter as adapter_mod
-    from api.app import create_app
-    from core.domain import Paragraph, TutorReply
-    from persistence.model_calls import list_model_calls
-
-    calls = 0
-    leaky_reply = TutorReply(
-        say=[Paragraph(text="Drag the widget to check the corpus via retrieve_source in this TutorTurn.")],
-    ).model_dump_json()
-
-    def _sync_fn(_msgs: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
-        nonlocal calls
-        calls += 1
-        return ModelResponse(parts=[TextPart(content=leaky_reply)])
-
-    async def _stream_fn(_msgs: list[ModelMessage], _info: AgentInfo):
-        nonlocal calls
-        calls += 1
-        yield leaky_reply[:35]
-        yield leaky_reply[35:]
-
-    app = create_app(":memory:")
-    sid = "session.1_00_preview"
-    try:
-        with TestClient(app) as client:
-            assert client.post(f"/api/lesson/{sid}/start").status_code == 200
-            monkeypatch.setattr(
-                adapter_mod,
-                "_construct_provider_model",
-                lambda site, *, call_site, deps: FunctionModel(_sync_fn, stream_function=_stream_fn),
-            )
-            res = client.post(
-                f"/api/lesson/{sid}/turn/stream",
-                json={"action": "message", "message": "Explain this step."},
-            )
-            assert res.status_code == 200
-            frames = _parse_sse(res.text)
-            names = [name for name, _ in frames]
-
-            assert calls == 1
-            assert "reset" not in names
-            assert names[-1] == "final"
-
-            for name, payload in frames:
-                if name == "delta":
-                    for para in payload["paragraphs"]:  # type: ignore[index]
-                        text = para["text"].lower()
-                        assert "widget" not in text
-                        assert "corpus" not in text
-                        assert "retrieve_source" not in text
-                        assert "tutorturn" not in text
-
-            final_turn_text = frames[-1][1]["turns"][-1]["tutor_turn"]["say"][0]["text"]  # type: ignore[index]
-            assert "picture" in final_turn_text.lower()
-            assert "widget" not in final_turn_text.lower()
-            assert "corpus" not in final_turn_text.lower()
-
-            latest_call = list_model_calls(app.state.db, session_id=sid)[0]
-            assert latest_call.first_attempt_valid is True
-    finally:
-        app.state.db.close()
-
-
-def test_sse_hard_semantic_rejection_emits_reset_then_streams_retry(monkeypatch: pytest.MonkeyPatch) -> None:
-    """ModelResponseRejectedEvent on hard semantic failure emits event: reset before streaming retry + final."""
-    from fastapi.testclient import TestClient
-    from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
-    from pydantic_ai.models.function import AgentInfo, FunctionModel
-
-    import agent.adapters.pydantic_ai_adapter as adapter_mod
-    from api.app import create_app
-    from core.domain import Paragraph, TutorReply
-    from persistence.model_calls import list_model_calls
-
-    calls = 0
-    # Over-length routine reply (> 320 words on v2_ladder) triggers hard semantic ModelRetry on attempt 1
-    too_long_text = " ".join(["cashflow"] * 340)
-    clean_text = "The Accounting Identity simply means what the clinic owns equals what it owes plus owner equity."
-
-    def _sync_fn(_msgs: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
-        nonlocal calls
-        calls += 1
-        txt = too_long_text if calls == 1 else clean_text
-        return ModelResponse(parts=[TextPart(content=TutorReply(say=[Paragraph(text=txt)]).model_dump_json())])
-
-    async def _stream_fn(_msgs: list[ModelMessage], _info: AgentInfo):
-        nonlocal calls
-        calls += 1
-        txt = too_long_text if calls == 1 else clean_text
-        raw = TutorReply(say=[Paragraph(text=txt)]).model_dump_json()
-        yield raw[:40]
-        yield raw[40:]
-
-    app = create_app(":memory:")
-    sid = "session.1_00_preview"
-    try:
-        with TestClient(app) as client:
-            assert client.post(f"/api/lesson/{sid}/start").status_code == 200
-            monkeypatch.setattr(
-                adapter_mod,
-                "_construct_provider_model",
-                lambda site, *, call_site, deps: FunctionModel(_sync_fn, stream_function=_stream_fn),
-            )
-            res = client.post(
-                f"/api/lesson/{sid}/turn/stream",
-                json={"action": "message", "message": "Explain cash flow briefly."},
-            )
-            assert res.status_code == 200
-            frames = _parse_sse(res.text)
-            names = [name for name, _ in frames]
-
-            assert calls == 2
-            assert "reset" in names
-            reset_idx = names.index("reset")
-            assert any(n == "delta" for n in names[:reset_idx])
-            assert any(n == "delta" for n in names[reset_idx + 1 :])
-            assert names[-1] == "final"
-
-            final_text = frames[-1][1]["turns"][-1]["tutor_turn"]["say"][0]["text"]  # type: ignore[index]
-            assert final_text == clean_text
-
-            latest_call = list_model_calls(app.state.db, session_id=sid)[0]
-            assert latest_call.first_attempt_valid is False
-    finally:
-        app.state.db.close()
-
-
-def test_http_502_and_sse_error_with_call_id_on_provider_exhaustion(monkeypatch: pytest.MonkeyPatch) -> None:
-    """When all fallback providers fail, /turn returns HTTP 502 with call_id and /turn/stream emits event: error."""
-    import httpx2
-    from fastapi.testclient import TestClient
-
-    from agent.adapters.pydantic_ai_adapter import PydanticAIModelAdapter
-    from api.app import create_app
-
-    def failing_handler(_request: httpx2.Request) -> httpx2.Response:
-        return httpx2.Response(503, json={"error": {"message": "overloaded"}})
-
-    http_client = httpx2.AsyncClient(transport=httpx2.MockTransport(failing_handler))
-    # First start session offline so progress exists, then swap lesson_service model_port to failing LithosAI adapter
-    monkeypatch.setenv("RAGBOT_OFFLINE", "1")
-    offline_app = create_app(":memory:")
-    sid = "session.1_00_preview"
-    try:
-        with TestClient(offline_app) as client:
-            assert client.post(f"/api/lesson/{sid}/start").status_code == 200
-
-            _clear_model_env(monkeypatch)
-            monkeypatch.setenv("RAGBOT_PROVIDER", "lithosai")
-            monkeypatch.setenv("LITHOSAI_API_KEY", "test-lithos-key")
-            failing_cfg = ModelRoutingConfig.from_env()
-            monkeypatch.setenv("RAGBOT_OFFLINE", "1")
-            failing_port = PydanticAIModelAdapter(
-                config=failing_cfg,
-                db=offline_app.state.db,
-                http_client=http_client,
-            )
-            offline_app.state.lesson_service._model_port = failing_port
-
-            sync_res = client.post(
-                f"/api/lesson/{sid}/turn",
-                json={"action": "message", "message": "Hello?"},
-            )
-            assert sync_res.status_code == 502
-            detail = sync_res.json()["detail"]
-            assert detail["error"] == "model_execution_failed"
-            assert detail["call_id"].startswith("mcall.")
-            assert "try again" in detail["message"].lower()
-
-            stream_res = client.post(
-                f"/api/lesson/{sid}/turn/stream",
-                json={"action": "message", "message": "Hello again?"},
-            )
-            assert stream_res.status_code == 200
-            frames = _parse_sse(stream_res.text)
-            assert frames[0][0] == "ack"
-            assert frames[-1][0] == "error"
-            err_payload = frames[-1][1]
-            assert err_payload["error"] == "model_execution_failed"
-            assert str(err_payload["call_id"]).startswith("mcall.")
-            assert "try again" in str(err_payload["message"]).lower()
-    finally:
-        offline_app.state.db.close()
-
-
-def test_consecutive_confused_turns_escalate_to_tutor_deep() -> None:
-    """Two consecutive confused turns on the same concept route the second turn to call_site='tutor_deep'."""
-    from fastapi.testclient import TestClient
-
-    from api.app import create_app
-    from persistence.model_calls import list_model_calls
-
-    app = create_app(":memory:")
-    sid = "session.1_00_preview"
-    try:
-        with TestClient(app) as client:
-            assert client.post(f"/api/lesson/{sid}/start").status_code == 200
-            assert client.post(f"/api/lesson/{sid}/turn", json={"action": "confused"}).status_code == 200
-            assert client.post(f"/api/lesson/{sid}/turn", json={"action": "confused"}).status_code == 200
-
-            calls = list_model_calls(app.state.db, session_id=sid)
-            assert calls[0].call_site == "tutor_deep"
-    finally:
-        app.state.db.close()
 
 
 def test_model_call_emits_telemetry_fields_to_logfire(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -888,7 +506,7 @@ def test_model_call_emits_telemetry_fields_to_logfire(monkeypatch: pytest.Monkey
         call_site="tutor",
         provider="lithosai",
         model_id="DeepSeek-V4.1-Flash-fast",
-        prompt_version="tutor_v2",
+        prompt_version="tutor_v4",
         reasoning_effort="none",
         input_tokens=400,
         cached_input_tokens=300,
@@ -933,7 +551,7 @@ def test_dev_traces_api_reports_telemetry_fields_and_summary_metrics() -> None:
                 call_site="tutor",
                 provider="lithosai",
                 model_id="DeepSeek-V4.1-Flash-ultra",
-                prompt_version="tutor_v2",
+                prompt_version="tutor_v4",
                 reasoning_effort="none",
                 input_tokens=1000,
                 cached_input_tokens=800,
@@ -954,7 +572,7 @@ def test_dev_traces_api_reports_telemetry_fields_and_summary_metrics() -> None:
                 call_site="tutor_deep",
                 provider="lithosai",
                 model_id="DeepSeek-V4.1-Flash-fast",
-                prompt_version="tutor_v2",
+                prompt_version="tutor_v4",
                 reasoning_effort="low",
                 input_tokens=1000,
                 cached_input_tokens=200,
@@ -972,10 +590,10 @@ def test_dev_traces_api_reports_telemetry_fields_and_summary_metrics() -> None:
             app.state.db,
             ModelCallRecord(
                 call_id="mcall.trace_3",
-                call_site="check_grading",
+                call_site="tutor",
                 provider="lithosai",
                 model_id="DeepSeek-V4.1-Flash-ultra",
-                prompt_version="check_grader_v1",
+                prompt_version="tutor_v4",
                 reasoning_effort="none",
                 input_tokens=0,
                 cached_input_tokens=0,
@@ -1008,7 +626,6 @@ def test_dev_traces_api_reports_telemetry_fields_and_summary_metrics() -> None:
             trace_res = client.get(f"/api/dev/sessions/{sid}/trace")
             assert trace_res.status_code == 200
             trace_data = trace_res.json()
-            assert trace_data["summary"] == summary
             mc_events = [e for e in trace_data["timeline"] if e["kind"] == "model_call"]
             assert len(mc_events) == 3
             summaries_by_ref = {e["ref_id"]: e["summary"] for e in mc_events}
@@ -1054,28 +671,6 @@ def test_provider_factory_rejects_missing_api_key_env(monkeypatch: pytest.Monkey
         _construct_single_model(site, call_site="tutor", deps=None)
 
 
-def test_read_ladder_state_logs_warning_on_corrupt_state(caplog: pytest.LogCaptureFixture) -> None:
-    import logging
-    from datetime import UTC, datetime
-
-    from agent.ladder_state import read_ladder_state
-    from core.domain import LessonProgress
-
-    progress = LessonProgress(
-        user_id="u1",
-        session_id="session.1_01_financial_statements_overview",
-        current_beat_id="beat.1_01_financial_statements_overview.rung_2",
-        active_rung=2,
-        visual_state={"ladder": {"unexpected_field": 123}},
-        updated_at=datetime.now(UTC),
-    )
-    with caplog.at_level(logging.WARNING, logger="agent.ladder_state"):
-        state = read_ladder_state(progress)
-
-    assert state.rungs_visited == [2]
-    assert any("Corrupt persisted ladder state" in rec.getMessage() for rec in caplog.records)
-
-
 def test_non_streaming_ttft_is_none_and_http_pool_is_loop_scoped() -> None:
     import asyncio
 
@@ -1106,13 +701,13 @@ def test_non_streaming_ttft_is_none_and_http_pool_is_loop_scoped() -> None:
     # Patch _build_model to return offline FunctionModel for both sync and async paths
     adapter._build_model = lambda _meta, *, deps: FunctionModel(_dummy_fn)  # type: ignore[method-assign]
     sync_res = adapter.run_structured(
-        agent=dummy_agent, user_prompt="hi", deps=None, call_site="check_grading", prompt_version="test_v1"
+        agent=dummy_agent, user_prompt="hi", deps=None, call_site="tutor", prompt_version="test_v1"
     )
     assert sync_res.call_record.ttft_ms is None
 
     async_res = asyncio.run(
         adapter.run_structured_async(
-            agent=dummy_agent, user_prompt="hi", deps=None, call_site="check_grading", prompt_version="test_v1"
+            agent=dummy_agent, user_prompt="hi", deps=None, call_site="tutor", prompt_version="test_v1"
         )
     )
     assert async_res.call_record.ttft_ms is None

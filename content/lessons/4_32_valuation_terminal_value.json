@@ -1,0 +1,503 @@
+{
+ "session_id": "session.4_32_valuation_terminal_value",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Nobody can forecast forever. So pick a year to stop.",
+   "concept_ids": [
+    "concept.terminal_value_gordon"
+   ],
+   "opening": [
+    "How busy will your clinic be next year? You can make a fair guess. In five years? Maybe. In thirty? Nobody knows. But it could still be there, making money.",
+    "So you work out a few years, then put one number on everything after. Here's Disney, as Prof. Damodaran valued it in 2013.",
+    "That last number is called the **terminal value**. It holds most of what Disney is worth, so it deserves a hard look."
+   ],
+   "simpler": "You buy a stall at the flea market. You can guess what it'll make next year, and maybe the year after. Then you stop guessing year by year and ask one thing: what could I sell the stall for by then? That one price stands in for all the years you can't see.",
+   "scene": {
+    "title": "Where Disney's value comes from",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "yrs",
+      "label": "Years you work out yourself",
+      "min": 1.0,
+      "max": 10.0,
+      "step": 1.0,
+      "start": 3.0,
+      "fmt": "yr"
+     }
+    ],
+    "values": [
+     {
+      "id": "n",
+      "formula": "round(at([2.52,5.01,7.48,9.93,12.35,15.03,17.95,21.05,24.32,27.69],yrs-1))"
+     }
+    ],
+    "view": {
+     "kind": "people",
+     "total": 100,
+     "groups": [
+      {
+       "label": "in your forecast",
+       "count": "n",
+       "tone": "blue"
+      },
+      {
+       "label": "after that",
+       "count": "100-n",
+       "tone": "violet"
+      }
+     ],
+     "icon": "coin"
+    },
+    "say": [
+     {
+      "when": "yrs>=10",
+      "text": "Ten years of careful work covers **$28 of every $100**. The other $72 hangs on one last number."
+     },
+     {
+      "when": "yrs==1",
+      "text": "One year covers $3 of every $100. **Nearly all of it is still to come.**"
+     },
+     {
+      "text": "{yrs|yr} of forecasts cover {n|$} of every $100. The other **{100-n|$}** is in one number at the end."
+     }
+    ],
+    "task": {
+     "text": "Cover at least a quarter of what Disney is worth.",
+     "done": "n>=25"
+    }
+   },
+   "question": {
+    "prompt": "A friend is valuing a bowling alley. She spends two weeks on the first three years, and one minute on the number for everything after. What do you tell her?",
+    "choices": [
+     {
+      "text": "Leave the last number out. It's only a guess.",
+      "reply": "It is a guess. But if she leaves it out, she's saying the bowling alley shuts after three years. That's a guess too, and a much worse one.",
+      "correct": false
+     },
+     {
+      "text": "Good plan. The near years are the ones she can see.",
+      "reply": "She can see them best, and they deserve care. But look at Disney: three years cover $7 of every $100. The other $93 is in the number she rushed.",
+      "correct": false
+     },
+     {
+      "text": "Slow down on that last number. Most of the value is there.",
+      "reply": "Right. Three years are a small slice of a business that lasts. One careless guess about the rest can undo two weeks of careful work.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can say why a valuation ends with one big number, and why that number needs a hard look.",
+   "notes": "From his Disney valuation in Session 34: ten years of cash are worth 34.8 billion today, and everything after is worth 90.7 billion today, out of 125.5 (72%). The year-by-year split adds up his own yearly values (3,158, 3,129, 3,099 and so on). He warns that it's usually the largest figure in a valuation, and among the most dangerous. If a business will clearly end one day, like some mines, he'd use what its things would sell for instead (liquidation value). Proper names: high growth period, going concern. His own test question adds a twist: a big last number doesn't make the early years unimportant, because they decide how big the company is when you get there.",
+   "clip": {
+    "video_id": "pN5dOi5OmCI",
+    "start": 59,
+    "end": 102,
+    "title": "Session 32: Terminal Value"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Can a company outgrow its country?",
+   "concept_ids": [
+    "concept.terminal_value_gordon"
+   ],
+   "opening": [
+    "Your town grows 3% a year, and your clinic grows 6%. Keep that up forever, and one day everyone in town works for you, with nobody left to treat.",
+    "Forever has a speed limit: the economy's. Prof. Damodaran valued Vale, a Brazilian mining giant, growing 2% a year.",
+    "Prof. Damodaran's guide to the limit is what a safe government bond pays, about 2.8% in 2013. Past that, the same mines only look worth more."
+   ],
+   "simpler": "You bake one in every hundred loaves eaten in town, and a few more each year. That's fine. But if your loaves always grow faster than the town's appetite, one day you'd be baking every loaf there is. After that, there's nobody left to eat more.",
+   "scene": {
+    "title": "How fast can Vale grow, forever?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "g",
+      "label": "Growth every year, forever",
+      "min": -0.03,
+      "max": 0.07,
+      "step": 0.005,
+      "start": 0.02,
+      "fmt": "%1"
+     }
+    ],
+    "values": [
+     {
+      "id": "worth",
+      "formula": "13938.6e6*(1+g)*(1-g/0.1725)/(0.082-g)"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Growth every year, forever",
+      "lo": "-0.03",
+      "hi": "0.07",
+      "fmt": "%"
+     },
+     "y": {
+      "label": "What it looks worth",
+      "lo": "0",
+      "hi": "800e9",
+      "fmt": "$big"
+     },
+     "lines": [
+      {
+       "label": "Vale's mines",
+       "y": "13938.6e6*(1+x)*(1-x/0.1725)/(0.082-x)",
+       "tone": "blue",
+       "dashed": false,
+       "fill": true
+      }
+     ],
+     "dots": [
+      {
+       "x": "g",
+       "line": 0,
+       "label": "{worth|$big}"
+      }
+     ],
+     "zones": [
+      {
+       "lo": "-0.03",
+       "hi": "0.0275",
+       "label": "Can last",
+       "tone": "green"
+      },
+      {
+       "lo": "0.0275",
+       "hi": "0.07",
+       "label": "Can't last",
+       "tone": "red"
+      }
+     ],
+     "drag": "g"
+    },
+    "say": [
+     {
+      "when": "worth>=405e9",
+      "text": "It looks worth {worth|$big}, **over twice as much**. The mines are the same. Only your guess has changed."
+     },
+     {
+      "when": "g>0.0275",
+      "text": "Faster than the economy, forever. It looks worth {worth|$big}, and **it can't happen**."
+     },
+     {
+      "when": "g<0",
+      "text": "Shrinking a little every year is allowed. The mines would still be worth **{worth|$big}**."
+     },
+     {
+      "when": "g==0",
+      "text": "No growth at all, and the mines are still worth **{worth|$big}**."
+     },
+     {
+      "text": "At {g|%1} a year, forever, Vale's mines are worth **{worth|$big}**."
+     }
+    ],
+    "task": {
+     "text": "Make the same mines look worth twice as much.",
+     "done": "worth>=405e9"
+    }
+   },
+   "question": {
+    "prompt": "A report says a supermarket chain will grow 7% a year, forever, and is worth $90 billion. The whole country grows about 3%. What do you do with the $90 billion?",
+    "choices": [
+     {
+      "text": "Take a little off, to be careful",
+      "reply": "Careful is good. But a little won't fix this. Drag Vale from 2% to 7% and see how far one number can move a value.",
+      "correct": false
+     },
+     {
+      "text": "Trust it, if the chain really is growing 7% now",
+      "reply": "It may be, and that could go on for some years. Forever is different. Sooner or later it would have to sell more than the whole country buys.",
+      "correct": false
+     },
+     {
+      "text": "Set it aside until the growth is fixed",
+      "reply": "Right. Grow 7% in a country growing 3%, and one day you're bigger than the country. Put in a rate that can last, and the value could be a fraction of $90 billion.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can spot growth that can't last forever, and say why it makes a company look far too valuable.",
+   "notes": "His sum: next year's cash divided by (cost of money minus growth). As growth nears 8.2%, the gap shrinks to nothing and the value explodes. Vale, November 2013: average operating profit over five years 17.6 billion, tax 20.9%, return on capital 17.25%, cost of capital 8.2%. At 2% he gets 202.8 billion. The other points are his sum with another growth rate, including the extra money that faster growth takes. Why a safe bond works as a guide: its rate and the economy's growth both contain the same expected inflation. In another currency the limit is different. He thinks a slow decline is often more realistic than growing 2% forever. Proper names: growth in perpetuity, risk-free rate, stable growth model.",
+   "clip": {
+    "video_id": "pN5dOi5OmCI",
+    "start": 232,
+    "end": 282,
+    "title": "Session 32: Terminal Value"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Even slow growth has to be paid for",
+   "concept_ids": [
+    "concept.terminal_value_gordon",
+    "concept.growth_from_reinvestment"
+   ],
+   "opening": [
+    "Say a report has Disney settled down ten years from now, growing 2.5% a year, forever. That's slow enough to last. Then the small print: a settled company doesn't need to put any money back in.",
+    "So what pays for the growth? By then, Prof. Damodaran has Disney earning 10% a year on what it puts in. Growing 2.5% would take a quarter of its profit, every year. Find the only growth that comes free."
+   ],
+   "simpler": "A dealer says her shop will be fuller every year, forever. Then she says she won't be buying anything new. So where will the extra furniture come from? If she wants a fuller shop, part of what she makes has to go on buying it.",
+   "scene": {
+    "title": "What's Disney worth from year ten on?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "g",
+      "label": "Growth every year, forever",
+      "min": 0.0,
+      "max": 0.025,
+      "step": 0.005,
+      "start": 0.025,
+      "fmt": "%1"
+     }
+    ],
+    "values": [
+     {
+      "id": "free",
+      "formula": "11819e6*(1+g)/(0.0729-g)"
+     },
+     {
+      "id": "paid",
+      "formula": "free*(1-g/0.1)"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "Puts nothing back",
+       "parts": [
+        {
+         "label": "Made of nothing",
+         "value": "free-paid",
+         "tone": "red"
+        },
+        {
+         "label": "Real",
+         "value": "paid",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "Pays for its growth",
+       "parts": [
+        {
+         "label": "Real",
+         "value": "paid",
+         "tone": "blue"
+        }
+       ]
+      }
+     ],
+     "fmt": "$big",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "g==0",
+      "text": "No growth, so nothing to pay for. **Both towers are the same height**, {paid|$big}."
+     },
+     {
+      "text": "Growing {g|%1} takes {g/0.1|%} of Disney's profit, every year. Forget that, and you invent **{free-paid|$big}**."
+     }
+    ],
+    "task": {
+     "text": "Find the one growth rate that costs nothing.",
+     "done": "g==0"
+    }
+   },
+   "question": {
+    "prompt": "A plan says a company will grow 3% a year, forever. It earns 10% on what it puts in. The plan also lets the owners take out every dollar of profit. What's wrong with it?",
+    "choices": [
+     {
+      "text": "Nothing. 3% a year is slow enough to last.",
+      "reply": "It is slow enough, so it passes that check. But even slow growth has to be paid for. If nothing goes back in, the only growth that fits is none.",
+      "correct": false
+     },
+     {
+      "text": "To grow 3%, it has to keep 30% of its profit.",
+      "reply": "Right. 30% of the profit, earning 10%, brings 3% more each year. Let the owners take everything, and the company stands still.",
+      "correct": true
+     },
+     {
+      "text": "It should be growing 10%, if that's what it earns.",
+      "reply": "10% is what each dollar earns once it's been put in. This plan puts in nothing, so that 10% has nothing to work on.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can check whether a forecast that grows forever has paid for its growth.",
+   "notes": "Disney after ten years: 11.8 billion of profit after tax, 10% earned on what goes back in, 7.29% cost of capital. Growing 2.5% means putting back 2.5/10 = 25%. That gives 189.7 billion (his figure). Put back nothing and the same sum gives 252.9 billion, a third too much. Both are values in year ten, before bringing them back to today. The rule: share put back = growth divided by return on capital. His slide calls the free version sleight of hand: spending that only replaces old equipment can't bring growth. A twist he adds: if a company earns exactly what its money costs, growth adds nothing to its value, however fast.",
+   "clip": {
+    "video_id": "pN5dOi5OmCI",
+    "start": 1165,
+    "end": 1237,
+    "title": "Session 32: Terminal Value"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "No years, five years or ten",
+   "text": "How long can fast growth last? Prof. Damodaran uses only three answers. A giant like Toyota gets no years. Coca-Cola gets five. Everyone else gets ten at most, however exciting they look. You can name companies that beat that, like Microsoft or Google. He says that's the point: they're famous because they're rare.",
+   "clip": {
+    "video_id": "pN5dOi5OmCI",
+    "start": 430,
+    "end": 544,
+    "title": "Session 32: Terminal Value"
+   }
+  },
+  {
+   "title": "When it grows up, change everything",
+   "text": "Say a young company will be a settled one in ten years. Then its numbers have to grow up too. It should be less risky by then, able to borrow more, and earning less on each dollar as rivals arrive. Slow growth with a youngster's huge profits doesn't fit together.",
+   "clip": {
+    "video_id": "pN5dOi5OmCI",
+    "start": 1113,
+    "end": 1165,
+    "title": "Session 32: Terminal Value"
+   }
+  },
+  {
+   "title": "Vale, at less than half price",
+   "text": "In November 2013, Prof. Damodaran treated Vale as a company that had finished growing. Metal prices jump around, so he used its average profit over five years. He got about $32 a share. It was selling for $13.57. He didn't bend his number to fit the price. He bought some shares.",
+   "clip": {
+    "video_id": "pN5dOi5OmCI",
+    "start": 712,
+    "end": 918,
+    "title": "Session 32: Terminal Value"
+   }
+  },
+  {
+   "title": "A shortcut Prof. Damodaran won't take",
+   "text": "Some people work out ten years of cash, then set the last number by looking at what similar companies sell for today. Prof. Damodaran says that isn't working out what a business is worth. It's copying what others pay, with ten years of sums in front to distract you. Either way is allowed. Call it what it is.",
+   "clip": {
+    "video_id": "pN5dOi5OmCI",
+    "start": 165,
+    "end": 232,
+    "title": "Session 32: Terminal Value"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "You've valued a chain of pharmacies at $10 million. $7 million of that is your number for everything after year ten. A friend says that's cheating. Is it?",
+   "choices": [
+    {
+     "text": "No. Most of a lasting business lies far ahead.",
+     "reply": "Right. People will need pharmacies for decades, and ten years is only the start. It does mean that last number deserves a hard look.",
+     "correct": true
+    },
+    {
+     "text": "Yes. Only count the years you can work out.",
+     "reply": "That feels safer. But the pharmacies won't close in year eleven, so you'd be leaving out most of what they're worth.",
+     "correct": false
+    },
+    {
+     "text": "Yes. Your first ten years must be too low.",
+     "reply": "They could be. But a big last number doesn't prove it. Disney's came to 72% of its value, with ten careful years in front.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Safe government bonds pay 3% in the country where a company works. Which of these growth rates can't it keep up forever?",
+   "choices": [
+    {
+     "text": "Minus 3% a year",
+     "reply": "It looks odd, but a company can shrink a little every year for a very long time. For some, Prof. Damodaran says, that's the realistic choice.",
+     "correct": false
+    },
+    {
+     "text": "0% a year",
+     "reply": "Standing still is fine. The company stays the size it is, and plenty of old companies do.",
+     "correct": false
+    },
+    {
+     "text": "4% a year",
+     "reply": "Right. What safe bonds pay is Prof. Damodaran's guide to how fast the whole economy can grow. At 4%, the company would one day be bigger than its country.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "A company makes film for old cameras, and a few more customers give up each year. Can you still value it as if it lasts forever?",
+   "choices": [
+    {
+     "text": "Yes. Let its cash shrink a little each year.",
+     "reply": "Right. Forever doesn't have to mean growing. A slow fade is still worth something today, and it's more honest than pretending sales will rise.",
+     "correct": true
+    },
+    {
+     "text": "No. Forever only works if it's growing.",
+     "reply": "It's easy to think of the two together. But the speed limit is only a limit. Zero is allowed, and so is less than zero.",
+     "correct": false
+    },
+    {
+     "text": "Yes, but its growth has to be zero or more.",
+     "reply": "Zero would be too kind here. Customers are leaving, so let the numbers say so and use a little less than zero.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A company makes $60 million a year and plans to grow 3% a year, forever. It earns 12% on what it puts in. How much must go back in each year?",
+   "choices": [
+    {
+     "text": "$15 million",
+     "reply": "Right. A quarter of the profit, earning 12%, gives 3% growth. That leaves $45 million for the owners.",
+     "correct": true
+    },
+    {
+     "text": "Nothing, once it has settled down",
+     "reply": "Settled companies need less, but they still need some. Put in nothing and you get no growth.",
+     "correct": false
+    },
+    {
+     "text": "$1.8 million",
+     "reply": "That's 3% of its profit, so it's the extra it wants to make next year. To earn an extra $1.8 million at 12%, it has to put in $15 million.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "Two reports value the same water company. Both say it grows 2% a year, forever. Only the second one keeps back a fifth of the profit. Which value is higher, and which makes sense?",
+   "choices": [
+    {
+     "text": "The second is higher. It puts more in.",
+     "reply": "Putting money in does bring growth, but both reports already have the same growth. The second leaves less for the owners, so its value is lower.",
+     "correct": false
+    },
+    {
+     "text": "The first is higher. The second makes sense.",
+     "reply": "Right. The first hands all the profit to the owners and still expects growth. That makes the company look richer than it could ever be.",
+     "correct": true
+    },
+    {
+     "text": "They're the same. The growth is the same.",
+     "reply": "The growth is the same. What's left for the owners isn't. One report forgot to pay for the growth.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

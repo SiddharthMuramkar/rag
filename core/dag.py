@@ -1,17 +1,10 @@
-"""Concept DAG engine: acyclicity, topological sort, unlock gating, frontier walk, and callback checks."""
+"""The course's ideas and which one needs which. Building it proves there are no circles and nothing points backward."""
 
 import heapq
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 
-from core.domain import Concept, ConceptEdge, ConceptId, Mastery, MasteryLevel, Objective, Session
-
-MASTERY_RANK: dict[MasteryLevel, int] = {
-    "unseen": 0,
-    "introduced": 1,
-    "working": 2,
-    "solid": 3,
-}
+from core.domain import Concept, ConceptEdge, ConceptId
 
 
 class CycleError(ValueError):
@@ -104,118 +97,7 @@ class ConceptGraph:
         self.get(concept_id)
         return sorted(self._prereqs[concept_id], key=lambda cid: self._topo_rank[cid])
 
-    def prerequisites_of(self, concept_id: ConceptId, *, recursive: bool = True) -> list[ConceptId]:
-        self.get(concept_id)
-        if not recursive:
-            return self.direct_prerequisites(concept_id)
-        visited: set[str] = set()
-        stack = list(self._prereqs[concept_id])
-        while stack:
-            curr = stack.pop()
-            if curr in visited:
-                continue
-            visited.add(curr)
-            stack.extend(self._prereqs[curr])
-        return sorted(visited, key=lambda cid: self._topo_rank[cid])
-
-    def dependents_of(self, concept_id: ConceptId, *, recursive: bool = False) -> list[ConceptId]:
-        self.get(concept_id)
-        if not recursive:
-            return sorted(self._dependents[concept_id], key=lambda cid: self._topo_rank[cid])
-        visited: set[str] = set()
-        stack = list(self._dependents[concept_id])
-        while stack:
-            curr = stack.pop()
-            if curr in visited:
-                continue
-            visited.add(curr)
-            stack.extend(self._dependents[curr])
-        return sorted(visited, key=lambda cid: self._topo_rank[cid])
-
-    def is_session_unlockable(
-        self,
-        session: Session,
-        objectives: Sequence[Objective],
-        mastery_by_concept: Mapping[str, Mastery],
-    ) -> tuple[bool, list[ConceptId]]:
-        """Return (unlockable, missing_prereqs) requiring all external Objective prerequisites >= working."""
-        session_obj_ids = set(session.objective_ids)
-        session_concepts: set[str] = set()
-        for obj in objectives:
-            if obj.objective_id in session_obj_ids:
-                for cid in obj.concept_ids:
-                    self.get(cid)
-                    session_concepts.add(cid)
-
-        required_prereqs: set[str] = set()
-        for cid in session_concepts:
-            for prereq in self.prerequisites_of(cid, recursive=True):
-                if prereq not in session_concepts:
-                    required_prereqs.add(prereq)
-
-        missing: list[ConceptId] = []
-        for prereq in sorted(required_prereqs, key=lambda c: self._topo_rank[c]):
-            state = mastery_by_concept.get(prereq)
-            level: MasteryLevel = state.level if state is not None else "unseen"
-            if MASTERY_RANK[level] < MASTERY_RANK["working"]:
-                missing.append(prereq)
-        return (len(missing) == 0), missing
-
-    def find_frontier(
-        self,
-        target_concept_id: ConceptId,
-        mastery_by_concept: Mapping[str, Mastery],
-    ) -> list[ConceptId]:
-        """Walk UP prerequisites to find the deepest unmastered (< working) frontier and return bottom-up path."""
-        self.get(target_concept_id)
-        needed: set[str] = {target_concept_id}
-        stack: list[str] = list(self._prereqs[target_concept_id])
-        visited: set[str] = {target_concept_id}
-
-        while stack:
-            cid = stack.pop()
-            if cid in visited:
-                continue
-            visited.add(cid)
-            state = mastery_by_concept.get(cid)
-            level: MasteryLevel = state.level if state is not None else "unseen"
-            if MASTERY_RANK[level] < MASTERY_RANK["working"]:
-                needed.add(cid)
-                stack.extend(self._prereqs[cid])
-
-        return sorted(needed, key=lambda c: self._topo_rank[c])
-
     @staticmethod
     def _track_rank(track_id: str) -> tuple[int, str]:
         prefix = track_id.removeprefix("track.").split("_", 1)[0]
         return (int(prefix), track_id) if prefix.isdigit() else (999, track_id)
-
-    def validate_session_callbacks(self, sessions: Sequence[Session]) -> list[str]:
-        """Enforce §3 weave rule: every session after order 1 declares valid earlier callbacks across all tracks."""
-        errors: list[str] = []
-        session_pos_by_id = {s.session_id: (self._track_rank(s.track_id), s.order) for s in sessions}
-        for session in sessions:
-            if session.order > 1 and not session.callbacks:
-                errors.append(
-                    f"Session {session.session_id} (order {session.order} in {session.track_id}) "
-                    "must declare at least one callback concept."
-                )
-            session_pos = (self._track_rank(session.track_id), session.order)
-            for cb in session.callbacks:
-                if cb not in self._concepts:
-                    errors.append(f"Session {session.session_id} references unknown callback {cb}.")
-                    continue
-                concept = self._concepts[cb]
-                intro_sid = concept.introduced_in_session_id
-                if intro_sid and intro_sid in session_pos_by_id:
-                    intro_pos = session_pos_by_id[intro_sid]
-                    if intro_pos >= session_pos:
-                        errors.append(
-                            f"Session {session.session_id} forward callback {cb} is introduced in {intro_sid}, "
-                            "which is not earlier in the curriculum."
-                        )
-                elif self._track_rank(concept.track_id) > session_pos[0]:
-                    errors.append(
-                        f"Session {session.session_id} forward callback {cb} belongs to later track {concept.track_id}."
-                    )
-        return errors

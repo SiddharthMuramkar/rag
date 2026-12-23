@@ -1,6 +1,6 @@
 // Pure TypeScript 10-year 2-stage FCFF valuation engine implementing Prof. Aswath Damodaran's
 // fcffsimpleginzu.xlsx model: DCF projections, Guided WACC Builder, dilution-adjusted Black-Scholes
-// employee option valuation, 6-step diagnostics, 2D sensitivity grids, and CSV export.
+// employee option valuation, diagnostics and 2D sensitivity grids. It has numbers only. The words are in copy/workbook.ts.
 
 import {
   CREDIT_RATING_SPREADS,
@@ -122,8 +122,6 @@ export interface OptionValuationResult {
 
 export interface ProjectionYear {
   readonly year: number; // 1..10, 11 for Terminal
-  readonly label: string;
-  readonly isTerminal: boolean;
   readonly revenueGrowth: number;
   readonly revenues: number;
   readonly operatingMargin: number;
@@ -142,18 +140,9 @@ export interface ProjectionYear {
 
 export interface QuartileComparison {
   readonly id: "revGrowth" | "operatingMargin" | "salesToCapital" | "wacc";
-  readonly label: string;
-  readonly format: "percent" | "ratio";
   readonly companyValue: number;
   readonly quartiles: QuartileTriple;
-  readonly industryAverage: number;
   readonly band: "below_q1" | "q1_to_median" | "median_to_q3" | "above_q3";
-}
-
-export interface DiagnosticFlag {
-  readonly severity: "info" | "caution" | "danger";
-  readonly title: string;
-  readonly detail: string;
 }
 
 export interface FcffDiagnostics {
@@ -164,7 +153,6 @@ export interface FcffDiagnostics {
   readonly compoundedWacc10Yr: number;
   readonly terminalShareOfOperatingValue: number;
   readonly comparisons: readonly QuartileComparison[];
-  readonly flags: readonly DiagnosticFlag[];
 }
 
 export interface FcffOutput {
@@ -193,251 +181,19 @@ export interface FcffOutput {
   readonly options: OptionValuationResult;
   readonly valueOfCommonEquity: number;
   readonly estimatedValuePerShare: number;
-  readonly priceAsPctOfValue: number | null;
-  readonly upsidePct: number | null;
-  readonly verdict: "undervalued" | "fair" | "overvalued" | "no_price" | "invalid";
+  /** False when it would grow faster forever than people want back, or has no shares. */
+  readonly hasAnswer: boolean;
   readonly diagnostics: FcffDiagnostics;
 }
 
+/** Five rows of five. The base case is in the middle. */
 export interface SensitivityGrid {
-  readonly pair: SensitivityPair;
-  readonly rowAxisLabel: string;
-  readonly colAxisLabel: string;
   readonly rowValues: readonly number[];
   readonly colValues: readonly number[];
-  readonly baseRowIdx: number;
-  readonly baseColIdx: number;
   readonly cells: readonly (readonly (number | null)[])[];
 }
 
-export interface ValuatorPreset {
-  readonly id: string;
-  readonly name: string;
-  readonly tag: string;
-  readonly summary: string;
-  readonly inputs: FcffInputs;
-}
-
-const DEFAULT_OVERRIDES: AdvancedOverrides = {
-  overrideTerminalWacc: false,
-  terminalWacc: 0.0881,
-  overrideTerminalRoic: false,
-  terminalRoic: 0.0881,
-  overrideTerminalGrowth: false,
-  terminalGrowth: 0.0458,
-  overrideTerminalRiskFreeRate: false,
-  terminalRiskFreeRate: 0.0458,
-  keepEffectiveTaxRate: false,
-  overrideNol: false,
-  initialNol: 0,
-  reinvestmentLag: 1,
-  failureProbability: 0,
-  distressProceedsTieTo: "book",
-  distressProceedsPct: 0.5,
-  hasEmployeeOptions: false,
-  optionsCount: 0,
-  optionsStrikePrice: 0,
-  optionsMaturityYears: 5,
-  optionsVolatility: 0.4,
-  optionsDividendYield: 0,
-};
-
-/** Exact workbook baseline from fcffsimpleginzu.xlsx (Almarai, Jan 2026). */
-export const ALMARAI_BASELINE_INPUTS: FcffInputs = {
-  companyName: "Almarai",
-  currencySymbol: "SAR ",
-  unitScale: "Millions",
-  country: "Saudi Arabia",
-  industry: "Food Processing",
-  benchmarkRegion: "global",
-  revenues: 21765.4,
-  ebit: 3060.9,
-  interestExpense: 493.4,
-  bookEquity: 10667.8,
-  bookDebt: 45063,
-  cash: 19000,
-  crossHoldings: 21119,
-  minorityInterests: 1558,
-  sharesOutstanding: 4315,
-  currentStockPrice: 72.28,
-  effectiveTaxRate: 0.175,
-  marginalTaxRate: 0.25,
-  nextYearGrowth: 0.05,
-  cagr2To5: 0.05,
-  nextYearMargin: 3060.9 / 21765.4,
-  targetMargin: 3060.9 / 21765.4,
-  convergenceYear: 5,
-  salesToCapital1To5: 1.7085376710318929,
-  salesToCapital6To10: 1.7085376710318929,
-  riskFreeRate: 0.0458,
-  waccMode: "direct",
-  directInitialWacc: 0.0705501574064654,
-  guidedWacc: {
-    debtMaturityYears: 5,
-    debtPricingMode: "synthetic",
-    firmSizeForSynthetic: "large",
-    bondRating: "A1/A+",
-    directPreTaxCostOfDebt: 0.05865,
-    useCustomBeta: false,
-    customUnleveredBeta: 0.560225,
-  },
-  overrides: DEFAULT_OVERRIDES,
-};
-
-export const VALUATOR_PRESETS: readonly ValuatorPreset[] = [
-  {
-    id: "almarai",
-    name: "Almarai",
-    tag: "Workbook Default",
-    summary: "Exact Jan 2026 fcffsimpleginzu.xlsx baseline (Food Processing, Saudi Arabia).",
-    inputs: ALMARAI_BASELINE_INPUTS,
-  },
-  {
-    id: "cloud-saas",
-    name: "Cloud Software",
-    tag: "High Growth",
-    summary: "Asset-light US software business scaling from 12% to 28% operating margin.",
-    inputs: {
-      companyName: "Northstar Cloud",
-      currencySymbol: "$",
-      unitScale: "Millions",
-      country: "United States",
-      industry: "Software (System & Application)",
-      benchmarkRegion: "us",
-      revenues: 4200,
-      ebit: 504,
-      interestExpense: 42,
-      bookEquity: 2400,
-      bookDebt: 950,
-      cash: 1850,
-      crossHoldings: 0,
-      minorityInterests: 0,
-      sharesOutstanding: 280,
-      currentStockPrice: 118,
-      effectiveTaxRate: 0.14,
-      marginalTaxRate: 0.25,
-      nextYearGrowth: 0.24,
-      cagr2To5: 0.2,
-      nextYearMargin: 0.14,
-      targetMargin: 0.28,
-      convergenceYear: 6,
-      salesToCapital1To5: 2.4,
-      salesToCapital6To10: 2.1,
-      riskFreeRate: 0.043,
-      waccMode: "guided",
-      directInitialWacc: 0.095,
-      guidedWacc: {
-        debtMaturityYears: 6,
-        debtPricingMode: "synthetic",
-        firmSizeForSynthetic: "large",
-        bondRating: "Aa2/AA",
-        directPreTaxCostOfDebt: 0.052,
-        useCustomBeta: false,
-        customUnleveredBeta: 1.24,
-      },
-      overrides: {
-        ...DEFAULT_OVERRIDES,
-        hasEmployeeOptions: true,
-        optionsCount: 11.5,
-        optionsStrikePrice: 54,
-        optionsMaturityYears: 5.5,
-        optionsVolatility: 0.42,
-      },
-    },
-  },
-  {
-    id: "consumer-staples",
-    name: "Mature Consumer",
-    tag: "Steady Compounder",
-    summary: "Low-beta US branded staples firm with stable margins and modest reinvestment.",
-    inputs: {
-      companyName: "Harbor Household",
-      currencySymbol: "$",
-      unitScale: "Millions",
-      country: "United States",
-      industry: "Household Products",
-      benchmarkRegion: "us",
-      revenues: 18400,
-      ebit: 3496,
-      interestExpense: 310,
-      bookEquity: 8900,
-      bookDebt: 7200,
-      cash: 2600,
-      crossHoldings: 450,
-      minorityInterests: 120,
-      sharesOutstanding: 410,
-      currentStockPrice: 92,
-      effectiveTaxRate: 0.21,
-      marginalTaxRate: 0.25,
-      nextYearGrowth: 0.045,
-      cagr2To5: 0.045,
-      nextYearMargin: 0.19,
-      targetMargin: 0.2,
-      convergenceYear: 4,
-      salesToCapital1To5: 1.85,
-      salesToCapital6To10: 1.85,
-      riskFreeRate: 0.043,
-      waccMode: "guided",
-      directInitialWacc: 0.072,
-      guidedWacc: {
-        debtMaturityYears: 7,
-        debtPricingMode: "synthetic",
-        firmSizeForSynthetic: "large",
-        bondRating: "Aaa/AAA",
-        directPreTaxCostOfDebt: 0.049,
-        useCustomBeta: false,
-        customUnleveredBeta: 0.65,
-      },
-      overrides: DEFAULT_OVERRIDES,
-    },
-  },
-  {
-    id: "custom",
-    name: "Blank Template",
-    tag: "Start Fresh",
-    summary: "Clean US company template ready for your own 10-K inputs.",
-    inputs: {
-      companyName: "My Company",
-      currencySymbol: "$",
-      unitScale: "Millions",
-      country: "United States",
-      industry: "Software (System & Application)",
-      benchmarkRegion: "us",
-      revenues: 1000,
-      ebit: 150,
-      interestExpense: 15,
-      bookEquity: 500,
-      bookDebt: 250,
-      cash: 200,
-      crossHoldings: 0,
-      minorityInterests: 0,
-      sharesOutstanding: 100,
-      currentStockPrice: 25,
-      effectiveTaxRate: 0.2,
-      marginalTaxRate: 0.25,
-      nextYearGrowth: 0.08,
-      cagr2To5: 0.08,
-      nextYearMargin: 0.15,
-      targetMargin: 0.18,
-      convergenceYear: 5,
-      salesToCapital1To5: 1.75,
-      salesToCapital6To10: 1.75,
-      riskFreeRate: 0.043,
-      waccMode: "guided",
-      directInitialWacc: 0.085,
-      guidedWacc: {
-        debtMaturityYears: 5,
-        debtPricingMode: "synthetic",
-        firmSizeForSynthetic: "large",
-        bondRating: "A2/A",
-        directPreTaxCostOfDebt: 0.055,
-        useCustomBeta: false,
-        customUnleveredBeta: 1.0,
-      },
-      overrides: DEFAULT_OVERRIDES,
-    },
-  },
-];
+export type StartId = "almarai" | "cloud-saas" | "consumer-staples" | "custom";
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -636,26 +392,10 @@ function buildDiagnostics(params: {
   projections: readonly ProjectionYear[];
   baseEbitAfterTax: number;
   initialWacc: number;
-  terminalWacc: number;
-  terminalGrowth: number;
-  terminalSpreadValid: boolean;
   pvTerminalValue: number;
   valueOfOperatingAssets: number;
-  priceAsPctOfValue: number | null;
 }): FcffDiagnostics {
-  const {
-    inputs,
-    industry,
-    projections,
-    baseEbitAfterTax,
-    initialWacc,
-    terminalWacc,
-    terminalGrowth,
-    terminalSpreadValid,
-    pvTerminalValue,
-    valueOfOperatingAssets,
-    priceAsPctOfValue,
-  } = params;
+  const { inputs, industry, projections, baseEbitAfterTax, initialWacc, pvTerminalValue, valueOfOperatingAssets } = params;
 
   let pvTenYearEbitAfterTax = 0;
   let pvTenYearReinvestment = 0;
@@ -679,108 +419,16 @@ function buildDiagnostics(params: {
   const terminalShareOfOperatingValue =
     valueOfOperatingAssets > 0 ? pvTerminalValue / valueOfOperatingAssets : 0;
 
-  const avgMetrics = inputs.benchmarkRegion === "us" ? industry.us : industry.global;
-  const comparisons: QuartileComparison[] = [
-    {
-      id: "revGrowth",
-      label: "Revenue Growth (Y2–5)",
-      format: "percent",
-      companyValue: inputs.cagr2To5,
-      quartiles: industry.quartiles.revGrowth,
-      industryAverage: avgMetrics.revGrowth,
-      band: classifyQuartile(inputs.cagr2To5, industry.quartiles.revGrowth),
-    },
-    {
-      id: "operatingMargin",
-      label: "Target Operating Margin",
-      format: "percent",
-      companyValue: inputs.targetMargin,
-      quartiles: industry.quartiles.operatingMargin,
-      industryAverage: avgMetrics.operatingMargin,
-      band: classifyQuartile(inputs.targetMargin, industry.quartiles.operatingMargin),
-    },
-    {
-      id: "salesToCapital",
-      label: "Sales-to-Capital",
-      format: "ratio",
-      companyValue: inputs.salesToCapital1To5,
-      quartiles: industry.quartiles.salesToCapital,
-      industryAverage: avgMetrics.salesToCapital,
-      band: classifyQuartile(inputs.salesToCapital1To5, industry.quartiles.salesToCapital),
-    },
-    {
-      id: "wacc",
-      label: "Initial Cost of Capital",
-      format: "percent",
-      companyValue: initialWacc,
-      quartiles: industry.quartiles.wacc,
-      industryAverage: avgMetrics.wacc,
-      band: classifyQuartile(initialWacc, industry.quartiles.wacc),
-    },
+  const compare = (id: QuartileComparison["id"], companyValue: number): QuartileComparison => {
+    const quartiles = industry.quartiles[id];
+    return { id, companyValue, quartiles, band: classifyQuartile(companyValue, quartiles) };
+  };
+  const comparisons = [
+    compare("revGrowth", inputs.cagr2To5),
+    compare("operatingMargin", inputs.targetMargin),
+    compare("salesToCapital", inputs.salesToCapital1To5),
+    compare("wacc", initialWacc),
   ];
-
-  const flags: DiagnosticFlag[] = [];
-  if (!terminalSpreadValid) {
-    flags.push({
-      severity: "danger",
-      title: "Terminal growth must stay below stable cost of capital",
-      detail: `Stable WACC (${(terminalWacc * 100).toFixed(2)}%) is at or below terminal growth (${(terminalGrowth * 100).toFixed(2)}%). Raise stable WACC or lower terminal growth so perpetuity value is finite.`,
-    });
-  }
-
-  if (priceAsPctOfValue !== null) {
-    if (priceAsPctOfValue > 1.35) {
-      flags.push({
-        severity: "caution",
-        title: `Market price is ${(priceAsPctOfValue * 100).toFixed(0)}% of estimated value`,
-        detail:
-          "Either the stock is priced aggressively, or the market expects faster growth, wider operating margins, better capital efficiency, or a lower cost of capital than your story.",
-      });
-    } else if (priceAsPctOfValue < 0.7) {
-      flags.push({
-        severity: "info",
-        title: `Market price is ${(priceAsPctOfValue * 100).toFixed(0)}% of estimated value`,
-        detail:
-          "Your assumptions imply substantial upside. Sanity-check whether target margins and Y2–5 growth stay defensible against industry peers.",
-      });
-    }
-  }
-
-  const marginComp = comparisons[1];
-  if (marginComp.band === "above_q3") {
-    flags.push({
-      severity: "caution",
-      title: "Target margin sits above the global 75th percentile",
-      detail: `Your ${(inputs.targetMargin * 100).toFixed(1)}% target exceeds the ${industry.name} 75th percentile (${(marginComp.quartiles[2] * 100).toFixed(1)}%). Confirm durable pricing power or scale advantages.`,
-    });
-  }
-
-  const growthComp = comparisons[0];
-  if (growthComp.band === "above_q3" && inputs.cagr2To5 > 0.15) {
-    flags.push({
-      severity: "caution",
-      title: "Sustained top-quartile revenue growth",
-      detail: `Compounding at ${(inputs.cagr2To5 * 100).toFixed(1)}% lifts Year 10 revenue to ${year10.revenues.toLocaleString("en-US", { maximumFractionDigits: 0 })} ${inputs.unitScale}. Verify addressable market capacity.`,
-    });
-  }
-
-  if (flags.length === 0) {
-    const outsideIqr = comparisons.filter((c) => c.band === "below_q1" || c.band === "above_q3");
-    if (outsideIqr.length === 0) {
-      flags.push({
-        severity: "info",
-        title: "Assumptions align cleanly with industry ranges",
-        detail: `Key drivers sit within typical ${industry.name} interquartile ranges with a healthy terminal spread (${((terminalWacc - terminalGrowth) * 100).toFixed(2)}%).`,
-      });
-    } else {
-      const outsideNames = outsideIqr.map((c) => c.label).join(", ");
-      flags.push({
-        severity: "info",
-        title: "No valuation warnings triggered",
-        detail: `Terminal spread is healthy (${((terminalWacc - terminalGrowth) * 100).toFixed(2)}%), though ${outsideNames} sit${outsideIqr.length === 1 ? "s" : ""} outside the ${industry.name} interquartile range.`,
-      });
-    }
-  }
 
   return {
     pvTenYearEbitAfterTax,
@@ -790,7 +438,6 @@ function buildDiagnostics(params: {
     compoundedWacc10Yr,
     terminalShareOfOperatingValue,
     comparisons,
-    flags,
   };
 }
 
@@ -916,8 +563,6 @@ export function evaluateFcffModel(inputs: FcffInputs): FcffOutput {
 
     projections.push({
       year: t,
-      label: `Y${t}`,
-      isTerminal: false,
       revenueGrowth: growthPath[t],
       revenues: rev,
       operatingMargin: margin,
@@ -953,8 +598,6 @@ export function evaluateFcffModel(inputs: FcffInputs): FcffOutput {
 
   const terminalYear: ProjectionYear = {
     year: 11,
-    label: "Terminal",
-    isTerminal: true,
     revenueGrowth: terminalGrowth,
     revenues: termRev,
     operatingMargin: termMargin,
@@ -1011,22 +654,6 @@ export function evaluateFcffModel(inputs: FcffInputs): FcffOutput {
   const valueOfCommonEquity = valueOfEquity - options.totalOptionValue;
   const shares = safeFinite(inputs.sharesOutstanding);
   const estimatedValuePerShare = shares > 0 ? valueOfCommonEquity / shares : 0;
-  const currentPrice = safeFinite(inputs.currentStockPrice);
-  const priceAsPctOfValue =
-    estimatedValuePerShare > 0 && currentPrice > 0 ? currentPrice / estimatedValuePerShare : null;
-  const upsidePct =
-    currentPrice > 0 ? (estimatedValuePerShare - currentPrice) / currentPrice : null;
-
-  let verdict: FcffOutput["verdict"] = "fair";
-  if (!terminalSpreadValid || shares <= 0) {
-    verdict = "invalid";
-  } else if (upsidePct === null) {
-    verdict = "no_price";
-  } else if (upsidePct > 0.1) {
-    verdict = "undervalued";
-  } else if (upsidePct < -0.1) {
-    verdict = "overvalued";
-  }
 
   const diagnostics = buildDiagnostics({
     inputs,
@@ -1034,12 +661,8 @@ export function evaluateFcffModel(inputs: FcffInputs): FcffOutput {
     projections,
     baseEbitAfterTax,
     initialWacc,
-    terminalWacc,
-    terminalGrowth,
-    terminalSpreadValid,
     pvTerminalValue,
     valueOfOperatingAssets,
-    priceAsPctOfValue,
   });
 
   return {
@@ -1068,9 +691,7 @@ export function evaluateFcffModel(inputs: FcffInputs): FcffOutput {
     options,
     valueOfCommonEquity,
     estimatedValuePerShare,
-    priceAsPctOfValue,
-    upsidePct,
-    verdict,
+    hasAnswer: terminalSpreadValid && shares > 0,
     diagnostics,
   };
 }
@@ -1102,16 +723,7 @@ export function computeSensitivityGrid(
           : null;
       }),
     );
-    return {
-      pair,
-      rowAxisLabel: "Initial Cost of Capital",
-      colAxisLabel: "Target Operating Margin",
-      rowValues,
-      colValues,
-      baseRowIdx: 2,
-      baseColIdx: 2,
-      cells,
-    };
+    return { rowValues, colValues, cells };
   }
 
   const growthSteps = [-0.04, -0.02, 0, 0.02, 0.04];
@@ -1131,104 +743,5 @@ export function computeSensitivityGrid(
     }),
   );
 
-  return {
-    pair,
-    rowAxisLabel: "Revenue Growth (Y2–5)",
-    colAxisLabel: "Target Operating Margin",
-    rowValues,
-    colValues,
-    baseRowIdx: 2,
-    baseColIdx: 2,
-    cells,
-  };
-}
-
-/** Exports the 10-year + Terminal FCFF schedule and valuation summary as RFC 4180 CSV. */
-export function buildValuationCsv(inputs: FcffInputs, output: FcffOutput): string {
-  const esc = (v: string | number) => {
-    const str = String(v);
-    return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
-  };
-  const pct = (n: number) => `${(n * 100).toFixed(2)}%`;
-  const num = (n: number) => n.toFixed(2);
-
-  const isValid = output.verdict !== "invalid";
-  const valuePerShareExport = isValid ? num(output.estimatedValuePerShare) : "N/A (Invalid)";
-
-  const lines: string[] = [
-    ["Company", inputs.companyName, "Country", inputs.country, "Industry", inputs.industry].map(esc).join(","),
-    [
-      "Currency",
-      inputs.currencySymbol.trim(),
-      "Scale",
-      inputs.unitScale,
-      "Valuation Status",
-      isValid ? "Valid" : "Invalid",
-      "Estimated Value / Share",
-      valuePerShareExport,
-      "Current Price",
-      num(inputs.currentStockPrice),
-    ]
-      .map(esc)
-      .join(","),
-    "",
-    [
-      "Period",
-      "Revenue Growth",
-      "Revenues",
-      "Operating Margin",
-      "EBIT",
-      "Tax Rate",
-      "EBIT(1-t)",
-      "Reinvestment",
-      "FCFF",
-      "Cost of Capital",
-      "Cum Discount Factor",
-      "PV(FCFF)",
-      "Invested Capital",
-      "ROIC",
-    ].join(","),
-  ];
-
-  const allRows = [...output.projections, output.terminalYear];
-  for (const r of allRows) {
-    lines.push(
-      [
-        r.label,
-        pct(r.revenueGrowth),
-        num(r.revenues),
-        pct(r.operatingMargin),
-        num(r.ebit),
-        pct(r.taxRate),
-        num(r.ebitAfterTax),
-        num(r.reinvestment),
-        num(r.fcff),
-        pct(r.costOfCapital),
-        r.cumDiscountFactor.toFixed(4),
-        num(r.pvFcff),
-        num(r.investedCapital),
-        pct(r.roic),
-      ]
-        .map(esc)
-        .join(","),
-    );
-  }
-
-  lines.push("");
-  lines.push(["Valuation Summary", `(${inputs.unitScale})`].map(esc).join(","));
-  lines.push(["PV of 10-Yr FCFF", num(output.pvTenYearFcff)].map(esc).join(","));
-  lines.push(["Terminal Value", num(output.terminalValue)].map(esc).join(","));
-  lines.push(["PV of Terminal Value", num(output.pvTerminalValue)].map(esc).join(","));
-  lines.push(["Value of Operating Assets", num(output.valueOfOperatingAssets)].map(esc).join(","));
-  lines.push(["Less: Debt", num(-inputs.bookDebt)].map(esc).join(","));
-  lines.push(["Less: Minority Interests", num(-inputs.minorityInterests)].map(esc).join(","));
-  lines.push(["Plus: Cash", num(inputs.cash)].map(esc).join(","));
-  lines.push(["Plus: Non-Operating Assets", num(inputs.crossHoldings)].map(esc).join(","));
-  lines.push(["Less: Employee Options", num(-output.options.totalOptionValue)].map(esc).join(","));
-  lines.push(["Common Equity Value", num(output.valueOfCommonEquity)].map(esc).join(","));
-  lines.push(["Valuation Status", isValid ? "Valid" : "Invalid"].map(esc).join(","));
-  lines.push(["Shares Outstanding", num(inputs.sharesOutstanding)].map(esc).join(","));
-  lines.push(["Estimated Value / Share", valuePerShareExport].map(esc).join(","));
-
-  return lines.join("\n");
+  return { rowValues, colValues, cells };
 }

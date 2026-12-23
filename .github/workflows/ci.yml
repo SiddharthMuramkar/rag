@@ -15,6 +15,8 @@ concurrency:
 
 env:
   RAGBOT_OFFLINE: "1"
+  LITHOSAI_API_KEY: ""
+  LITHOSAI_BASE_URL: ""
   PINECONE_API_KEY: ""
   OPENAI_API_KEY: ""
   ANTHROPIC_API_KEY: ""
@@ -45,6 +47,9 @@ jobs:
       - env:
           TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
         run: uv run python scripts/check_guardrails.py
+      # Every lesson and practice lab follows the rules, and the website's copies are up to date.
+      - run: uv run python scripts/publish_lessons.py --check
+      - run: uv run python scripts/publish_labs.py --check
 
   python-quality:
     name: Python (Ruff, Mypy, Pytest >=85% + Boundary Enforcement)
@@ -56,12 +61,71 @@ jobs:
           enable-cache: true
           python-version: "3.12"
       - run: uv sync --frozen
-      - run: uv run ruff check app.py core persistence retrieval visuals widgets agent labs assessment mastery api scripts tests
-      - run: uv run ruff format --check app.py core persistence retrieval visuals widgets agent labs assessment mastery api scripts tests
-      - run: uv run mypy app.py core persistence retrieval visuals widgets agent labs assessment mastery api
-      - run: uv run python -m retrieval.cli ingest
-      - run: uv run python -m retrieval.cli eval
-      - run: uv run pytest -q -m "not live" --cov=core --cov=persistence --cov=retrieval --cov=visuals --cov=widgets --cov=agent --cov=labs --cov=assessment --cov=mastery --cov=api --cov-report=term-missing --cov-fail-under=85
+      - run: uv run ruff check app.py core persistence retrieval agent classroom labs assessment mastery api scripts tests
+      - run: uv run ruff format --check app.py core persistence retrieval agent classroom labs assessment mastery api scripts tests
+      - run: uv run mypy app.py core persistence retrieval agent classroom labs assessment mastery api
+      - name: Build local retrieval index and evaluate
+        run: |
+          t0=$(date +%s)
+          uv run python -m retrieval.cli ingest
+          t1=$(date +%s)
+          uv run python -m retrieval.cli eval
+          t2=$(date +%s)
+          {
+            echo "### python-quality timing"
+            echo "- ingest: $((t1 - t0))s"
+            echo "- eval: $((t2 - t1))s"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Run pytest with >=85% coverage gate
+        run: |
+          t0=$(date +%s)
+          uv run pytest -q --cov=core --cov=persistence --cov=retrieval --cov=agent --cov=classroom --cov=labs --cov=assessment --cov=mastery --cov=api --cov-report=term-missing --cov-fail-under=85
+          echo "- pytest: $(($(date +%s) - t0))s" >> "$GITHUB_STEP_SUMMARY"
+      - name: Pack retrieval index for downstream smoke and E2E jobs
+        run: |
+          test -f data/pipeline/05_index.jsonl
+          test -f data/pipeline/05_local.idx
+          tar -czf /tmp/retrieval-index.tar.gz data/pipeline/05_index.jsonl data/pipeline/05_local.idx
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retrieval-index-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/retrieval-index.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  postgres-persistence:
+    name: PostgreSQL Persistence & Migrations (postgres:16-alpine)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: diversified_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d diversified_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DIVERSIFIED_TEST_POSTGRES_URL: postgresql://postgres:postgres@127.0.0.1:5432/diversified_test
+      DIVERSIFIED_REQUIRE_POSTGRES: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+      - run: uv sync --frozen
+      - name: Run Postgres migration, concurrency, and schema preservation tests
+        run: |
+          test -n "$DIVERSIFIED_TEST_POSTGRES_URL"
+          t0=$(date +%s)
+          uv run pytest -q tests/test_postgres_persistence.py
+          echo "- postgres-persistence pytest: $(($(date +%s) - t0))s" >> "$GITHUB_STEP_SUMMARY"
 
   web-quality:
     name: Web (Typecheck, ESLint, Vitest Coverage, Next.js Build)
@@ -79,8 +143,26 @@ jobs:
       - run: pnpm --dir web install --frozen-lockfile
       - run: pnpm --dir web typecheck
       - run: pnpm --dir web lint
-      - run: pnpm --dir web test:coverage --maxWorkers=2
-      - run: pnpm --dir web build
+      - name: Run Vitest with coverage
+        run: |
+          t0=$(date +%s)
+          pnpm --dir web test:coverage --maxWorkers=2
+          echo "- vitest coverage: $(($(date +%s) - t0))s" >> "$GITHUB_STEP_SUMMARY"
+      - name: Build Next.js production bundle
+        run: |
+          t0=$(date +%s)
+          pnpm --dir web build
+          echo "- next build: $(($(date +%s) - t0))s" >> "$GITHUB_STEP_SUMMARY"
+      - name: Pack web/.next for Playwright E2E shards
+        run: |
+          test -f web/.next/BUILD_ID
+          tar --exclude='.next/cache' -czf /tmp/web-next.tar.gz -C web .next
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-next-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/web-next.tar.gz
+          if-no-files-found: error
+          retention-days: 1
 
   backend-http-smoke:
     name: Backend HTTP Smoke
@@ -93,7 +175,28 @@ jobs:
           enable-cache: true
           python-version: "3.12"
       - run: uv sync --frozen
-      - run: uv run python scripts/smoke_backend.py --log-file /tmp/diversified-smoke.log
+      - uses: actions/download-artifact@v4
+        with:
+          name: retrieval-index-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/ci-artifacts
+      - name: Restore retrieval index
+        run: |
+          tar -xzf /tmp/ci-artifacts/retrieval-index.tar.gz
+          rm -rf /tmp/ci-artifacts
+          test -f data/pipeline/05_index.jsonl
+          test -f data/pipeline/05_local.idx
+      - name: Run backend HTTP smoke check
+        run: |
+          t0=$(date +%s)
+          uv run python scripts/smoke_backend.py --log-file /tmp/diversified-smoke.log
+          echo "- backend-http-smoke: $(($(date +%s) - t0))s" >> "$GITHUB_STEP_SUMMARY"
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-http-smoke-log-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/diversified-smoke.log
+          if-no-files-found: ignore
+          retention-days: 7
 
   playwright-e2e:
     name: Browser E2E (Playwright, shard ${{ matrix.shard }}/2)
@@ -120,10 +223,24 @@ jobs:
           cache: "pnpm"
           cache-dependency-path: web/pnpm-lock.yaml
       - run: pnpm --dir web install --frozen-lockfile
-      # The offline tutor reads data/pipeline/05_index.jsonl, which is gitignored.
-      - run: uv run python -m retrieval.cli ingest
-      # playwright.config.ts throws without web/.next/BUILD_ID; the suite never builds on its own.
-      - run: pnpm --dir web build
+      - uses: actions/download-artifact@v4
+        with:
+          name: retrieval-index-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/ci-artifacts/index
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-next-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/ci-artifacts/web
+      - name: Restore exact-run retrieval index and Next.js build
+        run: |
+          t0=$(date +%s)
+          tar -xzf /tmp/ci-artifacts/index/retrieval-index.tar.gz
+          tar -xzf /tmp/ci-artifacts/web/web-next.tar.gz -C web
+          rm -rf /tmp/ci-artifacts
+          test -f data/pipeline/05_index.jsonl
+          test -f data/pipeline/05_local.idx
+          test -f web/.next/BUILD_ID
+          echo "- restore artifacts: $(($(date +%s) - t0))s" >> "$GITHUB_STEP_SUMMARY"
       - id: playwright-version
         run: |
           version="$(node -p 'require("./web/node_modules/@playwright/test/package.json").version')"
@@ -137,11 +254,15 @@ jobs:
         run: pnpm --dir web exec playwright install --with-deps chromium
       - if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: pnpm --dir web exec playwright install-deps chromium
-      - run: pnpm --dir web test:e2e --shard=${{ matrix.shard }}/2
+      - name: Run Playwright E2E shard ${{ matrix.shard }}/2 (fail on flaky retry-passes)
+        run: |
+          t0=$(date +%s)
+          pnpm --dir web test:e2e --shard=${{ matrix.shard }}/2 --fail-on-flaky-tests
+          echo "- playwright e2e shard ${{ matrix.shard }}/2: $(($(date +%s) - t0))s" >> "$GITHUB_STEP_SUMMARY"
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-e2e-shard-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
+          name: playwright-e2e-shard-${{ matrix.shard }}-run-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: |
             web/playwright-report
             web/test-results

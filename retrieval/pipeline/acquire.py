@@ -1,4 +1,4 @@
-"""Stage 1 (Acquire): read raw slides, transcripts, lab guides, and sheets with structure intact (§7.2)."""
+"""Stage 1 (Acquire): read raw slides, transcripts, lab guides, and sheets with structure intact."""
 
 import json
 import re

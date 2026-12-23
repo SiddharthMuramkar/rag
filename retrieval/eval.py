@@ -1,4 +1,4 @@
-"""Two-tier retrieval eval harness measuring recall@k, MRR, cascade filter compliance, and leaks (§7.7)."""
+"""Two-tier retrieval eval harness measuring recall@k, MRR, cascade filter compliance, and leaks."""
 
 from __future__ import annotations
 

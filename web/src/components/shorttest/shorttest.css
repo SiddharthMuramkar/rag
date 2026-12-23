@@ -1,0 +1,110 @@
+/* The short test: one question on a screen, then every question explained. Shared pieces are in look.css. */
+.st-page { display: flex; flex-direction: column; min-height: 100dvh; }
+.st-calm { font-size: 14.5px; line-height: 1.5; color: var(--muted); text-wrap: pretty; }
+.st-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+/* One dot per question. The part you can tap is much bigger than the dot. */
+.st-dots { display: flex; justify-content: center; }
+.st-dots button { position: relative; display: grid; place-items: center; width: 44px; height: 19px; border-radius: 9px; cursor: pointer; touch-action: manipulation; }
+.st-dots button::before { content: ""; position: absolute; inset: -12px 0 -13px; }
+.st-dots i { width: 9px; height: 9px; border-radius: 9px; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--ink) 42%, transparent); transition: width .24s var(--ease-out-expo), background .2s; }
+.st-dots button[data-done="true"] i { background: color-mix(in oklab, var(--pl-blue) 58%, var(--canvas)); box-shadow: none; }
+.st-dots button[aria-current="step"] i { width: 24px; background: var(--pl-blue); box-shadow: none; }
+
+/* Taking it */
+.st-main { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 700px; margin: 0 auto; padding: clamp(20px, 8vh, 84px) 24px 26px; }
+.st-question { min-height: min(404px, 54vh); }
+.st-question .pl-eyebrow { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-bottom: 12px; font-size: 14.5px; }
+.st-prompt { font-size: 29px; line-height: 1.22; font-weight: 640; letter-spacing: -0.058em; text-wrap: pretty; outline: none; }
+.st-question .pl-choices { gap: 11px; margin-top: 26px; }
+.st-answer { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 14px; padding: 17px 18px; border-radius: 17px; font-size: 17.5px; font-weight: 520; touch-action: manipulation; }
+/* A filled ring says "this one". A tick would say "correct", which nobody knows yet. */
+.st-answer i { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1.75px color-mix(in oklab, var(--ink) 36%, transparent); transition: box-shadow .16s; }
+.st-answer[data-state="picked"] { background: color-mix(in oklab, var(--pl-blue) 10%, var(--pl-card)); box-shadow: inset 0 0 0 2px var(--pl-blue); }
+.st-answer[data-state="picked"] i { box-shadow: inset 0 0 0 7.5px var(--pl-blue); }
+@media (hover: hover) { .st-answer[data-state="open"]:hover i { box-shadow: inset 0 0 0 1.75px var(--pl-blue); } }
+.st-bar { display: grid; gap: 12px; margin-top: 28px; }
+.st-bar button { touch-action: manipulation; }
+.st-bar .pl-go { min-height: 50px; min-width: 124px; padding: 0 25px; }
+.st-bar .pl-chip { min-height: 50px; padding: 0 20px; }
+.st-main > .st-calm { max-width: 520px; margin-top: 30px; }
+.st-bar .pl-note button { position: relative; }
+.st-bar .pl-note button::after { content: ""; position: absolute; inset: -8px -8px -6px; }
+.st-waiting { font-size: 14.5px; line-height: 1.45; color: var(--pl-amber); }
+
+/* Loading, or something in the way */
+.st-soon { display: grid; gap: 12px; }
+.st-soon i { height: 60px; border-radius: 17px; background: var(--pl-soft); animation: pl-wait 1.5s ease-in-out infinite; }
+.st-soon i:nth-child(-n+2) { height: 26px; border-radius: 9px; } .st-soon i:nth-child(2) { width: 62%; margin-bottom: 16px; }
+.st-main > .st-late { animation: pl-fade .3s 1.2s both; }
+.st-stop { padding-top: clamp(40px, 16vh, 150px); }
+.st-ways { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.st-ways .pl-go { min-height: 50px; margin-left: 0; padding: 0 25px; } .st-ways .pl-chip { display: inline-flex; align-items: center; min-height: 50px; padding: 0 20px; }
+.st-stop > .pl-note { margin-top: 16px; }
+@keyframes pl-wait { 50% { opacity: .5; } }
+
+/* Afterwards */
+.st-after { display: grid; grid-template-columns: minmax(0, 372px) minmax(0, 620px); justify-content: center; align-items: start; gap: 72px; padding: 52px 32px 80px; }
+.st-sum { position: sticky; top: 110px; }
+.st-sum .pl-title { font-size: 35px; }
+.st-sum .pl-wins { margin: 24px 0 -2px; }
+.st-sum .pl-text { margin-top: 20px; }
+.st-next { margin-top: 26px; }
+.st-next .pl-go { min-height: 50px; margin-left: 0; padding: 0 24px; } .st-next .pl-chip { min-height: 50px; padding: 0 18px; }
+.st-step { display: inline-flex; align-items: flex-start; gap: 8px; min-height: 44px; padding: 11px 0; border-radius: 9px; font-size: 15.5px; line-height: 1.4; font-weight: 580; color: var(--pl-link); }
+.st-step svg { flex: none; margin-top: 2px; transition: transform .2s var(--ease-out-expo); }
+.st-step:hover span { text-decoration: underline; text-underline-offset: 4px; } .st-step:hover svg { transform: translateX(3px); }
+.st-sum > .st-step { margin-top: 12px; }
+.st-lab { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--pl-line); }
+.st-lab h3 { font-size: 16.5px; font-weight: 640; } .st-lab p { margin: 5px 0 2px; font-size: 15.5px; line-height: 1.5; color: var(--pl-body); }
+.st-all h2 { font-size: 15px; font-weight: 600; color: var(--muted); }
+.st-missed { padding: 22px 0 24px; } .st-missed + .st-missed { padding-top: 30px; border-top: 1px solid var(--pl-line); }
+.st-missed h3 { font-size: 20px; line-height: 1.36; font-weight: 640; letter-spacing: -0.016em; text-wrap: pretty; }
+.st-missed h3 + .st-calm { margin-top: 5px; }
+.st-said { margin-top: 10px; padding: 13px 17px 15px; border-radius: 16px; background: var(--pl-amber-bg); }
+.st-said[data-right="true"] { background: var(--pl-green-bg); }
+:is(h3, .st-calm) + .st-said { margin-top: 16px; }
+.st-said > p { font-size: 14px; line-height: 1.5; color: var(--pl-body); }
+.st-said b { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 1px; font-size: 17px; line-height: 1.4; font-weight: 620; color: var(--pl-amber); }
+.st-said[data-right="true"] b { color: var(--pl-green); }
+.st-said b svg { flex: none; margin-top: 2px; }
+.st-said div p { margin-top: 5px; font-size: 16.5px; line-height: 1.5; color: var(--ink); text-wrap: pretty; }
+.st-all .st-step { margin-top: 6px; }
+.st-all section + section { margin-top: 26px; }
+.st-got h2 { margin-bottom: 8px; }
+.st-got details { border-top: 1px solid var(--pl-line); } .st-got details:last-child { border-bottom: 1px solid var(--pl-line); }
+.st-got summary { display: grid; grid-template-columns: 26px minmax(0, 1fr) 18px; align-items: center; gap: 13px; min-height: 56px; padding: 8px 2px; font-size: 16.5px; font-weight: 540; line-height: 1.36; border-radius: 10px; cursor: pointer; list-style: none; }
+.st-got summary::-webkit-details-marker { display: none; }
+.st-got summary i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: var(--pl-green); background: var(--pl-green-bg); }
+.st-got summary span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-got details[open] summary span { white-space: normal; }
+.st-got summary > svg { color: var(--muted); transition: transform .24s var(--ease-out-expo); } .st-got details[open] summary > svg { transform: rotate(45deg); }
+.st-got details > .st-said { margin-top: 4px; } .st-got details > .st-step { margin-bottom: 8px; }
+
+@media (max-width: 899px) {
+  .st-main { max-width: 640px; padding: 16px 18px 220px; }
+  .st-question { min-height: 0; }
+  .st-prompt { font-size: 24px; } .st-missed h3 { font-size: 19px; } .st-question .pl-choices { margin-top: 20px; }
+  .st-answer { padding: 16px; font-size: 17px; }
+  .st-main > .st-calm { margin-top: 22px; }
+  .st-bar, .st-next { position: fixed; inset: auto 0 0; z-index: 15; margin: 0; padding: 10px max(18px, calc(50% - 302px)) max(12px, env(safe-area-inset-bottom)); background: color-mix(in oklab, var(--canvas) 90%, transparent); backdrop-filter: blur(16px); box-shadow: 0 -1px 0 var(--pl-line); }
+  .st-bar .st-row { order: 1; }
+  .st-bar .pl-go, .st-next .pl-go { flex: 1; min-width: 0; padding: 0 12px; }
+  .st-next { display: grid; gap: 10px; } .st-next .st-row { flex-direction: row-reverse; }
+  .st-stop { padding-top: 9vh; }
+  .st-after { grid-template-columns: minmax(0, 620px); gap: 34px; padding: 22px 18px 128px; }
+  .st-sum { position: static; } .st-sum .pl-title { font-size: 30px; }
+}
+@media (max-width: 899px) and (max-height: 480px) {
+  .st-page .pl-head, .st-bar, .st-next { position: static; }
+  .st-main, .st-after { padding-bottom: 20px; }
+}
+@media (forced-colors: active) {
+  .st-dots i { forced-color-adjust: none; background: Canvas; border: 1.5px solid CanvasText; box-shadow: none; }
+  .st-dots button[data-done="true"] i, .st-dots button[aria-current="step"] i { background: Highlight; border-color: Highlight; }
+  .st-answer { border: 1.5px solid ButtonText; box-shadow: none; }
+  .st-answer[data-state="picked"] { border: 2px solid Highlight; outline: 2px solid Highlight; outline-offset: -4px; }
+  .st-answer i { forced-color-adjust: none; background: Canvas; border: 1.75px solid ButtonText; box-shadow: none; }
+  .st-answer[data-state="picked"] i { background: Highlight; border-color: Highlight; }
+  .st-bar .pl-note { border: 1px solid CanvasText; }
+}

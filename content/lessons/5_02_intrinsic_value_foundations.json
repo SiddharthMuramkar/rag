@@ -1,0 +1,535 @@
+{
+ "session_id": "session.5_02_intrinsic_value_foundations",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Which news should change what you'd pay?",
+   "concept_ids": [
+    "concept.intrinsic_value_foundation"
+   ],
+   "opening": [
+    "A writer offers to sell you the next ten years of income from her cookbook. It brings in $5,000 a year. You'd pay her once, today. How much? Then some news arrives.",
+    "What you'd pay depends on the cash you'll get: how much there is, how fast it grows, and how sure it is to come. A value built on those three is called **intrinsic value**."
+   ],
+   "simpler": "You could run the coffee cart outside the train station for ten years. What would you pay for the spot? You'd want to know how many cups you'd sell, whether more people are coming, and whether the station might close. The gold clock over its door doesn't matter.",
+   "scene": {
+    "title": "Ten years of income from a cookbook",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "news",
+      "label": "What's the news?",
+      "options": [
+       {
+        "value": "none",
+        "label": "No news"
+       },
+       {
+        "value": "school",
+        "label": "A school orders it"
+       },
+       {
+        "value": "grow",
+        "label": "Sales grow 6%"
+       },
+       {
+        "value": "shaky",
+        "label": "Shaky publisher"
+       },
+       {
+        "value": "rare",
+        "label": "A signed copy sells for $9,000"
+       }
+      ],
+      "start": "none"
+     }
+    ],
+    "values": [
+     {
+      "id": "pay",
+      "formula": "if(news==\"school\",7000,5000)"
+     },
+     {
+      "id": "g",
+      "formula": "if(news==\"grow\",0.06,0)"
+     },
+     {
+      "id": "r",
+      "formula": "if(news==\"shaky\",0.2,0.08)"
+     },
+     {
+      "id": "worth",
+      "formula": "growing(pay,g,r,10)"
+     }
+    ],
+    "view": {
+     "kind": "timeline",
+     "count": "10",
+     "first": 1,
+     "value": "pay*(1+g)^(i-1)",
+     "rate": "r",
+     "tone": "green",
+     "fmt": "$",
+     "unit": "Year",
+     "total_label": "Worth today"
+    },
+    "say": [
+     {
+      "when": "news==\"rare\"",
+      "text": "Exciting, but none of that money comes to you. Your ten years are still worth **{worth|$}**."
+     },
+     {
+      "when": "news==\"school\"",
+      "text": "More cash every year, so you'd pay more: **{worth|$}**. How much comes in is the first thing that counts."
+     },
+     {
+      "when": "news==\"grow\"",
+      "text": "It starts at $5,000 and grows 6% a year. You'd pay **{worth|$}**. How fast it grows is the second thing."
+     },
+     {
+      "when": "news==\"shaky\"",
+      "text": "Still $5,000 a year, if it comes. You'd pay only **{worth|$}**. How sure you are is the third thing."
+     },
+     {
+      "text": "Money you have now can earn while you wait, so later years fade. All ten are worth **{worth|$}** today."
+     }
+    ],
+    "task": {
+     "text": "Find the exciting news that changes nothing.",
+     "done": "news==\"rare\""
+    }
+   },
+   "question": {
+    "prompt": "Your uncle buys gold coins. \"Gold is the only thing with real value built in,\" he says. Going by what you've seen here, what would you tell him?",
+    "choices": [
+     {
+      "text": "He's right, because there's only so much gold in the world.",
+      "reply": "Being rare can push a price up. The signed copy in the picture is rare too. It sold for $9,000, and it didn't bring you a cent.",
+      "correct": false
+     },
+     {
+      "text": "He's right. People have wanted gold for thousands of years.",
+      "reply": "They have, and that's why you can sell it. But being wanted gives a thing a price. Value, in this sense, comes from the cash you get while you own it, and gold pays none.",
+      "correct": false
+     },
+     {
+      "text": "Gold never pays you any cash, so this way can't value it.",
+      "reply": "Right. A coin in a drawer earns nothing, however long you keep it. It has a price, because somebody will buy it. Prof. Damodaran says the same about a Picasso: he couldn't tell you its intrinsic value.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can sort the news that changes what something is worth from the news that's only exciting.",
+   "notes": "Invented cookbook. Ten payments of $5,000 at 8% are worth $33,550 today; $7,000 a year, $46,971; growing 6% a year, $42,623; at 20%, because it's riskier, $20,962. His definition: the value of an asset is the present value of its expected cash flows, and cash flows, growth and risk are all that go in. It only works for things that generate cash: a business, a share, even a start-up. He says he has no idea what gold's intrinsic value is. Discounted cash flow is the usual tool for finding it, but he warns people not to treat the tool and the idea as the same thing. If risk rises, the cash stays the same and the rate goes up.",
+   "clip": {
+    "video_id": "8vYQpWXQ5hE",
+    "start": 47,
+    "end": 112,
+    "title": "Session 2: Intrinsic Value - Foundation"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Can a business that loses money be worth anything?",
+   "concept_ids": [
+    "concept.intrinsic_value_foundation"
+   ],
+   "opening": [
+    "A friend is designing a silent leaf blower. Her company will lose $1 million in its first year. \"No problem,\" she says. \"One day a toolmaker will pay us a million, and we'll be even.\"",
+    "But late cash may never come, so you'd want 20% a year for waiting.",
+    "A business can lose money and still be worth a lot, if enough comes in later. The longer the wait, the bigger the payday must be."
+   ],
+   "simpler": "A poet turns down paid work to finish a book. After one year, a modest success would make up for it. After ten years, the book has to be a huge hit. The pay she gave up could have been growing all that time, and most poems don't sell.",
+   "scene": {
+    "title": "Lose $1 million now. How big must the payday be?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "yr",
+      "label": "The payday comes in year",
+      "min": 2.0,
+      "max": 12.0,
+      "step": 1.0,
+      "start": 3.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "need",
+      "formula": "1e6*1.2^(yr-1)"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "Lost in year 1",
+       "parts": [
+        {
+         "label": "Gone",
+         "value": "1e6",
+         "tone": "red"
+        }
+       ]
+      },
+      {
+       "label": "Needed in year {yr}",
+       "parts": [
+        {
+         "label": "For the wait",
+         "value": "need-1e6",
+         "tone": "violet"
+        },
+        {
+         "label": "The million back",
+         "value": "1e6",
+         "tone": "green"
+        }
+       ]
+      }
+     ],
+     "fmt": "$big",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "yr==12",
+      "text": "By year 12 it takes **{need|$big}**. One million replaces the loss. The rest is for the wait."
+     },
+     {
+      "when": "need>=5e6",
+      "text": "Year {yr} has to bring **{need|$big}**. That's over five times the loss, and it only gets you back to even."
+     },
+     {
+      "when": "yr>=6",
+      "text": "Getting the million back in year {yr} isn't nearly enough. The payday has to be **{need|$big}**."
+     },
+     {
+      "text": "If the payday comes in year {yr}, it has to be **{need|$big}** to make up for losing $1 million."
+     }
+    ],
+    "task": {
+     "text": "Find the year the payday must be five times the loss.",
+     "done": "need>=5e6"
+    }
+   },
+   "question": {
+    "prompt": "A food delivery company has lost money every year for four years. Your brother says it has never made a profit, so it can't be worth a cent. What is it worth?",
+    "choices": [
+     {
+      "text": "Nothing, because it has never made a profit.",
+      "reply": "That's true if the losses never end. But plenty of good companies lose money while they're being built. What counts is the cash still to come. Slide the payday and see how big it has to be.",
+      "correct": false
+     },
+     {
+      "text": "That depends on how much cash it can make later.",
+      "reply": "Right. Past losses don't settle it. You'd need good reasons to expect big profits, much bigger than the losses, because they're years away and may never come. If they don't, he's right.",
+      "correct": true
+     },
+     {
+      "text": "At least the money people have put into it.",
+      "reply": "That money is spent, and nobody can hand it back to you. A company that burned $50 million is worth what it can bring in from now on. That could be more, less or nothing.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say what has to happen for a company that loses money today to be worth buying.",
+   "notes": "Invented company, with one loss and one payday. At 20% a year, $1 million lost in year 1 needs $1.44 million in year 3, $5.16 million in year 10, $7.43 million in year 12. At 10% a year, year 10 would need $2.4 million; at 30%, $10.6 million. His own version: lose a billion in year one and you'd better make five or ten billion in year ten. His two rules: for anything to have value, its expected cash flows must be positive at some point; and early cash is worth more than late cash, so late cash has to be bigger to make up for it. A company that's expected to lose money forever is worth nothing.",
+   "clip": {
+    "video_id": "8vYQpWXQ5hE",
+    "start": 270,
+    "end": 341,
+    "title": "Session 2: Intrinsic Value - Foundation"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "The trampoline park has a loan. What are you buying?",
+   "concept_ids": [
+    "concept.fcff_reinvestment",
+    "concept.fcfe_equity_cash_flow",
+    "concept.intrinsic_value_foundation"
+   ],
+   "opening": [
+    "A trampoline park clears $100,000 a year. Half the money behind it is the owner's, and a bank lent the rest. The bank is paid first, which leaves $75,000. You'd like to buy the owner's part.",
+    "The owner waits behind the bank, so that cash is riskier and needs a higher return.",
+    "Price the whole park, then take off its loan. Or price only the owner's part. Both ways agree, until you mix them up."
+   ],
+   "simpler": "Rain fills a tank. The school always takes the first 30 buckets, and you get the rest. When there are 100, you get 70. When there are 40, you get 10. The tank is less than half as full, and your share has nearly gone. Don't count on your share the way you count on the tank.",
+   "scene": {
+    "title": "What would you pay the park's owner?",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "cash",
+      "label": "Cash you count",
+      "options": [
+       {
+        "value": "all",
+        "label": "All $100,000"
+       },
+       {
+        "value": "left",
+        "label": "The owner's $75,000"
+       }
+      ],
+      "start": "all"
+     },
+     {
+      "type": "pick",
+      "id": "ret",
+      "label": "Return you ask for",
+      "options": [
+       {
+        "value": "mix",
+        "label": "Everyone's 10%"
+       },
+       {
+        "value": "own",
+        "label": "The owner's 15%"
+       }
+      ],
+      "start": "mix"
+     }
+    ],
+    "values": [
+     {
+      "id": "rate",
+      "formula": "if(ret==\"mix\",0.1,0.15)"
+     },
+     {
+      "id": "pay",
+      "formula": "round(if(cash==\"all\",100000/rate-500000,75000/rate)/1000)*1000"
+     }
+    ],
+    "view": {
+     "kind": "gauge",
+     "value": "pay",
+     "label": "for the owner's part",
+     "lo": "0",
+     "hi": "1000000",
+     "fmt": "$",
+     "zones": [
+      {
+       "lo": "0",
+       "hi": "450000",
+       "label": "Too little",
+       "tone": "amber"
+      },
+      {
+       "lo": "450000",
+       "hi": "550000",
+       "label": "Right",
+       "tone": "green"
+      },
+      {
+       "lo": "550000",
+       "hi": "1000000",
+       "label": "Too much",
+       "tone": "red"
+      }
+     ],
+     "marks": []
+    },
+    "say": [
+     {
+      "when": "cash==\"left\" and ret==\"mix\"",
+      "text": "You treated the owner's cash as if it were as safe as the whole park's. **You'd overpay by $250,000.**"
+     },
+     {
+      "when": "cash==\"all\" and ret==\"own\"",
+      "text": "You treated the bank's share as if it were as risky as the owner's. **You'd offer a third of what it's worth.**"
+     },
+     {
+      "when": "cash==\"left\"",
+      "text": "$75,000 is 15% of **$500,000**. Another road, the same price. That's how you check your work."
+     },
+     {
+      "text": "$100,000 is 10% of $1 million, so that's the whole park. Take off the $500,000 loan: **$500,000** for the owner."
+     }
+    ],
+    "task": {
+     "text": "Find the mix-up that makes you overpay.",
+     "done": "cash==\"left\" and ret==\"mix\""
+    }
+   },
+   "question": {
+    "prompt": "A sailing school has $60,000 a year before its bank is paid, and $40,000 after. Its owner wants a return of 10% a year. What's the owner's part worth?",
+    "choices": [
+     {
+      "text": "$600,000",
+      "reply": "10% of $600,000 is $60,000, so the sum works. But $20,000 of that goes to the bank first. The owner's return has to go with the cash that reaches the owner.",
+      "correct": false
+     },
+     {
+      "text": "$400,000",
+      "reply": "Right. The owner's return goes with the owner's cash, and 10% of $400,000 is $40,000. What the bank gets never comes into it.",
+      "correct": true
+     },
+     {
+      "text": "$1 million",
+      "reply": "That counts the owner's $40,000, and then counts it again inside the $60,000. Pick one cash, and use the return that goes with it.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can price a whole business or its owner's part, and give each one its own return.",
+   "notes": "Invented, and steady forever to keep it simple. The bank lent $500,000 at 5% after tax, so it gets $25,000. The owner wants 15%: $75,000 / 15% = $500,000. Together that's $100,000 on $1 million, or 10%, halfway between 5% and 15% because it's half and half. Mix-ups: 75,000 / 10% = $750,000, and 100,000 / 15% - 500,000 = about $167,000. His names: cash flow to the firm at the cost of capital, cash flow to equity at the cost of equity. His first principle of valuation: 'never mix and match'. If you buy shares, you're buying the owners' part. The next four lessons find the two returns. The corporate finance class meets this rule with a parking lot; new here are why the owner's return is higher, and the second mix-up.",
+   "clip": {
+    "video_id": "8vYQpWXQ5hE",
+    "start": 528,
+    "end": 644,
+    "title": "Session 2: Intrinsic Value - Foundation"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Count the bad endings too",
+   "text": "When people guess what a business will make, they tend to picture things going well. Prof. Damodaran wants an average over everything that could happen: the good years, the dull ones and the disasters. A project that may bring in $100 or nothing, with equal chances, goes in at $50.",
+   "clip": {
+    "video_id": "8vYQpWXQ5hE",
+    "start": 157,
+    "end": 187,
+    "title": "Session 2: Intrinsic Value - Foundation"
+   }
+  },
+  {
+   "title": "Would you take $92 for sure?",
+   "text": "Someone offers you a risky $100 next year. You might swap it for a certain $92. That's a second way to allow for risk: shrink the cash to what you'd take for sure, then count it at the safe rate. The usual way keeps the $100 and asks for a higher return. Use one or the other, never both.",
+   "clip": {
+    "video_id": "8vYQpWXQ5hE",
+    "start": 186,
+    "end": 236,
+    "title": "Session 2: Intrinsic Value - Foundation"
+   }
+  },
+  {
+   "title": "What it has, and what it might build",
+   "text": "Accountants list everything a company owns. Prof. Damodaran draws something simpler. On one side is what it has already built, and what people expect it to build one day. On the other is the money it borrowed and the money that belongs to its owners. With a young company, a lot of what you pay for doesn't exist yet.",
+   "clip": {
+    "video_id": "8vYQpWXQ5hE",
+    "start": 340,
+    "end": 421,
+    "title": "Session 2: Intrinsic Value - Foundation"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Which of these could you put an intrinsic value on?",
+   "choices": [
+    {
+     "text": "A rare stamp that has gone up in price every year",
+     "reply": "Its price has done well. But a stamp never pays you anything while you own it. You can only guess what the next collector will give you.",
+     "correct": false
+    },
+    {
+     "text": "A car wash whose income jumps around from month to month",
+     "reply": "Right. Bumpy is fine. You can estimate the cash and ask for a higher return because it's uncertain. What you need is cash, and a car wash brings it in.",
+     "correct": true
+    },
+    {
+     "text": "A famous painting that you could hang at home",
+     "reply": "You'd enjoy it every day. It doesn't bring in any cash, though, so there's nothing to add up. Its price depends on what someone else will pay.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "Two snack machines each make $1,000 a year. One stands in a hospital. The other is in a mall that may close. Which would you pay more for?",
+   "choices": [
+    {
+     "text": "The hospital one. You're surer the money will keep coming.",
+     "reply": "Right. Same cash, less risk, so it's worth more. Growth would have counted too, if one of them had been getting busier.",
+     "correct": true
+    },
+    {
+     "text": "Neither. They make the same amount.",
+     "reply": "They do this year. But you're paying for the years ahead, and the one in the mall may not have many.",
+     "correct": false
+    },
+    {
+     "text": "The mall one. A risky machine should pay you back more.",
+     "reply": "You'd want it to. The only way to make that happen is to pay less for it, so the risk makes it worth less to you.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Two young companies each lose $1 million this year. Each expects one payday of $4 million, the first in three years and the second in twelve. They're equally risky. Which is worth more today?",
+   "choices": [
+    {
+     "text": "The first, because its $4 million comes much sooner",
+     "reply": "Right. For a risky company, nine extra years of waiting eat up most of a payday. To be worth as much, the second one's would have to be far bigger.",
+     "correct": true
+    },
+    {
+     "text": "They're worth the same, because $4 million is $4 million",
+     "reply": "The paydays match. But one is nine years further off, and a lot can go wrong in nine years. Late cash counts for less.",
+     "correct": false
+    },
+    {
+     "text": "Neither is worth anything, because both lose money now",
+     "reply": "Today's loss doesn't settle it. What matters is whether enough cash comes later, and how long you wait for it.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A free game has 3 million players and loses $2 million a year. Its owner says it'll never charge anyone or show ads. What is it worth to a buyer who wants to make money?",
+   "choices": [
+    {
+     "text": "Nothing, unless the plan changes",
+     "reply": "Right. Something has to bring in cash one day. A new owner could charge or show ads, and then it might be worth a lot. Under this plan, there's nothing to wait for.",
+     "correct": true
+    },
+    {
+     "text": "A lot. Three million players must be worth something.",
+     "reply": "They could be, to someone who finds a way to earn from them. This plan rules that out, so the cash never comes.",
+     "correct": false
+    },
+    {
+     "text": "About $2 million",
+     "reply": "That's what it costs to keep it going each year. A buyer would be taking on that bill, and getting nothing back.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Your cousin works out the cash that's left for him after the bank is paid. Then he uses the return you'd ask for on the whole business, because it's lower. What has he done?",
+   "choices": [
+    {
+     "text": "Made his part look worth more than it is",
+     "reply": "Right. What's left after the bank is less certain, so it needs the owner's higher return. Ask for too little return, and any value comes out too high.",
+     "correct": true
+    },
+    {
+     "text": "Nothing odd. It's all the same business.",
+     "reply": "It is. But the business's cash is shared with the bank, and his isn't. Each cash has its own return, and they have to match.",
+     "correct": false
+    },
+    {
+     "text": "Been careful, because a lower return is safer",
+     "reply": "A lower return sounds cautious. It works the other way around. The less you ask for, the more you're willing to pay.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  }
+ ]
+}

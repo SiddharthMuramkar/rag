@@ -1,0 +1,606 @@
+{
+ "session_id": "session.2_01_statistics_101",
+ "steps": [
+  {
+   "step": 1,
+   "title": "How can the same hotel be heaven and hell?",
+   "concept_ids": [
+    "concept.sampling_and_bias"
+   ],
+   "opening": [
+    "You've found a cheap beach hotel for you and your two small kids. It has 100 reviews. Half say it's heaven, and half say never again. The more you read, the less you know.",
+    "Reviews are data: things people have noted down. A heap of data tells you nothing until you ask it something. Statistics gets you from the heap to an answer you can use. So ask. Whose reviews should count for your trip?"
+   ],
+   "simpler": "A cookbook with 500 recipes can't tell you what's for dinner. So you ask it something. What can I make with two eggs and a potato? Now three pages are left, and you can start cooking. It's the same book. You only needed a question.",
+   "scene": {
+    "title": "100 reviews of one hotel",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "who",
+      "label": "Whose reviews do you count?",
+      "options": [
+       {
+        "value": "all",
+        "label": "Everyone"
+       },
+       {
+        "value": "party",
+        "label": "Dancers"
+       },
+       {
+        "value": "family",
+        "label": "Families"
+       }
+      ],
+      "start": "all"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "people",
+     "total": 100,
+     "groups": [
+      {
+       "label": "loved it",
+       "count": "pick(who,\"all\",50,\"party\",46,\"family\",4)",
+       "tone": "green"
+      },
+      {
+       "label": "hated it",
+       "count": "pick(who,\"all\",50,\"party\",4,\"family\",46)",
+       "tone": "red"
+      }
+     ],
+     "icon": "person"
+    },
+    "say": [
+     {
+      "when": "who==\"family\"",
+      "text": "Families: **46 of 50 hated it**. The bar plays until four in the morning. Now you have your answer."
+     },
+     {
+      "when": "who==\"party\"",
+      "text": "People who came to dance: **46 of 50 loved it**. Good for them, but you're bringing two small kids."
+     },
+     {
+      "text": "All 100 reviews, and it's **fifty-fifty**. You know as much as you did before."
+     }
+    ],
+    "task": {
+     "text": "You're going with two small kids. Find the reviews that can help you.",
+     "done": "who==\"family\""
+    }
+   },
+   "question": {
+    "prompt": "A pharmacist has three years of receipts in boxes. She wants to know which day needs an extra pair of hands. What should she do with the receipts?",
+    "choices": [
+     {
+      "text": "Collect another year first, to have enough",
+      "reply": "More feels safer. But three years already hold over 150 of each weekday. Another box can't help until she asks the boxes something.",
+      "correct": false
+     },
+     {
+      "text": "Add up the sales for each day of the week",
+      "reply": "Right. She starts with her question, and the boxes turn into an answer: Monday, say. Everything else in there can stay in the box.",
+      "correct": true
+     },
+     {
+      "text": "Work out how much she sells on an average day",
+      "reply": "She could, and it's a real number. It blends the quiet days into the busy ones, though, and the difference between them is what she's after.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can turn a heap of numbers into an answer by starting with your own question.",
+   "notes": "The hotel is invented: 50 reviews from people who came to dance, 46 of them happy, and 50 from families, 46 of them unhappy. His definition: statistics is 'what you can use to convert data into information'. He says a lot of the data around us is useless and much of it is contradictory. Proper names: numbers are quantitative data, words and feelings are qualitative. Here words were turned into a count. A curious learner may ask who bothers to write a review at all. That's a sampling question, and the next lesson takes it up.",
+   "clip": {
+    "video_id": "w0dsBZn7DsI",
+    "start": 105,
+    "end": 149,
+    "title": "Session 1: Introduction to statistics"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "How a true chart can fool you",
+   "concept_ids": [
+    "concept.sampling_and_bias"
+   ],
+   "opening": [
+    "A beach café is for sale. The ad says sales have tripled in four months, and there's a chart to prove it. You check, and every number is true. You reach for your checkbook.",
+    "People can mislead you without one false word. They pick the true numbers that suit them, and leave out the rest. It's called **cherry-picking**. Make the chart start earlier, and see what the ad didn't show you."
+   ],
+   "simpler": "Your friend moves to a new town and sends photos. There's blue sky in every one, and they're all real. She only takes her phone out when the sun shines. Before you pack for a visit, ask her what it looked like on the other days.",
+   "scene": {
+    "title": "Monthly sales at a café that's for sale",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "m",
+      "label": "Months the chart shows",
+      "min": 4.0,
+      "max": 30.0,
+      "step": 1.0,
+      "start": 4.0,
+      "fmt": "n",
+      "stops": [
+       4.0,
+       5.0,
+       6.0,
+       8.0,
+       10.0,
+       13.0,
+       16.0,
+       19.0,
+       22.0,
+       25.0,
+       28.0,
+       30.0
+      ]
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Months since the café opened",
+      "lo": "30-m",
+      "hi": "30",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Sales in a month",
+      "lo": "0",
+      "hi": "40000",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "Sales in a month",
+       "y": "6000+30000*exp(-((x-6)/2.82)^2)+25000*exp(-((x-18)/2.82)^2)+20000*exp(-((x-30)/2.82)^2)",
+       "tone": "blue",
+       "dashed": false,
+       "fill": true
+      }
+     ],
+     "dots": [
+      {
+       "x": "30",
+       "line": 0,
+       "label": "Now"
+      }
+     ],
+     "zones": [
+      {
+       "lo": "26",
+       "hi": "30",
+       "label": "The ad",
+       "tone": "amber"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "m<=4",
+      "text": "From $8,700 to $26,000 in four months. **It looks like a rocket.**"
+     },
+     {
+      "when": "m<8",
+      "text": "A long quiet winter came first. **Keep going back.**"
+     },
+     {
+      "when": "m<13",
+      "text": "Before the winter, sales were falling. **How high were they last summer?**"
+     },
+     {
+      "when": "m<19",
+      "text": "Last summer's best month was **$31,000**. This summer's is $26,000."
+     },
+     {
+      "when": "m<25",
+      "text": "So one better summer was left out. **Is there another one before it?**"
+     },
+     {
+      "text": "Three summers: $36,000, then $31,000, now $26,000. **The café is shrinking**, and the ad left that out."
+     }
+    ],
+    "task": {
+     "text": "Go back far enough to see last summer.",
+     "done": "m>=13"
+    }
+   },
+   "question": {
+    "prompt": "A website sells tips on which shares, small slices of companies, to buy. \"All ten of last year's picks went up,\" it says. Last year, nearly every share went up. What do you make of that?",
+    "choices": [
+     {
+      "text": "Ten out of ten is superb. I'd follow their tips.",
+      "reply": "It's a perfect score. But nearly every share scored the same that year, so it can't show you that they're any good at picking.",
+      "correct": false
+     },
+     {
+      "text": "Nobody's right that often. They made it up.",
+      "reply": "It may well be true, and that's why it works on people. Put the picture back to four months. Every number there was true as well.",
+      "correct": false
+     },
+     {
+      "text": "I'd want to see their picks from a bad year.",
+      "reply": "Right. In a year like that, ten names out of a hat would have gone up too. The claim is true, and it comes from the easiest year they could find.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can spot a story that's true and one-sided, and go looking for the other side.",
+   "notes": "The café is invented: best months of $36,000, $31,000 and $26,000 in three summers, about $6,000 in the depth of winter. $8,700 to $26,000 in four months is three times. His slide says such people 'mislead, without technically lying', by choosing which data they use and how they present it. He calls it a delusion that numbers can't carry bias, and says it's now up to you and me to look for red flags. 'Cherry-picking' is the everyday word; he says 'selective statistics' and 'agenda-driven data'. A second common trick: an upright axis that starts far above zero makes small changes look huge.",
+   "clip": {
+    "video_id": "w0dsBZn7DsI",
+    "start": 258,
+    "end": 352,
+    "title": "Session 1: Introduction to statistics"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Why is Lucia's hat full one night and empty the next?",
+   "concept_ids": [
+    "concept.sampling_and_bias"
+   ],
+   "opening": [
+    "Lucia plays the accordion in the street after work. For 60 nights she's noted her songs and the money in her hat. One night it's $193, another it's $12. Is it luck?",
+    "This class is built on four questions. What's normal? How likely is a bad night? What goes with what? And who or what got counted? Ask her notes all four, and watch what happens to the same 60 dots."
+   ],
+   "simpler": "For a month you've noted down how your baby sleeps. What's a normal night? Does a late nap go with a bad one? How likely is no sleep at all? And can you trust the notes, if you only made them on nights when you were up anyway? One baby, four different questions.",
+   "scene": {
+    "title": "60 nights with an accordion",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "q",
+      "label": "Ask the notes a question",
+      "options": [
+       {
+        "value": "normal",
+        "label": "What's normal?"
+       },
+       {
+        "value": "bad",
+        "label": "Any bad nights?"
+       },
+       {
+        "value": "link",
+        "label": "What goes with what?"
+       },
+       {
+        "value": "days",
+        "label": "Which nights?"
+       }
+      ],
+      "start": "normal"
+     }
+    ],
+    "values": [
+     {
+      "id": "songs",
+      "formula": "[7,1,8,6,1,6,2,11,11,0,11,0,9,6,10,11,1,10,0,8,8,4,12,7,8,2,10,2,7,9,4,8,12,12,3,3,3,12,1,7,5,5,9,10,4,10,0,5,4,9,4,6,9,2,7,5,3,6,5,3]"
+     },
+     {
+      "id": "hat",
+      "formula": "[128,45,115,97,29,124,51,133,153,21,167,18,134,89,159,157,28,157,26,132,139,92,167,117,153,22,149,60,101,142,69,113,181,193,56,65,48,167,31,138,72,65,132,167,73,172,12,76,81,143,69,94,150,43,111,103,37,105,70,59]"
+     }
+    ],
+    "view": {
+     "kind": "scatter",
+     "x": {
+      "label": "Each dot is one night",
+      "lo": "0.01",
+      "hi": "0.99",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Money in the hat",
+      "lo": "0",
+      "hi": "200",
+      "fmt": "$"
+     },
+     "spots": [
+      {
+       "x": "2/61",
+       "y": "if(q==\"bad\",45,-999)",
+       "tone": "red"
+      },
+      {
+       "x": "5/61",
+       "y": "if(q==\"bad\",29,-999)",
+       "tone": "red"
+      },
+      {
+       "x": "10/61",
+       "y": "if(q==\"bad\",21,-999)",
+       "tone": "red"
+      },
+      {
+       "x": "12/61",
+       "y": "if(q==\"bad\",18,-999)",
+       "tone": "red"
+      },
+      {
+       "x": "17/61",
+       "y": "if(q==\"bad\",28,-999)",
+       "tone": "red"
+      },
+      {
+       "x": "19/61",
+       "y": "if(q==\"bad\",26,-999)",
+       "tone": "red"
+      },
+      {
+       "x": "26/61",
+       "y": "if(q==\"bad\",22,-999)",
+       "tone": "red"
+      },
+      {
+       "x": "37/61",
+       "y": "if(q==\"bad\",48,-999)",
+       "tone": "red"
+      },
+      {
+       "x": "39/61",
+       "y": "if(q==\"bad\",31,-999)",
+       "tone": "red"
+      },
+      {
+       "x": "47/61",
+       "y": "if(q==\"bad\",12,-999)",
+       "tone": "red"
+      },
+      {
+       "x": "54/61",
+       "y": "if(q==\"bad\",43,-999)",
+       "tone": "red"
+      },
+      {
+       "x": "57/61",
+       "y": "if(q==\"bad\",37,-999)",
+       "tone": "red"
+      },
+      {
+       "x": "if(q==\"link\",0.06+0.88*at(songs,47-1)/12+0.024*(rand(47)-0.5),if(q==\"days\",(if(47/2==floor(47/2),5.5,4.5)+0.7*(rand(47+60)-0.5))/7,47/61))",
+       "y": "12",
+       "label": "{pick(q,\"normal\",\"Worst: $12\",\"bad\",\"\",\"link\",\"No love songs\",\"days\",\"A Friday\")|s}",
+       "tone": "red"
+      },
+      {
+       "x": "if(q==\"link\",0.06+0.88*at(songs,34-1)/12+0.024*(rand(34)-0.5),if(q==\"days\",(if(34/2==floor(34/2),5.5,4.5)+0.7*(rand(34+60)-0.5))/7,34/61))",
+       "y": "193",
+       "label": "{pick(q,\"normal\",\"Best: $193\",\"bad\",\"\",\"link\",\"\",\"days\",\"A Saturday\")|s}",
+       "tone": "green"
+      },
+      {
+       "x": "0.3",
+       "y": "if(q==\"days\",100,-999)",
+       "label": "{if(q==\"days\",\"Monday: ?\",\"\")|s}",
+       "tone": "violet"
+      }
+     ],
+     "cloud": {
+      "count": 60,
+      "x": "if(q==\"link\",0.06+0.88*at(songs,i-1)/12+0.024*(rand(i)-0.5),if(q==\"days\",(if(i/2==floor(i/2),5.5,4.5)+0.7*(rand(i+60)-0.5))/7,i/61))",
+      "y": "at(hat,i-1)"
+     },
+     "fit": {
+      "slope": "if(q==\"link\",182.6,0)",
+      "base": "pick(q,\"normal\",100,\"bad\",50,\"link\",7.8,\"days\",100)",
+      "label": "{pick(q,\"normal\",\"Average: $100\",\"bad\",\"$50\",\"link\",\"12 love songs\",\"days\",\"Average: $100\")|s}",
+      "misses": false
+     }
+    },
+    "say": [
+     {
+      "when": "q==\"link\"",
+      "text": "Line the nights up by love songs, and the mess is gone. **More love songs, more money.**"
+     },
+     {
+      "when": "q==\"bad\"",
+      "text": "On **12 nights in 60** there was less than $50. That's one night in five."
+     },
+     {
+      "when": "q==\"days\"",
+      "text": "All 60 were **Fridays and Saturdays**. What would a Monday bring? These notes can't say."
+     },
+     {
+      "text": "An average night brings **$100**. Hardly any night is like that, and it looks like pure luck."
+     }
+    ],
+    "task": {
+     "text": "Find the question that turns this mess into a line.",
+     "done": "q==\"link\""
+    }
+   },
+   "question": {
+    "prompt": "You sell sweaters online. Each one that's sent back costs you $10. You know the size, the style and the city of every order. You want fewer sweaters back. What do you look for?",
+    "choices": [
+     {
+      "text": "What the returned sweaters have in common",
+      "reply": "Right. You're asking what goes with a return. If it's nearly always the same green one, its sizes are probably wrong, and you can fix that.",
+      "correct": true
+     },
+     {
+      "text": "How likely any one sweater is to come back",
+      "reply": "Say it's 1 in 10. Now you know how big the problem is, and you still don't know which sweater to fix.",
+      "correct": false
+     },
+     {
+      "text": "How many come back in a normal week",
+      "reply": "You'd want that for your budget. But next week it'll be about the same, because it can't tell you why they come back.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can put four different questions to the same numbers, and pick the one you need.",
+   "notes": "Lucia is invented: 60 nights averaging $100, 12 of them under $50, and about $13 more for each love song. How the questions map onto the class: who or what got counted = sampling (Session 2); what's normal = descriptives and distributions (3 and 4); what goes with what = relationships (5); how likely = probabilities and their tools (6). His own example of a link is stock prices and interest rates, in three steps: do they move together, does one cause the other, can one predict the other? So love songs may not be the cause: perhaps she plays them when couples are out. He calls bias and noise the two sins of sampling, and says the rest falls apart if you start with a bad sample.",
+   "clip": {
+    "video_id": "w0dsBZn7DsI",
+    "start": 729,
+    "end": 840,
+    "title": "Session 1: Introduction to statistics"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Your pain, from 0 to 10",
+   "text": "A nurse asks you to rate your pain from 0 to 10. Pain is a feeling, and she's turning it into a number, so she can compare it with yesterday's. People do the same with happiness and with service. It's useful, as long as you remember that your 6 could be someone else's 4.",
+   "clip": {
+    "video_id": "w0dsBZn7DsI",
+    "start": 25,
+    "end": 79,
+    "title": "Session 1: Introduction to statistics"
+   }
+  },
+  {
+   "title": "Too much data makes us lazy",
+   "text": "People complain that they don't have enough data. Prof. Damodaran thinks most of us have too much, and it pulls us in different directions. So we get tired. We fall back on old rules of thumb, or do whatever worked last time. It makes no sense, he says, and we all do it.",
+   "clip": {
+    "video_id": "w0dsBZn7DsI",
+    "start": 158,
+    "end": 221,
+    "title": "Session 1: Introduction to statistics"
+   }
+  },
+  {
+   "title": "27 apps were watching one phone",
+   "text": "Prof. Damodaran once checked his phone to see how many apps were tracking where he went. There were 27. Twenty years ago, nobody could have collected that. It's what people mean by big data: a huge amount of it, about things that used to be private, picked up as you go about your day.",
+   "clip": {
+    "video_id": "w0dsBZn7DsI",
+    "start": 353,
+    "end": 409,
+    "title": "Session 1: Introduction to statistics"
+   }
+  },
+  {
+   "title": "Bad numbers push out good ones",
+   "text": "There's an old rule about coins. When fake ones and real ones are both going around, the real ones vanish, and soon you only see fakes. Prof. Damodaran thinks social media does the same to numbers. The bad ones spread, and it's left to you and me to decide which to trust.",
+   "clip": {
+    "video_id": "w0dsBZn7DsI",
+    "start": 294,
+    "end": 341,
+    "title": "Session 1: Introduction to statistics"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Your brother says, \"The more data you have, the better you'll decide.\" Is he right?",
+   "choices": [
+    {
+     "text": "Yes. Every extra number tells you a little more.",
+     "reply": "It feels that way. But when the numbers disagree, more of them can confuse you more. What helps is a clear question to put to them.",
+     "correct": false
+    },
+    {
+     "text": "No. A bigger pile can leave you more confused.",
+     "reply": "Right. The hotel's reviews became useful when you asked them a question. With 1,000 reviews and no question, you'd have had ten times the argument.",
+     "correct": true
+    },
+    {
+     "text": "No. Good decisions come from experience and not from data.",
+     "reply": "Experience is made of things you noticed before, so it's a kind of data too. The trouble with a big pile is having no question to ask it.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "You put in a new heater last fall. You have every monthly electric bill for two years. How do you find out whether it saves money?",
+   "choices": [
+    {
+     "text": "Compare this January's bill with last July's.",
+     "reply": "You'd see a big difference, and most of it would be the weather. A heater runs all through January and rests in July.",
+     "correct": false
+    },
+    {
+     "text": "Compare this January's bill with last January's.",
+     "reply": "Right. It's the same month and much the same weather, and the heater is the big thing that changed. Two bills out of 24 answer your question.",
+     "correct": true
+    },
+    {
+     "text": "Compare all 24 bills with the price of the heater.",
+     "reply": "That shows what you've spent in two years. Your question is about before and after, so you need a bill from each side.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A job ad says, \"Our top salesperson made $200,000 last year.\" It's true. What do you still need to know?",
+   "choices": [
+    {
+     "text": "How she managed to make that much",
+     "reply": "That would be handy once you have the job. First find out if she's the rule there or the exception.",
+     "correct": false
+    },
+    {
+     "text": "What the other salespeople made",
+     "reply": "Right. They picked the number that sounds best. If everyone else made $30,000, the ad told you the truth and still gave you the wrong idea.",
+     "correct": true
+    },
+    {
+     "text": "Whether the $200,000 is a real figure",
+     "reply": "You've been told that it is. The trouble is that it's one person, chosen for you by someone who wants you to apply.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Two newspapers chart the same company's total sales. One line climbs, the other falls, and every number in both is true. How can that be?",
+   "choices": [
+    {
+     "text": "The company sells two different things.",
+     "reply": "It may. Both charts show its total sales, though, so that can't be what turns the line around.",
+     "correct": false
+    },
+    {
+     "text": "One of the newspapers made a mistake.",
+     "reply": "It's natural to think so. But the numbers are right in both. Choosing where to begin was enough to turn the story around.",
+     "correct": false
+    },
+    {
+     "text": "The two charts start in different years.",
+     "reply": "Right. Start after a bad year and the line climbs. Start after a great one and it falls. Look at where a chart begins before you look at where it goes.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "You're about to put your savings into a bookshop. Nobody can promise you it'll last. What can statistics do for you?",
+   "choices": [
+    {
+     "text": "Nothing, because nobody can know the future",
+     "reply": "Nobody can. You could still find out that half of them close within five years, say, and keep some of your savings back.",
+     "correct": false
+    },
+    {
+     "text": "Tell you how often bookshops close, so you can plan",
+     "reply": "Right. You still won't know about yours. But 1 in 10 and 5 in 10 call for very different plans, and now you know which one you're facing.",
+     "correct": true
+    },
+    {
+     "text": "Tell you if yours will last, given enough data",
+     "reply": "More data gives you a better idea of the chance. It can't take the doubt away. Yours will either last or it won't.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  }
+ ]
+}

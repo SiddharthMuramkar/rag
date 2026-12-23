@@ -1,0 +1,538 @@
+{
+ "session_id": "session.5_24_distressed_equity_option",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Your company goes broke owing millions. Do you get a bill?",
+   "concept_ids": [
+    "concept.debt_vs_equity",
+    "concept.operating_to_equity_bridge"
+   ],
+   "opening": [
+    "You paid $1,000 for shares in a chewing gum company. It borrowed a lot, and now it's going under. Everything will be sold, and that won't be enough for the bank. Can the bank send you the bill?",
+    "Shares come with **limited liability**: you can lose what you paid, never more. The bank gets its money first, and the owners share whatever's left. Change what everything sells for and see who gets what."
+   ],
+   "simpler": "You buy a $20 share in a mini golf course. It borrows $300 for a windmill, and hardly anyone plays. Everything sells for $100, which goes to the lender, who's still $200 short. You've lost your $20 and that's all. If the place had filled up, everything beyond the $300 would've been yours and the other owners'.",
+   "scene": {
+    "title": "A gum company goes broke. Who gets paid?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "sale",
+      "label": "What everything sells for",
+      "min": 0.0,
+      "max": 200000000.0,
+      "step": 10000000.0,
+      "start": 60000000.0,
+      "fmt": "$big"
+     }
+    ],
+    "values": [
+     {
+      "id": "left",
+      "formula": "max(sale-80e6,0)"
+     }
+    ],
+    "view": {
+     "kind": "flow",
+     "nodes": [
+      {
+       "id": "bank",
+       "label": "The bank",
+       "icon": "bank",
+       "big": "{min(sale,80e6)|$bigs}",
+       "tone": "amber"
+      },
+      {
+       "id": "sold",
+       "label": "All sold for",
+       "icon": "factory",
+       "big": "{sale|$bigs}",
+       "tone": "slate"
+      },
+      {
+       "id": "owners",
+       "label": "The owners",
+       "icon": "people",
+       "big": "{left|$bigs}",
+       "tone": "blue"
+      }
+     ],
+     "arrows": [
+      {
+       "start": "sold",
+       "end": "bank",
+       "label": "paid first",
+       "tone": "amber",
+       "on": "sale>0"
+      },
+      {
+       "start": "sold",
+       "end": "owners",
+       "label": "what's left",
+       "tone": "blue",
+       "on": "left>0"
+      },
+      {
+       "start": "bank",
+       "end": "owners",
+       "label": "no bill",
+       "tone": "slate",
+       "on": "sale<80e6"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "sale==0",
+      "text": "Nothing is left. The bank loses all $80 million. The owners lose what they paid, and **not a dollar more**."
+     },
+     {
+      "when": "sale<80e6",
+      "text": "The bank gets {sale|$big} of the $80 million it's owed. The owners get nothing, and **nobody sends them a bill**."
+     },
+     {
+      "when": "sale==80e6",
+      "text": "The bank gets back all $80 million, and nothing is left. **The next dollar goes to the owners.**"
+     },
+     {
+      "when": "sale<=100e6",
+      "text": "The bank has its $80 million, and that's all it will ever get. **Every dollar from here goes to the owners.**"
+     },
+     {
+      "text": "The bank still gets $80 million. The owners get **{left|$big}**, and there's no limit on how high that can go."
+     }
+    ],
+    "task": {
+     "text": "Sell it for enough that the owners get something.",
+     "done": "left>0"
+    }
+   },
+   "question": {
+    "prompt": "You own all of a company that owes the bank $10 million. When it's sold, it'll bring in either $30 million or $4 million, and one is as likely as the other. What do you get on average?",
+    "choices": [
+     {
+      "text": "$10 million",
+      "reply": "Right. Half the time you keep $20 million, and half the time you get nothing. You never have to cover what the bank is missing, so the bad ending costs you zero.",
+      "correct": true
+     },
+     {
+      "text": "$7 million",
+      "reply": "You took the average sale, $17 million, and paid the bank. But when it sells for $4 million, you don't owe the missing $6 million. You get zero, and the bank is short.",
+      "correct": false
+     },
+     {
+      "text": "$17 million",
+      "reply": "That's what the company sells for on average. When there's enough money, the bank takes its $10 million first, and you get what's left.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can work out who gets what when a company is sold or goes broke.",
+   "notes": "Invented: a chewing gum company that owes $80 million, the amount in his example. In his words, if the business is worth V and owes D, the owners get V - D when V is bigger, and zero when it isn't. That's the shape of the movie rights from two lessons ago: a loss you can see, and a gain with no lid. The debt plays the part of the set price. Owners can also choose to close a company and sell it all, though few ever do. Small business owners often promise the bank to pay from their own pocket, and then this protection is gone. Proper names: residual claim, liquidation, call option.",
+   "clip": {
+    "video_id": "L2luFJSpQo8",
+    "start": 70,
+    "end": 140,
+    "title": "Session 24: Distressed Equity as an option"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "It owes more than it's worth, and its shares still sell",
+   "concept_ids": [
+    "concept.debt_vs_equity",
+    "concept.risk_and_diversification"
+   ],
+   "opening": [
+    "A company is worth $100 million, and it owes its bank $80 million, all due in ten years. Overnight, a disaster wipes out half of it. Pay the bank today, and the owners get nothing.",
+    "People still pay for the shares. Prof. Damodaran says they work like an option: if the company climbs back, the owners win, and if it doesn't, they walk away. Wipe out half and see. Then take away the years."
+   ],
+   "simpler": "You own half of a corn maze. It owes $80 for the field, due when the season ends. After a wet first week, everything it has would sell for $50. But ten weekends are left, and the sun may come out. Would you give your half away? You'd want something for it. On the last weekend, you might not.",
+   "scene": {
+    "title": "It owes $80 million. What are its shares worth?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "worth",
+      "label": "What the company is worth",
+      "min": 10000000.0,
+      "max": 120000000.0,
+      "step": 10000000.0,
+      "start": 100000000.0,
+      "fmt": "$big"
+     },
+     {
+      "type": "slider",
+      "id": "years",
+      "label": "Years until the loan is due",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0,
+      "start": 10.0,
+      "fmt": "yr"
+     }
+    ],
+    "values": [
+     {
+      "id": "shares",
+      "formula": "round(call(worth,80e6,years,10%,0.4)/1e5)*1e5"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "What the company is worth today",
+      "lo": "10e6",
+      "hi": "120e6",
+      "fmt": "$big"
+     },
+     "y": {
+      "label": "What its shares are worth",
+      "lo": "0",
+      "hi": "100e6",
+      "fmt": "$big"
+     },
+     "lines": [
+      {
+       "label": "With time left",
+       "y": "call(x,80e6,years,10%,0.4)",
+       "tone": "blue",
+       "dashed": false,
+       "fill": true
+      },
+      {
+       "label": "If the loan were due today",
+       "y": "max(x-80e6,0)",
+       "tone": "slate",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "worth",
+       "line": 0,
+       "label": "{shares|$bigs}"
+      }
+     ],
+     "zones": [],
+     "drag": "worth"
+    },
+    "say": [
+     {
+      "when": "years==0 and worth<=80e6",
+      "text": "The loan is due today, and it takes everything the company has. Now the shares really are **worth nothing**."
+     },
+     {
+      "when": "years==0",
+      "text": "The loan is due today. The owners get what the bank doesn't: **{shares|$big}**."
+     },
+     {
+      "when": "worth==50e6 and years==10",
+      "text": "Half the company is gone. By Prof. Damodaran's formula, its shares are still worth **$30 million**. It has ten years to climb back."
+     },
+     {
+      "when": "worth<80e6",
+      "text": "It owes more than it's worth. With {years|yr} to recover, the option formula still puts its shares at **{shares|$big}**."
+     },
+     {
+      "text": "The company is worth {worth|$big}. With {years|yr} until the loan is due, its shares are worth **{shares|$big}**."
+     }
+    ],
+    "task": {
+     "text": "Wipe out half the company. Are the shares worthless?",
+     "done": "worth<=50e6"
+    }
+   },
+   "question": {
+    "prompt": "A cable television company owes more than it's worth, yet its shares still have a price. Which piece of news would hurt them most?",
+    "choices": [
+     {
+      "text": "A newspaper says it owes more than it's worth.",
+      "reply": "It sounds terrible, but everybody knew that already. The shares had a price anyway, because there was time left. In the picture, take the years away and watch that price go.",
+      "correct": false
+     },
+     {
+      "text": "The bank wants its money next month, not in six years.",
+      "reply": "Right. Those six years are what people were paying for. Take them away, and the shares are worth what's left after the bank today. That's nothing.",
+      "correct": true
+     },
+     {
+      "text": "A storm will leave its customers without television for a week.",
+      "reply": "That would hurt, and the shares might slip. But with six years to go, one bad week can be made up for. Losing the six years can't.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say what people are paying for when they buy shares in a company that owes more than it's worth.",
+   "notes": "His numbers, $ millions: a business worth 100, one loan of 80 due in ten years, interest included, a 10% safe rate and a standard deviation of 40%. An option formula gives shares of 75.94 and a loan worth 24.06. With the business at 50: shares 30.44, loan 19.56. Part of it is plain waiting, because $80 million in ten years is worth about $29 million today at 10%. The rest is hope. He names both, time and hope. He kept cutting the business down to half a million, and the shares never quite reached zero. If they remember the casino shares of lesson 13, which could end up worth nothing: they still can. A price today is for the chance that they don't.",
+   "clip": {
+    "video_id": "L2luFJSpQo8",
+    "start": 409,
+    "end": 571,
+    "title": "Session 24: Distressed Equity as an option"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Which sinking company would you rather own?",
+   "concept_ids": [
+    "concept.risk_and_diversification",
+    "concept.debt_vs_equity"
+   ],
+   "opening": [
+    "Two companies are each worth $50 million and owe $80 million in two years. One brings water to a town, and every year looks the same. The other looks for oil.",
+    "The water company is sure to come up short. So is the other, unless it strikes oil. Prof. Damodaran's advice: if you must own a sinking company, pick a wild one. Each has 100 endings here, all equally likely. Make the value swing more."
+   ],
+   "simpler": "Two ice cream trucks must each take in $100 today or be sold. One takes in $50 every day, like clockwork. The other parks by the beach. On most days it sells nothing, and now and then there's a crowd and it takes in $200. If you had to own one of them today, which would it be?",
+   "scene": {
+    "title": "It owes $80 million. 100 ways it could end",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "swing",
+      "label": "How much its value swings in a year",
+      "min": 0.1,
+      "max": 0.8,
+      "step": 0.1,
+      "start": 0.1,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "wins",
+      "formula": "sum(each(i,1,100,if(50e6*exp(0-swing^2+swing*sqrt(2)*nq((i-0.5)/100))>80e6,1,0)))"
+     },
+     {
+      "id": "each_",
+      "formula": "round(avg(each(i,1,100,max(50e6*exp(0-swing^2+swing*sqrt(2)*nq((i-0.5)/100))-80e6,0)))/1e5)*1e5"
+     }
+    ],
+    "view": {
+     "kind": "dots",
+     "count": 100,
+     "value": "50e6*exp(0-swing^2+swing*sqrt(2)*nq((i-0.5)/100))",
+     "axis": {
+      "label": "What it's worth when the loan is due",
+      "lo": "0",
+      "hi": "200e6",
+      "fmt": "$big"
+     },
+     "split": "80e6",
+     "low_label": "Owners get zero: {100-wins}",
+     "high_label": "Owners win: {wins}",
+     "low_tone": "red",
+     "high_tone": "green"
+    },
+    "say": [
+     {
+      "when": "wins==0",
+      "text": "Every ending falls short of the $80 million it owes. The shares are **worth nothing**."
+     },
+     {
+      "when": "each_<5e6",
+      "text": "Now {wins} of 100 endings pay the owners. Taking all 100 together, the shares are worth about **{each_|$big}**."
+     },
+     {
+      "when": "each_<8e6",
+      "text": "More endings are disasters, and yet the shares are worth **more**: {each_|$big}. Owners can't fall below zero."
+     },
+     {
+      "text": "Most endings are awful. In {wins} of 100 the owners win, some of them big, so the shares are worth **{each_|$big}**."
+     }
+    ],
+    "task": {
+     "text": "Make the shares worth more than $5 million.",
+     "done": "each_>5e6"
+    }
+   },
+   "question": {
+    "prompt": "You're the bank. You've lent $80 million to a company that's now worth $50 million. Its owners want to sell its quiet shops and put it all into one giant movie. What do you say?",
+    "choices": [
+     {
+      "text": "Yes. A big win is our only way to be paid in full.",
+      "reply": "It may be the only way to get all $80 million. But if the movie flops, you'd get far less than the $50 million that's there today, and nobody can promise you a hit.",
+      "correct": false
+     },
+     {
+      "text": "We don't mind. Our $80 million is fixed either way.",
+      "reply": "The most you can get is fixed. The least isn't. Slide the swing to the top and look at the dots on the far left. There, the bank gets hardly anything.",
+      "correct": false
+     },
+     {
+      "text": "No. If it works they win, and if it fails we lose.",
+      "reply": "Right. The owners have almost nothing left to lose, so a long shot looks good to them. You do. That $50 million would go to you, and the movie could burn it.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can explain why the owners of a sinking company like a gamble, and its bank doesn't.",
+   "notes": "The 100 dots are ours: equally likely endings after two years for a company worth $50 million, spread by the yearly swing, with the average held at $50 million (step 2's formula also adds interest, so its numbers run higher). Owners get whatever is above $80 million. At a 10% swing no ending gets there. At 80%, 16 do, and the average for the owners is about $14 million, while the bank's average drops from 50 to about 35. His advice: this is a bet, and most of the time you lose all of it. If you do it, you want risk as your ally, so avoid a sinking company in a steady business. You also want plenty of time before the debt is due. Proper name: volatility.",
+   "clip": {
+    "video_id": "L2luFJSpQo8",
+    "start": 571,
+    "end": 612,
+    "title": "Session 24: Distressed Equity as an option"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Why anyone would buy shares like these",
+   "text": "The company loses money, and it owes a fortune. Why buy? For the same reason people buy other long shots. Most of the time you lose everything you put in. Once in a while the company pulls through, and you make many times your money. He starts the lecture with that warning.",
+   "clip": {
+    "video_id": "L2luFJSpQo8",
+    "start": 9,
+    "end": 37,
+    "title": "Session 24: Distressed Equity as an option"
+   }
+  },
+  {
+   "title": "The bank takes some of the hit",
+   "text": "When half the company was wiped out, that was $50 million gone. The owners' shares fell by $45.5 million. The other $4.5 million came out of the bank's loan. The bank is now less likely to be paid in full, so the loan is worth less to anyone who'd buy it.",
+   "clip": {
+    "video_id": "L2luFJSpQo8",
+    "start": 480,
+    "end": 517,
+    "title": "Session 24: Distressed Equity as an option"
+   }
+  },
+  {
+   "title": "What interest should the bank ask for?",
+   "text": "Before the disaster, he had the shares at about $76 million. The company was worth $100 million, so the loan had to be worth the other $24 million. The bank would get $80 million in ten years for it. That works out at 12.8% a year, when a safe loan paid 10%. The extra is for the risk.",
+   "clip": {
+    "video_id": "L2luFJSpQo8",
+    "start": 357,
+    "end": 401,
+    "title": "Session 24: Distressed Equity as an option"
+   }
+  },
+  {
+   "title": "Real companies have many loans",
+   "text": "Real companies don't owe one amount on one day. They have lots of loans, due at different times, with interest to pay along the way. His shortcut is to add them all up, find the average time until they're due, and treat them as one big loan. He admits it's cheating, but it gets you close.",
+   "clip": {
+    "video_id": "L2luFJSpQo8",
+    "start": 651,
+    "end": 698,
+    "title": "Session 24: Distressed Equity as an option"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A piano maker owes $20 million. It goes broke, and everything it has sells for $12 million. What happens to its owners?",
+   "choices": [
+    {
+     "text": "They get nothing and owe nothing.",
+     "reply": "Right. The $12 million goes to whoever lent the money. The missing $8 million is the lenders' loss, not the owners'.",
+     "correct": true
+    },
+    {
+     "text": "They get $12 million, because it's their company.",
+     "reply": "It is theirs, but lenders are paid first. Owners get what's left, and here nothing is.",
+     "correct": false
+    },
+    {
+     "text": "They get nothing and owe $8 million.",
+     "reply": "They do get nothing. But shares come with limited liability, so nobody can ask the owners for the missing $8 million.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Suppose a new law made owners pay a broke company's debts from their own savings. What would happen to the price of shares in shaky companies?",
+   "choices": [
+    {
+     "text": "It would rise, because banks would lend more freely.",
+     "reply": "Banks might like it. The owners would be the ones paying for that, so they'd want the shares for less.",
+     "correct": false
+    },
+    {
+     "text": "It would drop. Owners could lose much more.",
+     "reply": "Right. Today the worst that can happen is losing what you paid. With that law, a bad ending could take your savings too.",
+     "correct": true
+    },
+    {
+     "text": "Nothing. The companies would be the same as before.",
+     "reply": "The companies would be. What owners risk would not. They'd be giving up the promise that they can't lose more than they paid.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Two companies are each worth $60 million and owe $100 million. One must pay in three months, the other in eight years. Whose shares are worth more?",
+   "choices": [
+    {
+     "text": "They're the same, because both owe more than they have",
+     "reply": "Today they are in the same hole. But one of them has years to climb out, and people will pay for that.",
+     "correct": false
+    },
+    {
+     "text": "The one that has three months, because it'll soon be over",
+     "reply": "It will soon be over, and almost certainly with nothing for the owners. Time is the one thing helping them.",
+     "correct": false
+    },
+    {
+     "text": "The one that has eight years",
+     "reply": "Right. In eight years it could earn or grow its way back above $100 million. In three months, that's very unlikely.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "All three of these owe more than they're worth. Whose shares would you expect to be worth the most?",
+   "choices": [
+    {
+     "text": "A gold explorer whose loans are due in ten years",
+     "reply": "Right. Its value can swing a long way, and it has ten years for a good swing. Both of those help owners who can't fall below zero.",
+     "correct": true
+    },
+    {
+     "text": "A gold explorer whose loans are due next month",
+     "reply": "The wild business helps, but there's hardly any time left for something good to happen.",
+     "correct": false
+    },
+    {
+     "text": "A parking garage whose loans are due in ten years",
+     "reply": "The time helps. But a garage earns about the same every year, so it has little chance of a big jump.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "Your friend buys shares in a failing waffle chain. \"They can't go below zero,\" he says, \"so it's a great buy.\" What's he missing?",
+   "choices": [
+    {
+     "text": "They can go below zero, and he might owe money.",
+     "reply": "Shares can't do that. If the company goes broke, he loses what he paid and nobody can ask him for more.",
+     "correct": false
+    },
+    {
+     "text": "They'll probably end up at zero.",
+     "reply": "Right. He can't lose more than he pays, but he'll probably lose all of it. It's only worth it if the rare win is big enough to make up for that.",
+     "correct": true
+    },
+    {
+     "text": "Nothing. A loss with a limit makes it a good buy.",
+     "reply": "The limit helps. But a limited loss that happens most of the time can still be a bad buy. It depends on the price and on how big the wins are.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

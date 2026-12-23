@@ -1,0 +1,520 @@
+{
+ "session_id": "session.5_20_private_company_valuation",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Your shop makes $150,000. The buyer says $90,000.",
+   "concept_ids": [
+    "concept.operating_to_equity_bridge",
+    "concept.intrinsic_value_foundation"
+   ],
+   "opening": [
+    "You're selling your clothing shop, and it makes $150,000 a year. Ana wants to buy it. She reads your accounts and says it really makes $90,000. Is she cheating you?",
+    "The shop pays for your car, and she won't need that. But you never paid yourself, so she'd have to hire someone. And some customers come because of you. Someone a business leans on like that is its **key person**. See what's left without you."
+   ],
+   "simpler": "A comedian sells his show. It earns $500 a night, he says. But he writes the jokes, sells the tickets and drives the van, all for free. Pay people to do that and $200 is left. And half the crowd came to see him.",
+   "scene": {
+    "title": "What does the shop make without you?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "gone",
+      "label": "Customers who leave when you do",
+      "min": 0.0,
+      "max": 0.4,
+      "step": 0.05,
+      "start": 0.0,
+      "fmt": "%"
+     },
+     {
+      "type": "switch",
+      "id": "stay",
+      "label": "You stay two years to hand over",
+      "start": false
+     }
+    ],
+    "values": [
+     {
+      "id": "lost",
+      "formula": "400000*gone*if(stay,0.2,1)"
+     },
+     {
+      "id": "left",
+      "formula": "90000-lost"
+     }
+    ],
+    "view": {
+     "kind": "bridge",
+     "start": {
+      "label": "Profit you show",
+      "value": "150000",
+      "tone": "auto"
+     },
+     "moves": [
+      {
+       "label": "Your car",
+       "value": "10000",
+       "tone": "auto"
+      },
+      {
+       "label": "Paying for your job",
+       "value": "-70000",
+       "tone": "auto"
+      },
+      {
+       "label": "Customers who go",
+       "value": "0-lost",
+       "tone": "red"
+      }
+     ],
+     "end_label": "Without you",
+     "fmt": "$"
+    },
+    "say": [
+     {
+      "when": "left<0",
+      "text": "Lose {gone|%} of your customers and the shop **loses money**. A lot of its profit was you."
+     },
+     {
+      "when": "gone==0",
+      "text": "The new owner won't pay for your car, but has to pay someone to do your job. **Ana is right: $90,000.**"
+     },
+     {
+      "when": "stay",
+      "text": "You stay on and introduce people, so far fewer leave. The shop makes **{left|$}**, so it's worth more to a buyer."
+     },
+     {
+      "text": "Lose {gone|%} of your customers, and the rent stays the same. So the buyer gets a shop that makes **{left|$}**."
+     }
+    ],
+    "task": {
+     "text": "Lose enough customers to wipe out the profit.",
+     "done": "left<=0"
+    }
+   },
+   "question": {
+    "prompt": "You want to buy a music school from the teacher who built it. Most families come because of her. Which promise would make you willing to pay more?",
+    "choices": [
+     {
+      "text": "She'll leave on day one, so you have a free hand.",
+      "reply": "A clean start sounds nice. Then the families who came for her have no reason to stay. Flip the switch in the picture and see what a slow goodbye is worth.",
+      "correct": false
+     },
+     {
+      "text": "She'll show you ten years of profits, all of them good.",
+      "reply": "You'd want to see that. But she was there for all ten of those years. What you need to know is how year eleven goes without her.",
+      "correct": false
+     },
+     {
+      "text": "She'll stay two years and teach beside the new teacher.",
+      "reply": "Right. Families get to know the new teacher while she's still around, so fewer of them leave when she does. The profit you're buying is more likely to last.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can work out what a small business earns once its owner has gone.",
+   "notes": "Invented: $150,000 + $10,000 - $70,000 = $90,000. Each 10% of customers who leave takes $40,000 of profit, because rent and wages stay the same, so the profit is gone at 22.5%. We guess that staying on cuts that loss to a fifth. The car and the unpaid job are his two warnings about private accounts: private costs get mixed in, and the owner may take no salary. He'd value the business on the lower profit, show the owner why, and offer more if she stays for a few years. Proper name: the key person discount.",
+   "clip": {
+    "video_id": "Y_xqFmOrP2Y",
+    "start": 447,
+    "end": 504,
+    "title": "Session 20: Private Company Valuation"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Same shop. Why can one buyer pay so much more?",
+   "concept_ids": [
+    "concept.cost_of_equity",
+    "concept.risk_and_diversification"
+   ],
+   "opening": [
+    "Two people want your shop. Ana would sell everything she owns to buy it. Ben owns pieces of forty other businesses. They both expect it to make $90,000 a year. Yet Ben can pay more.",
+    "If your street is dug up for a year, Ana is ruined. Ben hardly notices. His money is spread out, or **diversified**. Each dot is a worry for a buyer. Which ones fade when Ana owns more businesses?"
+   ],
+   "simpler": "Two people back a play. One puts in all her savings. The other backs thirty plays, a little in each. If the lead singer falls ill, the first one is ruined and the second one shrugs. But if the whole city stops going out, they're both in trouble.",
+   "scene": {
+    "title": "100 things that could go wrong for a buyer",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "others",
+      "label": "Other businesses Ana owns",
+      "min": 0.0,
+      "max": 40.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "red",
+      "formula": "80/(others+1)"
+     },
+     {
+      "id": "price",
+      "formula": "round(90000/(0.0595+0.0405*sqrt((20+red)/20))/10000)*10000"
+     }
+    ],
+    "view": {
+     "kind": "people",
+     "total": 100,
+     "groups": [
+      {
+       "label": "hit everyone",
+       "count": "20",
+       "tone": "amber"
+      },
+      {
+       "label": "only this shop",
+       "count": "red",
+       "tone": "red"
+      }
+     ],
+     "icon": "dot"
+    },
+    "say": [
+     {
+      "when": "others==0",
+      "text": "With nothing else to fall back on, Ana carries all 100. She wants 15% a year, so she'd pay **$600,000**."
+     },
+     {
+      "when": "others==1",
+      "text": "One more business, and **half the shop's own worries** are gone. Now Ana could pay about {price|$}."
+     },
+     {
+      "when": "others>=30",
+      "text": "The shop hasn't changed. But only the worries that hit everyone are left, or nearly, so Ana could pay **{price|$}**."
+     },
+     {
+      "when": "others>=8",
+      "text": "The shop's own worries have nearly faded. **The 20 that hit everyone won't budge.** Ana could pay about {price|$}."
+     },
+     {
+      "text": "With {others} others, a bad year here is made up by a good one there. Ana could pay about **{price|$}**."
+     }
+    ],
+    "task": {
+     "text": "Cut the red worries to fewer than ten.",
+     "done": "red<10"
+    }
+   },
+   "question": {
+    "prompt": "You own one pottery studio and nothing else. Your brother owns one too, plus small pieces of fifty companies. A rival could open next door, or there could be a recession. Which worry is bigger for you than for him?",
+    "choices": [
+     {
+      "text": "Both, because you have less to fall back on",
+      "reply": "You do have less to fall back on. But a recession drags down most of what he owns as well. Only one of these two worries shrinks when your money is spread out.",
+      "correct": false
+     },
+     {
+      "text": "The recession, because it hits everybody",
+      "reply": "It would hurt, and it hits everybody. That includes his fifty companies, so spreading his money doesn't save him there. Look at the amber dots. They never go away.",
+      "correct": false
+     },
+     {
+      "text": "The rival, because that one studio is all you have",
+      "reply": "Right. For him, a bad year at one studio is one small dent among fifty-one. For you it's everything. A recession would hurt most of what he owns too, so he can't spread that one away.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can tell which of two buyers can pay more for the same shop, and why.",
+   "notes": "His example: 100 units of risk in a business, 20 from the whole market and 80 its own. A buyer with everything in it is exposed to all 100. With n equal businesses the 80 shrink to 80/n. Price = $90,000 divided by the yearly return the buyer needs: 15% for Ana, sliding toward 10%. That slide is ours; his real case is a private fashion store, where he gets 14.5% for a lone buyer, against about 9.4% (our sum from his numbers) for owners who are spread out. He does it by dividing the store's beta by how closely it moves with the market: 1.18 / 0.5 = 2.36. He calls that a total beta. Proper names: market risk, firm-specific risk.",
+   "clip": {
+    "video_id": "Y_xqFmOrP2Y",
+    "start": 232,
+    "end": 300,
+    "title": "Session 20: Private Company Valuation"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "A big chain offers $500,000. Do you take it?",
+   "concept_ids": [
+    "concept.value_vs_price",
+    "concept.cost_of_equity"
+   ],
+   "opening": [
+    "Ana could pay $600,000. But a shop is hard to sell again if she changes her mind, so she knocks off a quarter and offers $450,000.",
+    "Then a big clothing chain offers $500,000. To its owners, your shop is worth $900,000. Is $500,000 a good offer?",
+    "Ana's quarter off is called an **illiquidity discount**. The chain's owners don't need one: they can sell their shares any day, and their money is spread out."
+   ],
+   "simpler": "You're selling an old film camera. Your neighbor would pay $40 for it. A museum has looked for this exact one for years, and would be glad to have it at $100. It offers you $45. You'd do better than with your neighbor. But who's getting the better deal?",
+   "scene": {
+    "title": "A chain bids for your shop. Who gains?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "offer",
+      "label": "What the chain offers",
+      "min": 300000.0,
+      "max": 1050000.0,
+      "step": 50000.0,
+      "start": 500000.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "If Ana buys",
+       "parts": [
+        {
+         "label": "You get",
+         "value": "450000",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "If the chain buys",
+       "parts": [
+        {
+         "label": "It loses",
+         "value": "max(offer-900000,0)",
+         "tone": "red"
+        },
+        {
+         "label": "It gains",
+         "value": "max(900000-offer,0)",
+         "tone": "slate"
+        },
+        {
+         "label": "More for you",
+         "value": "clamp(offer-450000,0,450000)",
+         "tone": "green"
+        },
+        {
+         "label": "You get",
+         "value": "min(offer,450000)",
+         "tone": "blue"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "offer<450000",
+      "text": "Ana would give you more than this. **Say no.**"
+     },
+     {
+      "when": "offer>900000",
+      "text": "That's more than your shop is worth, even to them. **They'd walk away.**"
+     },
+     {
+      "when": "offer==900000",
+      "text": "You'd get every dollar it's worth to them. They'd gain nothing, so **why would they buy?**"
+     },
+     {
+      "when": "offer==450000",
+      "text": "That's no better than Ana's price. The chain would gain $450,000, and **you'd gain nothing**."
+     },
+     {
+      "when": "offer<675000",
+      "text": "You get {offer-450000|$} more than Ana would pay. The chain gains **{900000-offer|$}**. Ask for more."
+     },
+     {
+      "text": "You get {offer-450000|$} more than Ana would pay. The chain still gains **{900000-offer|$}**, so it's still a deal for them."
+     }
+    ],
+    "task": {
+     "text": "Find an offer where you gain more than the chain.",
+     "done": "offer-450000>900000-offer and offer<=900000"
+    }
+   },
+   "question": {
+    "prompt": "A pet food giant wants your small pet food company. A local buyer has offered $2 million. To the giant it's worth $5 million, and it offers you $2.2 million. What do you do next?",
+    "choices": [
+     {
+      "text": "Show the giant how the local buyer got to $2 million",
+      "reply": "That's the number the giant would love to talk about. It's what your company is worth to one person with everything in it. To the giant it's worth far more.",
+      "correct": false
+     },
+     {
+      "text": "Take it before the giant changes its mind",
+      "reply": "It does beat the local offer. But they'd be getting something worth $5 million to them for less than half. They have more to lose than you if this falls through.",
+      "correct": false
+     },
+     {
+      "text": "Invite another big pet food maker to bid",
+      "reply": "Right. It's worth about $5 million to a rival giant too. With two of them bidding, the price climbs toward that. One bidder alone has no reason to go higher.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can judge an offer by asking what the business is worth to that buyer.",
+   "notes": "$600,000 less a quarter is $450,000. $900,000 is $90,000 a year at the 10% that owners with spread-out money need. He says it's the chain's owners who are diversified, not the chain. He warns that a public company will probably offer you what you're worth as a private business, that you should argue back, and that a second bidder makes you stronger. Most appraisers knock off 15% to 25% for being hard to sell; his slide says 20% to 30%. He'd make it depend on the size and health of the business, and on how soon the buyer may need the money. Take it off once: either a lower price or a higher required return.",
+   "clip": {
+    "video_id": "Y_xqFmOrP2Y",
+    "start": 617,
+    "end": 679,
+    "title": "Session 20: Private Company Valuation"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "A quarter off, for everyone?",
+   "text": "Many people who value private businesses knock off the same slice every time, say 20% or 25%, because they're hard to sell. Prof. Damodaran would rather you looked first. A big, healthy business is easier to sell than a small one that's losing money. And take it off once. It's easy to do it twice without noticing.",
+   "clip": {
+    "video_id": "Y_xqFmOrP2Y",
+    "start": 545,
+    "end": 613,
+    "title": "Session 20: Private Company Valuation"
+   }
+  },
+  {
+   "title": "The same clothes, two different owners",
+   "text": "A private store has no price on the stock market. So Prof. Damodaran borrows numbers from stores that do, then adjusts them. He figured that someone with everything in one fashion store would want about 14.5% a year. By the same sum, owners whose money is spread out would want about 9%.",
+   "clip": {
+    "video_id": "Y_xqFmOrP2Y",
+    "start": 303,
+    "end": 425,
+    "title": "Session 20: Private Company Valuation"
+   }
+  },
+  {
+   "title": "Buyers in between",
+   "text": "Venture capitalists put money into several young businesses at once. Their money is more spread out than Ana's, but less than that of people who own shares in hundreds of companies. So the return they need is in between. As a business moves from one kind of owner to the next, that number comes down.",
+   "clip": {
+    "video_id": "Y_xqFmOrP2Y",
+    "start": 853,
+    "end": 924,
+    "title": "Session 20: Private Company Valuation"
+   }
+  },
+  {
+   "title": "Selling to everybody at once",
+   "text": "A few private companies can sell their shares to the public. That brings in cash, and you have to ask where it's going. If it stays and builds something new, it adds to what the company is worth. If the founders take it home, it doesn't.",
+   "clip": {
+    "video_id": "Y_xqFmOrP2Y",
+    "start": 707,
+    "end": 762,
+    "title": "Session 20: Private Company Valuation"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A clothing store makes $500,000 a year after tax. The owner does two people's work and takes no pay. Hiring two people to do it would cost $90,000 a year after tax. What does the store really make?",
+   "choices": [
+    {
+     "text": "$410,000",
+     "reply": "Right. A buyer has to pay for that work, so it comes off the profit. The store was making $500,000 only because the owner was working for free.",
+     "correct": true
+    },
+    {
+     "text": "$590,000",
+     "reply": "That adds the $90,000. It's a cost the next owner will have to pay, so it brings the profit down.",
+     "correct": false
+    },
+    {
+     "text": "$500,000",
+     "reply": "That's what the accounts show. They leave out two people's work, because the owner did it for nothing. The next owner can't count on that.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "A small shop pays the owner's son $30,000 a year. He hasn't come to work since spring. What does that tell you about its profit?",
+   "choices": [
+    {
+     "text": "It really makes less than it shows.",
+     "reply": "Unpaid work makes a shop look better than it is. This is the other way around. The shop is paying for work that nobody does.",
+     "correct": false
+    },
+    {
+     "text": "Nothing. A cost is a cost.",
+     "reply": "It's a cost for this owner. It won't be one for you, because the son goes when the owner does.",
+     "correct": false
+    },
+    {
+     "text": "It really makes more than it shows.",
+     "reply": "Right. You won't be paying someone who never comes in, so that money would stay in the shop. Taking the owner out can push the profit up as well as down.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A family wants to put everything it has into a campground. A company whose owners each hold hundreds of other shares wants it too. Both expect the same profit, yet the family offers far less. Why?",
+   "choices": [
+    {
+     "text": "The company has more money, so it can pay more.",
+     "reply": "It probably does have more. That's no reason to overpay, though. It can offer more because the campground's own troubles hardly matter to people who own hundreds of other things.",
+     "correct": false
+    },
+    {
+     "text": "If the campground fails, the family loses everything.",
+     "reply": "Right. The family carries every worry the campground has. For the company's owners it's one small piece of what they own, so the same profit is worth more to them.",
+     "correct": true
+    },
+    {
+     "text": "The family must expect the campground to do worse.",
+     "reply": "That would explain it, but both expect the same profit. The difference is how much the family would suffer if they turned out to be wrong.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "You usually take 20% off a private business because it's hard to sell again. When should you take off less?",
+   "choices": [
+    {
+     "text": "When you plan to sell it again next year",
+     "reply": "Then being hard to sell would hurt you even more. A buyer who may need the money soon should take off more.",
+     "correct": false
+    },
+    {
+     "text": "When it's bigger and healthier than most",
+     "reply": "Right. More people want a business like that, so you could sell it sooner. The 20% was there because selling is hard.",
+     "correct": true
+    },
+    {
+     "text": "When you feel sure of your numbers",
+     "reply": "It's good to be sure, and it makes your estimate better. It doesn't make the business any easier to sell.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "One person has offered $3 million for your software company. A company on the stock market is interested too, and to its owners yours is worth $6 million. What's the least you'd accept from that company?",
+   "choices": [
+    {
+     "text": "A bit more than $3 million",
+     "reply": "Right. Anything above $3 million beats your other offer. That's the least, though. They'd gain a lot at that price, so ask for much more.",
+     "correct": true
+    },
+    {
+     "text": "$6 million, because that's what it's worth to them",
+     "reply": "That's the most they'd ever pay. You can ask for it. But if they stop at $5 million, you're still far better off than with the other offer.",
+     "correct": false
+    },
+    {
+     "text": "$4.5 million, because halfway is fair",
+     "reply": "Halfway would be a nice result. Would you really turn down $4 million and take $3 million from the other buyer?",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

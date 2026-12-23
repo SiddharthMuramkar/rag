@@ -1,0 +1,83 @@
+/* The shared look of every learner page: calm background, one blue, big readable type, 44px touch targets.
+   Put class "pl" on the page root to switch it on. Lesson-only layout lives in components/player/player.css.
+   --pl-blue is for shapes. Blue words use --pl-link, which is dark enough to read on the page's own background. */
+.pl { --pl-blue: #2e69ff; --pl-link: #1f55dc; --pl-on-blue: #fff; --pl-soft: rgb(24 29 22 / 0.055); --pl-line: rgb(24 29 22 / 0.13); --pl-green: #0a7a54; --pl-green-bg: #e4f6ed; --pl-amber: #8a5200; --pl-amber-bg: #fdf1dc; --pl-card: #fff; --pl-body: var(--ink-2);
+  background: var(--canvas); color: var(--ink); }
+html.dark .pl, html[data-theme="dark"] .pl { --pl-blue: #6ea2ff; --pl-link: #6ea2ff; --pl-on-blue: #061633; --pl-soft: rgb(255 255 255 / 0.06); --pl-line: rgb(255 255 255 / 0.12); --pl-green: #6fe0ad; --pl-green-bg: rgb(62 207 142 / 0.13); --pl-amber: #ffd388; --pl-amber-bg: rgb(255 194 92 / 0.12); --pl-card: #1b1e1f; --pl-body: #d6d9d2; }
+.pl :is(button, a, summary, [tabindex="0"]):focus-visible { outline: 3px solid color-mix(in oklab, var(--pl-blue) 65%, transparent); outline-offset: 2px; }
+.pl-head { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; height: 58px; padding: 0 18px; background: color-mix(in oklab, var(--canvas) 95%, transparent); backdrop-filter: blur(14px); }
+.pl-back { justify-self: start; display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 12px 0 8px; border-radius: 12px; font-size: 14.5px; font-weight: 560; color: var(--ink-2); }
+.pl-back:hover { background: var(--pl-soft); }
+.pl-name { min-width: 0; text-align: center; }
+.pl-name b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 620; letter-spacing: -0.01em; }
+.pl-tools { justify-self: end; display: flex; align-items: center; }
+.pl-in { animation: pl-in .26s var(--ease-out-expo) both; }
+.pl-title { font-size: 31px; line-height: 1.12; font-weight: 660; letter-spacing: -0.062em; text-wrap: balance; outline: none; }
+.pl-eyebrow { margin-bottom: 9px; font-size: 13.5px; font-weight: 560; color: var(--muted); }
+.pl-text { margin-top: 14px; display: grid; gap: 12px; font-size: 17.5px; line-height: 1.55; letter-spacing: -0.008em; color: var(--pl-body); text-wrap: pretty; }
+.pl-text strong { font-weight: 660; color: var(--ink); }
+.pl-q { margin-top: 26px; padding-top: 24px; border-top: 1px solid var(--pl-line); }
+.pl-q h3 { font-size: 18.5px; line-height: 1.38; font-weight: 640; letter-spacing: -0.014em; text-wrap: pretty; }
+.pl-choices { display: grid; gap: 9px; margin-top: 15px; }
+.pl-choice { display: block; width: 100%; padding: 14px 16px; border-radius: 15px; text-align: left; font-size: 16.5px; line-height: 1.38; color: var(--ink); background: var(--pl-card); box-shadow: inset 0 0 0 1.5px var(--pl-line); cursor: pointer; transition: box-shadow .16s, background .16s, opacity .2s, transform .16s; }
+@media (hover: hover) { .pl-choice[data-state="open"]:hover { box-shadow: inset 0 0 0 1.5px var(--pl-blue); transform: translateY(-1px); } }
+.pl-choice:active:not([aria-disabled="true"]) { transform: scale(.992); }
+.pl-choice[aria-disabled="true"] { cursor: default; }
+.pl-choice[data-state="right"] { background: var(--pl-green-bg); box-shadow: inset 0 0 0 2px var(--pl-green); }
+.pl-choice[data-state="wrong"] { background: var(--pl-amber-bg); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--pl-amber) 70%, transparent); }
+.pl-choice[data-state="past"] { opacity: .56; }
+.pl-choice b { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; font-weight: 560; }
+.pl-choice[data-state="right"] b { color: var(--pl-green); }
+.pl-choice[data-state="wrong"] b { color: var(--pl-amber); }
+.pl-choice b svg { flex: none; margin-top: 2px; }
+.pl-q, .pl-choice { scroll-margin-block: 74px 34px; }
+.pl-reply { margin-top: 8px; font-size: 16px; line-height: 1.5; color: var(--pl-body); animation: pl-in .26s var(--ease-out-expo) both; }
+.pl-note { padding: 12px 14px; border-radius: 14px; font-size: 14.5px; line-height: 1.45; color: var(--pl-amber); background: var(--pl-amber-bg); }
+.pl-note button { padding: 12px 6px; margin: -12px -6px -12px 0; font-weight: 640; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* What somebody can do now, one line each */
+.pl-wins { display: grid; gap: 12px; margin: 22px 0 4px; }
+.pl-wins li { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start; font-size: 17px; line-height: 1.45; }
+.pl-wins span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--pl-green); background: var(--pl-green-bg); }
+.pl-chip { min-height: 44px; padding: 0 14px; border-radius: 99px; font-size: 14.5px; font-weight: 560; white-space: nowrap; color: var(--ink-2); background: var(--pl-soft); cursor: pointer; }
+.pl-chip:hover:not(:disabled, [aria-disabled="true"]) { background: color-mix(in oklab, var(--pl-blue) 13%, var(--pl-soft)); }
+.pl-chip:is(:disabled, [aria-disabled="true"]) { opacity: .5; cursor: default; }
+.pl-chip i { display: none; font-style: normal; }
+.pl-go { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 21px; border-radius: 99px; font-size: 16px; font-weight: 640; white-space: nowrap; color: var(--pl-link); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--pl-blue) 55%, transparent); cursor: pointer; transition: background .2s, color .2s, box-shadow .2s, transform .16s; }
+.pl-go:hover { background: color-mix(in oklab, var(--pl-blue) 12%, transparent); }
+.pl-go[data-ready="true"] { color: var(--pl-on-blue); background: var(--pl-blue); box-shadow: 0 12px 26px -14px var(--pl-blue); }
+.pl-go:active { transform: scale(.98); }
+.pl-word { padding: 2px 0; margin: -2px 0; font: inherit; color: inherit; text-align: inherit; text-decoration: underline dotted 1.5px; text-decoration-color: color-mix(in oklab, var(--pl-blue) 75%, transparent); text-underline-offset: 4px; cursor: pointer; }
+.pl-word:hover { color: var(--pl-link); }
+.pl-meaning { position: fixed; inset: auto; width: min(300px, calc(100vw - 24px)); margin: 0; padding: 14px 16px; border: 0; border-radius: 16px; font-size: 15.5px; line-height: 1.45; font-weight: 440; color: var(--ink); background: var(--pl-card); box-shadow: 0 0 0 1px var(--pl-line), 0 24px 54px -20px rgb(0 0 0 / .5); }
+.pl-meaning:popover-open { display: grid; gap: 5px; animation: pl-in .2s var(--ease-out-expo) both; } .pl-meaning strong { display: block; } .pl-meaning strong::first-letter { text-transform: uppercase; }
+.pl-meaning a { justify-self: start; padding: 7px 0 2px; font-size: 14.5px; font-weight: 560; color: var(--pl-link); }
+/* Pieces of a lesson that other pages show too: the professor's clip, and one exchange with the tutor. */
+.pl-clip { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 14px; padding: 6px 15px 6px 7px; border-radius: 99px; font-size: 14.5px; font-weight: 560; text-align: left; color: var(--ink-2); background: var(--pl-soft); cursor: pointer; transition: background .16s; }
+.pl-clip:hover { background: color-mix(in oklab, var(--pl-blue) 13%, var(--pl-soft)); }
+.pl-clip span:first-child { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--pl-on-blue); background: var(--pl-blue); }
+.pl-clip em { font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pl-mine { justify-self: end; max-width: 86%; padding: 10px 15px; border-radius: 18px 18px 5px 18px; font-size: 16px; line-height: 1.42; color: var(--pl-on-blue); background: var(--pl-blue); overflow-wrap: anywhere; }
+.pl-tutor { display: grid; gap: 10px; font-size: 17px; line-height: 1.54; color: var(--pl-body); overflow-wrap: anywhere; }
+.pl-tutor strong { font-weight: 660; color: var(--ink); }
+.pl-tutor small { font-size: 13.5px; color: var(--muted); }
+.pl-video { display: flex; flex-direction: column; gap: 12px; height: 100%; border-radius: 24px; overflow: hidden; background: #000; color: #fff; }
+.pl-video iframe { flex: 1; width: 100%; min-height: 210px; border: 0; }
+.pl-video div { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 16px 14px; font-size: 14.5px; }
+.pl-video :is(button, a) { min-height: 44px; display: inline-flex; align-items: center; gap: 7px; font-weight: 560; color: #fff; cursor: pointer; }
+@keyframes pl-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes pl-fade { from { opacity: 0; } }
+@keyframes pl-pulse { 50% { opacity: .3; transform: scale(.72); } }
+@media (max-width: 899px) {
+  .pl-head { height: 54px; padding: 0 8px 0 6px; gap: 4px; grid-template-columns: auto minmax(0,1fr) auto; }
+  .pl-back span { display: none; } .pl-back { padding: 0 13px; }
+  .pl-title { font-size: 26px; } .pl-text { font-size: 17px; }
+  .pl-video { height: auto; aspect-ratio: 4 / 3.4; }
+}
+@media (prefers-reduced-motion: reduce) { .pl *, .pl *::before { animation: none !important; transition: none !important; } }
+@media (forced-colors: active) {
+  .pl-choice, .pl-chip, .pl-clip, .pl-go, .pl-note, .pl-meaning { border: 1.5px solid ButtonText; box-shadow: none; }
+  .pl-choice[data-state="right"], .pl-choice[data-state="wrong"] { border-width: 2.5px; border-color: Highlight; }
+  .pl-go[data-ready="true"], .pl-mine { forced-color-adjust: none; background: Highlight; color: HighlightText; border: 1.5px solid Highlight; }
+  .pl-back { border: 1px solid transparent; }
+  .pl-back:focus-visible, .pl :is(button, a, summary, [tabindex="0"]):focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+}

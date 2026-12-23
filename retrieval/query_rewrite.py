@@ -1,4 +1,4 @@
-"""Data-driven plain-English lexicon query rewriter (< 2 ms) + conditional LLM expansion helper (§7.4)."""
+"""Data-driven plain-English lexicon query rewriter (< 2 ms) + conditional LLM expansion helper."""
 
 from __future__ import annotations
 

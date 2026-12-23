@@ -1,0 +1,532 @@
+{
+ "session_id": "session.7_01_search_unifying_theory",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Why would anyone cheer a $20 million loss?",
+   "concept_ids": [
+    "concept.corporate_life_cycle"
+   ],
+   "opening": [
+    "Twelve companies each lost $20 million last year. At some, the owners are cheering. At others, they're furious. Why?",
+    "People who study money have three big ideas. We want more for taking a risk. The past shows what works. And we're only human, so we panic and copy each other. Prof. Damodaran likes all three. But they mostly explain prices, and he wanted to explain what companies and their owners do. Line up the twelve."
+   ],
+   "simpler": "Two boys each draw on a wall. One mother laughs and takes a photo. The other is furious. Why? Is one wall harder to clean? Do walls on that street always get drawn on? Are the mothers copying their neighbors? Nobody has asked how old the boys are.",
+   "scene": {
+    "title": "Twelve made-up companies that each lost $20 million",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "by",
+      "label": "Line them up by",
+      "options": [
+       {
+        "value": "risky",
+        "label": "How risky"
+       },
+       {
+        "value": "before",
+        "label": "Past results"
+       },
+       {
+        "value": "popular",
+        "label": "How popular"
+       },
+       {
+        "value": "old",
+        "label": "How old"
+       }
+      ],
+      "start": "risky"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "scatter",
+     "x": {
+      "label": "From low to high",
+      "lo": "0",
+      "hi": "10",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "How pleased the owners are, out of 10",
+      "lo": "0",
+      "hi": "10",
+      "fmt": "n"
+     },
+     "spots": [
+      {
+       "x": "pick(by,\"risky\",9.1,\"before\",3.1,\"popular\",6.8,\"old\",0.2)",
+       "y": "9.4",
+       "label": "{if(by==\"old\",\"Age 2\",\"\")|s}",
+       "tone": "green"
+      },
+      {
+       "x": "pick(by,\"risky\",5.6,\"before\",8.6,\"popular\",1.9,\"old\",0.5)",
+       "y": "8.7",
+       "tone": "green"
+      },
+      {
+       "x": "pick(by,\"risky\",8.4,\"before\",5.9,\"popular\",8.9,\"old\",0.8)",
+       "y": "9.0",
+       "tone": "green"
+      },
+      {
+       "x": "pick(by,\"risky\",3.2,\"before\",1.4,\"popular\",4.1,\"old\",1.3)",
+       "y": "8.1",
+       "tone": "green"
+      },
+      {
+       "x": "pick(by,\"risky\",6.6,\"before\",9.2,\"popular\",2.7,\"old\",2.0)",
+       "y": "7.3",
+       "tone": "green"
+      },
+      {
+       "x": "pick(by,\"risky\",2.1,\"before\",4.4,\"popular\",9.4,\"old\",2.9)",
+       "y": "6.6",
+       "tone": "green"
+      },
+      {
+       "x": "pick(by,\"risky\",7.4,\"before\",7.3,\"popular\",5.3,\"old\",4.1)",
+       "y": "4.3",
+       "tone": "red"
+      },
+      {
+       "x": "pick(by,\"risky\",1.3,\"before\",2.6,\"popular\",7.6,\"old\",5.2)",
+       "y": "3.6",
+       "tone": "red"
+      },
+      {
+       "x": "pick(by,\"risky\",4.8,\"before\",8.1,\"popular\",1.1,\"old\",6.3)",
+       "y": "2.9",
+       "tone": "red"
+      },
+      {
+       "x": "pick(by,\"risky\",8.8,\"before\",0.9,\"popular\",3.6,\"old\",7.4)",
+       "y": "2.2",
+       "tone": "red"
+      },
+      {
+       "x": "pick(by,\"risky\",3.9,\"before\",6.6,\"popular\",8.3,\"old\",8.5)",
+       "y": "1.5",
+       "tone": "red"
+      },
+      {
+       "x": "pick(by,\"risky\",9.3,\"before\",4.9,\"popular\",5.9,\"old\",9.6)",
+       "y": "0.8",
+       "label": "{if(by==\"old\",\"Age 96\",\"\")|s}",
+       "tone": "red"
+      }
+     ],
+     "fit": {
+      "slope": "if(by==\"old\",-0.946,0)",
+      "base": "if(by==\"old\",9.21,-3)",
+      "misses": false
+     }
+    },
+    "say": [
+     {
+      "when": "by==\"old\"",
+      "text": "**There it is.** Young companies' owners cheer, and old ones' are furious. Nobody had asked how old the twelve were."
+     },
+     {
+      "when": "by==\"risky\"",
+      "text": "The riskiest have the happiest owners, and the angriest. **Risk explains why lenders charge more. It doesn't explain this.**"
+     },
+     {
+      "when": "by==\"before\"",
+      "text": "**No pattern.** The past did show something once: from 1962 to 1990, owning small US companies paid better than owning big ones."
+     },
+     {
+      "text": "**No pattern here either.** People copying each other can push a price around. It can't tell you who's cheering."
+     }
+    ],
+    "task": {
+     "text": "Find what brings the twelve into line.",
+     "done": "by==\"old\""
+    }
+   },
+   "question": {
+    "prompt": "A shark bit one swimmer last summer. This year half the usual visitors come to that beach, though bites are as rare as ever. Which big idea explains it best?",
+    "choices": [
+     {
+      "text": "Human nature. One scary story frightens everyone.",
+      "reply": "Right. The danger didn't change, and people's feelings did. It happens to shares too, the small slices of a company that people buy and sell. One frightening story can knock their price down.",
+      "correct": true
+     },
+     {
+      "text": "Risk and reward. It's more dangerous, so fewer come.",
+      "reply": "That would fit if it were more dangerous. Bites are as rare as ever, so the risk is what it always was. What changed is how people feel about it.",
+      "correct": false
+     },
+     {
+      "text": "Past records. Beaches always lose visitors after a bite.",
+      "reply": "Do they? You'd need records from many beaches to say so. One summer on one beach is only a story.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can name three big ideas about money, and spot a question that none of them answers.",
+   "notes": "His names: theory-driven models (Harry Markowitz in the 1950s: investors weigh expected return against risk), data-driven models (Fama and French, all US stocks 1962 to 1990: small companies and cheap ones did better) and behavioral models (Kahneman and Tversky). He says he draws on all three. They explain markets, and he kept looking for something that explains why companies and investors behave the way they do. The twelve companies and all their numbers are invented to show what 'explains it' looks like: with age the dots fall into line, with the other three they don't. In real life risk goes with age too: the youngest and the oldest companies fail most. Why a young company's loss can be good news is lesson 2.",
+   "clip": {
+    "video_id": "vg6H9248onQ",
+    "start": 509,
+    "end": 554,
+    "title": "Chapter/Session 1: The Search for a Unifying Theory"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Love an idea, and everything seems to prove it",
+   "concept_ids": [
+    "concept.corporate_life_cycle",
+    "concept.valuation_biases_and_anchors"
+   ],
+   "opening": [
+    "Your friend is sure that companies with an office dog do better, and she can name a dozen. What about the ones that did badly? \"New boss,\" she says. \"And that one was a very small dog.\"",
+    "Seeing what fits and explaining away the rest is called **confirmation bias**. It's a danger with every big idea, and Prof. Damodaran knows he could fall for it too. Explain away a few misses and see what happens."
+   ],
+   "simpler": "You're sure your tomatoes grow better when you talk to them. Good crop? The talking worked. Bad crop? It rained all June, so that year doesn't count. After ten summers, talking has a perfect record. So would insulting them.",
+   "scene": {
+    "title": "100 companies with an office dog. Do they do better?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "k",
+      "label": "Bad ones you explain away",
+      "min": 0.0,
+      "max": 50.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "right",
+      "formula": "50/(100-k)"
+     }
+    ],
+    "view": {
+     "kind": "people",
+     "total": 100,
+     "groups": [
+      {
+       "label": "did better",
+       "count": "50",
+       "tone": "green"
+      },
+      {
+       "label": "did worse",
+       "count": "50-k",
+       "tone": "red"
+      },
+      {
+       "label": "explained away",
+       "count": "k",
+       "tone": "slate"
+      }
+     ],
+     "icon": "shop"
+    },
+    "say": [
+     {
+      "when": "right>=0.9",
+      "text": "**Right {right|%} of the time.** The companies haven't changed. You've stopped counting the ones that didn't fit."
+     },
+     {
+      "when": "k==0",
+      "text": "Half did better than other companies, and half did worse. The dog makes **no difference at all**."
+     },
+     {
+      "when": "right>=0.7",
+      "text": "You've explained away {k}. The idea now looks right {right|%} of the time. **Most people would believe it.**"
+     },
+     {
+      "text": "You've explained away {k}. The idea now looks right **{right|%} of the time**. {if(k<15,\"This one had an old dog.\",\"That one had a new boss.\")|s}"
+     }
+    ],
+    "task": {
+     "text": "Make a useless idea look right nine times in ten.",
+     "done": "right>=0.9"
+    }
+   },
+   "question": {
+    "prompt": "Your brother thinks rainy Mondays ruin his café. For three years he's written down every rainy Monday that went badly, and he has 20. What's missing from his notebook?",
+    "choices": [
+     {
+      "text": "Nothing. Twenty bad Mondays is plenty of proof.",
+      "reply": "Twenty feels like a lot. But if forty other rainy Mondays went fine, the rain did him no harm. In the picture, see how good an idea looks once its misses are gone.",
+      "correct": false
+     },
+     {
+      "text": "A few more years of rainy Mondays",
+      "reply": "More years would help if he wrote down all of them. If he keeps noting only the bad ones, ten years of notes will tell him the same thing.",
+      "correct": false
+     },
+     {
+      "text": "The rainy Mondays that went fine",
+      "reply": "Right. Twenty bad ones mean little until you know how many good ones there were. He only picked up his pen when the day fit his idea.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can catch yourself, or anyone else, counting only the facts that fit.",
+   "notes": "The 100 companies are invented: 50 did better than average and 50 did worse. Explain away k misses and the idea looks right 50 times out of 100 minus k: 71% at 30, 91% at 45, 100% at 50. The lecture opens with two dangers of looking for one idea that explains everything. The first is overreach: using it where it doesn't belong (step 3's question). The second is bias: once you've decided it works, every study seems to back it up. He says he's fully aware of this as he starts his own search. 'Confirmation bias' is the usual name; he only says bias. The dog is a joke, and there's no such study in the lecture.",
+   "clip": {
+    "video_id": "vg6H9248onQ",
+    "start": 32,
+    "end": 71,
+    "title": "Chapter/Session 1: The Search for a Unifying Theory"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "All you know is a company's age. What else can you guess?",
+   "concept_ids": [
+    "concept.corporate_life_cycle"
+   ],
+   "opening": [
+    "You're invited to two birthday parties. One is for a two-year-old, the other for her great-aunt, who's ninety. You've met neither of them, and you can already guess the music, the cake and the presents.",
+    "Companies are like that. All you know about the next two is their age.",
+    "Prof. Damodaran says the corporate life cycle, a company's path from birth to old age, explains a great deal, though not everything."
+   ],
+   "simpler": "Someone hands you two concert tickets and tells you one thing. The first band started in March. The second has been going for forty years. You can already guess which one plays in a bar, which one has beds on its bus, and which crowd knows every word. You haven't heard a note.",
+   "scene": {
+    "title": "Two years old, or ninety?",
+    "controls": [],
+    "values": [],
+    "view": {
+     "kind": "sort",
+     "buckets": [
+      {
+       "id": "drone",
+       "label": "Drone maker",
+       "hint": "2 years old",
+       "tone": "violet"
+      },
+      {
+       "id": "mustard",
+       "label": "Mustard maker",
+       "hint": "90 years old",
+       "tone": "blue"
+      }
+     ],
+     "cards": [
+      {
+       "text": "The boss is a dreamer",
+       "bucket": "drone",
+       "why": "At two, there's little to show. Someone has to make people believe in it."
+      },
+      {
+       "text": "Fights off newcomers all day",
+       "bucket": "mustard",
+       "why": "It already has the customers that everybody else wants."
+      },
+      {
+       "text": "Most profit goes to its owners",
+       "bucket": "mustard",
+       "why": "It has built nearly all it needs, so the money goes back to them."
+      },
+      {
+       "text": "Nobody agrees what it's worth",
+       "bucket": "drone",
+       "why": "There are only two years of numbers. The rest is a story about the future."
+      },
+      {
+       "text": "Banks are glad to lend to it",
+       "bucket": "mustard",
+       "why": "It has earned steadily for years, so it can pay a loan back."
+      },
+      {
+       "text": "May be gone in three years",
+       "bucket": "drone",
+       "why": "Prof. Damodaran says two in three start-ups never reach the next age."
+      }
+     ]
+    },
+    "say": [
+     {
+      "text": "All you know is **their age**. It tells you more than you'd think."
+     }
+    ]
+   },
+   "question": {
+    "prompt": "Five ferry companies cross the same river. The youngest is two and the oldest is ninety. This summer, all five lost half their passengers. What does the corporate life cycle tell you about that?",
+    "choices": [
+     {
+      "text": "It can't explain this, so it's no use.",
+      "reply": "It can't explain this one. It still told you six things about a drone maker and a mustard maker. An idea can be useful without explaining everything.",
+      "correct": false
+     },
+     {
+      "text": "The old ones are fading. The young ones can't cope yet.",
+      "reply": "That covers all five, and that's the trouble. You've told a different story for each age, so the idea can't lose. One new bridge would explain it all.",
+      "correct": false
+     },
+     {
+      "text": "Not much. Whatever hit them, it wasn't their age.",
+      "reply": "Right. Young or old, the same thing happened to all five. A new bridge would explain it better. Prof. Damodaran says his idea explains a lot, and not everything.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can use a company's age to guess how it behaves, and say what age can't tell you.",
+   "notes": "Both companies are invented. 'Two in three' is his figure: about two-thirds of start-ups never reach young growth, a far higher death rate than for people. The six cards come from the four uses he lists: how a company is run (investing, borrowing, paying owners), what it's worth, who invests in it and who should manage it. He calls it a prism for looking at business. His six stages are start-up, young growth, high growth, mature growth, mature stable and decline; the next lesson walks through them. The ferry question is about overreach, his first danger, with a bit of step 2 in it: a separate excuse for each company would save the idea every time.",
+   "clip": {
+    "video_id": "vg6H9248onQ",
+    "start": 649,
+    "end": 782,
+    "title": "Chapter/Session 1: The Search for a Unifying Theory"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "The factor zoo",
+   "text": "Two researchers studied US shares from 1962 to 1990. Small companies and cheap ones had done better, and that set off a hunt for more patterns. By 2019 there were over 400, so many that people call it the factor zoo. Prof. Damodaran doubts most of them. Keep looking for long enough, he says, and you'll always find something.",
+   "clip": {
+    "video_id": "vg6H9248onQ",
+    "start": 288,
+    "end": 395,
+    "title": "Chapter/Session 1: The Search for a Unifying Theory"
+   }
+  },
+  {
+   "title": "Explaining yesterday isn't knowing tomorrow",
+   "text": "People who study how we behave with money are good at telling you why prices moved last year. Prof. Damodaran wishes they'd say more about next year. He has another worry. Whenever something odd happens, somebody finds a new human quirk to explain it. With enough quirks, you can explain anything.",
+   "clip": {
+    "video_id": "vg6H9248onQ",
+    "start": 474,
+    "end": 509,
+    "title": "Chapter/Session 1: The Search for a Unifying Theory"
+   }
+  },
+  {
+   "title": "He borrowed the idea, and says so",
+   "text": "Prof. Damodaran didn't find this in finance. He found it among people who study how to run a business. One version had ten stages, from baby to old age. That was more complicated than he needed, so he cut it to six. He began teaching with it about fifteen years ago, and it takes up more of his classes every year.",
+   "clip": {
+    "video_id": "vg6H9248onQ",
+    "start": 523,
+    "end": 649,
+    "title": "Chapter/Session 1: The Search for a Unifying Theory"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "An ice cream seller has ten years of sales in a notebook. Hot Saturdays have always sold out, so he orders double for each one. He's never asked why. Which big idea is he using?",
+   "choices": [
+    {
+     "text": "Past records",
+     "reply": "Right. He can't say why it works, and the records are enough for him. The risk is that a pattern can stop one day, and a notebook won't warn you.",
+     "correct": true
+    },
+    {
+     "text": "Risk and reward",
+     "reply": "That would mean asking for something extra because he might lose out. He isn't weighing a danger here. He's repeating what has always worked.",
+     "correct": false
+    },
+    {
+     "text": "Human nature",
+     "reply": "His customers may be copying each other. But that isn't what he goes by. He looks at ten years of numbers and does the same again.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A coach says his team wins when he shouts. He shouted all evening on Tuesday, and they lost. \"The field was wet,\" he says, \"so that one doesn't count.\" What's he doing?",
+   "choices": [
+    {
+     "text": "Learning from the past, one game at a time",
+     "reply": "That would mean counting every game, and the losses too. He's keeping the wins and throwing the rest away.",
+     "correct": false
+    },
+    {
+     "text": "Explaining away a miss, so his idea can't lose",
+     "reply": "Right. If every loss has an excuse, no result could ever prove him wrong. And then the wins don't prove him right either.",
+     "correct": true
+    },
+    {
+     "text": "Being fair, since a wet field changes a game",
+     "reply": "It does change a game. But would he have mentioned the wet field after a win? An excuse that only turns up after a loss is there to protect the idea.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "You've come to believe that shops on a corner do best. You'd like to know if you're fooling yourself. What would help most?",
+   "choices": [
+    {
+     "text": "Ask other people who believe it too.",
+     "reply": "They'd be glad to agree with you. They may have noticed the same winners and forgotten the same failures.",
+     "correct": false
+    },
+    {
+     "text": "Look for corner shops that failed.",
+     "reply": "Right. If you find plenty, your idea is in trouble. If you search hard and find very few, you've got a better reason to believe it.",
+     "correct": true
+    },
+    {
+     "text": "Find more corner shops that do well.",
+     "reply": "That feels like proof. But you'd find some even if corners made no difference. The ones that don't fit are the ones that can teach you something.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A company is a hundred years old, and that's all you know about it. Which of these would surprise you most?",
+   "choices": [
+    {
+     "text": "A newer company is after its customers.",
+     "reply": "That's daily life at a hundred. It already has the customers that everybody newer would like.",
+     "correct": false
+    },
+    {
+     "text": "It has never made a profit.",
+     "reply": "Right. A young company can live on hope and other people's money for a while. Hardly anything gets to a hundred that way.",
+     "correct": true
+    },
+    {
+     "text": "Its sales hardly grow any more.",
+     "reply": "That's what you'd expect at a hundred. Most of the people who want what it sells are already buying it.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "Two bakeries each made $100,000 this year. One owner took all of it home. The other put every dollar into new ovens. Which guess is best?",
+   "choices": [
+    {
+     "text": "The first owner is probably the greedier one.",
+     "reply": "It can look that way. But if there's nothing left worth building, taking the money home is sensible. Ask how old the bakery is before you judge the owner.",
+     "correct": false
+    },
+    {
+     "text": "The first bakery is probably the older one.",
+     "reply": "Right. An old bakery has most of what it needs, so its profit can go home. A young one still has ovens to buy. Both owners could be doing the right thing.",
+     "correct": true
+    },
+    {
+     "text": "The second bakery is probably the one in trouble.",
+     "reply": "It has no profit left to show, but nothing was lost. The money turned into ovens, and that's what you'd expect from a bakery that's still growing.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

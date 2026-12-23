@@ -1,4 +1,4 @@
-"""TDD tests for Class 1 accounting adjustments, statements, Lab 1.1/1.2 verifiers, and Rung 1 models (#89)."""
+"""The sums behind the two practice labs, checked against what real companies reported."""
 
 import pytest
 
@@ -12,14 +12,7 @@ from core.finance.lab_checks import (
     compute_lab1_2_screen,
     stress_test_revenue_shock,
 )
-from core.finance.simple_models import (
-    compute_revenue_stress,
-    compute_simple_pnl,
-)
-from core.finance.statements import (
-    compute_balance_sheet,
-    compute_cash_flow_statement,
-)
+from core.finance.revenue_stress import compute_revenue_stress
 
 
 def test_lease_capitalization_post_asc842_prevents_double_count_and_captures_hidden_leases() -> None:
@@ -248,147 +241,9 @@ def test_adjustments_validation_and_edge_cases() -> None:
     assert res.adjusted_ebit == 59.0
 
 
-def test_balance_sheet_extended_real_world_fields_reconcile() -> None:
-    """compute_balance_sheet supports ST investments, restricted cash, ROU, lease liabilities, and NCI."""
-    # MSFT FY2026 audited reconciliation ($M)
-    msft = compute_balance_sheet(
-        cash=20935.0,
-        short_term_investments=55908.0,
-        accounts_receivable=80876.0,
-        inventory=1397.0,
-        other_current_assets=48594.0,
-        ppe_net=313076.0,
-        rou_assets=24177.0,
-        intangibles=138260.0,
-        other_noncurrent_assets=75153.0,
-        accounts_payable=42416.0,
-        short_term_debt=9227.0,
-        other_current_liabilities=117182.0,
-        long_term_debt=31067.0,
-        operating_lease_noncurrent=21925.0,
-        finance_lease_liabilities=66594.0,
-        other_long_term_liabilities=27578.0,
-        book_equity=442387.0,
-    )
-    assert msft.current_assets == 207710.0
-    assert msft.total_assets == 758376.0
-    assert msft.current_liabilities == 168825.0
-    assert msft.total_liabilities == 315989.0
-    assert msft.balances is True
-    assert msft.headline_debt == 40294.0
-    assert msft.lease_liabilities == 88519.0
-    assert msft.total_debt == 128813.0
-    assert msft.cash_and_short_term_investments == 76843.0
-    assert msft.net_debt == 51970.0
-    assert msft.invested_capital == 494357.0
-    assert msft.current_ratio == pytest.approx(1.23, abs=0.01)
-    assert msft.quick_ratio == pytest.approx(0.93, abs=0.01)
-
-    # INTC FY2025: restricted cash ($447M) + NCI ($12,079M) reconcile to total assets & parent equity.
-    intc = compute_balance_sheet(
-        cash=14265.0,
-        short_term_investments=23151.0,
-        restricted_cash=447.0,
-        accounts_receivable=3839.0,
-        inventory=11618.0,
-        other_current_assets=10815.0,
-        ppe_net=105414.0,
-        rou_assets=421.0,
-        intangibles=26684.0,
-        other_noncurrent_assets=14775.0,
-        accounts_payable=9882.0,
-        short_term_debt=2499.0,
-        other_current_liabilities=19194.0,
-        long_term_debt=44086.0,
-        operating_lease_noncurrent=391.0,
-        other_long_term_liabilities=9017.0,
-        book_equity=126360.0,
-        noncontrolling_interest=12079.0,
-    )
-    assert intc.balances is True
-    assert intc.total_assets == 211429.0
-    assert intc.cash_and_restricted_cash == 14712.0
-    assert intc.cash_and_short_term_investments == 37416.0
-    assert intc.total_debt == 46976.0
-    assert intc.net_debt == 9560.0
-    assert intc.parent_book_equity == 114281.0
-
-
-def test_cash_flow_statement_sbc_rsu_payout_and_restricted_cash_bridge() -> None:
-    """compute_cash_flow_statement tracks non-cash gains, SBC/RSU-adjusted FCF, payout gap, and ending cash."""
-    # CMG FY2025 ($M): OCF 2,113.9, CapEx 666.3, FCF 1,447.6, SBC 119.5, RSU tax 49.5, Buybacks 2,425.5.
-    cmg = compute_cash_flow_statement(
-        net_income=1535.8,
-        depreciation=361.4,
-        stock_based_comp=119.5,
-        delta_ncwc=-97.2,
-        capex=666.3,
-        buybacks=2425.5,
-        rsu_tax_withholdings=49.5,
-        other_investing_cash=634.9,
-        beginning_cash_and_restricted=778.4,
-    )
-    assert cmg.operating_cash_flow == pytest.approx(2113.9, abs=0.1)
-    assert cmg.free_cash_flow == pytest.approx(1447.6, abs=0.1)
-    assert cmg.sbc_adjusted_fcf == pytest.approx(1328.1, abs=0.1)
-    assert cmg.rsu_tax_adjusted_fcf == pytest.approx(1398.1, abs=0.1)
-    assert cmg.sbc_pct_of_fcf == pytest.approx(8.26, abs=0.02)
-    assert cmg.total_shareholder_payout == pytest.approx(2425.5, abs=0.1)
-    assert cmg.payout_funding_gap == pytest.approx(977.9, abs=0.1)
-    assert cmg.ending_cash_and_restricted == pytest.approx(385.9, abs=0.1)
-
-    # INTC FY2025: non-cash Altera gain ($5,553M) removed in OCF; negative FCF sets sbc_pct_of_fcf to None.
-    intc = compute_cash_flow_statement(
-        net_income=26.0,
-        depreciation=11706.0,
-        stock_based_comp=2434.0,
-        non_cash_gains=5553.0,
-        other_operating_cash=1084.0,
-        capex=14646.0,
-        rsu_tax_withholdings=423.0,
-        beginning_cash_and_restricted=8249.0,
-    )
-    assert intc.operating_cash_flow == 9697.0
-    assert intc.free_cash_flow == -4949.0
-    assert intc.sbc_adjusted_fcf == -7383.0
-    assert intc.rsu_tax_adjusted_fcf == -5372.0
-    assert intc.sbc_pct_of_fcf is None
-
-
-def test_simple_pnl_and_revenue_stress_rung1_analogies() -> None:
-    """Rung 1 simple_pnl and revenue_stress compute exact clinic/shop intuition math and handle edge cases."""
-    # Neighborhood clinic: 1,000 visits @ $150 = $150,000 rev; $45,000 supplies (var); $75,000 rent+staff (fixed).
-    clinic = compute_simple_pnl(
-        revenue=150000.0,
-        variable_costs=45000.0,
-        fixed_costs=75000.0,
-        interest_expense=5000.0,
-        tax_rate=0.20,
-        units_sold=1000.0,
-    )
-    assert clinic.contribution_margin == 105000.0
-    assert clinic.contribution_margin_pct == 70.0
-    assert clinic.operating_profit == 30000.0
-    assert clinic.operating_margin_pct == 20.0
-    assert clinic.pre_tax_profit == 25000.0
-    assert clinic.taxes == 5000.0
-    assert clinic.net_profit == 20000.0
-    assert clinic.breakeven_revenue == pytest.approx(107142.86, abs=0.05)
-    assert clinic.margin_of_safety_pct == pytest.approx(28.57, abs=0.05)
-    assert clinic.degree_of_operating_leverage == 3.5
-    assert clinic.revenue_per_unit == 150.0
-    assert clinic.variable_cost_per_unit == 45.0
-    assert clinic.contribution_per_unit == 105.0
-    assert clinic.breakeven_units == pytest.approx(714.29, abs=0.05)
-
-    # Zero-revenue / non-positive contribution margin edge cases yield None safely.
-    zero_rev = compute_simple_pnl(revenue=0.0, variable_costs=0.0, fixed_costs=1000.0)
-    assert zero_rev.operating_profit == -1000.0
-    assert zero_rev.contribution_margin_pct is None
-    assert zero_rev.breakeven_revenue is None
-    assert zero_rev.degree_of_operating_leverage is None
-
-    # Rung 1 clinic stress: -20% visits cuts profit by 3.5 * 20% = -70% ($30,000 -> $9,000).
+def test_a_drop_in_sales_hits_profit_harder_when_some_costs_stay() -> None:
+    # A clinic: 1,000 visits at $150, with $45,000 of supplies that follow the visits and $75,000 that doesn't.
+    # Its profit moves 3.5 times as much as its sales, so 20% fewer visits take 70% off it.
     stressed = compute_revenue_stress(
         revenue=150000.0,
         variable_costs=45000.0,
@@ -396,6 +251,7 @@ def test_simple_pnl_and_revenue_stress_rung1_analogies() -> None:
         shock_pct=-20.0,
         interest_expense=5000.0,
     )
+    assert stressed.base_ebit == 30000.0
     assert stressed.stressed_revenue == 120000.0
     assert stressed.stressed_ebit == 9000.0
     assert stressed.ebit_change_pct == -70.0
@@ -405,8 +261,11 @@ def test_simple_pnl_and_revenue_stress_rung1_analogies() -> None:
     assert stressed.breaks_operating_profit is False
     assert stressed.breaks_all_in_coverage is False
 
-    with pytest.raises(ValueError, match="tax_rate"):
-        compute_simple_pnl(revenue=100.0, variable_costs=50.0, fixed_costs=20.0, tax_rate=1.5)
+    no_sales = compute_revenue_stress(revenue=0.0, variable_costs=0.0, fixed_costs=1000.0)
+    assert no_sales.base_ebit == -1000.0
+    assert no_sales.base_operating_margin_pct is None
+    assert no_sales.degree_of_operating_leverage is None
+
     with pytest.raises(ValueError, match="shock_pct"):
         compute_revenue_stress(revenue=100.0, variable_costs=50.0, fixed_costs=20.0, shock_pct=-120.0)
 

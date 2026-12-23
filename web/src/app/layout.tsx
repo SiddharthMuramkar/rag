@@ -1,37 +1,18 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
-import "katex/dist/katex.min.css";
+import localFont from "next/font/local";
 import "./globals.css";
-import "./rex-fusion.css";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { THEME_COLOR_LIGHT, THEME_INIT_SCRIPT } from "@/components/theme/themeScript";
-import { SITE_DESCRIPTION } from "@/copy/landing";
+import { SITE_DESCRIPTION, SITE_TITLE } from "@/copy/landing";
 import { NAV } from "@/copy/strings";
 import { isAuthEnforced, isWorkosAuthConfigured } from "@/lib/auth/config";
 
-// Inter Tight for display headings & wordmark (variable: supports 550/600/650),
-// Inter for UI & body copy, JetBrains Mono for tabular finance metrics & work-order metadata.
-const display = Inter_Tight({
-  subsets: ["latin"],
-  variable: "--font-display-face",
-  display: "swap",
-});
-
-const ui = Inter({
-  subsets: ["latin"],
-  variable: "--font-ui",
-  display: "swap",
-});
-
-const data = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-data",
-  display: "swap",
-});
-
-const SITE_TITLE = "Diversified — Learn Finance, Step by Step";
+// One font for everything: Inter, cut down to the weights and letters the site uses. Titles only sit closer together.
+// It ships with the site (SIL OFL, see ./fonts), so a build never waits for Google. To make the file again:
+//   fonttools varLib.instancer <inter-latin-wght-normal.woff2 from @fontsource-variable/inter> wght=400:700 -o i.ttf
+//   pyftsubset i.ttf --unicodes='*' --layout-features=kern,tnum,calt,ccmp,locl,mark,mkmk,case --flavor=woff2
+const inter = localFont({ src: "./fonts/inter-latin-400-700.woff2", weight: "400 700", variable: "--font-ui", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://shipped-it.dev"),
@@ -46,7 +27,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     // suppressHydrationWarning: the pre-paint script may apply dark class & data-theme before hydration.
     <html
       lang="en"
-      className={`${display.variable} ${ui.variable} ${data.variable}`}
+      className={inter.variable}
       suppressHydrationWarning
     >
       <head>

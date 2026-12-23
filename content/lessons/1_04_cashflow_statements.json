@@ -1,0 +1,533 @@
+{
+ "session_id": "session.1_04_cashflow_statements",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Both clinics have $40,000 more. One is in trouble.",
+   "concept_ids": [
+    "concept.cash_flow_statement"
+   ],
+   "opening": [
+    "Look at your bank statement. Every line has one of three reasons. Everyday life, like pay and groceries. Something that lasts, like a car. A loan, taken out or paid back.",
+    "A company's cash flow statement, the page that explains its bank balance, sorts money the same way. Running the business is **operations**. Buying things that last is **investing**. Lenders and owners come under **financing**. Both clinics ended the year $40,000 up. Switch between them."
+   ],
+   "simpler": "Rosa and Tom each have $20 more tonight than this morning. Rosa sang at a birthday party. Tom spent $30 at the movies and borrowed $50 from his brother. Count the money and they look the same. Ask where it came from, and you'd only want to be one of them.",
+   "scene": {
+    "title": "Two clinics, one year of cash",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "who",
+      "label": "Which clinic?",
+      "options": [
+       {
+        "value": "a",
+        "label": "Clinic A"
+       },
+       {
+        "value": "b",
+        "label": "Clinic B"
+       }
+      ],
+      "start": "a"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "bridge",
+     "start": {
+      "label": "Start of the year",
+      "value": "60000",
+      "tone": "auto"
+     },
+     "moves": [
+      {
+       "label": "Running it",
+       "value": "pick(who,\"a\",90000,\"b\",-50000)",
+       "tone": "auto"
+      },
+      {
+       "label": "New equipment",
+       "value": "pick(who,\"a\",-30000,\"b\",-10000)",
+       "tone": "auto"
+      },
+      {
+       "label": "Lenders and owners",
+       "value": "pick(who,\"a\",-20000,\"b\",100000)",
+       "tone": "amber"
+      }
+     ],
+     "end_label": "End of the year",
+     "fmt": "$"
+    },
+    "say": [
+     {
+      "when": "who==\"b\"",
+      "text": "Running it **used up $50,000**. A $100,000 loan is the only reason its bank balance looks fine."
+     },
+     {
+      "text": "Patients brought in **$90,000**. That paid for new equipment, and there was some left for the owner."
+     }
+    ],
+    "task": {
+     "text": "Find the clinic that would be broke without a loan.",
+     "done": "who==\"b\""
+    }
+   },
+   "question": {
+    "prompt": "A shop's bank balance went up by $30,000 this year. Which piece of news should worry you?",
+    "choices": [
+     {
+      "text": "It spent $20,000 on new shelves.",
+      "reply": "That money left the bank, and the balance still went up. So something else brought in more than enough. Check that it wasn't a loan.",
+      "correct": false
+     },
+     {
+      "text": "It borrowed $80,000 during the year.",
+      "reply": "Right. Without the loan it would be $50,000 down. The balance looks good because somebody lent it the money, and that has to go back.",
+      "correct": true
+     },
+     {
+      "text": "Its owner took $10,000 home.",
+      "reply": "The balance went up even after that. If customers paid for it all, the shop is doing well. The thing to ask is where the money came from.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can look at why a bank balance moved, and tell a healthy year from a borrowed one.",
+   "notes": "Invented clinics, $ thousands. A: 60 + 90 - 30 - 20 = 100. B: 60 - 50 - 10 + 100 = 100. Without the loan, B would end the year with exactly nothing. Full names: cash flows from operations, from investing, from financing. He points out that on this page a plus always means cash in and a minus cash out, and that it looks at the business through its owners' eyes, because it starts from net income. Interest on loans counts in operations, not financing. Borrowing isn't bad in itself: young companies need outside money to grow. It's a warning when running the business keeps using up cash and nothing is about to change.",
+   "clip": {
+    "video_id": "XobT12fvkXc",
+    "start": 90,
+    "end": 139,
+    "title": "Session 4: The Statement of Cash Flows"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Your clinic can double and still run out of cash",
+   "concept_ids": [
+    "concept.working_capital",
+    "concept.accrual_vs_cash"
+   ],
+   "opening": [
+    "Good news: your clinic gets busier every month. More patients need more gloves, medicine and tests, and you pay for those now. Their insurers pay you months later.",
+    "So a clinic that grows fast can make more than ever and have less in the bank. The cash stuck in supplies and unpaid bills is called **working capital**. Grow faster, and more of it gets stuck. Drag the dot and find out how fast is too fast."
+   ],
+   "simpler": "You bake 10 cakes for a café that pays next month. The butter and eggs cost you $30 today, and that's fine. Then the café wants 100 cakes. Now it's $300 today, and there's $80 in your wallet. The order would make you rich, if you could afford to start.",
+   "scene": {
+    "title": "Growing faster, with less in the bank",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "grow",
+      "label": "How much your clinic grows this year",
+      "min": 0.0,
+      "max": 1.5,
+      "step": 0.1,
+      "start": 0.2,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "profit",
+      "formula": "round(120000*(1+grow))"
+     },
+     {
+      "id": "stuck",
+      "formula": "round(240000*grow)"
+     },
+     {
+      "id": "cash",
+      "formula": "profit-stuck"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "How much your clinic grows",
+      "lo": "0",
+      "hi": "1.5",
+      "fmt": "%"
+     },
+     "y": {
+      "label": "Money",
+      "lo": "-80000",
+      "hi": "400000",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "Your profit",
+       "y": "120000*(1+x)",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "Reaches the bank",
+       "y": "120000*(1+x)-240000*x",
+       "tone": "green",
+       "dashed": false,
+       "fill": true
+      }
+     ],
+     "dots": [
+      {
+       "x": "grow",
+       "line": 1,
+       "label": "{cash|+$bigs}"
+      }
+     ],
+     "zones": [
+      {
+       "lo": "0",
+       "hi": "1",
+       "label": "Cash comes in",
+       "tone": "green"
+      },
+      {
+       "lo": "1",
+       "hi": "1.5",
+       "label": "Cash runs out",
+       "tone": "red"
+      }
+     ],
+     "drag": "grow"
+    },
+    "say": [
+     {
+      "when": "grow==0",
+      "text": "No growth, so nothing new gets stuck. All **$120,000** you made after tax reaches the bank."
+     },
+     {
+      "when": "abs(grow-1)<0.01",
+      "text": "Twice the patients and twice the profit, and **not one dollar** reaches the bank."
+     },
+     {
+      "when": "grow>1",
+      "text": "You made {profit|$}, your best year ever. Your bank account is **{abs(cash)|$} emptier**. You'd need savings or a loan."
+     },
+     {
+      "text": "You make {profit|$}, and {stuck|$} gets stuck in unpaid bills. **{cash|$}** reaches the bank."
+     }
+    ],
+    "task": {
+     "text": "Grow until nothing at all reaches the bank.",
+     "done": "cash<=0"
+    }
+   },
+   "question": {
+    "prompt": "A small furniture maker gets its biggest order ever, from a hotel chain that pays 90 days after delivery. What should it check before saying yes?",
+    "choices": [
+     {
+      "text": "Nothing. Its biggest order ever is good news.",
+      "reply": "It's good news on paper. Drag the dot to the right and watch what a sudden jump in work does to the bank.",
+      "correct": false
+     },
+     {
+      "text": "Is the profit on each piece big enough?",
+      "reply": "Worth checking, and it still wouldn't be enough. A big profit that arrives in three months can't pay this Friday's wages.",
+      "correct": false
+     },
+     {
+      "text": "Can it pay for wood and wages until the hotel pays?",
+      "reply": "Right. The order may be very profitable. The cash goes out now and comes back in three months, and a good business can fail in between.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can explain how a growing, profitable business runs out of cash, and spot it coming.",
+   "notes": "Your clinic's grown-up year: sales 600,000, profit after tax 120,000 (20% of sales). Assumed here: cash equal to 40% of any extra sales gets stuck, because insurers pay about five months late. Cash = 120,000 x (1 + growth) - 240,000 x growth, which is zero when the clinic doubles. At 150% growth: profit 300,000, cash -60,000. His version: non-cash working capital = what customers owe plus stock on the shelf, less what you owe suppliers. When it goes up, cash goes down. He calls it the residue of accrual accounting. Paying suppliers later has the opposite effect: it saves cash for now. How much gets stuck depends on the trade.",
+   "clip": {
+    "video_id": "XobT12fvkXc",
+    "start": 210,
+    "end": 295,
+    "title": "Session 4: The Statement of Cash Flows"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "How can an owner take home more than the clinic made?",
+   "concept_ids": [
+    "concept.cash_flow_statement",
+    "concept.capex_and_reinvestment",
+    "concept.working_capital"
+   ],
+   "opening": [
+    "A clinic made $120,000 last year, after tax. Its owner took home $130,000. She didn't borrow and didn't touch her savings. Here's a clue: some costs take no cash, like your scanner's yearly slice for wear.",
+    "Start from profit, and add back the costs that took no cash. Take off what's stuck in unpaid bills and what goes into new equipment. What's left is the cash an owner could take out, called **free cash flow**."
+   ],
+   "simpler": "You made $100 driving your taxi this week, after counting $20 for wear on the car. Nobody asked you for that $20, so you're holding $120. The car needs a $50 tire by Monday. So $70 is yours to spend. Skip the tire and you could spend all $120, once.",
+   "scene": {
+    "title": "From profit to what the owner can take",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "equip",
+      "label": "Spend on new equipment",
+      "min": 0.0,
+      "max": 130000.0,
+      "step": 10000.0,
+      "start": 40000.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "free",
+      "formula": "130000-equip"
+     }
+    ],
+    "view": {
+     "kind": "receipt",
+     "heading": "The clinic's year",
+     "lines": [
+      {
+       "label": "Profit after tax",
+       "value": "120000",
+       "role": "plus",
+       "term": "net income"
+      },
+      {
+       "label": "Wear that took no cash",
+       "value": "20000",
+       "role": "plus",
+       "term": "depreciation"
+      },
+      {
+       "label": "Stuck in unpaid bills",
+       "value": "10000",
+       "role": "minus",
+       "term": "working capital"
+      },
+      {
+       "label": "New equipment",
+       "value": "-equip",
+       "role": "plus",
+       "term": "capital spending"
+      },
+      {
+       "label": "The owner can take",
+       "value": "free",
+       "role": "total",
+       "term": "free cash flow"
+      }
+     ],
+     "fmt": "$"
+    },
+    "say": [
+     {
+      "when": "equip==0",
+      "text": "That's how: **buy nothing new**. But $20,000 of equipment wore out, and nothing replaced it."
+     },
+     {
+      "when": "equip<20000",
+      "text": "The owner can take {free|$}. Less is replaced than wears out, so the clinic **runs down**."
+     },
+     {
+      "when": "equip==20000",
+      "text": "It replaces exactly what wore out. The clinic **stands still**, and the owner can take {free|$}."
+     },
+     {
+      "when": "equip>=110000",
+      "text": "The clinic made $120,000, and so much goes back in that the owner can take **{free|$}**."
+     },
+     {
+      "text": "More goes in than wore out, so the clinic **grows**. The owner can take {free|$}."
+     }
+    ],
+    "task": {
+     "text": "Find out how the owner took home $130,000.",
+     "done": "free>=130000"
+    }
+   },
+   "question": {
+    "prompt": "A laundromat made $60,000, after counting $15,000 for wear on its machines. It also bought new washers for $50,000. How much could its owner take out without borrowing?",
+    "choices": [
+     {
+      "text": "$60,000",
+      "reply": "That's the profit, and it does belong to the owner. But $50,000 of this year's cash has already turned into washers.",
+      "correct": false
+     },
+     {
+      "text": "$25,000",
+      "reply": "Right. $60,000, plus $15,000 that took no cash, less $50,000 for the washers. Take more than that, and the rest has to come from savings or a loan.",
+      "correct": true
+     },
+     {
+      "text": "$10,000",
+      "reply": "That takes off the new washers. It forgets that $15,000 of the costs was wear, and nobody had to be paid for it this year.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can start from profit and work out what an owner could safely take home.",
+   "notes": "An invented clinic with the numbers of your own grown-up year: profit after tax 120,000. At the start of the slider it puts 30,000 back in (40,000 of equipment, less 20,000 of wear, plus 10,000 of unpaid bills) and 90,000 is free. He calls this a potential dividend: what a company could pay out, whether or not it does. Full name: free cash flow to equity. Loans matter too: new borrowing adds to it and paying loans back takes away; this clinic does neither. For a company, 'new equipment' also means buying other businesses for cash, less anything it sells. His test of growth: a growing company should spend much more on equipment than wears out.",
+   "clip": {
+    "video_id": "XobT12fvkXc",
+    "start": 698,
+    "end": 781,
+    "title": "Session 4: The Statement of Cash Flows"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Growing, or wearing out?",
+   "text": "Find two numbers: what a company spent on new equipment, and how much of its old equipment wore out. In 2019, Coca-Cola spent about $2.1 billion and wore out about $1.4 billion. A company that's growing fast should spend far more than it wears out. One that spends less is slowly running down.",
+   "clip": {
+    "video_id": "XobT12fvkXc",
+    "start": 387,
+    "end": 431,
+    "title": "Session 4: The Statement of Cash Flows"
+   }
+  },
+  {
+   "title": "Two ways to hand cash to owners",
+   "text": "A dividend goes to every owner. A buyback pays only the owners who sell their shares. The others get no cash, but each of them now owns a bigger piece. For the company it's the same: cash goes out. Since the 1980s, American companies have leaned more and more toward buybacks.",
+   "clip": {
+    "video_id": "XobT12fvkXc",
+    "start": 619,
+    "end": 698,
+    "title": "Session 4: The Statement of Cash Flows"
+   }
+  },
+  {
+   "title": "The billion-dollar deal that moves no cash",
+   "text": "One company can buy another and pay with its own shares. No cash moves, so the cash flow statement shows nothing, even if the deal is worth billions. When a company suddenly gets much bigger and that page stays quiet, look for a deal paid for in shares.",
+   "clip": {
+    "video_id": "XobT12fvkXc",
+    "start": 432,
+    "end": 462,
+    "title": "Session 4: The Statement of Cash Flows"
+   }
+  },
+  {
+   "title": "Where did the interest go?",
+   "text": "The last part of a cash flow statement shows loans arriving and loans being paid back. The interest isn't there. This page starts from profit, and interest was taken off before profit was worked out. So it's already counted. Take it off again and you've counted it twice.",
+   "clip": {
+    "video_id": "XobT12fvkXc",
+    "start": 505,
+    "end": 548,
+    "title": "Session 4: The Statement of Cash Flows"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A three-year-old company is growing fast, losing money and opening new offices. Where is its cash most likely coming from?",
+   "choices": [
+    {
+     "text": "From selling old equipment",
+     "reply": "A three-year-old company doesn't have much old equipment. It's busy buying new things.",
+     "correct": false
+    },
+    {
+     "text": "From lenders and new owners",
+     "reply": "Right. Running it uses up cash and so do the offices. Something has to fill the gap, and at that age it's usually money from outside.",
+     "correct": true
+    },
+    {
+     "text": "From its customers",
+     "reply": "They bring in some. But it's losing money, so what they pay doesn't even cover the cost of running it.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "A café sells its old oven for $2,000. Where does that money go on its cash flow statement?",
+   "choices": [
+    {
+     "text": "With things that last, as cash coming in",
+     "reply": "Right. Buying an oven is money out in that part of the page. Selling one is money in, in the same part.",
+     "correct": true
+    },
+    {
+     "text": "With running the café, because it's a sale",
+     "reply": "It's a sale, but the café sells coffee. Selling the oven doesn't tell you how good the coffee business is.",
+     "correct": false
+    },
+    {
+     "text": "With lenders and owners, because it's extra",
+     "reply": "Nobody lent it and no owner put it in. The café swapped a thing it had for cash.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Your shop's shelves are fuller than a year ago, and you now pay your suppliers later. What does each one do to your cash?",
+   "choices": [
+    {
+     "text": "Both use it up, because both mean more to pay for.",
+     "reply": "Fuller shelves do. Paying suppliers later works the other way: the money stays in your bank until the bill is due.",
+     "correct": false
+    },
+    {
+     "text": "Fuller shelves add to it. Paying later uses it up.",
+     "reply": "Full shelves feel like wealth. But you had to pay for what's on them, and it's cash again only when somebody buys it.",
+     "correct": false
+    },
+    {
+     "text": "Fuller shelves use it up. Paying later saves it for now.",
+     "reply": "Right. Everything on the shelf is cash you've already spent. Every bill you haven't paid yet is cash you still have.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "A builder doubled its work last year and ran short of cash. This year it stopped growing, and cash is pouring in. What's the likeliest reason?",
+   "choices": [
+    {
+     "text": "Its profit must have doubled again.",
+     "reply": "It stopped growing, so that's unlikely. Cash and profit can move in opposite directions, and here they did.",
+     "correct": false
+    },
+    {
+     "text": "It must have taken out a big loan.",
+     "reply": "That could fill the bank too. But a business that stops growing has a simpler reason: last year's bills are finally being paid.",
+     "correct": false
+    },
+    {
+     "text": "Last year's bills are finally paid.",
+     "reply": "Right. Growth had tied up its cash in materials and unpaid bills. Now that comes back, and nothing new takes its place.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A bus firm's buses wear out by about $2 million a year. For five years it has spent $1 million a year on new ones. What would you expect to find?",
+   "choices": [
+    {
+     "text": "Old buses, and a big bill on the way",
+     "reply": "Right. It used up $10 million of buses and bought $5 million. The owners may have enjoyed some good years, and the missing half is still to be paid.",
+     "correct": true
+    },
+    {
+     "text": "A growing firm, since it buys buses every year",
+     "reply": "It does keep buying. But it uses up twice as much as it buys, so each year there's less bus left.",
+     "correct": false
+    },
+    {
+     "text": "The same firm as before, since it replaces buses",
+     "reply": "It replaces half of what wears out. To stand still, it would have to spend about $2 million a year.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

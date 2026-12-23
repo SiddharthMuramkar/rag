@@ -305,7 +305,7 @@ export function RetrievalPlayground() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--paper)] text-[var(--ink)]">
-      <header className="lg-glass-bar sticky top-0 z-40 min-h-[56px] w-full">
+      <header className="sticky top-0 z-40 min-h-[56px] w-full border-b border-[var(--rule)] bg-[var(--paper)]">
         <div className="mx-auto flex min-h-[56px] w-full max-w-[1160px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-2">
           <div className="flex items-center gap-3">
             <Link href="/" className="inline-flex items-center">
@@ -323,10 +323,10 @@ export function RetrievalPlayground() {
               Curriculum
             </Link>
             <Link
-              href="/dev/widgets"
+              href="/dev/traces"
               className="rounded-full border border-[var(--rule)] px-3 py-1 font-mono text-[11.5px] text-[var(--ink-2)] hover:border-[var(--blue)] hover:text-[var(--blue)]"
             >
-              /dev/widgets
+              /dev/traces
             </Link>
             <ThemeToggle />
             <AuthNavControl variant="header" />

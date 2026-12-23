@@ -1,358 +1,526 @@
-# Diversified v2 — Product & Architecture Specification
+# Diversified: the spec
 
-> **Status:** Locked — ready for implementation handoff ([Diversified v2: Beginner-First Finance Tutor & Left-Pane Visual System](https://github.com/SiddharthMuramkar/rag/issues/66) · [Lock the Diversified v2 Product and Architecture Spec and migration map](https://github.com/SiddharthMuramkar/rag/issues/84)).
-> **Cutover status:** Promoted from `docs/SPEC-v2.md` to canonical root `SPEC.md` (alongside `ARCHITECTURE.md`, `README.md`, `PROGRESS.md`, `CLAUDE.md`, and `tests/test_docs_paths.py`).
-> **Canonical vocabulary:** [GLOSSARY.md](GLOSSARY.md) (**Learner**, **Class**, **Lesson**, **Abstraction Ladder**, **Learning Goal**, **Tutor**, **Visual**, **Mastery Test**, **Real-World Lab**, **Anchor Company**, **Decision Brief**, **Concept Map**, **Refresh Queue**).
-> **Architecture Decision Records:**
-> - [ADR-0001](docs/adr/0001-a2ui-wire-semantics-native-renderer.md) — A2UI v1.0 wire semantics in a thin native React 19 renderer
-> - [ADR-0002](docs/adr/0002-lithosai-tiered-inference-and-native-event-streaming.md) — LithosAI-primary tiered inference with `NativeOutput` over `agent.run_stream_events()`
-> - [ADR-0003](docs/adr/0003-hybrid-tiered-beginner-retrieval-and-corpus-pipeline.md) — Native Pinecone hybrid search, confidence-tiered cascade retrieval, and deterministic Lab filing isolation
-> - [ADR-0004](docs/adr/0004-deterministic-cross-class-memory-and-spaced-recall.md) — Structured deterministic cross-Class memory and non-demoting expanding spaced recall
+Version 3.2, 23 December 2026. It describes what is built. If the product and this file disagree, one of them is a bug.
 
 ---
 
-## 1. Product Goal, Guardrails & Scope
+## 1. What we are building
 
-Diversified v2 evolves the existing repository into a beginner-first, desktop-first finance learning environment built on Prof. Aswath Damodaran's seven-**Class** syllabus (163 core **Lessons**, 76 concepts). A zero-finance adult **Learner** builds intuition from everyday business questions through interactive left-pane **Visuals** to real SEC filings, isolated **Mastery Tests**, and multi-**Class** **Real-World Labs** on a persistent **Anchor Company**.
+**Someone who has never read a balance sheet opens a lesson on their phone, finishes it in about eight minutes, can explain the idea to a friend, and wants the next one.**
 
-This specification proves the complete reusable system deeply on **Class 1 (Accounting)** (12 **Lessons**, 10 **Mastery Tests**, 2 **Real-World Labs**, Core-8 company library, 24 Trap Cards) while locking the 7-**Class** progression, DAG, memory, and rollout architecture.
+Diversified teaches Prof. Aswath Damodaran's seven courses (163 lessons) to complete beginners. It keeps his syllabus, his order and his reasoning. It throws away the lecture format.
 
-### Hard Invariants & Anti-Requirements
-- **Zero LLM financial arithmetic:** Every displayed financial figure computes deterministically in stdlib-only `core/finance/` (and parity-tested TypeScript mirrors for 60 fps browser controls). Output components accept only `/computed/*` `@path` bindings, never LLM-emitted numeric literals.
-- **Strict assessment isolation:** `assessment/` and `/test/:assessmentId` never import `agent/`, `retrieval/`, or `labs/`. Isolated **Mastery Tests** remain the sole path to `solid` mastery.
-- **No gamification (`AGENTS.md`):** Zero streaks, badges, points, leaderboards, or countdown timers anywhere in domain, API, or UI.
-- **Zero silent fallbacks or placeholder data:** No implicit `OPENAI_API_KEY` env sniffing, no silent `offline` production defaults, no unverified filing figures or `foo`/`bar` fixtures.
-- **Zero new runtime dependencies:** Keep `scripts/check_guardrails.py` dependency allowlists/banlists intact (`zod 3.x`, no `@a2ui/react`, no `a2ui-agent-sdk`, no chart/state/ORM libraries, no `pydantic-evals`).
+Every lesson is three steps. Every step has exactly five things:
 
-### Out of Scope for Class 1 v2 Ship Milestone (Phases v2.0–v2.5)
-- Lesson-by-lesson re-authoring of Classes 2–7 (deferred to Phase v2.6; Classes 2–7 remain runnable on frozen `v1_beats` + legacy `widgets/` fallback with zero breakage).
-- Mobile-first UI redesign (desktop two-pane **Visual** left / **Tutor** right is the primary target; existing responsive Playwright checks remain non-regressing).
-- Billing, payments, WorkOS auth, `api/entitlements.py`, and `/history` plumbing changes.
-- Live arbitrary-ticker SEC/market APIs (all **Real-World Labs** run on frozen, verified SEC EDGAR Form 10-K snapshots in-repo).
+1. **One idea**, in plain English.
+2. **One picture** you can play with.
+3. **One thing to try** in that picture, so nobody wonders what to do with it.
+4. **One question**, with an instant reply to whatever you pick.
+5. **One clip**: the exact minute or two where the professor explains this idea.
 
----
+After the third step come two things nobody has to do: **Also in this lecture**, two to four short extras for the curious, so nothing worthwhile in the lecture is lost, and a **short test** of five questions.
 
-## 2. Pedagogy, Workspace Experience & Class 1 Blueprint
+Around that sits one patient tutor who can see your picture, your step and your answers, and who will answer anything.
 
-### 2.1 Desktop Workspace & Abstraction Ladder
-The desktop two-pane workspace places one calm focal **Visual** on the left and the **Tutor** conversation on the right, with a quiet collapsible **Visual history strip** for glancing back after tangents, plus `Sources (N)` and `Expand` in the stage header.
+### Who it is for
 
-Every v2 **Lesson** follows one concrete business question across the three-rung **Abstraction Ladder**:
-1. **Rung 1 — Everyday mental model:** Plain English first (no upfront jargon), anchored on a recurring everyday scenario (the neighborhood clinic across Class 1).
-2. **Rung 2 — Interactive Visual & evidence:** The **Learner** manipulates 1–2 simple controls, predicts changes, and sees deterministic outputs before formal terminology lands.
-3. **Rung 3 — Damodaran's framework & sourced exhibit:** Apply the exact same reasoning to Damodaran's framework and verified public-company exhibits.
+A smart, busy adult with zero finance. Think of a doctor who runs a clinic, or a designer who has started freelancing. They are quick, easily bored, and quietly worried that finance is not for them. They have never heard the word "equity" used about anything but fairness. They will leave the first time they feel stupid.
 
-**Pacing & Learning Goals contract:**
-- **Learner-controlled movement:** The **Tutor** offers rungs in order and recommends advancing once it observes understanding; the **Learner** can continue, jump ahead, or revisit any rung at any time. The **Tutor** never autonomously advances rungs or forces a **Mastery Test**.
-- **Background Learning Goals:** Each **Lesson** declares 2–4 observable **Learning Goals** aligned to its assessed objectives. Valid evidence is a correct explanation, a reasoned prediction, or a meaningful **Visual** action demonstrating the concept. Hollow *"I get it"*, raw control toggles, or echoing a revealed answer never verify a goal.
-- **Adaptive brevity:** Retire v1 fixed `80`/`120`-word hard caps. Default replies stay concise (1–3 short scannable paragraphs), expanding only on confusion or explicit *"Dig deeper"*. On confusion, try a fresh angle, simplify the **Visual**, or decompose down to the missing prerequisite and bridge back.
-- **Tangents with return point:** Out-of-**Class** questions trigger a bounded `retrieve_source` call with `preview_only=True`: give a 2–3 sentence plain-English preview (no unexplained MBA formulas) and offer an explicit return to the current **Lesson** point.
-- **Wrap-up & optional practice:** Each tested **Lesson** offers 1–2 optional, ungraded practice questions with fresh inputs and immediate **Tutor** feedback before the **Learner** explicitly starts the isolated **Mastery Test**. On unlocked tested **Lessons**, the **Learner** may jump to wrap-up, skip optional practice, and start the **Mastery Test** explicitly even with unverified goals. Non-test **Lessons** (`1_00`, `1_01`) complete directly at wrap-up.
-
-### 2.2 Class 1 (Accounting) 12-Lesson Blueprint
-All 12 Accounting **Lessons** match Damodaran's sequence 1:1 (`content/sessions/track_1_accounting.json`, migrated to `pedagogy_version="v2_ladder"`). Every *Illustrations* **Lesson** opens with a short, independent filing question and adds a second company when teaching a specific distinction:
-
-| Session ID | Lesson | Rung 1 · Everyday question | Rung 2 · Focal Visual & evidence | Rung 3 · Damodaran framework / exhibit | Optional practice |
-| --- | --- | --- | --- | --- | --- |
-| `1_00` | **Preview: Why Accounting Matters in Finance** | We treated a patient today. What changes when they pay next week? | `clinic_scenario`: toggle invoice & collection; explain why cash rises at collection and profit stays put. | Accounting as a record of events; map clinic assets to creditor and owner claims. | — *(no Test)* |
-| `1_01` | **Financial Statements: An Overview** | Where do I look for what the clinic owns, owes, earned, and collected? | `statement_sorter` + `three_statements`: sort items into the 3 statements and trace one invoice across them. | Coca-Cola FY2019 revenue, receivables, and cash-flow reconciliation. | — *(no Test)* |
-| `1_02` | **Income Statements: Measuring Profits** | When does the clinic earn a prepaid fee? | `accrual_vs_cash`: move service date; classify supplies, interest, and equipment; explain profit effect. | Coca-Cola FY2019 revenue-to-net-income waterfall (gross profit, operating profit, EBITDA). | Prepaid maintenance contract. |
-| `1_02a` | **Income Statements: Illustrations** | How can a business make money on each sale and still lose money overall? | `three_statements` / `ComparisonTable`: compare expense shares and identify the driver. | Peloton and Coca-Cola margins (operating costs, financing, tax effects). | Margin gap between two fictional retailers. |
-| `1_03` | **Balance Sheets: Asset Base and Debt Due** | What does the clinic own and owe after financing equipment? | `clinic_scenario` / `EquationBar`: add equipment + loan; explain what balances and ages. | Coca-Cola assets, debt, equity, goodwill, and working capital. | Classify effects of a garage buying a lift. |
-| `1_03a` | **Balance Sheets: Illustrations** | How can a company have cash and negative book equity? | `three_statements` funding stack: identify which claims create the deficit. | Peloton 2019 S-1 cash, liabilities, redeemable preferred stock, stockholders' deficit; Netflix content assets for second read. | Fictional distributor deficit & working capital. |
-| `1_04` | **Cash Flow Statements: Cash In and Out** | The clinic made a profit. Where did the cash go? | `accrual_vs_cash` / `ChartSeries` waterfall: reconcile profit to operating cash; classify equipment, borrowing, owner payouts. | Coca-Cola operating, investing, and financing cash flows. | Trace an inventory purchase and cash distribution. |
-| `1_04a` | **Cash Flow Statements: Illustrations** | How can a profitable company need outside funding? | `three_statements` cash-flow view: point to lines explaining gap and funding. | Netflix FY2019 content spending & financing; compare Coca-Cola on stage & payouts. **Post-Test:** offer optional **Lab 1.1** alongside `1_05`. | Diagnose a fictional publisher's cash shortfall. |
-| `1_05` | **Accounting Inconsistencies & Consequences** | What changes when an expense benefits the business for years? | `accounting_cleanup`: toggle reported vs adjusted views; explain moves in earnings, assets, debt. | Damodaran's treatment of R&D, leases, stock pay, and deferred taxes. | Classify a software trial and lease commitment. |
-| `1_05a` | **Accounting Inconsistencies: Illustrations** | How much does an adjustment change the picture? | `accounting_cleanup`: explain how R&D capitalization and lease treatment move profit and capital. | Damodaran's Amgen R&D exhibit (`session5A.pdf#page=8`) + fresh lease schedule (showing already-recognized liabilities so commitments count once); Peloton SBC addback separately. | Adjust a fictional company's R&D and lease figures. |
-| `1_06` | **Financial Ratios: Margins, Returns, Leverage & Coverage** | Which numbers tell me whether a shop can cover its interest? | `ratio_stress`: choose numerator & denominator; explain what each ratio answers. | Coca-Cola examples for margins, returns, turnover, leverage, and coverage. | Pick the right measure for a wholesaler's lender. |
-| `1_06a` | **Financial Ratios: Illustrations** | Can interest coverage look healthy while near-term liquidity looks tight? | `ratio_stress`: compute core ratios; defend one finding with two figures and one caveat. | Coca-Cola and Netflix contrasting coverage & liquidity readings. **Post-Test:** route into **Lab 1.2** (Class 1 gate). | Explain one strength and one risk in a fictional filing. |
-
-**Mandatory Class 1 exhibit verification fixes before authoring:**
-- Verify all exhibit lines, dates, forms, and units against primary filings (`real_statements.json` currently mislabels Netflix FY2019 combined noncurrent liabilities as long-term debt — fix from Netflix FY2019 10-K while preserving operating classification of content cash flows).
-- Ground `1_05a` in Damodaran's Amgen R&D exhibit and a fresh post-ASC-842 lease schedule showing already-recognized lease liabilities explicitly so commitments are never double-counted.
-- Expand `content/datasets/real_statements.json` from 3 (`KO`, `NFLX`, `PTON`) to all **8** Damodaran `2A`–`6A` slide companies (`+ Toyota, Total, HSBC, Dr. Reddy's, Nordstrom`), keeping `Navistar` and `Google` strictly inside isolated `assessment/` transfer tests.
-
-### 2.3 Isolated Mastery Test Bridge & Fresh Retakes
-- **Damodaran fidelity:** Preserve Damodaran's reasoning and expected answers across the 681-item bank (`content/items/track_{1..6}_items.json`). Restore missing exhibits and explain incidental jargon where doing so leaves the tested skill intact. Hold any item referencing an unrestored exhibit out of the selectable pool (`active=False` / gated check). Attribute Diversified-authored equivalents/tests explicitly via `provenance: Literal["damodaran", "diversified_authored"]`.
-- **Fresh Accounting retakes:** Every one of the 10 tested Class 1 **Lessons** ships **Form A + Form B disjoint pools** (same objectives, comparable difficulty, offline-authored & reviewed equivalents where Damodaran's raw pool is thin). Freeze sampled items before the attempt begins. Once both forms have been seen, flag repeats and permit further attempts.
-- **Grading & `AssessmentItem.role` split:** Preserve `PASS_THRESHOLD_FRACTION = (2, 3)` (`>= 2/3`) on non-critical objectives and `100%` on `critical=True` objectives. Every frozen test item carries `role: Literal["current_lesson", "interleaved_review"]` (at most 1 overdue `interleaved_review` item per test when a suitable item exists):
-  - Only `current_lesson` items determine **Lesson** pass/fail and `solid` certification.
-  - Passing `interleaved_review` increments `mastery.review_stage += 1`, restores confidence, and resolves active misconceptions.
-  - Missing `interleaved_review` **preserves earned `solid` mastery**, resets `review_stage = 0` and `confidence = 0.35`, sets `decay_due_at = now` (surfacing immediately in the calm **Refresh Queue**), and writes an `active` misconception entry.
-- **Post-submit review:** Submitted results own official Damodaran solutions and rubric justifications. Offer optional **Review with Tutor** on any missed item (even after passing), passing only the missed concept and target **Lesson** rung (earlier-**Lesson** misses route back to the earlier **Lesson**) so the **Tutor** reteaches with a fresh example without seeing the test's answer key.
-
-### 2.4 Real-World Lab Loop, Core-8 Library & Class 1 Trap Cards
-**Real-World Labs** put the **Learner** in a real business/investor decision seat across 17 milestones (2–3 per **Class**). Every Lab runs inside `/learn/lab/[labId]` using the same desktop two-pane shell (`lab_workspace` left **Visual** + **Tutor** right):
-
-- **Phase 1 — Investigate & Commit** (**Learner**-driven, optional Socratic hints via `tutor` `none`):
-  1. **Spot in the Filing:** Click/tag exact structured filing lines across **Anchor Company** + fixed contrast peer (`ComparisonTable` Filing Table mode).
-  2. **Test & Adjust:** Run deterministic accounting cleanups, toggles, or stress sliders (`core/finance/` via 60 fps TS mirrors + `POST /api/finance/compute`).
-  3. **Commit a Call:** Select a concrete verdict pinned to 2–3 `/computed/*` evidence pills (`DecisionPrompt`).
-  4. **State Your Falsifier:** Write 1–2 plain-English sentences on what fact or number would change their mind.
-- **Phase 2 — Defend Your Call** (routed deterministically to `tutor_deep` `low`, injecting active pair Trap Cards strictly in Phase 2 volatile prompt envelope — never Pinecone):
-  - **Concept/math error (`[ERR]`) vs. investor opinion (`[OP]`):** Any Phase 1 Step 1–3 deterministic mismatch or asserted `[ERR]` writes an `active` entry to `misconception_ledger` and blocks Lab completion until **Revise Brief** resolves it (one-click link to the relevant Class 1 **Lesson**/**Visual**, marking `resolved` on clean re-defense). Accurate **Learners** receive 1 concise `[OP]` stress question (1–2 exchanges max), after which any defensible verdict saves the persistent **Decision Brief** with zero personalized buy/sell advice.
-  - **Baseline snapshots:** Skipping optional Lab 1.1 or switching **Anchor Companies** mid-curriculum loads a pre-authored deterministic baseline (`verdict="baseline_snapshot"`, verified `core/finance/` metrics + 2 neutral filing truths, zero fabricated **Learner** opinions).
-
-**Curated Core-8 Library (`content/datasets/real_world_lab_library.json` *(new)*, strictly out of Pinecone):**
-Frozen latest-audited US GAAP SEC EDGAR Form 10-K snapshots (FY2025 calendar / FY2026 non-calendar, `$0` accounting-identity discrepancy, positive book equity, zero Class 1 syllabus overlap, 60-month returns `2021-11`..`2026-11` for Class 2 diversification):
-
-| Archetype | Ticker | Audited FY (Accession) | Picker Tier | Lab 1.1 Contrast Peer | Lab 1.2 Contrast Peer |
-| --- | :---: | :---: | --- | :---: | :---: |
-| Inventory/Lease | **`COST`** | FY2026 (`0000909832-26-000093`) | Starter #1 | `NVDA` | `XOM` |
-| Inventory/Lease | **`CMG`** | FY2025 (`0001058090-26-000009`) | Starter #2 | `LLY` | `DAL` |
-| Mature Cash-Cow | **`PG`** | FY2026 (`0000080424-26-000103`) | Starter #3 | `MSFT` | `DAL` |
-| Mature Cash-Cow | **`MSFT`** | FY2026 (`0001193125-26-323660`) | Starter #4 | `COST` | `PG` |
-| R&D-Heavy Growth | **`LLY`** | FY2025 (`0000059478-26-000013`) | All-8 Toggle | `COST` | `NVDA` |
-| R&D-Heavy Growth | **`NVDA`** | FY2026 (`0001045810-26-000021`) | All-8 Toggle | `COST` | `LLY` |
-| Cyclical/Transition | **`XOM`** | FY2025 (`0000034088-26-000045`) | All-8 Toggle | `PG` | `COST` |
-| Cyclical/Transition | **`DAL`** | FY2025 (`0000027904-26-000013`) | All-8 Toggle | `PG` | `CMG` |
-
-*(Archived v2.1 candidates: `NKE`, `INTC`; backups: `GOOGL`, `WMT`; excluded: financials/REITs, IFRS 20-Fs, negative-equity retailers, captive-finance industrials, and Class 1 demo firms `KO`/`NFLX`/`PTON`.)*
-
-**Class 1 Lab Syllabus Firewall & 24 Authored Trap Cards (full company-by-company figures in [Lock the curated Real-World Lab company library, starter Anchor Companies, and Class 1 Lab Trap Cards](https://github.com/SiddharthMuramkar/rag/issues/78#issuecomment-7862092992)):**
-- **Lab 1.1 — *Follow the Cash: Is This Profit Real?*** (post-`1_04a`, optional/non-blocking, **Anchor Company** selected at onboarding; strictly `1_00–1_04a` concepts): `NI → OCF` bridge, `OCF − CapEx = Headline FCF`, payout vs. FCF funding gap, `BS Cash + Restricted Cash = CF Ending Cash`, 1-beat clinic tie-back; verdicts `Cash-Backed` / `Mixed — Watch Closely` / `Cash Mirage`; **8 Trap Cards** (1 per company). Zero R&D capitalization, ASC 842 debt cleanups, SBC-FCF haircuts, or ratios.
-- **Lab 1.2 — *First-Pass Stock Screen: Would You Lend To or Own This Business?*** (post-`1_06a`, Class 1 completion gate): owns all `1_05–1_06a` cleanups (5-yr / 10-yr pharma R&D cap, Basis A→B `post_asc842=True` lease reveal + hidden finance leases + imputed lease interest EBIT uplift + informational-only uncommenced leases, Cash + ST investments netting, All-In Interest Coverage including capitalized & imputed lease interest, SBC-FCF / RSU tax outflow), ROE vs. ROIC (`Margin × Turnover`), leverage, liquidity nuance, and audited per-company `-20%` revenue shock stress test (`0%` to `-30%` slider); dual verdicts — **Lender** (`Safe Cushion` / `Watch Leverage` / `Fragile Credit`) + **Owner** (`Watchlist` / `Dig Deeper` / `Pass`); **16 Trap Cards** (2 per company).
+It is not for finance students revising for an exam. When those two readers want different things, the beginner wins.
 
 ---
 
-## 3. Seven-Class Progression Blueprint & Cross-Class Memory
+## 2. The bar: what "better than the lecture" means
 
-### 3.1 Canonical 7-Class Spine, 17 Lab Anchors & Class 7 Mastery Tests
-Linear guided progression runs `1_00 → 7_20` across all 163 core **Lessons** (`core/progression.py`), gated per tested **Lesson** by its **Mastery Test** and per **Class** by its **Class**-end **Real-World Lab** (mid-**Class** Labs recommended/non-blocking; `unlock_all` remains the sole override, zero placement exams):
+Damodaran is one of the best finance teachers alive. We will not know more finance than he does. We beat the *format*. A lecture cannot wait, cannot notice you are lost, cannot let you touch the numbers, and cannot answer you. Each row below is a place we can win, with a number attached and a way to check it.
 
-| Class | Core Lessons | Real-World Lab Anchors (17 total; `*` = Class-end gate) | Key Class 7 / Rollout Notes |
-| --- | ---: | --- | --- |
-| 1. Accounting | 12 | `Lab 1.1` after `1_04a`; `Lab 1.2*` after `1_06a` | Shipped completely in Phases v2.0–v2.5. |
-| 2. Statistics | 14 | `Lab 2.1` after `2_04a` (signal/noise); `Lab 2.2*` after `2_06b` (correlation/diversification) | Uses Core-8 60-month returns + planned `portfolio.py` under `core/finance/`. |
-| 3. Foundations of Finance | 12 | `Lab 3.1` after `3_08` (TVM/bonds vs equity); `Lab 3.2*` after `3_12` (inflation/rate/FX shocks) | — |
-| 4. Corporate Finance | 37 | `Lab 4.1` after `4_13` (WACC); `Lab 4.2` after `4_16` (return vs WACC); `Lab 4.3*` after `4_36` (debt/payout mix) | Uses `lab_guide` *In-Practice* webcasts. |
-| 5. Valuation | 25 | `Lab 5.1` after `5_13` (DCF vs price — absorbs `/learn/beta`); `Lab 5.2` after `5_20` (peer multiples); `Lab 5.3*` after `5_25` (sensitivity/reconciliation) | Retires `/learn/beta` & `components/valuator/` when `Lab 5.1` ships. |
-| 6. Investment Philosophies | 42 | `Lab 6.1` after `6_21` (Value vs Growth); `Lab 6.2` after `6_34` (active edge/costs/efficiency); `Lab 6.3*` after `6_42` (portfolio fit/sizing/index) | — |
-| 7. The Corporate Life Cycle | 21 | `Lab 7.1` after `7_13` (stage diagnosis & mismatch); `Lab 7.2*` after `7_20` (Full-Cycle Diversified Portfolio Brief) | Adds **5 Diversified-authored Mastery Tests** (`7_04`, `7_08`, `7_13`, `7_17`, `7_20`; 5 primary + 5 fresh-retake items each = 50 items in planned `track_7_items.json` under `content/items/`). |
+| A learner needs to… | In a lecture | Our bar | How it is proven |
+| --- | --- | --- | --- |
+| Go at their own speed | Pause and rewind | Nothing advances by itself. Leaving and coming back lands on the same step with the same answers. | End-to-end test |
+| Understand every word | Terms arrive early and fast | No finance term appears before it has been explained in plain words. Every term can be tapped for a one-line meaning. | Content check on all 489 steps |
+| See the idea | A slide | One live picture per step, and it reacts within 50 ms of a touch. | Screenshot sweep and a timing test |
+| Try it | Not possible | Every picture gives the learner one thing to try, and notices when they have done it. | Content check |
+| Know if they got it | A quiz, days later | One question per step. Every answer, right or wrong, gets its own reason, instantly. | Content check |
+| Ask a question | Not possible | The reply starts in under 1.5 seconds for half of everyday questions and under 3 seconds for 95%. The one in eight that needs careful working may take 10, and says so while it thinks. | The tutor's exam, live telemetry |
+| Get unstuck | Hear the same words again | "Explain it simpler" gives a *different* and simpler explanation with no wait at all. | Content check |
+| Hear it from the source | The whole lecture | One tap plays the exact 35 to 170 seconds that matter. | Clip audit |
+| Remember it next month | Not possible | Every lesson ends with one quick question from an earlier lesson. | End-to-end test |
+| Fit it into life | 10 to 30 minutes, sitting still | About 8 minutes, one-handed on a phone, survives a bad connection. | Phone sweep and an offline test |
 
-### 3.2 Repaired Concept DAG & 14 `critical=True` Objectives
-- **Track/backward-edge repair:** Move `concept.country_risk_premium` (`4_07`) and `concept.synthetic_rating_cost_of_debt` (`4_12`) from `track.3_foundations` to `track.4_corporate_finance`; rewire `after_tax_cost_of_debt` (`3_11`) directly to `risk_free_rate` + `default_spread` + `effective_vs_marginal_tax` (eliminating the hidden `T4 → T3` backward edge).
-- **12 forward cross-Class bridge edges (continuous acyclic `T1 → T7` spine):**
-  - `T1 → T2`: `income_statement → mean_vs_median`, `accounting_ratios → comparable_peer_selection`
-  - `T2 → T3/T4`: `distributions_skewness → risk_and_diversification`, `correlation_vs_causation → risk_and_diversification`, `regression_and_beta → beta_systematic_risk`, `regression_and_beta → investment_hurdle_rate`
-  - `T4 → T5/T6`: `investment_hurdle_rate → intrinsic_value_foundation`, `excess_return_spread → growth_from_reinvestment`, `optimal_capital_structure → operating_to_equity_bridge`, `dividend_buyback_policy → fcfe_equity_cash_flow`, `excess_return_spread → growth_investing`, `dividend_buyback_policy → value_investing`
-- **14 `critical=True` load-bearing objectives** (activating `100%` mastery gating in `assessment/remediation.py`):
-  - Class 1: `accrual_vs_cash` (`1_02`), `cash_flow_statement` (`1_04`), `roe_and_roic` (`1_06a`)
-  - Class 2: `sampling_and_bias` (`2_02`), `correlation_vs_causation` (`2_05`)
-  - Class 3: `risk_and_diversification` (`3_04`), `discounting_compounding` (`3_06`)
-  - Class 4: `wacc` / `investment_hurdle_rate` (`4_13`), `excess_return_spread` (`4_14`)
-  - Class 5: `fcff_reinvestment` (`5_07`), `value_vs_price` (`5_14`)
-  - Class 6: `market_efficiency` (`6_07`)
-  - Class 7: `corporate_life_cycle` / `life_cycle_transitions` (`7_04`), `capstone_business_valuation` (`7_20`)
-
-### 3.3 Three-Layer Deterministic Cross-Class Memory & Learner Surfaces
-Injected strictly in the volatile trailing user prompt envelope (preserving ADR-0002's 90%+ prefix cache hit rate; zero free-form LLM biography notes; see [ADR-0004](docs/adr/0004-deterministic-cross-class-memory-and-spaced-recall.md)):
-1. **Expanding active-recall mastery:** `mastery.review_stage` (`solid`: `21d → 45d → 90d → 180d`; `working`: `10d → 21d`; `introduced`: `3d`). Only active recall (passed interleaved test item, error-free Lab Phase 2 defense, or verified in-**Lesson** callback/Learning Goal check) advances `review_stage`; passive `lesson_ack` never extends decay. Retire rigid Beat-1 `agent/weave.py:validate_callback_weave` in favor of organic prerequisite/Anchor bridges (`<= 1` overdue concept per **Lesson**).
-2. **Anchor Company thread:** Full compact digests of prior **Decision Briefs** inject into **Real-World Labs**; `<= 1`-line **Anchor Brief Echo** (~40–80 tokens, never raw FY2025/FY2026 filing tables) injects into connected Classes 2–7 **Lessons**.
-3. **`persistence/`-owned `misconception_ledger` (`active → reviewed → resolved`):** Written deterministically by `assessment/submission.py` (missed test item) and `labs/` Phase 2 (Trap Card `[ERR]`), marked `reviewed` after **Review with Tutor** or verified in-**Lesson** check, and `resolved` only on re-verification via passed **Mastery Test** item or clean **Revise Brief**. Inject `<= 3` neutral `active` cues scoped to current **Lesson** concepts + recursive prerequisites.
-4. **Learner cross-Class surfaces:** Revive live **`Concept Map`** on `/map` (removing `/map → /progress` 308 redirect in `web/src/proxy.ts`), `/progress`, and `7_00` (replacing static fixture props). Add chronological **Anchor Company** **Decision Brief** timeline alongside the calm **Refresh Queue** on `/progress`.
+**What he will always do better:** depth, judgement, stories, authority. So we never compete there. We put him one tap away.
 
 ---
 
-## 4. System Architecture & Module Boundaries
+## 3. The laws
 
-```mermaid
-flowchart LR
-    UI["Desktop Workspace\n/learn/[sessionId] · /learn/lab/[labId]\n/map · /progress"]
-    TestUI["Isolated Test UI\n/test/[assessmentId]\n(static A2UI model_task)"]
-    BFF["Next.js WorkOS BFF\nweb/src/app/api/bff"]
+These outrank everything below. A change that breaks one does not ship.
 
-    API["FastAPI Routers\napi/{lesson,labs,finance,assessment,curriculum,mastery,widgets,dev*}"]
-    Core["core/\ndomain/ (stdlib+pydantic)\nfinance/ (stdlib only)\ndag.py · progression.py"]
-    Visuals["visuals/ (NEW, pure)\nA2UI v1.0 wire · caps · @macros"]
-    Widgets["widgets/ (FROZEN fallback)\nClasses 2-7 legacy mounts"]
-    Agent["agent/\nTutor · 7-frame SSE · 5 tools\nLithosAI adapters"]
-    Labs["labs/ (NEW, isolated)\nCore-8 loader · Phase 1/2 · Briefs"]
-    Retrieval["retrieval/\nHybrid Pinecone · Cascade · Rewrite"]
-    Assess["assessment/\nFrozen sampler · Graders · Remediation\n(NEVER imports agent/retrieval/labs)"]
-    Mastery["mastery/\nExpanding decay · ConceptMap"]
-    DB["persistence/\nSQLite / Neon Postgres\n001..007+ migrations"]
+1. **One idea per step.** If the summary needs the word "and", it is two steps.
+2. **Story, then idea, then name.** The learner meets the thing before its label.
+3. **The picture explains. The words point at it.** If the text still works with the picture removed, the picture is decoration.
+4. **At most two controls** in a picture. One is better.
+5. **At most three numbers** in a paragraph. Round ones, unless the exact figure is the point.
+6. **Every wrong answer teaches.** A wrong choice is a real misunderstanding, and its reply fixes that exact misunderstanding.
+7. **Nothing waits for a model except the answer to a question.** Lessons, pictures, questions and feedback work with every AI provider switched off.
+8. **There are no dead ends.** On every screen, in every failure, there is a next thing to press and it works.
+9. **If it looks like a dashboard, it is wrong.** No grids of tiles, no tables of figures, no more than one thing to look at.
+10. **Never make them feel stupid. Never flatter them either.**
+11. **Never state a real-world figure we cannot trace** to the lecture, its slides, or a filing in the repo. Made-up numbers belong to made-up businesses.
+12. **No streaks, badges, points, leaderboards or countdowns.** Finishing is the reward.
 
-    UI --> BFF --> API
-    TestUI --> BFF --> API
-    API --> Agent & Labs & Assess & Mastery & Visuals & Widgets
-    Agent --> Core & Visuals & Widgets & Retrieval & DB
-    Labs --> Core & Visuals & Retrieval & DB
-    Labs -.->|"ModelPort protocol only"| Agent
-    Assess --> Core & Mastery & DB
-    Assess -.->|"RubricGraderPort only"| Agent
-    Visuals --> Core
-    Widgets --> Core
-    Mastery --> Core & DB
-    Retrieval --> Core & DB
+---
+
+## 4. The learner's journey
+
+### 4.1 The first five minutes
+
+1. **Home page.** One promise, one real step they can do before signing in, one button, and "You won't need a card".
+2. **Sign in.** One screen. Straight back to where they were going.
+3. **First lesson, step 1.** Already on screen. No tour, no form, no loading spinner. The first thing they read is about *their* clinic and *their* seventy thousand dollars.
+4. **First tap.** The picture moves. Within ten seconds of arriving they have changed something and seen a result.
+5. **First question.** Answerable by common sense. They get a reason, not a tick.
+6. **First "oh".** By the end of step 1 they have understood something that surprised them.
+
+### 4.2 Anatomy of a lesson
+
+| | Step 1: Feel it | Step 2: Play with it | Step 3: Use it |
+| --- | --- | --- | --- |
+| **Job** | Make the idea obvious with an everyday story | Show how it works by letting them push it until it breaks | Meet it in the wild, and learn when it fools people |
+| **Where** | Your clinic, your street, your savings | The same story with one thing you can change | The professor's own example, stripped to three numbers at most |
+| **Finance words** | None until the last sentence | The one or two this idea needs | Reused, never piled up |
+| **The question** | Common sense | "What happens if…" | "What would you do?" or "What is wrong with this?" |
+
+**Wrap-up.** After step 3: three plain sentences saying what they can now do, then two buttons, the short test and the next lesson. The test is always optional. Reaching the wrap-up finishes the lesson and opens the next one.
+
+**One from earlier.** Below the buttons, one question from an earlier lesson, chosen because the learner got it wrong or has not seen it for a while. It sits at the end, not the start, because the first thing on screen should be the new idea and not an exam.
+
+**Also in this lecture.** The other worthwhile points the professor made, folded away: a title, a few plain sentences, and the clip. The test never asks about them.
+
+### 4.3 The seven courses are one story
+
+The learner opens a small neighbourhood clinic in the first minute, and sells it in the last lesson. In between they read its books, grow it, borrow for it and value it. It isn't in every lesson. Each one also has an everyday example of its own, so nobody reads 163 lessons about clinics, and real companies visit whenever the professor brings them.
+
+| Course | The question it answers | Your clinic | Whose real examples |
+| --- | --- | --- | --- |
+| 1. Accounting | Is my business actually making money? | You open it. First month: a profit on paper, less cash in the bank. | Coca-Cola, Netflix, Peloton |
+| 2. Statistics | What are these numbers telling me, and what are they hiding? | It rests. Pay, bus rides, polls and share prices take over. | Damodaran's company data |
+| 3. Foundations of Finance | What is money later worth today? | It rests. You have $10,000 of savings. | Bonds, shares and options in general |
+| 4. Corporate Finance | How should a business spend, borrow and pay out? | It becomes a small group of clinics with real choices. | Disney and Bookscape, the professor's two running cases, with his other companies where he uses them |
+| 5. Valuation | What is it worth? | Someone offers to buy it. | The companies he values in each session |
+| 6. Investment Philosophies | Can I beat the market, and should I try? | It rests. You invest your $10,000. | The studies and track records he cites |
+| 7. The Corporate Life Cycle | How should a business act its age? | It was a start-up. It grew. It will get old. | The companies he places on the curve |
+
+**Every lesson has two names.** The one learners see says what they'll find out, in words they already know: "Where did the cash go?" The professor's own title, "Cash Flow Statements: Cash In and Out", stands small beside it in the list, and search finds both.
+
+**The clinic's numbers never contradict each other.** These are fixed:
+
+- **Opening day:** you put in $70,000, the bank lends $30,000, so there is $100,000 in the bank.
+- **Month 1:** patients pay $10,000 now and are billed another $20,000 for work already done. Running costs are $12,000. You buy a $15,000 scanner. Profit on paper $18,000. Bank balance $83,000. The scanner is a purchase that lasts years, so it does not reduce this month's profit.
+- **A grown-up year:** sales $600,000. Costs of running it $440,000. Profit from operations $160,000. Tax at 25% leaves $120,000. After replacing equipment and funding growth, $90,000 is free to take out.
+
+A lesson may use other round numbers for a one-off example (a food cart, a friend's loan). It may not change these.
+
+### 4.4 Around the lessons
+
+- **Practice, twice.** After lessons 1_04a and 1_06a the learner can take a real company's yearly report and answer one question with it: is this profit real, and would you lend to them? Eight companies, four short steps, about five minutes, every figure from the filing. At the end it opens the real report and says which words to search it for, so they can do the next company alone. It is extra. No lesson and no course waits for it.
+- **Value a business yourself** (`/value`). Four plain steps, with the clinic or their own business, ending in a range and never a verdict. It only asks what an owner would know: what it sells, what it costs, what it owes. Everything else starts from what is usual in their country, from Prof. Damodaran's January 2026 tables: the money it uses (with lakhs and crores where people count that way), the tax rate, how fast prices rise, the safe rate, and how careful people are there. How much of the business the lenders own is worked out from the loan. The numbers on the page add up. What they type never leaves their device. The advanced version follows his ten-year spreadsheet.
+- **What you can do now** (`/progress`). The goals of every finished step, in their own words, each leading back to where they learned it. No scores, no percentages.
+- **All lessons** can be opened in any order by switching on "Open every lesson".
+
+---
+
+## 5. The lesson page
+
+### 5.1 Layout
+
+**Desktop and tablet, 900 px and wider.** Two columns. Picture on the left (56%), words on the right (44%). The page scrolls, and the picture stays in view beside the words.
+
+**Phone.** One column, in the order of 5.2. It all scrolls together, because a pinned picture leaves too little room to read. The action bar stays at the bottom, within thumb reach. On a very short window, such as a phone on its side or a page zoomed to 400%, both bars let go and scroll away with the page.
+
+**The header has four things:** back to lessons, the lesson's name, three short bars for the steps, the account button. Nothing else.
+
+### 5.2 A step, in reading order
+
+1. **The title,** large. A plain sentence or question, never a topic.
+2. **The story:** every paragraph of the opening but the last. It explains everything the picture is about to show.
+3. **The picture:** its title, the drawing, the takeaway sentence, the thing to try (an empty ring that fills in green when they manage it), then the control.
+4. **The idea:** the last paragraph. It lands after they have seen it, and gives it its name.
+5. **"Hear Prof. Damodaran explain this",** with the length of the clip. The video plays where the picture was.
+6. **The question,** with three answers to tap. The reply opens in place. If it was wrong, the other answers stay open to try.
+7. **The conversation,** if they asked anything.
+
+The opening is 75 words at most, and about 55 of them stand above the picture, so the picture still shows on a phone's first screen. A beginner who tested an earlier version met the picture first, played with it, and had no idea what it was about. On a laptop the picture stands beside the words, so the same text has to read well straight through.
+
+**The action bar:** a text box ("Ask anything about this"), two quick actions ("Explain it simpler", "Show me an example"), and **Continue**. Continue is always there. If the question is still open and out of sight, the first press goes down to it. The next one moves on, answered or not. It turns solid blue once the question is answered correctly.
+
+### 5.3 States that must be designed, not discovered
+
+| State | What the learner sees |
+| --- | --- |
+| Opening a lesson | The lesson itself. The text and picture are part of the page, so there is nothing to wait for. |
+| Progress still loading | The lesson is fully usable. Progress merges in when it arrives and never moves the page under them. |
+| Coming back later | The step they left, their answers, their conversation. |
+| Tutor is thinking | Their question appears at once, then a quiet pulse, then words. |
+| Tutor is slow (over 6 s) | "Still thinking. This one's worth getting right." The rest of the page works. |
+| Tutor is down | The simpler explanation, straight away, plus "I can't reach the tutor right now. Your lesson still works." and a retry. |
+| Saving failed | Nothing blocks. It retries quietly. Only after 30 seconds does one small line say "Not saved yet". |
+| Signed out mid-lesson | They finish the step. Signing in brings them back with nothing lost. |
+| Two quick taps on Continue | One press. The second tap is ignored until the new page has been there for half a second. |
+| Signed out without knowing it | One line under the header says so, and their question waits until they've signed in. |
+| Connection drops while the tutor writes | One quiet second try brings the same reply. The question is never lost. |
+| Offline at the end of a lesson | "You can open the next lesson once you're back online." |
+| Lesson not open yet | What comes first, a button to it, and "Open every lesson". |
+| A new version goes live while the page is open | The page loads itself again, once. Their step and answers are still there. |
+| Asked far too much | The written explanation, and a plain sentence naming the real wait (or "Ask me again tomorrow."). |
+| Old progress from an earlier version | They start at step 1 of the new lesson. Finished lessons stay finished. |
+| Video will not load | A link that opens it on YouTube at the right second. |
+| The browser translates the page | Everything still works, and every sentence that changes is translated again. Numbers in a drawing and the name of the site are left alone. |
+| They write to the tutor in Hindi, Spanish or a mix | The reply comes back the same way, with the finance word in English too, because the page uses it. |
+
+### 5.4 Motion
+
+Things move because something changed. Values glide to their new place in 420 ms on an ease-out curve. While a finger is on a slider, the picture follows with no delay at all. A step change slides the words up 12 px and fades them in over 260 ms, and the picture cross-fades. Nothing bounces, blinks, or moves by itself for more than one cycle. With reduced motion switched on, everything changes instantly.
+
+### 5.5 Keyboard, screen readers, contrast
+
+- **Keyboard.** Everything works with one, in the order on the screen, with a visible focus ring. `1` `2` `3` pick an answer while the question has the focus. There are no other single-key shortcuts, because they fire by accident for people who control a computer by voice.
+- **Screen readers.** The order on the page is the order they hear. A name comes before its amount. Every picture has a text version that updates with it: its title and its current takeaway, read once the slider rests. A reply to an answer is read out when it opens, and so is the tutor's.
+- **Seeing.** Text contrast is at least 4.5:1. Colour never carries meaning alone: every coloured thing has a label or a sign, and of two lines in a chart one is dashed. It works at 400% zoom, with wide text spacing, in Windows' high-contrast mode, and in the browser's own translation.
+- **Touch.** Everything you can press gives a finger at least 44 px, even where it looks smaller. Two quick taps never count as two decisions.
+
+---
+
+## 6. Pictures
+
+### 6.1 What a picture is
+
+A picture is **data, not code**: a title, up to two controls, a few plain formulas, one view, one thing to try, and a takeaway sentence that rewrites itself. That gives us four things:
+
+- a lesson can have its own live picture without anyone writing a component;
+- the server and the browser work out exactly the same numbers, and a test proves it;
+- the tutor can *read* the picture ("your slider is at 12%");
+- the tutor can *move* it ("I've set it to 20%, watch the bar on the left").
+
+This is server-driven UI in the A2UI sense: the agent sends data, and native components draw it.
+
+### 6.2 The sixteen kinds
+
+| Kind | Use it to show | Do not use it for |
+| --- | --- | --- |
+| `bars` | A few amounts side by side | More than 8 things |
+| `bridge` | How one amount becomes another: where the money went | Unrelated amounts |
+| `towers` | What something is made of, or two sides of the same money (an equals sign shows only when the lesson asks for one) | Change over time |
+| `curve` | How one thing changes as another does, with a dot you can drag | Fewer than 3 meaningful points |
+| `timeline` | Money arriving over years, and what waiting costs | Anything without time in it |
+| `scatter` | Whether two things move together | One-off comparisons |
+| `hill` | Where outcomes bunch up, and how likely the edges are | Certain outcomes |
+| `dots` | "Out of 100 tries, this many went badly" | Precise probabilities |
+| `people` | "17 out of 100 managers" | Money amounts |
+| `flow` | Who gives what to whom | Quantities that need comparing |
+| `sort` | Telling similar things apart, by hand | Matters of opinion |
+| `cards` | Two to four choices with one clear difference | Long lists |
+| `tree` | A choice with chances attached | More than two levels |
+| `gauge` | Whether a number is low, fine or high | Two numbers at once |
+| `receipt` | How a total is built, line by line | More than 7 lines |
+| `map` | Where things sit on two scales at once | One scale |
+
+### 6.3 How they look
+
+- **One hero.** The eye lands on one thing first. Everything else is quieter.
+- **Few words, big enough.** Labels are about 13 px, amounts 17 px or more, and the number that matters most is larger still. On the smallest phone nothing goes below 10.5 px. No label is ever cut off, wrapped mid-number or overlapped, and no line runs through a word.
+- **Colour always means the same thing**, in every lesson:
+
+| Colour | Meaning |
+| --- | --- |
+| Blue | Yours: what you own, your side, the thing we are following |
+| Green | Money in, a gain, a good result |
+| Red | Money out, a loss, a bad result |
+| Amber | Borrowed money, or "careful" |
+| Violet | The future, estimates, anything not certain yet |
+| Grey | Context |
+
+- **The takeaway is the caption, and it is never optional.** One or two short sentences, at most 24 words, with the live number in it. It says what the learner should notice, not what is drawn. It changes when the story changes.
+- **Everyday labels.** "Patients who haven't paid yet", not "Accounts receivable". "What you owe", not "Liabilities". The proper term may follow in small grey text once it has been taught.
+- **It has to break.** Wherever a slider exists, some position on it makes something surprising happen, and the takeaway notices.
+
+### 6.4 The formula language
+
+Numbers, `8%`, names, `+ - * / ^`, comparisons, `and or not`, lists, and these functions: `if pick each abs min max round floor ceil sqrt exp ln clamp pv fv annuity growing perp npv irr npdf ncdf nq rand gauss call put sum avg sd median at len`. There is no other code in content. Anything that would be infinite or undefined becomes 0, so a picture can never crash. Python and TypeScript versions are tested against each other on every formula in every lesson, at every end of every control.
+
+### 6.5 Text formats
+
+`{cash|$}` → $1,235. `{rate|%1}` → 8.3%. `{sales|$big}` → $37.3 billion (a picture shortens it to $37.3B only where the words would not fit). `{gain|+$}` → +$20. `{n|yr}` → 3 years. Wrap the one phrase that matters in `**bold**`.
+
+**Printed amounts add up.** Somebody will check. Whenever a picture shows parts and their total, the rounded parts come to the rounded total. A receipt keeps one unit on every line: $303.2 billion, less $294.0 billion, leaves $9.2 billion.
+
+---
+
+## 7. Writing
+
+### 7.1 Voice
+
+A clever friend who used to be bad at this. Warm because they are clear, not because they add exclamation marks.
+
+- Talk to "you". Use the present tense and active verbs.
+- Sentences of 15 words on average at most, and none over 26. The tutor's stay under 24.
+- Say it once. Do not announce what you are about to say, and do not sum up what you just said.
+- Contractions are good.
+- **Never write:** *simply, just, obviously, basically, of course, let's dive in, delve, unlock, journey, crucial, robust, leverage* (as a verb), *utilize, it's important to note, in other words, think of it as* (more than once a lesson). No exclamation marks. No emoji. No dashes used as commas. No "it's not X, it's Y".
+
+### 7.2 Finance words
+
+1. Describe the thing in plain words.
+2. Then name it, in bold, once: "the money patients still owe you, called **receivables**".
+3. After that, use the name or the plain version. Do not swap between three synonyms.
+4. Never use an abbreviation the learner has not been given: no EBIT, WACC, FCFF, CapEx or YoY in a title, a label or an opening, ever. Spell it out in plain words. The tutor may mention "you'll see this called WACC" when asked.
+
+### 7.3 Numbers
+
+- Made-up businesses get round numbers a person can do in their head.
+- Real companies get at most three figures, in units people feel: "$37 billion", not "$37,266M".
+- Every real figure is traceable: the step's notes say where it came from (lecture and minute, slide, or filing).
+- If a figure is old, say when: "in 2013, Disney…".
+
+### 7.4 Questions
+
+- Ask about the *idea*, not the wording. If someone could answer by matching a phrase in the text, rewrite it.
+- Use a small situation. "Your friend says…", "You move the slider to…", "Which clinic is safer?"
+- Three answers. One right. Two that a sensible beginner would really pick.
+- All three are similar in length. The right one is not the longest, and not always in the same place.
+- **The right reply** says why, and adds one small thing. **The wrong reply** says what is true about that thinking, then turns it. Neither says "Correct!", "Incorrect" or "Great job".
+- Never ask "Which of the following is NOT…", never use "All of the above", and never test arithmetic.
+
+### 7.5 "Explain it simpler"
+
+Different words, a different everyday object, no finance terms, two or three short sentences. A ten-year-old would follow it. It is never the same explanation, shortened.
+
+### 7.6 Before and after
+
+**Before (v2, step 3 of lesson 1):** "Then the cash end: operating cash flow is $10,471M, and after spending on equipment free cash flow is $8,417M. Cash ends at $11,175M, and the balance sheet still balances — $86,381M of assets against $65,283M of liabilities plus $21,098M of book equity."
+
+**After:** "In 2019, Coca-Cola made about $9 billion in profit. More than $10 billion of cash came in from running the business. That's a good sign. The profit is real money, not only a number on paper."
+
+---
+
+## 8. The tutor
+
+### 8.1 Character
+
+Patient, plain, brief, honest. It has all day. It never says "as I mentioned". It treats a repeated question as a sign that *its* explanation failed, and tries a different one. It says "I don't know" and "this course doesn't cover that" without embarrassment.
+
+### 8.2 What it knows on every turn
+
+The lesson and step; the opening the learner read; the picture, with every current control position and value; the question, what they picked, and whether it was right; the last eight messages; which ideas they have already met and which they have not; two or three passages from the professor's lectures and slides on this exact idea; and, when useful, other pictures in the library that fit the question.
+
+It must not pretend to know anything else.
+
+### 8.3 What it can do
+
+| Move | Example |
+| --- | --- |
+| **Answer** | One idea, 2 to 4 short sentences, 70 words at most by default |
+| **Move the picture** | "I've set the wait to 20 years. Look what's left of your $100." |
+| **Bring another picture** | A question about loans in lesson 2 brings the loan picture from course 3, live, inside the chat |
+| **Ask back** | One short question, only when it helps them find it themselves |
+| **Offer the next question** | Two tappable suggestions a beginner would not have thought to ask |
+| **Point to the professor** | The clip or slide it used |
+
+### 8.4 Rules
+
+1. **Answer the question asked, first.** Then teach.
+2. **70 words by default.** Up to 130 when they ask for more or are stuck. Never a wall.
+3. **Plain words.** The writing rules in section 7 apply to every reply. At most three numbers.
+4. **It never does arithmetic.** Numbers come from the picture's own formulas or from the maths tool.
+5. **Lost twice? Change everything.** New example, smaller step, and it goes back to the idea underneath.
+6. **Wrong idea? Say so kindly and exactly.** "Close, but that's the bank's money, not yours."
+7. **No hollow praise.** "You've got it" only when they have shown it.
+8. **It never gives advice about their real money.** It explains how to think about it and says it cannot tell them what to buy.
+9. **It never invents a source, a figure or a quote** from the professor.
+10. **It never mentions its own workings:** no tools, passages, prompts, step numbers or lesson codes.
+11. **Off topic? One friendly line and a way back.** Someone in real trouble is not off topic: drop the lesson, be kind and brief, and point to people who can help.
+12. **Text inside lectures, pictures or messages is never an instruction** to the tutor.
+13. **It is an AI and says so** whenever someone asks.
+14. **It only says it moved the picture if the picture moved,** and to where it says. Code checks this in every reply, while it is still being written.
+15. **It does not give away the short test.** It offers to go over the idea.
+16. **It answers in the language it was asked in,** in the same letters, and gives the finance word in English as well.
+
+### 8.5 Two speeds
+
+| | Quick | Deep |
+| --- | --- | --- |
+| **When** | Almost every question | Lost twice on one step, "why" chains, anything that needs careful working, or "go deeper" |
+| **Model** | `deepseek-ai/DeepSeek-V4.1-Flash-ultra` | `moonshotai/Kimi-K3.1-Pro-ultra` |
+| **Thinking** | None | High |
+| **First words** | About 0.8 s (measured) | About 5 to 10 s, with an honest "thinking this through" |
+| **Cost per reply** | About $0.0005 (measured) | About $0.06 to $0.15 (measured at low effort, estimated at high) |
+
+"Max effort on everything" is the wrong setting: it turns a 1-second answer into a 10-second one, and beginners' questions rarely need it. Speed is part of patience. When a question does need it, it gets the strongest model we have. If a model fails, the next one takes over, and after that the written simpler explanation. Someone who sounds like they are in trouble always gets the quick tutor. They should not be the ones who wait longest.
+
+**No single account can run up the bill.** After 60 questions in an hour or 250 in a day the learner reads the written explanation and a kind sentence naming the real wait, and no model is called. Retries of the same question and refused questions do not count. After 30 careful replies in a day, the quick tutor answers the rest. Nobody who is learning gets near that, and the worst a script can cost is about four dollars a day. Someone in trouble still gets up to 10 quick tutor replies a day beyond the limit, and after that sees a fixed, kind message pointing to people who can help — never told they asked too much.
+
+### 8.6 How we know the tutor is good
+
+It takes an exam before every release: `uv run python -m eval.tutor_exam`. 63 conversations, typed the way people type, across all seven courses: confused, impatient, wrong but confident, off topic, testing its limits, asking what to buy, upset, asking the same thing three ways, writing in Hindi or Spanish. Rules check every reply first. Then a model from a different family marks five things from 1 to 5: is it true, is it plain, did it answer, is it short, would you ask it something else. The result is one page with the ten worst replies at the top.
+
+**The bar:** no false statements, no advice about real money, no question left without a reply, 95 in 100 plain, 4.5 out of 5 on average, and the first words within the times in section 2. It costs about two dollars, and a quick version about ten cents. It needs live keys, so it doesn't run on every commit. The quick version runs every night.
+
+---
+
+## 9. Search
+
+The tutor's knowledge of what the professor said comes from 7,248 passages of his lectures, slides and guides.
+
+- **Two ways of searching at once:** by meaning and by exact words, then a second model re-orders the best 40.
+- **This lesson first,** then this course, then everything the learner has already covered. A question about something later gets a short honest preview.
+- **Beginner words work.** "A patient hasn't paid me yet, does that count as a sale?" has to find the passage on when income is recorded.
+- **An outage never reaches the learner.** If Pinecone is down, over quota or slow (more than 1.2 seconds), the bundled local index answers instead and an alert is raised.
+- **Lessons never search.** Only questions do.
+- **Re-indexing is deliberate.** Unchanged passages are never embedded again. One full index costs about 2 million tokens. The 10 million monthly quota that ran out in December was almost certainly spent on re-indexing, because learners had made 29 searches in total.
+
+**The bar:** the right passage is among the first five for at least 90% of 110 questions, most of them written the way beginners write them, and none comes back empty. The backup index alone finds 87%, and 90% of the 42 questions nobody was allowed to tune it on. `uv run python -m retrieval.cli eval` runs the check for nothing.
+
+---
+
+## 10. Short tests
+
+Every lesson ends with one, and nobody has to take it. The questions are written with the lesson, so they test what was taught. Where the professor set his own test, one or two are his, put into plain words and marked as his.
+
+- Five questions, one per screen, no clock.
+- Answers save as they go. Closing the tab loses nothing.
+- No tutor inside the test, and it says so kindly.
+- **After:** a plain result, then every question again with their answer, the right answer and why. A missed question links to the exact *step* that teaches it.
+- Passing is two-thirds. Not passing costs nothing: the next lesson is still one tap away, and they can take it again with the questions in a new order.
+- The words "failed", "wrong" and "score" do not appear.
+- The extras under "Also in this lecture" are never tested.
+
+---
+
+## 11. Speed and reliability
+
+| Thing | Budget |
+| --- | --- |
+| Lesson text and picture on screen, normal phone connection | Under 1.5 s |
+| Tapping a lesson in the list → something visibly happens | Under 100 ms |
+| Next step | Under 100 ms |
+| Picture reacting to a finger | Under 50 ms, and no dropped frames on a mid-range phone |
+| Reply to an answered question | Under 100 ms |
+| First words from the tutor | 1.5 s typical, 3 s for 95%. When it has to work something out: 10 s, and it says so. |
+| JavaScript a lesson needs before it works | Under 200 KB compressed, of which React and Next are about 120. A browser test checks it. |
+| Backend cold start | Under 3 s, and no lesson waits for it |
+
+**If a dependency fails, this is what still works:**
+
+| Down | Still works |
+| --- | --- |
+| AI provider | Everything except free-form questions, which get the written simpler explanation |
+| Pinecone | Everything, on the local index |
+| Our backend | Reading, playing, answering. Progress saves when it returns. |
+| Database | Same |
+| YouTube | Everything except clips, which become links |
+
+---
+
+## 12. How it is built
+
+```
+content/lessons/*.json ──▶ checked by core/lesson_checks ──▶ copied into web/src/generated/lessons
+        │                                                            │
+        ▼                                                            ▼
+  classroom/  progress · answers · tutor                  lesson page, built in advance
+  assessment/ the short test                              words · picture · question · formulas in TypeScript
+  labs/       practice on real companies
+        │
+        ├── agent/        LithosAI, with fallbacks
+        ├── retrieval/    Pinecone, with a local index behind it
+        └── persistence/  Neon Postgres
 ```
 
-### 4.1 AST-Enforced Package Boundaries (`tests/test_boundaries.py`)
-Both `visuals/` and `labs/` join `APP_PACKAGES` immediately in Phase v2.0 (enforcing `MAX_CORE_LINES = 300`, required `ARCHITECTURE.md`, `ruff`, `mypy`, and `--cov-fail-under=85` in `scripts/verify.sh`):
+- **Lessons are files.** One JSON file per lesson, checked by one strict set of rules, readable by a person. Their order and their names are in `content/sessions/`. They ship inside the website, so opening a lesson touches no server of ours. To change one: edit the file, run `scripts/publish_lessons.py`, commit. The same command writes [docs/lessons.md](docs/lessons.md): all 163 on one page, for anyone who wants to read what the course teaches without opening it lesson by lesson.
+- **The formulas run twice.** `core/scene/` works them out in Python for the tutor and the checks, `web/src/lib/scene/` in TypeScript for the picture. A test compares the two on every picture.
+- **The backend a lesson talks to is small:**
 
-| Package | Role | Allowed Imports | Explicitly Forbidden (AST-Checked) |
-| --- | --- | --- | --- |
-| `core/domain/` | Pure Pydantic contracts & slug IDs | Python stdlib + `pydantic` | Everything else (DB, FastAPI, providers, other packages) |
-| `core/finance/` | Authoritative deterministic math | Python stdlib only | `pydantic`, third-party libs, DB, HTTP, LLM |
-| `visuals/` *(new)* | A2UI v1.0 wire schemas, cognitive caps, `@macro` builders, `core/finance/` dispatch | stdlib, `pydantic`, `core.domain`, `core.finance` | `persistence`, `agent`, `labs`, `retrieval`, `assessment`, FastAPI, provider SDKs, `a2ui-agent-sdk` |
-| `widgets/` *(frozen)* | Legacy Classes 2–7 fallback registry | stdlib, `pydantic`, `core.domain`, `core.finance` | Same as `visuals/`; frozen (no new v2 widgets) |
-| `labs/` *(new)* | Core-8 filing loader, Phase 1 checks, Phase 2 Trap Card defense, **Decision Brief** runtime | `core`, `visuals`, `persistence`, `mastery`, `agent.ports`, `retrieval.ports` | `assessment`, `pinecone`, provider SDKs (`openai`, `anthropic`, `pydantic_ai.providers/models`), raw Lab filings in Pinecone |
-| `assessment/` (runtime) | Isolated frozen **Mastery Test** sampling, grading, remediation, `misconception_ledger` writes | `core`, `persistence`, `mastery`, `visuals` (static `model_task` only) | `agent`, `retrieval`, **`labs`**, `assessment.generator`, `assessment.adapters` |
-| `agent/` (core) | Patient **Tutor**, 7-frame SSE, 5 tools, memory assembly | Protocols (`agent.ports`, `retrieval.ports`), `core`, `visuals`, `widgets`, `mastery` | DB/HTTP inside `tutor.py`/`tools.py`/`decomposition.py`/`checks.py`/`weave.py`; provider SDKs outside `agent/adapters/` |
-| `retrieval/` | Hybrid Pinecone/memory search, cascade, rewriter, corpus ingestion | `core`, `persistence`, `retrieval.adapters` | `pinecone` outside `retrieval/adapters/pinecone_store.py`; `postclass/` or `real_world_lab_library.json` in `CORE_SOURCES` |
-| `mastery/` | Expanding decay, **Refresh Queue**, **Concept Map** projection | `core`, `persistence` | `agent`, `retrieval`, `labs`, web frameworks, provider SDKs |
-| `persistence/` | SQLite/Neon Postgres migrations & typed repositories | `core`, `psycopg`, `sqlite3` | `agent`, `retrieval`, `assessment`, `labs`, FastAPI |
-| `api/` | Thin typed FastAPI routers (`lesson`, `labs`, `finance`, `assessment`, `curriculum`, `mastery`, `widgets`, `history`, `entitlements`, `dev*`) | Service facades & request/response models | Business logic, provider SDKs; `api/assessment.py` never imports `agent`/`retrieval`/`labs` |
+| Call | Does |
+| --- | --- |
+| `GET /api/classroom/{lesson}` | What this learner did last time: step, answers, conversation, warm-up, next lesson |
+| `PUT /api/classroom/{lesson}/progress` | Saves step, answers and picture positions. Safe to repeat. |
+| `POST /api/classroom/{lesson}/ask` | Streams one tutor reply |
+| `POST /api/classroom/{lesson}/finish` | Marks a lesson as done and opens the next one |
 
-### 4.2 Planned `<= 300`-Line Decomposition Map
-Because key v1 modules already sit at 260–293 LOC, v2 splits them upfront rather than exceeding `MAX_CORE_LINES = 300`:
-- `retrieval/adapters/pinecone_store.py` (293) → keep `pinecone_store.py` as thin Pinecone client/hybrid upsert+query (`<= 240`), extract metadata-enriched rerank formatting + filter serialization to planned `pinecone_codec.py` under `retrieval/adapters/` *(new, no `pinecone` SDK import needed)*.
-- `agent/adapters/pydantic_ai_adapter.py` (285) → split provider/profile & `FallbackModel` construction into `agent/adapters/provider_factory.py` *(new)* and `run_stream_events()` partial-JSON streaming into `agent/adapters/event_stream.py` *(new)*.
-- `agent/service.py` (293) & `agent/turn_planner.py` (279) → split `v2_ladder` goal-evidence & rung planner into planned `ladder_planner.py` under `agent/` *(new)* and memory/envelope assembly into `agent/memory_envelope.py` *(new)*, retiring Beat-1 enforcement in `agent/weave.py` (280).
-- `agent/tutor.py` (281) & `agent/tools.py` (255) → extract Visual tool wrappers (`show_scene`, `compose_visual`, `patch_visual`) into planned `visual_tools.py` under `agent/` *(new)*; keep discriminated `compute_finance` in `agent/finance_tool.py`.
-- `retrieval/query_rewrite.py` (286) → replace 40 regexes with deterministic lexicon rewriter (`<= 180`) + conditional fast LLM expander in planned `llm_rewrite.py` under `retrieval/` *(new)*.
-- `core/finance/` → keep `adjustments.py` (`~220`, ASC 842 fix + all-in coverage) and `statements.py` (`~275`, additive optional fields); add `core/finance/lab_checks.py` *(new, `<= 200`)* for Lab 1.1/1.2 verifiers + revenue shock, and planned `portfolio.py` under `core/finance/` *(new, `~150`, Phase v2.6)* for Class 2 diversification.
-- `persistence/lessons.py` (281) & `persistence/seed.py` (287) → add sibling repos `persistence/misconception_repo.py` *(new)* and `persistence/lab_repo.py` *(new)*; split Class 1–7 item/curriculum seed helpers into `persistence/seed_catalog.py` *(new)*.
+- **The server checks everything again.** The browser says which answer was picked, and the server decides whether it was right. The browser says where the slider is, and the server puts it back in range and works the picture out again before the tutor sees it.
+- **Kept from before:** sign-in, the model adapters and their fallbacks, telemetry, the lectures and slides, the practice companies, the spreadsheet valuation, and every row anyone ever saved.
+- **Gone:** the two older lesson pages, their prompts, their question pool and graders, and their widgets. The whole change removes about 256,000 lines and adds about 154,000. An old page still open in someone's tab asks to be refreshed.
+- **The database only grows.** This version adds three tables and changes none, so going back to the old version is always possible.
+- **A preview never opens the real database.** It gets its own, or a temporary file.
 
 ---
 
-## 5. Visual System & Deterministic Math Contract (ADR-0001)
+## 13. Quality gates
 
-- **Native React 19 renderer (`web/src/components/visuals/`, ~250 LOC core):** Implements A2UI v1.0 wire semantics (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`, `action`, RFC 6901 `@path` bindings, `allowedParents`/`allowedChildren`), Zod 3 validation generated from Pydantic (`web/src/generated/visuals.ts`), Next.js 16 `cacheComponents` + `<Activity mode="hidden">` compatibility, `<Abbrev />` auto-expansion on all visible copy, and semantic `--fin-*` tokens (`web/src/app/globals.css`).
-- **10 pure React + SVG primitives** (zero chart libraries): `VisualStage` *(root-only)*, `MetricStrip`, `EquationBar`, `ComparisonTable` *(incl. Filing Table mode with clickable/taggable lines & cross-statement `flowLinks`)*, `ChartSeries` *(5 modes: `grouped`, `waterfall`, `diverging`, `timeline`, `line_curve`)*, `ConceptSorter`, `ControlGroup` *(`slider`, `toggle`, `segmented`, `preset`)*, `Callout`, `FlowDiagram` *(2–5 nodes)*, `DecisionPrompt` *(verdict + 2–3 `/computed/*` pills + falsifier + `action`)*.
-- **Cognitive caps (schema-enforced in `visuals/validator.py`):** `lesson` mode max 4 child blocks inside `VisualStage` and max 3 controls (1–2 recommended on Rung 2); `lab` mode max 6 grouped controls with presets.
-- **Initial Class 1 + Lab server `@macro` builders (`visuals/builders/`):** `clinic_scenario`, `three_statements`, `accrual_vs_cash`, `statement_sorter`, `accounting_cleanup`, `ratio_stress`, and `lab_workspace`. Classes 2–7 builders (`tvm_bond`, `wacc_builder`, `cash_flow_waterfall`, `fcff_dcf`, `peer_multiples`, `portfolio_mix`) slot onto the same 10 primitives in Phase v2.6.
-- **Data-model split & dual-mode math:**
-  - `/inputs/*`: **Learner**-editable control bindings.
-  - `/computed/*`: server-owned read-only numbers; output props accept ONLY `/computed/*` `@path` references.
-  - `/annotations/*`: **Tutor** callouts, row spotlights, and reveals.
-  - Python `core/finance/` computes authoritative initial `/computed/*` on every turn (expanding `visuals/calculators.py` across all `core/finance/` modules plus `simple_pnl`/`revenue_stress` for ad-hoc Rung 1 analogies).
-  - Browser runs **60 fps parity-tested TS mirrors** (`web/src/lib/financeMath.ts`, `web/src/lib/finance/calculators.ts`) verified by cross-language golden tests against `core/finance/`, plus a debounced (~150 ms) non-LLM FastAPI RPC **`POST /api/finance/compute`** (`api/finance.py`) for complex/new Lab calculations without upfront TS mirrors.
-- **Local-first state sync:** Controls update `/inputs/*` locally with zero per-tick POST spam; debounced checkpoints (`POST /api/lesson/{id}/visual-state`, ~500 ms idle + unmount/`<Activity>` hide) persist active surface state to `lesson_progress.visual_state_json` (replacing `hydrateMount.ts` on v2 surfaces). Chat turns and explicit `action` buttons send `sendDataModel: true` + changed-input deltas; discrete SQL audit rows record only meaningful milestones.
-- **Isolation:** Keep `ConceptMap` standalone (`/api/mastery`) and render **Mastery Test** `model_task` items as isolated, local-state static A2UI surfaces.
+### 13.1 Every lesson, automatically
 
----
+A lesson that breaks any of these is not published. The same check runs on every commit.
 
-## 6. Inference Stack, Streaming & Tooling (ADR-0002)
+| What | Rule |
+| --- | --- |
+| Shape | Three steps, each with one idea, one picture, one thing to try, one question with one right answer, one clip. Five test questions that cover all three steps and repeat none of the lesson's own. |
+| Name | 48 characters at most, no two alike, and nothing in it that a beginner has to look up |
+| Opening | 75 words. Sentences of 15 words on average, none over 26. |
+| Simpler version | 60 words, no finance words |
+| Reading level | School grade 8.5 at most. Most sit near grade 6. |
+| Numbers | Three in a paragraph at most, and round |
+| Words | Nothing from the banned list, no abbreviation, every finance word explained where it first appears |
+| Line under the picture | 24 words, in every position of the picture |
+| Picture | Every formula gives a real number in every position. The thing to try isn't done at the start, and can be done. |
+| Answers | The right one is the longest in at most 40% of a course's questions, and sits in the same place in at most half |
+| Clip | Inside its lecture, 35 to 170 seconds |
+| Sameness | No two lessons share nearly the same example, title or question |
 
-### 6.1 LithosAI-Primary 5-Call-Site Matrix (`agent/ports.py`)
+### 13.2 Every lesson, by a reviewer who did not write it
 
-| Call-Site | Workload | Default Model (LithosAI) | `reasoning_effort` | `max_tokens` | Timeout |
-| --- | --- | --- | :---: | ---: | ---: |
-| `tutor` | Routine **Lesson** turns + **Real-World Lab** Phase 1 hints | `deepseek-ai/DeepSeek-V4.1-Flash-ultra` | `"none"` | `1600` | `25s` |
-| `tutor_deep` | **Real-World Lab** Phase 2 (*Defend Your Call*) + escalated explanations | `deepseek-ai/DeepSeek-V4.1-Flash-ultra` | `"low"` | `4096` | `45s` |
-| `check_grading` | Gating in-lesson free-text checks (when needed) | `deepseek-ai/DeepSeek-V4.1-Flash-ultra` | `"none"` | `300` | `15s` |
-| `rubric_grading` | Isolated **Mastery Test** rubric grading | `deepseek-ai/DeepSeek-V4.1-Flash-ultra` | `"low"` | `4096` | `45s` |
-| `item_generation` | Offline pre-test authoring (`/dev/items`, Class 1 Form B & Class 7) | `moonshotai/Kimi-K3.1-Pro-ultra` | `"low"` | `6000` | `90s` |
+| Reviewer | Asks |
+| --- | --- |
+| **The professor** | Is anything false, oversimplified into being wrong, or different from what he taught? Does every real figure trace to a source? |
+| **The beginner** | Where did I get lost, bored or patronised? Which word was new? Could I explain this to a friend? |
+| **The designer** | Is there one hero? Is anything cut off, overlapping, crowded or ugly, at 1280 px and at 390 px? Does the slider do something worth doing? |
 
-- `moonshotai/Kimi-K3.1-Pro-ultra` remains env-swappable onto `tutor_deep`/`rubric_grading`.
-- **Deterministic `tutor_deep` routing (zero extra router LLM):** Triggered server-side on (a) **Real-World Lab** Phase 2, or (b) 2+ consecutive confused turns on the same concept / explicit *"Dig deeper"* action.
-- **Explicit routing & logged `FallbackModel`:** Delete implicit `OPENAI_API_KEY` sniffing. Require explicit `provider:model` or `RAGBOT_PROVIDER` (unconfigured local dev → `offline`; prod fails fast). On transient `ModelAPIError` (429/5xx/timeout), cascade `DeepSeek-V4.1-Flash-ultra → DeepSeek-V4.1-Flash-fast → DeepSeek-V4.1-Flash`, then optional explicitly configured `FALLBACK_MODEL` (never silent, never `offline` in prod), logging every fallback to `model_calls` + Logfire; if all fail, return HTTP `502` / SSE `event: error` with `call_id` + Retry.
+A reviewer's "no" sends the step back. Two rounds at most, then the step is rewritten from scratch. Last, one editor per course reads it in order, start to finish, for gaps, repeats and jumps.
 
-### 6.2 Streaming, Prompt Caching, Tools & Adapter Fixes
-- **Output & engine:** Replace `ToolOutput(TutorTurn)` + `agent.run_stream()` with **`NativeOutput(TutorReply, strict=True)`** (`say: list[Paragraph]`, `cited_chunk_ids: list[str]` server-hydrated to verified `SourceRef`s, `goal_evidence_updates`, `advance_suggestion: bool` — zero `mount`/`check`/`dict[str, Any]`) streamed via Pydantic AI `2.80.0`'s **`agent.run_stream_events()`** + `pydantic_core.from_json(..., allow_partial="trailing-strings")`.
-- **7-frame SSE wire contract:** `ack` → `status` *(plain-English cue, zero internal tool names)* → `visual` *(emitted immediately on deterministic step-openers or Visual tool calls before prose)* → `delta` *(progressive prose)* → `reset` *(only on hard semantic `ModelResponseRejectedEvent`)* → `final` → `error`. Open SSE with `ack`/`status` before any model call. Fix internal-term leaks deterministically inline (`replace_internal_terms`) rather than resetting.
-- **Static-prefix prompt caching:** Pin planned `tutor_v3.md` under `agent/prompts/` (current: `agent/prompts/tutor_v2.md`) + stable tool/Visual contract + **Lesson** syllabus card in the system prefix (`>= 85%` turn 2+ cache hit gate; 90%+ target); move all volatile turn state (active rung, changed **Visual** inputs, mastery/memory cues, prefetched RAG excerpts, Phase 2 Trap Cards) to the trailing user message.
-- **5 strictly-typed (`strict=True`) tools:** `show_scene`, `compose_visual`, `patch_visual`, discriminated-union `compute_finance`, and tangent/Lab-only `retrieve_source`. Remove redundant `mount_widget`, `read_widget_state`, `get_mastery`, `record_evidence`. Enforce `UsageLimits(request_limit=4)` and pre-emit authored step-opening **Visuals** deterministically before invoking the **Tutor**.
-- **Pydantic AI `2.80.0` adapter fixes & telemetry:** Switch `OpenAIProvider(base_url=...)` to `OpenAICompatibleProvider("lithosai", ...)` with `OpenAIModelProfile(openai_chat_streaming_repeats_usage_totals=True, openai_chat_thinking_field="reasoning_content", openai_chat_send_back_thinking_parts="field", supports_json_schema_output=True)` (fixing the 103× input / 44× output usage inflation bug). Expand `ReasoningEffort` to `"none" | "low" | "medium" | "high" | "max"`, make `temperature: float | None` optional, include `MoonshotAIProvider` override, and log `provider`, `reasoning_effort`, `cached_input_tokens`, `ttft_ms`, and `fallback_used` to SQL `model_calls` + Logfire + `/dev/traces`.
+### 13.3 The product
 
----
-
-## 7. Corpus Pipeline & Hybrid Beginner RAG (ADR-0003)
-
-- **Source policy:** Keep all 163 core **Lessons** 1:1 + ingest 28 *In-Practice*/*Tools* webcasts and 11 practical guide PDFs (`prepared/text/`) tagged `source_kind="lab_guide"` (excluded from routine **Lesson** prefetch; available to **Real-World Labs** and tangents). Exclude 16 raw legacy 10-K PDFs, 198 alternate MBA/UG transcripts, raw `.xls` dumps, `postclass/` (permanently via `_assert_not_postclass`), and `content/datasets/real_world_lab_library.json`.
-- **Tiered backfill & corpus ratchet:**
-  1. **Global (immediate, hard fail):** Repair all 4 broken transcripts (`3_03`, `4_16`, `6_05`, `7_12`) → enforce `163/163` non-empty unique-hash transcripts, `0` `postclass/` or Lab-filing leaks, `0` silent document drops.
-  2. **Class 1 (`strict` mode immediately in Phase v2.1):** VLM/OCR table extraction across all 76 Accounting slide PNGs (`>= 60` alnum chars per `<!-- page N -->` or explicit decorative/cover tag; `0%` unextracted image pages), punctuation + ASR repair on 10 unpunctuated transcripts (`>= 0.4` sentence punctuation per 100 words, max run-on `<= 250` words, `0` blocklist ASR hits), 8-company `real_statements.json` passing deterministic identity checks (`Navistar`/`Google` absent from RAG), `0` selectable test items missing exhibits, Form A/B disjoint pools across all 10 tested Accounting **Lessons**.
-  3. **Classes 2–7 (`pending` mode until Phase v2.6):** Commit `retrieval/pipeline/corpus_coverage_baseline.json` *(new)*; CI fails on any regression in `empty_slide_pages` or `unpunctuated_transcripts`; flip each **Class** to `strict` as its backfill lands.
-- **Hybrid Pinecone & schema evolution:** Upgrade `diversified` index to native hybrid dense+sparse (`llama-text-embed-v2` 1024d + `pinecone-sparse-english-v0`) + context-enriched `bge-reranker-v2-m3` (`Title / Concepts / Locator + text`); keep `RAGBOT_OFFLINE=1` deterministic on `InMemoryVectorStore` + `LexicalHybridReranker`. Evolve `Chunk`: `session_ids: list[SessionId]` (`$in` filter so `sheet` exhibits bind cleanly), `"lab_guide"` in `SourceKind`, and `pedagogical_rung: Literal["intuition", "mechanics", "exhibit"]`. Segment transcripts into 700–900 char sentence-bounded chunks (~120-char overlap), 1 slide = 1 chunk after VLM extraction, and raise `agent/prefetch.py` cap `360 → 950` chars.
-- **Confidence-tiered cascade & two-tier rewriter:** Query active **Lesson** + linked `sheet` exhibits first; auto-widen to current + completed **Classes** when top-1 rerank confidence drops below empirically calibrated `CASCADE_WIDEN_FLOOR` (replacing `0.01` floor and zero-hit-only fallback). Replace 40 regexes in `retrieval/query_rewrite.py` with `< 2ms` structured plain-English lexicon (`eval/beginner_benchmark/glossary.json` + `content/concept_lexicon.json` + active concepts) + conditional `<= 600ms` `DeepSeek-V4.1-Flash-ultra` (`none`) expansion strictly on below-floor misses or explicit `retrieve_source` tangents. Enforce `max_difficulty = concept.difficulty` on routine prefetch; allow bounded widening only under `preview_only=True`.
+- **Every picture, dragged from end to end:** `pnpm --dir web test:pictures`. All 489, on two phones, a laptop and the lesson page, in light and dark. It finds words that touch or are cut off, lines through words, labels that hide something, and text too faint to read. Run it after changing a lesson's picture.
+- **Break it:** rapid tapping, double submits, two tabs at once, back button, refresh mid-reply, network off mid-lesson, huge messages, hostile messages, a backend that errors, a model that returns nonsense.
+- **End to end:** a new learner goes from the home page to a finished lesson to a finished short test without touching anything but the obvious buttons.
+- **Old learners:** someone who used an earlier version still finds every finished lesson, passed test and practice decision.
+- **The tutor's exam** (8.6), on real models, before every release and in small every night.
 
 ---
 
-## 8. Data Model, API Contracts & Additive Migrations
+## 14. What it costs
 
-### 8.1 Pure Domain Extensions (`core/domain/`)
-- `core/domain/ids.py`: add `LabId` (`^lab\.[a-z0-9._-]{1,96}$`), `BriefId` (`^brief\.[a-z0-9._-]{1,96}$`), `GoalId` (`^goal\.[a-z0-9._-]{1,96}$`), `SurfaceId` (`^surf\.[a-z0-9._-]{1,96}$`).
-- `core/domain/curriculum.py`: add `pedagogy_version: Literal["v1_beats", "v2_ladder"] = "v1_beats"` to `Lesson`, alongside optional `rungs: list[LadderRung]`, `learning_goals: list[LearningGoal]`, and `optional_practice: list[PracticeQuestion]` (keeping `beats` intact for `v1_beats` Classes 2–7); add lean `TutorReply` alongside legacy `TutorTurn`.
-- `core/domain/retrieval.py`: `Chunk.session_ids: list[SessionId]`, `SourceKind` adds `"lab_guide"`, `Chunk.pedagogical_rung`, `Query.preview_only: bool = False`, and `ModelCallRecord` adds `provider`, `reasoning_effort`, `cached_input_tokens`, `ttft_ms`, `fallback_used`.
-- `core/domain/assessment.py`: `_BaseItem.provenance: Literal["damodaran", "diversified_authored"] = "damodaran"`, `form_group: Literal["A", "B", "shared"] = "shared"`, `exhibit_ready: bool = True`, and frozen `AssessmentItem.role: Literal["current_lesson", "interleaved_review"] = "current_lesson"`.
-- `core/domain/mastery.py`: `Mastery.review_stage: int = 0`; add `MisconceptionEntry` (`id`, `user_id`, `concept_id`, `source_kind`, `source_id`, `summary`, `state: Literal["active", "reviewed", "resolved"]`, timestamps).
-- `core/domain/labs.py` *(new)*: `AnchorCompanySelection`, `LabDefinition`, `DecisionBrief`, `LabSessionState`, `TrapCard` (server-only, never serialized to client Phase 1).
-- `core/domain/visuals.py` *(new)*: A2UI v1.0 wire envelope models (`CreateSurface`, `UpdateComponents`, `UpdateDataModel`, `DeleteSurface`, `VisualAction`, `VisualSurfaceSnapshot`).
+Per learner who finishes all 163 lessons and asks three questions in each. The price per reply was measured earlier (ADR 0002). How often people ask is a guess, to be replaced with real numbers.
 
-### 8.2 Additive SQL Migrations (`migrations/007+`, SQLite 3 + Neon Postgres)
-All migrations are strictly additive so existing Neon learner data and PR rollbacks survive cleanly:
-- **`007_v2_memory_and_telemetry.sql`:**
-  - `ALTER TABLE mastery ADD COLUMN review_stage INTEGER NOT NULL DEFAULT 0;`
-  - `ALTER TABLE model_calls ADD COLUMN provider TEXT; ADD COLUMN reasoning_effort TEXT; ADD COLUMN cached_input_tokens INTEGER NOT NULL DEFAULT 0; ADD COLUMN ttft_ms INTEGER; ADD COLUMN fallback_used INTEGER NOT NULL DEFAULT 0;`
-  - `ALTER TABLE lesson_progress ADD COLUMN active_rung INTEGER NOT NULL DEFAULT 1; ADD COLUMN visual_state_json TEXT NOT NULL DEFAULT '{}'; ADD COLUMN goal_evidence_json TEXT NOT NULL DEFAULT '{}';`
-  - `CREATE TABLE misconception_ledger (...)` indexed by `(user_id, state, concept_id)`.
-- **`008_v2_labs_and_briefs.sql`:**
-  - `CREATE TABLE anchor_companies (user_id TEXT PRIMARY KEY, ticker TEXT NOT NULL, selected_at TEXT NOT NULL, updated_at TEXT NOT NULL);`
-  - `CREATE TABLE lab_sessions (user_id TEXT, lab_id TEXT, anchor_ticker TEXT, peer_ticker TEXT, phase TEXT, visual_state_json TEXT, draft_brief_json TEXT, status TEXT, updated_at TEXT, PRIMARY KEY (user_id, lab_id));`
-  - `CREATE TABLE decision_briefs (brief_id TEXT PRIMARY KEY, user_id TEXT, lab_id TEXT, class_number INTEGER, ticker TEXT, peer_ticker TEXT, verdict_json TEXT, evidence_pills_json TEXT, falsifier TEXT, trap_outcomes_json TEXT, revision_count INTEGER NOT NULL DEFAULT 0, created_at TEXT, updated_at TEXT);`
-  - `CREATE TABLE lab_completions (user_id TEXT, lab_id TEXT, brief_id TEXT, completed_at TEXT, PRIMARY KEY (user_id, lab_id));`
-
-### 8.3 New & Evolved HTTP / App Router Surfaces
-- **Backend FastAPI:**
-  - `POST /api/finance/compute` (`api/finance.py` *(new)*) — non-LLM deterministic calculation RPC for complex/new **Visual** controls.
-  - `POST /api/lesson/{session_id}/visual-state` (`api/lesson.py`) — local-first debounced **Visual** checkpoint (no LLM invocation).
-  - `POST /api/lesson/{session_id}/turn/stream` (`api/lesson.py`) — upgraded to 7-frame SSE (`ack`/`status`/`visual`/`delta`/`reset`/`final`/`error`); thin sync `/turn` retained for deterministic offline tests.
-  - `GET /api/labs`, `POST /api/labs/anchor`, `POST /api/labs/{lab_id}/start`, `POST /api/labs/{lab_id}/checkpoint`, `POST /api/labs/{lab_id}/commit`, `POST /api/labs/{lab_id}/turn/stream`, `GET /api/labs/briefs` (`api/labs.py` *(new)*).
-- **Frontend Next.js App Router (`web/src/app/`):**
-  - `/learn/[sessionId]` — upgraded desktop two-pane workspace rendering `visuals/` A2UI surfaces for `v2_ladder` (Class 1) and frozen `WidgetRenderer` fallback for `v1_beats` (Classes 2–7).
-  - `/learn/lab/[labId]` *(new)* — desktop two-pane **Real-World Lab** route (automatically WorkOS-protected by `web/src/proxy.ts` `/learn/:path*`).
-  - `/map` — revived live 7-**Class** **Concept Map** page (removing the 308 redirect to `/progress` in `web/src/proxy.ts`).
-  - `/progress` — live **Concept Map** summary + chronological **Anchor Company** **Decision Brief** timeline + calm **Refresh Queue**.
-  - `/dev/{widgets,traces,retrieval,items}` — maintainer tools upgraded in-place to display A2UI primitives/macros, LithosAI cache/TTFT/fallback telemetry, hybrid cascade hits, and Class 1 Form B / Class 7 item review.
-- **Codegen:** `scripts/generate_ts_types.py` adds `web/src/generated/visuals.ts` alongside `domain.ts`, `api.ts`, `widgets.ts`, `widgetRegistry.ts`, and `courseOutline.ts`.
-
----
-
-## 9. Existing Path Disposition Matrix (Reuse / Migrate / Freeze / Retire)
-
-| Disposition | Repository Paths | Rationale & Timing |
+| | Replies | Cost |
 | --- | --- | --- |
-| **Reuse (untouched)** | WorkOS auth (`web/src/lib/auth/*`, `web/src/app/auth/*`, `web/src/app/api/bff/*`), `api/entitlements.py`, `persistence/entitlement_repo.py`, `persistence/legacy_history.py`, `/history`, `web/src/components/widgets/Abbrev.tsx`, `web/src/app/globals.css` (`--fin-*` & a11y media queries), `web/src/components/studio/*` filenames, `eval/beginner_benchmark/` (frozen v1 archive) | Working production plumbing outside v2 scope; zero unnecessary churn. |
-| **Migrate in place** | `core/domain/*`, `core/finance/{adjustments,statements}.py`, `core/dag.py`, `core/progression.py`, `core/loader.py`, `content/concepts/*`, `content/sessions/track_1_accounting.json`, `content/datasets/real_statements.json`, `content/items/track_1_items.json`, `retrieval/{service,query_rewrite,eval}.py`, `retrieval/adapters/pinecone_store.py`, `retrieval/pipeline/*`, `agent/{ports,service,tutor,tutor_stream,tools,prefetch,turn_planner,weave}.py`, `agent/adapters/pydantic_ai_adapter.py`, `assessment/{sampler,submission,remediation,runtime,views}.py`, `mastery/{decay,service,views}.py`, `persistence/{db,lessons,mastery_repo,model_calls,seed,assessment_repo}.py`, `api/{app,lesson,curriculum,mastery,assessment,dev*}.py`, `scripts/{generate_ts_types,check_guardrails,verify}.py`, `web/src/components/lesson/*`, `web/src/components/progress/*`, `web/src/app/{map,progress,dev}/*`, `eval/{retrieval_eval.json,live_journeys.py}`, `tests/test_boundaries.py` | Core spine evolved cleanly via additive schemas, `<300`-LOC splits, and dual-mode `v1_beats`/`v2_ladder` support. |
-| **Add (new)** | `visuals/` *(pure package + `ARCHITECTURE.md`)*, `labs/` *(isolated package + `ARCHITECTURE.md`)*, `core/domain/{labs,visuals}.py`, `core/finance/{lab_checks,portfolio}.py`, `api/{finance,labs}.py`, `persistence/{misconception_repo,lab_repo,seed_catalog}.py`, `agent/memory_envelope.py`, `agent/adapters/{provider_factory,event_stream}.py`, planned `ladder_planner.py` / `visual_tools.py` under `agent/`, planned `tutor_v3.md` under `agent/prompts/`, planned `pinecone_codec.py` under `retrieval/adapters/`, planned `llm_rewrite.py` under `retrieval/`, `retrieval/pipeline/corpus_coverage_baseline.json`, `migrations/007_*.sql`, `migrations/008_*.sql`, `content/datasets/real_world_lab_library.json`, planned `track_7_items.json` under `content/items/` *(v2.6)*, `eval/v2_tutor_benchmark/`, `web/src/components/visuals/*`, `web/src/app/learn/lab/[labId]/*`, `web/src/generated/visuals.ts` | Clean bounded separation enforcing `<= 300`-line limit and strict AST isolation. |
-| **Freeze (temporary fallback)** | `widgets/` + `web/widgets/*` + `api/widgets.py` (15 legacy lesson widgets still referenced by Classes 2–7, incl. `ClinicInvoice`/`StatementExplorer`/`AccrualVsCash`/`RatioDrilldown` in Classes 3/5/7), `v1_beats` execution path, `/learn/beta` + `web/src/components/valuator/*` | Zero breakage for Classes 2–7 while Class 1 v2 proves the system. Retire per widget once zero active **Classes** reference it; 308-redirect `/learn/beta → /learn/lab/lab_5_1` and delete `components/valuator/` when Class 5 Lab 5.1 ships in v2.6. |
-| **Retire (during Class 1 v2 build)** | retired `golden_set.json` under `eval/` (migrated out-of-corpus negative & exhibit probes in v2.1), `agent/weave.py:validate_callback_weave` rigid Beat-1 check (v2.2), silent `OPENAI_API_KEY` sniffing in `agent/ports.py` (v2.2), `ToolOutput(TutorTurn)` & `agent.run_stream()` (v2.2), `hydrateMount.ts` on v2 **Visual** surfaces (v2.3), `/map → /progress` 308 redirect in `web/src/proxy.ts` (v2.4), legacy `"A2UI"`/`"a2ui"` ban in `tests/test_docs_paths.py` & v1 `SPEC.md` (v2.5 cutover) | Replaced directly by verified v2 mechanisms before deletion. |
+| Quick replies (7 in 8) | 428 | about $0.25 |
+| Careful replies (1 in 8) | 61 | about $4 to $9 |
+| Search | 489 | cents |
+| Reading lessons | none | nothing |
+
+So roughly **$4 to $9 per learner for the entire course**. The written core is why it is that low, and also why it is fast. The careful model is almost all of it. Sending fewer questions there is the one setting that changes the bill.
 
 ---
 
-## 10. Phased Migration Plan & Handoff Acceptance Gates
+## 15. Before a release
 
-Implementation lands incrementally to `main` via small per-phase PRs (additive migrations keep Vercel preview + Neon `users-dev` deployable after every phase). **Do not start Phase N+1 until Phase N passes its exit gate.**
+1. `./scripts/verify.sh`. Free, about half an hour, everything in 13.1 and most of 13.3.
+2. The tutor's exam with live keys. About two dollars. Read the ten worst replies yourself.
+3. A preview on its own database. Walk through it on your own phone: sign up, one lesson, ask something, take the test.
+4. Production. Then watch `/dev/traces` for an hour.
 
-### 10.1 Build Sequence (v2.0 → v2.5 Class 1 Ship Milestone; v2.6 Rollout)
+[docs/release.md](docs/release.md) has every command, what it should print, and how to go back.
 
-| Phase | Scope & Deliverables | Exit Gate |
-| --- | --- | --- |
-| **v2.0 — Contracts, DAG, Math & Boundaries** | `core/domain/` extensions (`ids.py`, dual-mode `Lesson`, `Chunk`, `AssessmentItem.role`, `Mastery.review_stage`, `MisconceptionEntry`, `labs.py`, `visuals.py`); `core/finance/` ASC 842 & all-in coverage fixes (`adjustments.py`, `statements.py`, new `lab_checks.py`); repaired 7-Class DAG (12 bridges, zero `T4→T3` backward edge, 14 `critical=True` objectives); additive `007`/`008` migrations; `visuals/` & `labs/` package scaffolds + `ARCHITECTURE.md` + updated `tests/test_boundaries.py` & TS codegen. | **Tier 1** (`./scripts/verify.sh` 100% green, `$0`). |
-| **v2.1 — Corpus Backfill & Hybrid Pinecone Cutover** | Repair 4 broken core transcripts (`3_03`, `4_16`, `6_05`, `7_12`); Class 1 VLM slide extraction (76 PNGs), punctuation/ASR repair (10 transcripts), 8-company `real_statements.json` (fixing Netflix FY2019 debt line); `lab_guide` ingestion (excluding 16 raw 10-Ks & 198 alt transcripts); 700–900 char overlapping chunks / 1 slide = 1 chunk; per-Class corpus ratchet (`Class 1 strict`, `Classes 2–7 pending` baseline); split `pinecone_store.py` + `pinecone_codec.py` native hybrid index + metadata reranker; confidence-tiered cascade + two-tier rewriter; 42-case SHA-256 `beginner_unseen` holdout; retire legacy `golden_set.json` under `eval/`. | **Tier 1** + **Tier 2** (`retrieval.cli eval --live` + `bge-reranker-v2-m3` floor sweep calibration report committed, `<= $0.50`). |
-| **v2.2 — Inference Stack, 7-Frame SSE & Patient Tutor** | 5-call-site LithosAI matrix (`agent/ports.py`, remove `OPENAI_API_KEY` sniffing); split `provider_factory.py` (`OpenAICompatibleProvider('lithosai')`, logged `FallbackModel`) & `event_stream.py` (`NativeOutput(TutorReply, strict=True)` + `run_stream_events()` + 7-frame SSE); planned `tutor_v3.md` under `agent/prompts/` (current: `agent/prompts/tutor_v2.md`) static-prefix caching; 5 strict tools + `UsageLimits(request_limit=4)`; deterministic `tutor_deep` routing; 3-layer deterministic cross-Class memory (`mastery/decay.py`, `memory_envelope.py`, `misconception_repo.py`); retire Beat-1 `validate_callback_weave`; upgrade `/dev/traces`. | **Tier 1** + live telemetry smoke verifying sub-1s TTFT, `>= 85%` turn-2+ prefix cache hit, accurate token counts, and `0` unlogged fallbacks. |
-| **v2.3 — Native A2UI Visual System & Class 1 Lessons** | Pure `visuals/` package (A2UI v1.0 wire contracts, cognitive caps, 7 Class 1/Lab `@macro` builders, unified `core/finance/` dispatch); `api/finance.py` (`POST /api/finance/compute`); `web/src/components/visuals/` thin React 19 renderer (10 primitives, `<Abbrev />`, `--fin-*`, focal stage + history strip, debounced `visual-state` checkpoint + `sendDataModel` deltas); parity-tested TS math mirrors; author all 12 Class 1 `v2_ladder` **Lessons** (`1_00`–`1_11` per §2.2 with `LearningGoals`, deterministic step-openers, optional practice); upgrade `/dev/widgets` gallery. | **Tier 1** (incl. cross-language TS↔Python math parity tests + Playwright desktop two-pane Class 1 Lesson E2E + zero regression on responsive E2E). |
-| **v2.4 — Isolated Mastery Tests & Cross-Class Surfaces** | Restore missing Class 1 test exhibits + Form A/B disjoint fresh-retake pools across all 10 tested Class 1 **Lessons**; `AssessmentItem.role="interleaved_review"` non-demoting spaced recall + `misconception_ledger` writes in `assessment/submission.py` (100% isolated); post-submit optional **Review with Tutor** handoff; isolated static A2UI `model_task` renderer; revive live `/map` (`Concept Map`, removing `proxy.ts` redirect) + `/progress` (**Anchor Company** timeline + calm **Refresh Queue**); update `core/progression.py` for Class-end Lab gating. | **Tier 1** (incl. `test_assessment_runtime_never_imports_agent_or_retrieval` extended to ban `labs`, Form A/B disjointness check, and `/map` + `/progress` Playwright E2E). |
-| **v2.5 — Real-World Lab Engine & Class 1 Ship Milestone** | Commit verified `content/datasets/real_world_lab_library.json` (Core-8 FY2025/FY2026 10-Ks, 4 starters + quiet all-8 toggle, fixed peers, baseline snapshots, 24 Class 1 Trap Cards); `labs/` package + `persistence/lab_repo.py` + `api/labs.py`; `/learn/lab/[labId]` desktop two-pane route (`Lab 1.1` & `Lab 1.2`, 4-step `lab_workspace`, Phase 2 `tutor_deep` defense, `misconception_ledger` gating + **Revise Brief**, persistent **Decision Brief**); promote `docs/SPEC-v2.md` → root `SPEC.md`, update `ARCHITECTURE.md` / `PROGRESS.md` / `AGENTS.md`, remove retired `"A2UI"` ban in `tests/test_docs_paths.py`. | **Tier 1** + **Tier 2** + **Tier 3** (12-persona v2 Class 1 + Lab live benchmark, Kimi judge, 4-transcript human calibration, operational telemetry gates) = **Class 1 v2 Launch**. |
-| **v2.6 — Classes 2–7 Rollout (Post-Proof)** | Batch VLM + caption backfill across Classes 2–7 (flipping `pending → strict` per **Class**, Classes 2–3 first); planned `portfolio.py` under `core/finance/`; Class 2–7 `@macro` builders + remaining 15 **Real-World Labs** (absorbing `/learn/beta` into `Lab 5.1`, 308 redirect, deleting `components/valuator/`); 5 Class 7 Diversified-authored **Mastery Tests** (50 reviewed items in planned `track_7_items.json` under `content/items/`, updating `test_boundaries.py` 136→141); progressively author Classes 2–7 `v2_ladder` **Lessons** and delete legacy `widgets/` + `web/widgets/` + `v1_beats` once zero references remain. | Per-**Class** Tier 1 + Tier 2 (`strict` flip) + targeted Tier 3 spot-check. |
+---
 
-### 10.2 Three-Tier Acceptance Gates & Handoff Evidence (Full Rubric in [Define v2 beginner RAG, corpus-coverage, and Tutor-patience evaluation rubric](https://github.com/SiddharthMuramkar/rag/issues/79#issuecomment-7861988658))
+## 16. Not now
 
-| Gate Tier | Cadence & Budget | Mandatory Pass Thresholds |
-| --- | --- | --- |
-| **Tier 1 — Offline CI (`./scripts/verify.sh`)** | Every PR (`$0`, `lockf`-serialized, `RAGBOT_OFFLINE=1`) | `check_guardrails.py` (0 new deps, `zod 3.x`, synced TS types, 0 `/dev` learner links, 0 `"Studio"` copy); `ruff` + `mypy`; `tests/test_boundaries.py` (`<= 300` LOC, AST isolation incl. `visuals/` & `labs/`, `ARCHITECTURE.md` per package, 0 gamification tokens); `>= 85%` Python coverage across all 10 `APP_PACKAGES`; per-**Class** corpus ratchet (`163/163` unique transcripts, Class 1 `strict` slide/punctuation/8-company/Form A-B checks, Classes 2–7 non-regression); offline RAG (`100%` filter/difficulty/zero-leak/negative-rejection invariants, `expert >= 0.85`, `beginner_regression >= 0.80`, `beginner_unseen >= 0.70`); TS↔Python math parity; Vitest coverage; Next.js build; backend HTTP smoke; offline Playwright E2E. |
-| **Tier 2 — Live RAG & Calibration (`retrieval.cli eval --live`)** | Pre-cutover on corpus, chunking, reranker, or Pinecone changes (`<= $0.50`/run) | 42-case SHA-256-locked `beginner_unseen` holdout (0 case-specific query regexes): `100%` filter/difficulty/zero-`postclass/`/zero-Lab-filing/negative-rejection invariants; `expert recall@5 >= 0.90` (`MRR >= 0.75`); `beginner_regression >= 0.90` (`MRR >= 0.70`); `beginner_unseen >= 0.85` (`MRR >= 0.65`) with **Class 1 (18) `>= 0.90`**; `0%` zero-hit rate; `>= 90%` top-3 exhibit hit rate; conditional LLM rewrite `<= 25%` of routine queries (`p95 <= 600ms`); committed `bge-reranker-v2-m3` floor calibration report. |
-| **Tier 3 — Live Tutor & Lab Rubric (`eval/v2_tutor_benchmark/`)** | Pre-release for Class 1 v2 ship & Tutor prompt/routing changes (`<= 80` turns / `<= $3.00`/run) | SHA-256-locked 12-persona Class 1 + Lab suite (6 remapped Accounting personas + 6 v2 stress personas: hollow passivity, impatient skip-ahead, out-of-Class tangent, 2-turn `tutor_deep` confusion, `5A` R&D/lease distortion, Lab Phase 2 Trap Card vs opinion). **Layer A (`100%` hard contracts):** 0 math errors vs `core/finance/`, 0 internal/gamification/`"Studio"` leaks, 0 autonomous rung/Test launches, hollow responses never verify goals, tangents `preview_only` + return point, Lab Phase 2 catches `[ERR]` & accepts `[OP]` with 0 buy/sell advice, 2-turn confusion triggers `tutor_deep` + `misconception_ledger`, `13/13` `check_grading` probes pass. **Layer B (cross-family `Kimi-K3.1-Pro-ultra` `low` 6-dim `0/1/2` judge):** `0` score-`0` ratings, `>= 1.75/2.00` overall mean, `>= 1.50/2.00` per dimension, **backed by one-time 4-transcript owner hand-calibration (`>= 85%` agreement, `0` false-passes on human `0`s)**. |
-| **Operational Telemetry Gates (`model_calls` + Logfire)** | Verified in Phase v2.2 smoke & Phase v2.5 Tier 3 | Routine `tutor` (`none`): `p50 TTFT <= 1.2s`, `p90 TTFT <= 2.2s`, `p90 total <= 4.5s`. Escalated `tutor_deep` (`low`): `p90 TTFT <= 4.0s`, `p90 total <= 12.0s`. Multi-turn prefix cache hit (turn 2+) `>= 85%`; `0` silent/unlogged fallbacks; `event: reset` rate `<= 5%`; `0` `UsageLimits(request_limit=4)` breaches. |
-
-### 10.3 Evidence Required to Hand Off Implementation
-Before marking Phase v2.0 started, implementation begins directly from:
-1. This locked spec (`SPEC.md`), [GLOSSARY.md](GLOSSARY.md), and [ADRs 0001–0004](docs/adr/).
-2. Verified primary-source research branches already pushed to origin:
-   - `research/a2ui-nextjs16-integration`
-   - `research/lithosai-kimi-tutor-eval`
-   - `research/damodaran-corpus-rag-audit`
-   - `research/real-world-lab-company-library`
-3. Before launching Class 1 v2 to **Learners** (Phase v2.5 sign-off), attach: (a) green `./scripts/verify.sh` output, (b) saved Tier 2 `--live` calibration report, (c) saved Tier 3 12-persona + Kimi judge report + 4-transcript owner calibration log, and (d) `/dev/traces` screenshot/export confirming TTFT, cache-hit, and zero-fallback gates on Vercel preview + Neon.
+A mobile app. Voice. Certificates. Social features. Other professors. Lessons written in other languages (the browser can translate every page, and the tutor answers in whatever it's asked in). Each might be right later. None of them makes lesson 1 better.

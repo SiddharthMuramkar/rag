@@ -1,0 +1,519 @@
+{
+ "session_id": "session.6_33_valuing_the_market",
+ "steps": [
+  {
+   "step": 1,
+   "title": "What's the whole stock market worth?",
+   "concept_ids": [
+    "concept.equity_risk_premium",
+    "concept.market_timing"
+   ],
+   "opening": [
+    "A friend is selling her snack machine. You'd ask what cash it brings in and how fast that grows. Then you'd decide what you want for the risk that it breaks.",
+    "Prof. Damodaran did the same for America's 500 biggest companies in January 2025. To him, they cost 15% too much.",
+    "One number was the professor's choice: how much more than a safe bond they should pay him. That's the **equity risk premium**. Change it."
+   ],
+   "simpler": "An old fishing boat earns about $1,000 a year. What would you pay for it? If you'd settle for $10 a year on every $100 you put in, pay $10,000. The sea's rough and you want $20? Then pay $5,000. Same boat, same fish. You asked for more.",
+   "scene": {
+    "title": "Are America's 500 biggest companies too expensive?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "extra",
+      "label": "Extra you want each year for the risk",
+      "min": 0.03,
+      "max": 0.06,
+      "step": 0.005,
+      "start": 0.045,
+      "fmt": "%1"
+     }
+    ],
+    "values": [
+     {
+      "id": "pay",
+      "formula": "588163/(growing(182.79*1.088,8.8%,4.58%+extra,5)+pv(182.79*1.088^5*1.0458/extra,4.58%+extra,5))"
+     }
+    ],
+    "view": {
+     "kind": "gauge",
+     "value": "pay",
+     "label": "the price of what's worth $100 to you",
+     "lo": "60",
+     "hi": "170",
+     "fmt": "$",
+     "zones": [
+      {
+       "lo": "60",
+       "hi": "95",
+       "label": "A bargain",
+       "tone": "green"
+      },
+      {
+       "lo": "95",
+       "hi": "105",
+       "label": "Fair",
+       "tone": "slate"
+      },
+      {
+       "lo": "105",
+       "hi": "170",
+       "label": "Too expensive",
+       "tone": "red"
+      }
+     ],
+     "marks": [
+      {
+       "value": "115.37",
+       "label": "The professor"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "abs(extra-0.045)<0.0001",
+      "text": "In January 2025, Prof. Damodaran wanted 4.5% extra. So to him, they cost **15% too much**."
+     },
+     {
+      "when": "pay<95",
+      "text": "Settle for {extra|%1} and **they're a bargain**. Not one of the 500 companies has changed."
+     },
+     {
+      "when": "pay<=105",
+      "text": "Settle for {extra|%1} and **the price is about fair**. It hasn't moved. You have."
+     },
+     {
+      "text": "Want {extra|%1}? Now they cost **far too much**, at the very same price."
+     }
+    ],
+    "task": {
+     "text": "Turn the very same companies into a bargain.",
+     "done": "pay<95"
+    }
+   },
+   "question": {
+    "prompt": "Two experts look at the same market. They agree on the cash it will pay and how fast that will grow. One calls it 15% too expensive, the other a bargain. What do they disagree about?",
+    "choices": [
+     {
+      "text": "How much extra is enough for the risk",
+      "reply": "Right. Nobody can look that number up. You can study the past, or ask yourself what you'd settle for. So when someone says the market is too expensive, ask what they wanted for the risk.",
+      "correct": true
+     },
+     {
+      "text": "What a slice of the market costs today",
+      "reply": "The price is there for everyone to see, so they agree on that as well. What's left is something each of them had to decide.",
+      "correct": false
+     },
+     {
+      "text": "Nothing. One of them got the math wrong",
+      "reply": "It looks that way, with answers so far apart. But slide the 4.5% down to 3.5%. \"Too expensive\" turns into a bargain, and nobody has made a mistake.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can ask the one question that decides whether a market looks cheap or expensive.",
+   "notes": "January 1, 2025: the index of 500 stood at 5,881.63. Dividends plus buybacks over the past year were 182.79. He grows that at 9.57% for five years, then 4.58% forever, and wants 4.58% (a safe government bond) plus 4.5%. He gets 5,098, so 15% too expensive: $115 for what's worth $100. His printed inputs really give about 5,270, or 12% too expensive. Every other stop is our own sum, not his. It uses 8.8% growth for five years, chosen so that 4.5% lands on his answer: 3% gives $77, 3.5% $89, 4% $102, 5% $128, 5.5% $141, 6% $154. Where does 4.5% come from? History, he says, or your own gut. The usual name for this kind of value is intrinsic value.",
+   "clip": {
+    "video_id": "8WPPozFWjuI",
+    "start": 199,
+    "end": 237,
+    "title": "Session 33 (of 42): Market Timing - Valuing the Market"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Too expensive, so you sell. How long can you wait?",
+   "concept_ids": [
+    "concept.market_timing"
+   ],
+   "opening": [
+    "Say Prof. Damodaran is right, and shares cost too much. You sell yours, put the money somewhere safe, and plan to buy back when prices drop. Your sister keeps hers.",
+    "The drop comes, as you said it would. Prof. Damodaran thinks prices usually get back to what things are worth. But nobody knows when, and all the while your sister's companies keep growing. Push the drop back and see who's ahead."
+   ],
+   "simpler": "You're sure a storm is coming, so you stay in the harbor. You're right. It comes on day nine. The other boats fished for eight good days, got soaked on the ninth, and still came home with more fish than you.",
+   "scene": {
+    "title": "You sold. Your sister stayed. When does the drop come?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "years",
+      "label": "Years until the drop comes",
+      "min": 1.0,
+      "max": 8.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "yr"
+     }
+    ],
+    "values": [
+     {
+      "id": "gap",
+      "formula": "10000/1.1537*1.0908^years-10000*1.0458^years"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Years from today",
+      "lo": "0",
+      "hi": "9",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Money",
+      "lo": "8000",
+      "hi": "21000",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "You",
+       "y": "10000*1.0458^min(x,years)*1.0908^max(0,x-years)",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "Your sister",
+       "y": "10000*1.0908^x/if(x<years,1,1.1537)",
+       "tone": "slate",
+       "dashed": false,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "years",
+       "line": 0,
+       "label": "{if(gap<0,\"You're ahead\",\"You're behind\")|s}"
+      }
+     ],
+     "zones": [],
+     "drag": "years"
+    },
+    "say": [
+     {
+      "when": "years<=2",
+      "text": "The drop came after {years|yr}, and it took her below you. **Selling paid off.**"
+     },
+     {
+      "when": "years==3",
+      "text": "Three years. She's behind you, **but barely**."
+     },
+     {
+      "when": "years==4",
+      "text": "Four years. You were right about the drop, **and she's ahead of you anyway**."
+     },
+     {
+      "when": "years==8",
+      "text": "Eight years, like someone who sold in 2014. You were right all along, and **she's far ahead**."
+     },
+     {
+      "text": "It took {years|yr}. You were right, and **every year you waited put her further ahead**."
+     }
+    ],
+    "task": {
+     "text": "Push the drop back until selling was a mistake.",
+     "done": "years>=4"
+    }
+   },
+   "question": {
+    "prompt": "Ana and Ben sold their shares in different years, each time because shares cost 15% too much. Both were right, and prices later came back. Ana ended up ahead and Ben behind. What made the difference?",
+    "choices": [
+     {
+      "text": "Ben should have stayed out even longer",
+      "reply": "Staying out is what hurt him. Every extra year out, companies kept growing, and his safe money couldn't keep up.",
+      "correct": false
+     },
+     {
+      "text": "Ben made a mistake working out the value",
+      "reply": "It's the first place to look. But both were right: shares cost 15% too much each time. Push the drop back and see what changes.",
+      "correct": false
+     },
+     {
+      "text": "Prices took much longer to come back for Ben",
+      "reply": "Right. Knowing the price is too high is half the job. The other half is when it'll drop, and no calculation can tell you that.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can explain how someone can be right about a price and still lose by acting on it.",
+   "notes": "Built from his numbers, starting from $10,000 each: price over value is 5,881.63 / 5,098.07 = 1.154, so coming back to fair is a 13% drop. Fairly priced shares return 9.08% a year, and safe money 4.58%. After n years, staying gives 10,000 / 1.154 x 1.0908^n and waiting gives 10,000 x 1.0458^n. They're level at 3.4 years. You're $1,003 ahead after one year and $188 after three. She's $309 ahead after four and $3,064 after eight. After the drop you buy back in. The 2014 example is his: out of shares for 'probably the next eight years'. He says these models tend to work, but over the long term. His slide adds a second danger: a lasting change in how people see risk, which the model would miss.",
+   "clip": {
+    "video_id": "8WPPozFWjuI",
+    "start": 359,
+    "end": 421,
+    "title": "Session 33 (of 42): Market Timing - Valuing the Market"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "In June 2000, Turkey's shares were a third off. A gift?",
+   "concept_ids": [
+    "concept.market_timing"
+   ],
+   "opening": [
+    "It's June 2000, and Marta thinks shares at home cost too much. So she looks abroad. On her list of 16 countries, Turkey is the cheapest. For the same profit, you'd pay a third less than average. She's ready to send her savings. But low prices often have reasons.",
+    "Prof. Damodaran checks three reasons for a low price: slow growth, high interest rates and risk. Ask about each, and see what's left of the discount."
+   ],
+   "simpler": "A boat is a third off, and you ask why. The engine's worn out, so most of the discount is gone already. The paint is peeling, and there goes a bit more. The rest is only because the owner moves away on Friday. That last bit is the real bargain, and it's small.",
+   "scene": {
+    "title": "Marta's discount: $33 off every $100",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "asked",
+      "label": "Add one question at a time",
+      "options": [
+       {
+        "value": "none",
+        "label": "None"
+       },
+       {
+        "value": "growth",
+        "label": "Growth"
+       },
+       {
+        "value": "rates",
+        "label": "Interest"
+       },
+       {
+        "value": "risk",
+        "label": "Risk"
+       }
+      ],
+      "start": "none"
+     }
+    ],
+    "values": [
+     {
+      "id": "why",
+      "formula": "pick(asked,\"none\",0,\"growth\",19,\"rates\",24,\"risk\",25)"
+     }
+    ],
+    "view": {
+     "kind": "people",
+     "total": 33,
+     "groups": [
+      {
+       "label": "have a reason",
+       "count": "why",
+       "tone": "slate"
+      },
+      {
+       "label": "look like a gift",
+       "count": "33-why",
+       "tone": "green"
+      }
+     ],
+     "icon": "coin"
+    },
+    "say": [
+     {
+      "when": "why==0",
+      "text": "For every $100 you'd pay in the average country, Turkey takes **$33 off**. It looks like a gift."
+     },
+     {
+      "when": "why==19",
+      "text": "It's the slowest-growing country on the list, so profits there may hardly grow. **That explains 19 coins.**"
+     },
+     {
+      "when": "why==24",
+      "text": "It has the highest interest rates, too. Savers do well without shares, so they pay less for them. **Now it's 24.**"
+     },
+     {
+      "text": "Its risk is about average, so that adds one coin. **Marta came for $33 off, and only $8 of it is real.**"
+     }
+    ],
+    "task": {
+     "text": "Ask all three questions. How much of the discount is left?",
+     "done": "why==25"
+    }
+   },
+   "question": {
+    "prompt": "Marta looks at Hong Kong next. Shares there cost $20 for each $1 of profit, far more than in Turkey. But by Prof. Damodaran's sum, they should cost $23. How can $20 be a low price?",
+    "choices": [
+     {
+      "text": "Hong Kong deserved an even higher one.",
+      "reply": "Right. It's growing fast, interest rates are low, and so is the risk. All three push a fair price up. So a high price can be cheap, and a low one can be fair.",
+      "correct": true
+     },
+     {
+      "text": "It can't be. Turkey's was much lower.",
+      "reply": "It was lower, and that's where Marta started too. But most of Turkey's low price had a reason. Compare each price with what that place deserves, and leave the other one out of it.",
+      "correct": false
+     },
+     {
+      "text": "The sum must be wrong about Hong Kong.",
+      "reply": "It could be. He takes it with a grain of salt himself, because 16 countries is a short list. But a price of $20 doesn't show that it's wrong. Ask the three questions first.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can look at a low price and ask how much of it has a reason.",
+   "notes": "Slides 12 to 14: 16 countries, June 2000. His formula: fair price-to-earnings = 16.16 - 7.94 x interest rate + 154.4 x growth - 0.1116 x risk score. It explains 73% of the differences. Turkey: growth 2%, interest 25%, risk 35. Buyers paid 12, and his formula says 13.35. The average country: 17.94 (growth 4.3%, interest 13.9%, risk 33). Our split, per $100 of the average price: Turkey costs $67, slow growth explains $19, interest $5, risk $1, and $8 is left. So it was about 10% below its fair price, and he says Turkey still looked cheap. Hong Kong: 6%, 8%, 15; paid 20, fair 23.11. He calls this controlling for differences. If you don't like statistics, he says, ask the same three questions anyway.",
+   "clip": {
+    "video_id": "8WPPozFWjuI",
+    "start": 803,
+    "end": 963,
+    "title": "Session 33 (of 42): Market Timing - Valuing the Market"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Count all the cash, or the answer goes wrong",
+   "text": "Companies pay their owners in two ways. They hand out cash, called dividends, and they buy back some of the owners' shares. In 2024, America's biggest companies paid out more the second way than the first. Count only the dividends, and their shares seem to cost almost three times what they're worth. Count both, and it's 15% too much.",
+   "clip": {
+    "video_id": "8WPPozFWjuI",
+    "start": 284,
+    "end": 357,
+    "title": "Session 33 (of 42): Market Timing - Valuing the Market"
+   }
+  },
+  {
+   "title": "What should shares cost when interest is low?",
+   "text": "When savings earn little, people pay more for shares. So Prof. Damodaran worked out what shares should cost at the interest rates of early 2025. It came to about $20 for each $1 of yearly profit. Buyers were paying $23 or $24. Even after allowing for interest, shares looked expensive to him.",
+   "clip": {
+    "video_id": "8WPPozFWjuI",
+    "start": 705,
+    "end": 747,
+    "title": "Session 33 (of 42): Market Timing - Valuing the Market"
+   }
+  },
+  {
+   "title": "The cheapest shares in the world",
+   "text": "At the start of 2025, shares cost least in Zambia, Kenya and Ghana: about $4 or $5 for each $1 of profit. Would you want your savings there? Prof. Damodaran asks people to notice what the cheapest places have in common. Most are very risky, and their shares are hard to sell. They look cheap, he says, and they deserve to be.",
+   "clip": {
+    "video_id": "8WPPozFWjuI",
+    "start": 748,
+    "end": 802,
+    "title": "Session 33 (of 42): Market Timing - Valuing the Market"
+   }
+  },
+  {
+   "title": "A famous warning that stopped working",
+   "text": "Long loans usually pay more interest than short ones. When that flips, Wall Street expects shares to do badly. Since 2008, that sign has told Prof. Damodaran almost nothing. Any rule that leans on the past can break like this. His advice: if you think the world has changed, build the change into your numbers. And give it time.",
+   "clip": {
+    "video_id": "8WPPozFWjuI",
+    "start": 667,
+    "end": 705,
+    "title": "Session 33 (of 42): Market Timing - Valuing the Market"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "You work out that all the cash a slice of the market will ever pay you is worth $2,000 today. It sells for $1,800. What do you make of it?",
+   "choices": [
+    {
+     "text": "It costs about 10% too much",
+     "reply": "That would be true the other way round, if it were worth $1,800 and sold for $2,000.",
+     "correct": false
+    },
+    {
+     "text": "It costs about 10% less than it's worth",
+     "reply": "Right. You'd get $2,000 of value for $1,800. That's only as good as your guesses about the cash and the risk, though.",
+     "correct": true
+    },
+    {
+     "text": "It's fair, since buyers agreed on $1,800",
+     "reply": "Buyers settle the price. What it's worth is your own estimate, and the gap between the two is what you're looking for.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "A big bank fails and people get nervous. Nobody changes their guess about how much cash companies will make. But everyone now wants a bigger extra for owning shares. What are shares worth to them now?",
+   "choices": [
+    {
+     "text": "Less than before",
+     "reply": "Right. The cash is the same, but they want to earn more from it, so they'll pay less today. Prices can fall without bad news about a single company.",
+     "correct": true
+    },
+    {
+     "text": "The same, because the cash is the same",
+     "reply": "The cash is one half. The other half is what you want for the risk, and that has gone up. So the same cash is worth less to you.",
+     "correct": false
+    },
+    {
+     "text": "More than before",
+     "reply": "A bigger extra sounds like a bigger value. But it's what they're asking for. The cash hasn't grown, so the only way to earn more from it is to pay less.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "You're sure that houses in your town cost too much. You sell yours and rent until prices drop. You turn out to be right. What decides whether selling was a good move?",
+   "choices": [
+    {
+     "text": "How many years of rent you paid first",
+     "reply": "Right. If prices drop next spring, you did well. If it takes nine years, the rent may have cost you more than you saved.",
+     "correct": true
+    },
+    {
+     "text": "Nothing else. You were right, so you won",
+     "reply": "You were right about the price. Each month of waiting had a cost, though, and nobody told you how many months there'd be.",
+     "correct": false
+    },
+    {
+     "text": "How sure you were that prices would fall",
+     "reply": "Being sure makes it easier to act. It doesn't make prices fall any sooner, and it's the waiting that costs you.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "You compare shares in several countries. Where would you expect buyers to pay the least for each $1 of profit?",
+   "choices": [
+    {
+     "text": "Low interest rates, slow growth, low risk",
+     "reply": "Slow growth pulls the price down. Low interest and low risk push it back up.",
+     "correct": false
+    },
+    {
+     "text": "High interest rates, slow growth, high risk",
+     "reply": "Right. All three pull a price tag down. A low tag there is what you'd expect, so by itself it isn't a bargain.",
+     "correct": true
+    },
+    {
+     "text": "High interest rates, fast growth, low risk",
+     "reply": "High interest does pull prices down. But fast growth and safety are what buyers pay up for.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "In 2003, buyers paid a third more for each $1 of profit in rich countries than in poorer ones. By 2012 they paid the same for both. What could explain it?",
+   "choices": [
+    {
+     "text": "Rich countries came to look riskier and slower",
+     "reply": "Right. More risk and less growth both pull a price tag down, so the rich countries lost their lead.",
+     "correct": true
+    },
+    {
+     "text": "Rich countries came to look safer and faster",
+     "reply": "Buyers would have paid even more for them, and the gap would have grown.",
+     "correct": false
+    },
+    {
+     "text": "Poorer countries came to look riskier and slower",
+     "reply": "That would have pulled the poorer countries' price tags down and made the gap wider. It closed instead.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  }
+ ]
+}

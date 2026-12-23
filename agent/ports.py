@@ -1,14 +1,12 @@
-"""Protocol contracts and re-exported model routing configuration for the agent layer (§5.1, §6.1)."""
+"""What a model call looks like from the outside. The lessons and the labs know only this file."""
 
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
-from typing import Any, Literal, Protocol, TypeVar, runtime_checkable
+from typing import TYPE_CHECKING, Literal, Protocol, TypeVar, runtime_checkable
 
 from pydantic import BaseModel
-from pydantic_ai import Agent
-from pydantic_ai.messages import ModelMessage
 
 from agent.routing import (
     DEFAULT_GATEWAY_BASE_URL,
@@ -24,8 +22,12 @@ from agent.routing import (
     ProviderKind,
     parse_prefixed_site,
 )
-from core.domain import ConceptId, Mastery, ModelCallRecord, SessionId, SlugId, UserId
+from core.domain import ModelCallRecord, SessionId
 from core.domain.retrieval import ReasoningEffort
+
+if TYPE_CHECKING:
+    from pydantic_ai import Agent
+    from pydantic_ai.messages import ModelMessage
 
 __all__ = [
     "DEFAULT_GATEWAY_BASE_URL",
@@ -36,11 +38,9 @@ __all__ = [
     "LITHOS_FLASH_ULTRA",
     "LITHOS_KIMI_PRO_ULTRA",
     "PUBLIC_MODEL_ERROR_MESSAGE",
+    "PartialReader",
     "CallSite",
     "DepsT",
-    "LessonEvidenceKind",
-    "LessonMasteryTarget",
-    "MasteryStorePort",
     "ModelExecutionError",
     "ModelPort",
     "ModelRoutingConfig",
@@ -48,16 +48,16 @@ __all__ = [
     "ModelSiteConfig",
     "OutputT",
     "ProviderKind",
+    "ReaderT",
     "ReasoningEffort",
+    "ScriptedReply",
     "StreamChunk",
     "StreamEventKind",
     "StreamingModelPort",
     "parse_prefixed_site",
 ]
 
-StreamEventKind = Literal["status", "visual", "delta", "reset", "error", "final"]
-LessonEvidenceKind = Literal["lesson_ack", "beat_check", "widget_event"]
-LessonMasteryTarget = Literal["introduced", "working"]
+StreamEventKind = Literal["status", "delta", "reset", "error", "final"]
 
 DepsT = TypeVar("DepsT")
 OutputT = TypeVar("OutputT", bound=BaseModel)
@@ -79,7 +79,6 @@ class StreamChunk[OutputT: BaseModel]:
     kind: StreamEventKind = "delta"
     output: OutputT | None = None
     status: str | None = None
-    visual: dict[str, Any] | None = None
     reason: str | None = None
     is_final: bool = False
     result: ModelRunResult[OutputT] | None = None
@@ -89,16 +88,32 @@ PUBLIC_MODEL_ERROR_MESSAGE = "The tutor service is temporarily unavailable. Plea
 
 
 class ModelExecutionError(RuntimeError):
-    """Raised visibly whenever a model call or structured-output validation fails (never silent, §5.4)."""
+    """Raised visibly whenever a model call or structured-output validation fails (never silent)."""
 
     def __init__(self, message: str, *, call_record: ModelCallRecord) -> None:
         self.call_record = call_record
         super().__init__(message)
 
 
+class PartialReader(Protocol):
+    """Agent deps that read their own half-written replies. Whatever they return is streamed as it is."""
+
+    def read_partial(self, raw_json: str) -> BaseModel | None: ...
+
+
+ReaderT = TypeVar("ReaderT", bound=PartialReader)
+
+
+@runtime_checkable
+class ScriptedReply(Protocol):
+    """Agent deps that can write a fixed reply for running without any AI provider."""
+
+    def scripted_answer(self) -> BaseModel: ...
+
+
 @runtime_checkable
 class ModelPort(Protocol):
-    """Provider-agnostic structured execution contract implemented solely inside agent/adapters/ (§5.4)."""
+    """Provider-agnostic structured execution contract implemented solely inside agent/adapters/."""
 
     def run_structured(
         self,
@@ -120,30 +135,11 @@ class StreamingModelPort(ModelPort, Protocol):
     def run_structured_stream(
         self,
         *,
-        agent: Agent[DepsT, OutputT],
+        agent: Agent[ReaderT, OutputT],
         user_prompt: str,
-        deps: DepsT,
+        deps: ReaderT,
         call_site: CallSite,
         prompt_version: str,
         session_id: SessionId | None = None,
         message_history: Sequence[ModelMessage] | None = None,
     ) -> AsyncIterator[StreamChunk[OutputT]]: ...
-
-
-@runtime_checkable
-class MasteryStorePort(Protocol):
-    """Lesson-scoped mastery read/write port injected into TutorDeps (no direct DB access in agent)."""
-
-    def get_mastery(self, user_id: UserId) -> dict[ConceptId, Mastery]: ...
-
-    def record_lesson_evidence(
-        self,
-        *,
-        user_id: UserId,
-        concept_id: ConceptId,
-        kind: LessonEvidenceKind,
-        target_level: LessonMasteryTarget,
-        source_id: str,
-        summary: str,
-        widget_event_id: SlugId | None = None,
-    ) -> Mastery: ...

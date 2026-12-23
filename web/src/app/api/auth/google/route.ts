@@ -1,6 +1,5 @@
 import { getSignInUrl } from "@workos-inc/authkit-nextjs";
 import { NextResponse, type NextRequest } from "next/server";
-import { z } from "zod";
 import {
   isAuthEnforced,
   isWorkosAuthConfigured,
@@ -15,40 +14,22 @@ import {
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
 
-const GoogleSignInBodySchema = z.object({
-  returnTo: z.string().optional().nullable(),
-});
+/** The page to come back to, from the body our own page sends. Throws when it's anything else. */
+function askedFor(body: unknown): string | null {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) throw new TypeError("not a sign-in request");
+  const { returnTo = null } = body as { returnTo?: unknown };
+  if (returnTo !== null && typeof returnTo !== "string") throw new TypeError("not a sign-in request");
+  return returnTo;
+}
 
 export async function POST(request: NextRequest) {
-  let rawReturnTo: string | null | undefined;
-  const rawText = await request.text();
-  if (rawText.trim().length > 0) {
-    let rawBody: unknown;
-    try {
-      rawBody = JSON.parse(rawText);
-    } catch {
-      return NextResponse.json(
-        {
-          ok: false,
-          code: "invalid_json",
-          message: FRIENDLY_LOGIN_ERRORS.oauth_failed,
-        },
-        { status: 400, headers: NO_STORE_HEADERS },
-      );
-    }
-
-    const parsed = GoogleSignInBodySchema.safeParse(rawBody);
-    if (!parsed.success) {
-      return NextResponse.json(
-        {
-          ok: false,
-          code: "invalid_request",
-          message: FRIENDLY_LOGIN_ERRORS.oauth_failed,
-        },
-        { status: 400, headers: NO_STORE_HEADERS },
-      );
-    }
-    rawReturnTo = parsed.data.returnTo;
+  const text = (await request.text()).trim();
+  let rawReturnTo: string | null = null;
+  try {
+    if (text) rawReturnTo = askedFor(JSON.parse(text));
+  } catch (error) {
+    const code = error instanceof SyntaxError ? "invalid_json" : "invalid_request";
+    return NextResponse.json({ ok: false, code, message: FRIENDLY_LOGIN_ERRORS.oauth_failed }, { status: 400, headers: NO_STORE_HEADERS });
   }
 
   const returnTo = sanitizeReturnTo(rawReturnTo);

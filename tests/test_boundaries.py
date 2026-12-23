@@ -10,9 +10,8 @@ APP_PACKAGES = (
     "core",
     "persistence",
     "retrieval",
-    "visuals",
-    "widgets",
     "agent",
+    "classroom",
     "labs",
     "assessment",
     "mastery",
@@ -91,6 +90,19 @@ def test_pinecone_only_in_pinecone_adapter() -> None:
     assert not violations, "\n".join(violations)
 
 
+def test_only_build_tools_import_the_lesson_checks() -> None:
+    """core/lesson_checks/ reads files a server doesn't have, so nothing a server runs may import it."""
+    checks = REPO_ROOT / "core" / "lesson_checks"
+    violations = [
+        f"{path.relative_to(REPO_ROOT)} imports {module!r}"
+        for path in _iter_py_files(*APP_PACKAGES, "app.py")
+        if checks not in path.parents
+        for module in _imported_modules(path)
+        if module.startswith("core.lesson_checks")
+    ]
+    assert not violations, "\n".join(violations)
+
+
 def test_provider_sdks_only_in_adapters() -> None:
     """Provider SDKs (OpenAI, Anthropic, Pydantic AI providers/models) stay inside adapters (§0.4, §5.4)."""
     adapter_dirs = (
@@ -114,50 +126,15 @@ def test_provider_sdks_only_in_adapters() -> None:
 
 
 def test_assessment_runtime_never_imports_agent_or_retrieval() -> None:
-    """Isolated assessment runtime must never reach the tutor agent, RAG retrieval, labs, or item generator (§4.2)."""
-    isolated_files = (
-        "assessment/__init__.py",
-        "assessment/ports.py",
-        "assessment/item_bank.py",
-        "assessment/runtime.py",
-        "assessment/submission.py",
-        "assessment/sampler.py",
-        "assessment/grader.py",
-        "assessment/legacy_model_metrics.py",
-        "assessment/model_task_grader.py",
-        "assessment/open_graders.py",
-        "assessment/remediation.py",
-        "assessment/review_handoff.py",
-        "assessment/views.py",
-        "api/assessment.py",
-    )
-    violations: list[str] = []
-    for rel in isolated_files:
-        path = REPO_ROOT / rel
-        assert path.is_file(), f"Missing isolated assessment module: {rel}"
-        for module in _imported_modules(path):
-            top = module.split(".")[0]
-            if top in {"agent", "retrieval", "labs"} or module.startswith(
-                ("assessment.generator", "assessment.adapters")
-            ):
-                violations.append(f"{rel} violates §4.2 isolation by importing {module!r}")
-    assert not violations, "\n".join(violations)
-
-
-def test_visuals_package_is_strictly_pure() -> None:
-    """visuals/ must import only Python stdlib, pydantic, visuals.*, core.domain.*, and core.finance.*."""
-    visual_files = _iter_py_files("visuals")
-    assert visual_files, "Expected A2UI visual catalog and validator modules in visuals/"
-
-    violations: list[str] = []
-    for path in visual_files:
-        for module in _imported_modules(path):
-            top = module.split(".")[0]
-            if top in STDLIB_MODULES or top == "pydantic":
-                continue
-            if module == "visuals" or module.startswith(("visuals.", "core.domain", "core.finance")):
-                continue
-            violations.append(f"{path.relative_to(REPO_ROOT)} imports forbidden module {module!r}")
+    """The short-test engine never reaches the tutor, search or labs, so no test can ever wait for a model."""
+    engine = _iter_py_files("assessment")
+    assert REPO_ROOT / "assessment" / "runtime.py" in engine
+    violations = [
+        f"{path.relative_to(REPO_ROOT)} imports {module!r}"
+        for path in [*engine, REPO_ROOT / "api" / "assessment.py"]
+        for module in _imported_modules(path)
+        if module.split(".")[0] in {"agent", "retrieval", "labs"}
+    ]
     assert not violations, "\n".join(violations)
 
 
@@ -186,25 +163,18 @@ def test_labs_package_respects_isolation_boundaries() -> None:
 
 
 def test_assessment_ui_surface_is_strictly_isolated() -> None:
-    """/test/:assessmentId UI surface never imports the two-pane lesson, tutor chat, retrieval, or timer logic (§4.2)."""
+    """The short-test page never reaches the lesson, the tutor, the labs or search, and never shows a clock (§4.2)."""
     ui_dirs = (
         REPO_ROOT / "web" / "src" / "app" / "test",
-        REPO_ROOT / "web" / "src" / "components" / "assessment",
+        REPO_ROOT / "web" / "src" / "components" / "shorttest",
     )
-    # Every export of web/src/components/lesson/ that carries tutor or lesson state.
     banned_tokens = (
-        "components/lesson/",
+        "components/player/",
         "components/labs/",
-        "LessonShell",
-        "useLessonSession",
-        "ChatPane",
-        "TutorMessage",
-        "Composer",
-        "VisualPane",
-        "ResizableSplitPane",
-        "StepPopover",
-        "ConceptSheet",
-        "/api/lesson",
+        "useClassroom",
+        "AskBar",
+        "Thread",
+        "/api/classroom",
         "/api/labs",
         "/api/dev/retrieval",
         "countdown",
@@ -227,57 +197,20 @@ def test_assessment_ui_surface_is_strictly_isolated() -> None:
     assert not violations, "\n".join(violations)
 
 
-def test_assessment_prompts_live_in_versioned_files() -> None:
-    """Assessment rubric-grader and item-generator prompts live in versioned reviewable files (§5.1, §8)."""
-    from assessment.adapters.rubric_grader import GRADER_PROMPT_VERSION, load_grader_prompt
-    from assessment.generator import ITEM_GEN_PROMPT_VERSION, load_item_gen_prompt
-
-    grader_path = REPO_ROOT / "assessment" / "prompts" / f"{GRADER_PROMPT_VERSION}.md"
-    gen_path = REPO_ROOT / "assessment" / "prompts" / f"{ITEM_GEN_PROMPT_VERSION}.md"
-    assert grader_path.is_file(), f"Missing grader prompt: {grader_path}"
-    assert gen_path.is_file(), f"Missing item generator prompt: {gen_path}"
-    assert len(load_grader_prompt()) > 80
-    assert len(load_item_gen_prompt()) > 80
-
-
-def test_seed_item_pool_validates_and_covers_all_objectives() -> None:
-    """Seed item pool validates against CurriculumCatalog, covers every testable Session, and spans all 5 types."""
-    from assessment.item_bank import load_seed_items
+def test_every_lesson_has_its_file_with_a_test() -> None:
+    from core.lessons import load_lesson_library
     from core.loader import load_curriculum
+
+    library = load_lesson_library()
+    assert [s.session_id for s in load_curriculum().sessions if s.session_id not in library or not s.has_test] == []
+
+
+def test_the_tutor_can_never_quote_the_professors_test_answers() -> None:
+    """Search must not hold the files his tests came from, or the tutor could give a short test's answers away."""
     from retrieval.pipeline.sources import CORE_SOURCES
 
-    catalog = load_curriculum()
-    items = load_seed_items(catalog)
-    assert len(items) >= 681
-
-    by_obj: dict[str, int] = {}
-    types_seen: set[str] = set()
-    for item in items:
-        by_obj[item.objective_id] = by_obj.get(item.objective_id, 0) + 1
-        types_seen.add(item.item_type)
-
-    testable_sessions = [s for s in catalog.sessions if s.has_test]
-    non_test_sessions = [s for s in catalog.sessions if not s.has_test]
-    assert len(testable_sessions) == 136
-    assert len(non_test_sessions) == 27
-
-    for session in testable_sessions:
-        for obj in catalog.objectives_by_session[session.session_id]:
-            assert by_obj.get(obj.objective_id, 0) >= 3, (
-                f"Testable objective {obj.objective_id} needs >= 3 real Damodaran post-class items"
-            )
-    for session in non_test_sessions:
-        for obj in catalog.objectives_by_session[session.session_id]:
-            assert by_obj.get(obj.objective_id, 0) == 0, (
-                f"Exercise-only objective {obj.objective_id} should have 0 items"
-            )
-    assert types_seen == {"multiple_choice", "numeric", "classification", "interpretation", "model_task"}
-
-    # Strict §4.2 post-class test leak guard: tutor RAG corpus sources must never include postclass/ files.
-    postclass_leaks = [
-        f"{s.rel_dir}/{s.pattern}" for s in CORE_SOURCES if "postclass" in f"{s.rel_dir}/{s.pattern}".lower()
-    ]
-    assert not postclass_leaks, f"Tutor corpus sources must exclude postclass/ tests: {postclass_leaks}"
+    paths = [f"{s.rel_dir}/{s.pattern}" for s in CORE_SOURCES]
+    assert [path for path in paths if "postclass" in path.lower()] == []
 
 
 def test_core_path_files_within_line_budget() -> None:
@@ -290,60 +223,6 @@ def test_core_path_files_within_line_budget() -> None:
     assert not violations, "\n".join(violations)
 
 
-def test_widgets_package_has_no_framework_or_db_imports() -> None:
-    """widgets/ contracts and registry must stay pure Pydantic + core.domain + core.finance (§6.2)."""
-    widget_files = _iter_py_files("widgets")
-    assert widget_files, "Expected widget schemas and registry in widgets/"
-
-    violations: list[str] = []
-    for path in widget_files:
-        for module in _imported_modules(path):
-            top = module.split(".")[0]
-            if top in STDLIB_MODULES or top == "pydantic":
-                continue
-            if module.startswith(("widgets", "core.domain", "core.finance")):
-                continue
-            violations.append(f"{path.relative_to(REPO_ROOT)} imports forbidden module {module!r}")
-    assert not violations, "\n".join(violations)
-
-
-def test_registered_widgets_satisfy_three_file_rule() -> None:
-    """Every registered widget has a schema module, React renderer, and valid concept IDs (§6.2)."""
-    from core.loader import load_concept_graph
-    from widgets.registry import list_widget_specs
-
-    known_concepts = {c.concept_id for c in load_concept_graph().all_concepts()}
-    specs = list_widget_specs()
-    required_widgets = {
-        "ClinicInvoice",
-        "StatementExplorer",
-        "StatementSorter",
-        "AccrualVsCash",
-        "TimeValueLine",
-        "BondBuilder",
-        "RiskFreePicker",
-        "CountryRiskMap",
-        "CostOfEquityBuilder",
-        "WaccAssembler",
-        "CashFlowWaterfall",
-        "ValuationModel",
-        "SensitivityTornado",
-        "MultiplesComparator",
-        "RatioDrilldown",
-        "ConceptMap",
-    }
-    assert {spec.name for spec in specs} == required_widgets, (
-        "All 16 registered widgets must satisfy the three-file rule"
-    )
-    for spec in specs:
-        schema_path = REPO_ROOT / spec.module_path.replace(".", "/")
-        assert schema_path.with_suffix(".py").is_file(), f"Missing schema file for {spec.name}: {schema_path}.py"
-        tsx_path = REPO_ROOT / "web" / "widgets" / f"{spec.component_name}.tsx"
-        assert tsx_path.is_file(), f"Missing React renderer for {spec.name}: {tsx_path}"
-        unknown = [cid for cid in spec.concept_ids if cid not in known_concepts]
-        assert not unknown, f"Widget {spec.name} references unknown concept IDs: {unknown}"
-
-
 def test_every_module_has_architecture_doc() -> None:
     """Root docs and every active application package ship with non-empty legibility docs (§0.3, §13, §15)."""
     required_files = [
@@ -353,7 +232,6 @@ def test_every_module_has_architecture_doc() -> None:
         *(REPO_ROOT / pkg / "ARCHITECTURE.md" for pkg in APP_PACKAGES),
         REPO_ROOT / "core" / "domain" / "ARCHITECTURE.md",
         REPO_ROOT / "core" / "finance" / "ARCHITECTURE.md",
-        REPO_ROOT / "web" / "widgets" / "ARCHITECTURE.md",
     ]
     missing: list[str] = []
     for doc in required_files:
@@ -366,7 +244,7 @@ def test_no_gamification_tokens_in_domain_or_api() -> None:
     """Enforce §1.4 and §15 anti-requirements: no streaks, leaderboards, badges, or countdown timers."""
     banned_tokens = ("streak", "leaderboard", "badge", "xp_points", "countdown", "timer_seconds")
     violations: list[str] = []
-    for path in _iter_py_files("core/domain", "visuals", "labs", "mastery", "api"):
+    for path in _iter_py_files("core/domain", "labs", "mastery", "api"):
         lowered = path.read_text(encoding="utf-8").lower()
         for token in banned_tokens:
             if token in lowered:
@@ -375,7 +253,7 @@ def test_no_gamification_tokens_in_domain_or_api() -> None:
 
 
 def test_mastery_package_has_no_agent_retrieval_or_web_imports() -> None:
-    """mastery/ owns decay, evidence, and ConceptMap projection without agent, retrieval, labs, or HTTP coupling."""
+    """mastery/ works out what fades and when. It never needs the tutor, search, the labs or the web."""
     banned_tops = {"agent", "retrieval", "labs", "fastapi", "starlette", "httpx", "openai", "anthropic", "pinecone"}
     violations: list[str] = []
     for path in _iter_py_files("mastery"):
@@ -386,78 +264,18 @@ def test_mastery_package_has_no_agent_retrieval_or_web_imports() -> None:
     assert not violations, "\n".join(violations)
 
 
-def test_tutor_agent_and_tools_have_no_db_http_or_web_imports() -> None:
-    """agent/tutor.py, tools, decomposition, weave, and checks talk strictly to Protocols (§5.1)."""
+def test_what_the_tutor_works_from_never_touches_the_database_or_the_web() -> None:
+    """The tutor, its prompt, its sums and the check on its replies take plain values, so they can be tried alone."""
     banned_tops = {"persistence", "sqlite3", "psycopg", "fastapi", "starlette", "httpx", "urllib"}
-    violations: list[str] = []
-    for rel in (
-        "agent/ports.py",
-        "agent/finance_tool.py",
-        "agent/tutor.py",
-        "agent/tutor_v3.py",
-        "agent/tutor_validation.py",
-        "agent/tools.py",
-        "agent/visual_tools.py",
-        "agent/ladder_planner.py",
-        "agent/ladder_evidence.py",
-        "agent/ladder_state.py",
-        "agent/decomposition.py",
-        "agent/checks.py",
-        "agent/weave.py",
-        "agent/memory_envelope.py",
-    ):
-        path = REPO_ROOT / rel
-        assert path.is_file(), f"Missing core tutor module: {rel}"
-        for module in _imported_modules(path):
-            top = module.split(".")[0]
-            if top in banned_tops:
-                violations.append(f"{rel} violates §5.1 by importing {module!r}")
+    tutor = ("tutor", "context", "deps", "maths", "repair", "wording", "clips", "library", "models")
+    paths = [REPO_ROOT / "agent" / "ports.py", *(REPO_ROOT / "classroom" / f"{name}.py" for name in tutor)]
+    violations = [
+        f"{path.relative_to(REPO_ROOT)} imports {module!r}"
+        for path in paths
+        for module in _imported_modules(path)
+        if module.split(".")[0] in banned_tops
+    ]
     assert not violations, "\n".join(violations)
-
-
-def test_tutor_prompt_lives_in_versioned_file() -> None:
-    """Tutor system prompts (v2 + v3) must reside in versioned reviewable prompt files (§5.1)."""
-    from agent.tutor import PROMPT_VERSION, load_tutor_prompt
-    from agent.tutor_v3 import PROMPT_V3_VERSION, load_tutor_v3_prompt
-
-    for version, loader in ((PROMPT_VERSION, load_tutor_prompt), (PROMPT_V3_VERSION, load_tutor_v3_prompt)):
-        prompt_path = REPO_ROOT / "agent" / "prompts" / f"{version}.md"
-        assert prompt_path.is_file(), f"Missing versioned prompt file: {prompt_path}"
-        text = loader()
-        assert len(text) > 100
-        assert "plain" in text.lower()
-
-
-def test_curriculum_beat_widget_mounts_validate_against_registry() -> None:
-    """Every v1 WidgetMount and v2 starter @macro authored in content/sessions/ must validate against its registry (§6.4)."""
-    from core.loader import load_curriculum
-    from visuals.macros import get_macro
-    from widgets.registry import validate_mount
-
-    catalog = load_curriculum()
-    assert len(catalog.sessions) >= 12
-    mount_count = 0
-    mounted_names: set[str] = set()
-    macro_count = 0
-    mounted_macros: set[str] = set()
-    for lesson in catalog.lessons_by_session.values():
-        if lesson.pedagogy_version == "v2_ladder":
-            for rung in lesson.rungs:
-                if rung.starter_macro is not None:
-                    spec = get_macro(rung.starter_macro)
-                    assert spec.mode == "lesson", f"Non-lesson macro {rung.starter_macro!r} on {lesson.lesson_id}"
-                    mounted_macros.add(rung.starter_macro)
-                    macro_count += 1
-        else:
-            for beat in lesson.beats:
-                for mount in beat.widgets:
-                    validate_mount(mount)
-                    mounted_names.add(mount.widget)
-                    mount_count += 1
-    assert mount_count >= 15
-    assert len(mounted_names) == 15
-    assert macro_count >= 18
-    assert "statement_sorter" in mounted_macros
 
 
 def test_generated_typescript_types_match_pydantic_models() -> None:

@@ -1,0 +1,501 @@
+{
+ "session_id": "session.4_29_valuation_first_steps",
+ "steps": [
+  {
+   "step": 1,
+   "title": "The agent says $300,000. The rent says $200,000.",
+   "concept_ids": [
+    "concept.intrinsic_value_foundation",
+    "concept.value_vs_price"
+   ],
+   "opening": [
+    "You find an apartment to buy and rent out. The agent wants $300,000, because three like it sold for that.",
+    "Or ask what it'll bring you: $10,000 a year after costs. If you want 5% a year on your money, it's worth twenty times that: $200,000.",
+    "Going by what others paid is called **relative valuation**. What it brings you gives its **intrinsic value**. Change the rent or the neighbors' prices, and see which moves."
+   ],
+   "simpler": "This week everyone at school is swapping a sandwich for one shiny sticker. So is a sticker worth a sandwich? You could copy the others. Or you could ask what each will do for you at three o'clock, when you're hungry. Next week the craze is over. A sandwich still fills you up.",
+   "scene": {
+    "title": "Is the price right for this apartment?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "rent",
+      "label": "Rent after costs, a year",
+      "min": 6000.0,
+      "max": 17000.0,
+      "step": 1000.0,
+      "start": 10000.0,
+      "fmt": "$"
+     },
+     {
+      "type": "slider",
+      "id": "street",
+      "label": "What the neighbors paid",
+      "min": 140000.0,
+      "max": 320000.0,
+      "step": 20000.0,
+      "start": 300000.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "worth",
+      "formula": "20*rent"
+     }
+    ],
+    "view": {
+     "kind": "gauge",
+     "value": "street",
+     "label": "What places like it sell for",
+     "lo": "100000",
+     "hi": "400000",
+     "fmt": "$",
+     "zones": [
+      {
+       "lo": "100000",
+       "hi": "worth*0.93",
+       "label": "A bargain",
+       "tone": "green"
+      },
+      {
+       "lo": "worth*0.93",
+       "hi": "worth*1.07",
+       "label": "About right",
+       "tone": "blue"
+      },
+      {
+       "lo": "worth*1.07",
+       "hi": "400000",
+       "label": "Overpriced",
+       "tone": "red"
+      }
+     ],
+     "marks": [
+      {
+       "value": "worth",
+       "label": "Worth {worth|$} for its rent"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "street==300000 and rent==15000",
+      "text": "**The rent would have to be $15,000 a year** to make $300,000 a fair price. It's only $10,000."
+     },
+     {
+      "when": "street>worth*1.07",
+      "text": "Neighbors paid {street|$}, and this rent is worth {worth|$}. **You'd pay {street-worth|$} extra for their mood.**"
+     },
+     {
+      "when": "street<worth*0.93",
+      "text": "Places like it sell for {street|$}, and this rent is worth {worth|$}. **That's a bargain.**"
+     },
+     {
+      "text": "Places like it sell for {street|$}, and this rent is worth about the same. **The two ways agree.**"
+     }
+    ],
+    "task": {
+     "text": "Find the rent that would make $300,000 a fair price.",
+     "done": "street==300000 and rent==15000"
+    }
+   },
+   "question": {
+    "prompt": "Two sisters value the same tour boat. Ana looks up what boats like it sell for. Eva adds up what its trips should earn. Then a big dealer goes broke, and boat prices drop by a third. Whose answer changes?",
+    "choices": [
+     {
+      "text": "Ana's. The trips will still earn the same.",
+      "reply": "Right. Ana copied the neighbors, so her answer moves when they do. Eva counted the money the boat brings in. Hers would only change if fewer people wanted trips.",
+      "correct": true
+     },
+     {
+      "text": "Neither. It's the same boat as yesterday.",
+      "reply": "The boat is the same. But Ana's answer came from what other people pay, and now they pay less. Slide the neighbors' prices in the picture and see what moves.",
+      "correct": false
+     },
+     {
+      "text": "Both. The boat is worth less now.",
+      "reply": "It would sell for less this week, so that's a natural thing to say. But Eva never asked what it would sell for. Has anything happened to the trips?",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can put a value on something in two ways, and say what would change each one.",
+   "notes": "The apartment is invented: $10,000 a year / 5% = $200,000, taking the rent as steady forever; $300,000 needs $15,000. His own example of relative valuation is buying a house: nobody works out its intrinsic value, they look at what the neighbors' houses sold for. He says it should really be called pricing. Intrinsic value rests on cash flows, growth and risk, and the usual tool for it is a discounted cash flow valuation. There's a third way, option pricing, for things that only pay if something happens (see the extras). His slide quotes the old line about a cynic, who knows the price of everything and the value of nothing.",
+   "clip": {
+    "video_id": "u76ddYwoNUk",
+    "start": 58,
+    "end": 125,
+    "title": "Session 29: Valuation - First Steps"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Two clinics can be worth less than one",
+   "concept_ids": [
+    "concept.intrinsic_value_foundation",
+    "concept.excess_return_spread"
+   ],
+   "opening": [
+    "Your clinic brings you $90,000 a year. If you want 10% a year, it's worth ten times that. A second one costs $200,000 to open. Bigger has to be better, doesn't it?",
+    "Four things set what a business is worth: the money it makes now, its growth, its risk, and when it settles down. With growth you pay first, so it has to give back more than it cost. Slide what the second clinic earns."
+   ],
+   "simpler": "You walk two dogs after school and make $6 a day. You take on a third dog across town. It pays $3, and the bus there costs $3. Now you have more dogs, more work and the same $6. If the bus cost $4, you'd be busier and poorer.",
+   "scene": {
+    "title": "What your business is worth with a second clinic",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "new",
+      "label": "Second clinic earns, a year",
+      "min": 0.0,
+      "max": 40000.0,
+      "step": 5000.0,
+      "start": 30000.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "bridge",
+     "start": {
+      "label": "One clinic",
+      "value": "900000",
+      "tone": "auto"
+     },
+     "moves": [
+      {
+       "label": "Cost to open",
+       "value": "-200000",
+       "tone": "auto"
+      },
+      {
+       "label": "What it's worth",
+       "value": "10*new",
+       "tone": "auto"
+      }
+     ],
+     "end_label": "Two clinics",
+     "fmt": "$bigs"
+    },
+    "say": [
+     {
+      "when": "new==0",
+      "text": "The second clinic earns nothing. You're bigger, and your business is worth **$200,000 less**."
+     },
+     {
+      "when": "new<20000",
+      "text": "You run two clinics and make more profit than before. **They're worth {200000-10*new|$} less than one.**"
+     },
+     {
+      "when": "new==20000",
+      "text": "More clinics, more profit, more work. **Your business is worth exactly what it was.** This growth adds nothing."
+     },
+     {
+      "text": "The second clinic costs $200,000, and what it earns is worth {10*new|$}. **Growing adds {10*new-200000|$}.**"
+     }
+    ],
+    "task": {
+     "text": "Find the second clinic that adds no value at all.",
+     "done": "new==20000"
+    }
+   },
+   "question": {
+    "prompt": "A café chain opens 50 new cafés a year. Each one costs $500,000 and earns $30,000 a year. The owners want 10% a year on their money. Sales have doubled. What's happening to the value of the chain?",
+    "choices": [
+     {
+      "text": "It's rising. Sales have doubled, so it must be.",
+      "reply": "Doubling sales takes work, and it looks good on a chart. But each café costs $500,000 and would need to earn $50,000 to be worth that. It earns $30,000.",
+      "correct": false
+     },
+     {
+      "text": "It's rising slowly. Every café makes a profit.",
+      "reply": "Each one does make a profit. The owners gave up $500,000 to get it, though. Slide the second clinic to $10,000 a year. It makes a profit too.",
+      "correct": false
+     },
+     {
+      "text": "It's falling. Each café is worth less than it cost.",
+      "reply": "Right. $30,000 is 10% of $300,000, and each café cost $500,000. The faster the chain opens cafés like these, the more value it loses.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can tell growth that makes a business worth more from growth that makes it worth less.",
+   "notes": "Course numbers: $90,000 a year free to take out, $200,000 for a second clinic that earns $30,000 (15%). Worth here means a steady yearly amount forever, divided by 10%, the course's rounded cost of money. So $20,000 a year is worth the $200,000 it cost. His four tasks in intrinsic valuation: cash flows from what the company already has, the value of growth, the risk in those cash flows (which goes into the discount rate), and when it becomes a mature company. He calls it good, bad or neutral growth, and says judging it is the tough part. Growth adds value only if it earns more than its money costs: a positive excess return.",
+   "clip": {
+    "video_id": "u76ddYwoNUk",
+    "start": 213,
+    "end": 259,
+    "title": "Session 29: Valuation - First Steps"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "A clinic worth $900,000, for $700,000. A bargain?",
+   "concept_ids": [
+    "concept.intrinsic_value_foundation",
+    "concept.operating_to_equity_bridge"
+   ],
+   "opening": [
+    "The clinic across town is for sale. It's worth $900,000 and the owner wants $700,000. Before you celebrate, ask what it owes. When you buy it, its loan comes with it.",
+    "So you could value two things. One is the whole business, the **firm**, which the owner and the bank share. The other is the owner's part, the **equity**. Prof. Damodaran usually values the whole and takes off the debt. Raise the loan and watch."
+   ],
+   "simpler": "Your cousin wants 80 of your marbles for his box of 100 candies. Sounds like a great swap. Then you learn he has promised 40 of the candies to your sister, and the promise comes with the box. You'd really get 60. The box is as full as ever. Your part of it isn't.",
+   "scene": {
+    "title": "The clinic across town, and its loan",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "loan",
+      "label": "What the clinic owes the bank",
+      "min": 0.0,
+      "max": 600000.0,
+      "step": 50000.0,
+      "start": 100000.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "The whole clinic",
+       "parts": [
+        {
+         "label": "The bank's part",
+         "value": "loan",
+         "tone": "amber"
+        },
+        {
+         "label": "The owner's part",
+         "value": "900000-loan",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "Asking price",
+       "parts": [
+        {
+         "label": "What you'd pay",
+         "value": "700000",
+         "tone": "slate"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "loan==0",
+      "text": "No loan, so the owner's part is the whole $900,000. **At $700,000 it's a bargain.**"
+     },
+     {
+      "when": "loan<200000",
+      "text": "The owner's part is worth {900000-loan|$}, and you'd pay $700,000. **You'd come out {200000-loan|$} ahead.**"
+     },
+     {
+      "when": "loan==200000",
+      "text": "The owner's part is worth $700,000, and that's the price. **Fair, but no bargain.**"
+     },
+     {
+      "text": "The clinic is still worth $900,000. But you'd pay $700,000 for a part that's **only worth {900000-loan|$}**."
+     }
+    ],
+    "task": {
+     "text": "Raise the loan until this turns into a bad deal.",
+     "done": "loan>200000"
+    }
+   },
+   "question": {
+    "prompt": "As a whole, a toy store is worth $500,000. It owes the bank $150,000. A buyer offers the owner $400,000 for her part and will take on the loan. Is that a good offer for her?",
+    "choices": [
+     {
+      "text": "No. The store is worth $500,000.",
+      "reply": "The store is. But $150,000 of that has to go back to the bank, whoever owns it. She's only selling what's left, and that's worth less than he's offering.",
+      "correct": false
+     },
+     {
+      "text": "No. She'd still owe the bank $150,000.",
+      "reply": "She would if she kept the loan. Here the buyer takes it on with the store. So compare his $400,000 with the part that was really hers.",
+      "correct": false
+     },
+     {
+      "text": "Yes. Her part is worth $350,000.",
+      "reply": "Right. $500,000 less the $150,000 it owes leaves $350,000 for her, so he's offering $50,000 more than that. The same math works for the biggest companies in the world.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can say whether you're valuing a whole business or only the owner's part, and get from one to the other.",
+   "notes": "Course numbers: a clinic with $90,000 a year at 10% is worth $900,000. The price and the loan are invented. The picture keeps the whole at $900,000 whatever it owes; in real life a loan also changes what the money costs, so the whole moves a little (session 18). Two routes to the owner's part: value the cash left after lenders are paid, using the return owners want; or value all the cash before lenders are paid, using the blended rate, then subtract debt. Done right, both agree. His words: equity valuation and firm valuation. What gets people into trouble is moving back and forth between them. He values the whole business about 80% of the time.",
+   "clip": {
+    "video_id": "u76ddYwoNUk",
+    "start": 368,
+    "end": 499,
+    "title": "Session 29: Valuation - First Steps"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Every number needs a story",
+   "text": "Some people trust only numbers. Others tell wonderful stories and never mention one. Prof. Damodaran says a good valuation is a bridge between the two. If your numbers say sales will double, tell him who's going to buy. If you tell him a great story, he'll ask which number it changes.",
+   "clip": {
+    "video_id": "u76ddYwoNUk",
+    "start": 755,
+    "end": 835,
+    "title": "Session 29: Valuation - First Steps"
+   }
+  },
+  {
+   "title": "When does a business settle down?",
+   "text": "You can't guess the cash for every year forever. So at some point you say: from here on, it grows slowly, no faster than the whole economy. For an old giant like Exxon Mobil, that might be today. For a young company like Facebook, Prof. Damodaran thought it could be ten years away.",
+   "clip": {
+    "video_id": "u76ddYwoNUk",
+    "start": 284,
+    "end": 342,
+    "title": "Session 29: Valuation - First Steps"
+   }
+  },
+  {
+   "title": "Worth a fortune, if one thing happens",
+   "text": "A young company is testing a new drug. If it gets approved and sells well, the company could be worth a fortune. If not, it may be worth very little. Oil that only pays to pump when prices are high is like that too. For these, Prof. Damodaran has a third way of putting a value on things.",
+   "clip": {
+    "video_id": "u76ddYwoNUk",
+    "start": 125,
+    "end": 175,
+    "title": "Session 29: Valuation - First Steps"
+   }
+  },
+  {
+   "title": "Which way does Prof. Damodaran choose?",
+   "text": "Tata Motors borrows about the same share of its money each year, so he values the owners' part directly. Disney's share of debt is likely to change, so he values the whole of Disney first. Banks are the hardest. For Deutsche Bank he once had nothing to go on but the dividends it paid.",
+   "clip": {
+    "video_id": "u76ddYwoNUk",
+    "start": 513,
+    "end": 645,
+    "title": "Session 29: Valuation - First Steps"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "An ice cream shop makes its owner $20,000 a year. One like it sold last month for $350,000. You want 10% a year on your money. What's the shop's intrinsic value to you?",
+   "choices": [
+    {
+     "text": "$275,000",
+     "reply": "That's halfway between the two. But they answer different questions: what others are paying, and what this shop will bring you. The middle answers neither.",
+     "correct": false
+    },
+    {
+     "text": "$350,000",
+     "reply": "It's a real price, and it's handy if you want to know what shops sell for. But it comes from somebody else's shop and somebody else's mood. It can't tell you what this one will bring you.",
+     "correct": false
+    },
+    {
+     "text": "$200,000",
+     "reply": "Right. $20,000 is 10% of $200,000. The other price tells you what somebody was willing to pay for a different shop last month.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Three companies are growing. Each one pays 10% a year for its money. Which one's growth makes it worth more?",
+   "choices": [
+    {
+     "text": "The one whose profit creeps up, on projects that earn 15%",
+     "reply": "Right. Every new dollar costs 10% and earns 15%, so its owners come out ahead. Slow growth like that beats fast growth that earns less than it costs.",
+     "correct": true
+    },
+    {
+     "text": "The one whose profit doubled, on projects that earn 7%",
+     "reply": "Doubling is impressive, and profit nearly always goes up when more money goes in. But every new dollar costs 10% and earns 7%, so growing like this makes it worth less.",
+     "correct": false
+    },
+    {
+     "text": "The one growing faster than its rivals, on projects that earn 10%",
+     "reply": "Winning the race feels like success. But its projects earn exactly what the money costs, so it's like the second clinic that added nothing. It gets bigger, and it's worth no more.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "A dry cleaner has two stores. The second earns $10,000 a year, and someone offers $150,000 for it. The owners want 10% a year on their money. If they sell, what happens to the value of what they own?",
+   "choices": [
+    {
+     "text": "It goes up. That store was only worth $100,000 to them.",
+     "reply": "Right. They swap $10,000 a year, worth $100,000 to them, for $150,000 in cash. A business can get smaller and leave its owners richer.",
+     "correct": true
+    },
+    {
+     "text": "It goes down. They lose $10,000 every year.",
+     "reply": "They do lose that. But at 10% a year, the $150,000 can earn them $15,000. They'd be giving up less than they get.",
+     "correct": false
+    },
+    {
+     "text": "It goes down. One store is less than two.",
+     "reply": "It's a smaller business, that's true. What counts is what they gave up, $10,000 a year, against what they were paid for it.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A vineyard is worth $10 million and owes the bank $4 million. You're offered all of the owner's shares for $7 million, and the loan comes with them. What do you think?",
+   "choices": [
+    {
+     "text": "About right. It's between $4 million and $10 million.",
+     "reply": "It does land in between, but that's luck. What matters is the part that belongs to the owner, and that's $6 million.",
+     "correct": false
+    },
+    {
+     "text": "Too much. The owner's part is worth $6 million.",
+     "reply": "Right. Take the $4 million it owes off the $10 million it's worth. You'd be paying $1 million more than the part you'd get.",
+     "correct": true
+    },
+    {
+     "text": "Cheap. The vineyard is worth $10 million.",
+     "reply": "The whole vineyard is. But you'd also be taking on a $4 million loan. Take that off before you compare it with the price.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "Your uncle is thrilled. He's buying all the shares of a language school for $250,000, and an expert says the whole school is worth $400,000. What do you ask him first?",
+   "choices": [
+    {
+     "text": "What did other language schools sell for?",
+     "reply": "That would check the expert's $400,000 against what others are paying. It wouldn't tell you how much of the $400,000 belongs to the bank.",
+     "correct": false
+    },
+    {
+     "text": "How much does the school owe?",
+     "reply": "Right. If it owes $200,000, his part is worth $200,000 and he's paying too much. If it owes nothing, he has found a bargain. You can't tell until you know.",
+     "correct": true
+    },
+    {
+     "text": "How fast are its sales growing?",
+     "reply": "Growth helps decide what the whole school is worth, and the expert has already worked that out. What's missing is how much of it would be your uncle's.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

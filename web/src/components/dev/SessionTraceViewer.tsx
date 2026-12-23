@@ -6,16 +6,16 @@ import { AuthNavControl } from "@/components/auth/AuthNavControl";
 import { DiversifiedLogo } from "@/components/brand/BrandMark";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import type { DevCallsResponse, DevSessionTraceResponse, DevTracesSummary } from "@/generated/api";
+import { COURSE_CATALOG } from "@/lib/curriculum/courseCatalog";
 
-const SEEDED_SESSION_IDS = [
-  "session.1_00_preview",
-  "session.1_01_financial_statements_overview",
-  "session.1_02_income_statements",
-  "session.1_03_balance_sheets",
-  "session.1_04_cashflow_statements",
-  "session.1_05_accounting_inconsistencies",
-  "session.1_06_financial_ratios",
-] as const;
+const LESSON_IDS = COURSE_CATALOG.flatMap((course) => course.lessons.map((lesson) => lesson.id));
+
+/** "3 question, 3 model_call": how many of each kind of event there were. */
+function countKinds(timeline: DevSessionTraceResponse["timeline"]): string {
+  const counts = new Map<string, number>();
+  for (const { kind } of timeline) counts.set(kind, (counts.get(kind) ?? 0) + 1);
+  return [...counts].map(([kind, count]) => `${count} ${kind}`).join(", ");
+}
 
 function formatPercent(rate: number): string {
   return `${(rate * 100).toFixed(1)}%`;
@@ -88,7 +88,7 @@ function TelemetrySummaryStrip({ summary }: { summary: DevTracesSummary }) {
 }
 
 export function SessionTraceViewer() {
-  const [selectedSession, setSelectedSession] = useState<string>(SEEDED_SESSION_IDS[0]);
+  const [selectedSession, setSelectedSession] = useState<string>(LESSON_IDS[0]);
   const [reloadTick, setReloadTick] = useState(0);
   const [loaded, setLoaded] = useState<{
     key: string;
@@ -139,7 +139,7 @@ export function SessionTraceViewer() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--paper)] text-[var(--ink)]">
-      <header className="lg-glass-bar sticky top-0 z-40 h-[56px] w-full">
+      <header className="sticky top-0 z-40 h-[56px] w-full border-b border-[var(--rule)] bg-[var(--paper)]">
         <div className="mx-auto flex h-full w-full max-w-[1160px] items-center justify-between gap-4 px-5">
           <Link href="/" className="inline-flex items-center">
             <DiversifiedLogo compact />
@@ -150,12 +150,6 @@ export function SessionTraceViewer() {
               className="rounded-full border border-[var(--rule)] px-3 py-1 font-mono text-[11.5px] text-[var(--ink-2)]"
             >
               /dev/retrieval
-            </Link>
-            <Link
-              href="/dev/widgets"
-              className="rounded-full border border-[var(--rule)] px-3 py-1 font-mono text-[11.5px] text-[var(--ink-2)]"
-            >
-              /dev/widgets
             </Link>
             <ThemeToggle />
             <AuthNavControl variant="header" />
@@ -171,7 +165,7 @@ export function SessionTraceViewer() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1">
             <p className="font-mono text-[11.5px] uppercase tracking-[0.1em] text-[var(--muted)]">
-              Maintainer observability (§12)
+              Maintainer observability
             </p>
             <h1 className="font-display text-[28px] font-semibold tracking-[-0.025em]">
               Session traces &amp; model call logs
@@ -188,7 +182,7 @@ export function SessionTraceViewer() {
               onChange={(e) => setSelectedSession(e.target.value)}
               className="rounded-[10px] border border-[var(--rule)] bg-[var(--pane)] px-3 py-1.5 font-mono text-[12px]"
             >
-              {SEEDED_SESSION_IDS.map((sid) => (
+              {LESSON_IDS.map((sid) => (
                 <option key={sid} value={sid}>
                   {sid}
                 </option>
@@ -212,7 +206,7 @@ export function SessionTraceViewer() {
             {error}
           </p>
         ) : loading ? (
-          <p className="text-[14px] text-[var(--ink-2)]">Loading session timeline and SQL call tables…</p>
+          <p className="text-[14px] text-[var(--ink-2)]">Loading the lesson’s events and the model calls…</p>
         ) : (
           <>
             {calls?.summary ? <TelemetrySummaryStrip summary={calls.summary} /> : null}
@@ -222,15 +216,12 @@ export function SessionTraceViewer() {
                 <h2 className="font-display text-[18px] font-semibold">
                   Chronological trace — {trace?.session_id}
                 </h2>
-                <span className="font-mono text-[11.5px] text-[var(--muted)]">
-                  {trace?.turns.length ?? 0} turns · {trace?.remediation_paths.length ?? 0} remediation paths ·{" "}
-                  {trace?.widget_events.length ?? 0} widget events
-                </span>
+                <span className="font-mono text-[11.5px] text-[var(--muted)]">{countKinds(trace?.timeline ?? [])}</span>
               </div>
 
               {!trace || trace.timeline.length === 0 ? (
                 <p className="font-mono text-[12.5px] text-[var(--muted)]">
-                  No events recorded yet for this session. Start it from the curriculum page to populate traces.
+                  Nothing has happened in this lesson yet for you. Open it and ask the tutor something.
                 </p>
               ) : (
                 <ol className="space-y-2">

@@ -82,7 +82,7 @@ def test_summarize_per_call_site_p50_p90_and_turn2plus_cache_hit() -> None:
             cached_input_tokens=0,
             offset_s=0,
         ),
-        # Escalated call on s1 (Turn 4) — passes <=4000ms TTFT, <=12000ms total, 90% cached.
+        # Escalated call on s1 (Turn 4) — passes <=10000ms TTFT, <=20000ms total, 90% cached.
         _call(
             "m.s1_t4_deep",
             call_site="tutor_deep",
@@ -164,8 +164,8 @@ def test_summarize_detects_sla_breaches_reset_rate_and_usage_limits() -> None:
             "m.3",
             call_site="tutor_deep",
             session_id=sid,
-            ttft_ms=4300,
-            latency_ms=13500,
+            ttft_ms=10300,
+            latency_ms=21500,
             cached_input_tokens=500,
             error="UsageLimitExceeded: request_limit of 6 reached",
             offset_s=20,
@@ -280,7 +280,7 @@ def test_summarize_detects_unlogged_fallback_excluding_offline_and_logged() -> N
 
 
 def test_dev_calls_and_session_trace_api_expose_operational_gates() -> None:
-    """GET /api/dev/calls and /api/dev/sessions/{id}/trace return full operational telemetry gates."""
+    """GET /api/dev/calls returns the operational telemetry gates, and a lesson's trace lists the same calls."""
     app = create_app(":memory:")
     sid = "session.1_00_preview"
     try:
@@ -312,9 +312,9 @@ def test_dev_calls_and_session_trace_api_expose_operational_gates() -> None:
 
             trace_res = client.get(f"/api/dev/sessions/{sid}/trace")
             assert trace_res.status_code == 200
-            trace_summary = trace_res.json()["summary"]
+            traced = [event["ref_id"] for event in trace_res.json()["timeline"] if event["kind"] == "model_call"]
 
-            assert calls_summary == trace_summary
+            assert traced == ["m.api1", "m.api2", "m.api3"]
             assert calls_summary["gates_status"] == "pass"
             assert calls_summary["gates_passed"] is True
             assert calls_summary["turn2plus_sample_count"] == 2
@@ -339,9 +339,6 @@ def test_dev_calls_wires_expected_primary_models_from_config() -> None:
             config=ModelRoutingConfig(
                 tutor=ModelSiteConfig(provider="lithos", model_id="DeepSeek-V4.1-Flash-ultra"),
                 tutor_deep=ModelSiteConfig(provider="lithos", model_id="DeepSeek-V4.1-Flash-ultra"),
-                check_grading=ModelSiteConfig(provider="offline", model_id="offline/check-grader-v1"),
-                rubric_grading=ModelSiteConfig(provider="offline", model_id="offline/rubric-grader-v1"),
-                item_generation=ModelSiteConfig(provider="offline", model_id="offline/item-gen-v1"),
             )
         )
         record_model_call(

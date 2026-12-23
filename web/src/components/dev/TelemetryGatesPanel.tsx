@@ -103,7 +103,7 @@ export function TelemetryGatesPanel({ initialSummary }: { initialSummary?: DevTr
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
-            Operational SLA gates (§10)
+            Operational SLA gates
           </p>
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="font-display text-[18px] font-semibold">

@@ -1,0 +1,523 @@
+{
+ "session_id": "session.5_04_equity_risk_premium",
+ "steps": [
+  {
+   "step": 1,
+   "title": "What's the most you'd pay for a coin toss?",
+   "concept_ids": [
+    "concept.equity_risk_premium"
+   ],
+   "opening": [
+    "A coin toss pays $128 next year if it's heads and $88 if it's tails. On average that's $108. What's the most you'd pay for it today?",
+    "Pay $106 and you'd make $2 on average, about what the money would earn somewhere safe. So you'd pay less. The less you pay, the more extra you're asking for. What buyers of shares ask for, on top of the safe rate, is the **equity risk premium**. Find yours."
+   ],
+   "simpler": "A fisherman will sell you tomorrow's catch today. It could be 30 fish or 10, and nobody knows which. That's 20 on average. Would you pay the price of 20? You'd be taking the bad day for nothing. You might pay for 15. The 5 fish you knock off are your price for not knowing.",
+   "scene": {
+    "title": "Heads pays $128 next year. Tails pays $88.",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "p",
+      "label": "What you pay for it today",
+      "min": 88.0,
+      "max": 108.0,
+      "step": 2.0,
+      "start": 106.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "extra",
+      "formula": "108-p-2"
+     }
+    ],
+    "view": {
+     "kind": "tree",
+     "root": "On average",
+     "branches": [
+      {
+       "label": "Heads",
+       "chance": "50%",
+       "value": "128-p",
+       "tone": "green",
+       "twigs": []
+      },
+      {
+       "label": "Tails",
+       "chance": "50%",
+       "value": "88-p",
+       "tone": "red",
+       "twigs": []
+      }
+     ],
+     "fmt": "+$"
+    },
+    "say": [
+     {
+      "when": "p>=108",
+      "text": "Pay $108 and on average you make nothing at all. **Somewhere safe would pay you $2.**"
+     },
+     {
+      "when": "p==106",
+      "text": "On average you'd make $2, the same as somewhere safe. **So why risk losing $18 on tails?**"
+     },
+     {
+      "when": "p==100",
+      "text": "**$6 of the $8 is for the risk.** Prof. Damodaran put the extra on American shares at about 6% in early 2013."
+     },
+     {
+      "when": "p==88",
+      "text": "At $88, even tails costs you nothing. Everyone would want this toss, **so nobody would sell it that cheap**."
+     },
+     {
+      "when": "p<100",
+      "text": "At {p|$} you'd be paid **{extra|$} for the risk**. In early 2013, American shares offered less than that."
+     },
+     {
+      "text": "At {p|$} you'd make {108-p|$} on average. Safe money makes $2, so **{extra|$} is for putting up with tails**."
+     }
+    ],
+    "task": {
+     "text": "Find the price that pays you $6 for the risk.",
+     "done": "p==100"
+    }
+   },
+   "question": {
+    "prompt": "An ad says, \"Shares have paid about 6% a year more than savings. Move your money today and be 6% better off every year.\" What has it left out?",
+    "choices": [
+     {
+      "text": "Nothing. An average of 6% means about 6% a year.",
+      "reply": "It sounds that way. But look at the coin toss at $100. It makes $8 on average, and no single toss ever makes $8. You win $28 or you lose $12.",
+      "correct": false
+     },
+     {
+      "text": "The years when you'd lose money",
+      "reply": "Right. 6% is an average, made of very good years and very bad ones. It's your pay for living with the bad ones. If you couldn't stand to lose a fifth of your money, it isn't enough for you.",
+      "correct": true
+     },
+     {
+      "text": "That savings are safer, so they pay more in the end",
+      "reply": "Savings are safer, and that's why they pay less. People accept less when nothing can go wrong. Shares have to offer more, or nobody would hold them.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can turn the price you'd pay for something risky into the extra you're asking for.",
+   "notes": "The coin toss is ours. At $100 it makes 28% or loses 12%: 8% on average, with a swing of 20%, the figure he assumes for American shares. The safe 2% is his, so $2 on about $100, and at $100 the $6 for risk is 6%. He asks it the other way around: how much more than 2% would you need before moving into shares? There's no right answer for one person. The going rate is what all buyers ask for, and in early 2013 it was 5.78% for America. Two things set it: how nervous people are, and how risky the world looks. For one company you'd ask for more or less, depending on how hard it swings (next lesson).",
+   "clip": {
+    "video_id": "U3D9a_H_Vrs",
+    "start": 76,
+    "end": 117,
+    "title": "Session 4: Equity Risk Premiums"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Is everything a bargain, or are you asking for too little?",
+   "concept_ids": [
+    "concept.equity_risk_premium",
+    "concept.intrinsic_value_foundation"
+   ],
+   "opening": [
+    "How big is everyone else's extra? From 1928 to 2012, American shares beat government loans by about 4% a year. But they swing so much that the truth could be zero, or 9%.",
+    "In January 2013, a slice of America's 500 biggest companies cost $1,426. Ask for more extra, and it's worth less to you.",
+    "Prof. Damodaran reads the extra off the price. Where the two lines meet, you've found the **implied premium**."
+   ],
+   "simpler": "A publisher thinks a first novel will bring in $12,000, and offers the writer $10,000 for it. She doesn't have to ask how nervous he is. The offer tells her. If he got scared and only offered $8,000, the same novel would make him twice as much.",
+   "scene": {
+    "title": "America's 500 biggest companies, for $1,426",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "e",
+      "label": "Extra you ask for",
+      "min": 0.03,
+      "max": 0.09,
+      "step": 0.002,
+      "start": 0.042,
+      "fmt": "%1"
+     }
+    ],
+    "values": [
+     {
+      "id": "worth",
+      "formula": "(growing(73.12,0.0527,e+0.0176,5)+pv(91.38/e,e+0.0176,5))"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Extra you ask for, a year",
+      "lo": "0.03",
+      "hi": "0.09",
+      "fmt": "%"
+     },
+     "y": {
+      "label": "Worth",
+      "lo": "700",
+      "hi": "2900",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "To you",
+       "y": "(growing(73.12,0.0527,x+0.0176,5)+pv(91.38/x,x+0.0176,5))",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "The price",
+       "y": "1426",
+       "tone": "slate",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "e",
+       "line": 0,
+       "label": "{worth|$}"
+      }
+     ],
+     "zones": [],
+     "drag": "e"
+    },
+    "say": [
+     {
+      "when": "abs(worth-1426)<10",
+      "text": "**A match.** At this price, buyers were getting about 5.8% a year over the safe rate. That's the going rate."
+     },
+     {
+      "when": "e==0.042",
+      "text": "Ask for the old average, 4.2%, and it's worth {worth|$} to you. **A bargain, or is your extra too small?**"
+     },
+     {
+      "when": "e>=0.09",
+      "text": "Ask for 9% extra, and it's worth only {worth|$} to you. **You'd call every company too expensive.**"
+     },
+     {
+      "when": "e>0.058",
+      "text": "At {e|%1} extra, it's worth {worth|$} to you, less than the price. **You want more than buyers are getting.**"
+     },
+     {
+      "when": "e>=0.049",
+      "text": "At {e|%1} extra, it's worth {worth|$} to you. Getting closer, **but it still looks like a bargain**."
+     },
+     {
+      "text": "At {e|%1} extra, it's worth {worth|$} to you. **Everything looks cheap when you ask for so little.**"
+     }
+    ],
+    "task": {
+     "text": "Slide until it's worth the same to you as its price.",
+     "done": "abs(worth-1426)<10"
+    }
+   },
+   "question": {
+    "prompt": "Share prices fall by a third in one frightening month. The cash that companies are expected to pay has hardly changed. What has happened to the extra a new buyer gets?",
+    "choices": [
+     {
+      "text": "It's the same. The cash hasn't changed.",
+      "reply": "The cash hasn't. But what you earn depends on the cash and on what you pay for it, and the price has dropped a lot.",
+      "correct": false
+     },
+     {
+      "text": "It's gone up. The same cash costs less now.",
+      "reply": "Right. Pay less for the same cash and you earn more on your money. So the reward for buying tends to be biggest when buying feels worst.",
+      "correct": true
+     },
+     {
+      "text": "It's gone down. Shares are doing badly.",
+      "reply": "The people who already owned them have done badly. A new buyer gets the same cash for a third less. Picture a lower price line: you'd have to slide your extra up to meet it.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can read how much extra buyers are getting from the price they're paying.",
+   "notes": "His numbers, January 1, 2013: the S&P 500 at 1,426.19; 69.46 of dividends and buybacks in the base year, growing 5.27% a year for five years, then 1.76%, the same as the ten-year government rate. The return that makes this worth 1,426 is 7.54%; less 1.76% leaves 5.78%. At 4.2% it's worth $1,969; at 9%, $908. Looking back, 1928 to 2012, gives 4.2% a year over government bonds, give or take 2.33% (one standard error), so roughly zero to 9%. He calls that a historical premium. The implied one changes every day, which he likes. His warning: if a bank uses 4.2% while the market is at 5.8%, every share it looks at seems cheap.",
+   "clip": {
+    "video_id": "U3D9a_H_Vrs",
+    "start": 493,
+    "end": 579,
+    "title": "Session 4: Equity Risk Premiums"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "How Brazilian is a plane maker that sells abroad?",
+   "concept_ids": [
+    "concept.country_risk_premium",
+    "concept.equity_risk_premium"
+   ],
+   "opening": [
+    "It's 2004, and Brazil looks shaky. For a typical company there, Prof. Damodaran wants almost 8% more than in a calm country. That's the **country risk premium**. Embraer builds planes in Brazil. Do you add all 8%?",
+    "Its address says yes. Its customers say no: airlines abroad bring in $97 of every $100. So Prof. Damodaran looked at bad days. When people get scared, loans to Brazil's government lose value. Do Embraer's shares drop too?"
+   ],
+   "simpler": "Nia lives in a valley that floods, and she sells drawings online to people far away. Does a flood hurt her? Her address says yes. Her customers say no. So look at the weeks it flooded. Her sales dropped too, about a quarter as much as the village shop's. The mail couldn't get out.",
+   "scene": {
+    "title": "How much of Brazil's risk does Embraer carry?",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "how",
+      "label": "Judge it by",
+      "options": [
+       {
+        "value": "address",
+        "label": "Its address"
+       },
+       {
+        "value": "buyers",
+        "label": "Its customers"
+       },
+       {
+        "value": "days",
+        "label": "Brazil's bad days"
+       }
+      ],
+      "start": "address"
+     }
+    ],
+    "values": [
+     {
+      "id": "part",
+      "formula": "pick(how,\"address\",1,\"buyers\",3/77,\"days\",0.27)"
+     }
+    ],
+    "view": {
+     "kind": "gauge",
+     "value": "part",
+     "label": "of the extra for Brazil",
+     "lo": "0",
+     "hi": "1.1",
+     "fmt": "%",
+     "zones": [
+      {
+       "lo": "0",
+       "hi": "0.15",
+       "label": "Hardly any",
+       "tone": "green"
+      },
+      {
+       "lo": "0.15",
+       "hi": "0.65",
+       "label": "Some of it",
+       "tone": "amber"
+      },
+      {
+       "lo": "0.65",
+       "hi": "1.1",
+       "label": "All of it",
+       "tone": "red"
+      }
+     ],
+     "marks": []
+    },
+    "say": [
+     {
+      "when": "how==\"days\"",
+      "text": "When loans to Brazil lose value, Embraer's shares drop too, a quarter as far. So Prof. Damodaran adds **2%, not 8%**."
+     },
+     {
+      "when": "how==\"buyers\"",
+      "text": "Brazil buys only $3 of every $100 it sells. Go by that, and it carries **almost none of the risk**."
+     },
+     {
+      "text": "Its head office is in Brazil. Go by that, and it carries **all of the risk**, like any company there."
+     }
+    ],
+    "task": {
+     "text": "Find the test that lands in between.",
+     "done": "how==\"days\""
+    }
+   },
+   "question": {
+    "prompt": "A copper mine in a shaky country sells everything to Japan. \"So none of this country's risk is mine,\" says the owner. How would you check?",
+    "choices": [
+     {
+      "text": "See where its head office is. That's the country that counts.",
+      "reply": "It's quick, and plenty of people stop there. But an office is the easiest thing to move. In the picture, the address said all of Brazil's risk. The bad days said about a quarter.",
+      "correct": false
+     },
+     {
+      "text": "See what its shares did on the country's worst days.",
+      "reply": "Right. If they dropped, the country still has a hold on it. And it probably does, because a mine can't move. Whoever buys the copper, a new tax or a closed port would hit it.",
+      "correct": true
+     },
+     {
+      "text": "See how calm Japan is. That's where the money comes from.",
+      "reply": "Japan is calm, so he's right about his customers. Embraer could have said the same. Yet its shares still dropped when Brazil was in trouble. Its factories, its workers and its taxes were all there.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can check how much of its country's trouble a company really feels.",
+   "notes": "His figures for 2004: 7.89% extra for Brazil, on top of 4% for calm ('mature') markets. His slide here says 5%, but he values Embraer with 4% in lesson 6. The part of a country's extra that a company carries is its 'lambda', and the average company there is at 1, or 100%. By customers: 3% / the 77% a typical Brazilian company sells at home = 0.04, and 1.30 for Embratel, a phone company that sells only in Brazil. The 0.27 he used for Embraer (lesson 6) comes from how far its shares moved when Brazil's dollar bonds did, as he explains in his 2025 valuation class. 0.27 x 7.89% = 2.1%. He never counted factories. His slide does list them, and insurance, as reasons why two exporters can differ.",
+   "clip": {
+    "video_id": "U3D9a_H_Vrs",
+    "start": 841,
+    "end": 987,
+    "title": "Session 4: Equity Risk Premiums"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "How Brazil got its extra",
+   "text": "In January 2013, lenders wanted 1¾% more from Brazil's government than from a safe one. Shares swing harder than loans, in Brazil about one and a half times as hard. So Prof. Damodaran stretched the 1¾% to about 2.6%. In 2004 he'd asked for almost 8%. In between, Brazil had come to look a lot safer.",
+   "clip": {
+    "video_id": "U3D9a_H_Vrs",
+    "start": 628,
+    "end": 683,
+    "title": "Session 4: Equity Risk Premiums"
+   }
+  },
+  {
+   "title": "You'd need 400 years",
+   "text": "How much history would you need to know the extra to within about two points? Shares swing so much that the answer is around 400 years. America's good records cover 85. With only ten years, says Prof. Damodaran, you might as well not look, because the answer could be almost anything.",
+   "clip": {
+    "video_id": "U3D9a_H_Vrs",
+    "start": 257,
+    "end": 329,
+    "title": "Session 4: Equity Risk Premiums"
+   }
+  },
+  {
+   "title": "Don't only ask the winner",
+   "text": "America had the most successful stock market of the last century. Use its past to guess the future, and you're assuming you know who wins the next one. It's like asking lottery winners whether tickets are a good buy. An average over many countries gives a fairer picture.",
+   "clip": {
+    "video_id": "U3D9a_H_Vrs",
+    "start": 328,
+    "end": 358,
+    "title": "Session 4: Equity Risk Premiums"
+   }
+  },
+  {
+   "title": "The extra has moods",
+   "text": "After a crisis, or when people fear something terrible, they want more extra before they'll buy. Later they calm down and settle for less. So the number keeps moving. Prof. Damodaran is suspicious of any way of finding it that comes up with the same answer year after year.",
+   "clip": {
+    "video_id": "U3D9a_H_Vrs",
+    "start": 117,
+    "end": 153,
+    "title": "Session 4: Equity Risk Premiums"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Your savings earn a safe 3%. A cousin offers you a risky investment that should earn 3% a year on average. What do you tell him?",
+   "choices": [
+    {
+     "text": "Yes. It's 3% either way, so it makes no difference.",
+     "reply": "On average it is. The difference is in the single years. Your savings pay 3% every time, and his investment might lose money.",
+     "correct": false
+    },
+    {
+     "text": "No. I'd want more than 3% if I'm taking a risk.",
+     "reply": "Right. The averages match, but his comes with bad years and your savings don't. Without any extra, you'd be taking the risk for free.",
+     "correct": true
+    },
+    {
+     "text": "Yes. A risky 3% could turn out higher.",
+     "reply": "It could, and it could as easily turn out lower. Taking that chance should earn you something, and here it earns you nothing.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "You buy shares because they should pay about 6% extra on average. In the first year they lose 15%. What does that tell you?",
+   "choices": [
+    {
+     "text": "Somebody lied to you about the 6%.",
+     "reply": "It feels that way. But 6% is an average over many years, and one bad year fits inside it without any trouble.",
+     "correct": false
+    },
+    {
+     "text": "Next year should be a very good one, to make up for it.",
+     "reply": "It'd be nice, but shares don't owe you anything. Next year is another toss of the coin.",
+     "correct": false
+    },
+    {
+     "text": "Nothing strange. Losing years come with the extra.",
+     "reply": "Right. If shares never had years like this, nobody would need 6% extra to own them.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Everyone at a bank asks for 4% extra, because that's the average of the past. Today's prices say buyers are getting about 6%. What will the bank's reports keep saying?",
+   "choices": [
+    {
+     "text": "It won't matter, since they all use the same number.",
+     "reply": "It's fair between one company and the next. But they'd all come out too high together, so everything would look like a bargain.",
+     "correct": false
+    },
+    {
+     "text": "Most companies look too expensive.",
+     "reply": "That's what you'd get by asking for too much. The bank asks for less than buyers are getting, so the same cash looks worth more to it.",
+     "correct": false
+    },
+    {
+     "text": "Most companies look cheap.",
+     "reply": "Right. Ask for too little, and everything looks worth more than it costs. That says more about the bank's number than about the companies.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "A company gets three quarters of its value from America, where buyers want 5% extra, and a quarter from Mexico, where they want 9%. How much extra would you ask for?",
+   "choices": [
+    {
+     "text": "5%",
+     "reply": "That's the American figure, and most of the company is there. The Mexican quarter still counts, and it pulls the average up.",
+     "correct": false
+    },
+    {
+     "text": "6%",
+     "reply": "Right. Three parts at 5% and one part at 9% average out to 6%. Each country counts by how much of the company is there.",
+     "correct": true
+    },
+    {
+     "text": "7%",
+     "reply": "That's halfway between the two, as if the company were split down the middle. Only a quarter of it is in Mexico.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "Coca-Cola is American, and it does a lot of business in shakier countries. A buyer asks for America's extra and nothing more. How does his price come out?",
+   "choices": [
+    {
+     "text": "About right, because Coca-Cola is an American company",
+     "reply": "That's judging it by its address, which is how plenty of people do it. Coca-Cola's drinks are sold in the shakier places, so part of its risk is there too.",
+     "correct": false
+    },
+    {
+     "text": "Too high, because he's asking for too little extra",
+     "reply": "Right. A dollar earned in a shaky country is a shakier dollar, whoever earns it. Ask for too little extra and anything looks worth more than it is.",
+     "correct": true
+    },
+    {
+     "text": "Too low, because selling everywhere makes it safer",
+     "reply": "Selling in many places does help when one of them has a bad year. But a lot of these places are riskier than America, so he should ask for more extra. That would bring his price down.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

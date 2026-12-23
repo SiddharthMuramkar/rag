@@ -1,27 +1,22 @@
-"""Per-learner mastery state, auditable evidence records, enrollment pointers, and remediation paths."""
+"""How well a learner knows each idea, what showed it, and what they once got wrong."""
 
 from datetime import datetime, timedelta
-from typing import Annotated, Any, Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from core.domain.assessment import AssessmentItemRole
-from core.domain.curriculum import GoalEvidenceStatus
 from core.domain.ids import (
     AttemptId,
-    BeatId,
     ConceptId,
-    GoalId,
     ItemId,
     MisconceptionId,
-    SessionId,
     SlugId,
-    TrackId,
     UserId,
 )
 
 MasteryLevel = Literal["unseen", "introduced", "working", "solid"]
 EvidenceKind = Literal["lesson_ack", "beat_check", "widget_event", "assessment_item"]
+"""`widget_event` is only found in rows older lessons wrote."""
 MisconceptionState = Literal["active", "reviewed", "resolved"]
 MisconceptionSourceKind = Literal["assessment_item", "lab_trap", "lesson_check"]
 
@@ -50,7 +45,7 @@ def decay_window_days(level: MasteryLevel, review_stage: int = 0) -> int:
 
 def compute_lesson_transition(
     *,
-    kind: Literal["lesson_ack", "beat_check", "widget_event"],
+    kind: Literal["lesson_ack", "beat_check"],
     target_level: Literal["introduced", "working"],
     from_level: MasteryLevel,
     prev_conf: float,
@@ -79,17 +74,14 @@ def compute_lesson_transition(
             now,
             now + timedelta(days=decay_window_days(target_level, 0)),
         )
-    if kind == "beat_check":
-        stage = min(prev_stage + 1, max_review_stage(from_level)) if from_level in ("working", "solid") else 0
-        return (
-            from_level,
-            max(prev_conf, _LEVEL_CONFIDENCE[from_level]),
-            stage,
-            now,
-            now + timedelta(days=decay_window_days(from_level, stage)),
-        )
-    due = prev_due if prev_due is not None else now + timedelta(days=decay_window_days(from_level, prev_stage))
-    return from_level, max(prev_conf, _LEVEL_CONFIDENCE[from_level]), prev_stage, prev_seen or now, due
+    stage = min(prev_stage + 1, max_review_stage(from_level)) if from_level in ("working", "solid") else 0
+    return (
+        from_level,
+        max(prev_conf, _LEVEL_CONFIDENCE[from_level]),
+        stage,
+        now,
+        now + timedelta(days=decay_window_days(from_level, stage)),
+    )
 
 
 def compute_active_recall_transition(
@@ -119,28 +111,9 @@ def compute_active_recall_transition(
 
 
 def compute_assessment_transition(
-    *,
-    role: AssessmentItemRole,
-    passed: bool,
-    from_level: MasteryLevel,
-    prev_conf: float,
-    prev_stage: int,
-    now: datetime,
+    *, passed: bool, from_level: MasteryLevel, prev_conf: float, prev_stage: int, now: datetime
 ) -> MasteryTransition:
-    """Compute next mastery state for current_lesson vs. interleaved_review assessment items."""
-    if role == "interleaved_review":
-        if passed:
-            to_level: MasteryLevel = from_level if from_level != "unseen" else "working"
-            stage = min(prev_stage + 1, max_review_stage(to_level))
-            return (
-                to_level,
-                max(prev_conf, _LEVEL_CONFIDENCE[to_level]),
-                stage,
-                now,
-                now + timedelta(days=decay_window_days(to_level, stage)),
-            )
-        keep_level: MasteryLevel = from_level if from_level != "unseen" else "introduced"
-        return keep_level, 0.35, 0, now, now
+    """Work out what a short test changes. Only a good one makes an idea solid, and again later makes it last longer."""
     if passed:
         stage = min(prev_stage + 1, max_review_stage("solid")) if from_level == "solid" else 0
         return (
@@ -185,60 +158,6 @@ class Mastery(BaseModel):
     decay_due_at: datetime | None = None
     evidence_count: int = Field(default=0, ge=0)
     review_stage: Annotated[int, Field(ge=0, le=5)] = 0
-
-
-class Enrollment(BaseModel):
-    """A learner's active resume pointer inside one of the seven Tracks, maintained by the curriculum and lesson services."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    user_id: UserId
-    track_id: TrackId
-    current_session_id: SessionId | None = None
-    current_beat_id: BeatId | None = None
-    updated_at: datetime
-
-
-class LessonProgress(BaseModel):
-    """Continuous per-beat and widget-state checkpoint enabling exact one-click resume, written by the lesson API."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    user_id: UserId
-    session_id: SessionId
-    current_beat_id: BeatId
-    completed_beat_ids: list[BeatId] = Field(default_factory=list)
-    widget_states: dict[str, dict[str, Any]] = Field(default_factory=dict)
-    active_rung: Annotated[int, Field(ge=1, le=3)] = 1
-    visual_state: dict[str, Any] = Field(default_factory=dict)
-    goal_evidence: dict[GoalId, GoalEvidenceStatus] = Field(default_factory=dict)
-    updated_at: datetime
-
-
-class RemediationStep(BaseModel):
-    """One prerequisite concept taught during an adaptive decomposition detour, written by agent/decomposition.py."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    concept_id: ConceptId
-    beat_id: BeatId | None = None
-    widget_used: str | None = None
-    demonstrated: bool = False
-
-
-class RemediationPath(BaseModel):
-    """The recorded trail from a learner's confusion point down to their DAG frontier and back up to reassembly, written by the tutor."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    path_id: SlugId
-    user_id: UserId
-    session_id: SessionId
-    target_concept_id: ConceptId
-    frontier_concept_id: ConceptId
-    steps: list[RemediationStep] = Field(min_length=1)
-    reassembled: bool = False
-    created_at: datetime
 
 
 class MisconceptionEntry(BaseModel):

@@ -13,44 +13,44 @@ One of the seven core finance subjects from Aswath Damodaran's syllabus: Account
 _Avoid_: Track, course, module
 
 **Lesson**:
-A single structured syllabus unit within a **Class**, matching Damodaran's lesson sequence.
-_Avoid_: Session, beat, chapter
+One part of a **Class**, in the order Damodaran teaches it. It has three **Steps**, and a **Short Test** at the end. Code and data call it a session.
+_Avoid_: Beat, chapter
 
-**Abstraction Ladder**:
-The three-rung progression inside a **Lesson** that follows one business question from an everyday mental model through a simplified **Visual** to Damodaran's framework and sourced figures.
-_Avoid_: Beat rail, scaffolding
+**Step**:
+One idea in a **Lesson**: a short explanation, one **Picture**, one question, and the moment in the lecture where Damodaran explains it. The first starts from everyday life, the second usually names the idea, and the third uses it for real.
+_Avoid_: Rung, beat, ladder
 
-**Learning Goal**:
-An authored statement of what a **Learner** should be able to explain, predict, or do by the end of a **Lesson**. The **Tutor** uses evidence from the conversation and the **Visual** to decide what to revisit or suggest next.
+**Goal**:
+What a **Learner** can do after a **Step**. It's written in the lesson's file, and the **Tutor** works towards it.
 
 **Tutor**:
-The patient, goal-guided AI teacher in the right pane that teaches in plain English, answers free-form questions without rushing, and adapts pace until intuition clicks.
+The patient AI teacher beside every **Step**. It can see the page and where the **Picture** stands, and it answers any question in plain English. The words of a **Lesson** are written beforehand, so nobody ever waits for the **Tutor** to begin.
 _Avoid_: Chatbot, assistant, agent
 
-**Visual**:
-A simple, interactive artifact in the left pane beside the **Tutor** that lets the **Learner** see and manipulate financial relationships during a **Lesson** (before encountering jargon or formulas) or a **Real-World Lab**.
-_Avoid_: Widget, picture, dashboard, chart
+**Picture**:
+A drawing with something in it to move, so the **Learner** can see how one amount changes another before meeting the finance word for it. Code calls it a scene.
+_Avoid_: Widget, visual, dashboard, chart
 
-**Mastery Test**:
-An isolated end-of-**Lesson** evaluation, kept separate from the **Tutor**, that checks whether the **Learner** can apply the **Lesson**'s concepts to unfamiliar problems.
-_Avoid_: Quiz, short test, assessment, exam
+**Short Test**:
+Five optional questions at the end of a **Lesson**. The **Tutor** takes no part in it. Passing it counts as finishing the **Lesson**.
+_Avoid_: Quiz, mastery test, assessment, exam
 
 **Real-World Lab**:
-A practical application exercise woven into every **Class** where the **Learner** applies concepts from completed **Lessons** to real companies, filings, or personal investing decisions.
+An optional exercise after certain **Lessons** where the **Learner** tries what they learned on a real company's filed figures and makes a decision. No **Lesson** ever waits for one. The website calls it "Practice".
 _Avoid_: Capstone, homework, project
 
 **Anchor Company**:
-The single real public company a **Learner** chooses from Diversified's curated company library and analyzes progressively across all seven **Classes** in **Real-World Labs**.
+The company a **Learner** looked at last in a **Real-World Lab**. The next one suggests it. The website never uses this name.
 _Avoid_: Target stock, case company, ticker
 
 **Decision Brief**:
-The structured judgment artifact a **Learner** saves to complete a **Real-World Lab**, capturing their call, supporting verified figures, and the evidence that would change their mind.
+What a **Learner** decided about one company in a **Real-World Lab**, with what would change their mind. Saving it completes the lab.
 _Avoid_: Memo, report, essay, submission
 
 **Concept Map**:
-The live cross-**Class** dependency view showing how concepts connect from Accounting through The Corporate Life Cycle and reflecting the **Learner**'s current mastery.
+How concepts lead to one another from Accounting through The Corporate Life Cycle, together with the **Learner**'s current mastery of each. The backend uses it to decide what's worth another look. It no longer has a page of its own.
 _Avoid_: Skill tree, knowledge graph, syllabus chart
 
-**Refresh Queue**:
-The calm list of due earlier concepts surfaced on the progress page for optional review without timers, scores, or penalties.
-_Avoid_: Flashcards, SRS deck, daily review, streak
+**Worth Another Look**:
+The calm list on the progress page of earlier ideas that may have faded. Looking again is optional, with no timer, score or penalty.
+_Avoid_: Refresh queue, flashcards, daily review, streak

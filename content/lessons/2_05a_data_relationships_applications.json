@@ -1,0 +1,595 @@
+{
+ "session_id": "session.2_05a_data_relationships_applications",
+ "steps": [
+  {
+   "step": 1,
+   "title": "How can a gain of 8.5% a year be nothing?",
+   "concept_ids": [
+    "concept.correlation_vs_causation",
+    "concept.regression_and_beta"
+   ],
+   "opening": [
+    "Your brother-in-law studied five years of Disney's share price. When the stock market went nowhere, Disney still gained, about 8.5% a year. He wants to buy.",
+    "But luck moves numbers around. A careful answer is a range, and here it runs from −4% to 21%. Zero is in there, so the real gain may be nothing.",
+    "If zero is outside the range, the result is probably more than luck. People call that **statistically significant**."
+   ],
+   "simpler": "You stop eating sugar for a week, and the scale says you've lost a pound. But your weight moves two pounds up or down from one day to the next anyway. So that pound may be nothing. If you'd lost six, it couldn't be the scale having a good day.",
+   "scene": {
+    "title": "Which results could be luck?",
+    "controls": [],
+    "values": [],
+    "view": {
+     "kind": "sort",
+     "buckets": [
+      {
+       "id": "luck",
+       "label": "May be luck",
+       "hint": "Zero is in the range",
+       "tone": "amber"
+      },
+      {
+       "id": "real",
+       "label": "More than luck",
+       "hint": "Zero is outside",
+       "tone": "blue"
+      }
+     ],
+     "cards": [
+      {
+       "text": "Disney when the market stood still: +8.5% a year. Range: −4% to +21%",
+       "bucket": "luck",
+       "why": "The real gain may be nothing, and Prof. Damodaran says he can't rule that out."
+      },
+      {
+       "text": "A shop's new sign: +$20 a day. Range: +$10 to +$30",
+       "bucket": "real",
+       "why": "It's a small gain, and you can count on it. Even the low end is above zero."
+      },
+      {
+       "text": "A shop's new window: +$90 a day. Range: −$40 to +$220",
+       "bucket": "luck",
+       "why": "It's a big gain, and a shaky one. The window may be costing the shop $40 a day. Count for longer."
+      },
+      {
+       "text": "A shop opens on Sundays: −$50 a day. Range: −$80 to −$20",
+       "bucket": "real",
+       "why": "A loss can be more than luck, too. The whole range is below zero, so close on Sundays."
+      },
+      {
+       "text": "US shares since 1928: +11.6% a year. Range: +7.6% to +15.7%",
+       "bucket": "real",
+       "why": "The years swing wildly, but there are 93 of them. Zero is a long way outside."
+      }
+     ]
+    },
+    "say": [
+     {
+      "text": "A big number can be luck, and a small one can be real. **Look for the zero.**"
+     }
+    ]
+   },
+   "question": {
+    "prompt": "Fund A beat the market by 6% a year, give or take 8%. Fund B beat it by 2%, give or take 1%. Which lead is harder to call luck?",
+    "choices": [
+     {
+      "text": "Neither. They both came out ahead.",
+      "reply": "They did, in the years they counted. The \"give or take\" tells you how far to trust that. One of them leaves room for no lead at all, and the other doesn't.",
+      "correct": false
+     },
+     {
+      "text": "Fund B's. Even at worst, it's ahead.",
+      "reply": "Right. B's lead is small, and even at worst it's 1%. A's real lead could be huge, or nothing, or worse than nothing. Bigger isn't the same as surer.",
+      "correct": true
+     },
+     {
+      "text": "Fund A's. Its lead is three times as big.",
+      "reply": "It's three times as big in the years they counted. But take 8% off it and nothing is left, so the real lead may be nothing at all. Put the shop's new window next to its new sign.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell a result you can count on from one that may be luck.",
+   "notes": "Slides 4 and 6: 59 monthly returns, 2008-2013, Disney against the S&P 500. The line starts at 0.712% a month (the intercept), standard error 0.519%. Times 12 (our sum), that's 8.5% and 6.2% a year. Two standard errors each way give −3.9% to 21.0%. He says he can't rule out zero: the t statistic is 1.37, and 2 is the usual hurdle. The slope does pass: 1.25, range 1.05 to 1.45. US shares: 11.64% a year over 93 years, standard error about 2 (session 3A). The shop is invented. More results like these would narrow Disney's range, and it takes 11 years before zero drops out (our sum). Not significant means not proven. It doesn't mean there's nothing there.",
+   "clip": {
+    "video_id": "FrpB3UmVFxQ",
+    "start": 745,
+    "end": 799,
+    "title": "Session 5A: Data Relationships - Applications in Finance & Investing"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Are shares expensive? Look at what bonds pay.",
+   "concept_ids": [
+    "concept.regression_and_beta"
+   ],
+   "opening": [
+    "In January 2021, big American companies cost $27 for each $1 of yearly profit. \"Crazy,\" says your uncle. \"Not when savings pay nothing,\" says your aunt. Who's right?",
+    "Your aunt is half right. When bonds, safe loans to the government, pay little, people want shares instead, and prices climb. Prof. Damodaran drew a line through 60 years of that. In 2021, he says, bonds paid about $2 on $100. Drag the dot."
+   ],
+   "simpler": "Your taxi home costs $30. Is that a lot? It depends on the hour. At three in the morning, $30 is what you always pay. At noon it's usually $20. So first ask what's usual for the hour, and then decide if you've paid too much.",
+   "scene": {
+    "title": "What people pay for $1 of a company's profit",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "r",
+      "label": "What a safe bond pays on $100",
+      "min": 0.0,
+      "max": 8.0,
+      "step": 1.0,
+      "start": 6.0,
+      "fmt": "$2",
+      "stops": [
+       0.0,
+       0.4,
+       1.0,
+       1.5,
+       2.0,
+       3.0,
+       4.0,
+       5.0,
+       6.0,
+       8.0
+      ]
+     }
+    ],
+    "values": [
+     {
+      "id": "usual",
+      "formula": "100/(3.457+0.53*r)"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "What a safe bond pays on $100",
+      "lo": "0",
+      "hi": "8",
+      "fmt": "$"
+     },
+     "y": {
+      "label": "Price for $1 of yearly profit",
+      "lo": "0",
+      "hi": "35",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "What's usual",
+       "y": "100/(3.457+0.53*x)",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "r",
+       "line": 0,
+       "label": "Usual: {usual|$}"
+      }
+     ],
+     "zones": [],
+     "line": {
+      "value": "100/3.68",
+      "label": "January 2021: $27"
+     },
+     "drag": "r"
+    },
+    "say": [
+     {
+      "when": "abs(r-0.4)<0.05",
+      "text": "With bonds at 40 cents, $27 is normal at last. **In 2021 they paid about $2**, so by this line shares were expensive."
+     },
+     {
+      "when": "r<0.1",
+      "text": "Even if bonds paid nothing at all, {usual|$} would be usual. **Then $27 looks fair.**"
+     },
+     {
+      "when": "abs(r-2)<0.05",
+      "text": "**Here's 2021, by Prof. Damodaran's count.** Bonds this low make {usual|$} usual, and people paid $27."
+     },
+     {
+      "when": "r<2",
+      "text": "With bonds at {r|$2}, {usual|$} is usual. That's **close to $27, and still short of it**."
+     },
+     {
+      "when": "r>5.5",
+      "text": "When bonds pay {r|$}, people usually pay **{usual|$}** for $1 of profit. In January 2021 they paid $27."
+     },
+     {
+      "text": "With bonds at {r|$}, {usual|$} is usual. **The less bonds pay, the more people pay for shares.**"
+     }
+    ],
+    "task": {
+     "text": "Find what bonds would have to pay to make $27 normal.",
+     "done": "abs(r-0.4)<0.05"
+    }
+   },
+   "question": {
+    "prompt": "A small building brings in $10,000 a year in rent and sells for $250,000. Banks pay savers 1%. Then they start paying 5%. The rent stays the same. What happens to the price?",
+    "choices": [
+     {
+      "text": "It rises, because savers have more to spend.",
+      "reply": "They do earn more now. They earn it by leaving their money in the bank, though, so fewer of them want a building. Slide bonds up in the picture and watch the price.",
+      "correct": false
+     },
+     {
+      "text": "Nothing. It brings in the same rent.",
+      "reply": "The building hasn't changed, that's true. But buyers compare it with what else their money could do. In the picture the companies' profit never changed either. Only the bonds did.",
+      "correct": false
+     },
+     {
+      "text": "It drops, because the bank now pays more.",
+      "reply": "Right. At 1%, $250,000 in the bank brought in $2,500 a year. At 5% it brings in $12,500, more than the rent. Buyers have somewhere better to go, so they'll offer less. Shares work the same way.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can say whether shares look expensive, once you know what your money could earn somewhere safe.",
+   "notes": "Slides 7 to 10, turned into prices by us. He works with the earnings yield: a year's profit as a percentage of the price, for the 500 biggest US companies. His line is 3.457% + 0.53 x what the ten-year government bond pays, one dot a year, 1960 to 2020. At 2% it says 4.52%, and $1 / 4.52% is $22. On January 1, 2021 it was really 3.68%, so $27. The two meet when bonds pay about 0.4%. His 2% is a round number for 2021. The rate that January was lower, so the gap was smaller. Bonds explain about 40% of the ups and downs. He calls stocks overvalued 'to the extent that you trust this regression'. The line has no date on it: shares can stay expensive for years.",
+   "clip": {
+    "video_id": "FrpB3UmVFxQ",
+    "start": 1141,
+    "end": 1247,
+    "title": "Session 5A: Data Relationships - Applications in Finance & Investing"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Is Coca-Cola cheap? One company decides.",
+   "concept_ids": [
+    "concept.regression_and_beta",
+    "concept.correlation_vs_causation"
+   ],
+   "opening": [
+    "Buy all of Coca-Cola, and you'd pay $7.48 for each $1 it sells in a year. Is that cheap? The more cents a company keeps from each $1, the more people pay for it.",
+    "Here are 13 drinks companies from one of Prof. Damodaran's tests. The line through them makes Coca-Cola look cheap. But a dot far from the rest, an **outlier**, can drag a whole line. Leave out one company at a time."
+   ],
+   "simpler": "Is $40 a lot for a birthday cake? You look at a bakery's price list. The bigger the cake, the higher the price, and by that list yours is a bargain. Then you see that one of them is a wedding cake for $900. Cover it up and look again. Now yours is expensive.",
+   "scene": {
+    "title": "What 13 drinks companies keep, and what they cost",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "out",
+      "label": "Leave one out",
+      "options": [
+       {
+        "value": "nobody",
+        "label": "Nobody"
+       },
+       {
+        "value": "pepsi",
+        "label": "Pepsi"
+       },
+       {
+        "value": "monster",
+        "label": "Monster"
+       },
+       {
+        "value": "jones",
+        "label": "Jones Soda"
+       },
+       {
+        "value": "greene",
+        "label": "Greene Concepts"
+       }
+      ],
+      "start": "nobody"
+     }
+    ],
+    "values": [
+     {
+      "id": "tilt",
+      "formula": "pick(out,\"nobody\",0.22284,\"pepsi\",0.22678,\"monster\",0.22375,\"jones\",0.23490,\"greene\",0.10669)"
+     },
+     {
+      "id": "base",
+      "formula": "pick(out,\"nobody\",3.81893,\"pepsi\",4.10446,\"monster\",3.83484,\"jones\",3.47258,\"greene\",3.15982)"
+     },
+     {
+      "id": "fair",
+      "formula": "base+tilt*29.33"
+     },
+     {
+      "id": "name",
+      "formula": "pick(out,\"pepsi\",\"Pepsi\",\"monster\",\"Monster\",\"jones\",\"Jones Soda\",\"\")"
+     }
+    ],
+    "view": {
+     "kind": "scatter",
+     "x": {
+      "label": "Cents kept from each $1 of sales",
+      "lo": "-35",
+      "hi": "65",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Price for each $1 of sales",
+      "lo": "0",
+      "hi": "if(out==\"greene\",12,30)",
+      "fmt": "$"
+     },
+     "spots": [
+      {
+       "x": "29.33",
+       "y": "7.48",
+       "label": "Coca-Cola: $7.48",
+       "tone": "blue"
+      },
+      {
+       "x": "60.55",
+       "y": "if(out==\"greene\",60,28.99)",
+       "label": "Greene Concepts: $29",
+       "tone": "amber"
+      },
+      {
+       "x": "15.76",
+       "y": "if(out==\"pepsi\",60,3.6)",
+       "tone": "slate"
+      },
+      {
+       "x": "34.98",
+       "y": "if(out==\"monster\",60,11.37)",
+       "tone": "slate"
+      },
+      {
+       "x": "-24.62",
+       "y": "if(out==\"jones\",60,1.07)",
+       "tone": "slate"
+      },
+      {
+       "x": "4.9",
+       "y": "0.72",
+       "tone": "slate"
+      },
+      {
+       "x": "24.52",
+       "y": "5.36",
+       "tone": "slate"
+      },
+      {
+       "x": "20.19",
+       "y": "3.6",
+       "tone": "slate"
+      },
+      {
+       "x": "5.67",
+       "y": "1.69",
+       "tone": "slate"
+      },
+      {
+       "x": "-4.02",
+       "y": "1.46",
+       "tone": "slate"
+      },
+      {
+       "x": "-20.43",
+       "y": "1.41",
+       "tone": "slate"
+      },
+      {
+       "x": "-23.9",
+       "y": "1.78",
+       "tone": "slate"
+      },
+      {
+       "x": "-29.93",
+       "y": "1.84",
+       "tone": "slate"
+      }
+     ],
+     "fit": {
+      "slope": "tilt",
+      "base": "base",
+      "misses": false
+     }
+    },
+    "say": [
+     {
+      "when": "out==\"greene\"",
+      "text": "**One company flips the answer.** Now the line says {fair|$}, and Coca-Cola looks expensive. So which is it?"
+     },
+     {
+      "when": "out==\"nobody\"",
+      "text": "The line puts Coca-Cola at about {fair|$} for each $1 it sells. It costs $7.48, so **it looks cheap**."
+     },
+     {
+      "text": "Without {name|s}, the line says about {fair|$}. At $7.48, **Coca-Cola still looks cheap**. Try another."
+     }
+    ],
+    "task": {
+     "text": "Find the one company that changes the answer on Coca-Cola.",
+     "done": "out==\"greene\""
+    }
+   },
+   "question": {
+    "prompt": "A line through eleven cafés says yours makes less than it should. Leave one café out, and now yours makes more than it should. What do you know about your café?",
+    "choices": [
+     {
+      "text": "It's doing badly. That line used every café.",
+      "reply": "Using everyone sounds fairest. But one café is doing most of the talking, the way Greene Concepts did. Leave that one out in the picture and look at Coca-Cola.",
+      "correct": false
+     },
+     {
+      "text": "Not much yet. You'd want to see more cafés.",
+      "reply": "Right. One café is deciding it, so the answer isn't solid either way. The same goes for Coca-Cola. Find out what's odd about that café, look at more of them, and ask again.",
+      "correct": true
+     },
+     {
+      "text": "It's doing well. That one café was odd.",
+      "reply": "Yours may well be good. But the odd café isn't wrong, only far from the rest. If you pick who to leave out, you've picked your answer.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can check whether one odd example is behind an answer, before you trust it.",
+   "notes": "The 13 companies are his own test question for this lecture. Price: the whole company, debts included, for each $1 of a year's sales. Cents kept: operating margin. His line starts at 3.82 and adds 22.3 cents for each cent kept, so Coca-Cola should cost $10.36. Leaving one out is our sum. Without any one of the other twelve, the line still says $10.33 to $10.93. Without Greene Concepts, which is tiny and keeps 61 cents, it says $6.29. His worries about this line: few companies, outliers, and dots that bend like a curve. In the next lecture he says he'd remove an outlier only 'very reluctantly'. The point is to notice that the answer hangs on it, not to delete it. He calls the price EV to sales.",
+   "clip": {
+    "video_id": "FrpB3UmVFxQ",
+    "start": 1726,
+    "end": 1762,
+    "title": "Session 5A: Data Relationships - Applications in Finance & Investing"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "The cheapest bank had a reason",
+   "text": "Prof. Damodaran lined up 18 European banks, cheapest first. The first one looked like a steal. Then he added two clues: how much each bank earned, and how wildly its share price swung. The cheap one was losing money, and it swung the most. A line that knew both clues said it should be nearly that cheap.",
+   "clip": {
+    "video_id": "FrpB3UmVFxQ",
+    "start": 1284,
+    "end": 1363,
+    "title": "Session 5A: Data Relationships - Applications in Finance & Investing"
+   }
+  },
+  {
+   "title": "Look at what the line got wrong",
+   "text": "After drawing a line, which he calls a regression, Prof. Damodaran looks at its misses. They should be all over the place, with no pattern. If they do make a pattern, the line has left something out, and it needs fixing. For the banks they looked random enough. So he was willing to use its prices, at least for those banks.",
+   "clip": {
+    "video_id": "FrpB3UmVFxQ",
+    "start": 1676,
+    "end": 1726,
+    "title": "Session 5A: Data Relationships - Applications in Finance & Investing"
+   }
+  },
+  {
+   "title": "Two clues that say the same thing",
+   "text": "Prof. Damodaran had two clues he could use to explain shares: what a short government loan pays, and what a long one pays. They move almost together, at 0.93 out of 1. Feed both to a line and it can't tell which is doing the work. He calls that playing with fire. So he picked one, the long one.",
+   "clip": {
+    "video_id": "FrpB3UmVFxQ",
+    "start": 1074,
+    "end": 1110,
+    "title": "Session 5A: Data Relationships - Applications in Finance & Investing"
+   }
+  },
+  {
+   "title": "A number that tells you almost nothing",
+   "text": "Disney and the stock market have a covariance of 0.00337. Is that a lot? Prof. Damodaran says nobody could tell you. It only shows that they move the same way. Correlation puts the same facts on a scale from −1 to 1, and there Disney scores 0.86. Now you can see that it's strong.",
+   "clip": {
+    "video_id": "FrpB3UmVFxQ",
+    "start": 274,
+    "end": 333,
+    "title": "Session 5A: Data Relationships - Applications in Finance & Investing"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "In five years of results, when the market rose 10%, Disney rose about 12.5%. The careful range runs from 10.5% to 14.5%. What does that tell you?",
+   "choices": [
+    {
+     "text": "Disney does swing harder than the market.",
+     "reply": "Right. Even the low end is above 10%, and nowhere near zero. So this one isn't a fluke. Its 8.5% gain in a flat market still might be.",
+     "correct": true
+    },
+    {
+     "text": "Disney will rise 12.5% next time.",
+     "reply": "12.5% is the middle of the range, so it's a fair guess. The careful answer is still a range, and one month can miss it by a lot.",
+     "correct": false
+    },
+    {
+     "text": "It may all be luck, like its 8.5% gain.",
+     "reply": "It's good to ask. For the 8.5% gain in a flat market, zero was inside the range. Here the whole range sits far away from zero.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Prof. Damodaran tried to explain the prices of US insurance companies by their profits. The line climbed a little. But the careful range for its tilt ran from below zero to above it. What does that say?",
+   "choices": [
+    {
+     "text": "The more profit, the higher the price.",
+     "reply": "That's what the line seems to show, because it climbs. But the climb is so small that luck could have made it.",
+     "correct": false
+    },
+    {
+     "text": "The more profit, the lower the price.",
+     "reply": "Part of the range is below zero, so it's possible. Most of it isn't, and neither direction is proven.",
+     "correct": false
+    },
+    {
+     "text": "Profit isn't a clue you can use here.",
+     "reply": "Right. The true tilt could be up, down or flat. A clue that works for drinks companies can be no help with insurers, so you'd look for another one.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "Bonds pay less than they have in years, and shares have never cost so much for each $1 of profit. What's the likeliest reason?",
+   "choices": [
+    {
+     "text": "People have fewer good places to put their money.",
+     "reply": "Right. When safe bonds pay next to nothing, even a pricey share looks tempting. If bonds start paying more again, that reason goes away.",
+     "correct": true
+    },
+    {
+     "text": "People have stopped caring what shares cost.",
+     "reply": "It can look that way. But they have a reason to pay up. Slide bonds down in the picture and watch what's usual climb.",
+     "correct": false
+    },
+    {
+     "text": "Companies are making more profit than ever.",
+     "reply": "That would push up the price of a whole share. But this is the price of $1 of profit. More profit alone doesn't make each dollar of it cost more.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "Bonds pay $4 on $100. In times like that, shares usually cost $18 for each $1 of profit. Right now they cost $12. How do shares look?",
+   "choices": [
+    {
+     "text": "Expensive, because bonds pay so well",
+     "reply": "Bonds that pay well do pull prices down. The $18 has already allowed for that, and $12 is well below it.",
+     "correct": false
+    },
+    {
+     "text": "Cheap for a time when bonds pay $4",
+     "reply": "Right. You compared them with times like this one, and they cost a third less than usual. The next question is whether something's wrong with them.",
+     "correct": true
+    },
+    {
+     "text": "You can't tell without last year's price",
+     "reply": "Last year's price went with last year's bonds. What helps is the usual price when bonds pay $4, and you have that: $18.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "You price houses by their size, with a line through twelve sales on your street. One was a mansion that sold for ten times as much as any other. Leave it out. What happens to the line's price for a big house?",
+   "choices": [
+    {
+     "text": "It goes up.",
+     "reply": "It would if the mansion had been strangely cheap. This one cost far more than the others, so it was holding the line up.",
+     "correct": false
+    },
+    {
+     "text": "Hardly anything. It's one of twelve.",
+     "reply": "One in twelve sounds small. But the further a dot sits from the rest, the harder it pulls. One company in 13 was enough to change the answer on Coca-Cola.",
+     "correct": false
+    },
+    {
+     "text": "It drops.",
+     "reply": "Right. The mansion was pulling the line up at the big end. With it gone, the line goes by ordinary big houses.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

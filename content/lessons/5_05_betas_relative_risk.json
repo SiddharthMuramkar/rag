@@ -1,0 +1,541 @@
+{
+ "session_id": "session.5_05_betas_relative_risk",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Two shops make the same profit. Would you pay the same?",
+   "concept_ids": [
+    "concept.beta_systematic_risk"
+   ],
+   "opening": [
+    "One shop sells milk. The other sells boats. Each makes $500 in a normal week. Would you pay the same for both?",
+    "In a bad year people still buy milk, and a boat can wait. Fixed costs, like rent and loans, can't. How hard a business swings, next to an average one, is its **beta**. The average is 1. At 2, you'd want twice the usual extra for risk. Raise the fixed costs."
+   ],
+   "simpler": "Two writers each take home $3,000 in a normal month. Ada writes the leaflets that go into medicine boxes, at her kitchen table. Theo writes speeches for big parties, and he rents an office in town. Then a bad year comes. The parties stop, and the rent doesn't. Which of the two would you rather be?",
+   "scene": {
+    "title": "A week's profit, in bad years and good",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "f",
+      "label": "Costs that never shrink, like rent",
+      "min": 0.0,
+      "max": 0.8,
+      "step": 0.1,
+      "start": 0.1,
+      "fmt": "%"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Bad",
+       "value": "500-(10+90*f)",
+       "tone": "auto"
+      },
+      {
+       "label": "Normal",
+       "value": "500",
+       "tone": "slate"
+      },
+      {
+       "label": "Good",
+       "value": "500+(10+90*f)",
+       "tone": "auto"
+      },
+      {
+       "label": "Bad",
+       "value": "500-(100+900*f)",
+       "tone": "auto"
+      },
+      {
+       "label": "Normal",
+       "value": "500",
+       "tone": "slate"
+      },
+      {
+       "label": "Good",
+       "value": "500+(100+900*f)",
+       "tone": "auto"
+      }
+     ],
+     "fmt": "$",
+     "groups": [
+      {
+       "label": "Sells milk",
+       "count": 3
+      },
+      {
+       "label": "Sells boats",
+       "count": 3
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "f==0",
+      "text": "No fixed costs at all. The boat shop still swings more, **because people can put off a boat**."
+     },
+     {
+      "when": "f==0.1",
+      "text": "Both make $500 a week in a normal year. **But boats can wait**, so that shop swings ten times as hard."
+     },
+     {
+      "when": "f<0.5",
+      "text": "A bad year leaves the boat shop {400-900*f|$} a week. The milk shop, with the same bills, still makes **{490-90*f|$}**."
+     },
+     {
+      "when": "f>=0.8",
+      "text": "Up to $1,320 a week, or down to a $320 loss. **Would you still pay the same for both shops?**"
+     },
+     {
+      "text": "Customers who can wait, and bills that can't. **In a bad year the boat shop loses {900*f-400|$} a week.**"
+     }
+    ],
+    "task": {
+     "text": "Make one of the shops lose money in a bad year.",
+     "done": "f>=0.5"
+    }
+   },
+   "question": {
+    "prompt": "Two catering companies each make $80,000 in a normal year. One cooks school lunches. The other does office parties, and it has big loans. Your friend offers the same price for both. What do you tell her?",
+    "choices": [
+     {
+      "text": "Offer less for the school company. It can't grow much.",
+      "reply": "It may well grow slowly, and growth counts when you price a business. But nothing here says the party company is growing either. What you do know is how each one takes a bad year.",
+      "correct": false
+     },
+     {
+      "text": "That's fair. They make the same profit.",
+      "reply": "They do, in a normal year. But she'll own them in the bad years too. Slide the fixed costs up to 80% and compare the two shops' bad years.",
+      "correct": false
+     },
+     {
+      "text": "Offer less for the party company. It'll swing harder.",
+      "reply": "Right. Parties are the first thing an office cancels, and the loans have to be paid anyway. For a rougher ride she should ask for a higher return, and that means paying less.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can spot the riskier of two businesses from what it sells, its fixed costs and its loans.",
+   "notes": "The shops are ours: $5,000 of sales and $4,500 of costs a week. In a bad or good year sales move 2% (milk) or 20% (boats). Profit moves by that x (500 + 4,500 x the fixed part): $19 and $190 at 10% fixed, $82 and $820 at 80%. He says a beta comes from three choices a company makes: what a company sells (can customers wait?), how much of its cost is fixed, and how much it borrows, since interest is one more fixed cost. His example: a grocery store against Tiffany. Beta only counts swings shared with the whole economy; a company's own bad luck washes out if you own many. Names: discretionary, operating leverage, financial leverage.",
+   "clip": {
+    "video_id": "qKy5UGcvWaw",
+    "start": 350,
+    "end": 430,
+    "title": "Session 5: Betas (Relative Risk Measures)"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Nokia's risk score looked perfect. It was useless.",
+   "concept_ids": [
+    "concept.beta_systematic_risk"
+   ],
+   "opening": [
+    "To measure a beta, people compare a share with the stock market, week by week. A neat line of dots looks like a good measurement. Nokia's was superb.",
+    "But this Finnish phone maker was compared with the small market in Helsinki. In these 40 made-up weeks, it has nothing in common with the other companies there.",
+    "In real life, Nokia was about 80% of that market. So its superb match was Nokia compared with itself."
+   ],
+   "simpler": "\"My taste is the same as the whole town's,\" says a librarian. \"I love nearly every book on our shelves.\" Then you find out who ordered four out of every five of those books. It was her. She's been comparing her taste with her own taste.",
+   "scene": {
+    "title": "Nokia, compared with its own stock market",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "s",
+      "label": "How much of that market is Nokia",
+      "min": 0.1,
+      "max": 1.0,
+      "step": 0.1,
+      "start": 0.1,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "ma",
+      "formula": "avg(each(i,1,40,gauss(i+308)))"
+     },
+     {
+      "id": "mb",
+      "formula": "avg(each(i,1,40,gauss(i+623)))"
+     },
+     {
+      "id": "k",
+      "formula": "sum(each(i,1,40,(gauss(i+308)-ma)*(gauss(i+623)-mb)))/sum(each(i,1,40,(gauss(i+308)-ma)^2))"
+     },
+     {
+      "id": "sn",
+      "formula": "sqrt(avg(each(i,1,40,(gauss(i+308)-ma)^2)))"
+     },
+     {
+      "id": "so",
+      "formula": "sqrt(avg(each(i,1,40,(gauss(i+623)-mb-k*(gauss(i+308)-ma))^2)))"
+     },
+     {
+      "id": "match",
+      "formula": "s^2/(s^2+(1-s)^2)"
+     }
+    ],
+    "view": {
+     "kind": "scatter",
+     "x": {
+      "label": "The Helsinki market that week",
+      "lo": "-0.09",
+      "hi": "0.09",
+      "fmt": "%"
+     },
+     "y": {
+      "label": "Nokia that week",
+      "lo": "-0.09",
+      "hi": "0.09",
+      "fmt": "%"
+     },
+     "spots": [
+      {
+       "x": "0.04*(s*(gauss(11+308)-ma)/sn+(1-s)*(gauss(11+623)-mb-k*(gauss(11+308)-ma))/so)",
+       "y": "0.04*(gauss(11+308)-ma)/sn",
+       "label": "Nokia +6%",
+       "tone": "green"
+      }
+     ],
+     "cloud": {
+      "count": 40,
+      "x": "0.04*(s*(gauss(i+308)-ma)/sn+(1-s)*(gauss(i+623)-mb-k*(gauss(i+308)-ma))/so)",
+      "y": "0.04*(gauss(i+308)-ma)/sn"
+     },
+     "fit": {
+      "slope": "s/(s^2+(1-s)^2)",
+      "base": "0",
+      "misses": false
+     }
+    },
+    "say": [
+     {
+      "when": "s<=0.1",
+      "text": "One dot for each week, and no pattern at all. Nokia has nothing in common with this market. **The match is {match|%}.**"
+     },
+     {
+      "when": "s<0.5",
+      "text": "Nokia is {s|%} of the market now. The match is up to {match|%}, **and no dot has moved up or down**."
+     },
+     {
+      "when": "s<0.75",
+      "text": "Nokia makes up {s|%} of the market, and the dots start to line up. The match is {match|%}. **You're comparing it with itself.**"
+     },
+     {
+      "when": "s<0.85",
+      "text": "This is how it really was. A superb match, **because about 80% of that market was Nokia**."
+     },
+     {
+      "when": "s<1",
+      "text": "The match gets even better, **and you know even less** about how risky Nokia is to own."
+     },
+     {
+      "text": "A perfect score. **It's Nokia compared with Nokia**, so it tells you nothing about the risk of owning it."
+     }
+    ],
+    "task": {
+     "text": "Get a match above 90% without changing Nokia.",
+     "done": "match>0.9"
+    }
+   },
+   "question": {
+    "prompt": "\"Our sales rise and fall exactly with the country's newspaper sales,\" says the boss of a newspaper. \"We're as typical as it gets.\" His paper sells eight of every ten copies in the country. What has he shown?",
+    "choices": [
+     {
+      "text": "His paper is a typical one, so it's safe to buy.",
+      "reply": "A close match does look like proof. But when his sales fall, the country's total falls too, because he's most of it. Slide Nokia up to 80% and watch a match appear out of nowhere.",
+      "correct": false
+     },
+     {
+      "text": "His readers are loyal, whatever other papers do.",
+      "reply": "They might be. This can't show it, though. His sales would match the total whether his readers were loyal or leaving in crowds.",
+      "correct": false
+     },
+     {
+      "text": "Almost nothing. He's compared his paper with itself.",
+      "reply": "Right. Eight of every ten copies in the total are his own, so a match was certain. To learn something, he'd have to compare with the papers he doesn't sell.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can ask what a risk score was compared with before you believe it.",
+   "notes": "He shows a page from Bloomberg: Nokia's share against the Helsinki market 'a long time ago', with a superb fit. Nokia was about 80% of that market. His point: the worst measurements often look the best. The forty weeks are ours: Nokia and the rest are unrelated and equally jumpy. So the match (R squared) is w² / (w² + (1 - w)²), where w is Nokia's part: 1% at 10%, 50% at half, 94% at 80%. The blue line is the best fit, and its tilt is the beta. Real companies have something in common, so a real match would start higher. A useful comparison is with everything an owner could hold, such as shares from the whole world. Name: regression.",
+   "clip": {
+    "video_id": "qKy5UGcvWaw",
+    "start": 289,
+    "end": 341,
+    "title": "Session 5: Betas (Relative Risk Measures)"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Is a plane maker in Brazil riskier than one in Europe?",
+   "concept_ids": [
+    "concept.beta_systematic_risk",
+    "concept.country_risk_premium",
+    "concept.cost_of_equity"
+   ],
+   "opening": [
+    "A single measurement can fool you. So Prof. Damodaran averages the betas of companies in the same business, a **bottom-up beta**. For Embraer he looked in Latin America and found one plane maker: Embraer. So he averaged the whole world's.",
+    "The return you ask for has three parts, and each has one job.",
+    "People in Brazil told Prof. Damodaran a Brazilian company's beta should be higher. No, he said. Brazil already has its own part."
+   ],
+   "simpler": "A mover asks $50 for any job, $40 more if it's heavy, like a piano, and $20 more if there are stairs. You have a lamp, and you live on the fifth floor. Should he charge you for a piano because of all those stairs? No. The $20 covers them. A lamp is a lamp on any floor.",
+   "scene": {
+    "title": "Three parts of a return. Six facts about Embraer.",
+    "controls": [],
+    "values": [],
+    "view": {
+     "kind": "sort",
+     "buckets": [
+      {
+       "id": "money",
+       "label": "Safe rate",
+       "hint": "Which money?",
+       "tone": "slate"
+      },
+      {
+       "id": "biz",
+       "label": "Beta",
+       "hint": "Which business?",
+       "tone": "amber"
+      },
+      {
+       "id": "place",
+       "label": "Country extra",
+       "hint": "Which place?",
+       "tone": "violet"
+      }
+     ],
+     "cards": [
+      {
+       "text": "Airlines can put off buying planes",
+       "bucket": "biz",
+       "why": "True of every plane maker, wherever it is."
+      },
+      {
+       "text": "Its factories are in Brazil",
+       "bucket": "place",
+       "why": "Trouble in Brazil can reach them."
+      },
+      {
+       "text": "You count its cash in dollars",
+       "bucket": "money",
+       "why": "So you start from the safe rate in dollars."
+      },
+      {
+       "text": "It pays interest, good year or bad",
+       "bucket": "biz",
+       "why": "One more bill that can't wait, so profit swings harder."
+      },
+      {
+       "text": "Brazil's government might not pay",
+       "bucket": "place",
+       "why": "That's doubt about the country. It goes here, once."
+      },
+      {
+       "text": "Reais lose value faster than dollars",
+       "bucket": "money",
+       "why": "It only matters if you count in reais."
+      }
+     ]
+    },
+    "say": [
+     {
+      "text": "Each fact goes in **once**. Raise the beta for Brazil as well, and you've charged for Brazil twice."
+     }
+    ]
+   },
+   "question": {
+    "prompt": "You're valuing a supermarket chain in a shaky country, and you've added a big country extra. \"Let's raise its beta too, to be safe,\" says your partner. What would that do to your price?",
+    "choices": [
+     {
+      "text": "It would be a safer price. You can't be too careful.",
+      "reply": "Being careful feels free. But people buy food in any country, so the business is calm. The shaky part is already in your country extra. Count it twice, and a buyer who counts it once gets the chain.",
+      "correct": false
+     },
+     {
+      "text": "It would come out too high. You've added too much risk.",
+      "reply": "You're right that it's too much. But follow it through. A higher beta means you ask for a higher return, and then the same cash is worth less to you.",
+      "correct": false
+     },
+     {
+      "text": "It would come out too low. The country is in there twice.",
+      "reply": "Right. Shoppers there buy food in good years and bad, so the business is as calm as a supermarket anywhere. The country extra covers the rest. A buyer who counts it once will offer more than you.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can say what each part of a return is for, and count each risk only once.",
+   "notes": "Embraer, 2004. His slide: no other plane maker's shares trade in Latin America, so he averaged all the listed ones in the world. That gave 0.95 without debt, and 1.07 with Embraer's own loans ($19 for every $100 its shares were worth). It also says Brazil's extra risk belongs in the premium, not in the beta. Betas average 1 in every market, so foreign companies are fine to compare with. The people who objected in Brazil are from his 2025 valuation class, where he calls it double counting. His steps: find companies in each of your businesses, average their betas, take out their debt, weigh each business by what it's worth, then put your own debt in.",
+   "clip": {
+    "video_id": "qKy5UGcvWaw",
+    "start": 456,
+    "end": 541,
+    "title": "Session 5: Betas (Relative Risk Measures)"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "SAP is two businesses in one",
+   "text": "SAP, the German software company, also gets paid for advice. Software companies had an average beta of 1.30, and advice firms 1.05. Prof. Damodaran mixed them by what each part was worth, 80% and 20%, and got 1.25. By sales, software would have counted for only about 70%. But a dollar of software sales was worth more.",
+   "clip": {
+    "video_id": "qKy5UGcvWaw",
+    "start": 635,
+    "end": 733,
+    "title": "Session 5: Betas (Relative Risk Measures)"
+   }
+  },
+  {
+   "title": "Don't like beta? Bring something else.",
+   "text": "Plenty of people distrust beta, and Prof. Damodaran doesn't mind. You could look at how much a company's profits jump around, or how it's run. What he won't accept is no measure of risk at all. Then you'd ask for the same return from a bakery and a gold mine.",
+   "clip": {
+    "video_id": "qKy5UGcvWaw",
+    "start": 760,
+    "end": 797,
+    "title": "Session 5: Betas (Relative Risk Measures)"
+   }
+  },
+  {
+   "title": "Ask twice, get two answers",
+   "text": "Prof. Damodaran once measured the beta of Embraer, the Brazilian plane maker. Then he did it again in another way and got a very different number. How many years do you look at? Do you count days, weeks or months? Compared with which market? Every choice moves the answer.",
+   "clip": {
+    "video_id": "qKy5UGcvWaw",
+    "start": 188,
+    "end": 229,
+    "title": "Session 5: Betas (Relative Risk Measures)"
+   }
+  },
+  {
+   "title": "How bad numbers make a good one",
+   "text": "Coca-Cola's beta came out at 1.1. Measured once like that, the truth could be anything from 0.7 to 1.5. But measure a hundred companies in the same business, and some come out too high and some too low. In the average, the misses cancel. Prof. Damodaran says he hasn't used a single measurement in almost 15 years.",
+   "clip": {
+    "video_id": "qKy5UGcvWaw",
+    "start": 539,
+    "end": 631,
+    "title": "Session 5: Betas (Relative Risk Measures)"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "In one trade, half of a typical company's costs are fixed, and its beta is 0.8. You're looking at a company in that trade where 70% of the costs are fixed. Neither has any loans. What's your guess for its beta?",
+   "choices": [
+    {
+     "text": "About 0.8, since it's the same trade",
+     "reply": "The trade is a good place to start. But you know one more thing about this company, its fixed costs, and that moves the number.",
+     "correct": false
+    },
+    {
+     "text": "Lower than 0.8",
+     "reply": "Fixed costs sound steady, and they are. That's the trouble. When sales drop and the costs don't, the profit takes the whole hit.",
+     "correct": false
+    },
+    {
+     "text": "Higher than 0.8",
+     "reply": "Right. More of its costs stay put in a bad year, so its profit swings harder. Prof. Damodaran gets about 1.3 for this one.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "Which of these would you expect to have the lowest beta?",
+   "choices": [
+    {
+     "text": "A hot tub maker with no loans",
+     "reply": "Having no loans helps. But a hot tub is one of the first things people put off, so its sales follow every good and bad year.",
+     "correct": false
+    },
+    {
+     "text": "A toothpaste maker with no loans",
+     "reply": "Right. People brush their teeth in good years and bad, and there's no interest to pay when money's tight. Very little can make its profit swing.",
+     "correct": true
+    },
+    {
+     "text": "A toothpaste maker with huge loans",
+     "reply": "What it sells is as steady as can be. But the interest is due every year, so what's left for its owners swings a lot more.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "An American software company's biggest owners are funds that buy shares all over the world. Which market should you compare its share with?",
+   "choices": [
+    {
+     "text": "Shares from all over the world",
+     "reply": "Right. Its owners hold a bit of everything, so what matters to them is how it moves with everything. And no single company can fill up a market that wide.",
+     "correct": true
+    },
+    {
+     "text": "The American exchange where it's listed",
+     "reply": "That's where it's traded, and plenty of people do this. But its owners' money is spread over the whole world, so that's what they measure it against.",
+     "correct": false
+    },
+    {
+     "text": "Other software shares",
+     "reply": "They have a lot in common, so the match would look lovely. But it only tells you how the share moves with software. Its owners hold banks, mines and bakeries too.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "You need a beta for a steel company in Argentina. You can average 4 steel companies there, 12 in Latin America, or 85 from developing countries all over the world. Which would you choose?",
+   "choices": [
+    {
+     "text": "The 85. It's the same business, and there are more of them.",
+     "reply": "Right. Steel swings with building and car sales wherever it's made. And any one beta may be too high or too low, so 85 of them give a steadier average than 4.",
+     "correct": true
+    },
+    {
+     "text": "The 4, because they know what Argentina is like",
+     "reply": "They do, and Argentina's troubles are real. But those belong in the country extra. For the beta you want to know about steel, and 4 shaky measurements won't tell you much.",
+     "correct": false
+    },
+    {
+     "text": "The 12, as a fair middle between the two",
+     "reply": "The middle sounds reasonable. But all three groups make steel, so going further costs you nothing, and more companies give you a steadier number.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "You're valuing a ski resort in Norway, one of the calmest countries there is. You count in kroner, its own money. In a bad year, people skip their ski trips. Which part of your return should be higher than usual?",
+   "choices": [
+    {
+     "text": "The safe rate, because skiing is a risky business",
+     "reply": "It is a bumpy business. But the safe rate doesn't know what a company sells. It only depends on the money you count in, and here that's kroner.",
+     "correct": false
+    },
+    {
+     "text": "The country extra, because Norway has bad years too",
+     "reply": "Every country does. This part is for places where a lot more can go wrong, and Norway isn't one. The resort's own ups and downs belong in its beta.",
+     "correct": false
+    },
+    {
+     "text": "The beta, because a ski trip can wait",
+     "reply": "Right. It's about what the resort sells, so it goes in the beta. The money is Norway's own, and the country is calm, so the other two parts stay low.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

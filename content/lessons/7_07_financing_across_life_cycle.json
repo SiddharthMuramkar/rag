@@ -1,0 +1,558 @@
+{
+ "session_id": "session.7_07_financing_across_life_cycle",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Two companies earn the same. Who can carry a bigger loan?",
+   "concept_ids": [
+    "concept.financing_mix_tradeoff",
+    "concept.life_cycle_transitions"
+   ],
+   "opening": [
+    "One friend has an office job. Another paints houses, with full summers and empty winters. Over a year they earn the same. Who'd find a car loan easier to pay?",
+    "Companies are like that too. An old one earns about the same each year. A young one has huge years and awful ones.",
+    "A loan wants the same payment every year, good or bad. Lower it until the young company never falls short."
+   ],
+   "simpler": "Two friends offer to walk your dog. In a month they'd each do thirty hours. Ana comes for an hour every evening. Ben takes him out all day on three sunny days, and you don't see him again until next month. The dog needs a walk every day. Only Ana can promise that.",
+   "scene": {
+    "title": "Two made-up companies. Each averages $100,000 a year.",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "pay",
+      "label": "Loan payment each year",
+      "min": 0.0,
+      "max": 80000.0,
+      "step": 10000.0,
+      "start": 30000.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "p",
+      "formula": "pay/1000"
+     },
+     {
+      "id": "young",
+      "formula": "[140,-10,20,170,200,150,90,-20,60,200]"
+     },
+     {
+      "id": "old",
+      "formula": "[140,125,84,62,64,85,130,145,90,75]"
+     },
+     {
+      "id": "my",
+      "formula": "sum(each(i,0,9,if(at(young,i)<p,1,0)))"
+     },
+     {
+      "id": "mo",
+      "formula": "sum(each(i,0,9,if(at(old,i)<p,1,0)))"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Year",
+      "lo": "1",
+      "hi": "10",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Profit",
+      "lo": "-50000",
+      "hi": "210000",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "Young company",
+       "y": "1000*(at(young,floor(x)-1)+(x-floor(x))*(at(young,floor(x))-at(young,floor(x)-1)))",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "Old company",
+       "y": "1000*(at(old,floor(x)-1)+(x-floor(x))*(at(old,floor(x))-at(old,floor(x)-1)))",
+       "tone": "slate",
+       "dashed": false,
+       "fill": false
+      }
+     ],
+     "dots": [],
+     "zones": [
+      {
+       "lo": "if(p>0,1+(140-p)/150,1)",
+       "hi": "if(p<=0,1,if(p<20,2+(p+10)/30,3+(p-20)/150))",
+       "label": "Falls short",
+       "tone": "red"
+      },
+      {
+       "lo": "if(p<=0,1,if(p<=90,7+(90-p)/110,6+(150-p)/60))",
+       "hi": "if(p<=0,1,if(p<=60,8+(p+20)/80,9+(p-60)/140))",
+       "label": "Falls short",
+       "tone": "red"
+      }
+     ],
+     "line": {
+      "value": "pay",
+      "label": "Due: {pay|$}"
+     }
+    },
+    "say": [
+     {
+      "when": "pay==0",
+      "text": "**Only no loan at all.** The young company loses money in two years. The old one could promise $60,000 every year."
+     },
+     {
+      "when": "pay<=20000",
+      "text": "Even {pay|$} is too much. The young company averages $100,000, and **it still falls short in {my} years**."
+     },
+     {
+      "when": "pay==60000",
+      "text": "The most the old company can always pay. **The young one falls short in {my} of 10 years**, on the same average."
+     },
+     {
+      "when": "pay>60000",
+      "text": "Too much for both. Now the old one falls short in {mo} years, and **the young one in {my}**."
+     },
+     {
+      "text": "The old one always earns enough. The young one falls short in **{my} of 10 years**, though both average $100,000."
+     }
+    ],
+    "task": {
+     "text": "Find a payment the young company could always make.",
+     "done": "pay==0"
+    }
+   },
+   "question": {
+    "prompt": "A new tour company earns a lot in some months and nothing in others. \"The bank wants 8% a year,\" says the founder. \"Investors want 30%. So a loan is cheaper.\" What is she missing?",
+    "choices": [
+     {
+      "text": "Nothing. 8% is a lot less than 30%.",
+      "reply": "It's a smaller number, and Prof. Damodaran has seen young companies fall for it. But miss a few payments and the bank can take the company. Raise the payment and count the young one's bad years.",
+      "correct": false
+     },
+     {
+      "text": "The bank would go lower if she asked again.",
+      "reply": "It might, and a smaller payment would help a little. It'd still be due in the months when nothing comes in. That's what sinks a company with jumpy income.",
+      "correct": false
+     },
+     {
+      "text": "The bank wants to be paid in the empty months too.",
+      "reply": "Right. Investors share the good months and the bad ones. The bank gets paid first, whatever happens. That's why it asks for less, and it leaves everyone else with more of the risk.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can say who should borrow more, by asking how steady their money is.",
+   "notes": "Both companies are invented. On his slide the typical youngest company's operating income varies by 0.78 of its average and the typical oldest company's by 0.31; these two are close to that. The young one loses money in years 2 and 8. The youngest companies also have less cushion: typically they earn 3.3 times their interest, the oldest 6.9 times. He calls 'loans are cheaper' an illusion: lenders charge less because they stand ahead of the owners in line, which makes the owners' part riskier. A company could save in good years to pay in bad ones, but young ones usually put every dollar into growing. Trouble costs money even before a company goes bankrupt: customers stay away and suppliers want cash.",
+   "clip": {
+    "video_id": "loRxUyfqMEk",
+    "start": 601,
+    "end": 663,
+    "title": "Chapter/Session 7: Business Financing across the Life Cycle"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "The same loan costs a young company far more",
+   "concept_ids": [
+    "concept.financing_mix_tradeoff",
+    "concept.life_cycle_transitions"
+   ],
+   "opening": [
+    "So why borrow at all? Mostly for the tax, Prof. Damodaran says. Interest counts as a cost, so you show less profit and pay less tax. That saving is the **tax benefit** of a loan.",
+    "In Prof. Damodaran's numbers, though, nearly three in four of the youngest companies lose money, so there's no tax to save. And banks charge them more for a loan, because some will never pay it back."
+   ],
+   "simpler": "A café lets students pay at the end of term. Two in every ten leave town first. So a $4 lunch costs students $5, and the eight honest ones pay for the two who left. The doctor next door always pays, so hers is $4. And her work gives her a dollar of it back.",
+   "scene": {
+    "title": "One year's bill for a $1,000 loan: a made-up example",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "f",
+      "label": "Companies like this that fail, out of 100",
+      "min": 1.0,
+      "max": 10.0,
+      "step": 1.0,
+      "start": 10.0,
+      "fmt": "n"
+     },
+     {
+      "type": "switch",
+      "id": "profit",
+      "label": "This company makes a profit",
+      "start": false
+     }
+    ],
+    "values": [
+     {
+      "id": "bill",
+      "formula": "round(1040/(1-f/100)-1000)"
+     },
+     {
+      "id": "saved",
+      "formula": "if(profit,round(0.25*bill),0)"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "A young company",
+       "parts": [
+        {
+         "label": "For those who can't pay",
+         "value": "116",
+         "tone": "red"
+        },
+        {
+         "label": "Basic price",
+         "value": "40",
+         "tone": "slate"
+        }
+       ]
+      },
+      {
+       "label": "This company",
+       "parts": [
+        {
+         "label": "Tax office pays",
+         "value": "saved",
+         "tone": "green"
+        },
+        {
+         "label": "It pays",
+         "value": "bill-saved",
+         "tone": "blue"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "profit and f==1",
+      "text": "This is an old company now. **It pays $38, and the young one pays $156**, for the same $1,000."
+     },
+     {
+      "when": "profit",
+      "text": "A profit means a tax bill, and interest shrinks it. So **the tax office pays {saved|$} of the {bill|$}**."
+     },
+     {
+      "when": "f<=2",
+      "text": "Nearly all of them pay it back, so there's little to cover. But with no profit, **there's no tax to save**."
+     },
+     {
+      "when": "f==10",
+      "text": "This company is young. Of 100 like it, 10 can't pay back. **The others cover for them**, so $40 becomes $156."
+     },
+     {
+      "text": "Now {f|n} in 100 can't pay back. The other {100-f|n} cover for them, so the bill is **{bill|$}**."
+     }
+    ],
+    "task": {
+     "text": "Get this company to pay less than $40.",
+     "done": "bill-saved<40"
+    }
+   },
+   "question": {
+    "prompt": "Rosa's hair salon is two years old, and she has never missed a loan payment. The bank still charges her twice what it charges the 60-year-old garage next door. \"But I always pay,\" she says. Why is she charged more?",
+    "choices": [
+     {
+      "text": "The bank earns more from small customers.",
+      "reply": "It feels that way. But the extra doesn't stay with the bank. It makes up for the loans that never come back. Slide the failures down and watch the bill shrink.",
+      "correct": false
+     },
+     {
+      "text": "Some shops as young as hers won't pay back.",
+      "reply": "Right. The bank can't tell today which ones, so it charges all of them extra to cover it. Each year she's still there, she looks less like a gamble, and her next loan should cost less.",
+      "correct": true
+     },
+     {
+      "text": "The bank will give the extra back once it trusts her.",
+      "reply": "That would be fair to her. But the extra has gone to cover the loans that failed. What trust can do is make her next loan cheaper.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can give two reasons why the same loan costs a young company more than an old one.",
+   "notes": "The company is invented. A bank lends $1,000 to each of 100 companies and wants 4% on all of it, so $104,000 back. If 10 pay nothing, the other 90 owe $1,156 each. So the interest is $51 with 1 failure, $95 with 5, $156 with 10. Real lenders get part of a failed loan back. With a profit, tax at 25% returns a quarter; in many countries a loss can cut later years' tax, so the saving may come late rather than never. In his example of $100 million of interest and a 30% tax rate, nobody mails you a check for $30 million. Almost 73% of the youngest tenth of listed companies lose money. He names a smaller benefit too: interest keeps managers careful.",
+   "clip": {
+    "video_id": "loRxUyfqMEk",
+    "start": 663,
+    "end": 728,
+    "title": "Chapter/Session 7: Business Financing across the Life Cycle"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Why can a 153-year-old borrow more than Airbnb?",
+   "concept_ids": [
+    "concept.optimal_capital_structure",
+    "concept.life_cycle_transitions"
+   ],
+   "opening": [
+    "Airbnb was worth about $67 billion when Prof. Damodaran looked. You'd think it could borrow plenty. Yet its best amount of debt, he worked out, is none. For the ketchup maker Kraft Heinz, aged 153, it's half its worth.",
+    "Interest gets paid out of what a company earns, so Prof. Damodaran compares that with what it's worth. The share that's borrowed is its **debt ratio**. Slide it and watch the interest, at 5% a year."
+   ],
+   "simpler": "A 16-year-old owns a signed soccer jersey worth $2,000 and earns $15 a week. His grandmother owns an old car worth $500 and gets $300 a week from her pension. A new phone costs $30 a week. The jersey can't pay that. The pension can.",
+   "scene": {
+    "title": "What each company earns on every $1,000 it's worth",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "debt",
+      "label": "Borrowed, out of every $1,000",
+      "min": 0.0,
+      "max": 700.0,
+      "step": 100.0,
+      "start": 500.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Airbnb",
+       "value": "6.4",
+       "tone": "blue"
+      },
+      {
+       "label": "Kraft Heinz",
+       "value": "80",
+       "tone": "slate"
+      }
+     ],
+     "fmt": "$",
+     "line": {
+      "value": "0.05*debt",
+      "label": "Interest at 5%: {0.05*debt|$}"
+     },
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "debt==0",
+      "text": "No loans, no interest. Prof. Damodaran worked out that **this is the best mix for Airbnb**."
+     },
+     {
+      "when": "debt==100",
+      "text": "Airbnb can pay, but $5 of its $6 goes to lenders. **One bad year and it's stuck.**"
+     },
+     {
+      "when": "debt==200",
+      "text": "A fifth borrowed is best for Adobe, a software company aged 40. **Airbnb already can't pay.**"
+     },
+     {
+      "when": "debt<500",
+      "text": "Airbnb can't pay. Kraft Heinz earns **{80/(0.05*debt)|n} times** what it owes in interest."
+     },
+     {
+      "when": "debt==500",
+      "text": "Half borrowed is best for Kraft Heinz, Prof. Damodaran found. It earns **three times this interest**. Airbnb earns a quarter of it."
+     },
+     {
+      "text": "Kraft Heinz could still pay this. But past half, **lenders get nervous and charge more**, so it should stop there."
+     }
+    ],
+    "task": {
+     "text": "Find the most Airbnb could borrow and still pay.",
+     "done": "debt==100"
+    }
+   },
+   "question": {
+    "prompt": "An electric-car start-up is worth $40 billion, but it has earned almost nothing so far. A banker offers it $8 billion. \"You're worth five times that,\" he says. What should worry the boss?",
+    "choices": [
+     {
+      "text": "$8 billion is too little for a company that size.",
+      "reply": "It looks small next to $40 billion. Next to what the company earns, it's enormous. A bigger loan would only bring a bigger bill.",
+      "correct": false
+     },
+     {
+      "text": "The interest has to come out of what it earns.",
+      "reply": "Right. At 5%, $8 billion costs $400 million a year, and it earns almost nothing. The $40 billion is mostly hope for later years. The bank wants its money this year.",
+      "correct": true
+     },
+     {
+      "text": "Nothing. It could sell itself and pay it back.",
+      "reply": "On paper it could. But the $40 billion rests on hopes, and if it starts missing payments those can fade fast. Airbnb was worth billions too. Slide its loan up and see.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can judge how much a company could borrow by comparing what it earns with what it's worth.",
+   "notes": "His numbers: Airbnb worth $67 billion with operating income of $429 million, which is 0.64%, so $6.40 on every $1,000. Kraft Heinz earns 'almost 8%', so about $80. Best debt ratios (lowest cost of capital): Airbnb 0%, Adobe 20%, Kraft Heinz 50%. Ages: 15, 40 and 153. He gives no year; it's about 2022. Interest at 5% a year is our assumption, the same for both. In truth Airbnb would be charged more. He says that at a 10% debt ratio, $6.7 billion, Airbnb would already have trouble paying. When a company goes into decline and earns less, its debt should come down too. Proper names: enterprise value, optimal debt ratio.",
+   "clip": {
+    "video_id": "loRxUyfqMEk",
+    "start": 1253,
+    "end": 1396,
+    "title": "Chapter/Session 7: Business Financing across the Life Cycle"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "\"Our owners' money is free\"",
+   "text": "Prof. Damodaran hears this in family companies. They pay their owners little or nothing each year, so they think that money is free, and they never borrow. But owners put money in because they expect what they own to grow. If it doesn't, they've been let down. Money that nobody sends you a bill for still has a cost.",
+   "clip": {
+    "video_id": "loRxUyfqMEk",
+    "start": 171,
+    "end": 214,
+    "title": "Chapter/Session 7: Business Financing across the Life Cycle"
+   }
+  },
+  {
+   "title": "When founders and giants ignore the sums",
+   "text": "Some young companies borrow when they shouldn't. The founder doesn't want new owners, who'd get a say in how things are run. Some old ones hardly borrow when they could. America's big technology companies make mountains of money and owe very little. Prof. Damodaran thinks they want their hands free to move into something new.",
+   "clip": {
+    "video_id": "loRxUyfqMEk",
+    "start": 847,
+    "end": 919,
+    "title": "Chapter/Session 7: Business Financing across the Life Cycle"
+   }
+  },
+  {
+   "title": "Everybody else was doing it",
+   "text": "Ask a company how it chose its debt, and it'll often say it looked at what similar companies do. Prof. Damodaran calls this me-too finance. If it goes wrong, the boss can say everyone did it. It works best for an old steel company among other old steel companies. A young software company has nobody quite like it to copy.",
+   "clip": {
+    "video_id": "loRxUyfqMEk",
+    "start": 1411,
+    "end": 1488,
+    "title": "Chapter/Session 7: Business Financing across the Life Cycle"
+   }
+  },
+  {
+   "title": "Match the loan to what it pays for",
+   "text": "Building something that lasts 20 years? Get a 20-year loan. Earning in euros? Borrow in euros. If you sell oil, a loan that costs less when oil is cheap would be ideal. When the payments move with the money coming in, you're far less likely to get stuck.",
+   "clip": {
+    "video_id": "loRxUyfqMEk",
+    "start": 1498,
+    "end": 1606,
+    "title": "Chapter/Session 7: Business Financing across the Life Cycle"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A company that hunts for shipwrecks made $9 million one year, and nothing in the next two. The laundry next door makes $2 million every year. Which can safely take on the bigger loan?",
+   "choices": [
+    {
+     "text": "Either one, if the bank agrees to lend",
+     "reply": "A bank might say yes to both. That doesn't make it safe. What matters is whether the money will be there on the day.",
+     "correct": false
+    },
+    {
+     "text": "The shipwreck company, because it makes more",
+     "reply": "On average it does make more. The payment is due in the empty years too, though, and then it has nothing to pay with.",
+     "correct": false
+    },
+    {
+     "text": "The laundry, because its money is steady",
+     "reply": "Right. It could promise a payment every year and keep its word. The treasure hunters have earned more over three years, but one empty year could sink them.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A start-up finds a lender who charges only 5%. Banks wanted 15%. The small print gives the lender a tenth of the company if it does well. Is it a cheap loan?",
+   "choices": [
+    {
+     "text": "No. A slice of the company is part of the price.",
+     "reply": "Right. The lender knows the company may fail, and wants to be paid for that. It's taking the pay as a slice instead of interest. If the company does well, that slice could cost far more than 15%.",
+     "correct": true
+    },
+    {
+     "text": "Yes. The slice costs nothing unless it does well.",
+     "reply": "That's true, and it's why founders sign. But doing well is the whole plan. If it works, the owners hand over a tenth of everything they've built.",
+     "correct": false
+    },
+    {
+     "text": "Yes. 5% is a third of what the banks wanted.",
+     "reply": "The interest is a bargain. But ask why anyone would lend to a risky young company for so little. The answer is in the small print.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A government says that from next year, interest will no longer cut anyone's tax bill. Which company has the least to worry about?",
+   "choices": [
+    {
+     "text": "A company that makes more profit every year",
+     "reply": "The more profit it makes, the more tax it owes. So the saving was worth having, and now it's gone.",
+     "correct": false
+    },
+    {
+     "text": "An old company with a steady profit and a big loan",
+     "reply": "This one loses the most. It has the profit, the tax bill and the interest, so it was saving tax every year.",
+     "correct": false
+    },
+    {
+     "text": "A start-up that has never made a profit",
+     "reply": "Right. It paid no tax anyway, so it had no saving to lose. The profitable companies with big loans will feel this the most.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Company A is worth $1 billion and earns $10 million a year. Company B is worth $200 million and earns $30 million. Each wants a loan with $6 million a year of interest. Who can carry it more easily?",
+   "choices": [
+    {
+     "text": "Company B, because it earns five times the interest",
+     "reply": "Right. Lenders are paid out of what comes in each year. A has $10 million coming in for a $6 million bill, so one weak year would hurt.",
+     "correct": true
+    },
+    {
+     "text": "Neither, because it's the same loan for both",
+     "reply": "It is. But look at what each has left once the interest is paid. For B, that's $24 million. For A, it's $4 million.",
+     "correct": false
+    },
+    {
+     "text": "Company A, because it's worth five times as much",
+     "reply": "It's worth more, probably because people expect great things later. But the interest is due this year, and it would eat most of what A earns.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "A newspaper company took a big loan in its best years. Now it's old, and it earns a little less every year. What should it do about the loan?",
+   "choices": [
+    {
+     "text": "Keep it, since old companies can borrow more",
+     "reply": "Old and steady companies can. This one is shrinking, so there's less each year to pay the same interest with.",
+     "correct": false
+    },
+    {
+     "text": "Borrow more, to replace the missing earnings",
+     "reply": "That would fill the hole for a while. But the new loan brings more interest, and there's less coming in to pay it.",
+     "correct": false
+    },
+    {
+     "text": "Pay it down as its earnings shrink",
+     "reply": "Right. How much you can carry depends on what comes in. When that falls, the loan has to fall too, or one day the interest will be more than the company earns.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

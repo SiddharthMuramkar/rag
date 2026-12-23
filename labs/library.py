@@ -6,7 +6,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-from core.domain import LabDefinition, LabId, TickerSymbol, TrapCard
+from core.domain import LabId, TickerSymbol
 from core.finance.lab_checks import (
     Lab11CashCheckResult,
     Lab12ScreenResult,
@@ -81,30 +81,6 @@ def get_baseline_snapshot(
     if snapshot is None:
         raise KeyError(f"No baseline_snapshot configured for {company.ticker!r} in {lab_id!r}")
     return snapshot
-
-
-def get_lab_definition(lab_id: LabId, path: Path = DEFAULT_LAB_LIBRARY_PATH) -> LabDefinition:
-    """Assemble a domain LabDefinition populated with server-only [ERR] and [OP] Trap Cards."""
-    library = load_real_world_lab_library(path)
-    spec = next((entry for entry in library.labs if entry.lab_id == lab_id), None)
-    if spec is None:
-        raise KeyError(f"Unknown Real-World Lab id: {lab_id!r}")
-    cards: list[TrapCard] = []
-    for trap in library.trap_cards:
-        if trap.lab_id == lab_id:
-            cards.extend(trap.to_trap_cards())
-    return LabDefinition(
-        lab_id=spec.lab_id,
-        track_id=spec.track_id,
-        class_number=spec.class_number,
-        after_session_id=spec.after_session_id,
-        title=spec.title,
-        summary=spec.summary,
-        is_class_gate=spec.is_class_gate,
-        allowed_concept_ids=list(spec.allowed_concept_ids),
-        starter_macro=spec.starter_macro,
-        trap_cards=cards,
-    )
 
 
 def get_filing_traps_for_pair(

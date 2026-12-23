@@ -41,6 +41,19 @@ describe("offline mock sign-out", () => {
     expect(location.searchParams.get("returnTo")).toBe("/learn/session.1_00_preview?beat=b1");
   });
 
+  it("drops in-flight prefetches to protected pages with empty 200 text/plain instead of redirecting to /login", async () => {
+    const res = await proxy(
+      new NextRequest(`${ORIGIN}/learn/lab/lab.1_1`, {
+        headers: { cookie: "diversified_offline_mock=0", "sec-fetch-dest": "empty" },
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("location")).toBeNull();
+    expect(res.headers.get("content-type")).toBe("text/plain");
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    await expect(res.text()).resolves.toBe("");
+  });
+
   it("signs back in on /login and returns to the requested page", async () => {
     const res = await proxy(signedOutRequest("/login?returnTo=%2Fprogress"));
     expect(res.status).toBe(307);

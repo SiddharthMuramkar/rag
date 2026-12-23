@@ -4,8 +4,12 @@
 // from src/copy/strings.ts. The raw backend body stays on .detail for logic
 // (e.g. missing_prerequisites) and must never be shown to learners.
 // An aborted request rejects with the original AbortError, untouched.
+//
+// Every call here can safely be made twice, so one that gets lost is quietly made again before anyone hears about it.
 
 import { ERRORS } from "@/copy/strings";
+import { patience, type Patience } from "./patience";
+import { signedIn, signedOut } from "./signIn";
 
 export const BFF_PREFIX = "/api/bff";
 
@@ -48,6 +52,9 @@ export type BffInit = Omit<RequestInit, "method" | "body">;
 export function isBffError(error: unknown): error is BffError {
   return error instanceof BffError;
 }
+
+/** The backend wants a sign-in. That is said in one place for every page (lib/signIn.ts). */
+export const isSignedOut = (error: unknown): boolean => isBffError(error) && error.code === "auth_required";
 
 /** Learner-safe copy for any thrown value. */
 export function bffErrorMessage(error: unknown): string {
@@ -109,44 +116,69 @@ export function classifyStatus(status: number, body: unknown): BffErrorCode {
   return "bad_request";
 }
 
-async function bffRequest<T>(
-  method: "GET" | "POST" | "PUT",
-  path: string,
-  body: unknown,
-  init: BffInit | undefined,
-): Promise<T> {
-  const url = bffUrl(path);
-  const headers = new Headers(init?.headers);
-  if (!headers.has("accept")) headers.set("accept", "application/json");
-  const hasBody = body !== undefined;
-  if (hasBody && !headers.has("content-type")) {
-    headers.set("content-type", "application/json");
-  }
+/** How long a request may take before it counts as lost. */
+export const PATIENCE_MS = 15_000;
+/** How long a reply that has begun may pause: the most careful tutor thinks for up to 90 seconds (classroom/stream.py). */
+export const LONGEST_PAUSE_MS = 95_000;
 
-  let response: Response;
+const LOST = "nothing came back in time";
+const isLost = (error: unknown): boolean => isBffError(error) && error.detail === LOST;
+
+/** Runs one try, and gives up on it when nothing comes back. */
+async function inTime<T>(page: AbortSignal | null | undefined, run: (wait: Patience) => Promise<T>): Promise<T> {
+  const wait = patience(PATIENCE_MS, page);
   try {
-    response = await fetch(url, {
-      cache: "no-store",
-      credentials: "same-origin",
-      ...init,
-      method,
-      headers,
-      body: hasBody ? JSON.stringify(body) : undefined,
-    });
+    return await run(wait);
   } catch (error) {
+    if (isBffError(error)) throw error;
+    if (wait.isOver()) throw new BffError("unreachable", 0, LOST);
     if (isAbortError(error)) throw error;
     throw new BffError("unreachable", 0, error);
+  } finally {
+    wait.stop();
   }
+}
 
-  const parsed = parseBody(await response.text());
-  if (!response.ok) {
-    const body = parsed.value;
-    const detail = hasKey(body, "detail") ? body.detail : body;
-    throw new BffError(classifyStatus(response.status, body), response.status, detail);
+/** Sends a request. An answer that says no becomes a BffError. */
+async function send(method: string, url: string, body: unknown, accept: string, init: BffInit): Promise<Response> {
+  const headers = new Headers(init.headers);
+  if (!headers.has("accept")) headers.set("accept", accept);
+  const hasBody = body !== undefined;
+  if (hasBody && !headers.has("content-type")) headers.set("content-type", "application/json");
+  const response = await fetch(url, {
+    cache: "no-store",
+    credentials: "same-origin",
+    ...init,
+    method,
+    headers,
+    body: hasBody ? JSON.stringify(body) : undefined,
+  });
+  if (response.ok) {
+    signedIn();
+    return response;
   }
+  const said = parseBody(await response.text()).value;
+  const code = classifyStatus(response.status, said);
+  if (code === "auth_required") signedOut();
+  throw new BffError(code, response.status, hasKey(said, "detail") ? said.detail : said);
+}
+
+async function readJson<T>(response: Response): Promise<T> {
+  const parsed = parseBody(await response.text());
   if (!parsed.json) throw new BffError("server", response.status, parsed.value);
   if (response.status === 204 || parsed.value === null) return undefined as T;
   return parsed.value as T;
+}
+
+async function bffRequest<T>(method: "GET" | "POST" | "PUT", path: string, body: unknown, init: BffInit = {}): Promise<T> {
+  const url = bffUrl(path);
+  const once = () => inTime(init.signal, async ({ signal }) => readJson<T>(await send(method, url, body, "application/json", { ...init, signal })));
+  try {
+    return await once();
+  } catch (error) {
+    if (!isLost(error)) throw error;
+    return once();
+  }
 }
 
 export function bffGet<T>(path: string, init?: BffInit): Promise<T> {
@@ -186,66 +218,25 @@ function dispatchSseBlock(block: string, onEvent: (event: string, data: unknown)
 }
 
 /** POST to a streaming SSE endpoint through the BFF, invoking onEvent per SSE frame. */
-export async function bffPostStream(
-  path: string,
-  body: unknown,
-  options: BffStreamOptions,
-): Promise<void> {
+export async function bffPostStream(path: string, body: unknown, { signal: page, headers, onEvent }: BffStreamOptions): Promise<void> {
   const url = bffUrl(path);
-  const headers = new Headers(options.headers);
-  headers.set("accept", "text/event-stream, application/json");
-  const hasBody = body !== undefined;
-  if (hasBody && !headers.has("content-type")) {
-    headers.set("content-type", "application/json");
-  }
-
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      cache: "no-store",
-      credentials: "same-origin",
-      signal: options.signal,
-      method: "POST",
-      headers,
-      body: hasBody ? JSON.stringify(body) : undefined,
-    });
-  } catch (error) {
-    if (isAbortError(error)) throw error;
-    throw new BffError("unreachable", 0, error);
-  }
-
-  if (!response.ok) {
-    const parsed = parseBody(await response.text());
-    const errBody = parsed.value;
-    const detail = hasKey(errBody, "detail") ? errBody.detail : errBody;
-    throw new BffError(classifyStatus(response.status, errBody), response.status, detail);
-  }
-
-  const contentType = response.headers.get("content-type") ?? "";
-  if (!contentType.startsWith("text/event-stream") || !response.body) {
-    const parsed = parseBody(await response.text());
-    if (!parsed.json) throw new BffError("server", response.status, parsed.value);
-    options.onEvent("final", parsed.value);
-    return;
-  }
-
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  while (true) {
-    const { done, value } = await reader.read();
-    if (value) {
+  return inTime(page, async ({ signal, extend }) => {
+    const response = await send("POST", url, body, "text/event-stream, application/json", { headers, signal });
+    if (!response.headers.get("content-type")?.startsWith("text/event-stream") || !response.body) {
+      onEvent("final", await readJson(response));
+      return;
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      extend(LONGEST_PAUSE_MS);
       buffer += decoder.decode(value, { stream: !done });
       const blocks = buffer.split(/\r?\n\r?\n/);
-      buffer = blocks.pop() ?? "";
-      for (const block of blocks) {
-        dispatchSseBlock(block, options.onEvent);
-      }
+      buffer = done ? "" : (blocks.pop() ?? "");
+      for (const block of blocks) dispatchSseBlock(block, onEvent);
+      if (done) return;
     }
-    if (done) {
-      buffer += decoder.decode();
-      if (buffer.trim()) dispatchSseBlock(buffer, options.onEvent);
-      break;
-    }
-  }
+  });
 }

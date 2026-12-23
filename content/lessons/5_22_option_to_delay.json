@@ -1,0 +1,515 @@
+{
+ "session_id": "session.5_22_option_to_delay",
+ "steps": [
+  {
+   "step": 1,
+   "title": "You pay $200,000 for a movie you may never make",
+   "concept_ids": [
+    "concept.intrinsic_value_foundation",
+    "concept.npv_and_irr"
+   ],
+   "opening": [
+    "You make movies, and you love this novel. Filming it would cost $10 million, and today it'd bring in $8 million. So you don't. But you pay the writer $200,000, and for five years nobody else can.",
+    "You bought an **option to delay**: the right to film later, if it starts to look good. Was it worth it? Three things could happen to the book, all equally likely. Try each, then admit you can't know."
+   ],
+   "simpler": "You may visit your sister in June, if she can get the time off. The flights will be full by then. For $5, the airline holds you a seat until she knows. If she can't, you've lost $5. If she can, you've got a seat. And if you already knew her answer, you'd never pay the $5.",
+   "scene": {
+    "title": "A novel that would cost $10 million to film",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "fate",
+      "label": "What happens to the book?",
+      "options": [
+       {
+        "value": "same",
+        "label": "Nothing much"
+       },
+       {
+        "value": "hit",
+        "label": "It's a huge hit"
+       },
+       {
+        "value": "gone",
+        "label": "It's forgotten"
+       },
+       {
+        "value": "unknown",
+        "label": "You can't know"
+       }
+      ],
+      "start": "same"
+     }
+    ],
+    "values": [
+     {
+      "id": "movie",
+      "formula": "pick(fate,\"same\",8e6,\"hit\",16e6,\"gone\",0,\"unknown\",(8e6+16e6+0)/3)"
+     },
+     {
+      "id": "film",
+      "formula": "movie-10e6"
+     },
+     {
+      "id": "rights",
+      "formula": "if(fate==\"unknown\",(max(16e6-10e6,0)-3*0.2e6)/3,max(movie-10e6,0)-0.2e6)"
+     }
+    ],
+    "view": {
+     "kind": "cards",
+     "cards": [
+      {
+       "title": "Film it now",
+       "big": "{film|$big}",
+       "lines": [
+        "{if(fate==\"unknown\",\"On average it\",\"It\")|s} brings in {movie|$big}"
+       ],
+       "tone": "blue",
+       "icon": "zap",
+       "win": "film>rights and film>0"
+      },
+      {
+       "title": "Buy the rights, then wait",
+       "big": "{rights|$big}",
+       "lines": [
+        "{pick(fate,\"same\",\"You never film it\",\"hit\",\"Then you film it\",\"gone\",\"You never film it\",\"unknown\",\"You film only a hit\")|s}"
+       ],
+       "tone": "blue",
+       "icon": "lock",
+       "win": "rights>film and rights>0"
+      },
+      {
+       "title": "Walk away",
+       "big": "$0",
+       "lines": [
+        "{if(fate==\"hit\",\"Somebody else films it\",\"Nothing lost, nothing won\")|s}"
+       ],
+       "tone": "blue",
+       "icon": "hand",
+       "win": "film<0 and rights<0"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "fate==\"unknown\"",
+      "text": "**Now the rights come first.** You'd film only a hit, so on average you end up $1.8 million ahead."
+     },
+     {
+      "when": "fate==\"hit\"",
+      "text": "If you knew this, you'd film it now. The rights come **second**, because they cost $200,000."
+     },
+     {
+      "when": "fate==\"gone\"",
+      "text": "If you knew this, you'd walk away. The rights cost you **$200,000**, and filming it now costs you all $10 million."
+     },
+     {
+      "text": "If you knew this, you'd walk away. The rights cost you **$200,000**, and you'd never use them."
+     }
+    ],
+    "task": {
+     "text": "Find the case where buying the rights comes first.",
+     "done": "rights>film and rights>0"
+    }
+   },
+   "question": {
+    "prompt": "For $5,000, a café can hold the empty shop next door for two years, at today's rent. A second room would lose money right now. When would paying the $5,000 be silly?",
+    "choices": [
+     {
+      "text": "If nothing on that street can change",
+      "reply": "Right. Then they already know how it ends, and they'd be paying for a choice they'll never use. It makes sense if two years could bring a school, an office or a train stop to the street.",
+      "correct": true
+     },
+     {
+      "text": "If they end up never using the shop",
+      "reply": "It may feel silly afterward. But nobody can know that on the day they pay, and most rights like this go unused. In two of the picture's three endings, you never film the novel either.",
+      "correct": false
+     },
+     {
+      "text": "If a second room would lose money today",
+      "reply": "That's a reason to wait, and it's true of the novel too. They'd be buying the chance that it stops being true. Pick \"It's a huge hit\" in the picture to see what that can turn into.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can explain why the rights to something that loses money today can still be worth buying.",
+   "notes": "Invented. Movie people really do this, and call it an option on the book; most of those movies are never made. The three endings bring in $16 million, $8 million or nothing, so $8 million on average, which is today's guess. Filming now makes +6, -2 or -10: -2 on average. With the rights you film only the hit: +5.8, -0.2, -0.2, so +1.8. You could pay up to $2 million for them. Once you know the ending, the rights never come first; they're for when you can't know. His version: a project that loses money today can still be valuable if the rights are yours alone. Proper names: the $10 million is the strike price; he draws the same idea as a bent line, a payoff diagram.",
+   "clip": {
+    "video_id": "7qbQR_5SkIM",
+    "start": 104,
+    "end": 176,
+    "title": "Session 22: The Option to Delay (Patents & Natural Resources)"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "A patent lets you wait, and waiting isn't free",
+   "concept_ids": [
+    "concept.npv_and_irr",
+    "concept.intrinsic_value_foundation"
+   ],
+   "opening": [
+    "You've invented a bandage that stops bleeding fast. Your **patent** says that for ten years nobody else may make it. A factory costs $5 million, and then you'd earn $1 million a year.",
+    "Start now, or wait and see if more hospitals want it? Waiting feels free. But the patent's last day never moves, so each year you wait is a year of sales gone. That's the **cost of delay**. Slide the wait and see."
+   ],
+   "simpler": "You're in a city for ten days. A bus pass costs $25 and would save you $5 a day. You wait a few days to see if it rains. That's sensible. But nobody adds days to your trip. After five, the pass isn't worth buying any more.",
+   "scene": {
+    "title": "Ten years of patent, one $5 million factory",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "wait",
+      "label": "Years you wait before you start",
+      "min": 0.0,
+      "max": 9.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "yr"
+     }
+    ],
+    "values": [
+     {
+      "id": "left",
+      "formula": "(10-wait)*1e6-5e6"
+     }
+    ],
+    "view": {
+     "kind": "timeline",
+     "count": "10",
+     "first": 0,
+     "value": "if(i<wait,0,if(i==wait,-5e6,1e6))",
+     "tone": "auto",
+     "fmt": "$big",
+     "unit": "Year",
+     "total_label": "Left for you"
+    },
+    "say": [
+     {
+      "when": "wait==0",
+      "text": "Start now and you sell for all ten years. They pay for the factory, and **$5 million** is yours."
+     },
+     {
+      "when": "wait<5",
+      "text": "{wait|yr} of sales, gone for good. The rest pay for the factory and leave you **{left|$big}**."
+     },
+     {
+      "when": "wait==5",
+      "text": "The five years left only pay for the factory. **Nothing is left for you**, and the bandage still works fine."
+     },
+     {
+      "text": "With {10-wait|yr} left, you'd never earn the factory back. The patent **stays in a drawer**, like many others."
+     }
+    ],
+    "task": {
+     "text": "Wait until the patent isn't worth using any more.",
+     "done": "left<=0"
+    }
+   },
+   "question": {
+    "prompt": "A firm has twelve years left on a patent for a quieter fan. Making it would already pay well, and nobody expects that to change. One owner says, \"Let's wait a few years and keep the choice open.\" Is she right?",
+    "choices": [
+     {
+      "text": "No. Waiting costs sales and teaches them nothing.",
+      "reply": "Right. Waiting pays when you might learn something that changes your mind. If nothing's going to change, every year costs you a year of being the only one who sells it.",
+      "correct": true
+     },
+     {
+      "text": "Yes. An open choice is always worth keeping.",
+      "reply": "It's worth something when you don't know what's coming. Here everybody expects more of the same. They'd be giving up years of sales to find out nothing.",
+      "correct": false
+     },
+     {
+      "text": "Yes. They should even wait until the last year.",
+      "reply": "By then they'd know everything, with one year left to sell in. Try a nine-year wait in the picture. The bandage never even pays for its factory.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say what waiting costs, and tell when it isn't worth it.",
+   "notes": "Invented: ten years, a $5 million factory paid for in the year you start, $1 million a year after that. Start now: 10 - 5 = 5. Wait five years: 5 - 5 = 0. Bars at zero are the years spent waiting. We leave out that money later is worth less, and sales after the patent ends, when others can copy. His rule for a patent: compare what the product will bring in with what it costs to get it to market. If it brings in more, develop it. If not, sit on it for as long as you have the rights. With n years left, he counts the cost of waiting a year as one n-th of the value: 1/17 for the drug in step 3.",
+   "clip": {
+    "video_id": "7qbQR_5SkIM",
+    "start": 534,
+    "end": 569,
+    "title": "Session 22: The Option to Delay (Patents & Natural Resources)"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "The drug is ready to make. Is today the day?",
+   "concept_ids": [
+    "concept.npv_and_irr",
+    "concept.intrinsic_value_foundation"
+   ],
+   "opening": [
+    "In the late nineties, Biogen had a patent on Avonex, a drug for multiple sclerosis. By Prof. Damodaran's numbers, making it would cost about $2.9 billion and bring in about $3.4 billion.",
+    "Start today, and they're $547 million ahead. Or they could wait a year for news, good or bad.",
+    "Waiting uses up one of the patent's 17 years. Now say the news is a coin toss. How big must it be before waiting wins?"
+   ],
+   "simpler": "You're offered a good job. Start on Monday, and you're earning. Or ask for two weeks. That costs you two weeks' pay, but by then you'll hear from the job you really want. With news that big on the way, you'd wait. If no news was coming, you'd start on Monday.",
+   "scene": {
+    "title": "Avonex: start now, or wait a year?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "news",
+      "label": "How big the news could be",
+      "min": 0.0,
+      "max": 2000000000.0,
+      "step": 250000000.0,
+      "start": 0.0,
+      "fmt": "$big"
+     }
+    ],
+    "values": [
+     {
+      "id": "wait",
+      "formula": "(max((3.422e9+news)*16/17-2.875e9,0)+max((3.422e9-news)*16/17-2.875e9,0))/2"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Start today",
+       "value": "3.422e9+news-2.875e9",
+       "tone": "auto"
+      },
+      {
+       "label": "Wait a year",
+       "value": "max((3.422e9+news)*16/17-2.875e9,0)",
+       "tone": "violet"
+      },
+      {
+       "label": "Start today",
+       "value": "3.422e9-news-2.875e9",
+       "tone": "auto"
+      },
+      {
+       "label": "Wait a year",
+       "value": "max((3.422e9-news)*16/17-2.875e9,0)",
+       "tone": "violet"
+      }
+     ],
+     "fmt": "$big",
+     "groups": [
+      {
+       "label": "If the news is good",
+       "count": 2
+      },
+      {
+       "label": "If the news is bad",
+       "count": 2
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "news==0",
+      "text": "With no news on the way, waiting only uses up a year of the patent. **Start today.**"
+     },
+     {
+      "when": "wait<547e6",
+      "text": "On average, waiting makes {wait|$big}. That's still less than the $547 million from starting now. **Start today.**"
+     },
+     {
+      "when": "news>=1.5e9",
+      "text": "News this big is normal in biotech. It's why Prof. Damodaran valued the patent at **$907 million**, well above $547 million."
+     },
+     {
+      "text": "**Now wait.** On average that makes {wait|$big}. If the news is bad, the $2.9 billion hasn't been spent."
+     }
+    ],
+    "task": {
+     "text": "Make the news big enough that waiting wins.",
+     "done": "wait>547e6"
+    }
+   },
+   "question": {
+    "prompt": "You hold the only license to run a cable car up a mountain. Opening it today would earn a little more than it costs. Next year a ski resort may open at the top, or the only road there may close. What do you do?",
+    "choices": [
+     {
+      "text": "Wait a year and see which it is.",
+      "reply": "Right. A small gain today isn't worth giving up the choice. If the resort opens, you build and do very well. If the road closes, you haven't spent a thing.",
+      "correct": true
+     },
+     {
+      "text": "Open now. It already earns more than it costs.",
+      "reply": "That's a good rule when it's now or never. Here nobody else can build, and one year could turn a small gain into a big one, or a loss. Make the news bigger in the picture and see which side wins.",
+      "correct": false
+     },
+     {
+      "text": "Give up the license. It's too uncertain.",
+      "reply": "Not knowing is the reason to hold on to it. If the resort opens, that license is worth a lot. If the road closes, you've built nothing and lost very little.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can decide whether to act now or hold on, even when acting now would already pay.",
+   "notes": "His numbers, $ millions: 3,422 expected, 2,875 to get it to market, so 547 today. With 17 years left, a 6.7% safe rate, an average biotech company's uncertainty (variance 0.224, about 47% or $1.6 billion a year) and a cost of delay of 1/17 a year, an option formula gives 907. (The captions garble it as 97. His slide says 907, and 547 plus the 360 he adds is 907.) The picture is ours: waiting costs 1/17 of the drug's worth, then they start only if it still pays. Waiting wins from about $800 million of news. Don't name a drug value at which to start: his formula assumes they decide on the last day, so it can't say. Proper names: Black-Scholes, net present value, option premium.",
+   "clip": {
+    "video_id": "7qbQR_5SkIM",
+    "start": 439,
+    "end": 600,
+    "title": "Session 22: The Option to Delay (Patents & Natural Resources)"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "A good rule that leaves something out",
+   "text": "The usual rule goes like this. Add up what a project will bring in, take off what it costs, and go ahead if something's left. He calls it a very good rule. But it only asks about today. It can't tell you what it's worth to be able to say yes later.",
+   "clip": {
+    "video_id": "7qbQR_5SkIM",
+    "start": 83,
+    "end": 126,
+    "title": "Session 22: The Option to Delay (Patents & Natural Resources)"
+   }
+  },
+  {
+   "title": "An oil field that loses money and is worth millions",
+   "text": "He tried this on a made-up oil field. Getting the oil out would cost $600 million, and the oil would be worth about $544 million. You'd lose money today. Yet the right to drill any time in the next 20 years came out at about $97 million, because oil prices can jump a long way.",
+   "clip": {
+    "video_id": "7qbQR_5SkIM",
+    "start": 780,
+    "end": 932,
+    "title": "Session 22: The Option to Delay (Patents & Natural Resources)"
+   }
+  },
+  {
+   "title": "Research is a way of buying choices",
+   "text": "Most patents come from a company's own research, and many never get used. So he sees the research bill as the price of buying choices. That leads somewhere odd. The same money buys more in a field you know little about, because the surprises there can be bigger.",
+   "clip": {
+    "video_id": "7qbQR_5SkIM",
+    "start": 274,
+    "end": 313,
+    "title": "Session 22: The Option to Delay (Patents & Natural Resources)"
+   }
+  },
+  {
+   "title": "When he'd use this, and when he wouldn't",
+   "text": "He wouldn't value a giant drug company this way, because it already sells lots of products. He'd do it for a small one with one or two drugs on the way. Nearly everything a company like that is worth is still a choice.",
+   "clip": {
+    "video_id": "7qbQR_5SkIM",
+    "start": 593,
+    "end": 621,
+    "title": "Session 22: The Option to Delay (Patents & Natural Resources)"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "You paid $500 for the right to buy a sailboat for $20,000 any time this year. The year is nearly over, and boats like it now sell for $18,000. Do you buy it?",
+   "choices": [
+    {
+     "text": "Yes, or you've wasted the $500.",
+     "reply": "It does feel like a waste. But the $500 is gone either way. Buying the boat now would mean paying $2,000 too much as well.",
+     "correct": false
+    },
+    {
+     "text": "No. You let it go, and you're out $500.",
+     "reply": "Right. Buying would mean paying $20,000 for something you could get for $18,000. The $500 bought you a year of being able to choose, and now you've chosen.",
+     "correct": true
+    },
+    {
+     "text": "No, and you ask for the $500 back.",
+     "reply": "You could ask, but you got what you paid for. For a whole year the owner couldn't sell that boat to anyone else. If prices had shot up, it would have been yours for $20,000.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A firm has 15 years left on a drug patent. Then it hears that a rival will bring out a very similar drug in five years. What does that do to the patent's value?",
+   "choices": [
+    {
+     "text": "It rises. A rival shows that people want the drug.",
+     "reply": "It does show that. But those people will soon have two drugs to pick from, and the firm will have to share.",
+     "correct": false
+    },
+    {
+     "text": "It falls. They may be alone for only five years.",
+     "reply": "Right. A patent is worth something because nobody else can step in. Once a rival sells nearly the same thing, sales drop and there's less to wait for.",
+     "correct": true
+    },
+    {
+     "text": "Nothing. The patent still has 15 years left.",
+     "reply": "On paper it does. But if patients can buy something nearly the same after five years, the last ten won't bring in what the firm hoped.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "You have the only license for a beach bar, and it covers eight summers. Building the bar costs $300,000. It would earn $100,000 a summer. How many summers can you wait and still come out ahead?",
+   "choices": [
+    {
+     "text": "Seven",
+     "reply": "That leaves one summer and $100,000. You'd still be $200,000 short of what the bar cost.",
+     "correct": false
+    },
+    {
+     "text": "Four",
+     "reply": "Right. That leaves four summers, which earn $400,000 and more than pay for the bar. Wait one more and you'd only get your money back.",
+     "correct": true
+    },
+    {
+     "text": "Five",
+     "reply": "That leaves three summers, which earn $300,000. That pays for the bar and leaves you nothing.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A drug company can pay for one research team. One would improve a pill it knows well. The other would study a disease nobody understands. They cost the same, and on average they should bring in the same. Which adds more?",
+   "choices": [
+    {
+     "text": "The pill. Less can go wrong with something you know.",
+     "reply": "Less can go wrong, and less can go right. If a project flops, the company can put it on a shelf, so the bad surprises matter less than you'd think.",
+     "correct": false
+    },
+    {
+     "text": "Neither. They bring in the same on average.",
+     "reply": "They do if you have to take the bad with the good. The company doesn't. It can shelve the flops and keep the hits.",
+     "correct": false
+    },
+    {
+     "text": "The unknown disease. They can drop a flop.",
+     "reply": "Right. The company only goes ahead with what works. So bad surprises cost it little and good ones are all its own. A field full of surprises has more to offer.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "Which of these patents gains the most from being able to wait?",
+   "choices": [
+    {
+     "text": "It loses a little today. Twelve years left, in a fast-changing field.",
+     "reply": "Right. There's plenty of time for good news, and in a field like that the news could be very good. If it never comes, you don't build.",
+     "correct": true
+    },
+    {
+     "text": "It loses a little today. One year left, in a fast-changing field.",
+     "reply": "A field like that helps. But with one year to go, there's hardly time for good news to arrive.",
+     "correct": false
+    },
+    {
+     "text": "It pays well today. Three years left, in a quiet field.",
+     "reply": "It's a fine patent, and you should use it. Waiting adds little, though. It already pays, and nothing much is going to change.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  }
+ ]
+}

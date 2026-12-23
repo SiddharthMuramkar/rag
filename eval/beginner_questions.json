@@ -1,0 +1,1519 @@
+{
+ "version": 1,
+ "about": "120 questions written the way complete beginners ask them, spread over the seven courses. Written before the local ranking was tuned. Each lists the passages (chunk_ids) or whole lessons (session_ids) that really answer it, checked by reading them.",
+ "scoring": "Answered = one of the top 5 passages is in chunk_ids or belongs to a lesson in session_ids.",
+ "held_out": "split=held_out was drawn at random (4-5 per course, seed 20261222) before tuning. Never tune the lexicon, weights or rewriter on those 30.",
+ "questions": [
+  {
+   "id": "q1_01",
+   "track_id": "track.1_accounting",
+   "split": "tuned",
+   "question": "i did the work in december but the patient only pays me in february. which month does the money count in?",
+   "chunk_ids": [
+    "chunk.t1_lec_03_income_statements_measuring_profits.s02",
+    "chunk.t1_lec_03_income_statements_measuring_profits.s01",
+    "chunk.t1_slide_session2.p02",
+    "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s07",
+    "chunk.t3_lec_03_cash_flows.s02"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q1_02",
+   "track_id": "track.1_accounting",
+   "split": "tuned",
+   "question": "how come my books say i made money but theres nothing left in the bank",
+   "chunk_ids": [
+    "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s06",
+    "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s07",
+    "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s08",
+    "chunk.t1_slide_session4.p05"
+   ],
+   "session_ids": [
+    "session.3_03_cash_flows"
+   ]
+  },
+  {
+   "id": "q1_03",
+   "track_id": "track.1_accounting",
+   "split": "held_out",
+   "question": "what do you call it when you take everything i own and take away everything i owe",
+   "chunk_ids": [
+    "chunk.t1_lec_02_financial_statements_an_overview.s07",
+    "chunk.t1_slide_session1.p04",
+    "chunk.t1_slide_session3.p12",
+    "chunk.t1_lec_05_balance_sheets_asset_base_and_debt_due.s17",
+    "chunk.t1_slide_session3.p03"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q1_04",
+   "track_id": "track.1_accounting",
+   "split": "tuned",
+   "question": "if i buy a big xray machine do i count the whole price this year or spread it out",
+   "chunk_ids": [
+    "chunk.t1_lec_03_income_statements_measuring_profits.s04",
+    "chunk.t1_lec_03_income_statements_measuring_profits.s05",
+    "chunk.t1_lec_03_income_statements_measuring_profits.s14",
+    "chunk.t1_slide_session2.p03",
+    "chunk.t3_lec_03_cash_flows.s04"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q1_05",
+   "track_id": "track.1_accounting",
+   "split": "tuned",
+   "question": "whats the difference between what it costs to make the thing and what it costs to run the office",
+   "chunk_ids": [
+    "chunk.t1_slide_session2.p08",
+    "chunk.t1_slide_session2.p05",
+    "chunk.t1_lec_03_income_statements_measuring_profits.s07",
+    "chunk.t1_lec_03_income_statements_measuring_profits.s12",
+    "chunk.t1_lec_03_income_statements_measuring_profits.s13"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q1_06",
+   "track_id": "track.1_accounting",
+   "split": "tuned",
+   "question": "a company bought another one and now theres a strange extra number on its books for the bit it overpaid. what is that",
+   "chunk_ids": [
+    "chunk.t1_slide_session3.p07",
+    "chunk.t1_lec_05_balance_sheets_asset_base_and_debt_due.s08",
+    "chunk.t1_lec_05_balance_sheets_asset_base_and_debt_due.s09",
+    "chunk.t1_lec_05_balance_sheets_asset_base_and_debt_due.s10",
+    "chunk.t1_lec_06_balance_sheets_illustrations.s10"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q1_07",
+   "track_id": "track.1_accounting",
+   "split": "held_out",
+   "question": "a customer paid me upfront for the next three years, can i treat it all as money earned today",
+   "chunk_ids": [
+    "chunk.t1_lec_03_income_statements_measuring_profits.s08",
+    "chunk.t1_lec_03_income_statements_measuring_profits.s09",
+    "chunk.t1_slide_session2.p06"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q1_08",
+   "track_id": "track.1_accounting",
+   "split": "tuned",
+   "question": "is a building listed at what it cost back then or what it would sell for today",
+   "chunk_ids": [
+    "chunk.t1_slide_session3.p04",
+    "chunk.t1_lec_05_balance_sheets_asset_base_and_debt_due.s01",
+    "chunk.t1_lec_05_balance_sheets_asset_base_and_debt_due.s03",
+    "chunk.t1_lec_05_balance_sheets_asset_base_and_debt_due.s04"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q1_09",
+   "track_id": "track.1_accounting",
+   "split": "held_out",
+   "question": "my store room keeps filling up with stuff nobody has bought yet, how does that hurt my cash",
+   "chunk_ids": [
+    "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s06",
+    "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s07",
+    "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s08",
+    "chunk.t1_slide_session4.p05"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q1_10",
+   "track_id": "track.1_accounting",
+   "split": "tuned",
+   "question": "why do they add the wear and tear back in when working out how much cash came in",
+   "chunk_ids": [
+    "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s05",
+    "chunk.t1_slide_session4.p04",
+    "chunk.t1_lec_02_financial_statements_an_overview.s10",
+    "chunk.t3_lec_03_cash_flows.s05",
+    "chunk.t3_slide_session3.p03"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q1_11",
+   "track_id": "track.1_accounting",
+   "split": "tuned",
+   "question": "renting a shop for 10 years, isnt that basically a loan",
+   "chunk_ids": [
+    "chunk.t1_slide_session5.p09",
+    "chunk.t1_lec_09_accounting_inconsistencies_consequences.s16",
+    "chunk.t1_lec_09_accounting_inconsistencies_consequences.s17",
+    "chunk.t1_lec_03_income_statements_measuring_profits.s16",
+    "chunk.t1_lec_03_income_statements_measuring_profits.s17"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q1_12",
+   "track_id": "track.1_accounting",
+   "split": "tuned",
+   "question": "they pay staff with shares insted of salary, so is that free for the company",
+   "chunk_ids": [
+    "chunk.t1_slide_session5.p07",
+    "chunk.t1_slide_session5.p08",
+    "chunk.t1_lec_09_accounting_inconsistencies_consequences.s11",
+    "chunk.t1_lec_09_accounting_inconsistencies_consequences.s12",
+    "chunk.t1_lec_09_accounting_inconsistencies_consequences.s14"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q1_13",
+   "track_id": "track.1_accounting",
+   "split": "tuned",
+   "question": "a drug company spends billions inventing new pills, why is that treated like an everyday bill",
+   "chunk_ids": [
+    "chunk.t1_slide_session5.p12",
+    "chunk.t1_slide_session5.p14",
+    "chunk.t1_lec_09_accounting_inconsistencies_consequences.s22",
+    "chunk.t1_lec_09_accounting_inconsistencies_consequences.s23"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q1_14",
+   "track_id": "track.1_accounting",
+   "split": "tuned",
+   "question": "how can i tell if a business makes enough to pay the intrest on its loans",
+   "chunk_ids": [
+    "chunk.t1_slide_session6.p15",
+    "chunk.t1_lec_11_financial_ratios_of_comps_and_peer_groups.s27",
+    "chunk.t1_lec_11_financial_ratios_of_comps_and_peer_groups.s28",
+    "chunk.t1_slide_session6a.p12",
+    "chunk.t1_lec_12_financial_ratios_illustrations.s21"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q1_15",
+   "track_id": "track.1_accounting",
+   "split": "tuned",
+   "question": "out of every 100 rupees of sales how much does a business actually keep",
+   "chunk_ids": [
+    "chunk.t1_slide_session6.p07",
+    "chunk.t1_slide_session6.p03",
+    "chunk.t1_slide_session6.p05",
+    "chunk.t1_lec_11_financial_ratios_of_comps_and_peer_groups.s02",
+    "chunk.t1_lec_11_financial_ratios_of_comps_and_peer_groups.s04"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q1_16",
+   "track_id": "track.1_accounting",
+   "split": "held_out",
+   "question": "how do i know if the owners money is being put to good use",
+   "chunk_ids": [
+    "chunk.t1_slide_session6.p10",
+    "chunk.t1_slide_session6.p11",
+    "chunk.t1_lec_11_financial_ratios_of_comps_and_peer_groups.s14",
+    "chunk.t1_lec_11_financial_ratios_of_comps_and_peer_groups.s15",
+    "chunk.t1_lec_12_financial_ratios_illustrations.s07"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q1_17",
+   "track_id": "track.1_accounting",
+   "split": "tuned",
+   "question": "what reports does a company have to put out and what does each one tell me",
+   "chunk_ids": [
+    "chunk.t1_slide_session1.p04",
+    "chunk.t1_lec_02_financial_statements_an_overview.s03",
+    "chunk.t1_lec_02_financial_statements_an_overview.s04",
+    "chunk.t1_lec_02_financial_statements_an_overview.s05",
+    "chunk.t1_lec_01_introduction_to_sessions.s02"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q1_18",
+   "track_id": "track.1_accounting",
+   "split": "tuned",
+   "question": "can the owners share of a company be less than zero",
+   "chunk_ids": [
+    "chunk.t1_slide_session3.p13",
+    "chunk.t1_lec_05_balance_sheets_asset_base_and_debt_due.s22",
+    "chunk.t1_lec_06_balance_sheets_illustrations.s02",
+    "chunk.t1_lec_06_balance_sheets_illustrations.s05",
+    "chunk.t1_slide_session3a.p02"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q2_01",
+   "track_id": "track.2_statistics",
+   "split": "tuned",
+   "question": "why do i need maths to pick investments, cant i just trust my gut",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.2_00_preview",
+    "session.2_01_statistics_101"
+   ]
+  },
+  {
+   "id": "q2_02",
+   "track_id": "track.2_statistics",
+   "split": "tuned",
+   "question": "if i only ask a few people how do i know everyone else thinks the same",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.2_02_sampling_lead_in"
+   ]
+  },
+  {
+   "id": "q2_03",
+   "track_id": "track.2_statistics",
+   "split": "tuned",
+   "question": "im only looking at companies that are still around today, am i fooling myself",
+   "chunk_ids": [
+    "chunk.t2_slide_session2.p05",
+    "chunk.t2_lec_03_sampling_lead_in.s03_p11",
+    "chunk.t2_lec_03_sampling_lead_in.s04",
+    "chunk.t2_slide_session2a.p11",
+    "chunk.t2_lec_04_sampling_applications.s05_p07"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q2_04",
+   "track_id": "track.2_statistics",
+   "split": "tuned",
+   "question": "a billionaire walks into the room and the average income goes crazy. what number should i use instead",
+   "chunk_ids": [
+    "chunk.t2_slide_session3.p04",
+    "chunk.t2_slide_session3.p03",
+    "chunk.t2_lec_05_data_descriptives_lead_in.s02",
+    "chunk.t2_lec_05_data_descriptives_lead_in.s02_p03",
+    "chunk.t2_lec_05_data_descriptives_lead_in.s03_p07"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q2_05",
+   "track_id": "track.2_statistics",
+   "split": "tuned",
+   "question": "how do i describe how spread out the results are",
+   "chunk_ids": [
+    "chunk.t2_slide_session3.p05",
+    "chunk.t2_slide_session3.p07",
+    "chunk.t2_lec_05_data_descriptives_lead_in.s02_p04",
+    "chunk.t2_lec_05_data_descriptives_lead_in.s02_p05",
+    "chunk.t2_lec_05_data_descriptives_lead_in.s02_p06"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q2_06",
+   "track_id": "track.2_statistics",
+   "split": "tuned",
+   "question": "whats that picture with bars showing how often each value comes up",
+   "chunk_ids": [
+    "chunk.t2_slide_session4.p01_02",
+    "chunk.t2_lec_07_data_distributions_lead_in.s01",
+    "chunk.t2_lec_07_data_distributions_lead_in.s02",
+    "chunk.t2_lec_07_data_distributions_lead_in.s03",
+    "chunk.t2_lec_07_data_distributions_lead_in.s04"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q2_07",
+   "track_id": "track.2_statistics",
+   "split": "held_out",
+   "question": "do share prices really follow that bell shaped curve",
+   "chunk_ids": [
+    "chunk.t2_lec_07_data_distributions_lead_in.s11",
+    "chunk.t2_lec_07_data_distributions_lead_in.s12",
+    "chunk.t2_lec_07_data_distributions_lead_in.s13"
+   ],
+   "session_ids": [
+    "session.2_04a_data_distributions_applications"
+   ]
+  },
+  {
+   "id": "q2_08",
+   "track_id": "track.2_statistics",
+   "split": "held_out",
+   "question": "really huge losses seem to happen more often than they should",
+   "chunk_ids": [
+    "chunk.t2_slide_session3.p11",
+    "chunk.t2_lec_05_data_descriptives_lead_in.s03_p10",
+    "chunk.t2_lec_05_data_descriptives_lead_in.s03_p11",
+    "chunk.t2_lec_08_data_distributions_applications.s12",
+    "chunk.t2_slide_session4.p07_13"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q2_09",
+   "track_id": "track.2_statistics",
+   "split": "held_out",
+   "question": "ice cream sales and drownings both go up in summer so does one cause the other",
+   "chunk_ids": [
+    "chunk.t2_slide_session5.p06",
+    "chunk.t2_lec_09_data_relationships_lead_in.s01_p02",
+    "chunk.t2_lec_09_data_relationships_lead_in.s02_p03",
+    "chunk.t2_lec_09_data_relationships_lead_in.s02_p06",
+    "chunk.t2_lec_09_data_relationships_lead_in.s02_p07"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q2_10",
+   "track_id": "track.2_statistics",
+   "split": "tuned",
+   "question": "how do you draw the best straight line thru a bunch of dots",
+   "chunk_ids": [
+    "chunk.t2_slide_session5.p07",
+    "chunk.t2_lec_09_data_relationships_lead_in.s02_p08",
+    "chunk.t2_lec_09_data_relationships_lead_in.s02_p09",
+    "chunk.t2_lec_09_data_relationships_lead_in.s03"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q2_11",
+   "track_id": "track.2_statistics",
+   "split": "tuned",
+   "question": "how much of the ups and downs does my line actually explain",
+   "chunk_ids": [
+    "chunk.t2_slide_session5.p07",
+    "chunk.t2_lec_09_data_relationships_lead_in.s03_p02",
+    "chunk.t2_lec_09_data_relationships_lead_in.s03_p03",
+    "chunk.t2_lec_10_data_relationships_applications.s03_p05"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q2_12",
+   "track_id": "track.2_statistics",
+   "split": "tuned",
+   "question": "how should i change my mind when new information comes in",
+   "chunk_ids": [
+    "chunk.t2_slide_session6.p06",
+    "chunk.t2_lec_12_probabilities_lead_in.s05_p05",
+    "chunk.t2_lec_12_probabilities_lead_in.s05_p06",
+    "chunk.t2_lec_12_probabilities_lead_in.s05_p07"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q2_13",
+   "track_id": "track.2_statistics",
+   "split": "tuned",
+   "question": "how do i work out the chance of two things both happening",
+   "chunk_ids": [
+    "chunk.t2_slide_session6.p05",
+    "chunk.t2_slide_session6.p04",
+    "chunk.t2_lec_12_probabilities_lead_in.s05",
+    "chunk.t2_lec_12_probabilities_lead_in.s05_p03",
+    "chunk.t2_lec_12_probabilities_lead_in.s03_p03"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q2_14",
+   "track_id": "track.2_statistics",
+   "split": "held_out",
+   "question": "a medicine has to pass test after test before it can be sold. how do you work out what its worth at the start",
+   "chunk_ids": [
+    "chunk.t2_lec_12_probabilities_lead_in.s07_p02",
+    "chunk.t2_lec_12_probabilities_lead_in.s07_p03",
+    "chunk.t2_lec_13_probability_tools_applications.s08_p11",
+    "chunk.t2_lec_13_probability_tools_applications.s08_p12",
+    "chunk.t2_slide_session6a.p13"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q2_15",
+   "track_id": "track.2_statistics",
+   "split": "tuned",
+   "question": "insted of one guess can a computer try thousands of what ifs",
+   "chunk_ids": [
+    "chunk.t2_lec_12_probabilities_lead_in.s07_p05"
+   ],
+   "session_ids": [
+    "session.2_06b_simulations_applications"
+   ]
+  },
+  {
+   "id": "q2_16",
+   "track_id": "track.2_statistics",
+   "split": "tuned",
+   "question": "if i keep digging through the numbers long enough wont i always find some pattern",
+   "chunk_ids": [
+    "chunk.t2_slide_session5b.p02",
+    "chunk.t2_slide_session5b.p09",
+    "chunk.t2_lec_11_data_relationships_more_applications.s01_p16",
+    "chunk.t2_lec_11_data_relationships_more_applications.s01_p17",
+    "chunk.t6_lec_08_market_efficiency_ii_testing_market_beating_schemes.s32"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q3_01",
+   "track_id": "track.3_foundations",
+   "split": "tuned",
+   "question": "if i had to boil finance down to a few basic ideas what would they be",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.3_01_introduction"
+   ]
+  },
+  {
+   "id": "q3_02",
+   "track_id": "track.3_foundations",
+   "split": "held_out",
+   "question": "would you rather have 100 today or 100 next year and why",
+   "chunk_ids": [
+    "chunk.t3_lec_06_the_time_value_of_money.s01",
+    "chunk.t3_lec_06_the_time_value_of_money.s02",
+    "chunk.t3_slide_session6.p01_02",
+    "chunk.t3_slide_session1.p07",
+    "chunk.t3_lec_01_introduction.s10"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q3_03",
+   "track_id": "track.3_foundations",
+   "split": "tuned",
+   "question": "if i put 1000 away at 8 percent how much will i have after 10 yrs",
+   "chunk_ids": [
+    "chunk.t3_slide_session6.p07",
+    "chunk.t3_slide_session6.p08",
+    "chunk.t3_lec_06_the_time_value_of_money.s10",
+    "chunk.t3_lec_06_the_time_value_of_money.s11",
+    "chunk.t3_lec_06_the_time_value_of_money.s15"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q3_04",
+   "track_id": "track.3_foundations",
+   "split": "tuned",
+   "question": "someone promises me the same amount every year forever, whats that worth right now",
+   "chunk_ids": [
+    "chunk.t3_slide_session6.p14",
+    "chunk.t3_lec_06_the_time_value_of_money.s09",
+    "chunk.t3_lec_06_the_time_value_of_money.s20",
+    "chunk.t3_lec_06_the_time_value_of_money.s21"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q3_05",
+   "track_id": "track.3_foundations",
+   "split": "held_out",
+   "question": "rates went up and the bond i bought is worth less now, why",
+   "chunk_ids": [
+    "chunk.t3_lec_07_valuing_contractual_claims_bonds.s08",
+    "chunk.t3_lec_07_valuing_contractual_claims_bonds.s09",
+    "chunk.t3_lec_07_valuing_contractual_claims_bonds.s10",
+    "chunk.t3_slide_session7.p06"
+   ],
+   "session_ids": [
+    "session.6_03_understanding_risk_bonds"
+   ]
+  },
+  {
+   "id": "q3_06",
+   "track_id": "track.3_foundations",
+   "split": "tuned",
+   "question": "what am i actually getting when i lend money to the goverment",
+   "chunk_ids": [
+    "chunk.t3_lec_07_valuing_contractual_claims_bonds.s01",
+    "chunk.t3_lec_07_valuing_contractual_claims_bonds.s02",
+    "chunk.t3_lec_07_valuing_contractual_claims_bonds.s03",
+    "chunk.t3_lec_07_valuing_contractual_claims_bonds.s04",
+    "chunk.t3_slide_session7.p04"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q3_07",
+   "track_id": "track.3_foundations",
+   "split": "tuned",
+   "question": "how do you put a price on owning a piece of a company",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.3_08_valuing_equity"
+   ]
+  },
+  {
+   "id": "q3_08",
+   "track_id": "track.3_foundations",
+   "split": "tuned",
+   "question": "what is that deal where i pay a little now for the right to buy later at a set price",
+   "chunk_ids": [
+    "chunk.t3_slide_session9.p01_02",
+    "chunk.t3_slide_session9.p03",
+    "chunk.t3_lec_09_valuing_contingent_claims_options.s01",
+    "chunk.t3_lec_09_valuing_contingent_claims_options.s02",
+    "chunk.t5_slide_session20.p06"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q3_09",
+   "track_id": "track.3_foundations",
+   "split": "tuned",
+   "question": "why is that right to buy later worth more when the price jumps around a lot",
+   "chunk_ids": [
+    "chunk.t3_slide_session9.p07",
+    "chunk.t3_lec_09_valuing_contingent_claims_options.s02_p02",
+    "chunk.t3_lec_09_valuing_contingent_claims_options.s02_p03",
+    "chunk.t5_slide_session20.p10"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q3_10",
+   "track_id": "track.3_foundations",
+   "split": "tuned",
+   "question": "groceries cost more every year, what is that doing to my savings",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.3_10_inflation"
+   ]
+  },
+  {
+   "id": "q3_11",
+   "track_id": "track.3_foundations",
+   "split": "tuned",
+   "question": "my savings account pays 5% but prices went up 6%, did i win or lose",
+   "chunk_ids": [
+    "chunk.t3_slide_session10.p07",
+    "chunk.t3_slide_session10.p08",
+    "chunk.t3_lec_10_inflation.s01_p12",
+    "chunk.t3_lec_10_inflation.s01_p13",
+    "chunk.t3_lec_10_inflation.s01_p14"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q3_12",
+   "track_id": "track.3_foundations",
+   "split": "tuned",
+   "question": "who actually decides intrest rates, is it the central bank",
+   "chunk_ids": [
+    "chunk.t3_slide_session11.p06_07",
+    "chunk.t3_lec_11_interest_rates.s01_p10",
+    "chunk.t3_lec_11_interest_rates.s01_p11",
+    "chunk.t3_lec_11_interest_rates.s01_p12",
+    "chunk.t3_lec_11_interest_rates.s01_p13"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q3_13",
+   "track_id": "track.3_foundations",
+   "split": "held_out",
+   "question": "why does one countrys money keep losing value against another",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.3_12_exchange_rates"
+   ]
+  },
+  {
+   "id": "q3_14",
+   "track_id": "track.3_foundations",
+   "split": "held_out",
+   "question": "is risk always a bad thing",
+   "chunk_ids": [
+    "chunk.t3_slide_session4.p04",
+    "chunk.t4_slide_session4.p05",
+    "chunk.t4_lec_05_hurdle_rates_i.s04",
+    "chunk.t6_lec_02_understanding_risk_i_defining_and_measuring_risk.s02",
+    "chunk.t6_slide_session2.p01_02"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q3_15",
+   "track_id": "track.3_foundations",
+   "split": "tuned",
+   "question": "how come putting money in lots of different companies is safer than just one",
+   "chunk_ids": [
+    "chunk.t3_lec_05_measuring_risk.s07",
+    "chunk.t3_lec_05_measuring_risk.s08",
+    "chunk.t3_slide_session5.p04_05",
+    "chunk.t3_slide_session5.p06",
+    "chunk.t4_lec_05_hurdle_rates_i.s12"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q3_16",
+   "track_id": "track.3_foundations",
+   "split": "tuned",
+   "question": "some people hate gambling and some love it, can you measure that",
+   "chunk_ids": [
+    "chunk.t3_slide_session4.p07",
+    "chunk.t3_slide_session4.p08",
+    "chunk.t3_slide_session4.p09",
+    "chunk.t3_lec_04_what_is_risk.s07",
+    "chunk.t3_lec_04_what_is_risk.s08"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q3_17",
+   "track_id": "track.3_foundations",
+   "split": "tuned",
+   "question": "how do i get from the profit on paper to the cash i can actually take out",
+   "chunk_ids": [
+    "chunk.t3_slide_session3.p01_02",
+    "chunk.t3_slide_session3.p03",
+    "chunk.t3_lec_03_cash_flows.s04",
+    "chunk.t3_lec_03_cash_flows.s05",
+    "chunk.t3_lec_03_cash_flows.s06"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q4_01",
+   "track_id": "track.4_corporate_finance",
+   "split": "tuned",
+   "question": "what is a company actually for, who is it supposed to look after",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.4_02_objective_utopia",
+    "session.4_03_objective_reality"
+   ]
+  },
+  {
+   "id": "q4_02",
+   "track_id": "track.4_corporate_finance",
+   "split": "tuned",
+   "question": "the bosses dont own the firm, so what stops them wasting the owners money",
+   "chunk_ids": [
+    "chunk.t4_lec_03_the_objective_in_decision_making_i.s11",
+    "chunk.t4_lec_03_the_objective_in_decision_making_i.s13",
+    "chunk.t4_lec_03_the_objective_in_decision_making_i.s16",
+    "chunk.t4_lec_03_the_objective_in_decision_making_i.s17",
+    "chunk.t4_lec_04_the_objective_in_decision_making_ii.s11"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q4_03",
+   "track_id": "track.4_corporate_finance",
+   "split": "tuned",
+   "question": "how do i decide if opening a second branch is worth it",
+   "chunk_ids": [
+    "chunk.t4_lec_02_what_is_corporate_finance.s09",
+    "chunk.t4_lec_02_what_is_corporate_finance.s11"
+   ],
+   "session_ids": [
+    "session.4_14_investment_returns_setting_table",
+    "session.4_15_investment_returns_cash_flows"
+   ]
+  },
+  {
+   "id": "q4_04",
+   "track_id": "track.4_corporate_finance",
+   "split": "tuned",
+   "question": "ive already spent a lot on research for this project, should that affect whether i go ahead",
+   "chunk_ids": [
+    "chunk.t4_lec_16_investment_returns_ii.s04",
+    "chunk.t4_lec_16_investment_returns_ii.s05",
+    "chunk.t4_lec_16_investment_returns_ii.s06",
+    "chunk.t4_lec_15_investment_returns_i.s11",
+    "chunk.t4_slide_session14.p07"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q4_05",
+   "track_id": "track.4_corporate_finance",
+   "split": "tuned",
+   "question": "what return should i ask for before putting money into something risky",
+   "chunk_ids": [
+    "chunk.t4_lec_02_what_is_corporate_finance.s09",
+    "chunk.t4_lec_02_what_is_corporate_finance.s10",
+    "chunk.t4_lec_05_hurdle_rates_i.s02",
+    "chunk.t4_lec_05_hurdle_rates_i.s03",
+    "chunk.t4_slide_session4.p04"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q4_06",
+   "track_id": "track.4_corporate_finance",
+   "split": "held_out",
+   "question": "is there any investment that is 100% safe",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.4_05_hurdle_rates_risk_free",
+    "session.5_03_risk_free_rate"
+   ]
+  },
+  {
+   "id": "q4_07",
+   "track_id": "track.4_corporate_finance",
+   "split": "tuned",
+   "question": "how much extra do people want for owning shares insted of leaving money somewhere safe",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.4_06_hurdle_rates_erp_basics",
+    "session.4_07_hurdle_rates_implied_country_erp",
+    "session.5_04_equity_risk_premium"
+   ]
+  },
+  {
+   "id": "q4_08",
+   "track_id": "track.4_corporate_finance",
+   "split": "held_out",
+   "question": "should a company selling in shaky countries have to earn more",
+   "chunk_ids": [
+    "chunk.t5_lec_04_the_equity_risk_premium.s18",
+    "chunk.t5_lec_04_the_equity_risk_premium.s19",
+    "chunk.t5_lec_04_the_equity_risk_premium.s20",
+    "chunk.t5_lec_04_the_equity_risk_premium.s21"
+   ],
+   "session_ids": [
+    "session.4_07_hurdle_rates_implied_country_erp"
+   ]
+  },
+  {
+   "id": "q4_09",
+   "track_id": "track.4_corporate_finance",
+   "split": "tuned",
+   "question": "how do you measure how jumpy one share is compared to everything else",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.4_08_hurdle_rates_regression_betas",
+    "session.5_05_betas_relative_risk"
+   ]
+  },
+  {
+   "id": "q4_10",
+   "track_id": "track.4_corporate_finance",
+   "split": "tuned",
+   "question": "what makes one business naturally riskier than another",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.4_09_hurdle_rates_beta_fundamentals",
+    "session.5_05_betas_relative_risk"
+   ]
+  },
+  {
+   "id": "q4_11",
+   "track_id": "track.4_corporate_finance",
+   "split": "held_out",
+   "question": "my business isnt on the stock market so how do i work out how risky it is",
+   "chunk_ids": [
+    "chunk.t4_lec_12_hurdle_rates_viii.s15",
+    "chunk.t4_lec_12_hurdle_rates_viii.s18",
+    "chunk.t4_lec_12_hurdle_rates_viii.s19",
+    "chunk.t4_lec_12_hurdle_rates_viii.s20",
+    "chunk.t4_slide_session11.p10"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q4_12",
+   "track_id": "track.4_corporate_finance",
+   "split": "tuned",
+   "question": "a company has no credit score, how would a bank guess what to charge it",
+   "chunk_ids": [
+    "chunk.t4_lec_13_hurdle_rates_ix.s15",
+    "chunk.t4_slide_session12.p05",
+    "chunk.t5_lec_06_costs_of_debt_capital.s10",
+    "chunk.t5_lec_06_costs_of_debt_capital.s11",
+    "chunk.t5_lec_06_costs_of_debt_capital.s13"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q4_13",
+   "track_id": "track.4_corporate_finance",
+   "split": "tuned",
+   "question": "is it better to borrow the money or bring in a partner",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.4_17_financing_mix_tradeoff",
+    "session.7_07_financing_across_life_cycle"
+   ]
+  },
+  {
+   "id": "q4_14",
+   "track_id": "track.4_corporate_finance",
+   "split": "tuned",
+   "question": "how much borrowing is too much",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.4_17_financing_mix_tradeoff",
+    "session.4_18_financing_mix_cost_of_capital",
+    "session.4_20_financing_mix_wrapping_up",
+    "session.4_21_financing_mix_alternate"
+   ]
+  },
+  {
+   "id": "q4_15",
+   "track_id": "track.4_corporate_finance",
+   "split": "tuned",
+   "question": "should the loan last as long as the machine im buying with it",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.4_23_right_type_of_financing"
+   ]
+  },
+  {
+   "id": "q4_16",
+   "track_id": "track.4_corporate_finance",
+   "split": "tuned",
+   "question": "when should a firm give money back to its owners insted of sitting on it",
+   "chunk_ids": [
+    "chunk.t4_lec_02_what_is_corporate_finance.s12"
+   ],
+   "session_ids": [
+    "session.4_25_dividend_tradeoff",
+    "session.4_26_dividend_assessment",
+    "session.4_27_dividend_action_followup",
+    "session.7_08_dividends_across_life_cycle"
+   ]
+  },
+  {
+   "id": "q4_17",
+   "track_id": "track.4_corporate_finance",
+   "split": "held_out",
+   "question": "why do companies buy back their own shares",
+   "chunk_ids": [
+    "chunk.t4_lec_25_dividend_policy_trends_measures.s09",
+    "chunk.t4_lec_25_dividend_policy_trends_measures.s10",
+    "chunk.t4_lec_25_dividend_policy_trends_measures.s11",
+    "chunk.t7_lec_08_dividends_across_the_life_cycle.s12",
+    "chunk.t7_lec_08_dividends_across_the_life_cycle.s13"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q4_18",
+   "track_id": "track.4_corporate_finance",
+   "split": "held_out",
+   "question": "why do companies hate cutting the yearly payout to shareholders",
+   "chunk_ids": [
+    "chunk.t4_lec_25_dividend_policy_trends_measures.s04",
+    "chunk.t4_lec_25_dividend_policy_trends_measures.s05",
+    "chunk.t4_lec_25_dividend_policy_trends_measures.s07",
+    "chunk.t4_lec_25_dividend_policy_trends_measures.s10",
+    "chunk.t4_lec_25_dividend_policy_trends_measures.s11"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q5_01",
+   "track_id": "track.5_valuation",
+   "split": "held_out",
+   "question": "how do i figure out what a business is really worth and not just what people are paying",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.5_01_intro_to_valuation",
+    "session.5_02_intrinsic_value_foundations",
+    "session.4_29_valuation_first_steps",
+    "session.6_05_valuation_basics",
+    "session.7_09_valuation_and_pricing_101"
+   ]
+  },
+  {
+   "id": "q5_02",
+   "track_id": "track.5_valuation",
+   "split": "tuned",
+   "question": "i already love this company, will that mess up my maths when i value it",
+   "chunk_ids": [
+    "chunk.t5_slide_session1_2.p03",
+    "chunk.t5_lec_01_introduction_to_valuation.s02",
+    "chunk.t5_lec_01_introduction_to_valuation.s08",
+    "chunk.t5_lec_01_introduction_to_valuation.s09",
+    "chunk.t5_lec_01_introduction_to_valuation.s10"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q5_03",
+   "track_id": "track.5_valuation",
+   "split": "held_out",
+   "question": "a company is losing money right now, can it still be worth something",
+   "chunk_ids": [
+    "chunk.t5_lec_02_intrinsic_value_foundations.s06",
+    "chunk.t5_lec_02_intrinsic_value_foundations.s07",
+    "chunk.t5_lec_02_intrinsic_value_foundations.s08",
+    "chunk.t5_lec_08_estimating_growth.s17"
+   ],
+   "session_ids": [
+    "session.7_10_valuing_startups"
+   ]
+  },
+  {
+   "id": "q5_04",
+   "track_id": "track.5_valuation",
+   "split": "tuned",
+   "question": "how do i guess how much a business will grow",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.5_08_estimating_growth",
+    "session.4_31_valuation_future_growth"
+   ]
+  },
+  {
+   "id": "q5_05",
+   "track_id": "track.5_valuation",
+   "split": "tuned",
+   "question": "i cant guess every year till the end of time so what do i do after year 10",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.5_09_terminal_value",
+    "session.4_32_valuation_terminal_value"
+   ]
+  },
+  {
+   "id": "q5_06",
+   "track_id": "track.5_valuation",
+   "split": "tuned",
+   "question": "can a company keep growing faster than everything else forever",
+   "chunk_ids": [
+    "chunk.t5_slide_session9.p05",
+    "chunk.t5_lec_09_terminal_value.s06",
+    "chunk.t5_lec_09_terminal_value.s01",
+    "chunk.t4_lec_33_valuation_terminal_value.s07",
+    "chunk.t4_lec_33_valuation_terminal_value.s08"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q5_07",
+   "track_id": "track.5_valuation",
+   "split": "tuned",
+   "question": "what can a boss change to actually make the company worth more",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.5_10_value_enhancement",
+    "session.4_34_valuation_value_of_control"
+   ]
+  },
+  {
+   "id": "q5_08",
+   "track_id": "track.5_valuation",
+   "split": "held_out",
+   "question": "the company has loads of cash lying around, do i count that on top",
+   "chunk_ids": [
+    "chunk.t5_slide_session11.p02",
+    "chunk.t5_lec_11_loose_ends_in_valuation.s03",
+    "chunk.t5_lec_11_loose_ends_in_valuation.s04",
+    "chunk.t4_lec_34_valuation_loose_ends.s04",
+    "chunk.t4_lec_34_valuation_loose_ends.s05"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q5_09",
+   "track_id": "track.5_valuation",
+   "split": "tuned",
+   "question": "when one firm buys another they always say 1+1=3, is it true",
+   "chunk_ids": [
+    "chunk.t5_slide_session12.p02",
+    "chunk.t5_lec_12_acquisition_ornaments_synergy_control_complexity.s01",
+    "chunk.t5_lec_12_acquisition_ornaments_synergy_control_complexity.s04",
+    "chunk.t5_lec_12_acquisition_ornaments_synergy_control_complexity.s05",
+    "chunk.t5_lec_12_acquisition_ornaments_synergy_control_complexity.s08"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q5_10",
+   "track_id": "track.5_valuation",
+   "split": "tuned",
+   "question": "why would someone pay extra just to be the one in charge",
+   "chunk_ids": [
+    "chunk.t5_slide_session12.p05",
+    "chunk.t5_lec_12_acquisition_ornaments_synergy_control_complexity.s12",
+    "chunk.t5_lec_12_acquisition_ornaments_synergy_control_complexity.s13",
+    "chunk.t5_lec_12_acquisition_ornaments_synergy_control_complexity.s15"
+   ],
+   "session_ids": [
+    "session.4_34_valuation_value_of_control"
+   ]
+  },
+  {
+   "id": "q5_11",
+   "track_id": "track.5_valuation",
+   "split": "tuned",
+   "question": "what if the company goes bust before any of that future money shows up",
+   "chunk_ids": [
+    "chunk.t5_slide_session13.p02",
+    "chunk.t5_lec_13_loose_ends_distress_dilution_illiquidity.s03",
+    "chunk.t5_lec_13_loose_ends_distress_dilution_illiquidity.s04",
+    "chunk.t5_lec_13_loose_ends_distress_dilution_illiquidity.s09"
+   ],
+   "session_ids": [
+    "session.7_13_valuing_declining_distressed"
+   ]
+  },
+  {
+   "id": "q5_12",
+   "track_id": "track.5_valuation",
+   "split": "tuned",
+   "question": "if its hard to sell my share quickly should i pay less for it",
+   "chunk_ids": [
+    "chunk.t5_slide_session13.p05",
+    "chunk.t5_slide_session13.p06",
+    "chunk.t5_lec_13_loose_ends_distress_dilution_illiquidity.s10",
+    "chunk.t5_lec_13_loose_ends_distress_dilution_illiquidity.s11",
+    "chunk.t5_lec_13_loose_ends_distress_dilution_illiquidity.s12"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q5_13",
+   "track_id": "track.5_valuation",
+   "split": "tuned",
+   "question": "my friend says a stock is cheap because it only costs 8 times what it earns. is that enough",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.5_15_pe_ratios",
+    "session.5_14_relative_valuation",
+    "session.4_35_valuation_all_relative"
+   ]
+  },
+  {
+   "id": "q5_14",
+   "track_id": "track.5_valuation",
+   "split": "held_out",
+   "question": "the company has no profit, can i compare the price to its sales insted",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.5_18_revenue_multiples"
+   ]
+  },
+  {
+   "id": "q5_15",
+   "track_id": "track.5_valuation",
+   "split": "tuned",
+   "question": "how would i price my dads small family business that nobody trades",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.5_20_private_company_valuation"
+   ]
+  },
+  {
+   "id": "q5_16",
+   "track_id": "track.5_valuation",
+   "split": "tuned",
+   "question": "is it worth paying just to be able to wait and decide later",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.5_21_essence_of_real_options",
+    "session.5_22_option_to_delay"
+   ]
+  },
+  {
+   "id": "q5_17",
+   "track_id": "track.5_valuation",
+   "split": "tuned",
+   "question": "can i just add up everything the company owns piece by piece to get its price",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.5_19_asset_based_valuation"
+   ]
+  },
+  {
+   "id": "q6_01",
+   "track_id": "track.6_investment_philosophies",
+   "split": "tuned",
+   "question": "do i need some kind of belief system before i start buying stocks",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.6_01_intro_investment_philosophies",
+    "session.6_42_grand_finale"
+   ]
+  },
+  {
+   "id": "q6_02",
+   "track_id": "track.6_investment_philosophies",
+   "split": "tuned",
+   "question": "can a normal person beat the market or is it a waste of time",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.6_35_case_for_passive",
+    "session.6_36_continuity_consistency",
+    "session.6_07_market_efficiency_groundwork"
+   ]
+  },
+  {
+   "id": "q6_03",
+   "track_id": "track.6_investment_philosophies",
+   "split": "held_out",
+   "question": "how much do i lose to fees every time i buy and sell",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.6_06_trading_costs_and_taxes"
+   ]
+  },
+  {
+   "id": "q6_04",
+   "track_id": "track.6_investment_philosophies",
+   "split": "held_out",
+   "question": "if a share went up last month will it keep going up",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.6_09_random_walks_and_momentum"
+   ]
+  },
+  {
+   "id": "q6_05",
+   "track_id": "track.6_investment_philosophies",
+   "split": "tuned",
+   "question": "do those lines people draw on price charts actually work",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.6_11_technical_analysis"
+   ]
+  },
+  {
+   "id": "q6_06",
+   "track_id": "track.6_investment_philosophies",
+   "split": "tuned",
+   "question": "is january really a good month for shares",
+   "chunk_ids": [
+    "chunk.t6_slide_session10.p01_02",
+    "chunk.t6_slide_session10.p05_06",
+    "chunk.t6_lec_10_temporal_patterns.s01",
+    "chunk.t6_lec_10_temporal_patterns.s03",
+    "chunk.t6_lec_10_temporal_patterns.s04"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q6_07",
+   "track_id": "track.6_investment_philosophies",
+   "split": "tuned",
+   "question": "is it smart to buy what everyone else is dumping",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.6_14_contrarians"
+   ]
+  },
+  {
+   "id": "q6_08",
+   "track_id": "track.6_investment_philosophies",
+   "split": "held_out",
+   "question": "how did warren buffets teacher look for bargains",
+   "chunk_ids": [
+    "chunk.t6_lec_12_introduction_to_value_investing.s05",
+    "chunk.t6_lec_12_introduction_to_value_investing.s06",
+    "chunk.t6_lec_12_introduction_to_value_investing.s08",
+    "chunk.t6_lec_12_introduction_to_value_investing.s09",
+    "chunk.t6_slide_session12.p06"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q6_09",
+   "track_id": "track.6_investment_philosophies",
+   "split": "tuned",
+   "question": "should i jump in when a company sells its shares to the public for the first time",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.6_18_ipo_story",
+    "session.7_15_investing_in_youth"
+   ]
+  },
+  {
+   "id": "q6_10",
+   "track_id": "track.6_investment_philosophies",
+   "split": "held_out",
+   "question": "if the bosses are buying their own companys stock should i copy them",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.6_23_following_insiders"
+   ]
+  },
+  {
+   "id": "q6_11",
+   "track_id": "track.6_investment_philosophies",
+   "split": "tuned",
+   "question": "are the buy and sell tips from the experts at the big banks worth following",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.6_24_following_analysts"
+   ]
+  },
+  {
+   "id": "q6_12",
+   "track_id": "track.6_investment_philosophies",
+   "split": "tuned",
+   "question": "how come the price dropped even though the company made more money than last year",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.6_25_earnings_reports"
+   ]
+  },
+  {
+   "id": "q6_13",
+   "track_id": "track.6_investment_philosophies",
+   "split": "tuned",
+   "question": "is there any way to make money with zero risk",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.6_27_pure_arbitrage"
+   ]
+  },
+  {
+   "id": "q6_14",
+   "track_id": "track.6_investment_philosophies",
+   "split": "held_out",
+   "question": "should i sell everything before a crash and get back in after",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.6_30_market_timing_table",
+    "session.6_34_market_timing_does_it_work"
+   ]
+  },
+  {
+   "id": "q6_15",
+   "track_id": "track.6_investment_philosophies",
+   "split": "tuned",
+   "question": "wouldnt it be easier to just buy a little bit of everything and leave it alone",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.6_35_case_for_passive",
+    "session.6_37_passive_choices"
+   ]
+  },
+  {
+   "id": "q6_16",
+   "track_id": "track.6_investment_philosophies",
+   "split": "tuned",
+   "question": "is bitcoin actually worth anything",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.6_40_bitcoin_and_crypto"
+   ]
+  },
+  {
+   "id": "q6_17",
+   "track_id": "track.6_investment_philosophies",
+   "split": "tuned",
+   "question": "is buying paintings a good way to grow my money",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.6_39_collectibles"
+   ]
+  },
+  {
+   "id": "q6_18",
+   "track_id": "track.6_investment_philosophies",
+   "split": "tuned",
+   "question": "a big investor shows up and demands changes, is that good for the stock",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.6_15_activists",
+    "session.7_17_investing_in_decline"
+   ]
+  },
+  {
+   "id": "q7_01",
+   "track_id": "track.7_corporate_life_cycle",
+   "split": "tuned",
+   "question": "do companies get old like people do",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.7_00_class_overview",
+    "session.7_02_basics_corporate_life_cycle"
+   ]
+  },
+  {
+   "id": "q7_02",
+   "track_id": "track.7_corporate_life_cycle",
+   "split": "tuned",
+   "question": "how can i tell what stage of life a company is at",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.7_03_measures_and_determinants"
+   ]
+  },
+  {
+   "id": "q7_03",
+   "track_id": "track.7_corporate_life_cycle",
+   "split": "held_out",
+   "question": "a startup runs out of the founders money, who pays next",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.7_04_transitions",
+    "session.7_07_financing_across_life_cycle",
+    "session.6_20_activist_growth"
+   ]
+  },
+  {
+   "id": "q7_04",
+   "track_id": "track.7_corporate_life_cycle",
+   "split": "held_out",
+   "question": "why do so many new businesses die early",
+   "chunk_ids": [
+    "chunk.t7_lec_02_the_basics_of_the_corporate_life_cycle.s03",
+    "chunk.t7_lec_02_the_basics_of_the_corporate_life_cycle.s04",
+    "chunk.t7_lec_02_the_basics_of_the_corporate_life_cycle.s05",
+    "chunk.t6_lec_20_activist_growth_investing.s20",
+    "chunk.t6_lec_20_activist_growth_investing.s21"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q7_05",
+   "track_id": "track.7_corporate_life_cycle",
+   "split": "tuned",
+   "question": "how do you even price a company thats just an idea",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.7_10_valuing_startups"
+   ]
+  },
+  {
+   "id": "q7_06",
+   "track_id": "track.7_corporate_life_cycle",
+   "split": "tuned",
+   "question": "should a brand new business take on loans",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.7_07_financing_across_life_cycle"
+   ]
+  },
+  {
+   "id": "q7_07",
+   "track_id": "track.7_corporate_life_cycle",
+   "split": "tuned",
+   "question": "when do companies start paying their owners",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.7_08_dividends_across_life_cycle",
+    "session.4_28_dividend_end_game"
+   ]
+  },
+  {
+   "id": "q7_08",
+   "track_id": "track.7_corporate_life_cycle",
+   "split": "tuned",
+   "question": "the company is shrinking, should the boss fight it or accept it",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.7_19_fighting_aging",
+    "session.7_20_aging_gracefully"
+   ]
+  },
+  {
+   "id": "q7_09",
+   "track_id": "track.7_corporate_life_cycle",
+   "split": "tuned",
+   "question": "does the founder usually make a good boss once it gets big",
+   "chunk_ids": [
+    "chunk.t7_lec_00_class_overview.s37",
+    "chunk.t7_lec_00_class_overview.s38"
+   ],
+   "session_ids": [
+    "session.7_18_managing_across_life_cycle"
+   ]
+  },
+  {
+   "id": "q7_10",
+   "track_id": "track.7_corporate_life_cycle",
+   "split": "tuned",
+   "question": "how do i turn the story about a company into actual numbers",
+   "chunk_ids": [
+    "chunk.t7_lec_00_class_overview.s21",
+    "chunk.t7_lec_09_valuation_and_pricing_101.s12",
+    "chunk.t7_lec_09_valuation_and_pricing_101.s13",
+    "chunk.t7_lec_09_valuation_and_pricing_101.s16",
+    "chunk.t5_lec_25_closing_thoughts.s01"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q7_11",
+   "track_id": "track.7_corporate_life_cycle",
+   "split": "tuned",
+   "question": "can an old tired company be brought back to life",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.7_19_fighting_aging"
+   ]
+  },
+  {
+   "id": "q7_12",
+   "track_id": "track.7_corporate_life_cycle",
+   "split": "held_out",
+   "question": "do tech companies grow up and die faster than old school ones",
+   "chunk_ids": [
+    "chunk.t7_lec_00_class_overview.s11",
+    "chunk.t7_lec_00_class_overview.s12",
+    "chunk.t7_lec_00_class_overview.s15",
+    "chunk.t7_lec_00_class_overview.s16"
+   ],
+   "session_ids": []
+  },
+  {
+   "id": "q7_13",
+   "track_id": "track.7_corporate_life_cycle",
+   "split": "tuned",
+   "question": "why does growth slow down as a company gets bigger",
+   "chunk_ids": [
+    "chunk.t5_slide_session8.p03",
+    "chunk.t5_lec_08_estimating_growth.s06",
+    "chunk.t7_slide_ch2.p12"
+   ],
+   "session_ids": [
+    "session.7_11_valuing_high_growth"
+   ]
+  },
+  {
+   "id": "q7_14",
+   "track_id": "track.7_corporate_life_cycle",
+   "split": "held_out",
+   "question": "the price looks cheap but the company is dying, bargain or trap",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.7_13_valuing_declining_distressed",
+    "session.7_17_investing_in_decline"
+   ]
+  },
+  {
+   "id": "q7_15",
+   "track_id": "track.7_corporate_life_cycle",
+   "split": "tuned",
+   "question": "who makes money from buying companies that are falling apart",
+   "chunk_ids": [],
+   "session_ids": [
+    "session.7_17_investing_in_decline"
+   ]
+  },
+  {
+   "id": "q7_16",
+   "track_id": "track.7_corporate_life_cycle",
+   "split": "tuned",
+   "question": "everyone says its a great company so is it a great thing to buy",
+   "chunk_ids": [
+    "chunk.t7_lec_16_investing_in_middle_age.s02_p18",
+    "chunk.t7_lec_16_investing_in_middle_age.s02_p19",
+    "chunk.t7_lec_16_investing_in_middle_age.s02_p20",
+    "chunk.t7_lec_16_investing_in_middle_age.s02_p24",
+    "chunk.t7_lec_16_investing_in_middle_age.s01_p02"
+   ],
+   "session_ids": []
+  }
+ ]
+}

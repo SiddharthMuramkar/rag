@@ -1,5 +1,4 @@
-// Shared learner-visible chrome copy. Frozen while the page workstreams run:
-// each workstream keeps its own page copy in its own file under src/copy/.
+// Words shared by every page. Each page keeps its own in its own file under src/copy/.
 // Every string here must pass assertNoJargon (see src/copy/bannedJargon.json).
 
 export const BRAND = {
@@ -9,31 +8,23 @@ export const BRAND = {
 
 export const NAV = {
   mainLabel: "Main",
-  home: "Home",
   lessons: "Lessons",
-  howItWorks: "How it works",
-  map: "Map",
   progress: "Progress",
   signIn: "Sign in",
-  continueLearning: "Continue learning",
-  continueShort: "Continue",
-  menuOpen: "Open navigation menu",
-  menuClose: "Close navigation menu",
-  menuLabel: "Navigation menu",
   skipToContent: "Skip to content",
   backToLessons: "Lessons",
 } as const;
 
 export const ACCOUNT_MENU = {
-  label: "Account",
+  label: "Account menu",
+  /** For someone whose account has no name and no address we can show. */
+  someone: "Your account",
   appearance: "Appearance",
   light: "Light",
   dark: "Dark",
-  auto: "Auto",
-  home: "Home",
-  history: "History",
-  unlockAll: "Unlock all lessons",
   signOut: "Sign out",
+  signedOut: "You've been signed out. Your answers are safe. Sign in and you'll come straight back here.",
+  dismiss: "Dismiss",
 } as const;
 
 export const ERRORS = {

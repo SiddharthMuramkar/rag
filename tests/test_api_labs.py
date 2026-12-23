@@ -1,295 +1,411 @@
-"""API contract & 7-frame SSE streaming tests for Real-World Lab endpoints (api/labs.py, #104)."""
+"""The practice labs' API: when a lab is open, saving a decision, older results, and asking the tutor."""
 
 from __future__ import annotations
 
-import json
+import asyncio
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
+import httpx
 import pytest
-from fastapi.testclient import TestClient
 
-from api.app import create_app
-from labs.library import get_lab_definition
+from core.domain import DecisionBrief, EvidencePill, LabSessionState, LabVerdict, TrapOutcome
+from labs.builder import build_practice
+from labs.service import LabService
+from persistence.progression import record_session_completion, set_unlock_all
+from tests._classroom_helpers import (
+    FIRST,
+    SECOND,
+    Room,
+    fake_model,
+    make_lesson,
+    make_library,
+    open_room,
+    parse_sse,
+    prompt_of,
+    reply_json,
+)
 
-
-def _parse_sse_frames(body: str) -> list[tuple[str, dict[str, Any]]]:
-    frames: list[tuple[str, dict[str, Any]]] = []
-    for raw_block in body.split("\n\n"):
-        block = raw_block.strip()
-        if not block:
-            continue
-        event_name = "message"
-        data_lines: list[str] = []
-        for line in block.splitlines():
-            if line.startswith("event:"):
-                event_name = line.split(":", 1)[1].strip()
-            elif line.startswith("data:"):
-                data_lines.append(line.split(":", 1)[1].strip())
-        if data_lines:
-            frames.append((event_name, json.loads("\n".join(data_lines))))
-    return frames
-
-
-def _assert_no_trap_card_leak(payload_text: str) -> None:
-    lab = get_lab_definition("lab.1_1")
-    lowered = payload_text.lower()
-    assert "trap_cards" not in lowered
-    for card in lab.trap_cards:
-        assert card.trap_id.lower() not in lowered
-        assert card.challenge_prompt.lower() not in lowered
+CASH, LEND = "lab.1_1", "lab.1_2"
+AFTER_CASH = "session.1_04a_cashflow_statements_illustrations"
+AFTER_LEND = "session.1_06a_financial_ratios_illustrations"
+LONG_AGO = datetime(2026, 3, 1, 10, 0, tzinfo=UTC)
 
 
-@pytest.fixture()
-def lab_client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
-    monkeypatch.setenv("RAGBOT_OFFLINE", "1")
-    app = create_app(":memory:")
-    return TestClient(app)
+@dataclass
+class Lab:
+    """One learner in front of a practice page."""
+
+    room: Room
+
+    def get(self, lab_id: str = CASH) -> Any:
+        return self.room.client.get(f"/api/labs/{lab_id}", headers=self.room.headers)
+
+    def decide(
+        self, lab_id: str = CASH, ticker: str = "COST", calls: tuple[str, ...] = ("Cash-Backed",), **more: Any
+    ) -> Any:
+        body = {"ticker": ticker, "calls": list(calls), **more}
+        return self.room.client.put(f"/api/labs/{lab_id}/decision", headers=self.room.headers, json=body)
+
+    def ask(self, lab_id: str = CASH, **more: Any) -> list[tuple[str, dict[str, Any]]]:
+        body = {"ticker": "COST", "step": 1, "message": "Is that a lot?", "client_turn_id": "turn-1", **more}
+        response = self.room.client.post(f"/api/labs/{lab_id}/ask", headers=self.room.headers, json=body)
+        assert response.status_code == 200, response.text
+        return parse_sse(response.text)
+
+    def briefs(self) -> list[dict[str, Any]]:
+        return self.room.client.get("/api/labs/briefs", headers=self.room.headers).json()["briefs"]
+
+    @property
+    def repo(self) -> Any:
+        return self.room.app.state.lab_repo
 
 
-def test_get_labs_lock_gate_and_anchor_selection_contract(lab_client: TestClient) -> None:
-    """GET /api/labs exposes Core-8 starters + all 8, respects Lesson 1.04a lock gate, and strips Trap Cards."""
-    res = lab_client.get("/api/labs")
-    assert res.status_code == 200
-    _assert_no_trap_card_leak(res.text)
-    body = res.json()
-    assert body["anchor"] is None
-    assert [c["ticker"] for c in body["starter_companies"]] == ["COST", "CMG", "PG", "MSFT"]
-    assert len(body["all_companies"]) == 8
-
-    lab11 = next(item for item in body["labs"] if item["lab"]["lab_id"] == "lab.1_1")
-    assert lab11["unlocked"] is False
-    assert "1.04a" in (lab11["locked_reason"] or "")
-
-    # Starting a locked lab fails with session_locked 403 for BFF classification.
-    locked_res = lab_client.post("/api/labs/lab.1_1/start")
-    assert locked_res.status_code == 403
-    assert locked_res.json()["detail"]["error"] == "session_locked"
-
-    # Unlock via curriculum preferences; starting without an Anchor fails with 400.
-    pref = lab_client.put("/api/curriculum/preferences", json={"unlock_all": True})
-    assert pref.status_code == 200
-    no_anchor = lab_client.post("/api/labs/lab.1_1/start")
-    assert no_anchor.status_code == 400
-
-    # Invalid ticker rejected; valid starter accepted.
-    bad_anchor = lab_client.post("/api/labs/anchor", json={"ticker": "FAKE"})
-    assert bad_anchor.status_code == 400
-    good_anchor = lab_client.post("/api/labs/anchor", json={"ticker": "COST"})
-    assert good_anchor.status_code == 200
-    assert good_anchor.json()["ticker"] == "COST"
-
-    # Start Lab 1.1 -> returns client-safe workspace + validated A2UI visual_surface, zero Trap Cards.
-    started = lab_client.post("/api/labs/lab.1_1/start")
-    assert started.status_code == 200
-    _assert_no_trap_card_leak(started.text)
-    ws = started.json()
-    assert ws["anchor"]["ticker"] == "COST"
-    assert ws["peer"]["ticker"] == "NVDA"
-    assert ws["session"]["phase"] == "investigate"
-    assert ws["visual_surface"] is not None
-    assert ws["visual_surface"]["mode"] == "lab"
-    assert ws["visual_surface"]["catalog_id"] == "diversified.v2"
-
-    # Unknown lab -> 404; Lab 1.2 runtime is now active -> 200 with zero Trap Card leakage.
-    assert lab_client.post("/api/labs/lab.9_9/start").status_code == 404
-    lab12_start = lab_client.post("/api/labs/lab.1_2/start")
-    assert lab12_start.status_code == 200
-    assert "trap_cards" not in lab12_start.text.lower()
-    ws12 = lab12_start.json()
-    assert ws12["anchor"]["ticker"] == "COST"
-    assert ws12["peer"]["ticker"] == "XOM"
-    assert ws12["visual_surface"] is not None
-    assert ws12["visual_surface"]["mode"] == "lab"
+def _calls(lab_id: str) -> list[list[str]]:
+    """What each question on the decision page can be answered with."""
+    return [[call.value for call in q.calls] for q in build_practice(lab_id, "COST").decision.questions]
 
 
-def test_skip_lab_and_anchor_switch_persist_neutral_baseline_snapshots(lab_client: TestClient) -> None:
-    """Skipping optional Lab 1.1 and switching Anchor Company persist neutral baseline_snapshots."""
-    assert lab_client.put("/api/curriculum/preferences", json={"unlock_all": True}).status_code == 200
-    assert lab_client.post("/api/labs/anchor", json={"ticker": "COST"}).status_code == 200
-
-    skip_res = lab_client.post("/api/labs/lab.1_1/skip", json={})
-    assert skip_res.status_code == 200
-    brief = skip_res.json()
-    assert brief["ticker"] == "COST"
-    assert brief["verdict"]["is_baseline_snapshot"] is True
-    assert brief["verdict"]["primary_call"] == "baseline_snapshot"
-
-    # Class-end gate Lab 1.2 cannot be skipped.
-    gate_skip = lab_client.post("/api/labs/lab.1_2/skip", json={})
-    assert gate_skip.status_code == 400
-
-    # Switching Anchor Company records a neutral baseline snapshot for the new ticker.
-    switch_res = lab_client.post("/api/labs/anchor", json={"ticker": "CMG"})
-    assert switch_res.status_code == 200
-    assert switch_res.json()["ticker"] == "CMG"
-
-    briefs_res = lab_client.get("/api/labs/briefs")
-    assert briefs_res.status_code == 200
-    briefs_body = briefs_res.json()
-    assert briefs_body["anchor_company"]["ticker"] == "CMG"
-    assert len(briefs_body["lab_titles"]) == 17
-    briefs = briefs_body["briefs"]
-    tickers = {(b["ticker"], b["verdict"]["is_baseline_snapshot"]) for b in briefs}
-    assert ("COST", True) in tickers
-    assert ("CMG", True) in tickers
-
-    filtered = lab_client.get("/api/labs/briefs?ticker=COST")
-    assert filtered.status_code == 200
-    assert all(b["ticker"] == "COST" for b in filtered.json()["briefs"])
+def _finish_lesson(room: Room, session_id: str) -> None:
+    db = room.app.state.db
+    record_session_completion(db, user_id=room.learner, session_id=session_id, completion_kind="lesson_completed")
 
 
-def test_skip_optional_lab1_1_before_selecting_anchor_persists_neutral_baseline_snapshot(
-    lab_client: TestClient,
+@pytest.fixture
+def lab() -> Lab:
+    """A learner who has finished the lessons both labs follow."""
+    loans = make_lesson(
+        SECOND, titles=["How a mortgage is repaid", "b", "c"], goals=["You can repay a mortgage.", "b", "c"]
+    )
+    room = open_room(lessons=make_library(FIRST, AFTER_CASH, AFTER_LEND, loans=loans))
+    state = room.app.state
+    state.labs = LabService(
+        db=state.db,
+        catalog=state.catalog,
+        classroom=state.classroom,
+        repo=state.lab_repo,
+        mastery=state.mastery_repo,
+        clock=room.clock,
+    )
+    for session_id in (AFTER_CASH, AFTER_LEND):
+        _finish_lesson(room, session_id)
+    return Lab(room)
+
+
+def _older_brief(learner: str, **changes: Any) -> DecisionBrief:
+    """A decision the way the first version of the labs saved it."""
+    return DecisionBrief.model_validate(
+        {
+            "brief_id": f"brief.{learner.removeprefix('learner.')}",
+            "user_id": learner,
+            "lab_id": CASH,
+            "class_number": 1,
+            "ticker": "COST",
+            "peer_ticker": "NVDA",
+            "verdict": LabVerdict(primary_call="Cash Mirage"),
+            "evidence_pills": [
+                EvidencePill(label="A", computed_path="/computed/a", formatted_value="1"),
+                EvidencePill(label="B", computed_path="/computed/b", formatted_value="2"),
+            ],
+            "falsifier": "If customers pay sooner.",
+            "trap_outcomes": [
+                TrapOutcome(
+                    trap_id="trap.older", concept_id="concept.working_capital", severity="opinion_stress",
+                    status="clear", note="Fine.",
+                )
+            ],
+            "created_at": LONG_AGO,
+            "updated_at": LONG_AGO,
+            **changes,
+        }
+    )  # fmt: skip
+
+
+# --- When a lab is open -------------------------------------------------------------------------------------------
+
+
+def test_a_lab_opens_with_the_lesson_before_it_and_answers_like_a_closed_lesson_until_then() -> None:
+    room = open_room()
+    closed = Lab(room)
+    refused = closed.get()
+    assert refused.status_code == 403
+    detail = refused.json()["detail"]
+    assert detail["error"] == "session_locked" and detail["finish_first"]["id"] == AFTER_CASH
+    assert closed.decide().status_code == 403 and closed.briefs() == []
+
+    _finish_lesson(room, AFTER_CASH)
+    assert closed.get().status_code == 200
+    assert closed.get(LEND).status_code == 403
+    set_unlock_all(room.app.state.db, user_id=room.learner, unlock_all=True)
+    assert closed.get(LEND).status_code == 200
+
+
+def test_a_mistyped_lab_or_company_is_not_found(lab: Lab) -> None:
+    for answer in (lab.get("lab.9_9"), lab.get("lab.2_1"), lab.get("no such thing"), lab.decide(ticker="ZZZ")):
+        assert answer.status_code == 404, answer.text
+
+
+# --- Decisions ----------------------------------------------------------------------------------------------------
+
+
+def test_a_decision_is_saved_at_once_and_finishes_the_lab(lab: Lab) -> None:
+    before = lab.get().json()
+    assert (before["finished"], before["decisions"], before["company"], before["talk"]) == (False, [], None, None)
+
+    after = lab.decide().json()
+    assert after["finished"] is True and after["company"] == "COST"
+    assert [(d["ticker"], d["calls"], d["change_mind"]) for d in after["decisions"]] == [("COST", ["Cash-Backed"], "")]
+    assert after == lab.get().json()
+
+    course = lab.room.client.get("/api/curriculum", headers=lab.room.headers).json()["tracks"][0]
+    assert {found["lab_id"]: found["completed"] for found in course["labs"]} == {CASH: True, LEND: False}
+    assert [b["verdict"]["primary_call"] for b in lab.briefs()] == ["Cash-Backed"]
+
+
+def test_what_would_change_their_mind_can_follow_later_and_is_never_wiped_by_a_repeat(lab: Lab) -> None:
+    lab.decide()
+    lab.decide(change_mind="  If less cash came in. \u0000 ")
+    lab.decide()  # an older tab sends the bare decision again
+    (saved,) = lab.briefs()
+    assert saved["falsifier"] == "If less cash came in." and saved["revision_count"] == 0
+
+    lab.decide(calls=("Cash Mirage",))
+    (changed,) = lab.briefs()
+    assert changed["brief_id"] == saved["brief_id"]
+    assert (changed["verdict"]["primary_call"], changed["falsifier"], changed["revision_count"]) == (
+        "Cash Mirage",
+        "",
+        1,
+    )
+
+
+def test_each_company_keeps_its_own_decision_newest_first(lab: Lab) -> None:
+    for ticker in ("COST", "NVDA"):
+        lab.decide(ticker=ticker)
+        lab.room.clock.forward(hours=1)
+    lab.decide(ticker="COST", calls=("Mixed — Watch Closely",))
+    view = lab.get().json()
+    assert [(d["ticker"], d["calls"]) for d in view["decisions"]] == [
+        ("COST", ["Mixed — Watch Closely"]),
+        ("NVDA", ["Cash-Backed"]),
+    ]
+    assert lab.get(LEND).json()["company"] == "COST"  # the other lab can carry on with the same company
+
+
+@pytest.mark.parametrize("lab_id", [CASH, LEND])
+def test_every_choice_on_the_page_can_be_saved_and_nothing_else(lab: Lab, lab_id: str) -> None:
+    questions = _calls(lab_id)
+    for i in range(3):
+        calls = tuple(values[i] for values in questions)
+        assert lab.decide(lab_id, calls=calls).json()["decisions"][0]["calls"] == list(calls)
+    for bad in (("Buy it",), (*(values[0] for values in questions), questions[0][0]), ()):
+        assert lab.decide(lab_id, calls=bad).status_code == 422
+    assert lab.get(lab_id).json()["decisions"][0]["calls"] == [values[2] for values in questions]
+
+
+def test_a_right_answer_counts_as_remembering_once(lab: Lab) -> None:
+    steps = build_practice(CASH, "COST").steps
+    right = [next(i for i, c in enumerate(step.question.choices) if c.correct) for step in steps]
+    answers = {"1": right[0], "2": (right[1] + 1) % 3}
+    lab.decide(answers=answers)
+    lab.decide(ticker="NVDA", answers=answers)
+    recalled = [row["concept_id"] for row in lab.room.rows("mastery_evidence") if row["source_id"] == CASH]
+    assert recalled == [steps[0].concept_ids[0]]
+
+
+def test_nobody_sees_or_changes_somebody_elses(lab: Lab) -> None:
+    lab.decide()
+    other = Lab(open_room())
+    _finish_lesson(other.room, AFTER_CASH)
+    assert other.get().json()["decisions"] == [] and other.briefs() == []
+    other.decide(calls=("Cash Mirage",))
+    assert [b["verdict"]["primary_call"] for b in lab.briefs()] == ["Cash-Backed"]
+
+
+# --- Results from before the labs were rebuilt --------------------------------------------------------------------
+
+
+def test_an_older_result_stays_finished_and_readable_and_can_be_done_again(lab: Lab) -> None:
+    brief = _older_brief(lab.room.learner)
+    lab.repo.save_decision_brief(brief)
+    lab.repo.record_lab_completion(user_id=lab.room.learner, lab_id=CASH, brief_id=brief.brief_id)
+
+    view = lab.get().json()
+    assert view["finished"] is True
+    (shown,) = view["decisions"]
+    assert (shown["calls"], shown["change_mind"]) == (["Cash Mirage"], "If customers pay sooner.")
+
+    lab.decide(calls=("Cash-Backed",))
+    (again,) = lab.briefs()
+    assert again["brief_id"] == brief.brief_id and again["verdict"]["primary_call"] == "Cash-Backed"
+    assert [outcome["trap_id"] for outcome in again["trap_outcomes"]] == ["trap.older"]
+    assert datetime.fromisoformat(again["created_at"]) == LONG_AGO
+
+
+def test_a_lab_that_was_skipped_left_no_decision(lab: Lab) -> None:
+    blank = LabVerdict(primary_call="baseline_snapshot", is_baseline_snapshot=True)
+    lab.repo.save_decision_brief(_older_brief(lab.room.learner, verdict=blank))
+    assert lab.get().json()["decisions"] == [] and lab.get().json()["finished"] is False
+
+
+def test_somebody_who_finished_a_lab_keeps_it_even_if_the_lesson_before_it_isnt_finished() -> None:
+    room = open_room()
+    brief = _older_brief(room.learner)
+    room.app.state.lab_repo.save_decision_brief(brief)
+    room.app.state.lab_repo.record_lab_completion(user_id=room.learner, lab_id=CASH, brief_id=brief.brief_id)
+    assert Lab(room).get().json()["finished"] is True
+
+
+# --- Asking the tutor ---------------------------------------------------------------------------------------------
+
+
+def test_a_question_streams_like_in_a_lesson_and_stays_with_the_lab(lab: Lab, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_model(monkeypatch, reply_json("It is. More cash came in than it counted as profit."))
+    frames = lab.ask(message="Is that a lot?")
+    names = [name for name, _ in frames]
+    assert names[:2] == ["ack", "status"] and names[-1] == "final"
+    turn = frames[-1][1]["turn"]
+    assert turn["question"] == "Is that a lot?" and turn["step"] == 1
+
+    talk = lab.get().json()["talk"]
+    assert talk == {"ticker": "COST", "steps": [turn], "decision": []}
+    assert lab.room.rows("classroom_turns") == []
+
+
+def test_the_same_question_sent_twice_gets_one_reply(lab: Lab, monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = fake_model(monkeypatch, reply_json("Yes. It could pay its owners almost three times over."))
+    first, second = lab.ask(), lab.ask()
+    assert len(seen) == 1 and first[-1] == second[-1]
+
+
+def test_the_tutor_knows_the_page_and_that_the_figures_are_real(lab: Lab, monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = fake_model(monkeypatch, reply_json("Look at the top line."))
+    lab.ask(step=2, positions={"n": 2}, picks=[0])
+    told = prompt_of(seen[0])
+    step = build_practice(CASH, "COST").steps[1]
+    for expected in (step.title, step.notes, step.question.choices[0].text, "the year to August 2026"):
+        assert expected in told
+    assert "They have decided" not in told
+
+
+def test_their_own_words_about_the_decision_get_a_reply_that_knows_it(
+    lab: Lab, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Skipping optional Lab 1.1 before picking an Anchor Company persists a neutral baseline_snapshot (#104-G2)."""
-    assert lab_client.put("/api/curriculum/preferences", json={"unlock_all": True}).status_code == 200
-    assert lab_client.get("/api/labs").json()["anchor"] is None
+    seen = fake_model(monkeypatch, reply_json("Good thing to watch. Read the cash page next year."))
+    lab.ask(message="Is that a lot?")
+    lab.ask(step=3, message="If its stores get old", calls=["Cash Mirage"], client_turn_id="turn-2")
+    call = build_practice(CASH, "COST").decision.questions[0].calls[2]
+    told = prompt_of(seen[1])
+    assert call.text in told and call.reply in told and "Is that a lot?" not in told
 
-    skip_res = lab_client.post("/api/labs/lab.1_1/skip", json={})
-    assert skip_res.status_code == 200
-    brief = skip_res.json()
-    assert brief["lab_id"] == "lab.1_1"
-    assert brief["verdict"]["is_baseline_snapshot"] is True
-    assert brief["verdict"]["primary_call"] == "baseline_snapshot"
-
-    # Anchor remains unselected so the learner still gets to choose their own company later.
-    catalog = lab_client.get("/api/labs").json()
-    assert catalog["anchor"] is None
-    lab11 = next(item for item in catalog["labs"] if item["lab"]["lab_id"] == "lab.1_1")
-    assert lab11["skipped"] is True
-    assert lab11["completed"] is False
-    assert lab11["latest_brief_id"] == brief["brief_id"]
-
-    briefs = lab_client.get("/api/labs/briefs").json()["briefs"]
-    assert any(b["brief_id"] == brief["brief_id"] and b["verdict"]["is_baseline_snapshot"] for b in briefs)
-
-    # Class-end gate Lab 1.2 still cannot be skipped even before choosing an Anchor Company.
-    assert lab_client.post("/api/labs/lab.1_2/skip", json={}).status_code == 400
+    talk = lab.get().json()["talk"]
+    assert [t["question"] for t in talk["steps"]] == ["Is that a lot?"]
+    assert [t["question"] for t in talk["decision"]] == ["If its stores get old"]
 
 
-def test_lab1_1_sse_hint_commit_err_revise_and_clean_defense_cycle(lab_client: TestClient) -> None:
-    """Full HTTP + SSE cycle: Phase 1 hint -> checkpoint -> commit -> [ERR] blocker -> Revise Brief -> [OP] -> Brief."""
-    assert lab_client.put("/api/curriculum/preferences", json={"unlock_all": True}).status_code == 200
-    assert lab_client.post("/api/labs/anchor", json={"ticker": "CMG"}).status_code == 200
-    start_res = lab_client.post("/api/labs/lab.1_1/start")
-    assert start_res.status_code == 200
-    ws = start_res.json()
-    required_tags = ws["required_tag_line_ids"]
+def test_pictures_from_other_lessons_stay_out_of_the_reply_about_a_decision(
+    lab: Lab, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen = fake_model(monkeypatch, reply_json("Watch the loans."))
+    question = "How does a mortgage work?"
+    lab.ask(message=question)
+    lab.ask(step=3, message=question, calls=["Cash Mirage"], client_turn_id="turn-2")
+    assert ["<other_pictures>" in prompt_of(messages) for messages in seen] == [True, False]
 
-    # Phase 1 optional hint streams over SSE with zero Trap Card leakage.
-    hint_res = lab_client.post(
-        "/api/labs/lab.1_1/turn/stream",
-        json={"message": "How should I check headline free cash flow?"},
-    )
-    assert hint_res.status_code == 200
-    assert hint_res.headers["content-type"].startswith("text/event-stream")
-    _assert_no_trap_card_leak(hint_res.text)
-    hint_frames = _parse_sse_frames(hint_res.text)
-    hint_events = [evt for evt, _ in hint_frames]
-    assert "ack" in hint_events
-    assert "status" in hint_events
-    assert "delta" in hint_events
-    assert hint_events[-1] == "final"
-    assert hint_frames[0][1]["phase"] == "investigate"
 
-    # Premature commit with missing verdict/pills/falsifier fails with 400.
-    bad_commit = lab_client.post("/api/labs/lab.1_1/commit", json={})
-    assert bad_commit.status_code == 400
+def test_another_company_starts_a_new_conversation(lab: Lab, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_model(monkeypatch, reply_json("Yes."))
+    lab.ask()
+    lab.ask(ticker="NVDA", client_turn_id="turn-2", message="And this one?")
+    talk = lab.get().json()["talk"]
+    assert talk["ticker"] == "NVDA" and [t["question"] for t in talk["steps"]] == ["And this one?"]
 
-    # Valid Phase 1 checkpoint for CMG (OCF 2113.93, CapEx 666.34 => FCF 1447.59; buybacks 2425.52 > FCF; cash+restricted 385.91).
-    phase1_inputs = {
-        "step": 4,
-        "tagged_line_ids": required_tags,
-        "user_headline_fcf": 1447.59,
-        "user_payout_exceeds_fcf": True,
-        "user_cash_reconciled_total": 385.91,
-        "clinic_tieback_choice": "timing_and_noncash",
-        "primary_call": "Cash-Backed",
-        "selected_evidence_paths": [
-            "/computed/ocf_to_net_income_pct",
-            "/computed/free_cash_flow_m",
-        ],
-        "falsifier": "I would change my call if operating cash flow fell below net income for two consecutive years.",
+
+def test_when_the_tutor_is_away_the_written_version_comes_instead(lab: Lab, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_model(monkeypatch, error=RuntimeError("the provider is down"))
+    name, last = lab.ask(step=2)[-1]
+    assert name == "error" and last["simpler"] == build_practice(CASH, "COST").steps[1].simpler
+    assert lab.get().json()["talk"] is None
+
+
+def test_what_an_older_version_kept_is_left_alone_and_a_damaged_turn_is_skipped(
+    lab: Lab, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_model(monkeypatch, reply_json("Yes."))
+    older = {
+        "phase1_inputs": {"step": 4},
+        "talk": {"ticker": "COST", "steps": [{"turn_id": "broken"}], "decision": None},
     }
-    cp_res = lab_client.post("/api/labs/lab.1_1/checkpoint", json={"inputs": phase1_inputs})
-    assert cp_res.status_code == 200
-    _assert_no_trap_card_leak(cp_res.text)
-    assert cp_res.json()["phase1_verification"]["all_passed"] is True
+    lab.repo.save_lab_session(
+        LabSessionState(
+            user_id=lab.room.learner, lab_id=CASH, anchor_ticker="COST", peer_ticker="NVDA", visual_state=older,
+            updated_at=LONG_AGO,
+        )
+    )  # fmt: skip
+    assert lab.get().json()["talk"] == {"ticker": "COST", "steps": [], "decision": []}
+    lab.ask()
+    saved = lab.repo.get_lab_session(user_id=lab.room.learner, lab_id=CASH).visual_state
+    assert saved["phase1_inputs"] == {"step": 4} and len(saved["talk"]["steps"]) == 1
 
-    commit_res = lab_client.post("/api/labs/lab.1_1/commit", json={"inputs": phase1_inputs})
-    assert commit_res.status_code == 200
-    _assert_no_trap_card_leak(commit_res.text)
-    committed = commit_res.json()
-    assert committed["session"]["phase"] == "defend"
-    assert committed["session"]["draft_brief"] is not None
 
-    # Phase 2 defense Turn 1: trigger [ERR] conceptual mistake (claiming buybacks were fully covered by FCF).
-    err_res = lab_client.post(
-        "/api/labs/lab.1_1/turn/stream",
-        json={"message": ("Chipotle's buybacks were fully covered by headline FCF and we can ignore restricted cash.")},
+def test_a_question_nobody_can_read_is_refused_shortly(lab: Lab) -> None:
+    for body in ({}, {"ticker": "COST", "step": 9, "message": "?", "client_turn_id": "a"}, {"ticker": "cost"}):
+        answer = lab.room.client.post(f"/api/labs/{CASH}/ask", headers=lab.room.headers, json=body)
+        assert answer.status_code == 422 and answer.json()["detail"]["error"] == "invalid_request"
+
+
+def test_concurrent_lab_and_classroom_asks_with_same_client_turn_id_never_collide(
+    lab: Lab, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gate = asyncio.Event()
+    seen = fake_model(
+        monkeypatch,
+        reply_json("First reply: real company numbers."),
+        reply_json("Second reply: lesson picture."),
+        before=gate.wait,
     )
-    assert err_res.status_code == 200
-    err_frames = _parse_sse_frames(err_res.text)
-    assert err_frames[-1][0] == "final"
-    err_ws = err_frames[-1][1]
-    assert err_ws["saved_brief"] is None
-    assert err_ws["can_revise_brief"] is True
-    assert len(err_ws["active_blockers"]) >= 1
-    assert err_ws["active_blockers"][0]["lesson_href"].startswith("/learn/session.1_0")
 
-    # Revise Brief reopens Phase 1 cleanly.
-    reopen_res = lab_client.post("/api/labs/lab.1_1/checkpoint", json={"reopen_phase1": True})
-    assert reopen_res.status_code == 200
-    assert reopen_res.json()["session"]["phase"] == "investigate"
-
-    revised_inputs = {**phase1_inputs, "primary_call": "Mixed — Watch Closely"}
-    recommit = lab_client.post("/api/labs/lab.1_1/commit", json={"inputs": revised_inputs})
-    assert recommit.status_code == 200
-    assert recommit.json()["session"]["phase"] == "defend"
-
-    # Phase 2 Turn 2: clean defense -> triggers <= 1 concise [OP] stress question.
-    t2 = lab_client.post(
-        "/api/labs/lab.1_1/turn/stream",
-        json={
-            "message": (
-                "Operating cash flow of $2,113.93M beats Net Income, and after $666.34M CapEx headline FCF "
-                "is $1,447.59M, so $2,425.52M of buybacks exceeded FCF and drew down balance sheet liquidity."
+    async def _both() -> tuple[httpx.Response, httpx.Response]:
+        transport = httpx.ASGITransport(app=lab.room.app)
+        lab_body = {"ticker": "COST", "step": 1, "message": "Lab question?", "client_turn_id": "shared-1"}
+        room_body = {"step": 1, "kind": "ask", "message": "Lesson question?", "client_turn_id": "shared-1"}
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            t_lab = asyncio.create_task(client.post(f"/api/labs/{CASH}/ask", headers=lab.room.headers, json=lab_body))
+            t_room = asyncio.create_task(
+                client.post(f"/api/classroom/{AFTER_CASH}/ask", headers=lab.room.headers, json=room_body)
             )
-        },
-    )
-    assert t2.status_code == 200
-    t2_ws = _parse_sse_frames(t2.text)[-1][1]
-    assert t2_ws["stress_questions_asked"] == 1
-    assert t2_ws["saved_brief"] is None
+            while len(seen) < 2:
+                await asyncio.sleep(0.01)
+            gate.set()
+            return await asyncio.gather(t_lab, t_room)
 
-    # Phase 2 Turn 3: answers counterweight -> saves completed Decision Brief and resolves blockers.
-    t3 = lab_client.post(
-        "/api/labs/lab.1_1/turn/stream",
-        json={
-            "message": (
-                "Because repurchases are discretionary rather than a core operations shortfall, I keep "
-                "Mixed — Watch Closely and track whether cash plus restricted cash stabilizes next year."
-            )
-        },
-    )
-    assert t3.status_code == 200
-    t3_ws = _parse_sse_frames(t3.text)[-1][1]
-    assert t3_ws["session"]["status"] == "completed"
-    assert t3_ws["active_blockers"] == []
-    assert t3_ws["saved_brief"] is not None
-    assert t3_ws["saved_brief"]["verdict"]["primary_call"] == "Mixed — Watch Closely"
-    assert t3_ws["saved_brief"]["verdict"]["is_baseline_snapshot"] is False
+    r_lab, r_room = asyncio.run(asyncio.wait_for(_both(), timeout=20))
+    assert r_lab.status_code == 200 and r_room.status_code == 200
+    assert len(seen) == 2
+    lab_turn = parse_sse(r_lab.text)[-1][1]["turn"]
+    room_turn = parse_sse(r_room.text)[-1][1]["turn"]
+    assert lab_turn["question"] == "Lab question?"
+    assert room_turn["question"] == "Lesson question?"
+    assert lab_turn["answer"]["say"] != room_turn["answer"]["say"]
 
-    # Briefs endpoint & catalog reflect completed status, and model_calls log both tutor and tutor_deep sites.
-    briefs_after = lab_client.get("/api/labs/briefs").json()["briefs"]
-    assert any(b["brief_id"] == t3_ws["saved_brief"]["brief_id"] for b in briefs_after)
-    catalog_after = lab_client.get("/api/labs").json()
-    lab11_after = next(item for item in catalog_after["labs"] if item["lab"]["lab_id"] == "lab.1_1")
-    assert lab11_after["completed"] is True
+    # Storage stays strictly separated and sequential replays return each stream's own reply.
+    assert [row["question"] for row in lab.room.rows("classroom_turns")] == ["Lesson question?"]
+    assert [t["question"] for t in lab.get().json()["talk"]["steps"]] == ["Lab question?"]
 
-    from persistence.model_calls import list_model_calls
+    lab_replay = lab.ask(message="Lab question?", client_turn_id="shared-1")
+    room_replay = lab.room.ask(AFTER_CASH, message="Lesson question?", client_turn_id="shared-1")
+    assert len(seen) == 2
+    assert lab_replay[-1][1]["turn"]["answer"] == lab_turn["answer"]
+    assert room_replay[-1][1]["turn"]["answer"] == room_turn["answer"]
 
-    calls = list_model_calls(lab_client.app.state.db, limit=20)  # type: ignore[attr-defined]
-    sites = {c.call_site for c in calls}
-    assert "tutor" in sites
-    assert "tutor_deep" in sites
+
+def test_lab_same_client_turn_id_across_tickers_does_not_replay_wrong_company(
+    lab: Lab, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen = fake_model(monkeypatch, reply_json("Costco cash figure."), reply_json("NVIDIA cash figure."))
+    cost = lab.ask(ticker="COST", message="What about cash?", client_turn_id="same-id")
+    nvda = lab.ask(ticker="NVDA", message="What about cash?", client_turn_id="same-id")
+    assert len(seen) == 2
+    assert cost[-1][1]["turn"]["answer"]["say"] == ["Costco cash figure."]
+    assert nvda[-1][1]["turn"]["answer"]["say"] == ["NVIDIA cash figure."]

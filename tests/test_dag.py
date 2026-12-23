@@ -1,14 +1,10 @@
-"""Tests for Concept DAG loading, acyclicity, unlock gating, adaptive frontier walk, and weave checks."""
+"""The map of ideas: it loads, has no circles, and never points backward."""
 
 import pytest
 
 from core.dag import BackwardEdgeError, ConceptGraph, CycleError, UnknownConceptError
-from core.domain import Concept, ConceptEdge, Mastery, Objective, Session
+from core.domain import Concept, ConceptEdge
 from core.loader import load_concept_graph, load_curriculum, load_tracks
-
-
-def _mastery(concept_id: str, level: str) -> Mastery:
-    return Mastery(user_id="user.tester", concept_id=concept_id, level=level)  # type: ignore[arg-type]
 
 
 def test_tracks_seed_loads_all_seven_ordered_tracks() -> None:
@@ -52,73 +48,6 @@ def test_real_track_1_and_3_dag_loads_and_topologically_sorts() -> None:
         and graph.get(e.dependent_id).track_id == "track.3_foundations"
     ]
     assert len(cross_track) >= 3
-
-
-def test_session_unlock_gating_at_working_mastery() -> None:
-    graph = load_concept_graph()
-    session = Session(
-        session_id="session.t3_wacc",
-        module_id="module.t3_hurdle",
-        track_id="track.3_foundations",
-        order=4,
-        title="Assembling WACC",
-        summary="Blend cost of equity and after-tax cost of debt by market weights.",
-        lesson_id="lesson.t3_wacc",
-        objective_ids=["obj.compute_wacc"],
-        callbacks=["concept.risk_free_rate"],
-    )
-    objectives = [
-        Objective(
-            objective_id="obj.compute_wacc",
-            session_id=session.session_id,
-            description="Compute WACC using market weights and defend every input.",
-            concept_ids=["concept.wacc"],
-            critical=True,
-            outcome_ref=4,
-        )
-    ]
-
-    unlockable, missing = graph.is_session_unlockable(session, objectives, {})
-    assert unlockable is False
-    assert "concept.cost_of_equity" in missing
-    assert "concept.risk_free_rate" in missing
-    assert "concept.bond_basics" in missing
-
-    prereqs = graph.prerequisites_of("concept.wacc", recursive=True)
-    # Only 'introduced' is still insufficient (< working).
-    partial = {cid: _mastery(cid, "introduced") for cid in prereqs}
-    unlockable_intro, missing_intro = graph.is_session_unlockable(session, objectives, partial)
-    assert unlockable_intro is False
-    assert len(missing_intro) == len(prereqs)
-
-    # All prerequisites at 'working' or 'solid' unlocks the session.
-    ready = {cid: _mastery(cid, "working" if idx % 2 == 0 else "solid") for idx, cid in enumerate(prereqs)}
-    unlockable_ready, missing_ready = graph.is_session_unlockable(session, objectives, ready)
-    assert unlockable_ready is True
-    assert missing_ready == []
-
-
-def test_adaptive_frontier_walk_bottoms_out_at_actual_user_gap() -> None:
-    """§5.2: 'I don't get WACC' walks up the DAG to the deepest unmastered prerequisite."""
-    graph = load_concept_graph()
-
-    # Complete novice: frontier includes foundational roots all the way up to WACC.
-    novice_path = graph.find_frontier("concept.wacc", {})
-    assert novice_path[-1] == "concept.wacc"
-    assert "concept.time_value_of_money" in novice_path
-    assert "concept.bond_basics" in novice_path
-    assert "concept.risk_free_rate" in novice_path
-    assert "concept.cost_of_equity" in novice_path
-    assert novice_path.index("concept.bond_basics") < novice_path.index("concept.risk_free_rate")
-    assert novice_path.index("concept.risk_free_rate") < novice_path.index("concept.cost_of_equity")
-
-    # User who already knows every prerequisite EXCEPT risk_free_rate & cost_of_equity:
-    # frontier stops cleanly at risk_free_rate and skips already-working bond_basics / TVM.
-    all_wacc_prereqs = graph.prerequisites_of("concept.wacc", recursive=True)
-    gaps = {"concept.risk_free_rate", "concept.cost_of_equity"}
-    partial_mastery = {cid: _mastery(cid, "working") for cid in all_wacc_prereqs if cid not in gaps}
-    targeted_path = graph.find_frontier("concept.wacc", partial_mastery)
-    assert targeted_path == ["concept.risk_free_rate", "concept.cost_of_equity", "concept.wacc"]
 
 
 def test_dag_rejects_cycles_and_unknown_concepts() -> None:
@@ -178,71 +107,6 @@ def test_dag_rejects_cycles_and_unknown_concepts() -> None:
         )
 
 
-def test_validate_session_callbacks_enforces_weave_rule() -> None:
-    graph = load_concept_graph()
-    s1 = Session(
-        session_id="session.t1_s1",
-        module_id="module.t1_core",
-        track_id="track.1_accounting",
-        order=1,
-        title="The Three Statements",
-        summary="Overview of the financial statements.",
-        lesson_id="lesson.t1_s1",
-        objective_ids=["obj.t1_s1"],
-        callbacks=[],
-    )
-    s2_missing_cb = Session(
-        session_id="session.t1_s2",
-        module_id="module.t1_core",
-        track_id="track.1_accounting",
-        order=2,
-        title="Accrual vs Cash",
-        summary="Why profit differs from cash.",
-        lesson_id="lesson.t1_s2",
-        objective_ids=["obj.t1_s2"],
-        callbacks=[],
-    )
-    s2_valid = s2_missing_cb.model_copy(update={"callbacks": ["concept.income_statement"]})
-
-    assert graph.validate_session_callbacks([s1, s2_valid]) == []
-    errors = graph.validate_session_callbacks([s1, s2_missing_cb])
-    assert len(errors) == 1
-    assert "must declare at least one callback" in errors[0]
-
-    # Cross-track forward callback (e.g., Track 4 calling back a Track 5 concept) must be rejected (T3).
-    s_t4 = Session(
-        session_id="session.t4_bad",
-        module_id="module.t4_core",
-        track_id="track.4_corporate_finance",
-        order=1,
-        title="Corporate Finance Intro",
-        summary="Intro.",
-        lesson_id="lesson.t4_bad",
-        objective_ids=["obj.t4_bad"],
-        callbacks=["concept.intrinsic_value_foundation"],
-    )
-    s_t5 = Session(
-        session_id="session.t5_later",
-        module_id="module.t5_core",
-        track_id="track.5_valuation",
-        order=1,
-        title="Intrinsic Valuation",
-        summary="Introduces DCF.",
-        lesson_id="lesson.t5_later",
-        objective_ids=["obj.t5_later"],
-        callbacks=["concept.wacc"],
-    )
-    cross_errors = graph.validate_session_callbacks([s_t4, s_t5])
-    assert any("forward callback" in err for err in cross_errors)
-
-
-def test_full_curriculum_has_zero_forward_callbacks_globally() -> None:
-    """T3: Every callback across all 163 sessions must reference an earlier concept globally."""
-    catalog = load_curriculum()
-    errors = catalog.concept_graph.validate_session_callbacks(catalog.sessions)
-    assert errors == []
-
-
 def test_seven_class_dag_spine_repairs_class_4_and_bridges_classes_1_through_7() -> None:
     """Repaired 7-Class DAG moves CRP & synthetic Kd to Class 4, rewires Class 3 Kd(1-t), and bridges T1 -> T7."""
     catalog = load_curriculum()
@@ -296,9 +160,9 @@ def test_seven_class_dag_spine_repairs_class_4_and_bridges_classes_1_through_7()
     for n in range(1, 7):
         assert (n, n + 1) in adjacent_pairs, f"Missing direct forward bridge from Class {n} to Class {n + 1}"
 
-    t1_concepts = [c.concept_id for c in graph.all_concepts() if track_num(c.concept_id) == 1]
-    reachable_from_t1: set[str] = set()
-    for cid in t1_concepts:
-        reachable_from_t1.update(graph.dependents_of(cid, recursive=True))
+    reachable_from_t1 = {c.concept_id for c in graph.all_concepts() if track_num(c.concept_id) == 1}
+    for cid in graph.topological_order():
+        if reachable_from_t1.intersection(graph.direct_prerequisites(cid)):
+            reachable_from_t1.add(cid)
     assert {track_num(cid) for cid in reachable_from_t1} == {1, 2, 3, 4, 5, 6, 7}
     assert "concept.capstone_business_valuation" in reachable_from_t1

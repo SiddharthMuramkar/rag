@@ -1,0 +1,572 @@
+{
+ "session_id": "session.6_36_continuity_consistency",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Do last year's winners win again?",
+   "concept_ids": [
+    "concept.passive_and_alternative_investing"
+   ],
+   "opening": [
+    "A restaurant that was great last year is usually great this year. So when a magazine lists last year's best funds, picking from the top feels safe.",
+    "If winning takes skill, last year's winners stay on top. If it's luck, the order gets shuffled.",
+    "In real life, about a quarter of the best funds were on top again. Turn the skill down until these 48 match."
+   ],
+   "simpler": "The boat that brought in the most fish last year: did her captain know more, or did the fish happen to swim past? Look at this year. Of last year's top four boats, one is near the top, two are in the middle and one is almost last. If it were skill, you'd see the same names again.",
+   "scene": {
+    "title": "48 made-up funds, last year and this year",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "skill",
+      "label": "How much of it is skill",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.1,
+      "start": 0.8,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "luck",
+      "formula": "sqrt(1-skill^2)"
+     },
+     {
+      "id": "zs",
+      "formula": "[0.708, 0.776, 0.849, 0.927, 1.01, 1.101, 1.203, 1.318, 1.454, 1.625, 1.863, 2.311]"
+     },
+     {
+      "id": "ls",
+      "formula": "[-0.184, -0.642, -1.101, 0.402, -1.01, 1.318, -0.46, 1.203, 1.863, 0.026, 0.518, -0.927]"
+     },
+     {
+      "id": "again",
+      "formula": "sum(each(j,0,11,if(skill*at(zs,j)+luck*at(ls,j)>0.6748,1,0)))"
+     }
+    ],
+    "view": {
+     "kind": "scatter",
+     "x": {
+      "label": "Place last year (100 is best)",
+      "lo": "0",
+      "hi": "100",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Place this year. Above the line is on top again.",
+      "lo": "0",
+      "hi": "100",
+      "fmt": "n"
+     },
+     "spots": [
+      {
+       "x": "76.04",
+       "y": "100*ncdf(skill*0.708+luck*-0.184)",
+       "tone": "blue"
+      },
+      {
+       "x": "78.12",
+       "y": "100*ncdf(skill*0.776+luck*-0.642)",
+       "tone": "blue"
+      },
+      {
+       "x": "80.21",
+       "y": "100*ncdf(skill*0.849+luck*-1.101)",
+       "tone": "blue"
+      },
+      {
+       "x": "82.29",
+       "y": "100*ncdf(skill*0.927+luck*0.402)",
+       "tone": "blue"
+      },
+      {
+       "x": "84.38",
+       "y": "100*ncdf(skill*1.01+luck*-1.01)",
+       "tone": "blue"
+      },
+      {
+       "x": "86.46",
+       "y": "100*ncdf(skill*1.101+luck*1.318)",
+       "tone": "blue"
+      },
+      {
+       "x": "88.54",
+       "y": "100*ncdf(skill*1.203+luck*-0.46)",
+       "tone": "blue"
+      },
+      {
+       "x": "90.62",
+       "y": "100*ncdf(skill*1.318+luck*1.203)",
+       "tone": "blue"
+      },
+      {
+       "x": "92.71",
+       "y": "100*ncdf(skill*1.454+luck*1.863)",
+       "tone": "blue"
+      },
+      {
+       "x": "94.79",
+       "y": "100*ncdf(skill*1.625+luck*0.026)",
+       "tone": "blue"
+      },
+      {
+       "x": "96.88",
+       "y": "100*ncdf(skill*1.863+luck*0.518)",
+       "tone": "blue"
+      },
+      {
+       "x": "98.96",
+       "y": "100*ncdf(skill*2.311+luck*-0.927)",
+       "label": "Last year's winner",
+       "tone": "amber"
+      }
+     ],
+     "cloud": {
+      "count": 36,
+      "x": "(i-0.5)/0.48",
+      "y": "100*ncdf(skill*nq((i-0.5)/48)+luck*nq((at([30, 20, 45, 3, 15, 29, 35, 17, 31, 33, 26, 38, 4, 28, 14, 18, 6, 22, 42, 36, 12, 1, 48, 46, 10, 19, 37, 40, 11, 41, 24, 27, 2, 23, 39, 5],i-1)-0.5)/48))"
+     },
+     "fit": {
+      "slope": "0",
+      "base": "75",
+      "misses": false
+     }
+    },
+    "say": [
+     {
+      "when": "skill==0",
+      "text": "**This is what real life looks like.** With no skill at all, 3 of last year's best 12 are on top again."
+     },
+     {
+      "when": "skill==1",
+      "text": "Pure skill. **All 12** of last year's best are on top again, and nobody ever changes places."
+     },
+     {
+      "text": "Of last year's best 12, on the right, **{again|n}** are on top again. In real life it's about 3."
+     }
+    ],
+    "task": {
+     "text": "Turn the skill down until only 3 are on top again.",
+     "done": "again<=3"
+    }
+   },
+   "question": {
+    "prompt": "A fund came first out of 200 last year, and its ads are everywhere. Going by the real numbers, what should you expect from it next year?",
+    "choices": [
+     {
+      "text": "It could finish anywhere, first or last",
+      "reply": "Right. Of last year's best quarter, about 1 in 4 stayed there, and about 1 in 4 fell to the worst quarter. Managers who bet big tend to land at one end or the other.",
+      "correct": true
+     },
+     {
+      "text": "It'll probably finish near the top again",
+      "reply": "That's how it goes with restaurants. With funds, about 1 in 4 of the best quarter stay there, which is what luck alone would give. Turn the skill to zero and see where last year's winner lands.",
+      "correct": false
+     },
+     {
+      "text": "It'll probably do badly, to even things out",
+      "reply": "It feels fair that luck should even out. But luck doesn't keep score. After a lucky year, the next one starts fresh.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say how much last year's result tells you about a fund's next year.",
+   "notes": "His table for 2022 to 2024 sorts funds into four groups each year. Of the best group, 25.5% were best again, 25.7% fell to the worst group and 15.2% were merged or closed. Of the worst group, 10.6% stayed worst. Pure luck gives 25%, he says. None of the four rows adds up to 100 (94, 78, 94 and 89), and the slide doesn't say why, so we only use the figures above. He calls these transition probabilities. The 48 dots are a model of ours: 'skill' sets how closely this year's order follows last year's. At zero, 3 of 12 repeat, which is 25%. Big bets explain the big jumps: right puts you at the top, and wrong puts you at the bottom.",
+   "clip": {
+    "video_id": "mQefuvnTuzI",
+    "start": 80,
+    "end": 211,
+    "title": "Session 36 (of 42): More on Investor Performance - Continuity and Consistency"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Why can't all the experts beat the market?",
+   "concept_ids": [
+    "concept.passive_and_alternative_investing",
+    "concept.trading_costs_and_taxes"
+   ],
+   "opening": [
+    "Three friends play cards. At midnight, one is $60 up. You don't need to ask about the other two. Between them, they're $60 down.",
+    "Picking shares works that way too. Put all the pickers together and you've got the market itself, so on average they make what it makes. Say that's 10%.",
+    "One picker can only get ahead if others fall behind. Let Ann win, and see what it takes to move the average."
+   ],
+   "simpler": "Three boats share a bay with 30 fish in it. If one catches 16, the other two get 14 between them. On average it's always ten each. Then all three pay a lookout one fish each. There are still only 30 fish. Now they average nine.",
+   "scene": {
+    "title": "Three people pick shares. One owns an index fund.",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "win",
+      "label": "How far Ann beats the market",
+      "min": 0.0,
+      "max": 0.1,
+      "step": 0.02,
+      "start": 0.04,
+      "fmt": "%"
+     },
+     {
+      "type": "switch",
+      "id": "costs",
+      "label": "Take off what picking costs",
+      "start": false
+     }
+    ],
+    "values": [
+     {
+      "id": "cost",
+      "formula": "0.01*costs"
+     },
+     {
+      "id": "ann",
+      "formula": "0.1+win-cost"
+     },
+     {
+      "id": "other",
+      "formula": "0.1-win/2-cost"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Ann",
+       "value": "ann",
+       "tone": "green"
+      },
+      {
+       "label": "Ben",
+       "value": "other",
+       "tone": "slate"
+      },
+      {
+       "label": "Cal",
+       "value": "other",
+       "tone": "slate"
+      },
+      {
+       "label": "Their average",
+       "value": "(ann+2*other)/3",
+       "tone": "amber"
+      },
+      {
+       "label": "Index fund",
+       "value": "0.1",
+       "tone": "blue"
+      }
+     ],
+     "fmt": "%",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "cost>0",
+      "text": "Picking costs each of them 1%. **Now they average 9%, however well Ann does.** The index fund makes 10%."
+     },
+     {
+      "when": "win==0",
+      "text": "Nobody's ahead and nobody's behind. **All three make what the market makes.**"
+     },
+     {
+      "when": "win>=0.08",
+      "text": "Ann is up to {ann|%}, so Ben and Cal are down to {other|%}. **Their average still hasn't moved.**"
+     },
+     {
+      "text": "Ann makes {ann|%}, because Ben and Cal make {other|%}. **The three of them average 10%.**"
+     }
+    ],
+    "task": {
+     "text": "Make the pickers' average move.",
+     "done": "cost>0"
+    }
+   },
+   "question": {
+    "prompt": "A fund company's slogan says, \"If everyone used our experts, everyone would beat the market.\" What's the problem with it?",
+    "choices": [
+     {
+      "text": "Nothing, if the experts are good enough",
+      "reply": "Better experts can help one person beat another. They can't lift everyone above the average, because everyone is what the average is made of.",
+      "correct": false
+     },
+     {
+      "text": "There aren't enough good experts for everyone",
+      "reply": "Give each person a genius and it still couldn't work. The geniuses would be trading against each other. Push Ann up in the picture and watch who pays.",
+      "correct": false
+     },
+     {
+      "text": "Everyone put together is the market",
+      "reply": "Right. For somebody to be ahead, somebody has to be behind. Take off the experts' pay, and everyone together ends up a little below the market. All that hunting does help to keep prices right. The average hunter isn't paid for it.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can explain why the average professional can't beat the market, however clever they are.",
+   "notes": "The argument is Bill Sharpe's, and Prof. Damodaran repeats it: as a group, active managers have to trail the market, because together they hold it and they pay to trade. Ann, Ben and Cal are invented, with equal savings, and so are the 10% and the 1%. He says trading cost funds about 1% at the end of the 1990s and about 0.7% now, against close to zero for index funds. Managers' pay and taxes come on top. In any year somebody wins; the trouble is knowing who beforehand. If a learner asks who keeps prices right once everyone buys index funds, lesson 7 step 3 has the other end of it: hunters make prices right, so a market needs them.",
+   "clip": {
+    "video_id": "mQefuvnTuzI",
+    "start": 524,
+    "end": 579,
+    "title": "Session 36 (of 42): More on Investor Performance - Continuity and Consistency"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "What should you check before you buy a fund?",
+   "concept_ids": [
+    "concept.passive_and_alternative_investing",
+    "concept.trading_costs_and_taxes"
+   ],
+   "opening": [
+    "One study asked an odd question. Say every fund had kept the shares it owned on January 1, and its managers had stayed home all year. How would it have done?",
+    "Better, in most cases. All that buying and selling cost more than it brought in.",
+    "So a fund's costs, and how busy it is, tell you more than last year's result. Try it on these six facts."
+   ],
+   "simpler": "Two people set out crab pots at dusk. One leaves hers alone until morning. The other keeps pulling his up to check, moving them somewhere better, then moving them back. By morning she has a dozen crabs. He has four, and wet sleeves.",
+   "scene": {
+    "title": "Six facts from one fund's page",
+    "controls": [],
+    "values": [],
+    "view": {
+     "kind": "sort",
+     "buckets": [
+      {
+       "id": "use",
+       "label": "Worth knowing",
+       "hint": "It lasts, and it hits your money",
+       "tone": "green"
+      },
+      {
+       "id": "skip",
+       "label": "Don't lean on it",
+       "hint": "Sounds good, tells you little",
+       "tone": "slate"
+      }
+     ],
+     "cards": [
+      {
+       "text": "It was last year's best fund",
+       "bucket": "skip",
+       "why": "About 1 in 4 of the best are best again. Luck alone would give you that."
+      },
+      {
+       "text": "It costs 1.2% a year",
+       "bucket": "use",
+       "why": "That comes off every year, whatever the shares do."
+      },
+      {
+       "text": "It has a five-star rating",
+       "bucket": "skip",
+       "why": "Stars say a little about the future. But top-rated funds often charge more, which can eat up the difference."
+      },
+      {
+       "text": "It swaps nearly all its shares every year",
+       "bucket": "use",
+       "why": "Busy funds pay more to trade, and they've kept less for it."
+      },
+      {
+       "text": "It says it'll protect you in a crash",
+       "bucket": "skip",
+       "why": "In four of the six big falls Prof. Damodaran checked, the average picked fund lost more than the market."
+      },
+      {
+       "text": "It keeps changing the kind of shares it buys",
+       "bucket": "use",
+       "why": "Funds that switch style have cost more and earned less than funds that stick to one."
+      }
+     ]
+    },
+    "say": [
+     {
+      "text": "The dull facts come back **every year**. The exciting ones mostly don't."
+     }
+    ]
+   },
+   "question": {
+    "prompt": "Fund A made 30% last year, has five stars, and swaps most of its shares every year. Fund B made 18%, costs very little and hardly trades. The market made 20%. You're saving for 20 years. What should weigh the most?",
+    "choices": [
+     {
+      "text": "B's low cost and how little it trades",
+      "reply": "Right. Costs and trading come back every year, so they're the facts that last. One year's result, good or bad, mostly shows how the luck fell.",
+      "correct": true
+     },
+     {
+      "text": "B's 18%, because it trailed the market",
+      "reply": "It did trail, by 2%. That's one year, and one year is mostly luck either way. Look for the facts that'll still be true next year.",
+      "correct": false
+     },
+     {
+      "text": "A's 30%, because it beat the market by so much",
+      "reply": "It's a great year. But only about 1 in 4 of a year's best funds are among the best the next year. The heavy trading will be back, though, and so will its cost.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can open a fund's page and go straight to what it costs and how much it trades.",
+   "notes": "The study compared each fund's real return with what its January 1 holdings would have made untouched. For the most part the untouched ones did better, and the busier the fund, the bigger the loss. He gives no figures. His advice: more than stars or last year's result, look at the trading cost. His five reasons funds trail: trading costs, no core philosophy, too much activity, holding cash at bad moments, and following the herd. Crashes: funds lost more than the market in four of six; 1987 was an exception. Style: a study of 1991 to 2000. Stars: some predictive power since a 2002 overhaul. Swapping shares is called turnover.",
+   "clip": {
+    "video_id": "mQefuvnTuzI",
+    "start": 738,
+    "end": 785,
+    "title": "Session 36 (of 42): More on Investor Performance - Continuity and Consistency"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Winners do stay hot, for a little while",
+   "text": "There is one hint of skill. Researchers found that funds that won one year were a bit more likely to win the next. In 1975, about 74 of every 100 winners won again, when luck would give you 50. They call it a hot hand. Look over more years, and it cools.",
+   "clip": {
+    "video_id": "mQefuvnTuzI",
+    "start": 332,
+    "end": 407,
+    "title": "Session 36 (of 42): More on Investor Performance - Continuity and Consistency"
+   }
+  },
+  {
+   "title": "Then there's the tax bill",
+   "text": "Each time a fund sells shares at a profit, its owners may owe tax. An index fund hardly ever sells, so more of the gain stays with you. Prof. Damodaran compared five big index funds with ten big funds that pick. The index funds were ahead before tax, and further ahead after it.",
+   "clip": {
+    "video_id": "mQefuvnTuzI",
+    "start": 647,
+    "end": 681,
+    "title": "Session 36 (of 42): More on Investor Performance - Continuity and Consistency"
+   }
+  },
+  {
+   "title": "Dressing up before the photo",
+   "text": "Every few months, funds show their clients what they own. Right before that day, some sell the shares that did badly and buy the ones that did well. It's too late to gain anything. It makes the list look clever. Managers also copy each other, because nobody gets fired for doing what everyone else did.",
+   "clip": {
+    "video_id": "mQefuvnTuzI",
+    "start": 842,
+    "end": 876,
+    "title": "Session 36 (of 42): More on Investor Performance - Continuity and Consistency"
+   }
+  },
+  {
+   "title": "Easy on paper",
+   "text": "Researchers have found dozens of patterns that seem to beat the market. Professionals know them all, and most still fall behind. It's much harder to do for real than on paper, Prof. Damodaran says. Even Warren Buffett, the most famous picker of all, tells people who ask him to buy an index fund.",
+   "clip": {
+    "video_id": "mQefuvnTuzI",
+    "start": 876,
+    "end": 960,
+    "title": "Session 36 (of 42): More on Investor Performance - Continuity and Consistency"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Funds are sorted into four equal groups each year, from best to worst. Suppose the results are pure luck. How many of last year's best group would you expect to find in the best group this year?",
+   "choices": [
+    {
+     "text": "None of them",
+     "reply": "That would mean a good year causes a bad one. Pure luck has no memory, so some of them get lucky twice.",
+     "correct": false
+    },
+    {
+     "text": "1 in 4",
+     "reply": "Right. If only luck counts, they spread evenly over the four groups. The real number was about 1 in 4 too.",
+     "correct": true
+    },
+    {
+     "text": "1 in 2",
+     "reply": "Half would mean last year's place helped a lot. With pure luck, last year doesn't matter, and there are four groups to land in.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "A big company ranks its 40 sales teams every year. The top ten are almost all different each time. What does that suggest?",
+   "choices": [
+    {
+     "text": "The ranking mostly measures luck",
+     "reply": "Right. If some teams were really better, you'd keep seeing them near the top. When the names keep changing, chance is doing most of the work.",
+     "correct": true
+    },
+    {
+     "text": "The best teams get lazy after a good year",
+     "reply": "It's a tempting story. But the worst teams change places too, and nobody calls that a rest. Chance explains both.",
+     "correct": false
+    },
+    {
+     "text": "It should rank them more often",
+     "reply": "More rankings would give you more lists of lucky teams. Counting luck more often doesn't turn it into skill.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Every shop on a street hires an ad agency to win customers from the others. The number of shoppers stays the same. How do the shops do, on average?",
+   "choices": [
+    {
+     "text": "A little better, because they all advertise now",
+     "reply": "One shop could gain that way. When they all do it, they're fighting over the same shoppers.",
+     "correct": false
+    },
+    {
+     "text": "A little worse, because they all paid the agency",
+     "reply": "Right. What one shop gains, another loses. Everyone has a new bill, and no new shoppers came to pay it.",
+     "correct": true
+    },
+    {
+     "text": "The same, because it all cancels out",
+     "reply": "The gains and losses do cancel out. The agency's bill doesn't.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A researcher takes what a fund made last year, and subtracts what it would have made if nobody had touched it since January 1. She gets a number below zero. What does it tell her?",
+   "choices": [
+    {
+     "text": "The whole market fell last year",
+     "reply": "A falling market would pull both numbers down. The difference between them is only about the trading.",
+     "correct": false
+    },
+    {
+     "text": "The fund lost money last year",
+     "reply": "It may have made plenty. The number only compares it with the same fund left alone.",
+     "correct": false
+    },
+    {
+     "text": "The year's trading did more harm than good",
+     "reply": "Right. Left alone, the fund would have done better. Prof. Damodaran says that's what studies find for most of them.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "A fund writes to you: \"Our team made 900 trades for you last year.\" How should you take that?",
+   "choices": [
+    {
+     "text": "As good news, because they're working hard",
+     "reply": "In most jobs, busy is good. Here the bill for being busy comes out of your savings.",
+     "correct": false
+    },
+    {
+     "text": "As a warning, because every trade has a cost",
+     "reply": "Right. On average, the more a fund trades, the less its owners keep. You'd want to know what those 900 trades cost.",
+     "correct": true
+    },
+    {
+     "text": "As good news, because more trades win more",
+     "reply": "Each trade could win or lose. The cost is the only part you can be sure of, and it comes 900 times.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

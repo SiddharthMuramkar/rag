@@ -1,8 +1,8 @@
-"""Internal system words that must never reach a learner, with plain replacements (§5.3).
+"""Words of our own machinery that must never reach a learner, each with the plain word to say instead.
 
 Each pattern copies the matching rule in the "system" tier of web/src/copy/bannedJargon.json.
 tests/test_plain_copy.py keeps the two lists in step; the backend never reads files under web/.
-"beat" and "session" are deliberately absent: Damodaran's own course text uses them.
+"beat" and "session" are left out on purpose: Damodaran uses them himself.
 """
 
 from __future__ import annotations
@@ -36,44 +36,8 @@ class InternalTerm:
 INTERNAL_TERMS: tuple[InternalTerm, ...] = (
     InternalTerm("corpus", r"\bcorp(us|ora)\b", False, {"corpus": "course", "corpora": "course"}, "course"),
     InternalTerm("chunk-id", r"\bchunk_ids?\b", False, {"chunk_id": "source", "chunk_ids": "sources"}, "source"),
-    InternalTerm(
-        "tool-names",
-        r"\b(retrieve_source|mount_widget)\b",
-        False,
-        {"retrieve_source": "the course notes", "mount_widget": "the picture"},
-        "the course notes",
-    ),
-    InternalTerm("tutor-turn", r"\bTutorTurns?\b", False, {"tutorturn": "reply", "tutorturns": "replies"}, "reply"),
+    InternalTerm("tool-names", r"\b(look_up|work_out)\b", False, {"look_up": "look up", "work_out": "work out"}),
     InternalTerm("widget", r"\bwidgets?\b", False, {"widget": "picture", "widgets": "pictures"}, "picture"),
-    InternalTerm(
-        "widget-names",
-        (
-            r"\b(ClinicInvoice|StatementExplorer|StatementSorter|AccrualVsCash|TimeValueLine|"
-            r"BondBuilder|RiskFreePicker|CountryRiskMap|CostOfEquityBuilder|WaccAssembler|"
-            r"CashFlowWaterfall|ValuationModel|SensitivityTornado|MultiplesComparator|"
-            r"RatioDrilldown|ConceptMap)\b"
-        ),
-        True,
-        {
-            "clinicinvoice": "clinic invoice picture",
-            "statementexplorer": "statement explorer",
-            "statementsorter": "statement sorter",
-            "accrualvscash": "accrual vs. cash picture",
-            "timevalueline": "time value picture",
-            "bondbuilder": "bond builder",
-            "riskfreepicker": "risk-free rate picture",
-            "countryriskmap": "country risk map",
-            "costofequitybuilder": "cost of equity builder",
-            "waccassembler": "WACC assembler",
-            "cashflowwaterfall": "cash flow waterfall",
-            "valuationmodel": "valuation model",
-            "sensitivitytornado": "sensitivity chart",
-            "multiplescomparator": "multiples comparator",
-            "ratiodrilldown": "ratio explorer",
-            "conceptmap": "concept map",
-        },
-        "picture",
-    ),
     InternalTerm("relevance-floor", r"\brelevance floor\b", False, {"relevance floor": "course coverage"}, "course"),
 )
 
@@ -86,10 +50,3 @@ def find_internal_terms(text: str) -> list[str]:
             if match.group(0) not in found:
                 found.append(match.group(0))
     return found
-
-
-def replace_internal_terms(text: str) -> str:
-    """Swap every internal word in ``text`` for its plain stand-in (used only as a last resort)."""
-    for term in INTERNAL_TERMS:
-        text = term.regex.sub(term.substitute, text)
-    return text

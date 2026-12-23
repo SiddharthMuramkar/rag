@@ -147,12 +147,6 @@
   "labs": [
     {
       "lab_id": "lab.1_1",
-      "track_id": "track.1_accounting",
-      "class_number": 1,
-      "after_session_id": "session.1_04a_cashflow_statements_illustrations",
-      "title": "Follow the Cash: Is This Profit Real?",
-      "summary": "Reconcile audited Net Income against Operating Cash Flow, CapEx, Headline Free Cash Flow, payout funding, and the Balance Sheet cash bridge on your Anchor Company versus its fixed Class 1 contrast peer (strictly 1_00-1_04a concepts).",
-      "is_class_gate": false,
       "allowed_concept_ids": [
         "concept.accounting_identity",
         "concept.three_statement_links",
@@ -168,17 +162,10 @@
         "concept.debt_vs_equity",
         "concept.cash_flow_statement",
         "concept.capex_and_reinvestment"
-      ],
-      "starter_macro": "lab_workspace"
+      ]
     },
     {
       "lab_id": "lab.1_2",
-      "track_id": "track.1_accounting",
-      "class_number": 1,
-      "after_session_id": "session.1_06a_financial_ratios_illustrations",
-      "title": "First-Pass Stock Screen: Would You Lend To or Own This Business?",
-      "summary": "Clean up Basis A vs. Basis B leases and debt, capitalize R&D, adjust FCF for SBC/RSU taxes, evaluate ROE/ROIC and all-in interest coverage, and stress-test a -20% revenue shock before committing a Lender + Owner Decision Brief.",
-      "is_class_gate": true,
       "allowed_concept_ids": [
         "concept.accounting_identity",
         "concept.three_statement_links",
@@ -198,8 +185,7 @@
         "concept.effective_vs_marginal_tax",
         "concept.accounting_ratios",
         "concept.roe_and_roic"
-      ],
-      "starter_macro": "lab_workspace"
+      ]
     }
   ],
   "companies": [

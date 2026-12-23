@@ -1,4 +1,4 @@
-"""Stage 3 (Enrich): attach concept tags, prerequisites, difficulty, and embedding text (§7.2, §7.3)."""
+"""Stage 3 (Enrich): attach concept tags, prerequisites, difficulty, and embedding text."""
 
 from collections import defaultdict
 from collections.abc import Sequence
@@ -79,7 +79,7 @@ def enrich_segments(
 
         prereq_set: set[ConceptId] = set()
         for cid in concept_ids:
-            prereq_set.update(graph.prerequisites_of(cid, recursive=False))
+            prereq_set.update(graph.direct_prerequisites(cid))
         prereqs = sorted(prereq_set - set(concept_ids))
         difficulty = _compute_difficulty(segment, concept_ids, graph)
         text_for_embedding = _build_embedding_text(segment, concept_ids, graph)

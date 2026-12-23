@@ -1,0 +1,493 @@
+{
+ "session_id": "session.5_17_book_value_multiples",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Why a $200,000 clinic can sell for $250,000",
+   "concept_ids": [
+    "concept.roe_and_roic",
+    "concept.value_vs_price"
+   ],
+   "opening": [
+    "Your second clinic cost $200,000 to open, and a buyer offers $250,000. She isn't being kind. It makes $30,000 a year. To make that much elsewhere, at the same risk, she'd need every dollar she's offering.",
+    "What you put in is the accountant's number, the **book value**. What she'll pay is the market's. Divide hers by the accountant's, and you have the **price-to-book ratio**. Change what the clinic makes, and see when the two agree."
+   ],
+   "simpler": "You spend $50 on fabric and sew a dress. If it's lovely, someone pays $120. If it's plain, you might get your $50 back. If it's ugly, you're lucky to get $20. The fabric cost the same each time. Nobody pays for what you spent. They pay for what you made of it.",
+   "scene": {
+    "title": "What a buyer would pay for your second clinic",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "p",
+      "label": "The clinic makes, each year",
+      "min": 6000.0,
+      "max": 60000.0,
+      "step": 3000.0,
+      "start": 30000.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "worth",
+      "formula": "p/12%"
+     }
+    ],
+    "view": {
+     "kind": "bridge",
+     "start": {
+      "label": "You put in",
+      "value": "200000",
+      "tone": "auto"
+     },
+     "moves": [
+      {
+       "label": "{if(p>=24000,\"Good return\",\"Poor return\")|s}",
+       "value": "worth-200000",
+       "tone": "auto"
+      }
+     ],
+     "end_label": "A buyer pays",
+     "fmt": "$"
+    },
+    "say": [
+     {
+      "when": "p==24000",
+      "text": "A buyer wants 12% a year, and $24,000 is exactly that. It's worth **what you put in**, and no more."
+     },
+     {
+      "when": "p<=6000",
+      "text": "It makes {p|$} a year on $200,000. A buyer pays **{worth|$}**, and what you spent doesn't change that."
+     },
+     {
+      "when": "p<24000",
+      "text": "It makes {p|$} a year, and it's worth **{200000-worth|$} less than you put in**. A profit wasn't enough."
+     },
+     {
+      "when": "p>=48000",
+      "text": "It makes {p/200000|%} on what you put in, and buyers want 12%. It's worth **{worth/200000|x} what it cost**."
+     },
+     {
+      "text": "It makes {p|$} a year. A buyer who wants 12% pays {worth|$}, which is **{worth/200000|x2} what you put in**."
+     }
+    ],
+    "task": {
+     "text": "Keep it profitable, but worth less than you put in.",
+     "done": "p<24000"
+    }
+   },
+   "question": {
+    "prompt": "A clothing factory cost its owners $10 million. It makes a small profit every year. A buyer offers $6 million, and they're insulted. After all, it's making money. Who has a point?",
+    "choices": [
+     {
+      "text": "The buyer. It earns too little on $10 million.",
+      "reply": "Right. A buyer who wants 12% a year needs $1.2 million from a $10 million factory. This one makes far less, so it's worth less. A profit has to be big enough for the money that's in there.",
+      "correct": true
+     },
+     {
+      "text": "The owners. Their accounts say $10 million.",
+      "reply": "The accounts record what was put in. That's the past. A buyer pays for what the factory will make from now on, and that isn't much.",
+      "correct": false
+     },
+     {
+      "text": "The owners. A profitable factory is worth its cost.",
+      "reply": "It feels like that should be the least it's worth. But a buyer doesn't pay for what you spent. Slide the clinic's profit down to $15,000 and see what it sells for.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say when a business is worth more than was put into it, and when it's worth less.",
+   "notes": "The course's second clinic: $200,000 to open, $30,000 a year after tax, owners want 12%. Worth = 30,000 / 12% = $250,000, or 1.25 times book value, if it never grows. At $24,000 it's worth exactly $200,000. At $15,000 it's $125,000. The slider stops at $6,000, because a business that makes next to nothing is worth more in pieces; that's two lessons on. Book value is what the owners have put in and left in, after the accountants' yearly adjustments; the lecture is about the owners' part (equity). His way of putting it: companies earning about their cost of equity sell for about book value; above it, for more; below it, for less. The same ratio can be built for the whole company: price of shares plus debt, over book value of both.",
+   "clip": {
+    "video_id": "O8KojGTlz-E",
+    "start": 9,
+    "end": 50,
+    "title": "Session 17: Book Value Multiples"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "$1.23 or $3.33: which bank is the cheap one?",
+   "concept_ids": [
+    "concept.roe_and_roic",
+    "concept.companion_variables_mismatch"
+   ],
+   "opening": [
+    "Deutsche Bank's shares once cost $1.23 for each $1 its owners had put in. At Lloyds it was $3.33. Which was cheap?",
+    "Look at what each $1 earned: about a cent a year at Deutsche Bank, 33 at Lloyds. Now a third, made-up bank is for sale.",
+    "Profit as a share of the owners' money is the **return on equity**. It's price-to-book's partner: never read one without the other. Cut the price and see why."
+   ],
+   "simpler": "A $30 pass gets you into one museum. A $50 pass gets you into twelve. Which one is cheap? Look only at the prices, and you'd take the first. But that's $30 a museum, against about $4. You can't call a price low until you know what you get for it.",
+   "scene": {
+    "title": "Is the bank for sale a bargain?",
+    "controls": [
+     {
+      "type": "switch",
+      "id": "cut",
+      "label": "Cut its price from $3 to $1",
+      "start": false
+     },
+     {
+      "type": "switch",
+      "id": "earn",
+      "label": "It earns 25% a year, not 2%",
+      "start": false
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "map",
+     "x": {
+      "label": "What it earns on the owners' money",
+      "low": "Little",
+      "high": "A lot"
+     },
+     "y": {
+      "label": "Price-to-book",
+      "low": "Low",
+      "high": "High"
+     },
+     "corners": [
+      "Nothing explains it",
+      "Pricey, and earns it",
+      "Cheap for a reason",
+      "A real bargain"
+     ],
+     "points": [
+      {
+       "label": "Deutsche Bank",
+       "x": "0.12",
+       "y": "0.31",
+       "tone": "slate"
+      },
+      {
+       "label": "Lloyds",
+       "x": "0.9",
+       "y": "0.64",
+       "tone": "slate"
+      },
+      {
+       "label": "For sale",
+       "x": "if(earn,0.68,0.36)",
+       "y": "if(cut,0.21,0.58)",
+       "tone": "blue"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "cut and earn",
+      "text": "**A real bargain.** You pay $1, and each $1 in there earns 25 cents a year. Banks like that are hard to find."
+     },
+     {
+      "when": "cut",
+      "text": "**Cheaper, and still no bargain.** Each $1 in there earns only 2 cents a year. The low price has a reason."
+     },
+     {
+      "when": "earn",
+      "text": "It's as pricey as before, and **now it earns its price**: 25 cents a year on each $1. Lloyds was like this."
+     },
+     {
+      "text": "You'd pay $3 for each $1 put in, and it earns 2 cents a year. **Nothing explains a price like that.**"
+     }
+    ],
+    "task": {
+     "text": "Turn the bank for sale into a real bargain.",
+     "done": "cut and earn"
+    }
+   },
+   "question": {
+    "prompt": "Two grocery chains are for sale. Chain A costs half of what its owners put in, and earns 2% a year on that money. Chain B costs twice what its owners put in, and earns 20%. Which one gets you more profit for your money?",
+    "choices": [
+     {
+      "text": "Neither. The prices even it out.",
+      "reply": "Prices do lean that way: B costs more because it earns more. Here they don't lean far enough. A dollar of B costs four times as much, and earns ten times as much.",
+      "correct": false
+     },
+     {
+      "text": "Chain B. Each $1 in it earns more.",
+      "reply": "Right. A dollar of B costs four times as much as a dollar of A, and earns ten times as much. The low price was the expensive one.",
+      "correct": true
+     },
+     {
+      "text": "Chain A. It costs a quarter as much.",
+      "reply": "It does, so your money goes four times as far. But each $1 in it earns a tenth as much. In the picture, cut the price and nothing else, and see which corner the bank lands in.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can look past a low price-to-book and ask what the company earns on its owners' money.",
+   "notes": "Real, from his table of 18 European banks (price-to-book, return on equity): Deutsche Bank 1.23, 1.32%; Lloyds TSB 3.33, 32.84%. We say 'once' because his two classes date that table 2010 and 2013, and some of the banks had merged by then. The bank for sale is invented: $3 and 2%, then $1 and 25%. The corners are his valuation matrix (slide 11), and he calls return on equity the driver variable. For a steady company, price-to-book = (return on equity - growth) / (cost of equity - growth). A low return can be a bad patch that buyers expect to pass, so don't call Deutsche Bank overpriced: its low price fits its low return.",
+   "clip": {
+    "video_id": "O8KojGTlz-E",
+    "start": 549,
+    "end": 592,
+    "title": "Session 17: Book Value Multiples"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "The price looks wrong. Is there a good reason?",
+   "concept_ids": [
+    "concept.companion_variables_mismatch",
+    "concept.peer_group_comparables"
+   ],
+   "opening": [
+    "In January 2010, Prof. Damodaran compared 100 big companies. Mostly, the more one earned on its owners' money, the higher its price-to-book. A handful didn't fit. Were those prices mistakes?",
+    "There may be a reason. People pay more for growth and less for risk, and one lucky year can flatter a company.",
+    "Weigh each price against everything else on the card. If nothing explains a low price, it's worth a closer look."
+   ],
+   "simpler": "Your grandmother goes through the bargain rack one shirt at a time. This one has a stain. That one has lost a button. The next is every bit as cheap, and she can't find anything wrong with it. That's the one she carries to the window for a good look.",
+   "scene": {
+    "title": "Six real companies, names covered. Is the price fair?",
+    "controls": [],
+    "values": [],
+    "view": {
+     "kind": "sort",
+     "buckets": [
+      {
+       "id": "fair",
+       "label": "Makes sense",
+       "hint": "There's a reason",
+       "tone": "slate"
+      },
+      {
+       "id": "high",
+       "label": "Looks too high",
+       "hint": "Nothing explains it",
+       "tone": "red"
+      },
+      {
+       "id": "low",
+       "label": "Looks too low",
+       "hint": "Worth a closer look",
+       "tone": "green"
+      }
+     ],
+     "cards": [
+      {
+       "text": "A bank. Low price. It lost money.",
+       "bucket": "fair",
+       "why": "Its owners' money earned nothing, so people pay little for it. This was Commerzbank."
+      },
+      {
+       "text": "An internet company. Pricey for what it earns. Growing fast.",
+       "bucket": "fair",
+       "why": "Growth is worth paying for, and his comparison hadn't counted it. This was Google."
+      },
+      {
+       "text": "A bank. High price. It earns less than most, at the usual risk.",
+       "bucket": "high",
+       "why": "You'd pay more and get less. This was Erste Bank, in Austria."
+      },
+      {
+       "text": "An oil company. Cheap for what it earned. Oil was expensive.",
+       "bucket": "fair",
+       "why": "Last year was a lucky one, and the price is looking past it. This was Exxon Mobil."
+      },
+      {
+       "text": "A bank. Low price, good profit. Its share price jumps around.",
+       "bucket": "fair",
+       "why": "That's extra risk, so people pay less for it. This was BNP Paribas, in France."
+      },
+      {
+       "text": "A phone maker. Cheap for what it earned. It doesn't sell oil.",
+       "bucket": "low",
+       "why": "No lucky year here, and no other reason in sight. This was Nokia, the one he'd look into."
+      }
+     ]
+    },
+    "say": [
+     {
+      "text": "A price that looks wrong is a question. **Look for the reason before you call it a bargain.**"
+     }
+    ]
+   },
+   "question": {
+    "prompt": "You compare 50 restaurant companies. One looks cheap, and it earned far more than the others. Then you read that it sold its headquarters last year and counted the gain as profit. What now?",
+    "choices": [
+     {
+      "text": "Drop it. It must be short of cash to do that.",
+      "reply": "It might be, or it might be moving somewhere cheaper. You can't tell from this. What you do know is that last year's profit was bigger than usual.",
+      "correct": false
+     },
+     {
+      "text": "The low price may be fair. Last year was unusual.",
+      "reply": "Right. Take out the one-time gain and work out what it earns in a normal year. If it still looks cheap after that, you may have found something.",
+      "correct": true
+     },
+     {
+      "text": "Buy it. It's cheap, and it earns a lot.",
+      "reply": "That's how it looked before you read the news. A building can be sold only once, so next year's profit will be lower. The oil company in the picture had the same kind of year.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can take a share that looks like a bargain and look for the reason before you believe it.",
+   "notes": "Google, Exxon Mobil and Nokia are from his chart of the 100 largest stocks in the US, January 2010. Above its line: Google, Infosys and a third the captions garble, all fast growers. Below it: ConocoPhillips, Exxon Mobil and Nokia. Even then he wouldn't buy Nokia yet; he'd work out its full value first. Comparing only tells him where to spend his time. The banks are from his table of 18 (price-to-book, return on equity, yearly swing): Commerzbank 1.09, -6.7%, 36%; BNP Paribas 1.72, 12.5%, 31%; Erste 2.53, 10.3%, 22%. The middle bank: 2.07, 11.8%, 22%. (His slide gives 2.05 as the middle price. That's the average.) His fitted line says 1.05, 1.89 and 2.05 for these three. We give no year for the banks: his slide says 2010, but some had merged by then.",
+   "clip": {
+    "video_id": "O8KojGTlz-E",
+    "start": 586,
+    "end": 742,
+    "title": "Session 17: Book Value Multiples"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Were Japanese companies on sale?",
+   "text": "In January 2013, the typical Japanese company sold for about two-thirds of its book value, the lowest of any region he looked at. American companies had the highest price-to-book. Does that make Japan a bargain? Only if its companies earn a good return on that money. He says you have to answer that first.",
+   "clip": {
+    "video_id": "O8KojGTlz-E",
+    "start": 131,
+    "end": 179,
+    "title": "Session 17: Book Value Multiples"
+   }
+  },
+  {
+   "title": "Why it works best for banks",
+   "text": "For many companies, book value drifts away from real life. It can even drop below zero. Banks are different. Much of what they own gets counted at today's prices, and the rules on how much money they must hold are built on book value. So people looking for a cheap bank often start here.",
+   "clip": {
+    "video_id": "O8KojGTlz-E",
+    "start": 340,
+    "end": 382,
+    "title": "Session 17: Book Value Multiples"
+   }
+  },
+  {
+   "title": "Did any real bank land in that corner?",
+   "text": "He put 18 European banks through a quick test. A bargain would cost less than the middle bank, earn more than the middle bank, and have a calmer share price too. Not one of the 18 passed all three. BNP Paribas came close, but its price jumped around too much.",
+   "clip": {
+    "video_id": "O8KojGTlz-E",
+    "start": 383,
+    "end": 460,
+    "title": "Session 17: Book Value Multiples"
+   }
+  },
+  {
+   "title": "Growth stretches the gap",
+   "text": "A company that grows keeps asking its owners for more money. If that money earns more than it could elsewhere, growing pushes the price-to-book up. If it earns less, growing pushes it down. And if it earns the same, growing changes nothing. The three orchards a few lessons back worked in the same way.",
+   "clip": {
+    "video_id": "O8KojGTlz-E",
+    "start": 253,
+    "end": 319,
+    "title": "Session 17: Book Value Multiples"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A steel company sells for less than its book value. Your uncle says, \"Buy it, close it, sell everything, and you'll get the book value back.\" What has he missed?",
+   "choices": [
+    {
+     "text": "Closing a company down can take years.",
+     "reply": "It can, and that would cost him too. The bigger problem comes first: he's treating an accountant's number as a price that somebody will pay.",
+     "correct": false
+    },
+    {
+     "text": "Nobody has to pay book value for old equipment.",
+     "reply": "Right. Book value records what went in, less a yearly slice for wear. If the business has gone bad, the machines may sell for far less.",
+     "correct": true
+    },
+    {
+     "text": "Nothing. Below book value, it has to be cheap.",
+     "reply": "It might be. It might also be a business that earns very little, and then a low price is all it deserves.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "Banks are selling for 0.8 times their book value. They make 10% a year on their owners' money. What are buyers telling you?",
+   "choices": [
+    {
+     "text": "Banks are on sale, at 20% off.",
+     "reply": "It looks like a sale sign. But a price below book value usually says the return is too low for the risk. Check that before you go shopping.",
+     "correct": false
+    },
+    {
+     "text": "They think banks will stop making money.",
+     "reply": "Then they'd pay almost nothing. 0.8 is a small step down. They expect a profit. They'd like a bigger one.",
+     "correct": false
+    },
+    {
+     "text": "They want more than 10% from a bank.",
+     "reply": "Right. If they were happy with 10%, they'd pay full book value. By paying only 80 cents on the dollar, they get a higher return on what they spend.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "You're going through a list of insurance companies for one that might be too cheap. Which would you look at first?",
+   "choices": [
+    {
+     "text": "Low price-to-book, high return on equity, little risk",
+     "reply": "Right. Nothing there explains the low price, so it's worth an evening of your time. You may still find a reason when you look closer.",
+     "correct": true
+    },
+    {
+     "text": "Low price-to-book, high return on equity, lots of risk",
+     "reply": "The first two are what you want. But people pay less for something risky, so the low price may be fair.",
+     "correct": false
+    },
+    {
+     "text": "Low price-to-book, low return on equity, little risk",
+     "reply": "Safe sounds good. But it earns little on its owners' money, and that explains the low price all by itself.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "Most banks earn 10% a year on their owners' money and sell for about their book value. One bank earns 20% and sells for twice its book value. How does its price look?",
+   "choices": [
+    {
+     "text": "About right for what it earns",
+     "reply": "Right. It earns twice as much on each dollar, so each dollar is worth about twice as much. Next to the others it only looked expensive.",
+     "correct": true
+    },
+    {
+     "text": "Cheap. It earns more than the others.",
+     "reply": "It does earn more, and the price already counts that. For a bargain, you'd want this return at a lower price.",
+     "correct": false
+    },
+    {
+     "text": "Expensive. It costs twice as much.",
+     "reply": "It does cost twice as much. It also earns twice as much on its owners' money, and that's what people are paying for.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "An umbrella maker looks cheap for what it earned last year. Which piece of news would explain the low price?",
+   "choices": [
+    {
+     "text": "It earned about the same the year before.",
+     "reply": "So last year wasn't a lucky one. That takes away an easy explanation, and the low price looks odder than before.",
+     "correct": false
+    },
+    {
+     "text": "It was the rainiest year anyone can remember.",
+     "reply": "Right. Last year was a lucky one, so its profit won't stay that high. The price is looking ahead to a normal year, and it may be fair.",
+     "correct": true
+    },
+    {
+     "text": "It's opening stores in three new countries.",
+     "reply": "People pay more for growth. That makes the low price harder to explain, and the company more worth a look.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

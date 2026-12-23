@@ -1,0 +1,532 @@
+{
+ "session_id": "session.7_02_basics_corporate_life_cycle",
+ "steps": [
+  {
+   "step": 1,
+   "title": "When does a new company lose the most money?",
+   "concept_ids": [
+    "concept.corporate_life_cycle"
+   ],
+   "opening": [
+    "You'd expect a new company's first year to be its worst. It has bills to pay and hardly a customer. After that, every year should hurt a little less.",
+    "Does it? Here's one made-up company over 60 years, going through all six ages.",
+    "A young company spends now to grow later, so a loss can be part of growing up. At 30 years old, the same loss would be a warning."
+   ],
+   "simpler": "You're building a house. The first month is cheap, because it's only a hole in the ground. The money pours out when the walls and the roof go up, and nobody worries. Soon you'll live there. But if a house is thirty years old and money's pouring out like that, the roof is coming down.",
+   "scene": {
+    "title": "One made-up company's money, from birth to old age",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "age",
+      "label": "Age of the company",
+      "min": 0.0,
+      "max": 60.0,
+      "step": 1.0,
+      "start": 30.0,
+      "fmt": "yr"
+     }
+    ],
+    "values": [
+     {
+      "id": "made",
+      "formula": "round((1e6*(22*ncdf((age-16)/5)*(1-ncdf((age-53)/5))-19.5*exp(-((age-7)/3.8)^2)))/1e6)*1e6"
+     },
+     {
+      "id": "worst",
+      "formula": "age>=6 and age<=8"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Age of the company, in years",
+      "lo": "0",
+      "hi": "60",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Money in a year",
+      "lo": "-25e6",
+      "hi": "75e6",
+      "fmt": "$big"
+     },
+     "lines": [
+      {
+       "label": "Profit or loss",
+       "y": "1e6*(22*ncdf((x-16)/5)*(1-ncdf((x-53)/5))-19.5*exp(-((x-7)/3.8)^2))",
+       "tone": "blue",
+       "dashed": false,
+       "fill": true
+      },
+      {
+       "label": "Sales",
+       "y": "1e6*58*ncdf((x-16)/7)*(1-0.75*ncdf((x-52)/5))",
+       "tone": "slate",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "age",
+       "line": 0,
+       "label": "{if(made<0,\"Loses \",\"Makes \")|s}{abs(made)|$bigs}"
+      }
+     ],
+     "zones": [
+      {
+       "lo": "0",
+       "hi": "11.68",
+       "label": "Losing money",
+       "tone": "red"
+      },
+      {
+       "lo": "11.68",
+       "hi": "60",
+       "label": "Making money",
+       "tone": "green"
+      }
+     ],
+     "drag": "age"
+    },
+    "say": [
+     {
+      "when": "age<3",
+      "text": "**Start-up.** It has bills and almost no sales. Losing {abs(made)|$big} is normal here, and many don't survive it."
+     },
+     {
+      "when": "age<10",
+      "text": "**Young growth{if(worst,\", and its worst years\",\"\")|s}.** Customers are arriving, and it loses {abs(made)|$big}. It's spending now to grow later."
+     },
+     {
+      "when": "age<18",
+      "text": "**High growth.** Sales take off, and {if(made<0,\"the losses shrink fast\",\"it pays its own way at last\")|s}: {abs(made)|$big} this year."
+     },
+     {
+      "when": "age<28",
+      "text": "**Mature growth.** Big, still growing, and making {abs(made)|$big}. That's more than it needs, so cash starts to pile up."
+     },
+     {
+      "when": "age<47",
+      "text": "**Mature and stable.** It makes a steady {abs(made)|$big} a year. At this age, **a loss would be a warning**."
+     },
+     {
+      "text": "**Decline.** Customers drift away, and it's down to {abs(made)|$big} a year. Staying alive is the worry again."
+     }
+    ],
+    "task": {
+     "text": "Find the year it loses the most. Is it the first one?",
+     "done": "worst"
+    }
+   },
+   "question": {
+    "prompt": "A swim school lost $1 million in its first year, $2 million in its second and $4 million in its third. It wants more money from you. What do you ask to see first?",
+    "choices": [
+     {
+      "text": "Whether more people sign up each year",
+      "reply": "Right. Losses that grow along with the customers can be the price of getting big. The company in the picture lost most in year 7, and it turned out well. If nobody new is signing up, the money is leaking away.",
+      "correct": true
+     },
+     {
+      "text": "A year when the loss got smaller",
+      "reply": "That would feel safer. But a young company can shrink its loss by giving up on growing, and then it may never earn much. Drag the dot from year 1 to year 7. The loss grows because the company does.",
+      "correct": false
+     },
+     {
+      "text": "Nothing. Three bigger losses mean it's failing.",
+      "reply": "They can mean that, so it's right to be careful. But the company in the picture lost more every year until year 7. The losses alone can't tell you which kind it is.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can look at a company's loss and say whether it's part of growing up or a warning.",
+   "notes": "The company is invented: worst year is 7 (loses about $19 million), first profit in year 12, about $22 million a year at its best, decline from about 47. His six stages: start-up, young growth, high growth, mature growth, mature stable, decline. He says a young growth company may lose even more than it did before it had a business that worked, and calls early losses 'a feature, not a bug'. How much it loses depends on how big the market could be and how ambitious the founder is. Two signs of a healthy loss: the spending is for future growth, and each extra sale makes money (his 'unit economics'). Real companies age at very different speeds; the next lesson covers that.",
+   "clip": {
+    "video_id": "2sC-szm7tfE",
+    "start": 429,
+    "end": 486,
+    "title": "Chapter/Session 2: The Corporate Life Cycle - Basics"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "All of a small business, or part of a big one?",
+   "concept_ids": [
+    "concept.corporate_life_cycle",
+    "concept.life_cycle_transitions"
+   ],
+   "opening": [
+    "Your clinic is doing well, and you'd love to open more. Each costs $200,000, which you don't have. Investors offer to pay, if they can own a piece of the business.",
+    "Say no, and every decision stays yours. Say yes, and you can grow. Anyone who starts a business may face this choice, the **founder's dilemma**. Here, each deal gives investors a quarter of the whole business. Sell a few pieces and watch what's yours."
+   ],
+   "simpler": "You camp alone in a tiny tent, and go wherever you like. Then three friends join you, and together you rent a cabin on a lake. Your quarter of the cabin beats the whole tent. But now there's a vote about what to do tomorrow, and they all like fishing.",
+   "scene": {
+    "title": "Whose clinics are they?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "sold",
+      "label": "Pieces sold to investors",
+      "min": 0.0,
+      "max": 4.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "share",
+      "formula": "0.75^sold"
+     },
+     {
+      "id": "clinics",
+      "formula": "at([1,4,10,20,50],sold)"
+     },
+     {
+      "id": "mine",
+      "formula": "round(share*clinics)"
+     }
+    ],
+    "view": {
+     "kind": "people",
+     "total": 50,
+     "groups": [
+      {
+       "label": "yours",
+       "count": "mine",
+       "tone": "blue"
+      },
+      {
+       "label": "the investors'",
+       "count": "clinics-mine",
+       "tone": "slate"
+      }
+     ],
+     "icon": "shop"
+    },
+    "say": [
+     {
+      "when": "sold==0",
+      "text": "One clinic, all yours. Nobody can tell you what to do, and plenty of owners **stop here happily**."
+     },
+     {
+      "when": "sold<=2",
+      "text": "You own **{share|%}** of {clinics} clinics. That's like owning {mine} outright, and you still have the final say."
+     },
+     {
+      "when": "sold==3",
+      "text": "You own {share|%} of {clinics} clinics. That's like owning {mine}, your best yet. And the others **can outvote you**."
+     },
+     {
+      "text": "It's like owning {mine} clinics, and you hold only **{share|%}** of the votes. The others could pick a new boss."
+     }
+    ],
+    "task": {
+     "text": "Keep selling until the others could outvote you.",
+     "done": "sold>=3"
+    }
+   },
+   "question": {
+    "prompt": "Mia owns all of her bakery. Investors pay for nine more bakeries and take 60% of the whole business. What has Mia given up?",
+    "choices": [
+     {
+      "text": "Nothing that matters. It was her idea, so she's in charge.",
+      "reply": "She may go on running it. But the owners decide who runs a business, and most of it now belongs to other people. Sell three pieces in the picture and see who can outvote whom.",
+      "correct": false
+     },
+     {
+      "text": "Most of her money. She owns only 40% now.",
+      "reply": "Her slice is smaller, but it's a slice of ten bakeries. 40% of ten is like owning four, and she started with one. What she gave up is something else.",
+      "correct": false
+     },
+     {
+      "text": "The final say. The investors can now overrule her.",
+      "reply": "Right. With 60%, the investors decide, even about who runs the place. In return, her 40% of ten bakeries is like owning four. If they do well, she'll be richer and less free at the same time.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can explain what a founder gets, and what a founder gives up, when investors pay for growth.",
+   "notes": "Invented numbers ($200,000 a clinic is the course's number). Your part each time: 75%, 56%, 42%, 32%. Clinics 1, 4, 10, 20, 50, so 42% x 20 = 8.4, 'like owning 8', and 32% x 50 = 16. It only works out if the new clinics do well. His slide has a made-up graph: the founder's part shrinks at each round of money, the investors' part grows, and staff get shares as pay too. Proper names: dilution, venture capital, stock-based compensation. 'Founder's dilemma' comes from Noam Wasserman. Damodaran says choosing to stay small is not a failure, and thinks Peloton could have been a healthy small company but overreached. Special voting shares can keep a founder in control below half.",
+   "clip": {
+    "video_id": "2sC-szm7tfE",
+    "start": 577,
+    "end": 688,
+    "title": "Chapter/Session 2: The Corporate Life Cycle - Basics"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Could Apple grow the way Facebook did?",
+   "concept_ids": [
+    "concept.corporate_life_cycle"
+   ],
+   "opening": [
+    "When you have 100 patients, growing by a quarter means finding 25 more. For a big hospital, it means thousands.",
+    "Facebook's sales went from $2 billion in 2010 to $118 billion in 2021. That's nearly half again every year. By then, Apple was selling $378 billion a year.",
+    "So big companies usually slow down. A few don't, and they become famous. Slide Apple's growth up and see what keeping pace would take."
+   ],
+   "simpler": "In her first five months, a baby doubles her weight on milk alone. For your uncle to do that, he'd have to put on a whole second uncle by spring. They'd both have doubled. One needs a few pounds, and the other needs every cake in town.",
+   "scene": {
+    "title": "Apple in 2021: the new sales it needs to grow",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "g",
+      "label": "Apple's growth in one year",
+      "min": 0.01,
+      "max": 0.5,
+      "step": 0.01,
+      "start": 0.05,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "more",
+      "formula": "378.3e9*g"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "New sales needed",
+       "value": "more",
+       "tone": "violet"
+      },
+      {
+       "label": "All of Netflix",
+       "value": "29.7e9",
+       "tone": "slate"
+      },
+      {
+       "label": "All of Facebook",
+       "value": "117.9e9",
+       "tone": "slate"
+      },
+      {
+       "label": "All of Microsoft",
+       "value": "184.9e9",
+       "tone": "slate"
+      }
+     ],
+     "fmt": "$big",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "more>184.9e9",
+      "text": "That's about how fast Facebook grew. Apple would need {more|$big} more: **a whole second Microsoft**, in one year."
+     },
+     {
+      "when": "more>117.9e9",
+      "text": "Growing {g|%} takes {more|$big}. That's **a whole second Facebook** in one year, and next year needs even more."
+     },
+     {
+      "when": "more>2*29.7e9",
+      "text": "Growing {g|%} takes {more|$big} of new sales. That's more than **{floor(more/29.7e9)} Netflixes** in one year."
+     },
+     {
+      "when": "more>29.7e9",
+      "text": "Growing {g|%} takes {more|$big} of new sales. That's more than **a whole Netflix** in one year."
+     },
+     {
+      "text": "Growing {g|%} sounds small. For Apple it means finding **{more|$big}** of new sales in one year."
+     }
+    ],
+    "task": {
+     "text": "Find the growth that needs a whole second Facebook.",
+     "done": "more>117.9e9"
+    }
+   },
+   "question": {
+    "prompt": "A juice brand has grown 40% a year for five years. It's now in almost every shop in the country. The boss promises another five years like that. What's your first doubt?",
+    "choices": [
+     {
+      "text": "None. Five years in a row shows they can do it.",
+      "reply": "That's a strong record, and they earned it while they were small. Each year the same 40% is a bigger pile of bottles. Slide Apple's growth up and see how fast the pile grows.",
+      "correct": false
+     },
+     {
+      "text": "40% of a big number is far more juice to sell.",
+      "reply": "Right. The same 40% means many more bottles every year, and the easiest shops are already taken. It could happen. A few famous companies have done it. You'd want to know where the new buyers are.",
+      "correct": true
+     },
+     {
+      "text": "Fast growth means they must be losing money.",
+      "reply": "Some fast growers do lose money, mostly when they're young. That's a fair question about profit. This promise has a nearer problem: where will all those new buyers come from?",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say why growth slows as a company gets big, and question a promise that says it won't.",
+   "notes": "From his slide (sales, $ millions): Facebook 1,974 in 2010, then 117,900; Netflix 29,700; Microsoft 184,900; Apple 378,300. The slide heads that later column 2020, but these are sales for the year to December 2021 (checked against the companies' own reports), so the lesson says 2021. Facebook grew 45% a year over those 11 years; his slide says 50.5% because it counts ten. New sales needed = 378.3 x growth: past Netflix at 8%, Facebook at 32%, Microsoft at 49%. His comparison: growing 25% from $10 million is far easier than from $1 billion. These six, with Amazon and Google, made up 15% of the rise in value of all US companies from 2010 to 2019. He calls them exceptions. This is mature growth, his fourth stage.",
+   "clip": {
+    "video_id": "2sC-szm7tfE",
+    "start": 873,
+    "end": 989,
+    "title": "Chapter/Session 2: The Corporate Life Cycle - Basics"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Most new businesses don't last",
+   "text": "The US government follows new businesses from the year they start. Of those that began in 2006, almost three in four were gone by 2021. The danger is greatest early on. A business that has made it to five years is much safer than one that has only made it to two.",
+   "clip": {
+    "video_id": "2sC-szm7tfE",
+    "start": 117,
+    "end": 202,
+    "title": "Chapter/Session 2: The Corporate Life Cycle - Basics"
+   }
+  },
+  {
+   "title": "The sweet spot, and a pile of cash",
+   "text": "When growth slows, there's a bonus. A company needs less money for new projects, right when its profits are rising. So cash builds up, often faster than it can find good uses for it. Prof. Damodaran calls this the sweet spot. It's also when owners start asking for some of the money back.",
+   "clip": {
+    "video_id": "2sC-szm7tfE",
+    "start": 989,
+    "end": 1061,
+    "title": "Chapter/Session 2: The Corporate Life Cycle - Basics"
+   }
+  },
+  {
+   "title": "From attack to defense",
+   "text": "A young company goes after other people's customers. A big, settled one has customers that everyone else wants. So its job changes to guarding what it has, and some companies never manage that switch. It has become harder, too. A newcomer with nothing to lose can now turn up in almost any trade.",
+   "clip": {
+    "video_id": "2sC-szm7tfE",
+    "start": 1176,
+    "end": 1260,
+    "title": "Chapter/Session 2: The Corporate Life Cycle - Basics"
+   }
+  },
+  {
+   "title": "One bad year isn't old age",
+   "text": "Even great companies have bad years. Before Prof. Damodaran calls it decline, he looks for more. Have sales been falling for years? Does the company keep less of each sale? Is the whole trade shrinking around it? If there's a big debt left from the good years, the company may not survive.",
+   "clip": {
+    "video_id": "2sC-szm7tfE",
+    "start": 1505,
+    "end": 1573,
+    "title": "Chapter/Session 2: The Corporate Life Cycle - Basics"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A three-year-old company lost $12 million last year while its sales doubled. A forty-year-old company lost $3 million, and its sales haven't moved in years. Whose loss worries you more?",
+   "choices": [
+    {
+     "text": "The young one's. It lost four times as much.",
+     "reply": "It did lose more, and it could still run out of money. But a loss at three is often the price of growing. Its sales doubled, so the money is buying something.",
+     "correct": false
+    },
+    {
+     "text": "Neither one's. Losing money is part of business.",
+     "reply": "It's part of being young. By forty, a company should have finished building and be earning steadily. A loss at that age needs a good reason, and sales that haven't moved aren't one.",
+     "correct": false
+    },
+    {
+     "text": "The older one's. It should be earning by now.",
+     "reply": "Right. The young one is spending to grow, and customers are coming. The older one has stopped growing, so it has no such reason. One bad year can happen to anyone, though, so check whether it keeps happening.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "You own all of a hat shop. An investor takes half of the business for cash. Later, a second investor takes half of the whole business. How much is yours now?",
+   "choices": [
+    {
+     "text": "Still half. The second deal was with the first investor.",
+     "reply": "The second investor bought half of the whole business, so everybody's part shrank. Yours went from a half to a quarter.",
+     "correct": false
+    },
+    {
+     "text": "A quarter",
+     "reply": "Right. You had half, and the second investor took half of everything, including half of your part. That leaves you with a quarter of what's hopefully a bigger shop.",
+     "correct": true
+    },
+    {
+     "text": "Nothing. Two halves make a whole.",
+     "reply": "It sounds that way. But the second half is taken from both of you equally, so you and the first investor each keep half of what you had.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Sam owns one repair shop. It pays him well, and he keeps turning investors away. Has he failed as a business owner?",
+   "choices": [
+    {
+     "text": "Yes. A business that isn't growing is dying.",
+     "reply": "Shrinking for years would be a worry. A small shop that earns well year after year isn't dying. It has settled at a size that suits its owner.",
+     "correct": false
+    },
+    {
+     "text": "No. Staying small and in charge is a fair choice.",
+     "reply": "Right. Prof. Damodaran says not every business is meant to get big. Sam gives up some growth and keeps every decision.",
+     "correct": true
+    },
+    {
+     "text": "Yes. Owning part of a big business is always better.",
+     "reply": "It can bring in more money. He'd also have to share every decision, and the big version might not work.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A corner shop sells $1 million a year. A chain sells $1 billion a year. Both want to grow by 10%. What does each have to find?",
+   "choices": [
+    {
+     "text": "More for the shop, because it's starting from less",
+     "reply": "Starting small makes it easier. 10% of $1 million is $100,000. For the chain it's $100 million.",
+     "correct": false
+    },
+    {
+     "text": "$100,000 more for the shop, $100 million more for the chain",
+     "reply": "Right. The same 10% is a thousand times more for the chain. That's why big companies usually grow more slowly.",
+     "correct": true
+    },
+    {
+     "text": "The same amount, because 10% is 10%",
+     "reply": "The percentage is the same. But it's 10% of very different amounts, so the chain has to sell a lot more.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "A gym in a town of 10,000 people has 500 members, twice as many as last year. \"We'll double every year from now on,\" says its owner. For how many more years could that work?",
+   "choices": [
+    {
+     "text": "As long as the gym stays good",
+     "reply": "A good gym keeps the members it has. To double, it has to find that many again, and the town only has so many people.",
+     "correct": false
+    },
+    {
+     "text": "Four at most",
+     "reply": "Right. 1,000, then 2,000, 4,000 and 8,000. After that there aren't enough people in town, however good the gym is. Each doubling needs as many new members as it already has.",
+     "correct": true
+    },
+    {
+     "text": "About twenty",
+     "reply": "10,000 is twenty times 500, so that's where twenty comes from. But doubling goes faster than adding 500 a year. It's 1,000, 2,000, 4,000, 8,000, and then the town runs out.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

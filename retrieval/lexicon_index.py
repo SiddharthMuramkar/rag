@@ -1,4 +1,4 @@
-"""Deterministic data-driven plain-English lexicon index and tokenizer for query rewriting (§7.4)."""
+"""Deterministic data-driven plain-English lexicon index and tokenizer for query rewriting."""
 
 from __future__ import annotations
 
@@ -167,7 +167,7 @@ def _load_lexicon_index(tokenize: Callable[[str], list[str]]) -> _LexiconIndex:
     def _as_list(raw: object) -> list[str]:
         return [str(x).strip() for x in (raw if isinstance(raw, list) else []) if str(x).strip()]
 
-    glossary_path = _REPO_ROOT / "eval" / "beginner_benchmark" / "glossary.json"
+    glossary_path = _REPO_ROOT / "content" / "beginner_glossary.json"
     if glossary_path.is_file():
         for item in json.loads(glossary_path.read_text(encoding="utf-8")).get("terms", []):
             term, defn, aliases = (

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Minimal HTTP smoke test verifying the Diversified FastAPI server boots and serves /health."""
+"""Starts the real server and goes through it over HTTP the way a learner's browser does, from /health to a test result."""
 
 import argparse
 import json
@@ -46,13 +46,7 @@ def _get_json(url: str) -> dict[str, object]:
         return data
 
 
-def _post_json(
-    url: str,
-    payload: dict[str, object],
-    *,
-    expected_status: int = 200,
-    method: str = "POST",
-) -> dict[str, object]:
+def _send(url: str, payload: dict[str, object], *, expected_status: int = 200, method: str = "POST") -> str:
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
@@ -60,14 +54,18 @@ def _post_json(
         method=method,
     )
     try:
-        with urllib.request.urlopen(req, timeout=5.0) as resp:
-            status = resp.status
-            raw = resp.read().decode("utf-8")
+        with urllib.request.urlopen(req, timeout=20.0) as resp:
+            status, raw = resp.status, resp.read().decode("utf-8")
     except urllib.error.HTTPError as exc:
-        status = exc.code
-        raw = exc.read().decode("utf-8")
+        status, raw = exc.code, exc.read().decode("utf-8")
     assert status == expected_status, f"{method} {url} returned HTTP {status} (expected {expected_status}): {raw[:200]}"
-    data = json.loads(raw)
+    return raw
+
+
+def _post_json(
+    url: str, payload: dict[str, object], *, expected_status: int = 200, method: str = "POST"
+) -> dict[str, object]:
+    data = json.loads(_send(url, payload, expected_status=expected_status, method=method))
     assert isinstance(data, dict)
     return data
 
@@ -124,228 +122,70 @@ def main() -> int:
                 assert body.get("concepts") == 76, f"Expected 76 concepts, got {body}"
                 assert body.get("edges") == 148, f"Expected 148 edges, got {body}"
                 assert body.get("sessions") == 163, f"Expected 163 sessions, got {body}"
-                assert int(body.get("items", 0)) >= 681, f"Expected >= 681 seeded pool items, got {body}"  # type: ignore[call-overload]
+                assert body.get("lessons") == 163, f"Expected a lesson file for each, got {body}"
 
                 curriculum = _get_json(f"{base_url}/api/curriculum")
                 tracks = curriculum.get("tracks")
-                assert isinstance(tracks, list) and len(tracks) == 7, (
-                    f"Expected 7 tracks in /api/curriculum, got {curriculum}"
-                )
-                concept_card = _get_json(f"{base_url}/api/curriculum/concepts/concept.wacc")
-                assert isinstance(concept_card.get("concept"), dict), (
-                    f"Expected concept drawer card, got {concept_card}"
-                )
+                assert isinstance(tracks, list) and len(tracks) == 7, f"Expected 7 courses, got {curriculum}"
 
-                # Complete the two intro exercise-only sessions linearly, then start session.1_02_income_statements.
-                _post_json(f"{base_url}/api/lesson/session.1_00_preview/complete", {})
-                _post_json(f"{base_url}/api/lesson/session.1_01_financial_statements_overview/complete", {})
+                # Read the first two lessons to the end, which opens the third.
+                third = f"{base_url}/api/classroom/session.1_02_income_statements"
+                for lesson in ("session.1_00_preview", "session.1_01_financial_statements_overview"):
+                    _post_json(f"{base_url}/api/classroom/{lesson}/progress", {"step": 3}, method="PUT")
+                    _post_json(f"{base_url}/api/classroom/{lesson}/finish", {})
+                assert _get_json(third).get("step") == 1
 
-                started = _post_json(f"{base_url}/api/lesson/session.1_02_income_statements/start", {})
-                start_turns = started.get("turns")
-                assert isinstance(start_turns, list) and len(start_turns) == 1, (
-                    f"Expected initial tutor turn on start, got {started}"
+                # Take the first one's short test: pick an answer, hand it in, and get every question explained.
+                test = _post_json(f"{base_url}/api/assessment/create", {"session_id": "session.1_00_preview"})
+                questions = test["items"]
+                assert isinstance(questions, list) and len(questions) == 5, f"Expected five questions, got {test}"
+                assert all("correct_option_id" not in q for q in questions), "A test must not give its answers away"
+                _post_json(
+                    f"{base_url}/api/assessment/{test['assessment_id']}/save",
+                    {"item_id": questions[0]["item_id"], "answer": {"selected_option_id": "opt_1"}},
                 )
+                result = _post_json(f"{base_url}/api/assessment/{test['assessment_id']}/submit", {})
+                explained = result["questions"]
+                assert isinstance(explained, list) and len(explained) == 5, f"Expected five explained, got {result}"
 
-                confused = _post_json(
-                    f"{base_url}/api/lesson/session.1_02_income_statements/turn",
-                    {"action": "confused", "message": "I don't get this yet"},
-                )
-                assert isinstance(confused.get("active_remediation"), dict), (
-                    f"Expected active_remediation on confusion, got {confused}"
-                )
+                # A test opens at the end of its lesson, and a lesson after the ones before it, unless all are opened.
+                later = {"session_id": "session.5_07_estimating_cash_flows"}
+                for asked, reason in (
+                    ({"session_id": "session.1_02_income_statements"}, "lesson_not_ready"),
+                    (later, "session_locked"),
+                ):
+                    refused = _post_json(f"{base_url}/api/assessment/create", asked, expected_status=403)["detail"]
+                    assert isinstance(refused, dict) and refused.get("error") == reason, refused
+                _post_json(f"{base_url}/api/curriculum/preferences", {"unlock_all": True}, method="PUT")
+                _post_json(f"{base_url}/api/assessment/create", later)
 
-                resumed = _post_json(f"{base_url}/api/lesson/session.1_02_income_statements/start", {})
-                resumed_turns = resumed.get("turns")
-                assert isinstance(resumed_turns, list) and len(resumed_turns) == 2, (
-                    f"Expected exact resume without duplicate turn, got {resumed}"
-                )
-
-                dev_calls = _get_json(f"{base_url}/api/dev/calls?session_id=session.1_02_income_statements&limit=10")
-                model_calls = dev_calls.get("model_calls")
-                assert isinstance(model_calls, list) and len(model_calls) >= 2, (
-                    f"Expected logged model_calls, got {dev_calls}"
-                )
-
+                # Ask the tutor, and find the question, the model call and the search in the lesson's trace.
+                reply = _send(f"{third}/ask", {"step": 1, "message": "What is revenue?", "client_turn_id": "smoke"})
+                assert "event: final" in reply and "event: error" not in reply, reply[-400:]
                 trace = _get_json(f"{base_url}/api/dev/sessions/session.1_02_income_statements/trace")
                 timeline = trace.get("timeline")
-                assert isinstance(timeline, list) and len(timeline) >= 4, (
-                    f"Expected populated per-session trace timeline, got {trace}"
-                )
+                assert isinstance(timeline, list)
+                kinds = {event["kind"] for event in timeline}
+                assert {"question", "model_call", "retrieval_call"} <= kinds, f"Expected all three, got {trace}"
 
                 meta = _get_json(f"{base_url}/api/dev/retrieval/meta")
                 indexed = int(meta.get("indexed_chunks", 0))  # type: ignore[call-overload]
-                assert indexed > 500, f"Expected populated retrieval index, got {meta}"
-
+                assert indexed > 500, f"Expected a full search index, got {meta}"
                 search = _post_json(
                     f"{base_url}/api/dev/retrieval/search",
-                    {
-                        "text": "what is a risk-free rate",
-                        "concepts": ["concept.risk_free_rate"],
-                        "max_difficulty": 2,
-                        "k": 3,
-                    },
+                    {"text": "what is a risk-free rate", "concepts": ["concept.risk_free_rate"], "k": 3},
                 )
                 hits = search.get("hits")
-                assert isinstance(hits, list) and len(hits) >= 1, f"Expected grounded hits, got {search}"
+                assert isinstance(hits, list) and hits, f"Expected passages, got {search}"
 
-                logs = _get_json(f"{base_url}/api/dev/retrieval/logs?limit=5")
-                calls = logs.get("calls")
-                assert isinstance(calls, list) and len(calls) >= 1, f"Expected SQL retrieval log, got {logs}"
+                for page in ("mastery", "entitlements/me", "labs/briefs"):
+                    _get_json(f"{base_url}/api/{page}")
 
-                catalog = _get_json(f"{base_url}/api/widgets/catalog")
-                cat_widgets = catalog.get("widgets")
-                assert isinstance(cat_widgets, list) and len(cat_widgets) == 16, (
-                    f"Expected 16 registered widgets, got {catalog}"
-                )
+                # Someone may still have a page of the older version open.
+                old = _post_json(f"{base_url}/api/lesson/session.1_00_preview/turn", {}, expected_status=410)
+                assert isinstance(old.get("detail"), dict), old
 
-                fixtures = _get_json(f"{base_url}/api/dev/widgets/fixtures")
-                fix_widgets = fixtures.get("widgets")
-                assert isinstance(fix_widgets, list) and len(fix_widgets) == 16, (
-                    f"Expected 16 dev widget fixtures, got {fixtures}"
-                )
-                session_id = str(fixtures["default_session_id"])
-                beat_id = str(fixtures["default_beat_id"])
-
-                recorded = _post_json(
-                    f"{base_url}/api/widgets/events",
-                    {
-                        "session_id": session_id,
-                        "beat_id": beat_id,
-                        "widget": "WaccAssembler",
-                        "control": "debt_weight_pct",
-                        "old_value": 18.0,
-                        "new_value": 30.0,
-                        "output_snapshot": {
-                            "cost_of_equity_pct": 6.9995,
-                            "pre_tax_cost_of_debt_pct": 5.1,
-                            "after_tax_cost_of_debt_pct": 3.825,
-                            "equity_weight_pct": 70.0,
-                            "debt_weight_pct": 30.0,
-                            "wacc_pct": 6.0472,
-                            "tax_shield_benefit_pct": 1.275,
-                        },
-                    },
-                    expected_status=201,
-                )
-                assert isinstance(recorded.get("event"), dict), f"Unexpected widget event response: {recorded}"
-
-                val_recorded = _post_json(
-                    f"{base_url}/api/widgets/events",
-                    {
-                        "session_id": session_id,
-                        "beat_id": beat_id,
-                        "widget": "ValuationModel",
-                        "control": "wacc_pct",
-                        "old_value": 6.49,
-                        "new_value": 7.0,
-                        "output_snapshot": {
-                            "valid_model": True,
-                            "pv_explicit_fcff": 31664.52,
-                            "pv_terminal_value": 140681.28,
-                            "operating_value": 172345.8,
-                            "equity_value": 140757.8,
-                            "value_per_share": 32.63,
-                            "current_market_price": 55.35,
-                            "gap_to_price_pct": -41.05,
-                            "terminal_share_pct": 81.63,
-                            "valuation_status": "overvalued",
-                        },
-                    },
-                    expected_status=201,
-                )
-                assert isinstance(val_recorded.get("event"), dict), f"Unexpected ValuationModel event: {val_recorded}"
-
-                events_list = _get_json(f"{base_url}/api/widgets/events?session_id={session_id}&limit=5")
-                persisted_events = events_list.get("events")
-                assert isinstance(persisted_events, list) and len(persisted_events) >= 2, (
-                    f"Expected persisted widget events, got {events_list}"
-                )
-
-                dev_items = _get_json(f"{base_url}/api/dev/items")
-                assert int(dev_items.get("total_count", 0)) >= 681, (
-                    f"Expected seeded /api/dev/items pool (>=681), got {dev_items}"
-                )  # type: ignore[call-overload]
-
-                # Verify server-side assessment gating (403 lesson_not_ready & 403 session_locked) before unlock_all.
-                not_ready = _post_json(
-                    f"{base_url}/api/assessment/create",
-                    {"session_id": "session.1_02_income_statements", "resume_existing": False},
-                    expected_status=403,
-                )
-                assert (
-                    isinstance(not_ready.get("detail"), dict) and not_ready["detail"].get("error") == "lesson_not_ready"
-                )
-                locked_test = _post_json(
-                    f"{base_url}/api/assessment/create",
-                    {"session_id": "session.5_07_estimating_cash_flows", "resume_existing": False},
-                    expected_status=403,
-                )
-                assert (
-                    isinstance(locked_test.get("detail"), dict)
-                    and locked_test["detail"].get("error") == "session_locked"
-                )
-                _post_json(f"{base_url}/api/curriculum/preferences", {"unlock_all": True}, method="PUT")
-
-                created_assessment = _post_json(
-                    f"{base_url}/api/assessment/create",
-                    {"session_id": "session.5_07_estimating_cash_flows", "resume_existing": False},
-                )
-                assessment_id = str(created_assessment["assessment_id"])
-                frozen_items = created_assessment.get("items")
-                assert isinstance(frozen_items, list) and len(frozen_items) >= 2, (
-                    f"Expected frozen items on assessment create, got {created_assessment}"
-                )
-                first_item = frozen_items[0]
-                assert isinstance(first_item, dict)
-                assert "correct_option_id" not in first_item and "expected_value" not in first_item
-
-                fetched_assessment = _get_json(f"{base_url}/api/assessment/{assessment_id}")
-                assert fetched_assessment.get("assessment_id") == assessment_id
-
-                saved_draft = _post_json(
-                    f"{base_url}/api/assessment/{assessment_id}/save",
-                    {
-                        "item_id": str(first_item["item_id"]),
-                        "answer": {"selected_option_id": "a"}
-                        if first_item.get("item_type") == "multiple_choice"
-                        else {"text": "Smoke draft response"},
-                    },
-                )
-                assert saved_draft.get("item_id") == first_item["item_id"], f"Unexpected draft save: {saved_draft}"
-
-                submitted_result = _post_json(f"{base_url}/api/assessment/{assessment_id}/submit", {})
-                breakdown = submitted_result.get("concept_breakdown")
-                assert isinstance(breakdown, list) and len(breakdown) >= 1, (
-                    f"Expected per-concept work order on submit, got {submitted_result}"
-                )
-                fetched_result = _get_json(f"{base_url}/api/assessment/{assessment_id}/result")
-                assert fetched_result.get("attempt_id") == submitted_result.get("attempt_id")
-
-                retake_assessment = _post_json(
-                    f"{base_url}/api/assessment/create",
-                    {"session_id": "session.5_07_estimating_cash_flows", "resume_existing": False},
-                )
-                retake_items = retake_assessment.get("items")
-                assert isinstance(retake_items, list)
-                ids_first = {str(it["item_id"]) for it in frozen_items if isinstance(it, dict)}
-                ids_second = {str(it["item_id"]) for it in retake_items if isinstance(it, dict)}
-                assert ids_first != ids_second, f"Expected fresh retake items, got identical sets {ids_first}"
-
-                mastery_overview = _get_json(f"{base_url}/api/mastery")
-                mount = mastery_overview.get("concept_map_mount")
-                assert isinstance(mount, dict) and mount.get("widget") == "ConceptMap", (
-                    f"Expected ConceptMap mount from /api/mastery, got {mastery_overview}"
-                )
-                wacc_detail = _get_json(f"{base_url}/api/mastery/concept.wacc")
-                assert isinstance(wacc_detail.get("status"), dict), (
-                    f"Expected /api/mastery/concept.wacc status, got {wacc_detail}"
-                )
-
-                print(
-                    f"OK: backend HTTP smoke passed (health={body}, indexed_chunks={indexed}, "
-                    f"rf_hits={len(hits)}, widgets={len(cat_widgets)}, widget_events={len(persisted_events)}, "
-                    f"assessment_items={len(frozen_items)}, mastery_concepts={len(mastery_overview.get('concepts', []))})"
-                )
+                print(f"OK: backend HTTP smoke passed (health={body}, indexed_chunks={indexed}, passages={len(hits)})")
             finally:
                 proc.terminate()
                 try:

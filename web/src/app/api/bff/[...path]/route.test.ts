@@ -159,6 +159,52 @@ describe("BFF proxy route", () => {
     expect(await response.text()).toBe("event: turn\ndata: {}\n\n");
   });
 
+  it("carries a lesson's saved progress, and passes on the tutor's first words before the reply is finished", async () => {
+    const lesson = "session.1_00_preview";
+    const saved = mockFetch(
+      () => new Response("{}", { status: 200, headers: { "content-type": "application/json" } }),
+    );
+    const progress = JSON.stringify({ step: 2, answers: { "1": 0 }, positions: {} });
+    const save = await PUT(
+      new Request(`http://localhost:3000/api/bff/api/classroom/${lesson}/progress`, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: progress,
+      }),
+      context(["api", "classroom", lesson, "progress"]),
+    );
+    expect(save.status).toBe(200);
+    const [url, init] = saved.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`${BACKEND}/api/classroom/${lesson}/progress`);
+    expect([init.method, init.body]).toEqual(["PUT", progress]);
+
+    const encoder = new TextEncoder();
+    let finish = () => {};
+    const upstreamBody = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode('event: delta\ndata: {"say":["You can"]}\n\n'));
+        finish = () => {
+          controller.enqueue(encoder.encode("event: final\ndata: {}\n\n"));
+          controller.close();
+        };
+      },
+    });
+    mockFetch(() => new Response(upstreamBody, { headers: { "content-type": "text/event-stream" } }));
+    const reply = await POST(
+      new Request(`http://localhost:3000/api/bff/api/classroom/${lesson}/ask`, {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "text/event-stream" },
+        body: JSON.stringify({ step: 1, kind: "ask", message: "Is it mine?", client_turn_id: "t-1" }),
+      }),
+      context(["api", "classroom", lesson, "ask"]),
+    );
+    const reader = reply.body!.getReader();
+    const first = new TextDecoder().decode((await reader.read()).value);
+    expect(first).toContain("event: delta");
+    finish();
+    expect(new TextDecoder().decode((await reader.read()).value)).toContain("event: final");
+  });
+
   it("relays 200 image/png bytes with private one-day cache and non-200 image/png with private no-store", async () => {
     const bytes = new Uint8Array([137, 80, 78, 71]);
     mockFetch(

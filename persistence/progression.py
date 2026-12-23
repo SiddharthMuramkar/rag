@@ -39,14 +39,19 @@ def set_unlock_all(db: Database, *, user_id: str, unlock_all: bool) -> bool:
     return unlock_all
 
 
-def list_completed_session_ids(db: Database, *, user_id: str) -> set[str]:
-    """Return all session_ids completed by the learner via test pass or non-test lesson completion."""
+def list_completion_times(db: Database, *, user_id: str) -> dict[str, datetime]:
+    """Return when the learner finished each lesson, whether by reaching its end or by passing its short test."""
     with db.transaction() as conn:
         rows = conn.fetch_all(
-            "SELECT session_id FROM session_completions WHERE user_id = ?",
+            "SELECT session_id, completed_at FROM session_completions WHERE user_id = ?",
             (user_id,),
         )
-    return {str(row["session_id"]) for row in rows}
+    return {str(row["session_id"]): datetime.fromisoformat(str(row["completed_at"])) for row in rows}
+
+
+def list_completed_session_ids(db: Database, *, user_id: str) -> set[str]:
+    """Return every lesson the learner has finished."""
+    return set(list_completion_times(db, user_id=user_id))
 
 
 def _insert_completion(
@@ -62,8 +67,8 @@ def _insert_completion(
         INSERT INTO session_completions (user_id, session_id, completion_kind, completed_at)
         VALUES (?, ?, ?, ?)
         ON CONFLICT (user_id, session_id) DO UPDATE SET
-            completion_kind = excluded.completion_kind,
-            completed_at = excluded.completed_at
+            completion_kind = CASE WHEN session_completions.completion_kind = 'test_passed'
+                THEN 'test_passed' ELSE excluded.completion_kind END
         """,
         (user_id, session_id, completion_kind, completed_at),
     )
@@ -78,7 +83,10 @@ def record_session_completion(
     completed_at: datetime | None = None,
     conn: Connection | None = None,
 ) -> None:
-    """Record a completed session idempotently, optionally reusing an active DB transaction."""
+    """Record a finished lesson, optionally inside an open transaction.
+
+    Safe to repeat: the first finishing time is kept, and a passed test is never downgraded to "finished".
+    """
     stamp = (completed_at or datetime.now(UTC)).isoformat()
     if conn is not None:
         _insert_completion(

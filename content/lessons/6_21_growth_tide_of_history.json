@@ -1,0 +1,528 @@
+{
+ "session_id": "session.6_21_growth_tide_of_history",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Fast growers do best when nobody else is growing",
+   "concept_ids": [
+    "concept.growth_investing"
+   ],
+   "opening": [
+    "You own a share in a fast-growing solar company. Then the economy slows, and most companies stop growing. Time to sell?",
+    "Growth investors hunt for companies like yours. History is against them. Since 1952, cheap, dull shares have beaten expensive, fast-growing ones on average. But fast growers win some years, often when growth is rare. Slow everyone else down to see why. The prices are made up. The pattern isn't."
+   ],
+   "simpler": "All summer, every stall in town sells little fans that plug into your phone. Yours go for $5. In October the other stalls pack them away. Then a hot week arrives, and you have the only ten in town. People pay $15. It's the same fan. You're the only one who still has any.",
+   "scene": {
+    "title": "Your share in a fast grower, as other companies slow down",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "fast",
+      "label": "Companies growing fast, out of 100",
+      "min": 5.0,
+      "max": 60.0,
+      "step": 5.0,
+      "start": 50.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "price",
+      "formula": "16+26.3*exp(-(fast-5)/17.4)"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Companies growing fast, out of every 100",
+      "lo": "0",
+      "hi": "60",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Share price (made up)",
+      "lo": "0",
+      "hi": "60",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "Yours",
+       "y": "16+26.3*exp(-(x-5)/17.4)",
+       "tone": "blue",
+       "dashed": false,
+       "fill": true
+      },
+      {
+       "label": "One that isn't growing",
+       "y": "15",
+       "tone": "slate",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "fast",
+       "line": 0,
+       "label": "{price|$}"
+      }
+     ],
+     "zones": [],
+     "drag": "fast"
+    },
+    "say": [
+     {
+      "when": "fast<=5",
+      "text": "Hardly anyone else is growing now, and buyers pay **{price|$}** for yours. It still earns the same $1."
+     },
+     {
+      "when": "fast<=10",
+      "text": "Only 10 in 100 are still growing fast, so **the price of yours has doubled** to {price|$}. It still earns the same $1."
+     },
+     {
+      "when": "fast<=30",
+      "text": "Only {fast} in 100 are growing fast now. Buyers want one of the few, and pay **{price|$}** for yours."
+     },
+     {
+      "when": "fast<50",
+      "text": "Now {fast} in 100 are growing fast. Yours is starting to stand out, at **{price|$}**."
+     },
+     {
+      "text": "Your share earns $1 a year. With {fast} in 100 companies growing fast, it's nothing special, and sells for **{price|$}**."
+     }
+    ],
+    "task": {
+     "text": "Slow the others down until your share's price doubles.",
+     "done": "price>=35"
+    }
+   },
+   "question": {
+    "prompt": "The economy takes off, and suddenly half of all companies are growing fast. What's likely to happen to the extra that people pay for a fast grower?",
+    "choices": [
+     {
+      "text": "It shrinks, because growth is everywhere.",
+      "reply": "Right. Nobody pays extra for something they can find anywhere. In years when most companies grew well, the dull, cheap shares tended to win. It's a pattern over many years, so any single year can break it.",
+      "correct": true
+     },
+     {
+      "text": "It grows, because everyone's excited about growth.",
+      "reply": "There's plenty of excitement in a boom. It's spread over hundreds of companies, so no single one stands out. Slide the picture back up to 50 and see what yours is worth.",
+      "correct": false
+     },
+     {
+      "text": "It stays put. A good company is a good company.",
+      "reply": "The company may be as good as ever. What people pay for it also depends on how many others are doing the same.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say when fast-growing companies tend to beat dull ones, and why.",
+   "notes": "The picture's prices are invented, and so is how far they move. The direction is his: when profits everywhere grow slowly, growth 'becomes a scarce resource' and fast growers win; when growth is common, cheap shares win. Same when long-term interest rates are no higher than short-term ones (a flat or downward-sloping yield curve). His table sorts American shares by price-to-earnings ratio. Cheapest and priciest tenth, average a year: 17.96% and 11.82% from 1952 to 2018, 15.08% and 10.98% from 1969, 11.66% and 9.98% from 1999. His table in 6_13, with later years and other weights, gives a wider gap: 21.4% against 12.8%. High-priced shares aren't all fast growers, but they tend to be.",
+   "clip": {
+    "video_id": "naKbhKUaTYY",
+    "start": 84,
+    "end": 155,
+    "title": "Session 21 (of 42): Growth Investing - Against the tide of history!"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Profit nearly doubled, and you still lost money",
+   "concept_ids": [
+    "concept.growth_investing"
+   ],
+   "opening": [
+    "An app company's profit grows 30% a year, so you pay $50 for a share that earns only $1.",
+    "But once growth slows, buyers will pay half as much for each $1 of profit.",
+    "Fast growth fades. An app with 100 users needs 50 more to grow by half. With a million, it needs half a million, and it has rivals. In one study, new companies had lost their lead by year five."
+   ],
+   "simpler": "You buy a friend's phone-charging cart for $500. Ten people a day use it, and that number keeps doubling. It reaches twenty. Then a rival parks across the street, and it stays at twenty. Your cart is twice as busy as the day you bought it. But you paid for forty, and nobody will give you $500.",
+   "scene": {
+    "title": "Your $50 share, five years later",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "yrs",
+      "label": "Years of fast growth",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 1.0,
+      "start": 5.0,
+      "fmt": "yr"
+     }
+    ],
+    "values": [
+     {
+      "id": "e",
+      "formula": "1.3^yrs*1.05^(5-yrs)"
+     },
+     {
+      "id": "worth",
+      "formula": "round(25*e)"
+     },
+     {
+      "id": "gain",
+      "formula": "(worth/50)^(1/5)-1"
+     }
+    ],
+    "view": {
+     "kind": "bridge",
+     "start": {
+      "label": "You pay",
+      "value": "50",
+      "tone": "auto"
+     },
+     "moves": [
+      {
+       "label": "Profit grows {e|x2}",
+       "value": "round(50*(e-1))",
+       "tone": "auto"
+      },
+      {
+       "label": "Buyers pay half",
+       "value": "worth-50-round(50*(e-1))",
+       "tone": "auto"
+      }
+     ],
+     "end_label": "Worth now",
+     "fmt": "$"
+    },
+    "say": [
+     {
+      "when": "yrs==5",
+      "text": "Five fast years. Even with buyers paying half as much for each $1 of profit, you end up with **$93**."
+     },
+     {
+      "when": "yrs==2",
+      "text": "Profit nearly doubled, and **you lost money**. The growth you paid for stopped too soon."
+     },
+     {
+      "when": "yrs==1",
+      "text": "Profit is up by more than half, and you've still lost **$10** of your $50."
+     },
+     {
+      "when": "yrs==0",
+      "text": "The fast growth ended the day you bought. Profit still crept up, and you **lost $18** of your $50."
+     },
+     {
+      "text": "It slows down after {yrs|yr}. You end up with **{worth|$}**, which is about {gain|%} a year."
+     }
+    ],
+    "task": {
+     "text": "End the fast growth early enough to lose money.",
+     "done": "worth<50"
+    }
+   },
+   "question": {
+    "prompt": "Three scooter makers each grew 50% last year. Which one's growth is likely to last longest?",
+    "choices": [
+     {
+      "text": "The giant that already sells to half the country",
+      "reply": "It has proved that people want it. But two more years like that, and it would need more customers than the country has.",
+      "correct": false
+     },
+     {
+      "text": "A small one with a clever idea that anyone can copy",
+      "reply": "It has plenty of room to grow. So do the copies that will turn up once the idea is out, and they'll all be after the same customers.",
+      "correct": false
+     },
+     {
+      "text": "A small one with a battery that only it may make",
+      "reply": "Right. It has plenty of people left to reach, and rivals can't copy it. Size and rivals are what slow growth down. Prof. Damodaran calls a thing that keeps rivals out a moat.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can explain how a company can grow and still lose you money, and what makes growth last.",
+   "notes": "The $50 share is from his own class test: it earns $1, so its price-earnings ratio is 50. Profit grows 30% for five years to $3.71, the ratio halves to 25, and the price is $92.82, a return of 13.2% a year. After the fast years we use his 5% growth. Worth in year five with 0 to 5 fast years: $31.91, $39.50, $48.91, $60.55, $74.97, $92.82. The study: sales of newly listed companies grew 15% faster than their industry in year one, 7% to 8% in year two, 3% in year three, and the lead had faded by year five. He calls this the scaling problem: size makes the same percentage harder, and success attracts rivals.",
+   "clip": {
+    "video_id": "naKbhKUaTYY",
+    "start": 480,
+    "end": 559,
+    "title": "Session 21 (of 42): Growth Investing - Against the tide of history!"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "How many companies gain by growing?",
+   "concept_ids": [
+    "concept.growth_investing"
+   ],
+   "opening": [
+    "A gym owner opens a second gym. The money for it costs her $10,000 a year. The new gym's profit is $6,000. She's twice as big, and worse off.",
+    "What the money costs is called the **cost of capital**. Growing helps only if what you build earns more than that. Every January, Prof. Damodaran checks every company on the world's stock markets. How many in 100 do you think pass? Make a guess, then look."
+   ],
+   "simpler": "You rent a second table at the market, to sell more phone cases. The table costs $12 a day. The extra cases bring in $9. You're selling more than ever, and everyone can see how well you're doing. Each evening you go home $3 poorer.",
+   "scene": {
+    "title": "How many of 100 companies gain by growing?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "guess",
+      "label": "Your guess",
+      "min": 0.0,
+      "max": 100.0,
+      "step": 1.0,
+      "start": 60.0,
+      "fmt": "n"
+     },
+     {
+      "type": "pick",
+      "id": "show",
+      "label": "Show me",
+      "options": [
+       {
+        "value": "guess",
+        "label": "My guess"
+       },
+       {
+        "value": "all",
+        "label": "All"
+       },
+       {
+        "value": "profit",
+        "label": "Profitable ones"
+       }
+      ],
+      "start": "guess"
+     }
+    ],
+    "values": [
+     {
+      "id": "n",
+      "formula": "pick(show,\"guess\",guess,\"all\",29,\"profit\",46)"
+     }
+    ],
+    "view": {
+     "kind": "people",
+     "total": 100,
+     "groups": [
+      {
+       "label": "{if(show==\"guess\",\"would gain\",\"earn more than their money costs\")|s}",
+       "count": "n",
+       "tone": "green"
+      },
+      {
+       "label": "{if(show==\"guess\",\"wouldn't\",\"don't\")|s}",
+       "count": "100-n",
+       "tone": "slate"
+      }
+     ],
+     "icon": "shop"
+    },
+    "say": [
+     {
+      "when": "show==\"profit\"",
+      "text": "Leave out every company that lost money, and it's **46**. That's still **fewer than half**."
+     },
+     {
+      "when": "show==\"all\" and guess>34",
+      "text": "You said {guess}. It's **29**. The other 71 earn less on what they build than the money costs."
+     },
+     {
+      "when": "show==\"all\" and guess<24",
+      "text": "You said {guess}. It's **29**, so it's a little better than you feared. The other 71 fall short."
+     },
+     {
+      "when": "show==\"all\"",
+      "text": "You said {guess}, and it's **29**. That's close. The other 71 earn less than their money costs."
+     },
+     {
+      "text": "You're guessing that **{guess}** in 100 would gain by growing. Now look at all of them."
+     }
+    ],
+    "task": {
+     "text": "Make your guess, then tap All to see the answer.",
+     "done": "show==\"all\""
+    }
+   },
+   "question": {
+    "prompt": "Two barbers each open a second shop. The money for it costs each of them $8,000 a year. Mia's new shop doubles her sales and makes a $5,000 profit. Omar's is tiny and makes $9,000. Who gained by growing?",
+    "choices": [
+     {
+      "text": "Both, because both new shops make a profit",
+      "reply": "They both make something. But that profit has to cover what the money costs before anyone is better off. Omar's does, and Mia's doesn't.",
+      "correct": false
+     },
+     {
+      "text": "Mia, because she doubled her sales",
+      "reply": "Twice the sales looks like success. But the money costs her $8,000 a year and the shop makes $5,000. Each year of that growth leaves her $3,000 poorer.",
+      "correct": false
+     },
+     {
+      "text": "Omar, even though his new shop is tiny",
+      "reply": "Right. His $9,000 pays for the money and leaves him $1,000 a year. Mia's shop looks far more impressive, and every year it leaves her $3,000 short.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can tell growth that makes the owners richer from growth that only makes the company bigger.",
+   "notes": "His figures for companies listed anywhere in the world: 29% earn a return on capital above their cost of capital, 71% don't. Among companies making a profit it's 46% and 54%. He says some have good reasons: they're young, or had a tough year. His rule of thumb: earn more than the cost of capital and growth adds value; earn about the same and it does nothing; earn less and growth destroys value, so you'd be better off not growing. It's a shortcut, because today's return on everything a company owns isn't quite the return on its next project. The gym and the phone shops are invented.",
+   "clip": {
+    "video_id": "naKbhKUaTYY",
+    "start": 588,
+    "end": 674,
+    "title": "Session 21 (of 42): Growth Investing - Against the tide of history!"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "The old gap has been closing",
+   "text": "In the table Prof. Damodaran shows here, the cheapest tenth of shares beat the priciest by about 6% a year, counting from 1952. Count from 1999, and the gap is under 2%. He adds that in this century the expensive ones have caught up with the cheap ones, or even beaten them. Patterns in the stock market can wear out.",
+   "clip": {
+    "video_id": "naKbhKUaTYY",
+    "start": 203,
+    "end": 232,
+    "title": "Session 21 (of 42): Growth Investing - Against the tide of history!"
+   }
+  },
+  {
+   "title": "Knowing the business helps more here",
+   "text": "Fast growers are often small, hard to judge, and followed by few people. That leaves room for someone who knows the trade. A nurse might notice something about a small medical company that she'd never notice about a steel giant. One old study backs this up, though Prof. Damodaran says it's disputed.",
+   "clip": {
+    "video_id": "naKbhKUaTYY",
+    "start": 343,
+    "end": 423,
+    "title": "Session 21 (of 42): Growth Investing - Against the tide of history!"
+   }
+  },
+  {
+   "title": "What keeps rivals away",
+   "text": "Growth lasts when something keeps rivals out. It could be a top brand, or customers who'd find it hard to leave. It could be very low costs, or protection by law. Prof. Damodaran asks how wide this moat is. A name people recognize is a narrow one. A name they'll pay extra for is wide.",
+   "clip": {
+    "video_id": "naKbhKUaTYY",
+    "start": 674,
+    "end": 822,
+    "title": "Session 21 (of 42): Growth Investing - Against the tide of history!"
+   }
+  },
+  {
+   "title": "Judging companies, or riding a wave?",
+   "text": "Shares that have been rising sometimes keep rising for a while, and fast growers most of all. You can make money riding that. Many people do, and believe they're good at judging companies. Prof. Damodaran asks them to be honest with themselves about which of the two they're doing.",
+   "clip": {
+    "video_id": "naKbhKUaTYY",
+    "start": 822,
+    "end": 857,
+    "title": "Session 21 (of 42): Growth Investing - Against the tide of history!"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Your friend owns shares in a fast-growing snack company. The news says next year will be flat for most companies. \"Growth is over,\" she says, and swaps them for dull, cheap shares. What might she be missing?",
+   "choices": [
+    {
+     "text": "If growth gets rare, people may pay more for hers.",
+     "reply": "Right. When few companies are growing, the ones that still are stand out. That's when fast growers have tended to beat dull, cheap shares.",
+     "correct": true
+    },
+    {
+     "text": "A flat year hurts every company by the same amount.",
+     "reply": "It hurts most of them. A company that keeps growing right through it is exactly what buyers go looking for.",
+     "correct": false
+    },
+    {
+     "text": "Nothing. Fast growers need a booming economy.",
+     "reply": "They may well sell more in a boom. But so does everyone else, and then nobody pays extra for growth.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "Everyone agrees a company's fast growth will end within a few years. Then buyers will pay half as much for each $1 it earns. Can you still make money on its share?",
+   "choices": [
+    {
+     "text": "Yes. A growing company is always worth more.",
+     "reply": "It can grow and still cost you money. If profit rises by half while buyers pay half as much for it, you end up with less.",
+     "correct": false
+    },
+    {
+     "text": "No. If buyers pay half, you lose half.",
+     "reply": "You would if profit stood still. It's growing in the meantime, so the question is which one wins: the bigger profit, or the lower price for each $1 of it.",
+     "correct": false
+    },
+    {
+     "text": "Yes, if profit has more than doubled by then.",
+     "reply": "Right. Half the price on more than twice the profit leaves you ahead. In the lesson, five fast years turned $50 into $93. Two weren't enough.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "You pay $40 for a share that earns $1. Five years later it earns $2, but buyers pay only $15 for each $1 of profit. What's your share worth?",
+   "choices": [
+    {
+     "text": "$30",
+     "reply": "Right. Two dollars of profit at $15 each. The company doubled what it earns, and you lost $10.",
+     "correct": true
+    },
+    {
+     "text": "$15",
+     "reply": "That's the price for one dollar of profit. The share earns two of them now.",
+     "correct": false
+    },
+    {
+     "text": "$80",
+     "reply": "That's what it'd be if buyers still paid $40 for each $1. They've stopped expecting fast growth, so now they pay $15.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A carmaker builds new factories with money that costs it 8% a year. The factories earn 8%. What does that growth do to what the company is worth?",
+   "choices": [
+    {
+     "text": "It lowers it, because factories are expensive",
+     "reply": "They are, and that's the 8% the money costs. The factories earn it back, so the owners end up where they started.",
+     "correct": false
+    },
+    {
+     "text": "It raises it, because the company is bigger",
+     "reply": "It is bigger. But everything the factories earn goes to pay for the money that built them.",
+     "correct": false
+    },
+    {
+     "text": "Almost nothing",
+     "reply": "Right. It earns exactly what the money costs, so nothing is left over for the owners. The company is bigger and they're no richer.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "A boss says, \"We're growing 20% a year, so our owners must be getting richer.\" That's all you know about the company. What's the best guess?",
+   "choices": [
+    {
+     "text": "You can't guess without seeing its numbers.",
+     "reply": "You'd want to see them. But you know how companies do in general, and most of them fall short. That's a fair place to start.",
+     "correct": false
+    },
+    {
+     "text": "The growth may not be helping them at all.",
+     "reply": "Right. Only about 29 in 100 companies earn more than their money costs. With nothing else to go on, you'd guess that this one falls short too, and ask to see more.",
+     "correct": true
+    },
+    {
+     "text": "Its owners are getting 20% richer every year.",
+     "reply": "The company is getting 20% bigger. Its owners gain only if what it builds earns more than the money costs, and most companies don't manage that.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { authkit, handleAuthkitProxy } from "@workos-inc/authkit-nextjs";
 import {
   getOfflineMockUser,
+  isMaintainer,
   isOfflineAuthBypassEnabled,
   isOfflineMockSignedOutValues,
   isWorkosAuthConfigured,
@@ -22,19 +23,32 @@ function isProtectedApiPath(pathname: string): boolean {
   );
 }
 
-function isProtectedPagePath(pathname: string): boolean {
+/** Pages that need someone signed in, with everything under them. */
+const LEARNER_PAGES = ["/learn", "/test", "/progress", "/value", "/history"] as const;
+
+const isUnder = (pathname: string, page: string): boolean => pathname === page || pathname.startsWith(`${page}/`);
+
+const isProtectedPagePath = (pathname: string): boolean => LEARNER_PAGES.some((page) => isUnder(pathname, page));
+
+/**
+ * A GET/HEAD fetch from page code (such as a Next.js link prefetch) is not a top-level document visit.
+ * Next.js strips its own prefetch headers before proxy runs, so we recognize background fetches by sec-fetch-dest.
+ * Redirecting a segment prefetch to /login replays the protected segment header against /login, which 404s;
+ * answering 200 with an empty text/plain body avoids Next 16's null-body InvariantError on 204, lets prefetches
+ * drop quietly, and turns any real client navigation into a document visit that redirects cleanly to /login.
+ */
+function isBackgroundFetch(request: NextRequest): boolean {
   return (
-    pathname === "/learn" ||
-    pathname.startsWith("/learn/") ||
-    pathname === "/history" ||
-    pathname.startsWith("/history/") ||
-    pathname === "/map" ||
-    pathname.startsWith("/map/") ||
-    pathname === "/progress" ||
-    pathname.startsWith("/progress/") ||
-    pathname === "/test" ||
-    pathname.startsWith("/test/")
+    (request.method === "GET" || request.method === "HEAD") &&
+    request.headers.get("sec-fetch-dest") === "empty"
   );
+}
+
+function dropSignedOutPrefetch(): NextResponse {
+  return new NextResponse("", {
+    status: 200,
+    headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" },
+  });
 }
 
 function shouldRedirectSignedInFromLogin(request: NextRequest): boolean {
@@ -73,7 +87,7 @@ function withOfflineMockCookie(response: NextResponse): NextResponse {
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const isDevPage = pathname === "/dev" || pathname.startsWith("/dev/");
+  const isDevPage = isUnder(pathname, "/dev");
 
   if (pathname === OFFLINE_MOCK_SESSION_PATH) {
     const mockUser = getOfflineMockUser();
@@ -98,7 +112,8 @@ export async function proxy(request: NextRequest) {
   if (isOfflineAuthBypassEnabled()) {
     const mockUser = getOfflineMockUser();
     if (mockUser) {
-      if (shouldRedirectSignedInFromLogin(request)) {
+      // A page the browser fetches ahead of time is not a visit. Right after "Sign out" it would sign them back in.
+      if (shouldRedirectSignedInFromLogin(request) && !isBackgroundFetch(request)) {
         const destination = resolveSameOriginRedirect(
           request.nextUrl.searchParams.get("returnTo"),
           request.url,
@@ -108,13 +123,16 @@ export async function proxy(request: NextRequest) {
       // After "Sign out" (or duplicate/malformed mock cookie), stay signed out until /login.
       if (isOfflineMockRequestSignedOut(request)) {
         if (!isProtectedPagePath(pathname)) return NextResponse.next();
+        if (isBackgroundFetch(request)) return dropSignedOutPrefetch();
         const loginUrl = new URL("/login", request.url);
         loginUrl.searchParams.set("returnTo", sanitizeReturnTo(`${pathname}${search}`));
         return NextResponse.redirect(loginUrl, 307);
       }
 
+      // Only a browser without the cookie needs it. Sent with every page, a late answer would undo a "Sign out".
       const response = NextResponse.next();
-      return pathname.startsWith("/api/") ? response : withOfflineMockCookie(response);
+      const known = request.cookies.has(OFFLINE_MOCK_COOKIE_NAME);
+      return known || pathname.startsWith("/api/") ? response : withOfflineMockCookie(response);
     }
 
     return clearStaleOfflineMockCookie(request, NextResponse.next());
@@ -129,6 +147,7 @@ export async function proxy(request: NextRequest) {
       );
     }
     if (isProtectedPagePath(pathname)) {
+      if (isBackgroundFetch(request)) return dropSignedOutPrefetch();
       const loginUrl = new URL("/login", request.url);
       loginUrl.searchParams.set("error", "auth_unconfigured");
       return NextResponse.redirect(loginUrl, 307);
@@ -144,15 +163,7 @@ export async function proxy(request: NextRequest) {
     previewRedirectUri ? { redirectUri: previewRedirectUri } : undefined,
   );
 
-  if (isDevPage) {
-    const maintainers = (process.env.RAGBOT_MAINTAINER_IDS ?? "")
-      .split(",")
-      .map((id) => id.trim())
-      .filter(Boolean);
-    if (!session.user?.id || !maintainers.includes(session.user.id)) {
-      return new NextResponse(null, { status: 404 });
-    }
-  }
+  if (isDevPage && !isMaintainer(session.user?.id)) return new NextResponse(null, { status: 404 });
 
   if (isProtectedApiPath(pathname) && !session.user) {
     return NextResponse.json(
@@ -162,12 +173,13 @@ export async function proxy(request: NextRequest) {
   }
 
   if (isProtectedPagePath(pathname) && !session.user) {
+    if (isBackgroundFetch(request)) return dropSignedOutPrefetch();
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("returnTo", sanitizeReturnTo(`${pathname}${search}`));
     return handleAuthkitProxy(request, headers, { redirect: loginUrl.toString() });
   }
 
-  if (session.user && shouldRedirectSignedInFromLogin(request)) {
+  if (session.user && shouldRedirectSignedInFromLogin(request) && !isBackgroundFetch(request)) {
     const destination = resolveSameOriginRedirect(
       request.nextUrl.searchParams.get("returnTo"),
       request.url,
@@ -188,8 +200,8 @@ export const config = {
     "/api/bff/(.*)",
     "/learn/:path*",
     "/test/:path*",
-    "/map/:path*",
     "/progress/:path*",
+    "/value/:path*",
     "/history/:path*",
     "/dev/:path*",
   ],
