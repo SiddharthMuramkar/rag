@@ -151,6 +151,15 @@ describe("Next.js 16 AuthKit proxy", () => {
     expect(testRes.headers.get("location")).toBe(
       "http://localhost:3000/login?returnTo=%2Ftest%2Fassess-01",
     );
+
+    const prefetchRes = await proxy(
+      new NextRequest("http://localhost:3000/learn/lab/lab.1_1", {
+        headers: { "sec-fetch-dest": "empty" },
+      }),
+    );
+    expect(prefetchRes.status).toBe(204);
+    expect(prefetchRes.headers.get("location")).toBeNull();
+    expect(prefetchRes.headers.get("cache-control")).toBe("no-store");
   });
 
   it("passes public routes and authenticated protected routes through handleAuthkitProxy", async () => {

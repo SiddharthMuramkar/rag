@@ -30,6 +30,24 @@ const isUnder = (pathname: string, page: string): boolean => pathname === page |
 
 const isProtectedPagePath = (pathname: string): boolean => LEARNER_PAGES.some((page) => isUnder(pathname, page));
 
+/**
+ * A GET/HEAD fetch from page code (such as a Next.js link prefetch) is not a top-level document visit.
+ * Next.js strips its own prefetch headers before proxy runs, so we recognize background fetches by sec-fetch-dest.
+ * Redirecting a segment prefetch to /login replays the protected segment header against /login, which 404s;
+ * answering 204 lets prefetches drop quietly and turns any real client navigation into a document visit that
+ * then redirects to /login.
+ */
+function isBackgroundFetch(request: NextRequest): boolean {
+  return (
+    (request.method === "GET" || request.method === "HEAD") &&
+    request.headers.get("sec-fetch-dest") === "empty"
+  );
+}
+
+function dropSignedOutPrefetch(): NextResponse {
+  return new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+}
+
 function shouldRedirectSignedInFromLogin(request: NextRequest): boolean {
   return (
     request.nextUrl.pathname === "/login" &&
@@ -92,8 +110,7 @@ export async function proxy(request: NextRequest) {
     const mockUser = getOfflineMockUser();
     if (mockUser) {
       // A page the browser fetches ahead of time is not a visit. Right after "Sign out" it would sign them back in.
-      // Next.js keeps its own prefetch header from us, so this goes by what the browser says it wants: no document.
-      if (shouldRedirectSignedInFromLogin(request) && request.headers.get("sec-fetch-dest") !== "empty") {
+      if (shouldRedirectSignedInFromLogin(request) && !isBackgroundFetch(request)) {
         const destination = resolveSameOriginRedirect(
           request.nextUrl.searchParams.get("returnTo"),
           request.url,
@@ -103,6 +120,7 @@ export async function proxy(request: NextRequest) {
       // After "Sign out" (or duplicate/malformed mock cookie), stay signed out until /login.
       if (isOfflineMockRequestSignedOut(request)) {
         if (!isProtectedPagePath(pathname)) return NextResponse.next();
+        if (isBackgroundFetch(request)) return dropSignedOutPrefetch();
         const loginUrl = new URL("/login", request.url);
         loginUrl.searchParams.set("returnTo", sanitizeReturnTo(`${pathname}${search}`));
         return NextResponse.redirect(loginUrl, 307);
@@ -126,6 +144,7 @@ export async function proxy(request: NextRequest) {
       );
     }
     if (isProtectedPagePath(pathname)) {
+      if (isBackgroundFetch(request)) return dropSignedOutPrefetch();
       const loginUrl = new URL("/login", request.url);
       loginUrl.searchParams.set("error", "auth_unconfigured");
       return NextResponse.redirect(loginUrl, 307);
@@ -151,12 +170,13 @@ export async function proxy(request: NextRequest) {
   }
 
   if (isProtectedPagePath(pathname) && !session.user) {
+    if (isBackgroundFetch(request)) return dropSignedOutPrefetch();
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("returnTo", sanitizeReturnTo(`${pathname}${search}`));
     return handleAuthkitProxy(request, headers, { redirect: loginUrl.toString() });
   }
 
-  if (session.user && shouldRedirectSignedInFromLogin(request)) {
+  if (session.user && shouldRedirectSignedInFromLogin(request) && !isBackgroundFetch(request)) {
     const destination = resolveSameOriginRedirect(
       request.nextUrl.searchParams.get("returnTo"),
       request.url,
