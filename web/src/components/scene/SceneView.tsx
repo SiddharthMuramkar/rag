@@ -69,6 +69,14 @@ export function SceneView({ scene, positions, onPositions, movedNote = null, bar
   const reached = taskDone(scene, r);
   const [tried, setTried] = useState(reached);
   if (reached && !tried) setTried(true);
+  // Screen readers hear the updated takeaway once, after a slider or drag rests.
+  const [settled, setSettled] = useState({ scene, said, spoken: "" });
+  if (settled.scene !== scene) {
+    if (live) setLive(false);
+    setSettled({ scene, said, spoken: "" });
+  } else if (!live && settled.said !== said) {
+    setSettled({ scene, said, spoken: said.replaceAll("**", "") });
+  }
   const View = VIEWS[scene.view.kind];
   const phone = useMemo(() => phoneHeight(scene, samples), [scene, samples]);
   // On a big screen the whole drawing grows, words included. Without this, a large picture would be small type in a lot of space.
@@ -103,7 +111,8 @@ export function SceneView({ scene, positions, onPositions, movedNote = null, bar
           </div>
         </SamplesContext.Provider>
       </LiveContext.Provider>
-      <figcaption className="scene-say" aria-live="polite"><Rich text={said} /></figcaption>
+      <figcaption className="scene-say"><Rich text={said} /></figcaption>
+      <span className="sr-only" aria-live="polite" aria-atomic="true">{settled.spoken}</span>
       <div className="scene-foot">
         {scene.task && !bare ? (
           <p className="scene-task" data-done={tried}>

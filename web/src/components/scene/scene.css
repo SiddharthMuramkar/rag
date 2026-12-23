@@ -78,3 +78,23 @@ html.dark .scene, html[data-theme="dark"] .scene {
   .scene-say { padding: 6px 18px 12px; font-size: 16px; min-height: 0; } .scene-foot { padding: 12px 18px 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .scene *, .scene *::before, .scene *::after { animation: none !important; transition: none !important; } }
+@media (forced-colors: active) {
+  .scene { border: 1px solid CanvasText; }
+  .scene-foot { border-top: 1px solid CanvasText; }
+  .scene-task i { border: 2px solid CanvasText; }
+  .scene-task[data-done="true"] i { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+  .scene-moved { forced-color-adjust: none; border: 1px solid Highlight; background: Highlight; color: HighlightText; }
+  .sc-range::-webkit-slider-runnable-track { forced-color-adjust: none; background: linear-gradient(90deg, Highlight var(--fill), Canvas var(--fill)); border: 1.5px solid ButtonText; }
+  .sc-range::-moz-range-track { forced-color-adjust: none; background: linear-gradient(90deg, Highlight var(--fill), Canvas var(--fill)); border: 1.5px solid ButtonText; }
+  .sc-range::-webkit-slider-thumb { forced-color-adjust: none; background: ButtonText; border: 2px solid Canvas; }
+  .sc-range::-moz-range-thumb { forced-color-adjust: none; background: ButtonText; border: 2px solid Canvas; }
+  .sc-range:focus-visible::-webkit-slider-thumb { outline: 3px solid Highlight; outline-offset: 2px; }
+  .sc-range:focus-visible::-moz-range-thumb { outline: 3px solid Highlight; outline-offset: 2px; }
+  .sc-switch i { forced-color-adjust: none; background: Canvas; border: 2px solid ButtonText; }
+  .sc-switch i::after { forced-color-adjust: none; background: ButtonText; }
+  .sc-switch[aria-checked="true"] i { background: Highlight; border-color: Highlight; }
+  .sc-switch[aria-checked="true"] i::after { background: HighlightText; }
+  .sc-pick button { border: 1.5px solid ButtonText; }
+  .sc-pick button[aria-checked="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+  .scene :is(button, [tabindex]):focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+}

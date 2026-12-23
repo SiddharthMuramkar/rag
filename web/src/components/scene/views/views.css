@@ -83,7 +83,7 @@
 .sc-paper-line small { margin-left: 8px; font-size: 12.5px; font-weight: 480; white-space: nowrap; color: #67644f; } .sc-paper-line small[data-below="true"] { display: block; margin: 1px 0 0; }
 .sc-paper-line > :last-child { flex: none; font-variant-numeric: tabular-nums; } .sc-paper-line > [data-off="true"] { color: #b3262f; } .sc-paper-line > [data-gain="true"] { color: #0a7a54; }
 
-.sc-reading { position: absolute; left: 0; right: 0; text-align: center; text-wrap: balance; font-size: 14.5px; line-height: 1.4; color: var(--sc-faint); } .sc-reading > .sc-value { position: static; margin-bottom: 4px; font-size: 42px; }
+.sc-reading { position: absolute; left: 0; right: 0; display: flex; flex-direction: column-reverse; align-items: center; text-align: center; text-wrap: balance; font-size: 14.5px; line-height: 1.4; color: var(--sc-faint); } .sc-reading > .sc-value { position: static; margin-bottom: 4px; font-size: 42px; }
 .sc-stretch > i { position: absolute; border-radius: 9px; background: var(--t); opacity: 0.34; transition: opacity .3s; } .sc-stretch > .sc-label { white-space: nowrap; font-weight: 480; }
 .sc-stretch[data-on="true"] > i { opacity: 1; } .sc-stretch[data-on="true"] > .sc-label { font-weight: 660; color: var(--ti); }
 .sc-tick-mark { background: var(--ink); opacity: 0.55; }
@@ -104,3 +104,41 @@
 .sc-places > [data-listed="true"] { justify-content: center; padding: 8px 14px; border-radius: 14px; } .sc-places > [data-listed="true"] > b { text-align: left; }
 [data-listed="true"] > .sc-chips { gap: 4px; margin-top: 4px; text-align: left; } [data-listed="true"] > .sc-chips > span { padding: 0; background: none; box-shadow: none; text-wrap: pretty; }
 .sc-tally { display: flex; justify-content: center; gap: 5px; width: 100%; margin-top: 8px; } .sc-tally > i { width: 10px; height: 10px; border-radius: 9px; background: var(--t); animation: sc-pop .3s both; }
+@media (forced-colors: active) {
+  .sc-label, .sc-value { text-shadow: none; color: CanvasText; }
+  .sc-block { forced-color-adjust: none; background: Highlight; color: HighlightText; border: 2px solid CanvasText; box-shadow: none; }
+  .sc-block *, .sc-inside { color: HighlightText; }
+  .sc-ghost { border: 2px dashed CanvasText; background: Canvas; box-shadow: none; }
+  .sc-key i { forced-color-adjust: none; background: Highlight; border: 1px solid CanvasText; }
+  .sc-rule, .sc-tick-mark, .sc-stem { forced-color-adjust: none; background: CanvasText; opacity: 1; }
+  .sc-dash, .sc-upright { border-color: CanvasText; opacity: 1; }
+  .sc-pill { forced-color-adjust: none; background: Canvas; color: CanvasText; border: 1.5px solid CanvasText; box-shadow: none; }
+  .sc-tick { fill: CanvasText; }
+  .sc-line { stroke: CanvasText; stroke-opacity: 1; }
+  .t-blue .sc-line, .sc-line.t-blue { stroke: Highlight; }
+  .sc-mark { stroke: CanvasText; stroke-opacity: 1; }
+  .sc-svg line { stroke: CanvasText; stroke-opacity: 1; }
+  .sc-svg path[fill^="url("] { fill: none; }
+  .sc-svg path[fill="var(--t)"] { fill: CanvasText; stroke: CanvasText; }
+  .sc-svg circle[fill="var(--t)"] { fill: Highlight; stroke: CanvasText; stroke-width: 1.5; }
+  .sc-pointer { fill: CanvasText; }
+  .sc-figure { fill: Highlight; fill-opacity: 1; }
+  .sc-figure.t-slate { fill: Canvas; stroke: CanvasText; stroke-width: 1.5; fill-opacity: 1; }
+  .sc-zone { border: 1px dashed CanvasText; background: Canvas; }
+  .sc-legend-row i { forced-color-adjust: none; background: CanvasText; }
+  .sc-legend-row [data-stroke="dots"] i { background: repeating-linear-gradient(90deg, CanvasText 0 4px, transparent 4px 7px); }
+  .sc-legend-row [data-stroke="dashes"] i { background: linear-gradient(90deg, CanvasText 0 6.5px, transparent 0 9.5px, CanvasText 0); }
+  .sc-legend-row [data-stroke="mixed"] i { background: linear-gradient(90deg, CanvasText 0 9px, transparent 0 12px, CanvasText 0); }
+  .sc-square { border: 1px solid CanvasText; background: Canvas; }
+  .sc-card, .sc-sort-card > b, .sc-chips > span { border: 1.5px solid CanvasText; box-shadow: none; }
+  .sc-icon { border: 1px solid CanvasText; color: CanvasText; }
+  .sc-cards > [data-wins="true"], .sc-sort-card > [data-tried="true"] { border: 3px solid Highlight; box-shadow: none; }
+  .sc-paper { color: CanvasText; background: Canvas; border: 1.5px solid CanvasText; clip-path: none; }
+  .sc-paper-head, .sc-paper-line[data-role="sub"], .sc-paper-line[data-role="total"] { border-color: CanvasText; }
+  .sc-paper-line small, .sc-paper-line > [data-off="true"], .sc-paper-line > [data-gain="true"] { color: CanvasText; }
+  .sc-stretch > i { forced-color-adjust: none; background: Canvas; border: 2px solid CanvasText; opacity: 1; }
+  .sc-stretch[data-on="true"] > i { background: Highlight; border-color: Highlight; }
+  .sc-next { forced-color-adjust: none; background: Highlight; color: HighlightText; border: 2px solid Highlight; }
+  .sc-places > button { border: 1.5px solid ButtonText; box-shadow: none; }
+  .sc-tally > i { forced-color-adjust: none; background: Highlight; border: 1px solid CanvasText; }
+}

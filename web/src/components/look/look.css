@@ -74,3 +74,10 @@ html.dark .pl, html[data-theme="dark"] .pl { --pl-blue: #6ea2ff; --pl-link: #6ea
   .pl-video { height: auto; aspect-ratio: 4 / 3.4; }
 }
 @media (prefers-reduced-motion: reduce) { .pl *, .pl *::before { animation: none !important; transition: none !important; } }
+@media (forced-colors: active) {
+  .pl-choice, .pl-chip, .pl-clip, .pl-go, .pl-note, .pl-meaning { border: 1.5px solid ButtonText; box-shadow: none; }
+  .pl-choice[data-state="right"], .pl-choice[data-state="wrong"] { border-width: 2.5px; border-color: Highlight; }
+  .pl-go[data-ready="true"], .pl-mine { forced-color-adjust: none; background: Highlight; color: HighlightText; border: 1.5px solid Highlight; }
+  .pl-back { border: 1px solid transparent; }
+  .pl-back:focus-visible, .pl :is(button, a, summary, [tabindex="0"]):focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+}

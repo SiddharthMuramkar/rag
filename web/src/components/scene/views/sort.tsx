@@ -2,7 +2,7 @@
 
 // A hands-on picture: one card at a time, tap where it belongs, and every placement explains itself.
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { SortView } from "@/generated/lesson-steps";
 import { toneClass, total, type ViewProps } from "../kit";
 import { linesOf, longestWord, together } from "../measure";
@@ -47,7 +47,7 @@ export function sortHeight(view: SortView): number {
   const columns = columnsOf(view, NARROW);
   const rows = Math.ceil(view.buckets.length / columns);
   const column = (NARROW - 8 * (columns - 1)) / columns;
-  const place = Math.max(76, ...view.buckets.map((b) => placeHeight(b, column, nameSize(view, column))));
+  const place = Math.max(76, ...view.buckets.map((b) => placeHeight(b, column, nameSize(view, column)) + 18));
   const full = total(filled(view, NARROW, 1, 14)) + 12 * (view.buckets.length - 1);
   return Math.ceil(Math.max(330, cardLayout(view, NARROW).area + 12 + place * rows + 8 * (rows - 1), full));
 }
@@ -66,10 +66,18 @@ function finished(view: SortView, w: number, h: number, wide: boolean): { column
 export function SortPic({ view, r, w, h }: ViewProps<SortView>) {
   const [placed, setPlaced] = useState(0);
   const [tried, setTried] = useState<string | null>(null);
+  const whyId = useId();
+  const nextRef = useRef<HTMLButtonElement>(null);
+  const cardRef = useRef<HTMLElement>(null);
+  const placesRef = useRef<HTMLDivElement>(null);
   const card = view.cards[placed];
   const right = tried !== null && card !== undefined && tried === card.bucket;
   const { wide, card: size, why, area } = cardLayout(view, w);
   const next = () => { setPlaced((n) => n + 1); setTried(null); };
+  useEffect(() => {
+    if (right) nextRef.current?.focus({ preventScroll: true });
+    else if (placed > 0) (card ? cardRef.current : placesRef.current)?.focus({ preventScroll: true });
+  }, [right, placed, card]);
   const done = finished(view, w, h, wide);
   const columns = card ? columnsOf(view, w) : done.columns;
   const listed = columns === 1;
@@ -83,22 +91,29 @@ export function SortPic({ view, r, w, h }: ViewProps<SortView>) {
       {card ? (
         <div className="sc-sort-card" aria-live="polite" style={{ height: Math.min(area, h - 88 * rows), gap: GAP }}>
           <small>{placed + 1} of {view.cards.length}</small>
-          <b key={placed} className={tried === null ? "" : right ? "t-green" : "t-amber"} data-tried={tried !== null} style={{ padding: wide ? "17px 26px" : "13px 20px", fontSize: size }}>{together(r.text(card.text))}</b>
+          <b ref={cardRef} tabIndex={-1} key={placed} className={tried === null ? "" : right ? "t-green" : "t-amber"} data-tried={tried !== null} style={{ padding: wide ? "17px 26px" : "13px 20px", fontSize: size }}>{together(r.text(card.text))}</b>
           {right ? (
             <>
-              <span style={{ fontSize: why }}>{together(r.text(card.why))}</span>
-              <button type="button" className="sc-next" onClick={next}>{placed + 1 < view.cards.length ? "Next card" : "See them all"}</button>
+              <span id={whyId} style={{ fontSize: why }}>{together(r.text(card.why))}</span>
+              <button ref={nextRef} type="button" className="sc-next" aria-describedby={whyId} onClick={next}>{placed + 1 < view.cards.length ? "Next card" : "See them all"}</button>
             </>
           ) : <span data-soft={tried === null}>{tried === null ? "Where does this go?" : "Not there. Have another look."}</span>}
         </div>
       ) : null}
-      <div className="sc-places" style={{ gap: wide ? 12 : 8, gridTemplateColumns: `repeat(${columns}, minmax(0,1fr))`, gridTemplateRows: card ? `repeat(${rows}, minmax(0,1fr))` : done.heights.map((x) => `${x}px`).join(" "), fontSize: card ? 13 : done.size }}>
+      <div
+        ref={placesRef}
+        role={card ? undefined : "region"}
+        aria-label={card ? undefined : "All cards sorted"}
+        tabIndex={card ? undefined : -1}
+        className="sc-places"
+        style={{ gap: wide ? 12 : 8, gridTemplateColumns: `repeat(${columns}, minmax(0,1fr))`, gridTemplateRows: card ? `repeat(${rows}, minmax(0,1fr))` : done.heights.map((x) => `${x}px`).join(" "), fontSize: card ? 13 : done.size }}
+      >
         {view.buckets.map((b) => {
           const mine = view.cards.slice(0, placed + (right ? 1 : 0)).filter((c) => c.bucket === b.id);
           return (
             <button key={b.id} type="button" disabled={!card || right} onClick={() => setTried(b.id)} className={toneClass(b.tone)} data-listed={listed} data-wide={wide}>
               <b style={{ fontSize: listed ? undefined : nameSize(view, (w - (wide ? 12 : 8) * (columns - 1)) / columns) }}>{b.label}</b>
-              {b.hint && !listed && (mine.length === 0 || wide) ? <small>{r.text(b.hint)}</small> : null}
+              {b.hint && !listed ? <small>{r.text(b.hint)}</small> : null}
               {mine.length && chips ? (
                 <span className="sc-chips">{mine.map((c) => <span key={c.text}>{together(r.text(c.text))}</span>)}</span>
               ) : mine.length ? (

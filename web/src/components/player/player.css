@@ -26,7 +26,7 @@
 .pl-ask textarea::placeholder { color: var(--muted); }
 .pl-send { position: relative; flex: none; display: grid; place-items: center; width: 38px; height: 38px; margin-bottom: 3px; border-radius: 50%; color: var(--pl-on-blue); background: var(--pl-blue); cursor: pointer; transition: opacity .16s; }
 .pl-send[aria-disabled="true"] { opacity: .32; cursor: default; }
-.pl-row { display: flex; align-items: center; gap: 8px; }
+.pl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 /* Half-arrived, the bar is one row high and then jumps to two. */
 .pl-room:not([data-step="4"]) .pl-bar:not(:has(.pl-row > :nth-child(2))) { display: none; }
 /* Where the picture is always in view, nobody needs a way back to it. */
@@ -74,4 +74,14 @@
   .pl-room .pl-head, .pl-bar { position: static; }
   .pl-main { padding-bottom: 12px; }
 }
+.pl-mine, .pl-tutor p, .pl-ask textarea { unicode-bidi: plaintext; }
+.pl-mine > .sr-only { unicode-bidi: isolate; }
 @media (max-width: 339px) { .pl-chip:nth-child(2) { display: none; } }
+@media (forced-colors: active) {
+  .pl-steps i { forced-color-adjust: none; background: Canvas; border: 1px solid CanvasText; }
+  .pl-steps button[data-done="true"] i, .pl-steps button[aria-current="step"] i { background: Highlight; border-color: Highlight; }
+  .pl-ask { border: 1.5px solid ButtonText; box-shadow: none; }
+  .pl-ask:focus-within { border-color: Highlight; }
+  .pl-send { forced-color-adjust: none; background: Highlight; color: HighlightText; border: 1.5px solid Highlight; }
+  .pl-more button { border: 1.5px solid ButtonText; }
+}

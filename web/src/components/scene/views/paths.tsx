@@ -28,8 +28,8 @@ export function GaugePic({ view, r, w, h }: ViewProps<GaugeView>) {
   return (
     <div className={toneClass(active.tone)}>
       <div className="sc-reading" style={{ top: Math.max(0, y - 122) }}>
+        <span>{r.text(view.label)}</span>
         <div className="sc-value" style={{ fontSize: Math.min(42, w / wide) }}>{r.write(v[0], view.fmt)}</div>
-        {r.text(view.label)}
       </div>
       {view.zones.map((z, i) => {
         const [a, b] = [px(v[1 + 2 * i]), px(v[2 + 2 * i])];
@@ -40,7 +40,7 @@ export function GaugePic({ view, r, w, h }: ViewProps<GaugeView>) {
           </div>
         );
       })}
-      <svg className="sc-svg" aria-hidden="true"><path d={`M${px(v[0])} ${y + 1}l-10 -15a4 4 0 0 1 3.4 -6h13.2a4 4 0 0 1 3.4 6Z`} fill="var(--ink)" /></svg>
+      <svg className="sc-svg" aria-hidden="true"><path className="sc-pointer" d={`M${px(v[0])} ${y + 1}l-10 -15a4 4 0 0 1 3.4 -6h13.2a4 4 0 0 1 3.4 6Z`} fill="var(--ink)" /></svg>
       {marks.map((m, i) => (
         <div key={i}>
           <div className="sc-rule sc-tick-mark" style={box(m.at - 1, y - 5, 2, 28)} />

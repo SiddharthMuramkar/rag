@@ -12,6 +12,9 @@ import { linesOf, textWidth } from "../measure";
 import { around, best, overlap, PILL, pillWidth, placeLabels, steps, type Box, type Point } from "../place";
 import { Axes, footOf, frame, path, range } from "./axes";
 
+/** Line patterns when two or more hills share one chart, so color is never the only difference. */
+const HILL_STROKES = [undefined, "12 10", "15 9 1 9", "2 7"] as const;
+
 export function HillPic({ view, r, w, h }: ViewProps<HillView>) {
   const id = useId();
   const xr = range(view.axis, r);
@@ -42,7 +45,7 @@ export function HillPic({ view, r, w, h }: ViewProps<HillView>) {
             <g key={k} className={toneClass(hill.tone)}>
               <linearGradient id={`${id}-${k}`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--t)" stopOpacity=".34" /><stop offset="1" stopColor="var(--t)" stopOpacity=".04" /></linearGradient>
               <path d={`${d}L${f.x1} ${f.y0}L${f.x0} ${f.y0}Z`} fill={`url(#${id}-${k})`} />
-              <path className="sc-line" d={d} strokeWidth="3.5" />
+              <path className="sc-line" d={d} strokeWidth="3.5" strokeDasharray={HILL_STROKES[k % HILL_STROKES.length]} />
             </g>
           );
         })}

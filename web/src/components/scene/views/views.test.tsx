@@ -3,7 +3,7 @@
 import { fireEvent, render } from "@testing-library/react";
 import type { ComponentType } from "react";
 import { describe, expect, it } from "vitest";
-import type { BarsView, BridgeView, CardsView, CurveView, FlowView, PeopleView, ReceiptView, Scene, SortView, TimelineView, TowersView } from "@/generated/lesson-steps";
+import type { BarsView, BridgeView, CardsView, CurveView, FlowView, GaugeView, HillView, PeopleView, ReceiptView, Scene, SortView, TimelineView, TowersView } from "@/generated/lesson-steps";
 import { readScene } from "@/lib/scene/state";
 import type { ViewProps } from "../kit";
 import { linesOf, longestWord, textWidth } from "../measure";
@@ -13,8 +13,10 @@ import { BridgePic, TimelinePic } from "./blocks";
 import { CardsPic, ReceiptPic } from "./cards";
 import { CurvePic } from "./charts";
 import { FlowPic } from "./flow";
+import { GaugePic } from "./paths";
 import { PeoplePic } from "./people";
 import { SortPic } from "./sort";
+import { HillPic } from "./spread";
 import { TowersPic } from "./towers";
 
 const PHONE = { w: 330, h: 242 };
@@ -206,6 +208,66 @@ describe("a curve", () => {
     expect(draw(CurvePic, hill(3)).querySelector(".sc-pill")).toHaveClass("t-blue");
     expect(draw(CurvePic, hill(3, "red")).querySelector(".sc-pill")).toHaveClass("t-red");
   });
+
+  it("uses a dashed stroke when two lines share a chart, and marks axis numbers translate='no'", () => {
+    const twoLines: CurveView = {
+      ...hill(3),
+      dots: [],
+      lines: [
+        { label: "Yours", y: "40+x*4", tone: "blue", dashed: false, fill: false },
+        { label: "Average", y: "30+x*2", tone: "green", dashed: false, fill: false },
+      ],
+    };
+    const root = draw(CurvePic, twoLines, LAPTOP);
+    const dashes = all(root, "path.sc-line").map((el) => el.getAttribute("stroke-dasharray"));
+    expect(dashes).toHaveLength(2);
+    expect(dashes.filter(Boolean)).toHaveLength(1);
+    const axisSvg = root.querySelector("svg[translate='no']");
+    expect(axisSvg).not.toBeNull();
+    expect(axisSvg!.querySelectorAll(".sc-tick").length).toBeGreaterThan(0);
+  });
+});
+
+describe("hills and gauges", () => {
+  it("gives a second hill a dashed stroke and marks axis numbers translate='no'", () => {
+    const view: HillView = {
+      kind: "hill",
+      axis: { label: "Return", lo: "-20", hi: "40", fmt: "%" },
+      hills: [
+        { label: "One share", mean: "10", sd: "12", tone: "blue" },
+        { label: "Twenty shares", mean: "10", sd: "5", tone: "green" },
+      ],
+      shade: null,
+      marks: [],
+    };
+    const root = draw(HillPic, view, LAPTOP);
+    const dashes = all(root, "path.sc-line").map((el) => el.getAttribute("stroke-dasharray"));
+    expect(dashes).toEqual([null, "12 10"]);
+    const axisSvg = root.querySelector("svg[translate='no']");
+    expect(axisSvg).not.toBeNull();
+    expect(axisSvg!.querySelectorAll(".sc-tick").length).toBeGreaterThan(0);
+  });
+
+  it("places a gauge's label before its amount in reading order", () => {
+    const view: GaugeView = {
+      kind: "gauge",
+      label: "Price you pay",
+      value: "42",
+      fmt: "$",
+      lo: "0",
+      hi: "100",
+      zones: [
+        { label: "Cheap", lo: "0", hi: "35", tone: "green" },
+        { label: "Fair", lo: "35", hi: "70", tone: "blue" },
+        { label: "Pricey", lo: "70", hi: "100", tone: "red" },
+      ],
+      marks: [],
+    };
+    const root = draw(GaugePic, view, LAPTOP);
+    const reading = root.querySelector(".sc-reading")!.textContent!;
+    expect(reading.indexOf("Price you pay")).toBeGreaterThanOrEqual(0);
+    expect(reading.indexOf("Price you pay")).toBeLessThan(reading.indexOf("$42"));
+  });
 });
 
 describe("a crowd", () => {
@@ -266,14 +328,26 @@ describe("sorting", () => {
     cards: Array.from({ length: 6 }, (_, i) => ({ text: `Card number ${i + 1}, with a few words on it`, bucket: `p${i % 3}`, why: "Because it says so." })),
   };
 
-  it("fits every place's name on the narrowest phone, and lists every card at the end", () => {
+  it("fits every place's name on the narrowest phone, keeps hints while sorting, moves focus to the next card, and lists every card at the end", () => {
     const root = draw(SortPic, view, { w: 278, h: 420 });
     const column = (278 - 16) / 3;
     for (const name of all(root, ".sc-places b")) expect(longestWord(name.textContent!, parseFloat(name.style.fontSize), 660)).toBeLessThanOrEqual(column - 14);
-    for (const card of view.cards) {
+    for (const [i, card] of view.cards.entries()) {
       fireEvent.click(all(root, ".sc-places > button")[Number(card.bucket[1])]);
       expect(root).toHaveTextContent("Because it says so.");
-      fireEvent.click(root.querySelector(".sc-next")!);
+      // Hint stays visible on every bucket even on a narrow phone after cards are placed.
+      expect(all(root, ".sc-places > button > small")).toHaveLength(3);
+      // Focus moves to the Next button so disabling the buckets never drops focus to body.
+      const nextBtn = root.querySelector<HTMLButtonElement>(".sc-next")!;
+      expect(document.activeElement).toBe(nextBtn);
+      fireEvent.click(nextBtn);
+      if (i + 1 < view.cards.length) {
+        const nextCard = root.querySelector(".sc-sort-card > b")!;
+        expect(document.activeElement).toBe(nextCard);
+        expect(nextCard).toHaveTextContent(view.cards[i + 1].text);
+      } else {
+        expect(document.activeElement).toBe(root.querySelector(".sc-places"));
+      }
     }
     for (const card of view.cards) expect(root).toHaveTextContent(card.text);
   });
