@@ -11,7 +11,7 @@ A lesson is three steps. Each step has a picture, a question and a tutor who can
 | `POST …/finish` | Marks the lesson finished, which opens the next one. Needs step 3 to have been reached. | `service.py` → `finish` |
 | `POST …/ask` | Streams one reply from the tutor. | `service.py` → `prepare_ask`, then `stream.py` |
 
-The HTTP side is `api/classroom.py`. Storage is `persistence/classroom.py` and `persistence/tutor_usage.py` (`migrations/010_classroom.sql`, `migrations/011_tutor_usage.sql`, `migrations/012_tutor_usage_extra.sql`).
+The HTTP side is `api/classroom.py`. Storage is `persistence/classroom.py`, `persistence/tutor_usage.py`, and `persistence/turn_claims.py` (`migrations/010_classroom.sql`, `migrations/011_tutor_usage.sql`, `migrations/012_tutor_usage_extra.sql`, `migrations/013_tutor_turn_claims.sql`).
 
 ## Rules that must stay true
 
@@ -35,9 +35,9 @@ The HTTP side is `api/classroom.py`. Storage is `persistence/classroom.py` and `
 7. `repair.py` fixes the reply instead of asking for another: too long is trimmed at a sentence end, a control or picture that doesn't exist is dropped, and a setting is clamped (`settings.py`). `claims.py` then checks what the reply says it did. "I've set the price to $300" becomes $120 if that's where the slider stops, and goes if nothing moved. The model writes its moves before its words, so this works while the words are still arriving.
 8. `service.finalize_ask` saves it. If the page has gone away, the reply is still finished and saved. If saving fails, the learner still gets the reply.
 
-Sending the same `client_turn_id` twice gives the same reply, not a second one.
+Sending the same `client_turn_id` twice gives the same reply, not a second one. `inflight.py` shares active replies inside one process, and `admission.py` + `persistence/turn_claims.py` coordinate claims across workers on Postgres so one turn counts once even across separate servers.
 
-The practice labs use the same tutor for their own pages. `service.prepare_beside` takes a question asked on a page that follows a lesson (`AskedPage` in `asking.py` describes the page), and `stream.py` streams for anything that offers the four calls in its `TutorDesk`.
+The practice labs use the same tutor for their own pages. `service.prepare_beside` takes a question asked on a page that follows a lesson (`AskedPage` in `asking.py` describes the page) under its own `lab:{lab_id}:{ticker}` stream scope, and `stream.py` streams for anything that offers its `TutorDesk` protocol.
 
 Only a question needs the AI libraries, and they take seconds to import. So only `tutor.py` and `stream.py` import them, the app starts without them, and opening a lesson begins loading them in the background (`api/classroom.py`). Keep it that way: a test fails if saving or finishing a lesson loads them.
 

@@ -171,7 +171,7 @@ The opening is 75 words at most, and about 55 of them stand above the picture, s
 | Offline at the end of a lesson | "You can open the next lesson once you're back online." |
 | Lesson not open yet | What comes first, a button to it, and "Open every lesson". |
 | A new version goes live while the page is open | The page loads itself again, once. Their step and answers are still there. |
-| Asked far too much | The written explanation, and "Ask me again in an hour." |
+| Asked far too much | The written explanation, and a plain sentence naming the real wait (or "Ask me again tomorrow."). |
 | Old progress from an earlier version | They start at step 1 of the new lesson. Finished lessons stay finished. |
 | Video will not load | A link that opens it on YouTube at the right second. |
 | The browser translates the page | Everything still works, and every sentence that changes is translated again. Numbers in a drawing and the name of the site are left alone. |

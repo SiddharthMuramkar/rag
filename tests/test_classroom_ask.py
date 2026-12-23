@@ -172,6 +172,9 @@ def test_two_servers_answering_the_same_question_keep_the_first_reply(
 ) -> None:
     fake_model(monkeypatch, GOOD)
     late = _prepare(room)
+    # Simulate `late` stalling past its claim lease so a second server takes over and finishes first.
+    with room.app.state.db.transaction() as conn:
+        conn.execute("UPDATE tutor_turn_claims SET expires_at = '2000-01-01T00:00:00+00:00'")
     first = room.ask(message="Is it mine?")[-1][1]["turn"]
 
     async def _read() -> str:

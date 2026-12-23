@@ -14,7 +14,6 @@ from api.identity import resolve_user_id
 from classroom.asking import PreparedAsk
 from classroom.models import ClassroomTurn, FinishFirst, LessonLocked
 from core.domain import DecisionBrief
-from core.lab_milestones import lab_milestone_by_id
 from labs.errors import LabLockedError, UnknownCallError, UnknownLabError
 from labs.models import DecisionUpdate, LabAskRequest, LabView
 from labs.service import LabService
@@ -85,8 +84,6 @@ def put_lab_decision(lab_id: str, body: DecisionUpdate, request: Request) -> Lab
 async def post_lab_ask(lab_id: str, body: LabAskRequest, request: Request) -> StreamingResponse:
     """Ask the tutor about a company. Streams the same events as a lesson."""
     service, user_id = _labs(request), resolve_user_id(request)
-    lab = lab_milestone_by_id(lab_id)
-    stream_session_id = lab.after_session_id if lab is not None else lab_id
 
     def _prepare() -> PreparedAsk | ClassroomTurn:
         with _plain_errors():
@@ -95,7 +92,7 @@ async def post_lab_ask(lab_id: str, body: LabAskRequest, request: Request) -> St
     return await answer_question(
         service,
         user_id=user_id,
-        stream_session_id=stream_session_id,
+        stream_scope=f"lab:{lab_id}:{body.ticker}",
         client_turn_id=body.client_turn_id,
         prepare=_prepare,
     )

@@ -23,8 +23,13 @@ class AskedLately:
     extra_today: int = 0
 
 
-def _hour(when: datetime) -> str:
+def usage_hour(when: datetime) -> str:
+    """UTC hour bucket key (YYYY-MM-DDTHH) used by tutor_usage."""
     return when.astimezone(UTC).strftime("%Y-%m-%dT%H")
+
+
+def _hour(when: datetime) -> str:
+    return usage_hour(when)
 
 
 def usage_for(conn: Connection, user_id: UserId, now: datetime) -> AskedLately:
@@ -66,3 +71,18 @@ def record_question(
         (user_id, _hour(now), asked_inc, careful_inc, extra_inc),
     )
     return usage_for(conn, user_id, now)
+
+
+def refund_question(conn: Connection, user_id: UserId, hour: str, kind: str) -> None:
+    """Undo one counted question when an in-flight claim fails before answering. Caller holds lock_usage."""
+    asked_dec = 0 if kind == "extra" else 1
+    careful_dec = 1 if kind == "careful" else 0
+    extra_dec = 1 if kind == "extra" else 0
+    conn.execute(
+        "UPDATE tutor_usage SET "
+        "asked = CASE WHEN asked >= ? THEN asked - ? ELSE 0 END, "
+        "careful = CASE WHEN careful >= ? THEN careful - ? ELSE 0 END, "
+        "extra = CASE WHEN extra >= ? THEN extra - ? ELSE 0 END "
+        "WHERE user_id = ? AND hour = ?",
+        (asked_dec, asked_dec, careful_dec, careful_dec, extra_dec, extra_dec, user_id, hour),
+    )

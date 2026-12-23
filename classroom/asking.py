@@ -62,6 +62,9 @@ class PreparedAsk:
     facts: TurnFacts
     history: list[ModelMessage]
     scope: SearchScope
+    stream_scope: str = ""
+    claim_owner: str | None = None
+    joined_inflight: bool = False
     refusal: str | None = None
     fixed_reply: tuple[str, ...] | None = None
 

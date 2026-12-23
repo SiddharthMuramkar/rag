@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
+import httpx
 import pytest
 
 from core.domain import DecisionBrief, EvidencePill, LabSessionState, LabVerdict, TrapOutcome
@@ -351,3 +353,59 @@ def test_a_question_nobody_can_read_is_refused_shortly(lab: Lab) -> None:
     for body in ({}, {"ticker": "COST", "step": 9, "message": "?", "client_turn_id": "a"}, {"ticker": "cost"}):
         answer = lab.room.client.post(f"/api/labs/{CASH}/ask", headers=lab.room.headers, json=body)
         assert answer.status_code == 422 and answer.json()["detail"]["error"] == "invalid_request"
+
+
+def test_concurrent_lab_and_classroom_asks_with_same_client_turn_id_never_collide(
+    lab: Lab, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gate = asyncio.Event()
+    seen = fake_model(
+        monkeypatch,
+        reply_json("First reply: real company numbers."),
+        reply_json("Second reply: lesson picture."),
+        before=gate.wait,
+    )
+
+    async def _both() -> tuple[httpx.Response, httpx.Response]:
+        transport = httpx.ASGITransport(app=lab.room.app)
+        lab_body = {"ticker": "COST", "step": 1, "message": "Lab question?", "client_turn_id": "shared-1"}
+        room_body = {"step": 1, "kind": "ask", "message": "Lesson question?", "client_turn_id": "shared-1"}
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            t_lab = asyncio.create_task(client.post(f"/api/labs/{CASH}/ask", headers=lab.room.headers, json=lab_body))
+            t_room = asyncio.create_task(
+                client.post(f"/api/classroom/{AFTER_CASH}/ask", headers=lab.room.headers, json=room_body)
+            )
+            while len(seen) < 2:
+                await asyncio.sleep(0.01)
+            gate.set()
+            return await asyncio.gather(t_lab, t_room)
+
+    r_lab, r_room = asyncio.run(asyncio.wait_for(_both(), timeout=20))
+    assert r_lab.status_code == 200 and r_room.status_code == 200
+    assert len(seen) == 2
+    lab_turn = parse_sse(r_lab.text)[-1][1]["turn"]
+    room_turn = parse_sse(r_room.text)[-1][1]["turn"]
+    assert lab_turn["question"] == "Lab question?"
+    assert room_turn["question"] == "Lesson question?"
+    assert lab_turn["answer"]["say"] != room_turn["answer"]["say"]
+
+    # Storage stays strictly separated and sequential replays return each stream's own reply.
+    assert [row["question"] for row in lab.room.rows("classroom_turns")] == ["Lesson question?"]
+    assert [t["question"] for t in lab.get().json()["talk"]["steps"]] == ["Lab question?"]
+
+    lab_replay = lab.ask(message="Lab question?", client_turn_id="shared-1")
+    room_replay = lab.room.ask(AFTER_CASH, message="Lesson question?", client_turn_id="shared-1")
+    assert len(seen) == 2
+    assert lab_replay[-1][1]["turn"]["answer"] == lab_turn["answer"]
+    assert room_replay[-1][1]["turn"]["answer"] == room_turn["answer"]
+
+
+def test_lab_same_client_turn_id_across_tickers_does_not_replay_wrong_company(
+    lab: Lab, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen = fake_model(monkeypatch, reply_json("Costco cash figure."), reply_json("NVIDIA cash figure."))
+    cost = lab.ask(ticker="COST", message="What about cash?", client_turn_id="same-id")
+    nvda = lab.ask(ticker="NVDA", message="What about cash?", client_turn_id="same-id")
+    assert len(seen) == 2
+    assert cost[-1][1]["turn"]["answer"]["say"] == ["Costco cash figure."]
+    assert nvda[-1][1]["turn"]["answer"]["say"] == ["NVIDIA cash figure."]

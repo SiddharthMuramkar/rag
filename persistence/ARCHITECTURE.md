@@ -22,6 +22,7 @@ Everything that has to be there tomorrow: where each learner is, what they answe
 | `seed.py`, `seed_catalog.py` | Put the course outline in: courses, ideas, links, lessons and their steps. Safe to repeat. |
 | `classroom.py` | A lesson as the learner left it, and the talk with the tutor. It also keeps `lesson_progress` in step, which every other page goes by. |
 | `tutor_usage.py` | How many questions someone asked the tutor in each hour, and nothing about what they asked. `classroom/limits.py` says how many is too many. |
+| `turn_claims.py` | Shared cross-worker single-flight claims (`tutor_turn_claims`) so identical `client_turn_id` turns count once across servers, recover stale claims, and release on failure. |
 | `lessons.py` | Where someone is in each lesson, and whether they have read it to the end, in this version or an older one |
 | `learner_lock.py` | Makes one learner's saves to one lesson wait for each other, so two tabs can't undo each other |
 | `progression.py` | Which lessons are finished, and the "open every lesson" switch. The first finishing time is kept, and a passed test is never turned back into a read lesson. |

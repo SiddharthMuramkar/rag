@@ -20,11 +20,18 @@ from classroom.limits import (
     QUESTIONS_AN_HOUR,
     wait_message,
 )
-from classroom.models import AskRequest
+from classroom.models import AskRequest, ClassroomTurn, TutorAnswer
 from classroom.stream import stream_reply
 from persistence.db import Connection, Database
 from persistence.migrator import apply_migrations
-from persistence.tutor_usage import AskedLately, read_usage, record_question, usage_for
+from persistence.turn_claims import (
+    AdmissionPlan,
+    acquire_turn_claim,
+    complete_turn_claim,
+    read_turn_claim,
+    release_turn_claim,
+)
+from persistence.tutor_usage import AskedLately, read_usage, record_question, usage_for, usage_hour
 from tests._classroom_helpers import FIRST, SECOND, SIMPLER, Room, fake_model, open_room, parse_sse, reply_json
 
 NOW = datetime(2026, 12, 23, 10, 40, tzinfo=UTC)
@@ -290,3 +297,162 @@ def test_postgres_read_usage_acquires_advisory_lock_before_reading() -> None:
     lock_idx = next(i for i, (sql, _) in enumerate(executed) if "pg_advisory_xact_lock" in sql)
     select_idx = next(i for i, (sql, _) in enumerate(executed) if "FROM tutor_usage" in sql)
     assert lock_idx < select_idx
+
+
+def test_stale_claim_takeover_reuses_usage_slot_and_fences_dead_worker(
+    room: Room, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen = fake_model(monkeypatch, GOOD)
+    scope = f"lesson:{FIRST}"
+    # Simulate Worker A claiming and counting the question, then dying before completing it.
+    first = acquire_turn_claim(
+        room.app.state.db,
+        user_id=room.learner,
+        stream_scope=scope,
+        client_turn_id="stale-1",
+        now=room.clock(),
+        ttl_seconds=60.0,
+        plan_for=lambda _asked: AdmissionPlan(admit=True),
+    )
+    assert first.kind == "claimed" and first.owner_token is not None
+    dead_owner = first.owner_token
+    assert _usage(room) == AskedLately(this_hour=1, today=1, careful_today=0)
+
+    # Advance past the claim TTL so Worker B takes over the expired slot without double-counting.
+    room.clock.forward(seconds=65)
+    frames = room.ask(message="Is the loan mine?", client_turn_id="stale-1")
+    assert frames[-1][0] == "final" and len(seen) == 1
+    assert _usage(room) == AskedLately(this_hour=1, today=1, careful_today=0)
+
+    # Dead Worker A waking up late cannot overwrite or delete Worker B's completed claim.
+    assert (
+        complete_turn_claim(
+            room.app.state.db,
+            user_id=room.learner,
+            stream_scope=scope,
+            client_turn_id="stale-1",
+            owner_token=dead_owner,
+            turn_json="{}",
+            now=room.clock(),
+        )
+        is False
+    )
+    assert (
+        release_turn_claim(
+            room.app.state.db,
+            user_id=room.learner,
+            stream_scope=scope,
+            client_turn_id="stale-1",
+            owner_token=dead_owner,
+            now=room.clock(),
+        )
+        is False
+    )
+    claim = read_turn_claim(room.app.state.db, user_id=room.learner, stream_scope=scope, client_turn_id="stale-1")
+    assert claim is not None and claim.status == "completed" and claim.owner_token != dead_owner
+
+
+def test_failed_reply_releases_claim_and_refunds_usage_for_retry(room: Room, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_model(monkeypatch, error=RuntimeError("provider down"))
+    failed = room.ask(message="Is the loan mine?", client_turn_id="retry-me")
+    assert failed[-1][0] == "error" and failed[-1][1]["code"] == "tutor_unavailable"
+    assert _usage(room) == AskedLately(this_hour=0, today=0, careful_today=0)
+    assert (
+        read_turn_claim(
+            room.app.state.db, user_id=room.learner, stream_scope=f"lesson:{FIRST}", client_turn_id="retry-me"
+        )
+        is None
+    )
+
+    seen = fake_model(monkeypatch, GOOD)
+    succeeded = room.ask(message="Is the loan mine?", client_turn_id="retry-me")
+    assert succeeded[-1][0] == "final" and len(seen) == 1
+    assert _usage(room) == AskedLately(this_hour=1, today=1, careful_today=0)
+
+
+def test_joined_inflight_polls_until_other_worker_completes_or_releases(
+    room: Room, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from classroom import stream as classroom_stream
+
+    monkeypatch.setattr(classroom_stream, "POLL_INTERVAL_S", 0.01)
+    scope = f"lesson:{FIRST}"
+    # Worker A holds an active DB claim for "remote-done" (no in-memory _WRITING entry in this process).
+    claim_done = acquire_turn_claim(
+        room.app.state.db,
+        user_id=room.learner,
+        stream_scope=scope,
+        client_turn_id="remote-done",
+        now=room.clock(),
+        ttl_seconds=60.0,
+        plan_for=lambda _asked: AdmissionPlan(admit=True),
+    )
+    assert claim_done.kind == "claimed" and claim_done.owner_token is not None
+    expected_turn = ClassroomTurn(
+        turn_id="turn.remote",
+        client_turn_id="remote-done",
+        step=1,
+        kind="ask",
+        question="Is the loan mine?",
+        answer=TutorAnswer(say=["Answered on Worker A."]),
+        created_at=room.clock(),
+    )
+
+    async def _poll_then_complete() -> list[tuple[str, dict[str, Any]]]:
+        transport = httpx.ASGITransport(app=room.app)
+        payload = {"step": 1, "kind": "ask", "message": "Is the loan mine?", "client_turn_id": "remote-done"}
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            task = asyncio.create_task(client.post(f"/api/classroom/{FIRST}/ask", headers=room.headers, json=payload))
+            await asyncio.sleep(0.05)
+            assert complete_turn_claim(
+                room.app.state.db,
+                user_id=room.learner,
+                stream_scope=scope,
+                client_turn_id="remote-done",
+                owner_token=claim_done.owner_token or "",
+                turn_json=expected_turn.model_dump_json(),
+                now=room.clock(),
+            )
+            resp = await task
+        assert resp.status_code == 200
+        return parse_sse(resp.text)
+
+    frames = asyncio.run(asyncio.wait_for(_poll_then_complete(), timeout=10))
+    assert [name for name, _ in frames] == ["ack", "status", "final"]
+    assert frames[-1][1]["turn"]["answer"]["say"] == ["Answered on Worker A."]
+    assert _usage(room) == AskedLately(this_hour=1, today=1, careful_today=0)
+
+    # Worker A holds an active DB claim for "remote-fail" and then releases it on failure -> Worker B gets error.
+    claim_fail = acquire_turn_claim(
+        room.app.state.db,
+        user_id=room.learner,
+        stream_scope=scope,
+        client_turn_id="remote-fail",
+        now=room.clock(),
+        ttl_seconds=60.0,
+        plan_for=lambda _asked: AdmissionPlan(admit=True),
+    )
+    assert claim_fail.kind == "claimed" and claim_fail.owner_token is not None
+
+    async def _poll_then_release() -> list[tuple[str, dict[str, Any]]]:
+        transport = httpx.ASGITransport(app=room.app)
+        payload = {"step": 1, "kind": "ask", "message": "Is the loan mine?", "client_turn_id": "remote-fail"}
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            task = asyncio.create_task(client.post(f"/api/classroom/{FIRST}/ask", headers=room.headers, json=payload))
+            await asyncio.sleep(0.05)
+            assert release_turn_claim(
+                room.app.state.db,
+                user_id=room.learner,
+                stream_scope=scope,
+                client_turn_id="remote-fail",
+                owner_token=claim_fail.owner_token or "",
+                now=room.clock(),
+            )
+            resp = await task
+        assert resp.status_code == 200
+        return parse_sse(resp.text)
+
+    failed_frames = asyncio.run(asyncio.wait_for(_poll_then_release(), timeout=10))
+    assert failed_frames[-1][0] == "error" and failed_frames[-1][1]["code"] == "tutor_unavailable"
+    assert _usage(room) == AskedLately(this_hour=1, today=1, careful_today=0)
+    assert usage_hour(room.clock()) == "2026-12-01T09"

@@ -135,7 +135,7 @@ async def post_classroom_ask(session_id: str, body: AskRequest, request: Request
     return await answer_question(
         service,
         user_id=user_id,
-        stream_session_id=session_id,
+        stream_scope=f"lesson:{session_id}",
         client_turn_id=body.client_turn_id,
         prepare=_prepare,
     )
@@ -145,13 +145,13 @@ async def answer_question(
     desk: TutorDesk,
     *,
     user_id: str,
-    stream_session_id: str,
+    stream_scope: str,
     client_turn_id: str,
     prepare: Callable[[], PreparedAsk | ClassroomTurn],
 ) -> StreamingResponse:
     """Prepare and stream one reply, joining an in-flight turn without preparing or counting it twice."""
     loop = asyncio.get_running_loop()
-    key = (loop, user_id, stream_session_id, client_turn_id)
+    key = (loop, user_id, stream_scope, client_turn_id)
     if (active := inflight.find_writing(key)) is not None:
         return StreamingResponse(active.read(), media_type="text/event-stream", headers=_SSE_HEADERS)
     if (pending := inflight.find_preparing(key)) is not None:

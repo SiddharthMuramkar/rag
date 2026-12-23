@@ -264,9 +264,9 @@ def fake_model(
 
     async def _stream(messages: list[ModelMessage], _info: AgentInfo) -> AsyncIterator[str]:
         seen.append(messages)
+        text = _text()
         if before is not None:
             await before()
-        text = _text()
         for start in range(0, len(text), pieces):
             yield text[start : start + pieces]
             await asyncio.sleep(0)

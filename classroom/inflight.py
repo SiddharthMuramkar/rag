@@ -56,9 +56,9 @@ def find_writing(key: WritingKey) -> InFlightReply | None:
     return _WRITING.get(key)
 
 
-def is_inflight(user_id: str, session_id: str, client_turn_id: str) -> bool:
-    """Whether any event loop is currently streaming a reply for this turn."""
-    return any(u == user_id and s == session_id and c == client_turn_id for _, u, s, c in list(_WRITING))
+def is_inflight(user_id: str, stream_scope: str, client_turn_id: str) -> bool:
+    """Whether any event loop in this process is currently streaming a reply for this scope and turn."""
+    return any(u == user_id and s == stream_scope and c == client_turn_id for _, u, s, c in list(_WRITING))
 
 
 def find_preparing(key: WritingKey) -> asyncio.Future[Any] | None:

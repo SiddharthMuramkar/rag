@@ -46,12 +46,17 @@ class LabService:
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         self.model_port = classroom.model_port
+        self.db = db
         self._db = db
         self._catalog = catalog
         self._classroom = classroom
         self._repo = repo
         self._mastery = mastery
         self._clock = clock or (lambda: datetime.now(UTC))
+
+    def now(self) -> datetime:
+        """Current time used for claims and timestamps."""
+        return self._clock()
 
     def _load(self, conn: Connection, user_id: UserId, lab: LabMilestone) -> LabRecord:
         """What is saved about this learner, if they may be in this lab. It opens with the lesson before it."""
@@ -125,7 +130,11 @@ class LabService:
             return as_turn(answered)
         page = page_for(practice, lab.title, request, talk.about(request))
         return self._classroom.prepare_beside(
-            user_id=user_id, session_id=lab.after_session_id, request=request, page=page
+            user_id=user_id,
+            session_id=lab.after_session_id,
+            request=request,
+            page=page,
+            stream_scope=f"lab:{lab_id}:{request.ticker}",
         )
 
     def search(self, ask: PreparedAsk, question: str) -> list[Passage]:
@@ -142,12 +151,12 @@ class LabService:
         """Keep a reply with the lab it belongs to. The learner gets it even if it can't be kept."""
         turn = new_turn(ask, answer, passages, model_call_id=model_call_id, now=self._clock())
         try:
-            self._keep(ask, turn)
+            turn = self._keep(ask, turn)
         except Exception:
             _LOGGER.exception("LAB_TURN_NOT_SAVED: session=%s", ask.session_id)
         return as_turn(turn)
 
-    def _keep(self, ask: PreparedAsk, turn: SavedTurn) -> None:
+    def _keep(self, ask: PreparedAsk, turn: SavedTurn) -> SavedTurn:
         lab, request = lab_milestone_after_session(ask.session_id), ask.request
         assert lab is not None and isinstance(request, LabAskRequest)
         with self._db.transaction() as conn:
@@ -163,11 +172,14 @@ class LabService:
             )
             talk = read_talk(state, request.ticker)
             assert talk is not None
+            if (existing := talk.answered(turn.client_turn_id)) is not None:
+                return existing
             said = [*talk.about(request), turn]
             talk = replace(talk, decision=said) if request.calls else replace(talk, steps=said)
             self._repo.save_lab_session(
                 state.model_copy(update={"visual_state": talk.saved_in(state)}), connection=conn
             )
+            return turn
 
 
 def _known(lab_id: LabId) -> LabMilestone:

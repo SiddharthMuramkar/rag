@@ -9,14 +9,13 @@ from datetime import UTC, datetime
 from hashlib import sha256
 
 from agent.ports import ModelPort
+from classroom.admission import admit_ask
 from classroom.asking import AskedPage, PreparedAsk, as_turn, ideas_met, new_turn, question_text, readable_turns
 from classroom.context import TurnFacts, build_history, build_instructions, find_ideas
 from classroom.deps import ClassroomDeps
 from classroom.errors import LessonLockedError, NotAtTheEndError, UnknownLessonError
 from classroom.evidence import record_evidence
-from classroom.inflight import is_inflight
 from classroom.library import PictureLibrary
-from classroom.limits import check_limit
 from classroom.models import (
     AskRequest,
     ClassroomTurn,
@@ -36,9 +35,8 @@ from core.lessons import LessonLibrary
 from core.loader import CurriculumCatalog
 from core.progression import SessionProgression, compute_curriculum_progression, ordered_catalog_sessions
 from persistence.classroom import LAST_STEP, ClassroomRepository, ClassroomVisit, LearnerRecord, SavedProgress
-from persistence.db import Database
+from persistence.db import Connection, Database
 from persistence.mastery_repo import MasteryRepository
-from persistence.tutor_usage import read_usage, record_question
 from retrieval.ports import RetrievalPort
 
 _LOGGER = logging.getLogger(__name__)
@@ -64,6 +62,7 @@ class ClassroomService:
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         self.model_port = model_port
+        self.db = db
         self._repo = ClassroomRepository(db)
         self._catalog = catalog
         self._lessons = lessons
@@ -74,6 +73,10 @@ class ClassroomService:
         self._order = [session.session_id for session in ordered_catalog_sessions(catalog)]
         self._sessions = {session.session_id: session for session in catalog.sessions}
         self._courses = {track.track_id: track for track in catalog.tracks}
+
+    def now(self) -> datetime:
+        """Current time used for claims and timestamps."""
+        return self._clock()
 
     def _find(self, session_id: SessionId) -> tuple[Session, StepLesson]:
         if session_id not in self._sessions or session_id not in self._lessons:
@@ -192,44 +195,43 @@ class ClassroomService:
             reached=request.step,
             ahead={cid for later in lesson.steps[request.step :] for cid in later.concept_ids},
         )
-        return self._admit(self._gather(user_id, session, record, request, page), check_saved=True)
+        return self._admit(
+            self._gather(user_id, session, record, request, page, f"lesson:{session_id}"), check_saved=True
+        )
 
     def prepare_beside(
-        self, *, user_id: UserId, session_id: SessionId, request: AskRequest, page: AskedPage
-    ) -> PreparedAsk:
+        self,
+        *,
+        user_id: UserId,
+        session_id: SessionId,
+        request: AskRequest,
+        page: AskedPage,
+        stream_scope: str | None = None,
+    ) -> PreparedAsk | ClassroomTurn:
         """The same for a question asked on a page that follows this lesson, such as a practice lab."""
         session, _ = self._find(session_id)
         with self._repo.visit(user_id, session_id) as visit:
             record = visit.load()
-        admitted = self._admit(self._gather(user_id, session, record, request, page), check_saved=False)
-        assert isinstance(admitted, PreparedAsk)
-        return admitted
+        scope = stream_scope or f"lesson:{session_id}"
+        return self._admit(self._gather(user_id, session, record, request, page, scope), check_saved=False)
 
     def _admit(self, ask: PreparedAsk, *, check_saved: bool) -> PreparedAsk | ClassroomTurn:
-        """Apply limits and count the question only once it is known to be new and allowed."""
-        if is_inflight(ask.user_id, ask.session_id, ask.request.client_turn_id):
-            return ask
-        now = self._clock()
-        with self._repo.visit(ask.user_id, ask.session_id) as visit:
-            asked = read_usage(visit.conn, ask.user_id, now)
-            if check_saved and (answered := visit.find_turn(ask.request.client_turn_id)) is not None:
-                return as_turn(answered)
-            decision = check_limit(ask.facts.route, asked, now)
-            if decision.refusal is not None:
-                return replace(ask, refusal=decision.refusal)
-            if decision.fixed_reply is not None:
-                return replace(ask, fixed_reply=decision.fixed_reply)
-            record_question(
-                visit.conn,
-                ask.user_id,
-                now,
-                careful=decision.route.call_site == "tutor_deep",
-                extra=decision.extra,
-            )
-            return replace(ask, facts=replace(ask.facts, route=decision.route))
+        """Apply limits and claim this turn once across all workers before calling the model."""
+
+        def _find_saved(conn: Connection) -> str | None:
+            saved = ClassroomVisit(self.db, conn, ask.user_id, ask.session_id).find_turn(ask.request.client_turn_id)
+            return as_turn(saved).model_dump_json() if saved is not None else None
+
+        return admit_ask(self.db, ask, now=self._clock(), find_saved_turn=_find_saved if check_saved else None)
 
     def _gather(
-        self, user_id: UserId, session: Session, record: LearnerRecord, request: AskRequest, page: AskedPage
+        self,
+        user_id: UserId,
+        session: Session,
+        record: LearnerRecord,
+        request: AskRequest,
+        page: AskedPage,
+        stream_scope: str,
     ) -> PreparedAsk:
         """Everything the tutor may know about one question, except the lecture passages."""
         here, course = session.session_id, self._courses[session.track_id]
@@ -266,6 +268,7 @@ class ClassroomService:
                 track_id=session.track_id,
                 earlier_track_ids=[t.track_id for t in self._catalog.tracks if t.number < course.number],
             ),
+            stream_scope=stream_scope,
         )
 
     def search(self, ask: PreparedAsk, question: str) -> list[Passage]:
