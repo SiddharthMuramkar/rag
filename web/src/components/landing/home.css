@@ -60,14 +60,15 @@
   .home-list > .home-row, .home-courses a { row-gap: 6px; }
 }
 @media (max-width: 899px) {
-  .home { padding: 22px 0 76px; }
+  .home { padding: 22px 0 56px; }
   .home h1, .home-last h2 { font-size: 41px; }
   .home-lead { font-size: 17.5px; }
   .home-picture { margin-inline: -6px; }
   .home-picture .scene-canvas { height: var(--phone-h); }
-  .home-step { margin-top: 44px; }
-  .home-section { margin-top: 78px; }
-  .home-stuck { margin-top: 56px; }
+  .home-step { margin-top: 34px; }
+  .home-section { margin-top: 62px; }
+  .home-section.home-row { row-gap: 36px; }
+  .home-stuck { margin-top: 44px; }
   .home-list { margin-top: 20px; }
   .home-list > .home-row, .home-courses a { padding: 16px 0; }
   .home-courses b { font-size: 21px; } .home-list dt { font-size: 18.5px; }
