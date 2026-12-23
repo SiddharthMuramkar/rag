@@ -20,3 +20,10 @@ def lock_lesson(conn: Connection, *, user_id: UserId, session_id: SessionId, now
     keep_learner(conn, user_id, now_iso)  # a write comes first, because that makes SQLite lock before anything is read
     if conn.dialect == "postgres":
         conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", (f"lesson:{user_id}:{session_id}",))
+
+
+def lock_usage(conn: Connection, *, user_id: UserId, now_iso: str) -> None:
+    """Hold this learner's tutor usage count until the transaction ends. Also makes sure the learner has a row."""
+    keep_learner(conn, user_id, now_iso)  # a write comes first, because that makes SQLite lock before anything is read
+    if conn.dialect == "postgres":
+        conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", (f"usage:{user_id}",))

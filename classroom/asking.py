@@ -52,6 +52,7 @@ class PreparedAsk:
     """A question that has been checked and routed, with everything the tutor needs except the lecture passages.
 
     With a `refusal`, the tutor isn't asked: the learner reads that sentence and the written simpler explanation.
+    With a `fixed_reply`, the tutor isn't asked: those exact paragraphs are saved and shown as the reply.
     """
 
     user_id: UserId
@@ -62,6 +63,7 @@ class PreparedAsk:
     history: list[ModelMessage]
     scope: SearchScope
     refusal: str | None = None
+    fixed_reply: tuple[str, ...] | None = None
 
     @property
     def wants_passages(self) -> bool:

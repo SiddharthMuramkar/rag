@@ -356,7 +356,7 @@ It must not pretend to know anything else.
 
 "Max effort on everything" is the wrong setting: it turns a 1-second answer into a 10-second one, and beginners' questions rarely need it. Speed is part of patience. When a question does need it, it gets the strongest model we have. If a model fails, the next one takes over, and after that the written simpler explanation. Someone who sounds like they are in trouble always gets the quick tutor. They should not be the ones who wait longest.
 
-**No single account can run up the bill.** After 60 questions in an hour or 250 in a day the learner reads the written explanation and a kind sentence, and no model is called. After 30 careful replies in a day, the quick tutor answers the rest. Nobody who is learning gets near that, and the worst a script can cost is about four dollars a day. Someone in trouble is still answered.
+**No single account can run up the bill.** After 60 questions in an hour or 250 in a day the learner reads the written explanation and a kind sentence naming the real wait, and no model is called. Retries of the same question and refused questions do not count. After 30 careful replies in a day, the quick tutor answers the rest. Nobody who is learning gets near that, and the worst a script can cost is about four dollars a day. Someone in trouble still gets up to 10 quick tutor replies a day beyond the limit, and after that sees a fixed, kind message pointing to people who can help — never told they asked too much.
 
 ### 8.6 How we know the tutor is good
 

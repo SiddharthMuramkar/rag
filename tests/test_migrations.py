@@ -57,6 +57,7 @@ def test_migrations_create_all_20_normative_tables_and_are_idempotent(tmp_path: 
         "009_v2_retrieval_preview_only.sql",
         "010_classroom.sql",
         "011_tutor_usage.sql",
+        "012_tutor_usage_extra.sql",
     ]
     assert first == expected_migrations
     assert second == []
@@ -279,6 +280,7 @@ def test_v2_additive_migrations_preserve_existing_learner_data_and_enforce_const
         "009_v2_retrieval_preview_only.sql",
         "010_classroom.sql",
         "011_tutor_usage.sql",
+        "012_tutor_usage_extra.sql",
     ]
     assert apply_migrations(db) == []
 

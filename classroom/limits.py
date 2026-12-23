@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 
 from classroom.routing import Route
 from persistence.tutor_usage import AskedLately
@@ -10,16 +11,37 @@ from persistence.tutor_usage import AskedLately
 QUESTIONS_AN_HOUR = 60
 QUESTIONS_A_DAY = 250
 CAREFUL_A_DAY = 30
-IN_TROUBLE_A_DAY = 1000
+IN_TROUBLE_EXTRA_A_DAY = 10
 
-ASKED_A_LOT = "That's more questions than I can answer at once. Ask me again in an hour. Your lesson still works."
+IN_TROUBLE_HELP: tuple[str, ...] = (
+    "That sounds really hard, and the lesson can wait. I'm an AI and I can't give you the support a real person can.",
+    "Please reach out to someone you trust, a doctor, a free local debt advice service, "
+    "or your local emergency or crisis helpline if anyone is in danger.",
+)
 
 
-def may_ask(route: Route, asked: AskedLately) -> bool:
-    """Whether the tutor answers this one. Someone in trouble gets an answer long after anyone else has to wait."""
-    if route.upset:
-        return asked.today <= IN_TROUBLE_A_DAY
-    return asked.this_hour <= QUESTIONS_AN_HOUR and asked.today <= QUESTIONS_A_DAY
+@dataclass(frozen=True)
+class LimitDecision:
+    """What happens to one new question: answer it (normally or as a distress extra), ask to wait, or show help."""
+
+    route: Route
+    refusal: str | None = None
+    fixed_reply: tuple[str, ...] | None = None
+    extra: bool = False
+
+
+def wait_message(asked: AskedLately, now: datetime) -> str:
+    """Plain words naming the real wait before the learner can ask again."""
+    if asked.today >= QUESTIONS_A_DAY:
+        return "That's more questions than I can answer in one day. Ask me again tomorrow. Your lesson still works."
+    mins = 60 - now.astimezone(UTC).minute
+    if mins >= 60:
+        when = "in an hour"
+    elif mins == 1:
+        when = "in a minute"
+    else:
+        when = f"in about {mins} minutes"
+    return f"That's more questions than I can answer at once. Ask me again {when}. Your lesson still works."
 
 
 def within_reason(route: Route, asked: AskedLately) -> Route:
@@ -27,3 +49,14 @@ def within_reason(route: Route, asked: AskedLately) -> Route:
     if route.call_site == "tutor_deep" and asked.careful_today >= CAREFUL_A_DAY:
         return replace(route, call_site="tutor")
     return route
+
+
+def check_limit(route: Route, asked: AskedLately, now: datetime) -> LimitDecision:
+    """Decide whether to answer this question, given how many have already been answered."""
+    if asked.this_hour < QUESTIONS_AN_HOUR and asked.today < QUESTIONS_A_DAY:
+        return LimitDecision(route=within_reason(route, asked))
+    if route.upset:
+        if asked.extra_today < IN_TROUBLE_EXTRA_A_DAY:
+            return LimitDecision(route=route, extra=True)
+        return LimitDecision(route=route, fixed_reply=IN_TROUBLE_HELP)
+    return LimitDecision(route=route, refusal=wait_message(asked, now))

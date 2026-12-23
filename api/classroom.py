@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import threading
 from collections.abc import Callable, Coroutine, Iterator
@@ -16,6 +17,7 @@ from fastapi.responses import StreamingResponse
 from fastapi.routing import APIRoute
 
 from api.identity import resolve_user_id
+from classroom import inflight
 from classroom.asking import PreparedAsk
 from classroom.errors import LessonLockedError, NotAtTheEndError, UnknownLessonError
 from classroom.library import load_readable_lessons
@@ -117,16 +119,63 @@ def post_classroom_finish(session_id: str, request: Request) -> ClassroomView:
         return _classroom(request).finish(user_id=resolve_user_id(request), session_id=session_id)
 
 
+_SSE_HEADERS = {"cache-control": "no-cache", "x-accel-buffering": "no"}
+
+
 @router.post("/{session_id}/ask")
 async def post_classroom_ask(session_id: str, body: AskRequest, request: Request) -> StreamingResponse:
     """Ask the tutor. Streams `ack`, `status`, `delta`, then `final` or `error`."""
-    service = _classroom(request)
-    # Checked before the stream starts, so a locked or missing lesson is still a normal HTTP error.
-    with _plain_errors():
-        asked = await run_in_threadpool(
-            service.prepare_ask, user_id=resolve_user_id(request), session_id=session_id, request=body
-        )
-    return await stream_answer(service, asked, body.client_turn_id)
+    service, user_id = _classroom(request), resolve_user_id(request)
+
+    def _prepare() -> PreparedAsk | ClassroomTurn:
+        # Checked before the stream starts, so a locked or missing lesson is still a normal HTTP error.
+        with _plain_errors():
+            return service.prepare_ask(user_id=user_id, session_id=session_id, request=body)
+
+    return await answer_question(
+        service,
+        user_id=user_id,
+        stream_session_id=session_id,
+        client_turn_id=body.client_turn_id,
+        prepare=_prepare,
+    )
+
+
+async def answer_question(
+    desk: TutorDesk,
+    *,
+    user_id: str,
+    stream_session_id: str,
+    client_turn_id: str,
+    prepare: Callable[[], PreparedAsk | ClassroomTurn],
+) -> StreamingResponse:
+    """Prepare and stream one reply, joining an in-flight turn without preparing or counting it twice."""
+    loop = asyncio.get_running_loop()
+    key = (loop, user_id, stream_session_id, client_turn_id)
+    if (active := inflight.find_writing(key)) is not None:
+        return StreamingResponse(active.read(), media_type="text/event-stream", headers=_SSE_HEADERS)
+    if (pending := inflight.find_preparing(key)) is not None:
+        asked = await asyncio.shield(pending)
+        if (active := inflight.find_writing(key)) is not None:
+            return StreamingResponse(active.read(), media_type="text/event-stream", headers=_SSE_HEADERS)
+        return await stream_answer(desk, asked, client_turn_id)
+
+    future: asyncio.Future[PreparedAsk | ClassroomTurn] = loop.create_future()
+    inflight.start_preparing(key, future)
+    try:
+        asked = await run_in_threadpool(prepare)
+        if isinstance(asked, PreparedAsk):
+            await run_in_threadpool(import_module, "classroom.stream")  # slow the first time, so off the event loop
+            from classroom.stream import start_reply
+
+            reply = start_reply(desk, asked)
+            inflight.finish_preparing(key, future, result=asked)
+            return StreamingResponse(reply.read(), media_type="text/event-stream", headers=_SSE_HEADERS)
+        inflight.finish_preparing(key, future, result=asked)
+    except BaseException as exc:
+        inflight.finish_preparing(key, future, error=exc)
+        raise
+    return await stream_answer(desk, asked, client_turn_id)
 
 
 async def stream_answer(desk: TutorDesk, asked: PreparedAsk | ClassroomTurn, client_turn_id: str) -> StreamingResponse:
@@ -135,8 +184,7 @@ async def stream_answer(desk: TutorDesk, asked: PreparedAsk | ClassroomTurn, cli
     from classroom.stream import replay_turn, stream_reply
 
     events = replay_turn(asked, client_turn_id) if isinstance(asked, ClassroomTurn) else stream_reply(desk, asked)
-    headers = {"cache-control": "no-cache", "x-accel-buffering": "no"}
-    return StreamingResponse(events, media_type="text/event-stream", headers=headers)
+    return StreamingResponse(events, media_type="text/event-stream", headers=_SSE_HEADERS)
 
 
 def attach_classroom(app: FastAPI, *, lessons: LessonLibrary | None = None) -> ClassroomService:

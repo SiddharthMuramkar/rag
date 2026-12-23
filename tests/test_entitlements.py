@@ -456,6 +456,7 @@ def test_migration_004_applies_cleanly_alongside_001_to_003_and_enforces_constra
         "009_v2_retrieval_preview_only.sql",
         "010_classroom.sql",
         "011_tutor_usage.sql",
+        "012_tutor_usage_extra.sql",
     ]
     assert second == []
     assert applied_versions(db) == first

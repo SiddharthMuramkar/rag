@@ -7,41 +7,62 @@ from datetime import UTC, datetime, timedelta
 
 from core.domain import UserId
 from persistence.db import Connection
-from persistence.learner_lock import keep_learner
+from persistence.learner_lock import lock_usage
 
 HOURS_IN_A_DAY = 24
+_FIELDS = ("this_hour", "today", "careful_today", "extra_today")
 
 
 @dataclass(frozen=True)
 class AskedLately:
-    """Questions in this hour and in the last 24, the newest one included, and how many of those needed careful working."""
+    """Answered questions in this hour and in the last 24, how many needed careful working, and extra distress replies."""
 
     this_hour: int
     today: int
     careful_today: int
+    extra_today: int = 0
 
 
 def _hour(when: datetime) -> str:
     return when.astimezone(UTC).strftime("%Y-%m-%dT%H")
 
 
-def count_question(conn: Connection, user_id: UserId, now: datetime) -> AskedLately:
-    """Count one more question. The database does the adding, so a hundred at once are a hundred."""
-    keep_learner(conn, user_id, now.isoformat())
-    conn.execute(
-        "INSERT INTO tutor_usage (user_id, hour, asked) VALUES (?, ?, 1) "
-        "ON CONFLICT (user_id, hour) DO UPDATE SET asked = tutor_usage.asked + 1",
-        (user_id, _hour(now)),
-    )
+def usage_for(conn: Connection, user_id: UserId, now: datetime) -> AskedLately:
+    """Current counts for this learner without locking or changing anything."""
     row = conn.fetch_one(
         "SELECT SUM(CASE WHEN hour = ? THEN asked ELSE 0 END) AS this_hour, SUM(asked) AS today, "
-        "SUM(careful) AS careful_today FROM tutor_usage WHERE user_id = ? AND hour > ?",
+        "SUM(careful) AS careful_today, SUM(extra) AS extra_today FROM tutor_usage WHERE user_id = ? AND hour > ?",
         (_hour(now), user_id, _hour(now - timedelta(hours=HOURS_IN_A_DAY))),
     )
     assert row is not None  # a sum always has a row
-    return AskedLately(**{name: int(row[name] or 0) for name in ("this_hour", "today", "careful_today")})
+    return AskedLately(**{name: int(row[name] or 0) for name in _FIELDS})
 
 
-def count_careful(conn: Connection, user_id: UserId, now: datetime) -> None:
-    """The question counted a moment ago goes to the tutor that works things out."""
-    conn.execute("UPDATE tutor_usage SET careful = careful + 1 WHERE user_id = ? AND hour = ?", (user_id, _hour(now)))
+def read_usage(conn: Connection, user_id: UserId, now: datetime) -> AskedLately:
+    """Lock this learner's usage for this transaction, then read their counts without incrementing anything."""
+    lock_usage(conn, user_id=user_id, now_iso=now.isoformat())
+    return usage_for(conn, user_id, now)
+
+
+def record_question(
+    conn: Connection,
+    user_id: UserId,
+    now: datetime,
+    *,
+    careful: bool = False,
+    extra: bool = False,
+) -> AskedLately:
+    """Count one admitted question. Safe under concurrent requests on both SQLite and Postgres."""
+    lock_usage(conn, user_id=user_id, now_iso=now.isoformat())
+    asked_inc = 0 if extra else 1
+    careful_inc = 1 if careful and not extra else 0
+    extra_inc = 1 if extra else 0
+    conn.execute(
+        "INSERT INTO tutor_usage (user_id, hour, asked, careful, extra) VALUES (?, ?, ?, ?, ?) "
+        "ON CONFLICT (user_id, hour) DO UPDATE SET "
+        "asked = tutor_usage.asked + excluded.asked, "
+        "careful = tutor_usage.careful + excluded.careful, "
+        "extra = tutor_usage.extra + excluded.extra",
+        (user_id, _hour(now), asked_inc, careful_inc, extra_inc),
+    )
+    return usage_for(conn, user_id, now)

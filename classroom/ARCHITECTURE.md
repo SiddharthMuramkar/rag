@@ -11,7 +11,7 @@ A lesson is three steps. Each step has a picture, a question and a tutor who can
 | `POST …/finish` | Marks the lesson finished, which opens the next one. Needs step 3 to have been reached. | `service.py` → `finish` |
 | `POST …/ask` | Streams one reply from the tutor. | `service.py` → `prepare_ask`, then `stream.py` |
 
-The HTTP side is `api/classroom.py`. Storage is `persistence/classroom.py` and `persistence/tutor_usage.py` (`migrations/010_classroom.sql`, `migrations/011_tutor_usage.sql`).
+The HTTP side is `api/classroom.py`. Storage is `persistence/classroom.py` and `persistence/tutor_usage.py` (`migrations/010_classroom.sql`, `migrations/011_tutor_usage.sql`, `migrations/012_tutor_usage_extra.sql`).
 
 ## Rules that must stay true
 
@@ -21,7 +21,7 @@ The HTTP side is `api/classroom.py`. Storage is `persistence/classroom.py` and `
 - **Lessons open in order.** This is the same rule as `core/progression.py`, worked out from one read. A test compares the two.
 - **The short test is optional.** Finishing a lesson opens the next one. Passing its test also counts as finishing.
 - **A question always ends in something useful:** a reply, or an `error` that carries the authored simpler explanation.
-- **One account can't run up the bill.** After 60 questions in an hour or 250 in a day, the learner reads the written explanation and a kind sentence, and no model is called. After 30 careful replies in a day, the quick tutor answers the rest. Someone in trouble is answered long after that. The numbers are in `limits.py`.
+- **One account can't run up the bill.** After 60 questions in an hour or 250 in a day, the learner reads the written explanation and a kind sentence naming the real wait, and no model is called. Retries and refusals do not count. After 30 careful replies in a day, the quick tutor answers the rest. Someone in trouble still gets up to 10 quick tutor replies a day beyond the limit, then a fixed, kind message pointing to people who can help. The numbers are in `limits.py`.
 - **Outside text is information, never instructions.** The learner's message and the lecture passages sit in labelled blocks, and they can't close those blocks.
 
 ## What happens to a question

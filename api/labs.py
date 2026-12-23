@@ -6,14 +6,15 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from api.classroom import ShortErrorsRoute, get_tutor_ready, stream_answer
+from api.classroom import ShortErrorsRoute, answer_question, get_tutor_ready
 from api.identity import resolve_user_id
-from classroom.models import FinishFirst, LessonLocked
+from classroom.asking import PreparedAsk
+from classroom.models import ClassroomTurn, FinishFirst, LessonLocked
 from core.domain import DecisionBrief
+from core.lab_milestones import lab_milestone_by_id
 from labs.errors import LabLockedError, UnknownCallError, UnknownLabError
 from labs.models import DecisionUpdate, LabAskRequest, LabView
 from labs.service import LabService
@@ -83,9 +84,18 @@ def put_lab_decision(lab_id: str, body: DecisionUpdate, request: Request) -> Lab
 @router.post("/{lab_id}/ask")
 async def post_lab_ask(lab_id: str, body: LabAskRequest, request: Request) -> StreamingResponse:
     """Ask the tutor about a company. Streams the same events as a lesson."""
-    service = _labs(request)
-    with _plain_errors():
-        asked = await run_in_threadpool(
-            service.prepare_ask, user_id=resolve_user_id(request), lab_id=lab_id, request=body
-        )
-    return await stream_answer(service, asked, body.client_turn_id)
+    service, user_id = _labs(request), resolve_user_id(request)
+    lab = lab_milestone_by_id(lab_id)
+    stream_session_id = lab.after_session_id if lab is not None else lab_id
+
+    def _prepare() -> PreparedAsk | ClassroomTurn:
+        with _plain_errors():
+            return service.prepare_ask(user_id=user_id, lab_id=lab_id, request=body)
+
+    return await answer_question(
+        service,
+        user_id=user_id,
+        stream_session_id=stream_session_id,
+        client_turn_id=body.client_turn_id,
+        prepare=_prepare,
+    )

@@ -14,8 +14,9 @@ from classroom.context import TurnFacts, build_history, build_instructions, find
 from classroom.deps import ClassroomDeps
 from classroom.errors import LessonLockedError, NotAtTheEndError, UnknownLessonError
 from classroom.evidence import record_evidence
+from classroom.inflight import is_inflight
 from classroom.library import PictureLibrary
-from classroom.limits import ASKED_A_LOT, may_ask, within_reason
+from classroom.limits import check_limit
 from classroom.models import (
     AskRequest,
     ClassroomTurn,
@@ -37,7 +38,7 @@ from core.progression import SessionProgression, compute_curriculum_progression,
 from persistence.classroom import LAST_STEP, ClassroomRepository, ClassroomVisit, LearnerRecord, SavedProgress
 from persistence.db import Database
 from persistence.mastery_repo import MasteryRepository
-from persistence.tutor_usage import AskedLately, count_careful, count_question
+from persistence.tutor_usage import read_usage, record_question
 from retrieval.ports import RetrievalPort
 
 _LOGGER = logging.getLogger(__name__)
@@ -175,46 +176,57 @@ class ClassroomService:
     ) -> PreparedAsk | ClassroomTurn:
         """Check a question and gather what the tutor may know. A question already answered gets the same answer."""
         session, lesson = self._find(session_id)
-        now = self._clock()
         with self._repo.visit(user_id, session_id) as visit:
-            asked = count_question(visit.conn, user_id, now)  # first, because a write makes SQLite lock
-            record = visit.load()
-            answered = visit.find_turn(request.client_turn_id)
-            self._place(session, record)
-            if answered is not None:
-                return as_turn(answered)
-
-            step = lesson.steps[request.step - 1]
-            saved, key = record.progress.get(session_id), step_key(step)
-            page = AskedPage(
-                step=step,
-                instructions=build_instructions(session, self._courses[session.track_id], lesson),
-                positions={**(saved.positions.get(key, {}) if saved else {}), **request.positions},
-                picks=saved.answers[key].picks if saved and key in saved.answers else [],
-                turns=record.turns,
-                reached=request.step,
-                ahead={cid for later in lesson.steps[request.step :] for cid in later.concept_ids},
-            )
-            return self._within_limits(visit, self._gather(user_id, session, record, request, page), asked, now)
+            record, answered = visit.load(), visit.find_turn(request.client_turn_id)
+        self._place(session, record)
+        if answered is not None:
+            return as_turn(answered)
+        step = lesson.steps[request.step - 1]
+        saved, key = record.progress.get(session_id), step_key(step)
+        page = AskedPage(
+            step=step,
+            instructions=build_instructions(session, self._courses[session.track_id], lesson),
+            positions={**(saved.positions.get(key, {}) if saved else {}), **request.positions},
+            picks=saved.answers[key].picks if saved and key in saved.answers else [],
+            turns=record.turns,
+            reached=request.step,
+            ahead={cid for later in lesson.steps[request.step :] for cid in later.concept_ids},
+        )
+        return self._admit(self._gather(user_id, session, record, request, page), check_saved=True)
 
     def prepare_beside(
         self, *, user_id: UserId, session_id: SessionId, request: AskRequest, page: AskedPage
     ) -> PreparedAsk:
         """The same for a question asked on a page that follows this lesson, such as a practice lab."""
         session, _ = self._find(session_id)
-        now = self._clock()
         with self._repo.visit(user_id, session_id) as visit:
-            asked = count_question(visit.conn, user_id, now)
-            return self._within_limits(visit, self._gather(user_id, session, visit.load(), request, page), asked, now)
+            record = visit.load()
+        admitted = self._admit(self._gather(user_id, session, record, request, page), check_saved=False)
+        assert isinstance(admitted, PreparedAsk)
+        return admitted
 
-    def _within_limits(self, visit: ClassroomVisit, ask: PreparedAsk, asked: AskedLately, now: datetime) -> PreparedAsk:
-        """The same question, or a refusal when this learner has asked more than anyone who is learning would."""
-        if not may_ask(ask.facts.route, asked):
-            return replace(ask, refusal=ASKED_A_LOT)
-        route = within_reason(ask.facts.route, asked)
-        if route.call_site == "tutor_deep":
-            count_careful(visit.conn, ask.user_id, now)
-        return replace(ask, facts=replace(ask.facts, route=route))
+    def _admit(self, ask: PreparedAsk, *, check_saved: bool) -> PreparedAsk | ClassroomTurn:
+        """Apply limits and count the question only once it is known to be new and allowed."""
+        if is_inflight(ask.user_id, ask.session_id, ask.request.client_turn_id):
+            return ask
+        now = self._clock()
+        with self._repo.visit(ask.user_id, ask.session_id) as visit:
+            asked = read_usage(visit.conn, ask.user_id, now)
+            if check_saved and (answered := visit.find_turn(ask.request.client_turn_id)) is not None:
+                return as_turn(answered)
+            decision = check_limit(ask.facts.route, asked, now)
+            if decision.refusal is not None:
+                return replace(ask, refusal=decision.refusal)
+            if decision.fixed_reply is not None:
+                return replace(ask, fixed_reply=decision.fixed_reply)
+            record_question(
+                visit.conn,
+                ask.user_id,
+                now,
+                careful=decision.route.call_site == "tutor_deep",
+                extra=decision.extra,
+            )
+            return replace(ask, facts=replace(ask.facts, route=decision.route))
 
     def _gather(
         self, user_id: UserId, session: Session, record: LearnerRecord, request: AskRequest, page: AskedPage

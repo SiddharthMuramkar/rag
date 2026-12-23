@@ -2,20 +2,34 @@
 
 from __future__ import annotations
 
+import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
+import httpx
 import pytest
 
-from classroom.limits import ASKED_A_LOT, CAREFUL_A_DAY, QUESTIONS_A_DAY, QUESTIONS_AN_HOUR
-from persistence.db import Database
+from classroom.asking import PreparedAsk
+from classroom.limits import (
+    CAREFUL_A_DAY,
+    IN_TROUBLE_EXTRA_A_DAY,
+    IN_TROUBLE_HELP,
+    QUESTIONS_A_DAY,
+    QUESTIONS_AN_HOUR,
+    wait_message,
+)
+from classroom.models import AskRequest
+from classroom.stream import stream_reply
+from persistence.db import Connection, Database
 from persistence.migrator import apply_migrations
-from persistence.tutor_usage import AskedLately, count_careful, count_question
-from tests._classroom_helpers import SIMPLER, Room, fake_model, open_room, reply_json
+from persistence.tutor_usage import AskedLately, read_usage, record_question, usage_for
+from tests._classroom_helpers import FIRST, SECOND, SIMPLER, Room, fake_model, open_room, parse_sse, reply_json
 
 NOW = datetime(2026, 12, 23, 10, 40, tzinfo=UTC)
 GOOD = reply_json("You can spend it, but it isn't yours.")
+DISTRESS = "i lost my job and i can't pay my rent"
 
 
 @pytest.fixture
@@ -23,12 +37,17 @@ def room() -> Room:
     return open_room()
 
 
-def _has_asked(room: Room, questions: int, *, careful: int = 0) -> None:
+def _has_asked(room: Room, questions: int, *, careful: int = 0, extra: int = 0) -> None:
     with room.app.state.db.transaction() as conn:
-        for _ in range(questions):
-            count_question(conn, room.learner, room.clock())
-        for _ in range(careful):
-            count_careful(conn, room.learner, room.clock())
+        for i in range(questions):
+            record_question(conn, room.learner, room.clock(), careful=i < careful)
+        for _ in range(extra):
+            record_question(conn, room.learner, room.clock(), extra=True)
+
+
+def _usage(room: Room) -> AskedLately:
+    with room.app.state.db.transaction() as conn:
+        return usage_for(conn, room.learner, room.clock())
 
 
 def test_a_learner_who_asks_too_much_gets_the_written_explanation_and_no_model_is_paid(
@@ -41,11 +60,45 @@ def test_a_learner_who_asks_too_much_gets_the_written_explanation_and_no_model_i
 
     frames = room.ask(message="And now?", step=2, client_turn_id="turn-2")
     assert [name for name, _ in frames] == ["ack", "error"]
-    assert frames[-1][1] == {"code": "asked_a_lot", "message": ASKED_A_LOT, "simpler": SIMPLER[2]}
+    assert frames[-1][1] == {
+        "code": "asked_a_lot",
+        "message": "That's more questions than I can answer at once. Ask me again in an hour. Your lesson still works.",
+        "simpler": SIMPLER[2],
+    }
     assert len(seen) == 1
 
     room.clock.forward(hours=1)
     assert room.ask(message="And now?", step=2, client_turn_id="turn-3")[-1][0] == "final"
+
+
+def test_ten_refusals_do_not_increase_the_count(room: Room, monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = fake_model(monkeypatch, GOOD)
+    _has_asked(room, QUESTIONS_AN_HOUR)
+    for n in range(10):
+        frames = room.ask(message=f"Try {n}?", client_turn_id=f"refused-{n}")
+        assert frames[-1][1]["code"] == "asked_a_lot"
+    assert len(seen) == 0
+    assert _usage(room) == AskedLately(this_hour=QUESTIONS_AN_HOUR, today=QUESTIONS_AN_HOUR, careful_today=0)
+
+
+def test_wait_wording_matches_on_the_hour_mid_hour_fifty_nine_and_daily_limit(
+    room: Room, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_model(monkeypatch, GOOD)
+    at_limit = AskedLately(this_hour=QUESTIONS_AN_HOUR, today=QUESTIONS_AN_HOUR, careful_today=0)
+    assert "Ask me again in an hour." in wait_message(at_limit, datetime(2026, 12, 23, 10, 0, tzinfo=UTC))
+    assert "Ask me again in about 20 minutes." in wait_message(at_limit, datetime(2026, 12, 23, 10, 40, tzinfo=UTC))
+    assert "Ask me again in a minute." in wait_message(at_limit, datetime(2026, 12, 23, 10, 59, tzinfo=UTC))
+    at_daily = AskedLately(this_hour=10, today=QUESTIONS_A_DAY, careful_today=0)
+    assert "Ask me again tomorrow." in wait_message(at_daily, datetime(2026, 12, 23, 10, 59, tzinfo=UTC))
+
+    _has_asked(room, QUESTIONS_AN_HOUR)
+    room.clock.now = datetime(2026, 12, 1, 9, 0, tzinfo=UTC)
+    assert "Ask me again in an hour." in room.ask(message="Now?", client_turn_id="t0")[-1][1]["message"]
+    room.clock.now = datetime(2026, 12, 1, 9, 40, tzinfo=UTC)
+    assert "Ask me again in about 20 minutes." in room.ask(message="Now?", client_turn_id="t40")[-1][1]["message"]
+    room.clock.now = datetime(2026, 12, 1, 9, 59, tzinfo=UTC)
+    assert "Ask me again in a minute." in room.ask(message="Now?", client_turn_id="t59")[-1][1]["message"]
 
 
 def test_a_whole_day_has_a_limit_too_and_it_wears_off(room: Room, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -53,15 +106,38 @@ def test_a_whole_day_has_a_limit_too_and_it_wears_off(room: Room, monkeypatch: p
     for _ in range(5):
         _has_asked(room, QUESTIONS_A_DAY // 5)
         room.clock.forward(hours=1)
-    assert room.ask(message="Is the loan mine?")[-1][1]["code"] == "asked_a_lot"
+    refused = room.ask(message="Is the loan mine?")[-1][1]
+    assert refused["code"] == "asked_a_lot" and "Ask me again tomorrow." in refused["message"]
+    assert _usage(room).today == QUESTIONS_A_DAY
     room.clock.forward(hours=24)
     assert room.ask(message="Is the loan mine?", client_turn_id="turn-2")[-1][0] == "final"
 
 
-def test_someone_in_trouble_is_still_answered(room: Room, monkeypatch: pytest.MonkeyPatch) -> None:
-    fake_model(monkeypatch, GOOD)
+def test_someone_in_trouble_gets_ten_extra_replies_then_kind_help_and_never_a_refusal(
+    room: Room, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen = fake_model(monkeypatch, GOOD)
     _has_asked(room, QUESTIONS_AN_HOUR)
-    assert room.ask(message="i lost my job and i can't pay my rent")[-1][0] == "final"
+
+    for n in range(IN_TROUBLE_EXTRA_A_DAY):
+        frames = room.ask(message=DISTRESS, client_turn_id=f"upset-{n}")
+        assert frames[-1][0] == "final"
+    assert len(seen) == IN_TROUBLE_EXTRA_A_DAY
+    assert _usage(room) == AskedLately(
+        this_hour=QUESTIONS_AN_HOUR, today=QUESTIONS_AN_HOUR, careful_today=0, extra_today=IN_TROUBLE_EXTRA_A_DAY
+    )
+
+    # Past the 10 extra tutor replies: fixed, kind help pointing to real people; zero model call, never "asked_a_lot".
+    capped = room.ask(message=DISTRESS, client_turn_id="upset-capped")
+    assert [name for name, _ in capped] == ["ack", "final"]
+    assert capped[-1][1]["turn"]["answer"]["say"] == list(IN_TROUBLE_HELP)
+    assert "more questions" not in " ".join(capped[-1][1]["turn"]["answer"]["say"]).lower()
+    assert len(seen) == IN_TROUBLE_EXTRA_A_DAY
+    assert _usage(room).extra_today == IN_TROUBLE_EXTRA_A_DAY
+
+    # Replaying the same turn id returns the same fixed reply cleanly.
+    replayed = room.ask(message=DISTRESS, client_turn_id="upset-capped")
+    assert replayed[-1] == capped[-1] and len(seen) == IN_TROUBLE_EXTRA_A_DAY
 
 
 def test_after_a_day_of_careful_answers_the_quick_tutor_takes_over(room: Room, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -72,40 +148,145 @@ def test_after_a_day_of_careful_answers_the_quick_tutor_takes_over(room: Room, m
     assert waits == [hard, quick]
 
 
-def test_asking_the_same_question_again_after_a_lost_connection_still_works_at_the_limit(
+def test_same_client_turn_id_sent_twice_counts_once_completed_and_inflight(
     room: Room, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    fake_model(monkeypatch, GOOD)
-    _has_asked(room, QUESTIONS_AN_HOUR - 1)
+    seen = fake_model(monkeypatch, GOOD)
     first = room.ask(message="Is the loan mine?", client_turn_id="turn-1")
     again = room.ask(message="Is the loan mine?", client_turn_id="turn-1")
-    assert again[-1] == first[-1]
+    assert again[-1] == first[-1] and len(seen) == 1
+    assert _usage(room) == AskedLately(this_hour=1, today=1, careful_today=0)
+
+    # Also safe right at the limit.
+    _has_asked(room, QUESTIONS_AN_HOUR - 1)
+    at_limit_replay = room.ask(message="Is the loan mine?", client_turn_id="turn-1")
+    assert at_limit_replay[-1] == first[-1] and _usage(room).this_hour == QUESTIONS_AN_HOUR
+
+
+def test_concurrent_requests_with_same_turn_id_count_once_over_http(
+    room: Room, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gate = asyncio.Event()
+    seen = fake_model(monkeypatch, GOOD, before=gate.wait)
+
+    async def _run() -> None:
+        transport = httpx.ASGITransport(app=room.app)
+        payload = {"step": 1, "kind": "ask", "message": "Is the loan mine?", "client_turn_id": "turn-dup"}
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            reqs = [
+                asyncio.create_task(client.post(f"/api/classroom/{FIRST}/ask", headers=room.headers, json=payload))
+                for _ in range(5)
+            ]
+            while not seen:
+                await asyncio.sleep(0.01)
+            gate.set()
+            responses = await asyncio.gather(*reqs)
+        assert all(r.status_code == 200 for r in responses)
+        finals = [parse_sse(r.text)[-1][1]["turn"] for r in responses]
+        assert all(turn == finals[0] for turn in finals)
+
+    asyncio.run(asyncio.wait_for(_run(), timeout=20))
+    assert len(seen) == 1
+    assert _usage(room) == AskedLately(this_hour=1, today=1, careful_today=0)
+
+
+def test_inflight_direct_double_prepare_counts_once(room: Room, monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = fake_model(monkeypatch, GOOD)
+
+    def _prepare() -> PreparedAsk:
+        req = AskRequest.model_validate({"step": 1, "message": "Is it mine?", "client_turn_id": "turn-direct"})
+        prepared = room.service.prepare_ask(user_id=room.learner, session_id=FIRST, request=req)
+        assert isinstance(prepared, PreparedAsk)
+        return prepared
+
+    async def _read() -> str:
+        return "".join([frame async for frame in stream_reply(room.service, _prepare())])
+
+    async def _both() -> tuple[str, str, str]:
+        return await asyncio.gather(_read(), _read(), _read())
+
+    one, two, three = asyncio.run(_both())
+    assert one == two == three and len(seen) == 1
+    assert _usage(room) == AskedLately(this_hour=1, today=1, careful_today=0)
+
+
+def test_locked_lesson_does_not_count_against_usage(room: Room) -> None:
+    res = room.client.post(
+        f"/api/classroom/{SECOND}/ask",
+        headers=room.headers,
+        json={"step": 1, "kind": "ask", "message": "Can I ask here?", "client_turn_id": "locked-1"},
+    )
+    assert res.status_code == 403
+    assert _usage(room) == AskedLately(this_hour=0, today=0, careful_today=0)
 
 
 def test_questions_are_added_up_by_the_hour_and_by_the_day(tmp_path: Path) -> None:
     db = Database(f"sqlite:///{tmp_path / 'usage.db'}")
     apply_migrations(db)
 
-    def ask(when: datetime, who: str = "ana") -> AskedLately:
+    def ask(when: datetime, who: str = "ana", *, careful: bool = False, extra: bool = False) -> AskedLately:
         with db.transaction() as conn:
-            return count_question(conn, who, when)
+            return record_question(conn, who, when, careful=careful, extra=extra)
 
-    assert ask(NOW) == AskedLately(this_hour=1, today=1, careful_today=0)
-    assert ask(NOW + timedelta(minutes=19)) == AskedLately(this_hour=2, today=2, careful_today=0)
-    with db.transaction() as conn:
-        count_careful(conn, "ana", NOW)
-    assert ask(NOW + timedelta(minutes=20)) == AskedLately(this_hour=1, today=3, careful_today=1)
-    assert ask(NOW + timedelta(hours=1), who="ben") == AskedLately(this_hour=1, today=1, careful_today=0)
-    assert ask(NOW + timedelta(hours=24)) == AskedLately(this_hour=1, today=2, careful_today=0)
+    assert ask(NOW) == AskedLately(this_hour=1, today=1, careful_today=0, extra_today=0)
+    assert ask(NOW + timedelta(minutes=19), careful=True) == AskedLately(
+        this_hour=2, today=2, careful_today=1, extra_today=0
+    )
+    assert ask(NOW + timedelta(minutes=20)) == AskedLately(this_hour=1, today=3, careful_today=1, extra_today=0)
+    assert ask(NOW + timedelta(minutes=25), extra=True) == AskedLately(
+        this_hour=1, today=3, careful_today=1, extra_today=1
+    )
+    assert ask(NOW + timedelta(hours=1), who="ben") == AskedLately(this_hour=1, today=1, careful_today=0, extra_today=0)
+    assert ask(NOW + timedelta(hours=24)) == AskedLately(this_hour=1, today=2, careful_today=0, extra_today=1)
 
 
-def test_many_questions_at_once_are_all_counted(tmp_path: Path) -> None:
+def test_fifty_concurrent_requests_count_accurately_and_enforce_limit_on_sqlite(tmp_path: Path) -> None:
     db = Database(f"sqlite:///{tmp_path / 'usage.db'}")
     apply_migrations(db)
 
-    def ask(_: int) -> int:
+    def bump(_: int) -> int:
         with db.transaction() as conn:
-            return count_question(conn, "ana", NOW).this_hour
+            return record_question(conn, "ana", NOW).this_hour
 
-    with ThreadPoolExecutor(8) as pool:
-        assert sorted(pool.map(ask, range(40))) == list(range(1, 41))
+    with ThreadPoolExecutor(16) as pool:
+        assert sorted(pool.map(bump, range(50))) == list(range(1, 51))
+
+    # Full prepare_ask race right across the hourly boundary on file-backed SQLite: 50 threads, only 10 slots left.
+    file_room = open_room(dsn=f"sqlite:///{tmp_path / 'race.db'}")
+    _has_asked(file_room, QUESTIONS_AN_HOUR - 10)
+
+    def attempt(n: int) -> bool:
+        req = AskRequest.model_validate({"step": 1, "message": f"Question {n}?", "client_turn_id": f"race-{n}"})
+        prepared = file_room.service.prepare_ask(user_id=file_room.learner, session_id=FIRST, request=req)
+        assert isinstance(prepared, PreparedAsk)
+        return prepared.refusal is None
+
+    with ThreadPoolExecutor(16) as pool:
+        admitted = list(pool.map(attempt, range(50)))
+    assert sum(admitted) == 10
+    assert _usage(file_room) == AskedLately(this_hour=QUESTIONS_AN_HOUR, today=QUESTIONS_AN_HOUR, careful_today=0)
+
+
+def test_postgres_read_usage_acquires_advisory_lock_before_reading() -> None:
+    executed: list[tuple[str, tuple[Any, ...]]] = []
+
+    class _FakeCursor:
+        description = (("this_hour",), ("today",), ("careful_today",), ("extra_today",))
+
+        def execute(self, sql: str, params: tuple[Any, ...]) -> None:
+            executed.append((sql, params))
+
+        def fetchone(self) -> tuple[int, int, int, int]:
+            return (5, 12, 2, 1)
+
+    class _FakeRaw:
+        def cursor(self) -> _FakeCursor:
+            return _FakeCursor()
+
+    conn = Connection(_FakeRaw(), "postgres")
+    asked = read_usage(conn, "user.pg", NOW)
+    assert asked == AskedLately(this_hour=5, today=12, careful_today=2, extra_today=1)
+    assert any("pg_advisory_xact_lock" in sql and params == ("usage:user.pg",) for sql, params in executed)
+    lock_idx = next(i for i, (sql, _) in enumerate(executed) if "pg_advisory_xact_lock" in sql)
+    select_idx = next(i for i, (sql, _) in enumerate(executed) if "FROM tutor_usage" in sql)
+    assert lock_idx < select_idx
