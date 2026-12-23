@@ -71,6 +71,7 @@ export default defineConfig({
   workers: 1,
   retries: IS_CI ? 1 : 0,
   forbidOnly: IS_CI,
+  failOnFlakyTests: IS_CI,
   timeout: 120_000,
   expect: { timeout: 20_000 },
   outputDir: "test-results",

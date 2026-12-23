@@ -8,8 +8,19 @@ on:
     paths:
       - "content/lessons/**"
       - "content/labs/**"
+      - "web/src/generated/labs/**"
       - "web/src/components/scene/**"
       - "web/src/lib/scene/**"
+      - "web/pictures/**"
+      - "web/src/components/look/**"
+      - "web/src/app/globals.css"
+      - "web/src/app/dev/pictures/**"
+      - "web/src/components/dev/PictureGallery*"
+      - "core/scene/**"
+      - "scripts/publish_lessons.py"
+      - "scripts/publish_labs.py"
+      - ".github/workflows/pictures.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -20,6 +31,22 @@ concurrency:
 
 env:
   RAGBOT_OFFLINE: "1"
+  LITHOSAI_API_KEY: ""
+  LITHOSAI_BASE_URL: ""
+  PINECONE_API_KEY: ""
+  OPENAI_API_KEY: ""
+  ANTHROPIC_API_KEY: ""
+  AI_GATEWAY_API_KEY: ""
+  VERCEL_AI_GATEWAY_API_KEY: ""
+  VERCEL_OIDC_TOKEN: ""
+  LOGFIRE_TOKEN: ""
+  LOGFIRE_API_KEY: ""
+  WORKOS_CLIENT_ID: ""
+  WORKOS_COOKIE_PASSWORD: ""
+  WORKOS_API_KEY: ""
+  NEXT_PUBLIC_WORKOS_REDIRECT_URI: ""
+  DATABASE_URL: ""
+  RAGBOT_BFF_HMAC_SECRET: ""
   NODE_OPTIONS: "--max-old-space-size=4096"
 
 jobs:
@@ -38,6 +65,26 @@ jobs:
           cache: "pnpm"
           cache-dependency-path: web/pnpm-lock.yaml
       - run: pnpm --dir web install --frozen-lockfile
-      - run: pnpm --dir web build
-      - run: pnpm --dir web exec playwright install --with-deps chromium
-      - run: pnpm --dir web test:pictures --quick
+      - name: Build Next.js production bundle
+        run: |
+          t0=$(date +%s)
+          pnpm --dir web build
+          echo "- next build: $(($(date +%s) - t0))s" >> "$GITHUB_STEP_SUMMARY"
+      - id: playwright-version
+        run: |
+          version="$(node -p 'require("./web/node_modules/@playwright/test/package.json").version')"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+      - id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ steps.playwright-version.outputs.version }}
+      - if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm --dir web exec playwright install --with-deps chromium
+      - if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: pnpm --dir web exec playwright install-deps chromium
+      - name: Run quick picture check
+        run: |
+          t0=$(date +%s)
+          pnpm --dir web test:pictures --quick
+          echo "- test:pictures --quick: $(($(date +%s) - t0))s" >> "$GITHUB_STEP_SUMMARY"
