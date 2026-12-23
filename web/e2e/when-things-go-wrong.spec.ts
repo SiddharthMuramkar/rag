@@ -8,6 +8,9 @@ import { SHORT_TEST } from "../src/copy/shortTest";
 import { ACCOUNT_MENU, NAV } from "../src/copy/strings";
 import {
   answerStep,
+  assertCleanDiagnostics,
+  assertNoHorizontalOverflow,
+  attachPageDiagnostics,
   beat,
   createAttempt,
   expect,
@@ -26,6 +29,7 @@ import {
   test,
   unlockAll,
   URLS,
+  VIEWPORTS,
 } from "./fixtures";
 
 const [FIRST, SECOND] = firstLessonIds(2);
@@ -315,7 +319,7 @@ test("6. a lesson finished offline is saved after reconnecting", async ({
   await expect(lessonWords(page).getByRole("alert")).toHaveText(PLAYER.offline);
   await expectWrapUp(page);
 
-  // Reconnect: the finish request flushes automatically, the notice clears, and lesson 2 opens.
+  // Reconnect: the finish request flushes automatically, the notice clears, and Next lesson opens lesson 2.
   const finished = page.waitForResponse(
     (res) =>
       res.request().method() === "POST" &&
@@ -325,6 +329,8 @@ test("6. a lesson finished offline is saved after reconnecting", async ({
   await page.context().setOffline(false);
   expect((await finished).ok()).toBe(true);
   await expect(lessonWords(page).getByRole("alert")).toHaveCount(0);
+  await lessonWords(page).getByRole("link", { name: PLAYER.nextLesson }).click();
+  await expectStep(page, SECOND, 1);
 
   // Verify on a fresh device (no localStorage) that the server saved the finish and unlocked lesson 2.
   const fresh = await browser.newContext({ baseURL: URLS.signedIn });
@@ -433,4 +439,158 @@ test("7. a page translated by the browser still works when the picture and the q
   await expectStep(page, FIRST, 2);
   expect(await translateMain()).toBeGreaterThan(5);
   await answerStep(page, FIRST, 2);
+});
+
+test("8. mobile 390px fixed bar: touch/second-tap on Finish keeps the button stationary and submits only after the warning", async ({
+  signedInPage: page,
+  browser,
+}) => {
+  const lesson = orderedLessons().find((entry) => ownQuestions(entry.sessionId).length > 0);
+  if (!lesson) throw new Error("No lesson in content/lessons has its own test.");
+  const total = ownQuestions(lesson.sessionId).length;
+
+  await unlockAll(page);
+  const attemptId = await createAttempt(page.request, lesson.sessionId);
+
+  const mobile = await browser.newContext({
+    baseURL: URLS.signedIn,
+    viewport: VIEWPORTS.mobile,
+    hasTouch: true,
+    isMobile: true,
+  });
+  try {
+    const mobilePage = await mobile.newPage();
+    const diag = attachPageDiagnostics(mobilePage);
+
+    await mobilePage.goto(`/test/${encodeURIComponent(attemptId)}`);
+    await expect(mobilePage.getByText(SHORT_TEST.question(1, total), { exact: true })).toBeVisible();
+    await assertNoHorizontalOverflow(mobilePage, "short test mobile q1");
+
+    await mobilePage
+      .getByRole("navigation", { name: SHORT_TEST.dots })
+      .getByRole("button", { name: new RegExp(`^Question ${total},`) })
+      .tap();
+    await expect(mobilePage.getByText(SHORT_TEST.question(total, total), { exact: true })).toBeVisible();
+    await beat(mobilePage);
+
+    const finish = mobilePage.getByRole("button", { name: SHORT_TEST.finish, exact: true });
+    const before = await finish.boundingBox();
+    expect(before).not.toBeNull();
+    const cx = before!.x + before!.width / 2;
+    const cy = before!.y + before!.height / 2;
+
+    // First touch tap triggers the still-blank warning above Finish without shifting Finish under the thumb.
+    await mobilePage.touchscreen.tap(cx, cy);
+    const warning = mobilePage.getByRole("main").getByRole("alert");
+    await expect(warning).toContainText("still blank");
+    const goToFirst = warning.getByRole("button", { name: SHORT_TEST.goTo(1), exact: true });
+    await expect(goToFirst).toBeVisible();
+
+    const after = await finish.boundingBox();
+    const warnBox = await warning.boundingBox();
+    expect(after).not.toBeNull();
+    expect(warnBox).not.toBeNull();
+    expect(Math.abs(after!.x - before!.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(after!.y - before!.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(after!.width - before!.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(after!.height - before!.height)).toBeLessThanOrEqual(1);
+    // Mobile CSS uses `.st-bar .st-row { order: 1; }`, so the alert renders above the button row.
+    expect(warnBox!.y + warnBox!.height).toBeLessThanOrEqual(after!.y + 1);
+
+    // Hit target at the exact first-tap coordinates must still belong to Finish (not occluded by alert ::after).
+    const hitFinish = await mobilePage.evaluate(
+      ([x, y, label]) => {
+        const hit = document.elementFromPoint(x, y);
+        const btn = hit?.closest("button");
+        return btn?.textContent?.trim() === label;
+      },
+      [cx, cy, SHORT_TEST.finish] as const,
+    );
+    expect(hitFinish).toBe(true);
+
+    // An immediate second touch tap (<250ms) is ignored by useUnhurried so the learner cannot accidentally hand in.
+    await mobilePage.touchscreen.tap(cx, cy);
+    expect((await fetchAttempt(page.request, attemptId)).status).toBe("in_progress");
+    await assertNoHorizontalOverflow(mobilePage, "short test mobile warning");
+
+    // After a deliberate pause, tapping the exact same thumb coordinates submits cleanly.
+    await beat(mobilePage);
+    await mobilePage.touchscreen.tap(cx, cy);
+    await expect(mobilePage.getByTestId("test-result").filter({ visible: true })).toBeVisible();
+    expect((await fetchAttempt(page.request, attemptId)).status).toBe("submitted");
+    assertCleanDiagnostics(diag, "mobile 390px short test touch/second-tap");
+  } finally {
+    await mobile.close();
+  }
+});
+
+test("9. short test keyboard navigation responds immediately after the warning and across questions", async ({
+  signedInPage: page,
+}) => {
+  const lesson = orderedLessons().find((entry) => ownQuestions(entry.sessionId).length > 0);
+  if (!lesson) throw new Error("No lesson in content/lessons has its own test.");
+  const total = ownQuestions(lesson.sessionId).length;
+
+  await unlockAll(page);
+  const attemptId = await createAttempt(page.request, lesson.sessionId);
+  await page.goto(`/test/${encodeURIComponent(attemptId)}`);
+  await expect(page.getByText(SHORT_TEST.question(1, total), { exact: true })).toBeVisible();
+
+  await page
+    .getByRole("navigation", { name: SHORT_TEST.dots })
+    .getByRole("button", { name: new RegExp(`^Question ${total},`) })
+    .click();
+  await expect(page.getByText(SHORT_TEST.question(total, total), { exact: true })).toBeVisible();
+  await beat(page);
+
+  // Space on Finish triggers the still-blank warning and keeps focus on Finish.
+  const finish = page.getByRole("button", { name: SHORT_TEST.finish, exact: true });
+  await finish.focus();
+  await page.keyboard.press("Space");
+  const warning = page.getByRole("main").getByRole("alert");
+  await expect(warning).toContainText("still blank");
+  await expect(finish).toBeFocused();
+
+  // Tab lands on "Go to question 1" and immediate Enter (no beat) jumps back to Question 1 + focuses the heading.
+  await page.keyboard.press("Tab");
+  const goToFirst = warning.getByRole("button", { name: SHORT_TEST.goTo(1), exact: true });
+  await expect(goToFirst).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(SHORT_TEST.question(1, total), { exact: true })).toBeVisible();
+  await expect(page.locator("#st-prompt")).toBeFocused();
+
+  // Immediate ArrowRight / ArrowLeft / number key 1 work without waiting for the unhurried timer.
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByText(SHORT_TEST.question(2, total), { exact: true })).toBeVisible();
+  await expect(page.locator("#st-prompt")).toBeFocused();
+
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByText(SHORT_TEST.question(1, total), { exact: true })).toBeVisible();
+  await page.keyboard.press("1");
+  await expect(page.locator("[data-answer]").first()).toHaveAttribute("aria-pressed", "true");
+
+  // Jump back to the last question, verify Back button + immediate Enter moves back one question.
+  await page
+    .getByRole("navigation", { name: SHORT_TEST.dots })
+    .getByRole("button", { name: new RegExp(`^Question ${total},`) })
+    .click();
+  await expect(page.getByText(SHORT_TEST.question(total, total), { exact: true })).toBeVisible();
+  const back = page.getByRole("button", { name: SHORT_TEST.previous, exact: true });
+  await back.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(SHORT_TEST.question(total - 1, total), { exact: true })).toBeVisible();
+
+  // Return to the last question (heading focused): Space triggers warning, then deliberate Enter hands it in.
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByText(SHORT_TEST.question(total, total), { exact: true })).toBeVisible();
+  await expect(page.locator("#st-prompt")).toBeFocused();
+  await beat(page);
+  await page.keyboard.press("Space");
+  await expect(warning).toContainText("still blank");
+  expect((await fetchAttempt(page.request, attemptId)).status).toBe("in_progress");
+
+  await beat(page);
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("test-result").filter({ visible: true })).toBeVisible();
+  expect((await fetchAttempt(page.request, attemptId)).status).toBe("submitted");
 });

@@ -74,7 +74,7 @@
   .pl-room .pl-head, .pl-bar { position: static; }
   .pl-main { padding-bottom: 12px; }
 }
-.pl-mine, .pl-tutor p, .pl-ask textarea { unicode-bidi: plaintext; }
+.pl-mine, .pl-tutor p, .pl-ask textarea, .pl-more button, .pl-thread .pl-note { unicode-bidi: plaintext; }
 .pl-mine > .sr-only { unicode-bidi: isolate; }
 @media (max-width: 339px) { .pl-chip:nth-child(2) { display: none; } }
 @media (forced-colors: active) {

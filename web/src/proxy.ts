@@ -34,8 +34,8 @@ const isProtectedPagePath = (pathname: string): boolean => LEARNER_PAGES.some((p
  * A GET/HEAD fetch from page code (such as a Next.js link prefetch) is not a top-level document visit.
  * Next.js strips its own prefetch headers before proxy runs, so we recognize background fetches by sec-fetch-dest.
  * Redirecting a segment prefetch to /login replays the protected segment header against /login, which 404s;
- * answering 204 lets prefetches drop quietly and turns any real client navigation into a document visit that
- * then redirects to /login.
+ * answering 200 with an empty text/plain body avoids Next 16's null-body InvariantError on 204, lets prefetches
+ * drop quietly, and turns any real client navigation into a document visit that redirects cleanly to /login.
  */
 function isBackgroundFetch(request: NextRequest): boolean {
   return (
@@ -45,7 +45,10 @@ function isBackgroundFetch(request: NextRequest): boolean {
 }
 
 function dropSignedOutPrefetch(): NextResponse {
-  return new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+  return new NextResponse("", {
+    status: 200,
+    headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" },
+  });
 }
 
 function shouldRedirectSignedInFromLogin(request: NextRequest): boolean {

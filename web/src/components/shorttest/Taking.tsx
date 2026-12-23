@@ -55,8 +55,8 @@ export function Taking({ room, test }: { room: ShortTest; test: AssessmentAttemp
       else if (e.key === "ArrowLeft") { if (at > 0) move(at - 1); }
       else if (e.key === "ArrowDown") cards[Math.min(focused + 1, cards.length - 1)]?.focus();
       else if (e.key === "ArrowUp") cards[focused < 0 ? cards.length - 1 : Math.max(focused - 1, 0)]?.focus();
-      // Enter on an answer picks it, as on any button. On one that's already picked, or anywhere else, it moves on.
-      else if (e.key === "Enter" && (focused < 0 || item.options[focused]?.option_id === picked)) onward();
+      // Enter on an answer picks it, as on any button. On one that's already picked, or anywhere else (including Space on the heading), it moves on.
+      else if ((e.key === "Enter" || (e.key === " " && focused < 0)) && (focused < 0 || item.options[focused]?.option_id === picked)) onward();
       else return;
       e.preventDefault();
     };

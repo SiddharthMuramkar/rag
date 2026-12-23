@@ -56,6 +56,8 @@ export function useClassroom(lesson: StepLesson, startAt: StepNumber | null) {
   const now = useRef(work);
   const touched = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saving = useRef(false);
+  const dirty = useRef(false);
   const ready = useRef(false);
   /** Saving in a row without success: how often, and since when. */
   const failing = useRef({ tries: 0, since: 0 });
@@ -72,6 +74,12 @@ export function useClassroom(lesson: StepLesson, startAt: StepNumber | null) {
       saveTimer.current = null;
       // Until the first load answers we do not know what is already saved, so wait for it.
       if (!ready.current) return;
+      if (saving.current) {
+        dirty.current = true;
+        return;
+      }
+      saving.current = true;
+      dirty.current = false;
       const sent = now.current;
       const { tries, since } = failing.current;
       const began = since || Date.now();
@@ -80,11 +88,18 @@ export function useClassroom(lesson: StepLesson, startAt: StepNumber | null) {
         failing.current = { tries: 0, since: 0 };
         setUnsaved(false);
         if (isSameWork(now.current, sent)) put({ ...now.current, unsent: false });
+        else dirty.current = true;
       } catch (error) {
         if (lockedFrom(error)) return;
         failing.current = { tries: tries + 1, since: began };
         setUnsaved(!isSignedOut(error) && Date.now() - began >= QUIET_MS);
         saveTimer.current ??= setTimeout(send, waitAfter(tries));
+      } finally {
+        saving.current = false;
+        if (dirty.current && now.current.unsent && !saveTimer.current) {
+          dirty.current = false;
+          saveTimer.current = setTimeout(send, 0);
+        }
       }
     }, delay);
   }, [id, put]);

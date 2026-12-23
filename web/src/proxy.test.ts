@@ -157,9 +157,11 @@ describe("Next.js 16 AuthKit proxy", () => {
         headers: { "sec-fetch-dest": "empty" },
       }),
     );
-    expect(prefetchRes.status).toBe(204);
+    expect(prefetchRes.status).toBe(200);
     expect(prefetchRes.headers.get("location")).toBeNull();
+    expect(prefetchRes.headers.get("content-type")).toBe("text/plain");
     expect(prefetchRes.headers.get("cache-control")).toBe("no-store");
+    await expect(prefetchRes.text()).resolves.toBe("");
   });
 
   it("passes public routes and authenticated protected routes through handleAuthkitProxy", async () => {

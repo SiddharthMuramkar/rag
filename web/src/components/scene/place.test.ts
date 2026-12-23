@@ -49,6 +49,17 @@ describe("where a dot's label goes", () => {
     expect(overlap(first, second)).toBe(0);
     expect(overlap(dot, second)).toBe(0);
   });
+  it("avoids spots whose inset leader line would cross an existing label right at the LEAD threshold", () => {
+    // Dot at (269, 72.4); zone label spans y=39..55 right above it. A pill at y=13..39 sits 33.4px
+    // from the dot by outer edge (< LEAD=34) but 34.4px by Leader's inset box (> LEAD=34), so
+    // placing the pill above the zone label would draw a leader straight through the zone text.
+    const area: Box = { x: 40, y: 13, w: 280, h: 170 };
+    const zone: Box = { x: 225, y: 39, w: 84, h: 16 };
+    const box = placeLabel("Exxon Mobil", 269, 72.4, { area, taken: [zone] });
+    expect(overlap(box, zone)).toBe(0);
+    // Must not sit above the zone label with its leader line crossing through `zone`.
+    expect(box.y + box.h).toBeGreaterThan(zone.y);
+  });
 });
 
 describe("the name of a line", () => {

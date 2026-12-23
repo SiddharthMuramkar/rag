@@ -1,11 +1,11 @@
 /* The short test: one question on a screen, then every question explained. Shared pieces are in look.css. */
 .st-page { display: flex; flex-direction: column; min-height: 100dvh; }
 .st-calm { font-size: 14.5px; line-height: 1.5; color: var(--muted); text-wrap: pretty; }
-.st-row { display: flex; align-items: center; gap: 10px; }
+.st-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 
 /* One dot per question. The part you can tap is much bigger than the dot. */
 .st-dots { display: flex; justify-content: center; }
-.st-dots button { position: relative; display: grid; place-items: center; width: 44px; height: 19px; border-radius: 9px; cursor: pointer; }
+.st-dots button { position: relative; display: grid; place-items: center; width: 44px; height: 19px; border-radius: 9px; cursor: pointer; touch-action: manipulation; }
 .st-dots button::before { content: ""; position: absolute; inset: -12px 0 -13px; }
 .st-dots i { width: 9px; height: 9px; border-radius: 9px; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--ink) 42%, transparent); transition: width .24s var(--ease-out-expo), background .2s; }
 .st-dots button[data-done="true"] i { background: color-mix(in oklab, var(--pl-blue) 58%, var(--canvas)); box-shadow: none; }
@@ -17,18 +17,19 @@
 .st-question .pl-eyebrow { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-bottom: 12px; font-size: 14.5px; }
 .st-prompt { font-size: 29px; line-height: 1.22; font-weight: 640; letter-spacing: -0.058em; text-wrap: pretty; outline: none; }
 .st-question .pl-choices { gap: 11px; margin-top: 26px; }
-.st-answer { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 14px; padding: 17px 18px; border-radius: 17px; font-size: 17.5px; font-weight: 520; }
+.st-answer { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 14px; padding: 17px 18px; border-radius: 17px; font-size: 17.5px; font-weight: 520; touch-action: manipulation; }
 /* A filled ring says "this one". A tick would say "correct", which nobody knows yet. */
 .st-answer i { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1.75px color-mix(in oklab, var(--ink) 36%, transparent); transition: box-shadow .16s; }
 .st-answer[data-state="picked"] { background: color-mix(in oklab, var(--pl-blue) 10%, var(--pl-card)); box-shadow: inset 0 0 0 2px var(--pl-blue); }
 .st-answer[data-state="picked"] i { box-shadow: inset 0 0 0 7.5px var(--pl-blue); }
 @media (hover: hover) { .st-answer[data-state="open"]:hover i { box-shadow: inset 0 0 0 1.75px var(--pl-blue); } }
 .st-bar { display: grid; gap: 12px; margin-top: 28px; }
+.st-bar button { touch-action: manipulation; }
 .st-bar .pl-go { min-height: 50px; min-width: 124px; padding: 0 25px; }
 .st-bar .pl-chip { min-height: 50px; padding: 0 20px; }
 .st-main > .st-calm { max-width: 520px; margin-top: 30px; }
 .st-bar .pl-note button { position: relative; }
-.st-bar .pl-note button::after { content: ""; position: absolute; inset: -12px -8px; }
+.st-bar .pl-note button::after { content: ""; position: absolute; inset: -8px -8px -6px; }
 .st-waiting { font-size: 14.5px; line-height: 1.45; color: var(--pl-amber); }
 
 /* Loading, or something in the way */
@@ -81,7 +82,7 @@
 .st-got details > .st-said { margin-top: 4px; } .st-got details > .st-step { margin-bottom: 8px; }
 
 @media (max-width: 899px) {
-  .st-main { max-width: 640px; padding: 16px 18px 176px; }
+  .st-main { max-width: 640px; padding: 16px 18px 220px; }
   .st-question { min-height: 0; }
   .st-prompt { font-size: 24px; } .st-missed h3 { font-size: 19px; } .st-question .pl-choices { margin-top: 20px; }
   .st-answer { padding: 16px; font-size: 17px; }
@@ -93,4 +94,17 @@
   .st-stop { padding-top: 9vh; }
   .st-after { grid-template-columns: minmax(0, 620px); gap: 34px; padding: 22px 18px 128px; }
   .st-sum { position: static; } .st-sum .pl-title { font-size: 30px; }
+}
+@media (max-width: 899px) and (max-height: 480px) {
+  .st-page .pl-head, .st-bar, .st-next { position: static; }
+  .st-main, .st-after { padding-bottom: 20px; }
+}
+@media (forced-colors: active) {
+  .st-dots i { forced-color-adjust: none; background: Canvas; border: 1.5px solid CanvasText; box-shadow: none; }
+  .st-dots button[data-done="true"] i, .st-dots button[aria-current="step"] i { background: Highlight; border-color: Highlight; }
+  .st-answer { border: 1.5px solid ButtonText; box-shadow: none; }
+  .st-answer[data-state="picked"] { border: 2px solid Highlight; outline: 2px solid Highlight; outline-offset: -4px; }
+  .st-answer i { forced-color-adjust: none; background: Canvas; border: 1.75px solid ButtonText; box-shadow: none; }
+  .st-answer[data-state="picked"] i { background: Highlight; border-color: Highlight; }
+  .st-bar .pl-note { border: 1px solid CanvasText; }
 }
