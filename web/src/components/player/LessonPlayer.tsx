@@ -9,6 +9,7 @@ import { SceneView } from "@/components/scene/SceneView";
 import type { StepLesson, StepNumber } from "@/generated/lesson-steps";
 import { PLAYER } from "@/copy/player";
 import { lessonHref, LESSONS_HREF, lessonSlug } from "@/lib/links";
+import { useUnhurried } from "@/lib/useUnhurried";
 import { AskBar } from "./AskBar";
 import { ClipButton, ClipFrame } from "./Clip";
 import { NotOpenYet } from "./NotOpenYet";
@@ -45,6 +46,7 @@ export function LessonPlayer({ lesson, title, next, practice }: LessonPlayerProp
   const room = useClassroom(lesson, startAt);
   const { place } = room;
   const page = useRoomPage(place);
+  const unhurried = useUnhurried(place);
   const { clip, forgetClip } = page;
   const atEnd = place === 4;
   const step = lesson.steps[Math.min(place, 3) - 1];
@@ -78,7 +80,7 @@ export function LessonPlayer({ lesson, title, next, practice }: LessonPlayerProp
   }
 
   const here = { slug: lessonSlug(lesson.session_id), step: step.step };
-  const onNext = (actions: Element) => { if (answer || !page.goFurtherDown(actions)) go((place + 1) as Place); };
+  const onNext = (actions: Element) => unhurried(() => { if (answer || !page.goFurtherDown(actions)) go((place + 1) as Place); });
   return (
     <Room
       name={place}
@@ -91,10 +93,13 @@ export function LessonPlayer({ lesson, title, next, practice }: LessonPlayerProp
       pictureKey={step.step}
       picture={clip ? <ClipFrame clip={clip} onClose={page.closeClip} /> : <SceneView scene={step.scene} positions={room.positions[key] ?? {}} onPositions={room.setPositions} movedNote={room.moved === step.step ? PLAYER.moved : null} />}
       wordsLabel={PLAYER.words}
-      actions={<AskBar room={room} ready={answer?.correct ?? false} onNext={atEnd ? null : onNext} />}
+      actions={<AskBar room={room} step={step.step} ready={answer?.correct ?? false} onNext={atEnd ? null : onNext} />}
     >
       {atEnd ? (
-        <WrapUp lesson={lesson} room={room} next={next} practice={practice} onClip={page.openClip} onSay={page.say} />
+        <>
+          <WrapUp lesson={lesson} room={room} next={next} practice={practice} onClip={page.openClip} onSay={page.say} />
+          <Thread room={room} step={step.step} own={null} onClip={page.openClip} onSay={page.say} />
+        </>
       ) : (
         <>
           {step.opening.length > 1 ? <div className="pl-text"><Words paragraphs={step.opening} part="end" here={here} /></div> : null}

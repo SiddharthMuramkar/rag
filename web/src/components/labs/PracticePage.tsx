@@ -21,6 +21,7 @@ import { PLAYER } from "@/copy/player";
 import type { Practice } from "@/generated/labs";
 import { labHref } from "@/lib/curriculum/practiceLabs";
 import type { Place } from "@/lib/lessonMemory";
+import { useUnhurried } from "@/lib/useUnhurried";
 import { Deciding } from "./Deciding";
 import { usePractice } from "./usePractice";
 
@@ -28,6 +29,7 @@ export function PracticePage({ practice, next }: { practice: Practice; next: Nex
   const room = usePractice(practice);
   const { place, locked } = room;
   const page = useRoomPage(place);
+  const unhurried = useUnhurried(place);
   const { clip } = page;
   const { steps, decision, company, year, lab_id: labId, ticker } = practice;
   const deciding = place === 4;
@@ -56,7 +58,7 @@ export function PracticePage({ practice, next }: { practice: Practice; next: Nex
     );
   }
 
-  const onNext = (actions: Element) => { if (answer || !page.goFurtherDown(actions)) go((place + 1) as Place); };
+  const onNext = (actions: Element) => unhurried(() => { if (answer || !page.goFurtherDown(actions)) go((place + 1) as Place); });
   return (
     <Room
       name={deciding ? "decide" : place}
@@ -71,7 +73,7 @@ export function PracticePage({ practice, next }: { practice: Practice; next: Nex
         : deciding ? <SceneView scene={decision.recap} />
           : <SceneView scene={step.scene} positions={room.positions[key] ?? {}} onPositions={room.setPositions} movedNote={room.moved === step.step ? PLAYER.moved : null} />}
       wordsLabel={LABS.kind}
-      actions={deciding ? null : <AskBar room={room.asking} ready={answer?.correct ?? false} onNext={onNext} />}
+      actions={deciding ? null : <AskBar room={room.asking} step={step.step} ready={answer?.correct ?? false} onNext={onNext} />}
     >
       {deciding ? <Deciding practice={practice} room={room} next={next} onClip={page.openClip} onSay={page.say} /> : (
         <>

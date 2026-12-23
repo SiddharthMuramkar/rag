@@ -6,7 +6,9 @@ import type { ClassroomView } from "@/generated/classroom";
 import type { StepLesson } from "@/generated/lesson-steps";
 import { PLAYER } from "@/copy/player";
 import { BffError } from "@/lib/bff";
+import { readStored } from "@/lib/lessonMemory";
 import { flipped, saidAt } from "@/test/pictureWords";
+import { takeTime } from "@/test/takeTime";
 import { LessonPlayer } from "./LessonPlayer";
 
 const net = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn(), stream: vi.fn() }));
@@ -27,7 +29,9 @@ const talk = () => within(screen.getByRole("region", { name: PLAYER.talk }));
 const aloud = () => screen.getAllByRole("status").at(-1)!;
 
 beforeEach(() => {
+  takeTime();
   window.localStorage.clear();
+  window.sessionStorage.clear();
   window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
   Element.prototype.scrollIntoView = vi.fn();
   Element.prototype.scrollTo = vi.fn() as never;
@@ -73,6 +77,26 @@ describe("LessonPlayer", () => {
     for (const s of lesson.steps) expect(screen.getByText(s.goal)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Next lesson" })).toHaveAttribute("href", "/learn/session.1_02_income_statements");
     await waitFor(() => expect(net.post).toHaveBeenCalledWith(`/api/classroom/${encodeURIComponent(lesson.session_id)}/finish`));
+  });
+
+  it("takes a double tap on Continue as one", () => {
+    vi.spyOn(performance, "now").mockReturnValue(1000);
+    show();
+    fireEvent.click(screen.getByRole("button", { name: PLAYER.next }));
+    fireEvent.click(screen.getByRole("button", { name: PLAYER.next }));
+    expect(heading(two.title)).toBeInTheDocument();
+  });
+
+  it("keeps what couldn't be saved until some page passes it on", async () => {
+    net.put.mockRejectedValue(new BffError("unreachable", 0, null));
+    const { unmount } = show();
+    fireEvent.click(screen.getByRole("button", { name: right(one).text }));
+    await waitFor(() => expect(net.put).toHaveBeenCalled());
+    expect(readStored(lesson.session_id)).toMatchObject({ unsent: true, answers: { "1": { correct: true } } });
+    unmount();
+    net.put.mockResolvedValue(saved());
+    show();
+    await waitFor(() => expect(readStored(lesson.session_id)?.unsent).toBeFalsy());
   });
 
   it("goes down to the question before it goes on, when that's still below the row of actions", () => {
@@ -147,7 +171,7 @@ describe("LessonPlayer", () => {
   it("streams a reply, then lets the tutor move the picture", async () => {
     net.stream.mockImplementation(async (_p: string, body: { client_turn_id: string }, { onEvent }: { onEvent: (e: string, d: unknown) => void }) => {
       onEvent("delta", { say: ["Watch the last bar."] });
-      onEvent("final", { turn: { turn_id: body.client_turn_id, step: 1, kind: "ask", question: "What if they all pay?", answer: { say: ["Watch the last bar."], moves: [{ control: "paid", value: "on" }], picture: null, next_questions: ["Why isn't that profit?"], cited_chunk_ids: [] }, sources: [], clip: { video_id: "abcdefghijk", start: 62, end: 117, title: "Balance sheets" }, created_at: "2026-12-22T00:00:00Z" } });
+      onEvent("final", { turn: { turn_id: "cturn.1", client_turn_id: body.client_turn_id, step: 1, kind: "ask", question: "What if they all pay?", answer: { say: ["Watch the last bar."], moves: [{ control: "paid", value: "on" }], picture: null, next_questions: ["Why isn't that profit?"], cited_chunk_ids: [] }, sources: [], clip: { video_id: "abcdefghijk", start: 62, end: 117, title: "Balance sheets" }, created_at: "2026-12-22T00:00:00Z" } });
     });
     show();
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "What if they all pay?" } });

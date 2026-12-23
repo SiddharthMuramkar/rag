@@ -64,6 +64,7 @@ class ClassroomTurn(_Model):
     """One question and its reply, as saved in the lesson's conversation."""
 
     turn_id: str
+    client_turn_id: str = Field(description="The page's own id for the question, so it knows which one was answered.")
     step: StepNumber
     kind: AskKind
     question: str

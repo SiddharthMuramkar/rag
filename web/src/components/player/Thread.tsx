@@ -82,18 +82,21 @@ export function Thread({ room, step, own, onClip, onLook, onSay }: ThreadProps) 
   const trouble = room.trouble?.step === step ? room.trouble : null;
   const end = useRef<HTMLDivElement>(null);
   const count = turns.length;
-  const seen = useRef(count);
-  const busy = asking !== null;
   const newest = turns.at(-1);
+  // What the conversation ends with: a question on its way, one that went wrong, or a reply.
+  const last = asking ? `asking ${asking.id}` : trouble ? `trouble ${trouble.id}` : `said ${newest?.client_turn_id}`;
+  const isTheirs = room.latest !== null && last.endsWith(` ${room.latest}`);
+  const seen = useRef(last);
   useEffect(() => {
-    const isNew = count > seen.current;
-    seen.current = count;
-    // Bring a new question or reply into view, but never move the page when a lesson is simply opened.
-    if (busy || isNew || trouble) bringIntoView(end.current, "center");
+    if (seen.current === last) return;
+    seen.current = last;
+    // Only what they've just asked moves the page. What was said on an earlier visit is simply there.
+    if (!isTheirs) return;
+    bringIntoView(end.current, "center");
     // A reply grows word by word. Someone who listens gets it once, when it's whole.
-    if (isNew && newest) onSay(spokenText(newest.answer.say.join(" ")));
-    else if (trouble) onSay(spokenText(trouble.simpler));
-  }, [busy, count, newest, onSay, trouble]);
+    if (trouble) onSay(spokenText(trouble.simpler));
+    else if (!asking && newest) onSay(spokenText(newest.answer.say.join(" ")));
+  }, [asking, isTheirs, last, newest, onSay, trouble]);
   const status = asking?.status;
   useEffect(() => { if (status) onSay(status); }, [onSay, status]);
   if (!count && !asking && !trouble) return null;
@@ -102,7 +105,7 @@ export function Thread({ room, step, own, onClip, onLook, onSay }: ThreadProps) 
       {turns.map((t, i) => (
         <div key={t.turn_id} style={{ display: "grid", gap: 12 }}>
           <Mine>{t.question}</Mine>
-          <Reply turn={t} last={i === count - 1 && !asking} own={own} onAsk={(q) => void room.ask("ask", q)} onClip={onClip} onLook={onLook} />
+          <Reply turn={t} last={i === count - 1 && !asking} own={own} onAsk={(q) => room.ask("ask", q)} onClip={onClip} onLook={onLook} />
         </div>
       ))}
       {asking ? (
@@ -117,7 +120,7 @@ export function Thread({ room, step, own, onClip, onLook, onSay }: ThreadProps) 
         <div style={{ display: "grid", gap: 12 }}>
           <Mine>{trouble.question}</Mine>
           <div className="pl-tutor"><p>{trouble.simpler}</p></div>
-          <p className="pl-note" role="alert">{trouble.message}<button type="button" onClick={room.retryAsk}>{PLAYER.retry}</button></p>
+          <p className="pl-note" role="alert">{trouble.message}{trouble.again ? <button type="button" onClick={room.retryAsk}>{PLAYER.retry}</button> : null}</p>
         </div>
       ) : null}
       <div ref={end} />

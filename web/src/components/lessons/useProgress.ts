@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useDiversifiedAuth } from "@/components/auth/authContext";
 import { onPreferencesChanged } from "@/components/chrome/preferencesEvent";
-import { passOnFinish } from "@/lib/finishLesson";
+import { passOn } from "@/lib/finishLesson";
 import { finishedHere } from "@/lib/lessonMemory";
 import type { CurriculumOverviewResponse } from "@/generated/api";
 import { bffGet, isBffError } from "@/lib/bff";
@@ -42,19 +42,9 @@ function usePassOn(uncounted: string, kept: Progress | null, contact: Contact, r
     // In course order, because finishing one is what opens the next.
     const ids = LESSON_ORDER.filter((id) => uncounted.split(" ").includes(id) && !sent.current.has(id));
     if (!ids.length) return;
-    void (async () => {
-      for (const id of ids) {
-        sent.current.add(id);
-        try {
-          await passOnFinish(id);
-        } catch {
-          // The next answer from the backend brings us back here.
-          sent.current.delete(id);
-          return;
-        }
-      }
-      retry();
-    })();
+    for (const id of ids) sent.current.add(id);
+    // When that fails, the next answer from the backend brings us back here.
+    passOn(ids).then(retry, () => ids.forEach((id) => sent.current.delete(id)));
   }, [uncounted, kept, contact, loading, retry]);
 }
 

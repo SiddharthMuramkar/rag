@@ -34,6 +34,7 @@ export const SHORT_TEST = {
   // When something is in the way
   loading: "Getting your questions…",
   offline: "You're offline. Carry on: your answers are kept here and save when you're back.",
+  offlineNow: "You're offline. This opens once you're back online.",
   notSaved: "Your last answer hasn't saved yet. It's kept here, and we're still trying.",
   noResultYet: "We can't reach the server to work out your result. Your answers are safe, so try again in a moment.",
   tryAgain: "Try again",

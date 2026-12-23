@@ -7,26 +7,35 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { AskKind, ClassroomTurn, ClassroomView, LessonLocked, PictureRef } from "@/generated/classroom";
 import type { StepLesson, StepNumber } from "@/generated/lesson-steps";
 import { onPreferencesChanged } from "@/components/chrome/preferencesEvent";
-import { bffGet, bffPut, bffUrl, isBffError } from "@/lib/bff";
-import { finishLesson } from "@/lib/finishLesson";
-import { EMPTY, progressBody, readStored, storeKey, type Answers, type Key, type Place, type Work } from "@/lib/lessonMemory";
+import { isSignedOut } from "@/lib/bff";
+import { classroomPath, lockedFrom, openLesson, sendWork } from "@/lib/finishLesson";
+import { EMPTY, keepLesson, KEYS, readStored, type Answers, type Key, type Place, type Work } from "@/lib/lessonMemory";
 import type { Positions } from "@/lib/scene/state";
 import { applyMoves, isAbort, useAsking } from "./useAsking";
 
-export type { Place };
+export { lockedFrom, type Place };
 
 export const RETRY_MS = [1000, 3000, 8000, 20000, 40000];
+/** How long saving may fail before the page mentions it. */
+const QUIET_MS = 30_000;
 export const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 const key = (n: number): Key => String(Math.min(n, 3)) as Key;
+const waitAfter = (tries: number): number => RETRY_MS[Math.min(tries, RETRY_MS.length - 1)];
 
-/** Why the page is closed, when that is what went wrong. */
-export const lockedFrom = (e: unknown): LessonLocked | null => (isBffError(e) && e.code === "lesson_locked" ? (e.detail as LessonLocked) : null);
+const isSameWork = (a: Work, b: Work): boolean => a.place === b.place && a.furthest === b.furthest && a.answers === b.answers && a.positions === b.positions;
+
+/** Whether an answer is right comes from the lesson, which may have been edited since. */
+const graded = ({ steps }: StepLesson, answers: Answers): Answers =>
+  Object.fromEntries(KEYS.flatMap((k, i) => {
+    const [a, picked] = [answers[k], steps[i].question.choices[answers[k]?.choice ?? -1]];
+    return a && picked ? [[k, { ...a, correct: picked.correct ?? false }]] : [];
+  }));
 
 /** Keep whichever answer shows more: a right one beats a wrong one, then more tries beats fewer. */
 function mergeAnswers(a: Answers, b: Answers): Answers {
   const out: Answers = { ...a };
-  for (const k of ["1", "2", "3"] as const) {
+  for (const k of KEYS) {
     const [x, y] = [a[k], b[k]];
     if (y && (!x || (y.correct && !x.correct) || (y.correct === x.correct && y.tries > x.tries))) out[k] = y;
   }
@@ -35,109 +44,104 @@ function mergeAnswers(a: Answers, b: Answers): Answers {
 
 export function useClassroom(lesson: StepLesson, startAt: StepNumber | null) {
   const id = lesson.session_id;
-  const path = `/api/classroom/${encodeURIComponent(id)}`;
   const [work, setWork] = useState<Work>(EMPTY);
   const [view, setView] = useState<ClassroomView | null>(null);
   // Picked once per visit: after it is answered the server would pick another, and it must not change mid-question.
   const [warmup, setWarmup] = useState<PictureRef | null>(null);
   const [locked, setLocked] = useState<LessonLocked | null>(null);
   const [unsaved, setUnsaved] = useState(false);
-  const [finished, setFinished] = useState(false);
   const [moved, setMoved] = useState<StepNumber | null>(null);
   const [reload, setReload] = useState(0);
 
   const now = useRef(work);
   const touched = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const saveTries = useRef(0);
-  const dirty = useRef(false);
   const ready = useRef(false);
+  /** Saving in a row without success: how often, and since when. */
+  const failing = useRef({ tries: 0, since: 0 });
 
   const put = useCallback((next: Work) => {
     now.current = next;
     setWork(next);
-    try {
-      window.localStorage.setItem(storeKey(id), JSON.stringify(next));
-    } catch {
-      // Private mode or a full disk: the server copy is enough.
-    }
+    keepLesson(id, next);
   }, [id]);
 
-  const body = useCallback(() => progressBody(now.current), []);
-
   const save = useCallback((delay = 600) => {
-    dirty.current = true;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(async function send() {
       saveTimer.current = null;
       // Until the first load answers we do not know what is already saved, so wait for it.
       if (!ready.current) return;
-      dirty.current = false;
+      const sent = now.current;
+      const { tries, since } = failing.current;
+      const began = since || Date.now();
       try {
-        await bffPut<ClassroomView>(`${path}/progress`, body());
-        saveTries.current = 0;
+        setView(await sendWork(id, sent));
+        failing.current = { tries: 0, since: 0 };
         setUnsaved(false);
+        if (isSameWork(now.current, sent)) put({ ...now.current, unsent: false });
       } catch (error) {
         if (lockedFrom(error)) return;
-        dirty.current = true;
-        const wait = RETRY_MS[Math.min(saveTries.current, RETRY_MS.length - 1)];
-        saveTries.current += 1;
-        if (saveTries.current > 4) setUnsaved(true);
-        saveTimer.current = setTimeout(send, wait);
+        failing.current = { tries: tries + 1, since: began };
+        setUnsaved(!isSignedOut(error) && Date.now() - began >= QUIET_MS);
+        saveTimer.current ??= setTimeout(send, waitAfter(tries));
       }
     }, delay);
-  }, [body, path]);
+  }, [id, put]);
 
-  const { turns, asking, trouble, ask: send, retryAsk, restore } = useAsking({
-    path: `${path}/ask`,
+  /** Everything the learner does goes through here. */
+  const change = useCallback((part: Partial<Work>, delay?: number) => {
+    touched.current = true;
+    put({ ...now.current, ...part, unsent: true });
+    save(delay);
+  }, [put, save]);
+
+  const { ask: send, restore, ...talk } = useAsking({
+    path: `${classroomPath(id)}/ask`,
     step: () => Math.min(now.current.place, 3) as StepNumber,
     simpler: (step) => lesson.steps[step - 1].simpler,
     about: (step) => ({ positions: now.current.positions[key(step)] ?? {} }),
+    keep: (asked) => put({ ...now.current, asked }),
     onReply: ({ step, answer: { moves } }: ClassroomTurn) => {
-      const at = now.current;
-      if (!moves.length || at.place !== step) return;
-      const k = key(step);
-      put({ ...at, positions: { ...at.positions, [k]: applyMoves(lesson.steps[step - 1].scene, moves, at.positions[k] ?? {}) } });
+      const { place, positions } = now.current;
+      if (!moves.length || key(place) !== key(step)) return;
+      change({ positions: { ...positions, [key(step)]: applyMoves(lesson.steps[step - 1].scene, moves, positions[key(step)] ?? {}) } });
       setMoved(step);
-      save();
     },
   });
 
   // Restore this device's copy before the first paint, so a returning learner never sees step 1 flash by.
   useIsoLayoutEffect(() => {
-    const stored = readStored(id);
+    const found = readStored(id);
+    const stored = found && { ...found, answers: graded(lesson, found.answers) };
     if (startAt !== null) put({ ...(stored ?? EMPTY), place: startAt, furthest: Math.max(stored?.furthest ?? 1, startAt) as StepNumber });
     else if (stored) put(stored);
-  }, [id, put, startAt]);
+  }, [id, lesson, put, startAt]);
 
   useEffect(() => {
     const control = new AbortController();
     let timer: ReturnType<typeof setTimeout> | null = null;
     async function load(attempt: number) {
       try {
-        const v = await bffGet<ClassroomView>(path, { signal: control.signal });
+        const v = await openLesson(id, { signal: control.signal });
         if (control.signal.aborted) return;
+        // Nothing of someone else's may be saved as yours.
         const mine = now.current.learner === undefined || now.current.learner === v.learner;
-        if (!mine) dirty.current = false; // nothing of theirs may be saved as yours
         const w = mine ? now.current : { ...EMPTY, place: startAt ?? 1 };
         const furthest = Math.max(w.furthest, v.step) as StepNumber;
         const fresh = !(touched.current && mine) && startAt === null && w.place === 1 && !v.finished;
-        put({ learner: v.learner, place: fresh ? v.step : w.place, furthest, answers: mergeAnswers(v.answers, w.answers), positions: { ...v.positions, ...w.positions } });
+        put({ ...w, learner: v.learner, place: fresh ? v.step : w.place, furthest, answers: mergeAnswers(v.answers, w.answers), positions: { ...v.positions, ...w.positions } });
         setView(v);
         setWarmup((first) => first ?? v.warmup ?? null);
-        restore(v.turns);
-        setFinished(v.finished);
+        restore(v.turns, w.asked);
         setLocked(null);
         ready.current = true;
-        if (dirty.current) save(0);
+        if (now.current.unsent || (now.current.place === 4 && !v.finished)) save(0);
       } catch (error) {
         if (control.signal.aborted || isAbort(error)) return;
         const why = lockedFrom(error);
-        if (why) {
-          setLocked(why);
-          return;
-        }
-        timer = setTimeout(() => void load(attempt + 1), RETRY_MS[Math.min(attempt, RETRY_MS.length - 1)] * 2);
+        if (why) setLocked(why);
+        else timer = setTimeout(() => void load(attempt + 1), waitAfter(attempt) * 2);
       }
     }
     void load(0);
@@ -147,72 +151,42 @@ export function useClassroom(lesson: StepLesson, startAt: StepNumber | null) {
       if (timer) clearTimeout(timer);
       off();
     };
-  }, [path, put, reload, restore, save, startAt]);
+  }, [id, put, reload, restore, save, startAt]);
 
-  // Closing the tab must not lose the last answer.
+  // Closing the tab must not lose the last answer. On the way to another page, that page passes it on.
   useEffect(() => {
     const flush = () => {
-      if (document.visibilityState !== "hidden" || !dirty.current || !ready.current) return;
-      void fetch(bffUrl(`${path}/progress`), { method: "PUT", keepalive: true, credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(body()) }).catch(() => undefined);
+      if (document.visibilityState === "hidden" && now.current.unsent && ready.current) void sendWork(id, now.current, { keepalive: true }).catch(() => undefined);
     };
     document.addEventListener("visibilitychange", flush);
     return () => {
       document.removeEventListener("visibilitychange", flush);
       if (saveTimer.current) clearTimeout(saveTimer.current);
+      saveTimer.current = null;
     };
-  }, [body, path]);
+  }, [id]);
 
   const go = useCallback((place: Place) => {
     touched.current = true;
-    const w = now.current;
-    if (w.place === place) return;
-    put({ ...w, place, furthest: Math.max(w.furthest, Math.min(place, 3)) as StepNumber });
+    if (now.current.place === place) return;
     setMoved(null);
-    save();
-  }, [put, save]);
+    // Reaching the end finishes the lesson and opens the next one, test or no test. That can't wait.
+    change({ place, furthest: Math.max(now.current.furthest, Math.min(place, 3)) as StepNumber }, place === 4 ? 0 : undefined);
+  }, [change]);
 
   const answer = useCallback((choice: number) => {
     touched.current = true;
-    const w = now.current;
-    if (w.place === 4) return;
-    const k = key(w.place);
-    const before = w.answers[k];
-    if (before?.correct) return;
-    const correct = lesson.steps[w.place - 1].question.choices[choice]?.correct ?? false;
+    const { place, answers } = now.current;
+    const before = answers[key(place)];
+    if (place === 4 || before?.correct) return;
+    const correct = lesson.steps[place - 1].question.choices[choice]?.correct ?? false;
     const tries = before ? (before.choice === choice ? before.tries : before.tries + 1) : 1;
-    put({ ...w, answers: { ...w.answers, [k]: { choice, correct, tries } } });
-    save(150);
-  }, [lesson, put, save]);
+    change({ answers: { ...answers, [key(place)]: { choice, correct, tries } } }, 150);
+  }, [change, lesson]);
 
   const setPositions = useCallback((positions: Positions) => {
-    touched.current = true;
-    const w = now.current;
-    put({ ...w, positions: { ...w.positions, [key(w.place)]: positions } });
-    save(1200);
-  }, [put, save]);
-
-  // The wrap-up is the finish line. Reaching it opens the next lesson, test or no test.
-  const place = work.place;
-  useEffect(() => {
-    if (place !== 4 || finished || view === null) return;
-    let live = true;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    async function finish(attempt: number) {
-      try {
-        const v = await finishLesson(id, now.current);
-        if (!live) return;
-        setView(v);
-        setFinished(true);
-      } catch (error) {
-        if (live && !lockedFrom(error)) timer = setTimeout(() => void finish(attempt + 1), RETRY_MS[Math.min(attempt, RETRY_MS.length - 1)]);
-      }
-    }
-    void finish(0);
-    return () => {
-      live = false;
-      if (timer) clearTimeout(timer);
-    };
-  }, [finished, id, place, view]);
+    change({ positions: { ...now.current.positions, [key(now.current.place)]: positions } }, 1200);
+  }, [change]);
 
   const ask = useCallback((kind: AskKind, message?: string) => {
     touched.current = true;
@@ -225,11 +199,12 @@ export function useClassroom(lesson: StepLesson, startAt: StepNumber | null) {
     return () => clearTimeout(t);
   }, [moved]);
 
+  const { turns, asking, trouble, latest, retryAsk } = talk;
   return useMemo(() => ({
-    ...work, view, warmup, turns, asking, trouble, locked, unsaved, finished, moved,
+    ...work, view, warmup, turns, asking, trouble, latest, locked, unsaved, finished: view?.finished ?? false, moved,
     go, answer, setPositions, ask, retryAsk,
     unlockRetry: () => setReload((n) => n + 1),
-  }), [work, view, warmup, turns, asking, trouble, locked, unsaved, finished, moved, go, answer, setPositions, ask, retryAsk]);
+  }), [work, view, warmup, turns, asking, trouble, latest, locked, unsaved, moved, go, answer, setPositions, ask, retryAsk]);
 }
 
 export type Classroom = ReturnType<typeof useClassroom>;

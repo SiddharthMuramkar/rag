@@ -3,12 +3,10 @@
 // Loading, and everything that can stop a test from opening. Each says what happened and gives one thing to press.
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { SHORT_TEST as T } from "@/copy/shortTest";
 import { lessonHref, LESSONS_HREF, signInHref, testHref } from "@/lib/links";
-import { startTest } from "./start";
 import type { ShortTest } from "./useShortTest";
+import { useStart } from "./useStart";
 
 /** Soft shapes where the question is about to be. The words only appear if it takes a while. */
 export function Loading() {
@@ -20,22 +18,6 @@ export function Loading() {
   );
 }
 
-/** Opens this lesson's test and goes to it. Says so the moment it's pressed. */
-export function useStart(sessionId: string | null) {
-  const router = useRouter();
-  const [state, setState] = useState<"idle" | "opening" | "failed">("idle");
-  const start = async () => {
-    if (!sessionId || state === "opening") return;
-    setState("opening");
-    try {
-      router.push(await startTest(sessionId));
-    } catch {
-      setState("failed");
-    }
-  };
-  return { state, start };
-}
-
 export function InTheWay({ room }: { room: ShortTest }) {
   const { trouble } = room;
   const lesson = room.lesson ?? room.test?.session_id ?? null;
@@ -44,7 +26,7 @@ export function InTheWay({ room }: { room: ShortTest }) {
   const { title, text } = T.trouble[trouble];
   return (
     <main id="main-content" tabIndex={-1} className="st-main st-stop outline-none">
-      <div className="pl-in" role="alert">
+      <div className="pl-in" role="alert" data-signed-out={trouble === "signed_out" ? "" : undefined}>
         <h2 className="pl-title">{title}</h2>
         <p className="pl-text">{text}</p>
       </div>

@@ -6,6 +6,7 @@ import { PLAYER } from "@/copy/player";
 import type { DecisionUpdate, LabView, Practice } from "@/generated/labs";
 import { BffError } from "@/lib/bff";
 import { keepPractice, NOTHING_YET, readPractice } from "@/lib/practiceMemory";
+import { takeTime } from "@/test/takeTime";
 import { PracticePage } from "./PracticePage";
 
 const net = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), stream: vi.fn() }));
@@ -29,6 +30,7 @@ const lastSaved = () => net.put.mock.lastCall?.[1] as DecisionUpdate;
 const nextLesson = () => screen.getByRole("link", { name: LABS.nextLesson });
 
 beforeEach(() => {
+  takeTime();
   window.localStorage.clear();
   window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
   Element.prototype.scrollIntoView = vi.fn();

@@ -10,7 +10,10 @@ import {
   bffUrl,
   classifyStatus,
   isBffError,
+  LONGEST_PAUSE_MS,
+  PATIENCE_MS,
 } from "./bff";
+import { putAway, readSignIn, signedIn } from "./signIn";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -26,6 +29,10 @@ function lastCall(): { url: string; init: RequestInit; headers: Headers } {
   const requestInit = (init ?? {}) as RequestInit;
   return { url: String(url), init: requestInit, headers: new Headers(requestInit.headers) };
 }
+
+/** A connection that has gone quiet: no answer and no error, until whoever asked lets go. */
+const neverAnswers: typeof fetch = (_url, init) =>
+  new Promise((_, no) => init?.signal?.addEventListener("abort", () => no(new DOMException("let go", "AbortError"))));
 
 async function caught(promise: Promise<unknown>): Promise<BffError> {
   try {
@@ -95,15 +102,18 @@ describe("successful requests", () => {
   });
 
   it("passes the abort signal and caller headers through", async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse(200, {}));
+    fetchMock.mockImplementation(neverAnswers);
     const controller = new AbortController();
-    await bffPost(
+    const asked = bffPost(
       "/api/lesson/x/turn",
       { kind: "message" },
       { signal: controller.signal, headers: { accept: "text/plain", "content-type": "application/x" } },
     );
     const { init, headers } = lastCall();
-    expect(init.signal).toBe(controller.signal);
+    expect(init.signal?.aborted).toBe(false);
+    controller.abort();
+    expect(init.signal?.aborted).toBe(true);
+    await expect(asked).rejects.toHaveProperty("name", "AbortError");
     expect(headers.get("accept")).toBe("text/plain");
     expect(headers.get("content-type")).toBe("application/x");
   });
@@ -257,5 +267,70 @@ describe("bffPostStream", () => {
     );
     expect(error.code).toBe("lesson_locked");
     expect(error.status).toBe(403);
+  });
+});
+
+describe("a connection that goes quiet", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it("asks once more without a word, and then says it can't be reached", async () => {
+    fetchMock.mockImplementation(neverAnswers);
+    const error = caught(bffPut("/api/a", { step: 2 }));
+    await vi.advanceTimersByTimeAsync(PATIENCE_MS - 1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(lastCall().init.body).toBe('{"step":2}');
+    await vi.advanceTimersByTimeAsync(PATIENCE_MS);
+    expect((await error).code).toBe("unreachable");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives the second answer when only the first got lost", async () => {
+    fetchMock.mockImplementationOnce(neverAnswers).mockResolvedValueOnce(jsonResponse(200, { ok: 1 }));
+    const answer = bffGet("/api/a");
+    await vi.advanceTimersByTimeAsync(PATIENCE_MS);
+    await expect(answer).resolves.toEqual({ ok: 1 });
+  });
+
+  it("waits for a reply as long as the tutor may think, and no longer", async () => {
+    let write: (text: string) => void = () => {};
+    fetchMock.mockImplementation(async (_url, init) => {
+      const body = new ReadableStream<Uint8Array>({
+        start(c) {
+          write = (text) => c.enqueue(new TextEncoder().encode(text));
+          init?.signal?.addEventListener("abort", () => c.error(new DOMException("let go", "AbortError")));
+        },
+      });
+      return new Response(body, { headers: { "content-type": "text/event-stream" } });
+    });
+    const heard: string[] = [];
+    const error = caught(bffPostStream("/api/a/ask", {}, { onEvent: (event) => heard.push(event) }));
+    await vi.advanceTimersByTimeAsync(PATIENCE_MS - 1);
+    write("event: ack\ndata: {}\n\n");
+    await vi.advanceTimersByTimeAsync(LONGEST_PAUSE_MS - 1);
+    write("event: delta\ndata: {}\n\n");
+    await vi.advanceTimersByTimeAsync(LONGEST_PAUSE_MS - 1);
+    expect(heard).toEqual(["ack", "delta"]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect((await error).code).toBe("unreachable");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a sign-in that has run out", () => {
+  afterEach(() => signedIn());
+
+  it("is noticed by whichever request finds out, and is over with the next one that works", async () => {
+    fetchMock.mockImplementation(async () => jsonResponse(401, { detail: "sign in" }));
+    await caught(bffGet("/api/a"));
+    expect(readSignIn()).toBe("out");
+    putAway();
+    await caught(bffPut("/api/a", {}));
+    expect(readSignIn()).toBe("told");
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, {}));
+    await bffGet("/api/a");
+    expect(readSignIn()).toBe("in");
   });
 });

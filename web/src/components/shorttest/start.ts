@@ -6,10 +6,13 @@ import { testHref } from "@/lib/links";
 
 let handedOver: AssessmentAttemptView | null = null;
 
-/** Carry on with this lesson's open test, or start a new one. Resolves to the address to go to. */
-export async function startTest(sessionId: string): Promise<string> {
-  handedOver = await bffPost<AssessmentAttemptView>("/api/assessment/create", { session_id: sessionId, resume_existing: true });
-  return testHref(handedOver.assessment_id);
+/** Carry on with this lesson's open test, or start a new one. */
+export const startTest = (sessionId: string): Promise<AssessmentAttemptView> => bffPost<AssessmentAttemptView>("/api/assessment/create", { session_id: sessionId, resume_existing: true });
+
+/** Gives the test to the page that shows it, which is where to go next. */
+export function handOver(test: AssessmentAttemptView): string {
+  handedOver = test;
+  return testHref(test.assessment_id);
 }
 
 /** The test opened a moment ago, once. After that the server's copy is the one to trust. */

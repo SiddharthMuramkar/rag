@@ -125,6 +125,7 @@ def as_turn(saved: SavedTurn) -> ClassroomTurn:
     turn = ClassroomTurn.model_validate(
         {
             "turn_id": saved.turn_id,
+            "client_turn_id": saved.client_turn_id,
             "step": saved.step,
             "kind": saved.kind,
             "question": saved.question,

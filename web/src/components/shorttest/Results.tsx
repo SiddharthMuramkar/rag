@@ -9,8 +9,9 @@ import type { AssessmentResultView, QuestionResultView } from "@/generated/api";
 import { Rich } from "@/components/scene/kit";
 import { SHORT_TEST as T } from "@/copy/shortTest";
 import { asExplanation, mainStep, shown, whereMissed } from "./afterwards";
-import { useStart } from "./InTheWay";
+import { useStart } from "./useStart";
 import { lessonHref, stepHref } from "@/lib/links";
+import { useOffline } from "@/lib/useOffline";
 
 /** One answer with what the lesson says about it, in the lesson's own amber and green. */
 function Answer({ q, option, label, reply }: { q: QuestionResultView; option: string; label: string; reply: string }) {
@@ -57,6 +58,7 @@ function Summary({ result }: { result: AssessmentResultView }) {
   const { questions, passed, next_session_id: next, next_lab_milestone: lab } = result;
   const main = mainStep(result);
   const again = useStart(result.session_id);
+  const { offline, onNavigate } = useOffline();
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -71,10 +73,11 @@ function Summary({ result }: { result: AssessmentResultView }) {
       <p className="pl-text">{T.where(whereMissed(questions))}{main.to === "lesson" && main.title ? ` ${T.nextUp(main.title)}` : null}</p>
       <div className="st-next">
         <div className="st-row">
-          <Link className="pl-go" data-ready="true" href={main.href}>{label}<ArrowRight size={18} aria-hidden="true" /></Link>
+          <Link className="pl-go" data-ready="true" href={main.href} onNavigate={onNavigate}>{label}<ArrowRight size={18} aria-hidden="true" /></Link>
           <button type="button" className="pl-chip" aria-busy={again.state === "opening"} disabled={again.state === "opening"} onClick={() => void again.start()}>{again.state === "opening" ? T.opening : T.again}</button>
         </div>
         {again.state === "failed" ? <p className="pl-note" role="alert">{T.didNotOpen}</p> : null}
+        {offline ? <p className="pl-note" role="alert">{T.offlineNow}</p> : null}
       </div>
       {!passed && next ? <Onward href={lessonHref(next)}>{T.onward}</Onward> : null}
       {lab ? (

@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 import { forgetLessons } from "./lessonMemory";
 import { forgetPractices } from "./practiceMemory";
 import type { Progress } from "./progress";
+import { forgetDrafts } from "./useDraft";
 
 interface Kept {
   /** Whose it is. Missing until sign-in has told us. */
@@ -22,7 +23,8 @@ let kept: Kept | null | undefined;
 let fresh = false;
 
 /** Something else may have written here, or an earlier version of this page. */
-const isProgress = (p: Partial<Progress> | undefined): boolean => !!p?.steps && [p.done, p.fresh, p.open, p.labsDone, p.shaky].every(Array.isArray);
+const isProgress = (p: Partial<Progress> | undefined): boolean =>
+  typeof p?.steps === "object" && p.steps !== null && [p.done, p.fresh, p.open, p.labsDone, p.shaky].every((list) => Array.isArray(list) && list.every((id) => typeof id === "string"));
 
 function look(): Kept | null {
   if (kept !== undefined) return kept;
@@ -73,7 +75,7 @@ export function claimProgress(user: string): void {
   if (mine) put({ user, progress: mine });
 }
 
-/** Clears this device of the learner's progress, and of every lesson and practice they opened. The backend has its own copy. */
+/** Clears this device of the learner's progress, of every lesson and practice they opened, and of what they were typing. The backend has its own copy. */
 export function forgetProgress(): void {
   kept = null;
   fresh = false;
@@ -81,6 +83,7 @@ export function forgetProgress(): void {
     window.localStorage.removeItem(KEY);
     forgetLessons();
     forgetPractices();
+    forgetDrafts();
   } catch {
     // Nothing was stored.
   }

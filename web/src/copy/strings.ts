@@ -23,7 +23,7 @@ export const ACCOUNT_MENU = {
   light: "Light",
   dark: "Dark",
   signOut: "Sign out",
-  timedOut: "Your sign-in timed out. Sign in again so your next answers are saved.",
+  signedOut: "You've been signed out. Your answers are safe. Sign in and you'll come straight back here.",
   dismiss: "Dismiss",
 } as const;
 

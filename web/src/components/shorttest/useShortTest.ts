@@ -5,7 +5,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AssessmentAttemptView, AssessmentResultView } from "@/generated/api";
-import { bffGet, bffPost, isBffError } from "@/lib/bff";
+import { bffGet, bffPost, isBffError, isSignedOut } from "@/lib/bff";
+import { needsSignIn } from "@/lib/signIn";
 import { forget, keep, readKept } from "./kept";
 import { takeOver } from "./start";
 
@@ -14,13 +15,15 @@ export type Trouble = "unreachable" | "missing" | "replaced" | "signed_out";
 type Picks = Readonly<Record<string, string>>;
 
 const RETRY_MS = [1000, 3000, 8000, 20000, 40000];
+/** One failure that comes back fast isn't worth a word. One that took this long is. */
+const NOTICED_MS = 5000;
 
 const statusOf = (error: unknown): number => (isBffError(error) ? error.status : 0);
 
 function troubleFrom(error: unknown): Trouble {
   const status = statusOf(error);
   if (status === 401) return "signed_out";
-  if (status === 404) return "missing";
+  if (status === 404 || status === 422) return "missing";
   if (status === 410) return "replaced";
   return "unreachable";
 }
@@ -46,7 +49,7 @@ export function useShortTest(id: string) {
   const loaded = useRef(false);
   const place = useRef(0);
   const unsaved = useRef(new Map<string, string>());
-  const sending = useRef<Promise<boolean> | null>(null);
+  const sending = useRef<Promise<unknown> | null>(null);
   const failures = useRef(0);
   const retry = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -64,11 +67,12 @@ export function useShortTest(id: string) {
     setResult(done);
   }, [id, path]);
 
-  /** Send every answer that hasn't been saved, one after another. True once nothing is left to save. */
-  const flush = useCallback((): Promise<boolean> => {
+  /** Send every answer that hasn't been saved, one after another. Null once nothing is left to save, or else what went wrong. */
+  const flush = useCallback((): Promise<unknown> => {
     if (retry.current) clearTimeout(retry.current);
     retry.current = null;
     sending.current ??= (async () => {
+      const began = performance.now();
       try {
         while (unsaved.current.size) {
           const [item, option] = [...unsaved.current][0];
@@ -78,21 +82,24 @@ export function useShortTest(id: string) {
         }
         failures.current = 0;
         setWaiting(false);
-        return true;
+        return null;
       } catch (error) {
         // Another tab has handed this test in. What it shows is the truth now.
         if (statusOf(error) === 409) {
           await showResult().catch(giveUp);
-          return true;
+          return null;
         }
-        if (troubleFrom(error) !== "unreachable") {
+        // Without a sign-in the answers wait here, and one line under the header says so. The test stays where it is.
+        const signedOut = isSignedOut(error);
+        if (!signedOut && troubleFrom(error) !== "unreachable") {
           giveUp(error);
-          return false;
+          return error;
         }
         failures.current += 1;
-        if (failures.current > 1 || !navigator.onLine) setWaiting(true);
+        const isTime = failures.current > 1 || !navigator.onLine || performance.now() - began > NOTICED_MS;
+        setWaiting(isTime && !signedOut);
         retry.current = setTimeout(() => void flush(), RETRY_MS[Math.min(failures.current, RETRY_MS.length) - 1]);
-        return false;
+        return error;
       } finally {
         sending.current = null;
       }
@@ -164,19 +171,18 @@ export function useShortTest(id: string) {
 
   const handIn = useCallback(async () => {
     setHanding("working");
-    // An answer that hasn't been saved yet has to get there first, or it wouldn't count.
-    if (!(await flush())) {
-      setHanding("stuck");
-      return;
-    }
     try {
+      // An answer that hasn't been saved yet has to get there first, or it wouldn't count.
+      const unsent = await flush();
+      if (unsent) throw unsent;
       const done = await bffPost<AssessmentResultView>(`${path}/submit`);
       forget(id);
       setResult(done);
       setHanding("no");
     } catch (error) {
-      if (troubleFrom(error) === "unreachable") setHanding("stuck");
-      else giveUp(error);
+      if (isSignedOut(error)) needsSignIn();
+      else if (troubleFrom(error) !== "unreachable") giveUp(error);
+      setHanding(isSignedOut(error) ? "no" : "stuck");
     }
   }, [flush, giveUp, id, path]);
 

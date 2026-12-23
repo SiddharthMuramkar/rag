@@ -32,6 +32,7 @@ export interface TutorAnswer {
 /** One question and its reply, as saved in the lesson's conversation. */
 export interface ClassroomTurn {
   turn_id: string;
+  client_turn_id: string;
   step: StepNumber;
   kind: AskKind;
   question: string;

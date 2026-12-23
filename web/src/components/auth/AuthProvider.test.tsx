@@ -24,6 +24,9 @@ vi.mock("@workos-inc/authkit-nextjs/components", () => ({
   useAuth: () => ({ user: null, loading: false }),
 }));
 
+import { ACCOUNT_MENU, NAV } from "@/copy/strings";
+import { bffGet } from "@/lib/bff";
+import { signedIn } from "@/lib/signIn";
 import { AuthProvider } from "./AuthProvider";
 import { useDiversifiedAuth } from "./authContext";
 
@@ -100,30 +103,39 @@ describe("AuthProvider offline mock learner", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("shows a non-reloading sticky banner when WorkOS session expires (B6)", async () => {
-    authKitState.onSessionExpired = undefined;
-    const { container } = render(
-      <AuthProvider enabled={true}>
-        <Probe />
-      </AuthProvider>,
-    );
-    expect(typeof authKitState.onSessionExpired).toBe("function");
-    expect(screen.queryByTestId("session-expired-banner")).toBeNull();
+});
 
-    await act(async () => {
-      if (typeof authKitState.onSessionExpired === "function") {
-        authKitState.onSessionExpired();
-      }
-    });
-    const banner = await screen.findByTestId("session-expired-banner");
-    expect(banner).toHaveTextContent(/sign-in timed out/i);
-    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
-      "href",
-      expect.stringContaining("/login?returnTo="),
-    );
+describe("someone who has been signed out", () => {
+  const answers = (status: number) => vi.mocked(fetch).mockImplementation(async () => new Response("{}", { status }));
+  const notice = () => screen.queryByTestId("signed-out");
+  afterEach(() => signedIn());
+
+  it("hears it once, with a way back to the very page they're on, wherever they've gone since", async () => {
+    answers(401);
+    window.history.replaceState(null, "", "/learn/a");
+    const { container } = render(<AuthProvider enabled={false}><Probe /></AuthProvider>);
+    expect(notice()).toBeNull();
+    await act(async () => void (await bffGet("/api/anything").catch(() => undefined)));
+    expect(notice()).toHaveTextContent(ACCOUNT_MENU.signedOut);
     assertNoJargon(container);
+    window.history.replaceState(null, "", "/learn/b?own=2");
+    const link = screen.getByRole("link", { name: NAV.signIn });
+    link.addEventListener("click", (e) => e.preventDefault());
+    fireEvent.click(link);
+    expect(link).toHaveAttribute("href", `/login?returnTo=${encodeURIComponent("/learn/b?own=2")}`);
 
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
-    expect(screen.queryByTestId("session-expired-banner")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: ACCOUNT_MENU.dismiss }));
+    await act(async () => void (await bffGet("/api/anything").catch(() => undefined)));
+    expect(notice()).toBeNull();
+  });
+
+  it("isn't told so when AuthKit just couldn't ask, as without a connection", async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<AuthProvider enabled><Probe /></AuthProvider>);
+    await act(async () => void (authKitState.onSessionExpired as () => void)());
+    expect(notice()).toBeNull();
+    answers(401);
+    await act(async () => void (authKitState.onSessionExpired as () => void)());
+    await waitFor(() => expect(notice()).toBeInTheDocument());
   });
 });

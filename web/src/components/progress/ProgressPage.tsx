@@ -180,7 +180,7 @@ function Body({ view, outline }: { view: ProgressView; outline: Outline | null }
   if (!progress && outOfReach(view)) {
     return (
       <div className="can-list">
-        <p className="pl-text" role="alert">{contact === "signedOut" ? LESSONS.signedOut : PROGRESS.unreached}</p>
+        <p className="pl-text" role="alert" data-signed-out={contact === "signedOut" ? "" : undefined}>{contact === "signedOut" ? LESSONS.signedOut : PROGRESS.unreached}</p>
         {/* A plain link: a prefetch must never start the sign-in flow early. */}
         {contact === "signedOut" ? <a className="pl-chip" href={SIGN_IN}>{LESSONS.signIn}</a> : <button type="button" className="pl-chip" onClick={retry}>{PROGRESS.tryAgain}</button>}
       </div>

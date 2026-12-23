@@ -30,3 +30,10 @@ html.dark .account-light [aria-checked="true"], html[data-theme="dark"] .account
 .account-row { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 44px; font-size: 15px; }
 .account-row > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 580; }
 .account-row .account-line { width: auto; }
+
+/* One line under the header, on whatever page it turns out that someone is signed out. Nothing on the page moves. */
+.pl.signed-out { position: fixed; inset: 66px 12px auto; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; width: fit-content; max-width: 660px; margin-inline: auto; padding: 9px 10px 9px 18px; border-radius: 22px; font-size: 15px; line-height: 1.4; background: var(--pl-card); box-shadow: 0 0 0 1px var(--pl-line), 0 24px 54px -20px rgb(0 0 0 / .5); animation: pl-in .2s var(--ease-out-expo) both; }
+.signed-out p { flex: 1 1 260px; padding-block: 5px; }
+.signed-out .pl-go { min-height: 44px; margin: 0; }
+/* A page that has nothing else to show says it itself, and once is enough. */
+body:has([data-signed-out]) .signed-out { display: none; }

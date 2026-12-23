@@ -2,9 +2,11 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SHORT_TEST as T } from "@/copy/shortTest";
 import { BffError } from "@/lib/bff";
+import { readSignIn, signedIn } from "@/lib/signIn";
 import { assertNoJargon } from "@/test/assertNoJargon";
+import { takeTime } from "@/test/takeTime";
 import { ShortTestPage } from "./ShortTestPage";
-import { startTest } from "./start";
+import { handOver, startTest } from "./start";
 import { finished, LESSON, openTest, TEST_ID, type Mark } from "./testFixtures";
 
 const net = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), push: vi.fn(), id: "asmt.first" }));
@@ -29,6 +31,7 @@ const chrome = (root: HTMLElement) => {
 };
 
 beforeEach(() => {
+  takeTime();
   net.id = TEST_ID;
   window.localStorage.clear();
   window.scrollTo = vi.fn();
@@ -100,7 +103,7 @@ describe("taking the test", () => {
     expect(answer(0, 2)).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("says once which questions are blank, then lets them finish anyway", async () => {
+  it("always says which questions are blank first, then lets them finish anyway", async () => {
     net.get.mockResolvedValue(openTest({ 0: 0, 2: 0, 4: 0 }));
     render(<ShortTestPage />);
     await prompt(1);
@@ -113,11 +116,55 @@ describe("taking the test", () => {
     fireEvent.click(button(T.dot(5, true)));
     await prompt(4);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    fireEvent.click(button(T.finish));
+    expect(screen.getByRole("alert")).toHaveTextContent("Questions 2 and 4 are still blank.");
+    expect(net.post).not.toHaveBeenCalled();
     net.post.mockResolvedValue(finished(["right", "blank", "right", "blank", "right"]));
     fireEvent.click(button(T.finish));
     expect(button(T.finishing)).toBeDisabled();
     expect(await screen.findByRole("heading", { name: T.headline(3, 5, false) })).toHaveFocus();
     expect(net.post).toHaveBeenLastCalledWith(`${PATH}/submit`);
+  });
+});
+
+describe("a press that comes too soon", () => {
+  it("doesn't skip a question, and never hands in blanks nobody was told about", async () => {
+    net.get.mockResolvedValue(openTest({ 0: 0, 1: 0, 2: 0 }));
+    render(<ShortTestPage />);
+    await prompt(3);
+    let now = performance.now();
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    fireEvent.click(button(T.next));
+    now += 180;
+    fireEvent.click(button(T.finish));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    now += 1000;
+    fireEvent.click(button(T.finish));
+    fireEvent.click(button(T.finish));
+    expect(screen.getByRole("alert")).toHaveTextContent("Questions 4 and 5 are still blank.");
+    expect(net.post).not.toHaveBeenCalled();
+  });
+});
+
+describe("when someone is signed out in the middle", () => {
+  afterEach(() => signedIn());
+
+  it("stays on the question, keeps the answers, and saves them once they're back", async () => {
+    net.post.mockRejectedValueOnce(new BffError("auth_required", 401, null)).mockRejectedValueOnce(new BffError("auth_required", 401, null));
+    render(<ShortTestPage />);
+    await prompt(0);
+    fireEvent.click(answer(0, 1));
+    fireEvent.click(button(T.dot(5, false)));
+    await prompt(4);
+    fireEvent.click(button(T.finish)); // says what's blank
+    fireEvent.click(button(T.finish));
+    await waitFor(() => expect(readSignIn()).toBe("out"));
+    expect(button(T.finish)).toBeEnabled();
+    expect(screen.queryByText(T.notSaved)).not.toBeInTheDocument();
+    expect(Object.values(kept()?.unsaved ?? {})).toEqual(["opt_2"]);
+    net.post.mockResolvedValue(finished(["missed", "blank", "blank", "blank", "blank"]));
+    fireEvent.click(button(T.finish));
+    expect(await screen.findByTestId("test-result")).toBeInTheDocument();
   });
 });
 
@@ -305,7 +352,7 @@ describe("afterwards", () => {
 describe("opening a test", () => {
   it("carries on with one that's already open", async () => {
     net.post.mockResolvedValue(openTest());
-    await expect(startTest(LESSON.session_id)).resolves.toBe(`/test/${TEST_ID}`);
+    expect(handOver(await startTest(LESSON.session_id))).toBe(`/test/${TEST_ID}`);
     expect(net.post).toHaveBeenCalledWith("/api/assessment/create", { session_id: LESSON.session_id, resume_existing: true });
   });
 });

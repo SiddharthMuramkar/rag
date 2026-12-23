@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AssessmentAttemptView } from "@/generated/api";
 import { SHORT_TEST as T } from "@/copy/shortTest";
+import { useUnhurried } from "@/lib/useUnhurried";
 import type { ShortTest } from "./useShortTest";
 
 const ANSWER = "[data-answer]";
@@ -14,7 +15,8 @@ const isElsewhere = (target: EventTarget | null): boolean => target instanceof E
 
 export function Taking({ room, test }: { room: ShortTest; test: AssessmentAttemptView }) {
   const { at, picks, go, pick, handIn, handing, waiting } = room;
-  const [warned, setWarned] = useState<"no" | "showing" | "seen">("no");
+  const [warned, setWarned] = useState(false);
+  const unhurried = useUnhurried(at);
   const item = test.items[at];
   const picked = picks[item.item_id];
   const last = at === test.items.length - 1;
@@ -24,16 +26,16 @@ export function Taking({ room, test }: { room: ShortTest; test: AssessmentAttemp
   const shown = useRef(at);
 
   const move = useCallback((to: number) => {
-    setWarned((w) => (w === "showing" ? "seen" : w));
+    setWarned(false);
     go(to);
   }, [go]);
 
-  const onward = useCallback(() => {
+  const onward = useCallback(() => unhurried(() => {
     if (!last) move(at + 1);
-    // Say once what's still blank. After that it's their call.
-    else if (blank.length && warned === "no") setWarned("showing");
+    // Nobody hands in a blank without having been told. After that it's their call.
+    else if (blank.length && !warned) setWarned(true);
     else if (handing !== "working") void handIn();
-  }, [at, blank.length, handIn, handing, last, move, warned]);
+  }), [at, blank.length, handIn, handing, last, move, unhurried, warned]);
 
   useEffect(() => {
     if (shown.current === at) return;
@@ -83,7 +85,7 @@ export function Taking({ room, test }: { room: ShortTest; test: AssessmentAttemp
       <div className="st-bar">
         {handing === "stuck" ? (
           <p className="pl-note" role="alert">{T.noResultYet}</p>
-        ) : warned === "showing" && last && blank.length ? (
+        ) : warned && last && blank.length ? (
           <p className="pl-note" role="alert">{T.stillBlank(blank)} <button type="button" onClick={() => move(blank[0] - 1)}>{T.goTo(blank[0])}</button></p>
         ) : waiting ? (
           <p className="st-waiting" role="status">{navigator.onLine ? T.notSaved : T.offline}</p>

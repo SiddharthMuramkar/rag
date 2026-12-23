@@ -84,11 +84,12 @@ export const PRIVACY: LegalText = {
       list: [
         ["Light or dark", "Saved as ragbot-theme"],
         ["Your progress, so pages open quickly", "Saved as diversified:progress"],
-        ["Where you were in a lesson or a practice", "Saved as diversified:lesson and diversified:practice"],
+        ["Where you were in a lesson or a practice, and a question the tutor hasn't answered yet", "Saved as diversified:lesson and diversified:practice"],
+        ["What you're typing to the tutor, until you close the tab", "Saved as diversified:typing"],
         ["Answers in a test you haven't finished", "Saved as diversified:test"],
         ["What you typed into Value a business yourself", "Saved as diversified:guided-valuation and diversified:fcff-valuator"],
       ],
-      after: "Signing out takes your progress, your lessons and your practice off this device. The rest stays until you clear it. The numbers you typed into Value a business yourself never leave this device.",
+      after: "Signing out takes your progress, your lessons, your practice and what you were typing off this device. The rest stays until you clear it. The numbers you typed into Value a business yourself never leave this device.",
     },
     {
       title: "What we never do",

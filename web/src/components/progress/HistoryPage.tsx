@@ -61,8 +61,8 @@ function useEarlier() {
 }
 
 /** One sentence and one thing to press. Trouble is read out, because it turns up after the page does. */
-function Said({ text, trouble = false, children }: { text: string; trouble?: boolean; children: ReactNode }) {
-  return <div className="can-list"><p className="pl-text" role={trouble ? "alert" : undefined}>{text}</p>{children}</div>;
+function Said({ text, trouble, children }: { text: string; trouble?: Trouble; children: ReactNode }) {
+  return <div className="can-list" data-signed-out={trouble === "signedOut" ? "" : undefined}><p className="pl-text" role={trouble ? "alert" : undefined}>{text}</p>{children}</div>;
 }
 
 function List({ title, children }: { title: string; children: ReactNode }) {
@@ -72,8 +72,8 @@ function List({ title, children }: { title: string; children: ReactNode }) {
 
 function Earlier() {
   const { found, trouble, retry, showOlder } = useEarlier();
-  if (trouble === "signedOut") return <Said trouble text={HISTORY.signedOut}><a className="pl-chip" href={SIGN_IN}>{HISTORY.signIn}</a></Said>;
-  if (!found && trouble) return <Said trouble text={HISTORY.lost}><button type="button" className="pl-chip" onClick={retry}>{HISTORY.tryAgain}</button></Said>;
+  if (trouble === "signedOut") return <Said trouble="signedOut" text={HISTORY.signedOut}><a className="pl-chip" href={SIGN_IN}>{HISTORY.signIn}</a></Said>;
+  if (!found && trouble) return <Said trouble="lost" text={HISTORY.lost}><button type="button" className="pl-chip" onClick={retry}>{HISTORY.tryAgain}</button></Said>;
   if (!found) return <div className="can-list" aria-busy="true"><p className="sr-only" role="status">{HISTORY.loading}</p>{[84, 68, 76].map((w) => <i key={w} className="can-blank" style={{ width: `${w}%` }} />)}</div>;
   if (!wasHereBefore(found)) return <Said text={HISTORY.empty}><Link className="pl-chip" href={PROGRESS_HREF}>{HISTORY.now}</Link></Said>;
   const lessons = found.lessons.filter(opened);

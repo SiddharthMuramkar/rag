@@ -141,8 +141,8 @@ describe("a lesson finished on this device that the backend hasn't counted", () 
     await waitFor(() => expect(backend.learner.finished).toEqual([lessonAt(0)]));
     await waitFor(() => expect(backend.calls.filter((c) => c === "GET /api/curriculum")).toHaveLength(2));
     const path = `/api/classroom/${encodeURIComponent(lessonAt(0))}`;
-    expect(backend.calls.slice(1, 4)).toEqual([`GET ${path}`, `PUT ${path}/progress`, `POST ${path}/finish`]);
-    expect(backend.calls).toHaveLength(5);
+    expect(backend.calls.slice(1, 3)).toEqual([`PUT ${path}/progress`, `POST ${path}/finish`]);
+    expect(backend.calls).toHaveLength(4);
   });
 
   it("is dropped, not passed on, when someone else left it on this computer", async () => {
@@ -211,14 +211,10 @@ describe("a backend that is slow, down or wants a sign-in", () => {
     await waitFor(() => expect(rows()).toHaveLength(1));
   });
 
-  it("asks someone whose sign-in ran out to sign in again, unless sign-in is already saying so", async () => {
+  it("asks someone whose sign-in ran out to sign in again", async () => {
     fakeBackend({}, "signedOut");
-    const { unmount } = renderSignedIn(<LessonsPage />);
+    renderSignedIn(<LessonsPage />);
     expect(await within(line()).findByRole("link", { name: LESSONS.signIn })).toHaveAttribute("href", expect.stringMatching(/^\/login\?returnTo=/));
-    unmount();
-    renderSignedIn(<LessonsPage />, { sessionExpired: true });
-    await title(LESSONS.hello);
-    expect(line()).toBeEmptyDOMElement();
   });
 });
 

@@ -1,8 +1,11 @@
 import { readFileSync } from "node:fs";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Activity } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StepLesson } from "@/generated/lesson-steps";
 import { PLAYER } from "@/copy/player";
+import { BffError } from "@/lib/bff";
+import { readSignIn, signedIn } from "@/lib/signIn";
 import type { Classroom } from "./useClassroom";
 import { WrapUp } from "./WrapUp";
 
@@ -46,6 +49,29 @@ describe("the button that opens the short test", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(PLAYER.testError);
     fireEvent.click(take());
     await waitFor(() => expect(net.push).toHaveBeenCalledWith("/test/asmt.new"));
+  });
+
+  it("never pulls back someone who left before the test opened", async () => {
+    let arrive: (test: object) => void = () => {};
+    net.post.mockReturnValue(new Promise((r) => { arrive = r; }));
+    const page = (mode: "visible" | "hidden") => <Activity mode={mode}><WrapUp lesson={lesson} room={{ view: null, finished: true } as Classroom} next={null} onClip={() => {}} onSay={() => {}} /></Activity>;
+    const { rerender } = render(page("visible"));
+    fireEvent.click(take());
+    rerender(page("hidden"));
+    rerender(page("visible"));
+    expect(take()).toBeEnabled();
+    await act(async () => arrive({ assessment_id: "asmt.late" }));
+    expect(net.push).not.toHaveBeenCalled();
+  });
+
+  it("leaves it to the notice about signing in when that's what is missing", async () => {
+    net.post.mockRejectedValueOnce(new BffError("auth_required", 401, null));
+    show();
+    fireEvent.click(take());
+    await waitFor(() => expect(readSignIn()).toBe("out"));
+    expect(take()).toBeEnabled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    signedIn();
   });
 
   it("isn't there when the server says this lesson has no test", () => {
