@@ -29,14 +29,19 @@ function draw<V>(Pic: ComponentType<ViewProps<V>>, view: V, { w, h } = LAPTOP): 
 const all = (root: Element, what: string): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(what)];
 const px = (el: HTMLElement, side: "left" | "top" | "width" | "height"): number => parseFloat(el.style[side]) || 0;
 const place = (el: HTMLElement): Box => ({ x: px(el, "left"), y: px(el, "top"), w: px(el, "width"), h: px(el, "height") });
+/** Text a sighted reader sees, leaving out `.sr-only` notes added for screen readers. */
+const seenText = (el: Element): string =>
+  [...el.childNodes]
+    .map((node) => (node.nodeType === 3 ? (node.textContent ?? "") : node.nodeType === 1 && !(node as Element).classList.contains("sr-only") ? seenText(node as Element) : ""))
+    .join("");
 /** Where the letters of a centered label are: less than the room the label has, and without the air above and below them. */
 const words = (el: HTMLElement, size: number): Box => {
-  const wide = textWidth(el.textContent ?? "", size, 600) - 2;
+  const wide = textWidth(seenText(el), size, 600) - 2;
   return { x: px(el, "left") + (px(el, "width") - wide) / 2, y: px(el, "top") + size * 0.2, w: wide, h: size * 0.75 };
 };
 /** Where a pill is. One with little room folds its words into two or three short lines. */
 const pill = (el: HTMLElement): Box => {
-  const [text, folded] = [el.textContent ?? "", parseFloat(el.style.maxWidth)];
+  const [text, folded] = [seenText(el), parseFloat(el.style.maxWidth)];
   return folded ? around(px(el, "left"), px(el, "top"), folded, linesOf(text, folded - 20, 13, 620) * 15.6 + 8) : around(px(el, "left"), px(el, "top"), pillWidth(text) - 4, 24);
 };
 
@@ -235,6 +240,12 @@ describe("who gives what to whom", () => {
       labels.forEach((label, i) => {
         for (const other of [...cards, ...labels.slice(i + 1)]) expect(overlap(label, other)).toBeLessThan(4);
       });
+      expect(all(root, ".sc-pill .sr-only").map((el) => el.textContent)).toEqual([
+        ", from You to The bank",
+        ", from The bank to You",
+        ", from The bank to The shop",
+        ", from The shop to The bank",
+      ]);
     }
   });
 });
