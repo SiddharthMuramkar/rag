@@ -58,6 +58,7 @@ export function useClassroom(lesson: StepLesson, startAt: StepNumber | null) {
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saving = useRef(false);
   const dirty = useRef(false);
+  const unmounted = useRef(false);
   const ready = useRef(false);
   /** Saving in a row without success: how often, and since when. */
   const failing = useRef({ tries: 0, since: 0 });
@@ -73,7 +74,7 @@ export function useClassroom(lesson: StepLesson, startAt: StepNumber | null) {
     saveTimer.current = setTimeout(async function send() {
       saveTimer.current = null;
       // Until the first load answers we do not know what is already saved, so wait for it.
-      if (!ready.current) return;
+      if (!ready.current || unmounted.current) return;
       if (saving.current) {
         dirty.current = true;
         return;
@@ -84,19 +85,25 @@ export function useClassroom(lesson: StepLesson, startAt: StepNumber | null) {
       const { tries, since } = failing.current;
       const began = since || Date.now();
       try {
-        setView(await sendWork(id, sent));
+        const nextView = await sendWork(id, sent);
+        if (unmounted.current) return;
+        setView(nextView);
         failing.current = { tries: 0, since: 0 };
         setUnsaved(false);
         if (isSameWork(now.current, sent)) put({ ...now.current, unsent: false });
         else dirty.current = true;
       } catch (error) {
-        if (lockedFrom(error)) return;
+        if (unmounted.current) return;
+        if (lockedFrom(error)) {
+          dirty.current = false;
+          return;
+        }
         failing.current = { tries: tries + 1, since: began };
         setUnsaved(!isSignedOut(error) && Date.now() - began >= QUIET_MS);
         saveTimer.current ??= setTimeout(send, waitAfter(tries));
       } finally {
         saving.current = false;
-        if (dirty.current && now.current.unsent && !saveTimer.current) {
+        if (!unmounted.current && dirty.current && now.current.unsent && !saveTimer.current) {
           dirty.current = false;
           saveTimer.current = setTimeout(send, 0);
         }
@@ -170,11 +177,13 @@ export function useClassroom(lesson: StepLesson, startAt: StepNumber | null) {
 
   // Closing the tab must not lose the last answer. On the way to another page, that page passes it on.
   useEffect(() => {
+    unmounted.current = false;
     const flush = () => {
       if (document.visibilityState === "hidden" && now.current.unsent && ready.current) void sendWork(id, now.current, { keepalive: true }).catch(() => undefined);
     };
     document.addEventListener("visibilitychange", flush);
     return () => {
+      unmounted.current = true;
       document.removeEventListener("visibilitychange", flush);
       if (saveTimer.current) clearTimeout(saveTimer.current);
       saveTimer.current = null;
