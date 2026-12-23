@@ -49,6 +49,7 @@ export {
   expectWrapUp,
   finishLesson,
   goOn,
+  beat,
   lessonWords,
   openLesson,
   unlockAll,

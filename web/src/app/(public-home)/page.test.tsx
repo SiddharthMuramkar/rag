@@ -32,6 +32,7 @@ const picture = async () => screen.getByRole("figure", { name: (await step()).sc
 beforeEach(() => {
   fetchSpy.mockClear();
   vi.stubGlobal("fetch", fetchSpy);
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
   Element.prototype.scrollIntoView = vi.fn();
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -85,7 +86,7 @@ describe("the step anyone can try", () => {
     expect(button(right)).toBeEnabled();
     fireEvent.click(button(right));
     expect(button(right)).toHaveTextContent(choices[right].reply);
-    expect(button(wrong)).toBeDisabled();
+    expect(button(wrong)).toHaveAttribute("aria-disabled", "true");
   });
 
   it("plays the professor where the picture was, and gives the picture back as it was left", async () => {

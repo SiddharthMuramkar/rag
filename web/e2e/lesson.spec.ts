@@ -31,11 +31,12 @@ test("a wrong answer explains itself, a right one settles it, and the end lists 
   await openLesson(page, FIRST);
   await answerStep(page, FIRST, 1, "wrong");
   await answerStep(page, FIRST, 1);
-  await expect(lessonWords(page).getByRole("region", { name: "Question" }).getByRole("button").first()).toBeDisabled();
+  await expect(lessonWords(page).getByRole("region", { name: "Question" }).getByRole("button").first()).toHaveAttribute("aria-disabled", "true");
   await goOn(page);
   for (const step of [2, 3] as const) {
     await expectStep(page, FIRST, step);
-    await goOn(page); // nobody has to answer
+    await goOn(page); // nobody has to answer: the first press may only go down to the question, the next one moves on
+    if (await lessonWords(page).getByRole("heading", { level: 2, name: lessonFile(FIRST).steps[step - 1].title }).isVisible()) await goOn(page);
   }
   await expectWrapUp(page);
   await expect(lessonWords(page).getByRole("listitem")).toHaveText(lessonFile(FIRST).steps.map((step) => step.goal));

@@ -9,6 +9,7 @@ import {
   assertNoHorizontalOverflow,
   assessmentIdFromUrl,
   attachPageDiagnostics,
+  beat,
   completeTest,
   createAttempt,
   expect,
@@ -89,6 +90,7 @@ test.describe("a lesson's short test", () => {
 
     for (let n = 1; n <= total; n += 1) {
       await expect(at(n)).toBeVisible();
+      await beat(page);
       if (n < total) await page.getByRole("button", { name: SHORT_TEST.next, exact: true }).click();
     }
     await expectNoJargon(page, "short test");
@@ -119,13 +121,19 @@ test.describe("a lesson's short test", () => {
     diagnostics.clear(); // the browser logs the request that couldn't leave
   });
 
-  test("says once what is still blank, and lets them finish anyway", async () => {
+  test("says what is still blank, and lets them finish anyway", async () => {
     await dot(total).click();
+    await beat(page);
     await page.getByRole("button", { name: SHORT_TEST.finish, exact: true }).click();
     await expect(page.getByRole("alert").filter({ hasText: "still blank" })).toBeVisible();
     await page.getByRole("button", { name: SHORT_TEST.goTo(3), exact: true }).click();
     await expect(at(3)).toBeVisible();
+    // They've been away from the last question since, so it says so again before it hands anything in.
     await dot(total).click();
+    await beat(page);
+    await page.getByRole("button", { name: SHORT_TEST.finish, exact: true }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "still blank" })).toBeVisible();
+    await beat(page);
     await handIn(page, first);
     await expect(page.getByText(SHORT_TEST.leftBlank, { exact: true })).toHaveCount(total - 2);
   });

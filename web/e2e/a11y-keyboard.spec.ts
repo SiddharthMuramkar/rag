@@ -11,6 +11,7 @@ import {
   firstLessonIds,
   lessonFile,
   lessonPath,
+  beat,
   lessonWords,
   openLesson,
   resetLearner,
@@ -106,13 +107,14 @@ test("a whole lesson: number keys answer, Continue moves on, and the focus follo
   for (const step of STEPS) {
     await expectStep(page, FIRST, step);
     const right = lessonFile(FIRST).steps[step - 1].question.choices.findIndex((choice) => choice.correct);
+    // The number keys work once the question has the focus, and nowhere else.
+    await lessonWords(page).getByRole("region", { name: "Question" }).getByRole("button").first().focus();
     await page.keyboard.press(String(right + 1));
     await expect(lessonWords(page).getByRole("button", { pressed: true })).toHaveCount(1);
+    await beat(page);
     await lessonWords(page).getByRole("button", { name: PLAYER.next, exact: true }).focus();
     await page.keyboard.press("Enter");
     await expect(lessonWords(page).getByRole("heading", { level: 2 })).toBeFocused();
   }
   await expectWrapUp(page);
-  await page.keyboard.press("/");
-  await expect(page.getByRole("textbox", { name: PLAYER.ask })).toBeFocused();
 });

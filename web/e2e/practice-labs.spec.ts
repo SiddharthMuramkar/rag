@@ -9,7 +9,7 @@ import { PLAYER } from "../src/copy/player";
 import { PROGRESS } from "../src/copy/progress";
 import type { Practice } from "../src/generated/labs";
 import { COMPANIES, labHref, PRACTICE_LABS, type PracticeLab } from "../src/lib/curriculum/practiceLabs";
-import { assertNoHorizontalOverflow, expect, lessonPath, orderedLessons, resetLearner, test, URLS, VIEWPORTS, type E2EFixtures } from "./fixtures";
+import { assertNoHorizontalOverflow, beat, expect, lessonPath, orderedLessons, resetLearner, test, URLS, VIEWPORTS, type E2EFixtures } from "./fixtures";
 import { expectNoJargon } from "./helpers/chrome";
 import { expectEasyToTap } from "./helpers/taps";
 
@@ -40,8 +40,9 @@ async function answerAll(page: Page, practice: Practice): Promise<void> {
     await expect(title(page)).toHaveText(step.title);
     const right = step.question.choices.find((c) => c.correct)!;
     await choice(page, right.text).click();
-    await expect(page.getByText(right.reply.slice(0, 40))).toBeVisible();
+    await expect(page.locator(".pl-reply").filter({ hasText: right.reply.slice(0, 40) })).toBeVisible();
     await assertNoHorizontalOverflow(page, step.title);
+    await beat(page);
     await page.getByRole("button", { name: PLAYER.next }).click();
   }
   await expect(title(page)).toHaveText(practice.decision.title);
@@ -66,7 +67,7 @@ test("the first practice, on a phone: choose, look, decide, say why, and on to t
 
   const [call] = practice.decision.questions[0].calls;
   await choice(page, call.text).click();
-  await expect(page.getByText(call.reply.slice(0, 40))).toBeVisible();
+  await expect(page.getByText(call.reply.slice(0, 40)).first()).toBeVisible();
   const [idea] = practice.decision.ideas;
   await choice(page, idea.text).click();
   await expect(page.getByText(practice.can_do)).toBeVisible();

@@ -7,6 +7,7 @@ import { expect, type APIRequestContext, type Page, type Response } from "@playw
 import { SHORT_TEST } from "@/copy/shortTest";
 import type { AssessmentItemView } from "@/generated/api";
 
+import { beat } from "./lessonFlow";
 import { fetchAttempt, itemAnswerKey, type AnswerMode } from "./answers";
 
 /** The assessment id in a /test/{id} URL. */
@@ -66,6 +67,7 @@ export async function completeTest(
     const key = itemAnswerKey(item.item_id);
     await expect(page.getByText(SHORT_TEST.question(index + 1, items.length), { exact: true }).filter({ visible: true })).toBeVisible();
     await pickAnswer(page, assessmentId, item, want === "correct" ? key.correctLabel : key.wrongLabel);
+    await beat(page);
     if (index < items.length - 1) await page.getByRole("button", { name: SHORT_TEST.next, exact: true }).click();
   }
   await handIn(page, assessmentId);

@@ -6,6 +6,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 import { PLAYER } from "@/copy/player";
 import type { StepNumber } from "@/generated/lesson-steps";
+import { HURRY_MS } from "@/lib/useUnhurried";
 
 import type { AnswerMode } from "./answers";
 import { lessonFile, lessonPath } from "./content";
@@ -15,9 +16,14 @@ export const STEPS: readonly StepNumber[] = [1, 2, 3];
 
 const plain = (text: string): string => text.replaceAll("**", "");
 
-/** The step on screen: its words, its question and the talk with the tutor. Next keeps pages you left, hidden. */
+/** The step on screen: its title, picture, words, question, talk and buttons. Next keeps pages you left, hidden. */
 export function lessonWords(page: Page): Locator {
-  return page.getByRole("region", { name: "Lesson", exact: true }).filter({ visible: true });
+  return page.getByRole("main").filter({ visible: true });
+}
+
+/** The page takes a press only once it has been there for half a second (useUnhurried), so a test waits like a person. */
+export async function beat(page: Page): Promise<void> {
+  await page.waitForTimeout(HURRY_MS + 100);
 }
 
 function heading(page: Page, name: string): Locator {
@@ -46,10 +52,11 @@ export async function answerStep(page: Page, sessionId: string, step: StepNumber
   const choice = lessonWords(page).getByRole("region", { name: "Question" }).getByRole("button").nth(pick);
   await choice.click();
   await expect(choice).toHaveAttribute("aria-pressed", "true");
-  await expect(choice.getByRole("status")).toHaveText(plain(choices[pick].reply));
+  await expect(choice.locator(".pl-reply")).toHaveText(plain(choices[pick].reply));
 }
 
 export async function goOn(page: Page): Promise<void> {
+  await beat(page);
   await lessonWords(page).getByRole("button", { name: PLAYER.next, exact: true }).click();
 }
 
