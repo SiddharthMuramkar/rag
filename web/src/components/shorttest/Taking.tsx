@@ -83,6 +83,12 @@ export function Taking({ room, test }: { room: ShortTest; test: AssessmentAttemp
       </section>
 
       <div className="st-bar">
+        <div className="st-row">
+          {at > 0 ? <button type="button" className="pl-chip" onClick={() => move(at - 1)}>{T.previous}</button> : null}
+          <button type="button" className="pl-go" data-ready={picked !== undefined} aria-busy={handing === "working"} disabled={handing === "working"} onClick={onward}>
+            {!last ? <>{T.next}<ArrowRight size={18} aria-hidden="true" /></> : handing === "working" ? T.finishing : handing === "stuck" ? T.tryAgain : T.finish}
+          </button>
+        </div>
         {handing === "stuck" ? (
           <p className="pl-note" role="alert">{T.noResultYet}</p>
         ) : warned && last && blank.length ? (
@@ -90,12 +96,6 @@ export function Taking({ room, test }: { room: ShortTest; test: AssessmentAttemp
         ) : waiting ? (
           <p className="st-waiting" role="status">{navigator.onLine ? T.notSaved : T.offline}</p>
         ) : null}
-        <div className="st-row">
-          {at > 0 ? <button type="button" className="pl-chip" onClick={() => move(at - 1)}>{T.previous}</button> : null}
-          <button type="button" className="pl-go" data-ready={picked !== undefined} aria-busy={handing === "working"} disabled={handing === "working"} onClick={onward}>
-            {!last ? <>{T.next}<ArrowRight size={18} aria-hidden="true" /></> : handing === "working" ? T.finishing : handing === "stuck" ? T.tryAgain : T.finish}
-          </button>
-        </div>
       </div>
       <p className="st-calm">{T.calm}{at === 0 ? ` ${T.noTutor}` : null}</p>
     </main>

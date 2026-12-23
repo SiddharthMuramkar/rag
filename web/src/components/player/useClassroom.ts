@@ -166,6 +166,17 @@ export function useClassroom(lesson: StepLesson, startAt: StepNumber | null) {
     };
   }, [id]);
 
+  // Reconnecting sends anything waiting on this device straight away instead of sitting out the backoff.
+  useEffect(() => {
+    const back = () => {
+      failing.current.tries = 0;
+      if (!ready.current) setReload((n) => n + 1);
+      else if (now.current.unsent) save(0);
+    };
+    window.addEventListener("online", back);
+    return () => window.removeEventListener("online", back);
+  }, [save]);
+
   const go = useCallback((place: Place) => {
     touched.current = true;
     if (now.current.place === place) return;

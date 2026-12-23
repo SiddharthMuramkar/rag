@@ -87,6 +87,7 @@
   .st-answer { padding: 16px; font-size: 17px; }
   .st-main > .st-calm { margin-top: 22px; }
   .st-bar, .st-next { position: fixed; inset: auto 0 0; z-index: 15; margin: 0; padding: 10px max(18px, calc(50% - 302px)) max(12px, env(safe-area-inset-bottom)); background: color-mix(in oklab, var(--canvas) 90%, transparent); backdrop-filter: blur(16px); box-shadow: 0 -1px 0 var(--pl-line); }
+  .st-bar .st-row { order: 1; }
   .st-bar .pl-go, .st-next .pl-go { flex: 1; min-width: 0; padding: 0 12px; }
   .st-next { display: grid; gap: 10px; } .st-next .st-row { flex-direction: row-reverse; }
   .st-stop { padding-top: 9vh; }

@@ -99,6 +99,22 @@ describe("LessonPlayer", () => {
     await waitFor(() => expect(readStored(lesson.session_id)?.unsent).toBeFalsy());
   });
 
+  it("flushes a lesson finished offline as soon as the browser comes back online", async () => {
+    show();
+    await waitFor(() => expect(net.get).toHaveBeenCalled());
+    net.put.mockRejectedValue(new BffError("unreachable", 0, null));
+    for (let i = 0; i < 3; i += 1) fireEvent.click(screen.getByRole("button", { name: PLAYER.next }));
+    expect(heading(PLAYER.wrapTitle)).toBeInTheDocument();
+    await waitFor(() => expect(net.put).toHaveBeenCalled());
+    expect(net.post).not.toHaveBeenCalled();
+
+    net.put.mockResolvedValue(saved());
+    net.post.mockResolvedValue(saved({ finished: true }));
+    fireEvent(window, new Event("online"));
+    await waitFor(() => expect(net.post).toHaveBeenCalledWith(`/api/classroom/${encodeURIComponent(lesson.session_id)}/finish`));
+    expect(readStored(lesson.session_id)?.unsent).toBeFalsy();
+  });
+
   it("goes down to the question before it goes on, when that's still below the row of actions", () => {
     show();
     const prompt = question().getByRole("heading");

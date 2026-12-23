@@ -149,7 +149,7 @@ pnpm --dir web test:e2e                 # add a file, or -- --grep "<title>", to
 ```
 
 - Take `test` and `expect` from `fixtures.ts`, never from Playwright itself. Then every page is also checked for errors in the console and failed requests.
-- `golden-learner-journey` is the whole way of a new learner. `lesson`, `test-and-results`, `lessons-and-progress`, `practice-and-progress` and `public-pages` cover one part each, and so do `value`, `practice-labs` and `dev-retrieval-playground`. `a11y-keyboard`, `a11y-lesson`, `responsive-and-layout` and `zero-jargon-and-quiet-chrome` look at every page in one way.
+- `golden-learner-journey` is the whole way of a new learner. `lesson`, `test-and-results`, `lessons-and-progress`, `practice-and-progress` and `public-pages` cover one part each, and so do `value`, `practice-labs`, `when-things-go-wrong` and `dev-retrieval-playground`. `a11y-keyboard`, `a11y-lesson`, `responsive-and-layout` and `zero-jargon-and-quiet-chrome` look at every page in one way.
 - `support/` has what tests do on a page (`lessonFlow.ts`, `testFlow.ts`) and puts a learner back to the start (`learnerDb.ts`). Tests read the expected words from the lesson files, because lessons get edited.
 - `./scripts/verify.sh` runs them last. `SKIP_E2E=1` leaves them out.
 
