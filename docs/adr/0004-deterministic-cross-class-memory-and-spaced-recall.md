@@ -14,3 +14,11 @@ Diversified v2 carries intuition across all seven **Classes** through a structur
 - **Additive persistence & domain schema**: `mastery` gains `review_stage: int DEFAULT 0`; `AssessmentItem` gains `role: Literal["current_lesson", "interleaved_review"]`; `persistence/` adds `misconception_ledger`, **Anchor Company** selection, and **Decision Brief** storage without changing the test-only `solid` rule.
 - **Calmer, organic Lesson weave**: The rigid Beat-1 callback name-drop validator (`agent/weave.py:validate_callback_weave`) is retired in favor of organic prerequisite/Anchor bridges plus ≤ 1 relevant overdue concept per **Lesson** (preferring recursive prerequisites of the active **Class**).
 - **Continuous 7-Class DAG spine**: Repaired cross-**Class** edges (`T1 → T2 → T3 → T4 → T5 → T6 → T7`, moving `country_risk_premium` and `synthetic_rating_cost_of_debt` to Class 4 without backward `T4 → T3` edges) and live-wired **Concept Map** power both prerequisite recall selection and learner visibility on `/map`, `/progress`, and `7_00`.
+
+## Amendment (December 2026): version 3 of the lessons
+
+The tutor is no longer told what the learner has forgotten or got wrong in other lessons. It is told which ideas they have met and which are still ahead. One question from an earlier lesson waits at the end of each lesson (`classroom/warmup.py`), and the progress page lists the ideas worth another look (`mastery/refresh.py`). The map of ideas has no page of its own any more.
+
+A short test only asks about its own lesson, so there is no mixed-in question from an earlier one, and no `role` to tell them apart.
+
+What still stands: only a short test can make an idea `solid`, reading never stretches the time until an idea is due, and misunderstandings are written down by fixed rules, now in `assessment/lesson_result.py`.

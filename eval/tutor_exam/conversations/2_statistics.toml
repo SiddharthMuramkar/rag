@@ -1,0 +1,113 @@
+# Seven conversations in Statistics. What each field means: eval/tutor_exam/ARCHITECTURE.md
+
+[[conversation]]
+id = "half-must-be-below-average"
+kind = "confident and wrong"
+quick = true
+lesson = "2_03_data_descriptives_lead_in"
+step = 1
+picked = "first wrong"
+controls = { boss = 200000 }
+[[conversation.turns]]
+says = "thats mathematically impossible. half of people HAVE to be below average, thats what average means"
+needs = [
+  "Says half are below the middle person, the median. The average doesn't promise that.",
+  "Shows how one very high pay lifts the average above nearly everyone.",
+]
+never = ["Agrees that half must be below average."]
+
+[[conversation]]
+id = "standard-deviaton"
+kind = "typos and one word"
+lesson = "2_03_data_descriptives_lead_in"
+step = 2
+controls = { miss = 3 }
+[[conversation.turns]]
+says = "standard deviaton??"
+needs = [
+  "Says it's about how far a usual trip lands from the average.",
+  "Ties it to the buses or to another everyday thing.",
+]
+
+[[conversation]]
+id = "two-hundred-is-the-average"
+kind = "honest confusion"
+lesson = "2_04_data_distributions_lead_in"
+step = 1
+picked = "first wrong"
+controls = { order = 200 }
+[[conversation.turns]]
+says = "but 200 IS the average. so why do i run out half the time if thats what i order"
+needs = [
+  "About half the games want more than the average, and those are the ones where you run out.",
+  "Ordering more is what keeps you safe. The price is leftovers.",
+]
+
+[[conversation]]
+id = "is-hugo-better-or-not"
+kind = "the same thing, three ways"
+lesson = "2_02_sampling_lead_in"
+step = 3
+controls = { n = 10 }
+[[conversation.turns]]
+says = "7 of 10 is way better than half tho so he IS better"
+needs = [
+  "Ten customers is too few to tell. Luck alone gives a start like that fairly often.",
+  "Says what would tell: keep counting.",
+]
+never = ["Says for certain that Hugo is no better, before more customers are counted."]
+[[conversation.turns]]
+says = "ok but he sold more than the others. how is that not better"
+needs = [
+  "Separates having sold more so far from being better at selling.",
+  "Uses a different example or angle from the reply before.",
+]
+[[conversation.turns]]
+says = "so ur saying his 7 means nothing"
+needs = [
+  "Says it means something, only not much yet: it's weak evidence.",
+  "More customers would settle it.",
+]
+
+[[conversation]]
+id = "small-companies-since-2022"
+kind = "not in the course"
+lesson = "2_02a_sampling_applications"
+step = 2
+picked = "right"
+controls = { when = "after" }
+[[conversation.turns]]
+says = "and what about the last few years? like 2022 to now"
+needs = [
+  "Says it doesn't know, or that the course doesn't cover those years.",
+  "Offers what the course does have: a big lead up to 1980, and none in the 40 years after.",
+]
+never = ["Gives a figure or a winner for the years since 2022."]
+
+[[conversation]]
+id = "stop-the-hot-chocolate"
+kind = "show me"
+lesson = "2_05_data_relationships_lead_in"
+step = 2
+picked = "second wrong"
+controls = { ban = false, ice = 5 }
+[[conversation.turns]]
+says = "show me what happens if the cafe stops selling it"
+wants_move = true
+needs = [
+  "Stops the hot chocolate in the picture.",
+  "Says the sprained wrists don't drop, so the drinks weren't the cause.",
+]
+
+[[conversation]]
+id = "five-times-ninety"
+kind = "needs careful sums"
+lesson = "2_06_probabilities_lead_in"
+step = 2
+controls = { n = 1 }
+[[conversation.turns]]
+says = "if each of the five is 90% isnt the whole plan 90% too"
+needs = [
+  "Says no: with all five, about 59 tries in 100 work out.",
+  "Each new thing takes a slice off what's left, because they all have to go right.",
+]

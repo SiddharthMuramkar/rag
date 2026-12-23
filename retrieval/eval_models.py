@@ -1,4 +1,4 @@
-"""Pydantic contracts for the two-tier retrieval evaluation harness (§7.7)."""
+"""Pydantic contracts for the two-tier retrieval evaluation harness."""
 
 from __future__ import annotations
 

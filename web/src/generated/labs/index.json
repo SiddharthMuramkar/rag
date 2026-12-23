@@ -1,0 +1,84 @@
+{
+ "labs": [
+  {
+   "id": "lab.1_1",
+   "after": "session.1_04a_cashflow_statements_illustrations",
+   "title": "Follow the cash: is this profit real?",
+   "find_out": "how much of a real company's profit arrived as cash",
+   "minutes": 5
+  },
+  {
+   "id": "lab.1_2",
+   "after": "session.1_06a_financial_ratios_illustrations",
+   "title": "Would you lend to this company, or own it?",
+   "find_out": "what a real company owes, how bad a year it could take, and what it makes on its money",
+   "minutes": 6
+  }
+ ],
+ "companies": [
+  {
+   "ticker": "COST",
+   "slug": "costco",
+   "name": "Costco",
+   "about": "Big packs of almost everything, for paying members",
+   "icon": "bag",
+   "year": "the year to August 2026"
+  },
+  {
+   "ticker": "CMG",
+   "slug": "chipotle",
+   "name": "Chipotle",
+   "about": "Burritos and bowls, made while you wait",
+   "icon": "shop",
+   "year": "2025"
+  },
+  {
+   "ticker": "PG",
+   "slug": "procter-and-gamble",
+   "name": "Procter & Gamble",
+   "about": "Pampers, Tide, Gillette and more",
+   "icon": "home",
+   "year": "the year to June 2026"
+  },
+  {
+   "ticker": "MSFT",
+   "slug": "microsoft",
+   "name": "Microsoft",
+   "about": "Windows, Xbox and computers for rent",
+   "icon": "laptop",
+   "year": "the year to June 2026"
+  },
+  {
+   "ticker": "LLY",
+   "slug": "eli-lilly",
+   "name": "Eli Lilly",
+   "about": "Medicines, such as Zepbound for weight loss",
+   "icon": "clinic",
+   "year": "2025"
+  },
+  {
+   "ticker": "NVDA",
+   "slug": "nvidia",
+   "name": "Nvidia",
+   "about": "The chips behind most new AI",
+   "icon": "zap",
+   "year": "the year to January 2026"
+  },
+  {
+   "ticker": "XOM",
+   "slug": "exxon-mobil",
+   "name": "Exxon Mobil",
+   "about": "Oil, gas and fuel",
+   "icon": "factory",
+   "year": "2025"
+  },
+  {
+   "ticker": "DAL",
+   "slug": "delta",
+   "name": "Delta",
+   "about": "Flights around the world",
+   "icon": "plane",
+   "year": "2025"
+  }
+ ]
+}

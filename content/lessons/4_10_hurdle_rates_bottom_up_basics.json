@@ -1,0 +1,518 @@
+{
+ "session_id": "session.4_10_hurdle_rates_bottom_up_basics",
+ "steps": [
+  {
+   "step": 1,
+   "title": "One company, two businesses. How jumpy is it?",
+   "concept_ids": [
+    "concept.beta_systematic_risk"
+   ],
+   "opening": [
+    "Rosa's company owns repair shops, which are busy in good years and bad. Then she starts buying dealers that sell sports cars. Those boom one year and sit empty the next.",
+    "How hard will her company's shares swing now? That's its beta, and it's an average of the betas of its businesses. The bigger a business is, the more it counts, so it's a **weighted average**. Add sports cars and watch the needle."
+   ],
+   "simpler": "You drive for two hours on the highway at 60, then for one hour through town at 30. You'd guess an average of 45, halfway between the two. It comes to 50, because you spent longer on the highway. The longer stretch counts for more.",
+   "scene": {
+    "title": "Repair shops and sports cars in one company",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "s",
+      "label": "How much of it is sports cars",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.1,
+      "start": 0.0,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "b",
+      "formula": "0.7+1.2*s"
+     }
+    ],
+    "view": {
+     "kind": "gauge",
+     "value": "b",
+     "label": "how hard its shares swing (the market is 1)",
+     "lo": "0.5",
+     "hi": "2",
+     "fmt": "n2",
+     "zones": [
+      {
+       "lo": "0.5",
+       "hi": "1",
+       "label": "Calmer than the market",
+       "tone": "green"
+      },
+      {
+       "lo": "1",
+       "hi": "2",
+       "label": "Jumpier than the market",
+       "tone": "amber"
+      }
+     ],
+     "marks": [
+      {
+       "value": "0.7",
+       "label": "Repair shops"
+      },
+      {
+       "value": "1.9",
+       "label": "Sports cars"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "s==0",
+      "text": "Repair shops and nothing else, so the company is exactly as calm as they are. Its beta is **0.70**."
+     },
+     {
+      "when": "b<=1",
+      "text": "Mostly repair shops, so it's still calm. The sports cars have moved its beta to **{b|n2}**."
+     },
+     {
+      "when": "s<=0.5",
+      "text": "**{1-s|%} of it is still calm repair shops**. Yet its beta is {b|n2}, so it already swings harder than the market."
+     },
+     {
+      "when": "s<1",
+      "text": "The sports cars set the tone now, and its beta is **{b|n2}**. Its share prices from last year won't show that."
+     },
+     {
+      "text": "Sports cars and nothing else. Measure its beta from **last year's share prices**, though, and you'd still get 0.70."
+     }
+    ],
+    "task": {
+     "text": "Buy sports cars until it swings harder than the market.",
+     "done": "b>1"
+    }
+   },
+   "question": {
+    "prompt": "A soap company is worth $800 million and has a beta of 0.6. It buys a yacht builder worth $200 million, with a beta of 1.6. What's its beta now?",
+    "choices": [
+     {
+      "text": "About 0.8, because it's still mostly soap",
+      "reply": "Right. Soap is four fifths of the company, so it does most of the talking. The yachts pull the number up, but only by their share of the whole.",
+      "correct": true
+     },
+     {
+      "text": "About 1.1, halfway between the two",
+      "reply": "Halfway would be right if they were the same size. Soap is worth four times as much as the yachts, so the answer sits much closer to 0.6.",
+      "correct": false
+     },
+     {
+      "text": "Still 0.6, because it's a soap company at heart",
+      "reply": "Most of it is. But a fifth of the company now builds yachts, and nobody needs one of those in a bad year. Move the slider to 20% and see whether the needle stays put.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can work out how risky a company is from the businesses inside it.",
+   "notes": "Rosa's company is invented: repair shops 0.7, sports cars 1.9. His examples: a fund's beta is the average of its shares' betas, weighted by the money in each; General Electric's is the average of 25 to 30 businesses; and a company that's 70% steel and 30% chemicals. The weights should be what each business is worth today. The takeaway about last year's share prices is his second reason for working this way: if you bought a chemical business yesterday, five years of share prices know nothing about it, but you can set the weights yourself, even for what the company will be tomorrow. Debt is left out here (see the extras).",
+   "clip": {
+    "video_id": "rcVCKoJFjhk",
+    "start": 82,
+    "end": 138,
+    "title": "Session 10: Estimating Hurdle Rates - Bottom up Betas"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "One guess is shaky. Ask ten.",
+   "concept_ids": [
+    "concept.beta_systematic_risk"
+   ],
+   "opening": [
+    "You want to sell your grandmother's ring. One jeweler says it's worth $900. The next says $300. Ask enough of them, and the high and low guesses cancel out.",
+    "One company's beta is a guess like that. So for Disney's movies, Prof. Damodaran measured several movie companies and took the middle.",
+    "A beta built up from many companies is called a **bottom-up beta**. No single guess gets better. The answer does."
+   ],
+   "simpler": "How long is the walk to the station? One friend stopped to pet a dog, and says 20 minutes. Another was late and ran, and says 8. They're both honest, and they're both off. Ask thirty people and take the average. The dogs and the sprints cancel out.",
+   "scene": {
+    "title": "Guessing the beta of the movie business",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "n",
+      "label": "Movie companies you measure",
+      "min": 1.0,
+      "max": 30.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "hit",
+      "formula": "100*(2*ncdf(0.1*sqrt(n)/0.2)-1)"
+     }
+    ],
+    "view": {
+     "kind": "hill",
+     "axis": {
+      "label": "Your answer. The truth is 1.1.",
+      "lo": "0.4",
+      "hi": "1.8",
+      "fmt": "n1"
+     },
+     "hills": [
+      {
+       "mean": "1.1",
+       "sd": "0.2/sqrt(n)",
+       "tone": "blue"
+      }
+     ],
+     "shade": {
+      "lo": "1",
+      "hi": "1.2",
+      "label": "Close enough",
+      "tone": "green"
+     },
+     "marks": []
+    },
+    "say": [
+     {
+      "when": "n==1",
+      "text": "Prof. Damodaran says one company's beta is typically off by 0.2. So you'd land close only **{hit|n} times in 100**."
+     },
+     {
+      "when": "n<10",
+      "text": "Some guesses are high and some are low, so they start to cancel. You'd be close **{hit|n} times in 100**."
+     },
+     {
+      "when": "n==10",
+      "text": "Ten companies, as many as Prof. Damodaran used. You'd be close **{hit|n} times in 100**, with guesses no better than before."
+     },
+     {
+      "when": "n<30",
+      "text": "Closer still: **{hit|n} times in 100**. Every single guess is as shaky as before."
+     },
+     {
+      "text": "With thirty, you'd be close **{hit|n} times in 100**. No single company got any easier to measure."
+     }
+    ],
+    "task": {
+     "text": "Add companies until you'd be close about 9 times in 10.",
+     "done": "n>=10"
+    }
+   },
+   "question": {
+    "prompt": "You need a beta for a new trucking company. The one most like it comes out at 1.9. The average of 40 trucking companies is 1.2. Which number do you use?",
+    "choices": [
+     {
+      "text": "1.2, because the average of 40 is hard to throw off",
+      "reply": "Right. That 1.9 could be half luck. Over 40 companies most of the luck cancels. Prof. Damodaran says \"the average of 100 bad numbers can be a really good number.\"",
+      "correct": true
+     },
+     {
+      "text": "1.9, because that company is the closest match",
+      "reply": "Looking for a close match makes sense. But its 1.9 comes from one stretch of share prices, with luck mixed in. Set the picture to one company and see how often you'd land close.",
+      "correct": false
+     },
+     {
+      "text": "1.55, because halfway uses everything you know",
+      "reply": "That gives one shaky number as much say as 40 others put together. And the closest match is probably one of the 40 already.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say why the average of many rough numbers beats any one of them.",
+   "notes": "Companies he measured for each of Disney's businesses: television 26, theme parks 20 (worldwide), movies 10, toys and shops 44, games 33. For movies, the middle beta was 1.24. Taking out their debt gives 1.07, and taking out their spare cash gives 1.10, the center of this hill. The 0.2 is his: for a typical American company he says 0.2 to 0.25 (Session 8), and more for young or jumpy ones. So is the rule that it shrinks with the square root of the number of companies (from his valuation class), which takes their errors as unrelated. 'Close' means within 0.1. He took the middle (the median) because a few companies had extreme debts. The statistics name is the law of large numbers.",
+   "clip": {
+    "video_id": "rcVCKoJFjhk",
+    "start": 234,
+    "end": 280,
+    "title": "Session 10: Estimating Hurdle Rates - Bottom up Betas"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Should Disney make this movie?",
+   "concept_ids": [
+    "concept.cost_of_equity",
+    "concept.beta_systematic_risk"
+   ],
+   "opening": [
+    "A producer brings Disney a movie that should earn its owners 9.5% a year. Built up from its businesses, the number for all of Disney is 8.5%. It looks like an easy yes.",
+    "But 8.5% averages calm theme parks with jumpy movies. On their own, movies need 9.9%. Prof. Damodaran says to judge a project by its own business. Slide what the projects earn, and see where one number goes wrong."
+   ],
+   "simpler": "A rental company charges $50 a day for every car. On average, that covers the damage. But the family cars come back clean, and the sports cars come back scratched. Families find a cheaper place. Soon the company rents out nothing but sports cars, and $50 is too little for those.",
+   "scene": {
+    "title": "One number for every project",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "ret",
+      "label": "What each project would earn a year",
+      "min": 0.06,
+      "max": 0.11,
+      "step": 1.0,
+      "start": 0.095,
+      "fmt": "%1",
+      "stops": [
+       0.06,
+       0.065,
+       0.075,
+       0.08,
+       0.09,
+       0.095,
+       0.105,
+       0.11
+      ]
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Earns",
+       "value": "ret",
+       "tone": "blue"
+      },
+      {
+       "label": "Needs",
+       "value": "0.0709",
+       "tone": "slate"
+      },
+      {
+       "label": "Earns",
+       "value": "ret",
+       "tone": "blue"
+      },
+      {
+       "label": "Needs",
+       "value": "0.0992",
+       "tone": "slate"
+      }
+     ],
+     "fmt": "%1",
+     "line": {
+      "value": "0.0852",
+      "label": "Disney's 8.5%"
+     },
+     "groups": [
+      {
+       "label": "A new park ride",
+       "count": 2
+      },
+      {
+       "label": "A new movie",
+       "count": 2
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "ret>=0.0992",
+      "text": "Both earn more than they need, and both clear Disney's 8.5%. **One number works here.**"
+     },
+     {
+      "when": "ret>=0.0852",
+      "text": "Both clear Disney's 8.5%, so both get built. But **the movie needs 9.9%**. It's a bad one."
+     },
+     {
+      "when": "ret>=0.0709",
+      "text": "Neither clears 8.5%, so Disney refuses both. But **the ride only needs 7.1%**. It was a good one."
+     },
+     {
+      "text": "Neither earns what it needs, and Disney refuses both. **One number works here.**"
+     }
+    ],
+    "task": {
+     "text": "Lower it until a good project gets refused.",
+     "done": "ret<0.0852 and ret>=0.0709"
+    }
+   },
+   "question": {
+    "prompt": "A company runs calm grocery stores and risky nightclubs. It says yes to any idea that earns 9% a year. A new store would earn 8%, and a new nightclub 11%. What could go wrong?",
+    "choices": [
+     {
+      "text": "Nothing. 11% is better than 8%.",
+      "reply": "It's more money, if it comes. But a nightclub can fail badly, so its owners should want more from it than from a store. 11% may not be enough.",
+      "correct": false
+     },
+     {
+      "text": "It may refuse a good store and open a bad club.",
+      "reply": "Right. 8% can be plenty for a calm store, and 11% too little for a risky club. Do that for years, and the company fills up with risky ideas.",
+      "correct": true
+     },
+     {
+      "text": "It should ask for 11% from every idea.",
+      "reply": "Then it would refuse every calm, good store. A bar that's too high is as wrong as one that's too low. Each idea needs its own.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can judge a project by its own risk, and spot when one number for everything leads you astray.",
+   "notes": "What Disney's owners need in each business, November 2013 (safe rate 2.75% + beta x 5.76%): television 9.07%, parks 7.09%, movies 9.92%, toys and shops 9.55%, games 11.61%, all of Disney 8.52%. The 9.5% movie is his own example. In the talk he compares it with television by mistake; his slide says movies, and only that fits (television needs 9.1%). The clip starts after that slip. Two lessons ago Disney's number was about 10%, from the share-price beta of 1.25. The bottom-up beta is 1.00. He split Disney's $16 billion of debt between the businesses by the assets each one has. His warning: with one number for everything, the safe businesses pay for the risky ones and shrink. Most companies still do it.",
+   "clip": {
+    "video_id": "rcVCKoJFjhk",
+    "start": 939,
+    "end": 1008,
+    "title": "Session 10: Estimating Hurdle Rates - Bottom up Betas"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Take their debt out, then put yours in",
+   "text": "Each movie company has borrowed a different amount, and borrowing pushes a beta up. So Prof. Damodaran takes the debt out first. That leaves the beta of making movies. When all of Disney's businesses are averaged, he puts Disney's own debt back in. That gives a beta of 1.00. The one measured from its share price was 1.25.",
+   "clip": {
+    "video_id": "rcVCKoJFjhk",
+    "start": 177,
+    "end": 234,
+    "title": "Session 10: Estimating Hurdle Rates - Bottom up Betas"
+   }
+  },
+  {
+   "title": "Not enough companies? Look further.",
+   "text": "Only two American theme park companies had shares Prof. Damodaran could measure: Six Flags and Cedar Point. So he went to Europe and Asia, and ended up with about 20. For television he counted Nielsen, which measures how many people are watching. His rule: if you've only found two, keep looking.",
+   "clip": {
+    "video_id": "rcVCKoJFjhk",
+    "start": 552,
+    "end": 641,
+    "title": "Session 10: Estimating Hurdle Rates - Bottom up Betas"
+   }
+  },
+  {
+   "title": "Disney is mostly television",
+   "text": "Most people would say Disney makes movies. By Prof. Damodaran's estimate for 2013, movies were only about 13% of what Disney was worth. Television was about half, because Disney owns ABC and ESPN. The theme parks were a third. So television does the most to set Disney's beta.",
+   "clip": {
+    "video_id": "rcVCKoJFjhk",
+    "start": 774,
+    "end": 805,
+    "title": "Session 10: Estimating Hurdle Rates - Bottom up Betas"
+   }
+  },
+  {
+   "title": "Worth counts more than sales",
+   "text": "Disney sold more than half as much in toys and shops as it did in movies. But a dollar of movie sales was worth far more, so Prof. Damodaran valued the toys and shops at only a sixth of the movies. He uses those values when he averages. A business that sells a lot and is worth little doesn't count for much.",
+   "clip": {
+    "video_id": "rcVCKoJFjhk",
+    "start": 713,
+    "end": 771,
+    "title": "Session 10: Estimating Hurdle Rates - Bottom up Betas"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "You split your savings equally between two shares. One has a beta of 0.6 and the other 1.4. What's the beta of your savings?",
+   "choices": [
+    {
+     "text": "2.0",
+     "reply": "That adds them together. Owning both can't make your money swing harder than the jumpier one does alone. You want the average.",
+     "correct": false
+    },
+    {
+     "text": "1.4",
+     "reply": "That would be true if all your money were in the jumpy one. Half of it is in the calm one, and that steadies the whole.",
+     "correct": false
+    },
+    {
+     "text": "1.0",
+     "reply": "Right. With the same amount in each, it's halfway. The same sum works for a fund with hundreds of shares, or for a company with ten businesses.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A company makes movies and owns theaters. It has no debt, and its beta is 0.90. The theaters alone would be 1.00. It sells them and hands the cash to its owners. What happens to its beta?",
+   "choices": [
+    {
+     "text": "It stays at 0.90.",
+     "reply": "0.90 was the average of two different things. Take one of them away and the average has to move.",
+     "correct": false
+    },
+    {
+     "text": "It drops below 0.90.",
+     "reply": "Right. The theaters were pulling the average up, so the movies must sit below it. In Prof. Damodaran's version, movies are two thirds of the company, and the answer is 0.85.",
+     "correct": true
+    },
+    {
+     "text": "It rises to 1.00.",
+     "reply": "That's the beta of the part that left. What stays behind is the movies, and they were the calmer part.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "A steel company bought a software business last month. Software is now half of what it's worth. Five years of its share prices give a beta of 0.8. What's wrong with using that?",
+   "choices": [
+    {
+     "text": "You can't average steel and software.",
+     "reply": "They're very different, and you can still average them. Count each one by how much of the company it is.",
+     "correct": false
+    },
+    {
+     "text": "It describes a company that only made steel.",
+     "reply": "Right. The share prices are nearly all from before the deal. Average a steel beta and a software beta instead, and you get the company as it is today.",
+     "correct": true
+    },
+    {
+     "text": "Nothing. Five years is plenty to go on.",
+     "reply": "Five years would be plenty if the company hadn't changed. Nearly all of those prices come from the days before it bought the software.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Your friend measures one pizza chain and gets a beta of 0.5. She measures a second and gets 1.6. \"This is useless,\" she says. What do you tell her?",
+   "choices": [
+    {
+     "text": "She's right. If they disagree, none of them can be trusted.",
+     "reply": "Any one of them could be far off, that's true. But some are too high and others too low, and an average lets those mistakes cancel.",
+     "correct": false
+    },
+    {
+     "text": "Measure more of them. The average will settle down.",
+     "reply": "Right. One pizza chain's number can land almost anywhere. The average of thirty hardly moves when you add one more.",
+     "correct": true
+    },
+    {
+     "text": "Use the 1.6. It's safer to assume more risk.",
+     "reply": "Being careful sounds sensible. But a number that's too high makes you turn down good ideas. Better to get closer to the truth.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A boss holds every project up against the same 10%, whether it's safe or risky. What has the company turned into after ten years?",
+   "choices": [
+    {
+     "text": "A pile of risky projects, with few safe ones",
+     "reply": "Right. Safe projects rarely earn 10%, so they get turned down. Risky ones often promise more than 10%, so they get through, even when they should have had to clear 14%.",
+     "correct": true
+    },
+    {
+     "text": "A very safe company, because 10% is hard to reach",
+     "reply": "For a safe project it's hard to reach. For a risky one it's easy, so those are the ones that get in.",
+     "correct": false
+    },
+    {
+     "text": "A steady company, because everyone faced the same rule",
+     "reply": "One rule sounds fair. But 10% is too high for a safe project and too low for a risky one, so it keeps picking the wrong ones.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

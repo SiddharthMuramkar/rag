@@ -1,4 +1,4 @@
-"""Floor calibration sweep, Tier 1/Tier 2 gate validation, and calibration summary builder (§7.7)."""
+"""Floor calibration sweep, Tier 1/Tier 2 gate validation, and calibration summary builder."""
 
 from __future__ import annotations
 

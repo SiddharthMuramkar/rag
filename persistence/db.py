@@ -8,12 +8,16 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Literal
 
+from persistence.target import refuse_production_from_preview
+
 Dialect = Literal["sqlite", "postgres"]
 
 _SQLITE_INSERT_OR_RE = re.compile(
     r"\bINSERT\s+OR\s+(?:REPLACE|IGNORE|ABORT|FAIL|ROLLBACK)\b",
     re.IGNORECASE,
 )
+_CONNECT_TIMEOUT_S = 10
+_LOCK_TIMEOUT_S = 30
 _DOLLAR_TAG_RE = re.compile(r"\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$")
 
 
@@ -170,6 +174,7 @@ class Database:
     """Manages connections and transactions for SQLite (local/CI) or Postgres/Neon (production)."""
 
     def __init__(self, dsn: str = "sqlite:///data/diversified.db") -> None:
+        refuse_production_from_preview(dsn)
         self.dsn = dsn
         self.dialect = _detect_dialect(dsn)
         self._memory_conn: sqlite3.Connection | None = None
@@ -198,7 +203,18 @@ class Database:
             return self._open_sqlite(_sqlite_path(self.dsn)), True
         import psycopg
 
-        return psycopg.connect(self.dsn), True
+        if "connect_timeout" in self.dsn:
+            return psycopg.connect(self.dsn), True
+        # Without a limit, a database that does not answer would hold a request until the platform kills it.
+        return psycopg.connect(self.dsn, connect_timeout=_CONNECT_TIMEOUT_S), True
+
+    def is_unreachable(self, exc: BaseException) -> bool:
+        """Return True when an error means the server could not be reached, not that a query was wrong."""
+        if self.dialect != "postgres":
+            return False
+        import psycopg
+
+        return isinstance(exc, psycopg.OperationalError)
 
     @contextmanager
     def transaction(self) -> Iterator[Connection]:
@@ -228,6 +244,20 @@ class Database:
         finally:
             if should_close:
                 raw.close()
+
+    @contextmanager
+    def one_at_a_time(self, task: str) -> Iterator[None]:
+        """Let one process at a time run a task on a shared server; the others wait here, up to a limit.
+
+        A SQLite file belongs to one local process, so it needs no lock.
+        """
+        if self.dialect != "postgres":
+            yield
+            return
+        with self.transaction() as conn:
+            conn.execute(f"SET LOCAL lock_timeout = '{_LOCK_TIMEOUT_S}s'")
+            conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", (f"diversified.{task}",))
+            yield
 
     def close(self) -> None:
         if self._memory_conn is not None:

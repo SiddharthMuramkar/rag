@@ -206,24 +206,6 @@ class MisconceptionRepository:
             misconception_id, user_id=user_id, to_state="resolved", at=resolved_at, connection=connection
         )
 
-    def mark_concept_reviewed(
-        self,
-        *,
-        user_id: UserId,
-        concept_id: ConceptId,
-        updated_at: datetime | None = None,
-        connection: Connection | None = None,
-    ) -> int:
-        """Advance all active misconceptions for (user_id, concept_id) to reviewed."""
-        now_iso = _utc(updated_at).isoformat()
-        with nullcontext(connection) if connection is not None else self._db.transaction() as conn:
-            cursor = conn.execute(
-                "UPDATE misconception_ledger SET state = 'reviewed', updated_at = ? "
-                "WHERE user_id = ? AND concept_id = ? AND state = 'active'",
-                (now_iso, user_id, concept_id),
-            )
-            return int(cursor.rowcount or 0)
-
     def resolve_for_concept(
         self,
         *,

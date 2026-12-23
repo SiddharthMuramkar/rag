@@ -1,0 +1,555 @@
+{
+ "session_id": "session.1_06a_financial_ratios_illustrations",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Can Peloton grow its way out of a loss?",
+   "concept_ids": [
+    "concept.accounting_ratios",
+    "concept.cogs_and_gross_margin"
+   ],
+   "opening": [
+    "In 2019, investors said Peloton, the exercise bike company, was worth about $8 billion. Yet it lost $22 on every $100 it sold. What did they see?",
+    "After making the bikes, Peloton had $42 of every $100 left. That's its **gross margin**. Ads, shops and offices then took $64. What's left then is the **operating margin**. But an office doesn't have to double when sales do. As a what-if, sell more bikes."
+   ],
+   "simpler": "A teacher spends all Sunday preparing one lesson. With one class of ten, that's a lot of work for each kid. Give the same lesson to five classes and it's hardly any. But if every new class needs its own Sunday, teaching more classes doesn't help at all.",
+   "scene": {
+    "title": "What Peloton keeps from every $100 it sells",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "times",
+      "label": "How many times 2019's sales",
+      "min": 1.0,
+      "max": 5.0,
+      "step": 0.5,
+      "start": 1.0,
+      "fmt": "x"
+     },
+     {
+      "type": "pick",
+      "id": "run",
+      "label": "Ads, shops and offices",
+      "options": [
+       {
+        "value": "stay",
+        "label": "Cost the same"
+       },
+       {
+        "value": "grow",
+        "label": "Grow with sales"
+       }
+      ],
+      "start": "stay"
+     }
+    ],
+    "values": [
+     {
+      "id": "kept",
+      "formula": "100*383.6/915-100*585.8/915/if(run==\"stay\",times,1)"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Peloton's sales, compared with 2019",
+      "lo": "1",
+      "hi": "5",
+      "fmt": "x"
+     },
+     "y": {
+      "label": "Kept from every $100",
+      "lo": "-32",
+      "hi": "70",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "Kept from every $100",
+       "y": "100*383.6/915-100*585.8/915/if(run==\"stay\",x,1)",
+       "tone": "blue",
+       "dashed": false,
+       "fill": true
+      }
+     ],
+     "dots": [
+      {
+       "x": "times",
+       "line": 0,
+       "label": "{kept|$}"
+      }
+     ],
+     "zones": [],
+     "line": {
+      "value": "100*383.6/915",
+      "label": "After making the bikes: $42"
+     },
+     "drag": "times"
+    },
+    "say": [
+     {
+      "when": "run==\"grow\"",
+      "text": "If running costs keep up with sales, growth fixes nothing. **From 2018 to 2019 they grew even faster.**"
+     },
+     {
+      "when": "times==1",
+      "text": "Making the bikes leaves $42 of every $100. Running the company takes $64, so **Peloton loses $22**."
+     },
+     {
+      "when": "kept<0",
+      "text": "The same offices now serve more buyers. The loss is down to **{0-kept|$} on every $100**."
+     },
+     {
+      "when": "times>=5",
+      "text": "Even at five times the size it keeps {kept|$}. It can **never get past $42**, what's left after making the bikes."
+     },
+     {
+      "text": "**Peloton pays its way.** With sales that big, it would keep {kept|$} of every $100."
+     }
+    ],
+    "task": {
+     "text": "Sell enough bikes for Peloton to stop losing money.",
+     "done": "kept>=0"
+    }
+   },
+   "question": {
+    "prompt": "A company that delivers dinners loses $10 on every $100 it sells. \"Once we're three times as big, we'll be rich,\" says the boss. What do you ask first?",
+    "choices": [
+     {
+      "text": "How long will it take to get three times as big?",
+      "reply": "Good to know, if growing helps. First find out whether it does. Switch the picture to costs that grow with sales and see what being big is worth.",
+      "correct": false
+     },
+     {
+      "text": "Do you have enough cash to last until then?",
+      "reply": "It may run out, so you'd ask that too. But if each dinner leaves almost nothing, more cash only means more losses. Start with one dinner.",
+      "correct": false
+     },
+     {
+      "text": "What's left after you cook and deliver each dinner?",
+      "reply": "Right. If that's $40, growth can pay for the ads and offices. If it's $5, there's almost nothing to pay them with, however big the company gets.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can look at a company that's losing money and say whether growing could fix it.",
+   "notes": "Peloton, year to June 2019 ($ millions): sales 915.0; making things 531.4; running costs 585.8; operating loss 202.3. So a 41.9% gross margin and a -22.1% operating margin. An earlier lesson's $21 is the loss after interest and other income. His slide uses its 2017 column (33.8% and -32.3%); same story. Its shares were worth $8.1 billion on his slide. The what-if keeps making costs at $58 of every $100. With running costs stuck at 585.8 it breaks even at 1.53 times the sales. In fact running costs went from 237.1 to 585.8 in a year, while sales went from 435.0 to 915.0. His point in Session 6: a big gap between the two margins means profit can improve fast, if running costs grow more slowly than sales.",
+   "clip": {
+    "video_id": "ZXXF-rSaE9E",
+    "start": 231,
+    "end": 279,
+    "title": "Session 6: Financial Ratios"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Who does more with $100, Coca-Cola or Netflix?",
+   "concept_ids": [
+    "concept.roe_and_roic",
+    "concept.accounting_ratios"
+   ],
+   "opening": [
+    "Coca-Cola kept $27 of every $100 it sold in 2019, before tax. Netflix kept $13. So is Coca-Cola twice as good with money? That depends on how much each one sells.",
+    "Put $100 into each business and count up a year of sales. Guess the winner first.",
+    "A part of every sale is kept. What's been kept by the end is the return on capital, what the $100 makes in a year."
+   ],
+   "simpler": "On the history test, Ana answers six questions slowly and gets ten points for each. Ben races through twenty and gets three points for each. Both end up with 60. One gets a lot from each question. The other gets a little from a lot of them.",
+   "scene": {
+    "title": "What has each $100 made so far?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "sold",
+      "label": "Sales counted for each company",
+      "min": 0.0,
+      "max": 171.0,
+      "step": 1.0,
+      "start": 40.0,
+      "fmt": "$",
+      "stops": [
+       0.0,
+       10.0,
+       20.0,
+       30.0,
+       40.0,
+       50.0,
+       60.0,
+       71.0,
+       80.0,
+       90.0,
+       100.0,
+       110.0,
+       120.0,
+       130.0,
+       140.0,
+       150.0,
+       160.0,
+       171.0
+      ]
+     }
+    ],
+    "values": [
+     {
+      "id": "coke",
+      "formula": "10086/37266*min(sold,100*37266/52170)"
+     },
+     {
+      "id": "flix",
+      "formula": "2605/20156*min(sold,100*20156/11805)"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Coca-Cola",
+       "value": "coke",
+       "tone": "green",
+       "note": "{min(sold,71.4)|$} sold"
+      },
+      {
+       "label": "Netflix",
+       "value": "flix",
+       "tone": "green",
+       "note": "{min(sold,170.7)|$} sold"
+      }
+     ],
+     "fmt": "$",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "sold==0",
+      "text": "Nothing counted yet. **Who will end up with the most?**"
+     },
+     {
+      "when": "sold>=171",
+      "text": "Netflix sold $171 for every $100 put in, and kept **$22, the most**. Coca-Cola ran out of sales at $71."
+     },
+     {
+      "when": "flix>coke",
+      "text": "**Netflix passes Coca-Cola.** It keeps only $13 of every $100 it sells, but it sells so much more."
+     },
+     {
+      "when": "sold>=71",
+      "text": "That's all Coca-Cola sells in a year for every $100. It kept **$19**. Netflix is at {flix|$} and still going."
+     },
+     {
+      "text": "Count {sold|$} of sales for each. Coca-Cola has kept {coke|$} and Netflix {flix|$}. **Coca-Cola is way ahead.**"
+     }
+    ],
+    "task": {
+     "text": "Count the whole year of sales. Who ends up on top?",
+     "done": "sold>=171"
+    }
+   },
+   "question": {
+    "prompt": "A clothing chain used to make $20 a year on every $100 put into it. Now it makes half that. It still keeps the same part of every sale. What went wrong?",
+    "choices": [
+     {
+      "text": "It costs more to make the clothes.",
+      "reply": "That would hurt, and you'd see it in what it keeps from each sale. That hasn't changed. Look at the other half of the sum.",
+      "correct": false
+     },
+     {
+      "text": "It sells less for every $100 put in.",
+      "reply": "Right. What it keeps from a sale hasn't changed, so the trouble is on the other side. Maybe it opened stores that stand half empty. You'd look there first.",
+      "correct": true
+     },
+     {
+      "text": "It's a smaller company than it was.",
+      "reply": "It might be. But a small company can make $20 on every $100 too. Something changed in how hard each dollar works.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say how a company makes its return: by keeping more of each sale, or by selling more.",
+   "notes": "All from his slides, 2019. Sales per dollar of invested capital: Coca-Cola 37,266/52,170 = 0.71; Netflix 20,156/11,805 = 1.71. Operating margin: 27.1% and 12.9%. Multiply: 19.3% and 22.1% before tax, 16.1% and 20.0% after. Invested capital is owners' equity plus debt minus cash, a year earlier. His slide also gives Toyota 0.93 and 7.6%, a low answer to both questions, but it leaves out 4.25 trillion yen of loans falling due that year; with them it's 0.82 and 6.7%. He says high returns usually mean something keeps rivals out (a brand, a patent); Toyota may be in a much more competitive business. He calls 1.71 'not a high number': some businesses reach 5, 7 or 10. A drug company's return looks better than it is, because research is missing.",
+   "clip": {
+    "video_id": "pL2wIDWXN68",
+    "start": 407,
+    "end": 458,
+    "title": "Session 6A: Financial Ratios (Examples)"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Is Netflix drowning in debt? It depends who you ask",
+   "concept_ids": [
+    "concept.debt_vs_equity",
+    "concept.accounting_ratios"
+   ],
+   "opening": [
+    "Of every $100 that lenders and owners had in Netflix in 2019, $66 was borrowed. That sounds like drowning. Yet people kept buying its shares.",
+    "The accounts say the owners' part of Netflix is worth $7.6 billion: what they put in, plus profits kept. That's its book value. In 2020 the stock market priced all its shares at $216 billion. That's its **market value**. Ask each how much of Netflix is borrowed. Then try Toyota."
+   ],
+   "simpler": "A photo from first grade says you're four feet tall. Stand your five-foot friend next to that photo and she looks like a giant. Stand her next to you today and she doesn't. The photo was right on the day it was taken. You've grown since.",
+   "scene": {
+    "title": "How much of the company is borrowed money?",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "who",
+      "label": "Which company?",
+      "options": [
+       {
+        "value": "flix",
+        "label": "Netflix"
+       },
+       {
+        "value": "toyota",
+        "label": "Toyota"
+       }
+      ],
+      "start": "flix"
+     },
+     {
+      "type": "pick",
+      "id": "by",
+      "label": "Who do you ask?",
+      "options": [
+       {
+        "value": "books",
+        "label": "The accounts"
+       },
+       {
+        "value": "market",
+        "label": "The stock market"
+       }
+      ],
+      "start": "books"
+     }
+    ],
+    "values": [
+     {
+      "id": "owed",
+      "formula": "round(100*if(who==\"flix\",14759/(14759+if(by==\"books\",7582,216350)),20552969/(20552969+if(by==\"books\",19348152,19753000))))"
+     }
+    ],
+    "view": {
+     "kind": "people",
+     "total": 100,
+     "groups": [
+      {
+       "label": "borrowed",
+       "count": "owed",
+       "tone": "amber"
+      },
+      {
+       "label": "the owners'",
+       "count": "100-owed",
+       "tone": "blue"
+      }
+     ],
+     "icon": "coin"
+    },
+    "say": [
+     {
+      "when": "who==\"flix\" and by==\"books\"",
+      "text": "The accounts say **$66 of every $100** in Netflix is borrowed. Would you lend it more?"
+     },
+     {
+      "when": "who==\"flix\"",
+      "text": "Same debt, but buyers say the owners' part is worth far more. **Only $6 of every $100** is borrowed."
+     },
+     {
+      "when": "by==\"books\"",
+      "text": "By its accounts, $52 of every $100 in Toyota is borrowed. **Now ask the stock market.**"
+     },
+     {
+      "text": "$51 of every $100, almost the same. The accounts and the stock market **agree** on what Toyota's owners have."
+     }
+    ],
+    "task": {
+     "text": "Ask the stock market about Netflix.",
+     "done": "who==\"flix\" and by==\"market\""
+    }
+   },
+   "question": {
+    "prompt": "A family hotel owes $2 million. Its accounts say the owners' part is worth $1 million, because they still show the building at its 1960 price. A buyer offers the family $10 million for that part. How deep in debt is the hotel?",
+    "choices": [
+     {
+      "text": "Very. It owes twice what the owners have.",
+      "reply": "By the accounts, that's true. But they're using a price from 1960. Do what you did with Netflix, and ask what someone would pay today.",
+      "correct": false
+     },
+     {
+      "text": "Not very. It owes $2 for every $10 of theirs.",
+      "reply": "Right. The building has gained value for sixty years and the accounts never noticed. The debt is the same $2 million. What changed is how much stands behind it.",
+      "correct": true
+     },
+     {
+      "text": "You can't know until the hotel is sold.",
+      "reply": "A sale would settle it. Until then, a real offer tells you far more about today than a price from 1960 does.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell when a scary debt number comes from old prices in the accounts.",
+   "notes": "All from his slide. Netflix ($ millions): debt 14,759 and owners' equity 7,582 at the end of 2019; 216,350 on the stock market when he made the slide in 2020 (28.5 times as much). Borrowed share: 14,759/22,341 = 66%, or 14,759/231,109 = 6.4%. Toyota (million yen): debt 20,552,969; equity 19,348,152 in the accounts, 19,753,000 on the market; so 51.5% or 51.0%. That equity is from a year earlier than the debt; with March 2020's own, it's 50.6%. For every dollar of equity he also quotes 195% and 7%, and 106% and 104%. He trusts the market more than the accountants on this one, and leaves debt at book value because for debt the two are close. Don't use his Coca-Cola debt ratios: the equity on that slide is really its invested capital.",
+   "clip": {
+    "video_id": "pL2wIDWXN68",
+    "start": 611,
+    "end": 670,
+    "title": "Session 6A: Financial Ratios (Examples)"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "The dark side of growth",
+   "text": "Growing sounds free. It isn't, because a company has to put money in before it can sell more. Netflix sells about $1.71 a year for every $1 put in. So another $1.71 of sales means finding another $1 first. Prof. Damodaran calls that the dark side of growth. It's why faster growth doesn't always make a company worth more.",
+   "clip": {
+    "video_id": "pL2wIDWXN68",
+    "start": 465,
+    "end": 504,
+    "title": "Session 6A: Financial Ratios (Examples)"
+   }
+  },
+  {
+   "title": "One good year can fool you",
+   "text": "Most ratios use last year's profit. If last year was unusually good, a company can look safer than it is. For a business that jumps up and down, Prof. Damodaran takes the average of about five years. A young company has no such history, so you have to picture what it might look like in a few years' time.",
+   "clip": {
+    "video_id": "pL2wIDWXN68",
+    "start": 887,
+    "end": 946,
+    "title": "Session 6A: Financial Ratios (Examples)"
+   }
+  },
+  {
+   "title": "Coca-Cola's scary number",
+   "text": "Coca-Cola makes enough to pay its interest almost 11 times over. Count the loans it had to pay back in 2019 too, and that cushion nearly vanishes. Should you worry? Prof. Damodaran doesn't. Loans come due in lumps, big one year and small the next. Find out what's inside a number before you let it scare you.",
+   "clip": {
+    "video_id": "pL2wIDWXN68",
+    "start": 813,
+    "end": 848,
+    "title": "Session 6A: Financial Ratios (Examples)"
+   }
+  },
+  {
+   "title": "Fifty ratios are noise",
+   "text": "When Prof. Damodaran sees a table with fifty ratios, he sees noise. His advice is to pick a few that suit the business and stick with them. Then use them to tell its story. What does it do well? What could hurt it? The numbers are about the past, but the story should be about what comes next.",
+   "clip": {
+    "video_id": "pL2wIDWXN68",
+    "start": 946,
+    "end": 1009,
+    "title": "Session 6A: Financial Ratios (Examples)"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Two young companies each lose $10 on every $100 they sell. An app maker has $80 left after making its product. A furniture maker has $15 left. Which one has more to gain from getting bigger?",
+   "choices": [
+    {
+     "text": "The furniture maker",
+     "reply": "Its running costs are smaller, only $25 of every $100. But each extra $100 of sales leaves only $15 to help pay them.",
+     "correct": false
+    },
+    {
+     "text": "The app maker",
+     "reply": "Right. Each extra $100 of sales leaves $80 to pay for ads and offices. A big gap between those two numbers means profit can climb fast as sales grow.",
+     "correct": true
+    },
+    {
+     "text": "Neither, because they lose the same amount",
+     "reply": "Today they do. What each new sale leaves behind is very different, and that's what growing changes.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "A courier has $8 left from every $100 after paying for drivers and fuel. Offices and ads take $30. Sales double, and the offices and ads cost the same as before. What happens?",
+   "choices": [
+    {
+     "text": "It loses twice as much on every $100.",
+     "reply": "The total could grow if every delivery lost money. Here each $100 of sales leaves $8, so spreading the offices over more sales helps a little.",
+     "correct": false
+    },
+    {
+     "text": "It starts to make money.",
+     "reply": "It gets closer. The $30 shrinks to $15 of every $100. But only $8 is left after drivers and fuel, so it's still short.",
+     "correct": false
+    },
+    {
+     "text": "It still loses money.",
+     "reply": "Right. The $30 is shared over twice the sales, so it's $15 of every $100. There's only $8 to pay it with.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "An art gallery keeps $40 of every $100 it sells, and sells $50 a year for every $100 put in. A bakery keeps $5 of every $100, and sells $400. Which makes more on the money put in?",
+   "choices": [
+    {
+     "text": "The bakery",
+     "reply": "Its money works fast, and $400 of sales is a lot. It keeps only $5 of each $100, though, so that comes to $20.",
+     "correct": false
+    },
+    {
+     "text": "The gallery",
+     "reply": "It keeps eight times as much of each sale. But $100 put into it brings in only $50 of sales, and $40 of every $100 of that is $20.",
+     "correct": false
+    },
+    {
+     "text": "It's a tie.",
+     "reply": "Right. Both make $20 a year on every $100 put in. The gallery does it with thick slices, and the bakery with fast ones.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Navistar, the truck maker, owed about $4.8 billion. Its accounts put the owners' part below zero. The stock market said that part was worth $3.2 billion. By the market's count, how much did it owe for every $1 of the owners'?",
+   "choices": [
+    {
+     "text": "$1.50",
+     "reply": "Right. $4.8 billion against $3.2 billion. That's a lot of debt. But people were paying real money for the owners' part, whatever the accounts said.",
+     "correct": true
+    },
+    {
+     "text": "$0.67",
+     "reply": "That's how much the owners had for every $1 of debt. Turn it around: debt first, then divide by their part.",
+     "correct": false
+    },
+    {
+     "text": "You can't say, because their part is below zero",
+     "reply": "By the accounts you can't, that's true. The stock market did put a price on it, though, and that's the count to use here.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "A company's share price drops by half. It hasn't borrowed anything new. You measure its debt against what its shares are worth. What happens to the part that's borrowed?",
+   "choices": [
+    {
+     "text": "It goes up.",
+     "reply": "Right. The debt didn't move, but the owners' part got smaller next to it. A falling share price can make a company look deeper in debt overnight.",
+     "correct": true
+    },
+    {
+     "text": "It goes down, because the company is worth less.",
+     "reply": "The company is worth less, but lenders are still owed every dollar. The whole loss came out of the owners' part.",
+     "correct": false
+    },
+    {
+     "text": "It stays the same, because the debt did.",
+     "reply": "The number of dollars it owes is the same. What you're comparing it with has shrunk, so debt is now a bigger part of the whole.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

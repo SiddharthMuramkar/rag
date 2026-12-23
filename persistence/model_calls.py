@@ -1,4 +1,4 @@
-"""Relational persistence for first-class model_calls observability records (§5.4, §10, §12)."""
+"""Relational persistence for first-class model_calls observability records."""
 
 from __future__ import annotations
 

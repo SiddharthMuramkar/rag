@@ -14,3 +14,9 @@ Diversified v2 keeps Damodaran's exact 163 core **Lessons** as the canonical 7-*
 - **Additive `core/domain/retrieval.py` schema evolution**: `Chunk` moves from scalar `session_id: SessionId | None` to `session_ids: list[SessionId]` (using Pinecone `$in` filtering alongside `concept_ids`), adds `"lab_guide"` to `SourceKind`, and adds `pedagogical_rung: Literal["intuition", "mechanics", "exhibit"]`; `Query` relaxes its upfront filter requirement for bounded tangent calls while preserving `_assert_not_postclass` (`postclass/` permanently excluded from Tutor RAG).
 - **Richer chunking & prompt budget**: Stage 2 shifts to 700–900 char sentence-bounded transcript windows with ~120-char overlap (1 slide = 1 chunk after VLM extraction) and `agent/prefetch.py` raises its excerpt cap from `360` to `950` chars (~700 tokens/turn in the volatile trailing user envelope), guarded by a new per-page slide coverage check in ingestion.
 - **Dual offline + live verification**: `RAGBOT_OFFLINE=1` stays deterministic on `InMemoryVectorStore` + `LexicalHybridReranker` for `./scripts/verify.sh`, while `eval/retrieval_eval.json` expands with a `>= 30`-case `beginner_unseen` holdout under runtime `session_ids` filters (zero case-specific regexes) plus pre-cutover `retrieval.cli eval --live` threshold calibration on Pinecone.
+
+## Amendment (December 2026): version 3 of the lessons
+
+Search now runs when a learner asks something, not before every turn. `classroom/passages.py` took over from `agent/prefetch.py`: it looks for at most 2.5 seconds, and the reply goes ahead without passages if search fails. When hosted search is slow, over its quota or down, the local index answers instead (`retrieval/fallback.py`).
+
+What still stands: everything about the index itself, the widening search, the strict difficulty limit, and keeping the practice labs' filings out of search.

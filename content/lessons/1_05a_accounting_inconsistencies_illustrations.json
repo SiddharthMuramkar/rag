@@ -1,0 +1,517 @@
+{
+ "session_id": "session.1_05a_accounting_inconsistencies_illustrations",
+ "steps": [
+  {
+   "step": 1,
+   "title": "You can cut this year's tax. Is it free money?",
+   "concept_ids": [
+    "concept.effective_vs_marginal_tax",
+    "concept.accrual_vs_cash"
+   ],
+   "opening": [
+    "Your clinic buys a $100,000 X-ray machine that should last five years. Your accounts count $20,000 of it a year. The tax office lets you count more of it now. A bigger cost means less profit, and less profit means less tax. But what about the later years?",
+    "Through it all, your accounts don't change. They show $35,000 of tax every year, 25% of your profit. That share is called the **effective tax rate**."
+   ],
+   "simpler": "You owe your sister $35, and you promise her $7 a day for five days. On day one you talk her down to $3. Now it's $8 a day for the next four. Day one felt like a win. By day five you've paid $35, the same as before.",
+   "scene": {
+    "title": "Your clinic's tax for the next five years",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "early",
+      "label": "Machine cost counted in year 1",
+      "min": 20000.0,
+      "max": 100000.0,
+      "step": 16000.0,
+      "start": 20000.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "first",
+      "formula": "0.25*(160000-early)"
+     },
+     {
+      "id": "later",
+      "formula": "0.25*(160000-(100000-early)/4)"
+     }
+    ],
+    "view": {
+     "kind": "timeline",
+     "count": "5",
+     "first": 1,
+     "value": "if(i==1,first,later)",
+     "tone": "red",
+     "fmt": "$",
+     "unit": "Year",
+     "total_label": "Tax over all five years"
+    },
+    "say": [
+     {
+      "when": "early==20000",
+      "text": "Count the machine evenly, as your accounts do, and the tax is **$35,000 every year**."
+     },
+     {
+      "when": "early>=100000",
+      "text": "$20,000 less in year 1, then $5,000 more in each of the next four. **The total never moved.**"
+     },
+     {
+      "text": "You pay {35000-first|$} less in year 1, **and {later-35000|$} more in each of the next four.**"
+     }
+    ],
+    "task": {
+     "text": "Cut year 1's tax as far as it goes. What happens to the others?",
+     "done": "early>=100000"
+    }
+   },
+   "question": {
+    "prompt": "In 2019 the bank HSBC showed $4.6 billion of tax in its accounts and paid $2.3 billion. It broke no rules. What would you expect in the years ahead?",
+    "choices": [
+     {
+      "text": "It goes on paying about half every year",
+      "reply": "It did pay half, so that's how it looks. But tax that's shown and not paid usually comes due later. Slide the cost to $100,000 and look at years 2 to 5.",
+      "correct": false
+     },
+     {
+      "text": "Some years when it pays more than it shows",
+      "reply": "Right. The rest was put off, so it's still waiting. HSBC's balance sheet agrees: the tax it had yet to pay grew by about $2.2 billion that year. Tax put off for years is called deferred tax.",
+      "correct": true
+     },
+     {
+      "text": "It pays exactly what it shows from now on",
+      "reply": "That would be tidy. But half of 2019's tax is still unpaid, and it has to land in some later year. In that year it pays more than it shows.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can explain why the tax a company shows and the tax it pays don't match, and what to expect next.",
+   "notes": "Invented: the clinic's $160,000 a year before the machine, taxed at 25%. In the accounts: profit 140,000, tax 35,000. Counted all at once: 60,000 x 25% = 15,000, then 40,000 for four years. Both add up to 175,000, the number above the bars. Counting it early is called accelerated depreciation, and two sets of books are legal. HSBC, $ millions, from his slides: tax 4,639 on profit of 13,347 (34.8%), paid 2,267; tax still to pay (current plus deferred) went from 3,337 to 5,525. His cash taxes for Netflix (289) and Coca-Cola don't match their reports, so they're left out. He expects a company that saved tax in the past to pay more later. One that keeps buying machines can keep putting tax off.",
+   "clip": {
+    "video_id": "o4_GwR_6jR4",
+    "start": 164,
+    "end": 262,
+    "title": "Session 5A: Accounting Inconsistencies (Examples)"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Some debts hide in the small print",
+   "concept_ids": [
+    "concept.rd_and_lease_capitalization",
+    "concept.debt_vs_equity"
+   ],
+   "opening": [
+    "Nordstrom, a chain of clothing stores, showed $2.7 billion of debt in early 2019. A year later it showed $4.8 billion, and its loans hadn't grown. The rule had changed. Rent it had signed for now counts.",
+    "At the end of 2019, Netflix had signed to pay for years of shows and films.",
+    "No rule calls those promises debt, so they sit in the small print. They still have to be paid."
+   ],
+   "simpler": "\"I've no homework tomorrow,\" says your son. Then you open his planner. A science poster is due in two weeks and a history project in four, and he's promised to paint the set for the school play. Nothing is due tomorrow, and his whole month is taken.",
+   "scene": {
+    "title": "How much does Netflix really have to pay?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "ahead",
+      "label": "How many years ahead do you look?",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "yr"
+     }
+    ],
+    "values": [
+     {
+      "id": "loans",
+      "formula": "14.8e9"
+     },
+     {
+      "id": "signed",
+      "formula": "1e9*at([0,8.5,12.6,16.8,17.8,18.8],ahead)"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "What it calls debt",
+       "parts": [
+        {
+         "label": "Loans",
+         "value": "loans",
+         "tone": "amber"
+        }
+       ]
+      },
+      {
+       "label": "What it has to pay",
+       "parts": [
+        {
+         "label": "Signed for shows",
+         "value": "signed",
+         "tone": "violet"
+        },
+        {
+         "label": "Loans",
+         "value": "loans",
+         "tone": "amber"
+        }
+       ]
+      }
+     ],
+     "fmt": "$big",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "ahead==0",
+      "text": "Netflix borrowed **$14.8 billion**, and that's all it calls debt. The shows it has signed for aren't in there."
+     },
+     {
+      "when": "ahead==1",
+      "text": "The next year of shows adds **$8.5 billion**. It's signed, so it has to be paid."
+     },
+     {
+      "when": "ahead==2",
+      "text": "Two years of shows come to $12.6 billion. **That's getting close to its loans.**"
+     },
+     {
+      "when": "ahead==3",
+      "text": "Three years of shows cost **more than everything it borrowed**. What it has to pay has more than doubled."
+     },
+     {
+      "when": "ahead==5",
+      "text": "Five years ahead, it has **$33.6 billion** to pay. It calls less than half of that debt."
+     },
+     {
+      "text": "It has signed for {signed|$big} of shows, on top of its loans. That's **{loans+signed|$big}** to pay."
+     }
+    ],
+    "task": {
+     "text": "Look ahead until the promises outgrow the loans.",
+     "done": "signed>loans"
+    }
+   },
+   "question": {
+    "prompt": "You're adding up everything a carmaker will have to pay. You already have its loans. Which of these goes on the list too?",
+    "choices": [
+     {
+      "text": "A five-year contract to buy steel",
+      "reply": "Right. If car sales collapse, the steel still has to be paid for. Prof. Damodaran puts promises like this one next to the loans.",
+      "correct": true
+     },
+     {
+      "text": "Its plan to open 50 showrooms in five years",
+      "reply": "It's a big number, and it may well happen. But nobody can make the company open them. If sales drop, it drops the plan.",
+      "correct": false
+     },
+     {
+      "text": "The wages it will pay next year",
+      "reply": "It will pay wages, that's true. But if it makes fewer cars it can hire fewer people. A signed promise doesn't shrink like that.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can add a company's hidden promises to its debts and see what it really has to pay.",
+   "notes": "Netflix, end of 2019, $ billions, from his slide: long-term debt 14.76. Signed for content: 8.48 due within a year, 8.35 in years two and three, 2.04 in years four and five, 0.62 later, 19.49 in all. Like him, we split the second amount in half between its two years, and do the same with the third. It's a plain total, not brought back to today's value. About 7.7 of it is on the balance sheet as content liabilities, not debt; the rest is only in the footnotes. Nordstrom, $ millions: long-term debt 2,677 in February 2019 and 2,676 a year later; lease debt 2,119; together 4,795. He says any signed promise is debt in effect, and that the rules for these others vary from company to company.",
+   "clip": {
+    "video_id": "o4_GwR_6jR4",
+    "start": 602,
+    "end": 684,
+    "title": "Session 5A: Accounting Inconsistencies (Examples)"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "How long does research help? Zero is a guess too.",
+   "concept_ids": [
+    "concept.rd_and_lease_capitalization",
+    "concept.roe_and_roic"
+   ],
+   "opening": [
+    "One year the drug company Amgen made about $23 on every $100 its owners had in it. That looks superb. They had also paid for ten years of research, though, and the accounts left it out of that $100.",
+    "How long does a year's research keep helping? The accounts count it as gone the day it's paid for. That's like saying zero years. Slide to a number you believe, and see which bar grows most."
+   ],
+   "simpler": "A boy gets 95 on a math test and says he only studied for one evening. He must be a genius. Then you hear he's had a tutor every week for two years. He's still good at math, but there's no magic in it. You may not know how many hours to count. Zero is the worst guess.",
+   "scene": {
+    "title": "What did Amgen make on every $100?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "years",
+      "label": "Years research keeps helping",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "yr"
+     }
+    ],
+    "values": [
+     {
+      "id": "spent",
+      "formula": "[3030,3266,3366,2314,2028,1655,1117,864,845,823,663]"
+     },
+     {
+      "id": "pile",
+      "formula": "each(n,0,10,17869+if(n==0,0,sum(each(k,0,10,at(spent,k)*max(1-k/max(n,1),0)))))"
+     },
+     {
+      "id": "made",
+      "formula": "each(n,0,10,4196+3030-if(n==0,3030,sum(each(k,1,10,if(k<=n,at(spent,k),0)))/max(n,1)))"
+     },
+     {
+      "id": "per",
+      "formula": "each(n,0,10,100*at(made,n)/at(pile,n))"
+     },
+     {
+      "id": "now",
+      "formula": "at(per,years)"
+     },
+     {
+      "id": "money",
+      "formula": "100*at(pile,years)/17869"
+     },
+     {
+      "id": "gain",
+      "formula": "100*at(made,years)/17869"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Owners' money",
+       "value": "100",
+       "tone": "blue"
+      },
+      {
+       "label": "Made in a year",
+       "value": "100*4196/17869",
+       "tone": "green"
+      },
+      {
+       "label": "Owners' money",
+       "value": "money",
+       "tone": "blue"
+      },
+      {
+       "label": "Made in a year",
+       "value": "gain",
+       "tone": "green"
+      }
+     ],
+     "fmt": "$",
+     "groups": [
+      {
+       "label": "In the accounts",
+       "count": 2
+      },
+      {
+       "label": "With research counted",
+       "count": 2
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "years==0",
+      "text": "The accounts say research helps for zero years. Amgen seems to make **{now|$} on every $100**."
+     },
+     {
+      "when": "years==10",
+      "text": "The professor's pick: {gain|$} made on {money|$}. That's **{now|$} on every $100**. Good, but no longer superb."
+     },
+     {
+      "when": "years==1",
+      "text": "{gain|$} made on {money|$}. That's **{now|$} on every $100**. Will it keep dropping?"
+     },
+     {
+      "text": "{gain|$} made on {money|$}, so **$17 or $18 on every $100**. Try another number. Only zero is far off."
+     }
+    ],
+    "task": {
+     "text": "Slide to ten years, the professor's pick for medicines.",
+     "done": "years==10"
+    }
+   },
+   "question": {
+    "prompt": "Two drug companies each seem to make $30 a year on every $100 of their owners' money. One has spent the same large sum on research every year for 15 years. The other does none. Count research as you did for Amgen. What changes?",
+    "choices": [
+     {
+      "text": "The first one's $30 drops. The other's stays.",
+      "reply": "Right. Years of research were missing from the first one's $100, so its $30 looked better than it was. The second had nothing missing, so its $30 holds up.",
+      "correct": true
+     },
+     {
+      "text": "The first one's $30 rises. The other's stays.",
+      "reply": "Research should pay off, so that's a fair hope. But counting it adds years of spending to the $100 its owners have in it. Slide Amgen away from zero and watch the owners' money.",
+      "correct": false
+     },
+     {
+      "text": "Both drop by about the same.",
+      "reply": "The rule is the same for both. But the second company has no research to put back, so nothing was missing from its $100.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can put research back into a company's numbers and see whether it still looks as good.",
+   "notes": "From his slide ($ millions; he valued Amgen about 12 years before this 2020 lecture). Net income 4,196; owners' equity 17,869; so 23.5%. Research this year was 3,030, and 663 to 3,366 in each of the ten years before. At ten years, 13,284 is still working and 1,694 is used up this year. So profit is 4,196 + 3,030 - 1,694 = 5,532, equity 31,153, return 17.8%. The bars divide everything by 178.69. The other years are our sums, done the same way: 19.0% at one year, then 17.3% to 17.8%. He says 9, 10 or 12 makes little difference, and zero is an assumption too. He uses 2 years for small software companies, 3 to 5 for technology with hardware, 10 for medicines. Profit doesn't always rise; it depends on whether research is growing.",
+   "clip": {
+    "video_id": "o4_GwR_6jR4",
+    "start": 769,
+    "end": 832,
+    "title": "Session 5A: Accounting Inconsistencies (Examples)"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Where the extra $2.1 billion came from",
+   "text": "Nordstrom had signed for $2.7 billion of rent. Only $2.1 billion went on its page as debt, because rent due years from now counts for less than rent due today. On the other side of the page, the right to use those stores now counts as something it has. The owners' profit doesn't change, and neither does the tax.",
+   "clip": {
+    "video_id": "o4_GwR_6jR4",
+    "start": 442,
+    "end": 602,
+    "title": "Session 5A: Accounting Inconsistencies (Examples)"
+   }
+  },
+  {
+   "title": "Promises of shares pile up",
+   "text": "By the end of 2019, people at Netflix held rights to buy almost 21 million of its shares, at about $124 each on average. Many of those rights were years old, from when the price was much lower. They sit in the small print, and they'll shrink everyone else's slice when they're used.",
+   "clip": {
+    "video_id": "o4_GwR_6jR4",
+    "start": 1113,
+    "end": 1190,
+    "title": "Session 5A: Accounting Inconsistencies (Examples)"
+   }
+  },
+  {
+   "title": "Share prices hardly noticed",
+   "text": "In 2019, accountants made a big announcement: leases count as debt. They seemed to expect a shock, and nothing much happened. Investors had been counting leases for decades, Prof. Damodaran says. He thinks they already treat research as an investment too, whatever the accounts say.",
+   "clip": {
+    "video_id": "o4_GwR_6jR4",
+    "start": 1282,
+    "end": 1321,
+    "title": "Session 5A: Accounting Inconsistencies (Examples)"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A company makes $200 million before tax. Its accounts show $30 million of tax, and it paid $50 million that year. What's its effective tax rate?",
+   "choices": [
+    {
+     "text": "25%",
+     "reply": "That's what it paid, as a share of its profit, and it's worth knowing too. The effective rate goes by the tax in the accounts.",
+     "correct": false
+    },
+    {
+     "text": "15%",
+     "reply": "Right. The effective rate goes by the accounts: $30 million out of $200 million. Some of the $50 million it paid belongs to other years.",
+     "correct": true
+    },
+    {
+     "text": "40%",
+     "reply": "That adds the two together, so some of the tax is counted twice. The effective rate uses only the $30 million in the accounts.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A company gets a one-time refund, so its accounts show a tax rate of minus 5% this year. You're guessing its profit after tax for next year. Which rate would you use?",
+   "choices": [
+    {
+     "text": "The rate it pays in a normal year",
+     "reply": "Right. A refund like that won't come every year. Prof. Damodaran says the same about Dr. Reddy's, a drug maker in India: he wouldn't carry its negative rate forward.",
+     "correct": true
+    },
+    {
+     "text": "Minus 5%, because it's the latest number",
+     "reply": "The latest number is usually a fair start. This one has a refund inside it that won't be there next year.",
+     "correct": false
+    },
+    {
+     "text": "Zero, because it clearly doesn't pay tax",
+     "reply": "It didn't show any this year. Most years it does, and next year it probably will.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A sports channel has $1 billion of loans. It has also signed to pay $600 million for tennis matches over the next three years. It asks your bank for a new loan. How much does it already have to pay?",
+   "choices": [
+    {
+     "text": "$1.6 billion",
+     "reply": "Right. The matches are paid for whether anyone watches or not, so they belong next to the loans.",
+     "correct": true
+    },
+    {
+     "text": "$1 billion",
+     "reply": "That's what it borrowed. Look at what it has signed as well. Those matches have to be paid for in good years and bad.",
+     "correct": false
+    },
+    {
+     "text": "It depends on how many people watch.",
+     "reply": "That decides how much comes in. What has to go out is already signed.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "In one year Google spent about $26 billion on research. Say research helps Google for three years. Then this year's slice of its older research comes to about $17 billion. What happens to its profit if you count it that way?",
+   "choices": [
+    {
+     "text": "It goes up by about $9 billion.",
+     "reply": "Right. Put back the $26 billion, then take off the $17 billion slice. The rest of this year's research is still at work, so it isn't a cost yet.",
+     "correct": true
+    },
+    {
+     "text": "It goes down by about $17 billion.",
+     "reply": "The $17 billion does come off. But the $26 billion that was counted as gone goes back in first.",
+     "correct": false
+    },
+    {
+     "text": "It goes up by about $26 billion.",
+     "reply": "That puts this year's research back and forgets the older research. A slice of that is used up this year, and it's a real cost.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "A software company seems to make $60 a year on every $100 of its owners' money. Before you get excited, what would you check?",
+   "choices": [
+    {
+     "text": "Whether its customers are paying too much",
+     "reply": "They might be, and that could end one day. But first check the $100. It may leave out the most valuable thing the company has.",
+     "correct": false
+    },
+    {
+     "text": "Whether its research is being left out",
+     "reply": "Right. If years of research aren't counted, the $100 is too small, and anything looks great next to a number that's too small.",
+     "correct": true
+    },
+    {
+     "text": "Whether it sells more than its rivals do",
+     "reply": "Selling more could explain a bigger profit. It doesn't tell you whether the $100 underneath is right, and that's where years of research go missing.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

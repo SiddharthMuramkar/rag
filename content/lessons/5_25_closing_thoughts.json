@@ -1,0 +1,531 @@
+{
+ "session_id": "session.5_25_closing_thoughts",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Every price asks you to believe a story",
+   "concept_ids": [
+    "concept.narrative_and_numbers",
+    "concept.sensitivity_and_value_drivers"
+   ],
+   "opening": [
+    "In the first lesson you fell for a lake hotel. It makes $45,000 a year, and its owner wants $650,000. You nudged your guesses until that looked fair.",
+    "Now try it backwards. Take the price, and ask which story it needs. Each bar is one story about the next ten years.",
+    "A good valuation, says Prof. Damodaran, tells a story and turns it into numbers. Which of these stories can pay for the price?"
+   ],
+   "simpler": "A man wants $1,000 for his outdoor movie screen. It makes $50 a week, so you'd need 20 weeks to get your money back. Summer lasts 12. That price only makes sense if people will sit in the snow to watch movies. Do you believe that?",
+   "scene": {
+    "title": "A lake hotel for sale, and four stories about it",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "price",
+      "label": "What the owner asks",
+      "min": 250000.0,
+      "max": 1000000.0,
+      "step": 50000.0,
+      "start": 650000.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "New rival",
+       "value": "round((growing(45000,(0-0.1),10%,10)+pv(perp(45000*(1+(0-0.1))^9,10%,0),10%,10))/10000)*10000",
+       "tone": "blue",
+       "note": "shrinks 10%"
+      },
+      {
+       "label": "Same guests",
+       "value": "round((growing(45000,0,10%,10)+pv(perp(45000*(1+0)^9,10%,0),10%,10))/10000)*10000",
+       "tone": "blue",
+       "note": "no growth"
+      },
+      {
+       "label": "Word spreads",
+       "value": "round((growing(45000,0.04,10%,10)+pv(perp(45000*(1+0.04)^9,10%,0),10%,10))/10000)*10000",
+       "tone": "blue",
+       "note": "grows 4%"
+      },
+      {
+       "label": "Best on the lake",
+       "value": "round((growing(45000,0.1,10%,10)+pv(perp(45000*(1+0.1)^9,10%,0),10%,10))/10000)*10000",
+       "tone": "blue",
+       "note": "grows 10%"
+      }
+     ],
+     "fmt": "$big",
+     "line": {
+      "value": "price",
+      "label": "The price"
+     },
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "price<=250000",
+      "text": "Even if a rival opens next door, the hotel is worth this much. **Every story here pays for it.**"
+     },
+     {
+      "when": "price<=450000",
+      "text": "At {price|$}, it only has to keep the guests it has. **That's an easy story to believe.**"
+     },
+     {
+      "when": "price<=570000",
+      "text": "At {price|$}, you have to believe that **word spreads** and it grows 4% a year for ten years."
+     },
+     {
+      "when": "price<=820000",
+      "text": "At {price|$}, only one story works: **best on the lake**. The hotel has to end up making more than twice as much."
+     },
+     {
+      "text": "No story here can pay for {price|$big}. You'd have to believe in **something even bigger** than the best hotel on the lake."
+     }
+    ],
+    "task": {
+     "text": "Find a price that doesn't need any growth.",
+     "done": "price<=450000"
+    }
+   },
+   "question": {
+    "prompt": "Two shops are for sale at $600,000 each. The pharmacy makes $60,000 a year. The toy shop makes $20,000. You want 10% a year on your money. Which price needs the bigger story?",
+    "choices": [
+     {
+      "text": "The pharmacy's. It has far more profit to protect.",
+      "reply": "It does have more to lose. But \"carry on as you are\" is a small story. The toy shop has to turn into something it has never been before $600,000 makes sense.",
+      "correct": false
+     },
+     {
+      "text": "Neither. They both cost $600,000.",
+      "reply": "The prices match, but the stories don't. The pharmacy can carry on as it is, and the toy shop can't. In the picture, compare what has to happen at $450,000 with what has to happen at $650,000.",
+      "correct": false
+     },
+     {
+      "text": "The toy shop's. It has much further to grow.",
+      "reply": "Right. 10% of $600,000 is $60,000, and the pharmacy makes that already. The toy shop would have to make three times as much, and even more if getting there takes years. Same price, very different things to believe.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can turn a price into a story, and decide whether you believe it.",
+   "notes": "This is the lake hotel from the first lesson of this class: $45,000 a year, $450,000 with no growth, and an owner who wants $650,000. There, small nudges to every guess got the learner to that price. Stories (ours): cash of $45,000 next year grows for ten years at the rate shown, then stays level, valued at 10% a year. From left to right that gives about $260,000, $450,000, $570,000 and $820,000. In the best story it ends up making 2.4 times as much. Working back from a price to its story is our way into his point, that valuation connects stories to numbers. He opens with it, then gives three parting thoughts: keep to the big picture, respect luck, and learn by doing.",
+   "clip": {
+    "video_id": "Q_8rnowvoYw",
+    "start": 9,
+    "end": 60,
+    "title": "Session 25: Closing Thoughts"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Two careful people, one hotel, two right answers",
+   "concept_ids": [
+    "concept.value_vs_price",
+    "concept.intrinsic_value_foundation"
+   ],
+   "opening": [
+    "You're patient, and you value the lake hotel at $450,000. Its owner has to sell this month. She says $650,000, because two others on the lake sold for that. Who's wrong?",
+    "Nobody's wrong. This class gave you three ways to value things. Which one fits, says Prof. Damodaran, depends on the thing and on you. Ask who'll pay you: the guests, for years, or the next buyer, this month. Swap the person, then the thing."
+   ],
+   "simpler": "You own a gorilla costume and you're moving away tomorrow. To you it's worth what a used one sells for tonight, about $80. Your friend does children's parties. In that costume she'd earn $10 more at every party for years, so to her it's worth far more. You're both right. You're in a hurry, and she isn't.",
+   "scene": {
+    "title": "Three ways to value it. Which one fits?",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "who",
+      "label": "Who's asking?",
+      "options": [
+       {
+        "value": "buyer",
+        "label": "A patient buyer"
+       },
+       {
+        "value": "seller",
+        "label": "A seller in a hurry"
+       }
+      ],
+      "start": "buyer"
+     },
+     {
+      "type": "pick",
+      "id": "thing",
+      "label": "What is it?",
+      "options": [
+       {
+        "value": "hotel",
+        "label": "Lake hotel"
+       },
+       {
+        "value": "bridge",
+        "label": "Toll bridge"
+       },
+       {
+        "value": "art",
+        "label": "Painting"
+       },
+       {
+        "value": "drug",
+        "label": "New medicine"
+       }
+      ],
+      "start": "hotel"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "cards",
+     "cards": [
+      {
+       "title": "Add up its cash",
+       "big": "{pick(thing,\"hotel\",\"$450,000\",\"bridge\",\"$10M\",\"art\",\"$0\",\"$0\")|s}",
+       "lines": [
+        "{pick(thing,\"hotel\",\"Guests pay $45,000 a year\",\"bridge\",\"Drivers pay $1 million a year\",\"art\",\"It never pays a cent\",\"Nobody may sell it yet\")|s}"
+       ],
+       "tone": "green",
+       "icon": "coins",
+       "win": "thing==\"bridge\" or (thing==\"hotel\" and who==\"buyer\")"
+      },
+      {
+       "title": "Look at similar ones",
+       "big": "{pick(thing,\"hotel\",\"$650,000\",\"bridge\",\"None\",\"art\",\"$2M\",\"None\")|s}",
+       "lines": [
+        "{pick(thing,\"hotel\",\"What two others sold for\",\"bridge\",\"It's the only one in town\",\"art\",\"The same painter's last sale\",\"Nothing like it was ever sold\")|s}"
+       ],
+       "tone": "blue",
+       "icon": "search",
+       "win": "thing==\"art\" or (thing==\"hotel\" and who==\"seller\")"
+      },
+      {
+       "title": "Weigh the chance",
+       "big": "{pick(thing,\"hotel\",\"No need\",\"bridge\",\"No need\",\"art\",\"No need\",\"$5M\")|s}",
+       "lines": [
+        "{pick(thing,\"hotel\",\"It already pays\",\"bridge\",\"It already pays\",\"art\",\"Nothing has to happen first\",\"1 chance in 10 of $50 million\")|s}"
+       ],
+       "tone": "violet",
+       "icon": "dice",
+       "win": "thing==\"drug\""
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "thing==\"hotel\" and who==\"seller\"",
+      "text": "Same hotel, and nobody's wrong. Only the next buyer pays this month, so **look at similar ones: $650,000**. Now try the painting."
+     },
+     {
+      "when": "thing==\"hotel\"",
+      "text": "A patient buyer will own it for years, and its guests will pay. **So add up their cash: $450,000.**"
+     },
+     {
+      "when": "who==\"seller\"",
+      "text": "{pick(thing,\"bridge\",\"Even a seller in a hurry has no other bridge to compare it with\",\"art\",\"Keep it or sell it, a painting never pays you a cent\",\"Being in a hurry won't get a medicine approved\")|s}. **Who's asking makes no difference.**"
+     },
+     {
+      "when": "thing==\"bridge\"",
+      "text": "It's the only bridge in town, so there's nothing to compare it with. **Count the cars and add up the tolls.**"
+     },
+     {
+      "when": "thing==\"art\"",
+      "text": "However patient you are, a painting never pays you. **Only the next buyer can**, so look at similar ones."
+     },
+     {
+      "text": "It pays nothing unless it's approved, and nothing like it was ever sold. **All you can do is weigh the chance.**"
+     }
+    ],
+    "task": {
+     "text": "Get a different answer for the same hotel.",
+     "done": "thing==\"hotel\" and who==\"seller\""
+    }
+   },
+   "question": {
+    "prompt": "You manage other people's savings. They check your results every three months, and leave if other managers did better. How should you value shares?",
+    "choices": [
+     {
+      "text": "By comparing them with similar shares",
+      "reply": "Right. You're judged soon, and against everybody else. Adding up twenty years of cash might give a truer answer, but your clients will be gone before it comes true.",
+      "correct": true
+     },
+     {
+      "text": "By adding up twenty years of cash, because it's more careful",
+      "reply": "It is careful, and it suits a patient buyer. But your clients give you three months, so you're closer to the seller in a hurry. Swap the person in the picture and see which card lights up.",
+      "correct": false
+     },
+     {
+      "text": "By doing both and taking the number halfway",
+      "reply": "Halfway feels fair. But the two numbers answer different questions. One says what a share will fetch soon. The other says what it'll pay you over the years. Halfway answers neither.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can choose a way to value something that fits the thing, and fits you.",
+   "notes": "The hotel is the one from the first lesson: $45,000 a year at 10% is $450,000. The two others that sold for $650,000 are ours, and so are the bridge ($1 million a year at 10%), the painting and the medicine (1 in 10 of $50 million). His checklist has two parts. The thing: does it bring in cash, can it be bought and sold, is it one of a kind? You can't value a Picasso from its cash, he says. You: what is the number for, how long can you wait, and how do you think markets make and correct mistakes? Someone closing a deal today has to look at prices. He contrasts a six-month investor with a five-year one. Asking who'll pay you is our shortcut.",
+   "clip": {
+    "video_id": "Q_8rnowvoYw",
+    "start": 299,
+    "end": 421,
+    "title": "Session 25: Closing Thoughts"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "You did it all right and lost money. Were you wrong?",
+   "concept_ids": [
+    "concept.valuation_biases_and_anchors",
+    "concept.value_vs_price"
+   ],
+   "opening": [
+    "You spend weeks valuing a company and buy its shares. They drop 20%. Your neighbor picks one by star sign and doubles his money. Should you have bought a horoscope?",
+    "Prof. Damodaran ends the class with a wish: be lucky. You can do everything right, and luck can still beat you. Say careful work earns about 5% a year more than star signs. Slide the years. How many of 100 neighbors stay ahead?"
+   ],
+   "simpler": "You rehearse for months, and it pours on opening night. Twelve people come. Across the street, a clown who never rehearses fills his tent, because it has a roof. Is he better than you? Play every night for a few years, and people will find out.",
+   "scene": {
+    "title": "100 neighbors who pick shares by star sign",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "years",
+      "label": "Years you've both been at it",
+      "min": 1.0,
+      "max": 40.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "yr"
+     }
+    ],
+    "values": [
+     {
+      "id": "ahead",
+      "formula": "round(100*ncdf(0-0.05*sqrt(years)/(0.2*sqrt(2))))"
+     }
+    ],
+    "view": {
+     "kind": "people",
+     "total": 100,
+     "groups": [
+      {
+       "label": "still ahead of you",
+       "count": "ahead",
+       "tone": "amber"
+      },
+      {
+       "label": "behind you",
+       "count": "100-ahead",
+       "tone": "slate"
+      }
+     ],
+     "icon": "person"
+    },
+    "say": [
+     {
+      "when": "years==1",
+      "text": "After one year, **{ahead} of the 100** have done better than you. None of them did any homework."
+     },
+     {
+      "when": "ahead>=25",
+      "text": "After {years} years, **{ahead}** are still ahead of you by luck. Careful work shows, but slowly."
+     },
+     {
+      "when": "years<=20",
+      "text": "{years} years, and it's down to **{ahead}**. That's how long careful work can take to stand out from luck."
+     },
+     {
+      "text": "After {years} years, **{ahead} of 100** are still ahead. Luck fades, and it never quite goes away."
+     }
+    ],
+    "task": {
+     "text": "Wait until fewer than 25 neighbors are ahead of you.",
+     "done": "ahead<25"
+    }
+   },
+   "question": {
+    "prompt": "You value three companies with care and buy their shares. A year later, you've done better than nearly everyone you know. What does that tell you about your method?",
+    "choices": [
+     {
+      "text": "It works. The homework paid off.",
+      "reply": "It may well work, and you have every reason to be happy. But plenty of people who pick by star sign had a good year too. If theirs proves nothing about star signs, yours can't prove much about you yet.",
+      "correct": false
+     },
+     {
+      "text": "Very little so far",
+      "reply": "Right. In the picture, 43 of 100 people with no method at all beat you in a single year. Your win could be one of those. Write down why you bought, and judge yourself over many years.",
+      "correct": true
+     },
+     {
+      "text": "It was all luck, so skip the homework next time.",
+      "reply": "Some of it probably was luck. Let the years go by in the picture, though, and watch the crowd ahead of you get smaller. The homework does count. It needs time to show.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can judge an investment decision by how it was made, and not only by how it turned out.",
+   "notes": "He says there's no justice in it: you can do everything right and lose money while your neighbor picks by star sign and makes millions. So value companies because you enjoy it and want to do it well, and be lucky. He also says that in the end the truth wins out. The numbers are ours: careful work earns 5% a year more on average, each person's result swings by about 20% in a year, and the neighbors' luck has nothing to do with yours. Then 43 of 100 are ahead after one year, 29 after ten, 24 after sixteen and 13 after forty. A 5% edge would be a very big one.",
+   "clip": {
+    "video_id": "Q_8rnowvoYw",
+    "start": 458,
+    "end": 504,
+    "title": "Session 25: Closing Thoughts"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Four questions under every value",
+   "text": "However fancy the spreadsheet, he says every value stands on four answers. How much cash does it bring in now? How fast will that grow? How risky is it? And how do you finish the sum, once you stop counting year by year? Get those four about right before you worry about anything else.",
+   "clip": {
+    "video_id": "Q_8rnowvoYw",
+    "start": 92,
+    "end": 124,
+    "title": "Session 25: Closing Thoughts"
+   }
+  },
+  {
+   "title": "Don't get lost in the details",
+   "text": "Details are comforting, because you can look them up. He asks you to keep stepping back to see how the numbers fit together. He adds a warning about people who say experience lets them skip the basics. Having done something for years isn't the same as doing it well.",
+   "clip": {
+    "video_id": "Q_8rnowvoYw",
+    "start": 428,
+    "end": 457,
+    "title": "Session 25: Closing Thoughts"
+   }
+  },
+  {
+   "title": "Why lemmings jump",
+   "text": "He began this class with lemmings running off a cliff because the others did. His last slide says why: they think they can fly. Most investors do too, he says. They're sure the basic rules are for other people, and in the end the truth catches up. You have a life vest now. It's the number you work out for yourself.",
+   "clip": {
+    "video_id": "Q_8rnowvoYw",
+    "start": 504,
+    "end": 533,
+    "title": "Session 25: Closing Thoughts"
+   }
+  },
+  {
+   "title": "Your turn",
+   "text": "You learn this by doing it, he says, not by reading about it. So pick a business you know well, maybe the café you go to every week. Tell its story in two sentences. Guess its cash, how fast that grows and how risky it is. Write your number down before you ask for the price. Then ask which story that price needs.",
+   "clip": {
+    "video_id": "Q_8rnowvoYw",
+    "start": 26,
+    "end": 60,
+    "title": "Session 25: Closing Thoughts"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Two people value the same aquarium. One says $10 million and the other says $25 million. Both did their sums correctly. Where would you look first?",
+   "choices": [
+    {
+     "text": "At the small costs, like the fish food",
+     "reply": "Those are easy to check, and they won't explain a gap of $15 million. Look for the big guesses first.",
+     "correct": false
+    },
+    {
+     "text": "At whose spreadsheet has more pages",
+     "reply": "More pages mean more guesses, and it's easy to get lost in them. Ask each of them for the story in one sentence.",
+     "correct": false
+    },
+    {
+     "text": "At the story each of them believes",
+     "reply": "Right. A gap that size comes from different stories. Maybe one of them expects a baby penguin to draw crowds, and the other expects a water park next door.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "You've valued a garden center, and said its sales will double in four years. You have one evening left to check your work. What's the best use of it?",
+   "choices": [
+    {
+     "text": "Getting the electric bill right to the dollar",
+     "reply": "It's nice to have one number that's exactly right. But being $200 out on the electric bill hardly changes what a garden center is worth.",
+     "correct": false
+    },
+    {
+     "text": "Adding ten more lines of costs",
+     "reply": "It would look more thorough. Each line needs another guess, though, and the big ones would go another night without a second look.",
+     "correct": false
+    },
+    {
+     "text": "Asking if sales could really double that fast",
+     "reply": "Right. That guess moves the answer a lot, and it's the easiest one to fool yourself about.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Everybody is rushing to buy tiny houses. You value one from the rent it'll earn and get $40,000. Your sister looks at what others sold for and gets $80,000. You both did it properly. What's most likely going on?",
+   "choices": [
+    {
+     "text": "Hers is right, because people really pay that.",
+     "reply": "They do, today, so that's what you could sell it for. It doesn't tell you if the rent will ever be worth that much.",
+     "correct": false
+    },
+    {
+     "text": "One of you must have made a mistake.",
+     "reply": "You'd think two careful answers should match. They often don't, because one asks what a tiny house earns and the other asks what buyers are paying.",
+     "correct": false
+    },
+    {
+     "text": "Buyers may be paying too much for all of them.",
+     "reply": "Right. Comparing only works if the other prices make sense. When a whole group is too expensive, comparing hides it.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "You value a company carefully and buy its shares. Three months later its factory burns down, and you lose 30%. What should you change about the way you work?",
+   "choices": [
+    {
+     "text": "Check more details next time, until you're certain",
+     "reply": "You can always learn something. But no amount of checking would have shown you that fire. You'd never buy anything if you waited to be certain.",
+     "correct": false
+    },
+    {
+     "text": "Stop valuing companies, because it doesn't work",
+     "reply": "One bad result can't tell you that. Even very good work loses money some of the time. It takes many tries to show.",
+     "correct": false
+    },
+    {
+     "text": "Maybe nothing. It could be plain bad luck.",
+     "reply": "Right. Look back and ask if you missed something you could have known. If you didn't, then good work had a bad ending. That happens a lot.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "Half your office is buying shares in one company. They've doubled since New Year, and your neighbor says he saw it coming. What do you do first?",
+   "choices": [
+    {
+     "text": "Work out what one share is worth to me",
+     "reply": "Right. That's where this class began. Tell the company's story, turn it into a number, and only then look at the price. When the crowd changes its mind, your number will still be there.",
+     "correct": true
+    },
+    {
+     "text": "Buy a few, in case they know something",
+     "reply": "They might. They might also be watching each other. One good year can't tell knowing from luck, as the 100 neighbors showed. You now have a way to find out for yourself, and it takes an evening.",
+     "correct": false
+    },
+    {
+     "text": "Stay away. Popular shares cost too much",
+     "reply": "Often they do. But then the crowd is still deciding for you, only the other way around. Some popular shares are worth every cent. You need a number of your own to tell which.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

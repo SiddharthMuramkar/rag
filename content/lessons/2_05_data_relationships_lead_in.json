@@ -1,0 +1,666 @@
+{
+ "session_id": "session.2_05_data_relationships_lead_in",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Can you guess what your cousin's shop sells?",
+   "concept_ids": [
+    "concept.correlation_vs_causation"
+   ],
+   "opening": [
+    "Your cousin wants you to put your savings into her new shop, but she won't say what it sells. All she'll show you is how many customers came at different times.",
+    "Each count is a dot. If the dots climb, she's busier later on. If they fall, her rush comes early. A score says how tightly the two go together, from −1 (falling) to +1 (climbing). It's called the **correlation**. Slide it to try different shops."
+   ],
+   "simpler": "Boil an egg for longer, and it gets harder. Leave your coffee for longer, and it gets colder. One goes up, the other comes down, and you can count on both. Now look at the color of the cup. It has nothing to do with either of them.",
+   "scene": {
+    "title": "How busy your cousin's shop gets, hour by hour",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "r",
+      "label": "Link between time and customers",
+      "min": -1.0,
+      "max": 1.0,
+      "step": 0.1,
+      "start": 0.8,
+      "fmt": "+n1"
+     }
+    ],
+    "values": [
+     {
+      "id": "wobble",
+      "formula": "sqrt(1-r*r)"
+     },
+     {
+      "id": "busier",
+      "formula": "at([0, 14, 20, 23, 29, 32, 35, 41, 46, 48, 51, 53, 55, 59, 62, 66, 71, 77, 81, 87, 100],round((r+1)*10))"
+     }
+    ],
+    "view": {
+     "kind": "scatter",
+     "x": {
+      "label": "Hours after opening",
+      "lo": "0",
+      "hi": "10",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Customers in the shop",
+      "lo": "0",
+      "hi": "40",
+      "fmt": "n"
+     },
+     "spots": [
+      {
+       "x": "0.5",
+       "y": "20+8.5*(r*-1.6874+wobble*-0.01)",
+       "tone": "blue"
+      },
+      {
+       "x": "1.1",
+       "y": "20+8.5*(r*-1.4640+wobble*0)",
+       "tone": "blue"
+      },
+      {
+       "x": "1.5",
+       "y": "20+8.5*(r*-1.3152+wobble*1.74)",
+       "tone": "blue"
+      },
+      {
+       "x": "1.6",
+       "y": "20+8.5*(r*-1.2779+wobble*-1.2)",
+       "tone": "blue"
+      },
+      {
+       "x": "2.3",
+       "y": "20+8.5*(r*-1.0174+wobble*-1.81)",
+       "tone": "blue"
+      },
+      {
+       "x": "2.4",
+       "y": "20+8.5*(r*-0.9802+wobble*0.58)",
+       "tone": "blue"
+      },
+      {
+       "x": "2.9",
+       "y": "20+8.5*(r*-0.7941+wobble*0.83)",
+       "tone": "blue"
+      },
+      {
+       "x": "3.2",
+       "y": "20+8.5*(r*-0.6824+wobble*0.16)",
+       "tone": "blue"
+      },
+      {
+       "x": "3.6",
+       "y": "20+8.5*(r*-0.5335+wobble*-0.91)",
+       "tone": "blue"
+      },
+      {
+       "x": "4.2",
+       "y": "20+8.5*(r*-0.3102+wobble*0.37)",
+       "tone": "blue"
+      },
+      {
+       "x": "4.4",
+       "y": "20+8.5*(r*-0.2357+wobble*-0.78)",
+       "tone": "blue"
+      },
+      {
+       "x": "4.7",
+       "y": "20+8.5*(r*-0.1241+wobble*0.45)",
+       "tone": "blue"
+      },
+      {
+       "x": "5.1",
+       "y": "20+8.5*(r*0.0248+wobble*1.14)",
+       "tone": "blue"
+      },
+      {
+       "x": "5.7",
+       "y": "20+8.5*(r*0.2482+wobble*1.74)",
+       "tone": "blue"
+      },
+      {
+       "x": "6.1",
+       "y": "20+8.5*(r*0.3970+wobble*-0.65)",
+       "tone": "blue"
+      },
+      {
+       "x": "6.4",
+       "y": "20+8.5*(r*0.5087+wobble*-1.38)",
+       "tone": "blue"
+      },
+      {
+       "x": "6.6",
+       "y": "20+8.5*(r*0.5832+wobble*-0.5)",
+       "tone": "blue"
+      },
+      {
+       "x": "7.2",
+       "y": "20+8.5*(r*0.8065+wobble*-0.36)",
+       "tone": "blue"
+      },
+      {
+       "x": "7.6",
+       "y": "20+8.5*(r*0.9554+wobble*-0.61)",
+       "tone": "blue"
+      },
+      {
+       "x": "8.0",
+       "y": "20+8.5*(r*1.1043+wobble*0.56)",
+       "tone": "blue"
+      },
+      {
+       "x": "8.4",
+       "y": "20+8.5*(r*1.2531+wobble*-0.96)",
+       "tone": "blue"
+      },
+      {
+       "x": "8.6",
+       "y": "20+8.5*(r*1.3276+wobble*1.79)",
+       "tone": "blue"
+      },
+      {
+       "x": "9.2",
+       "y": "20+8.5*(r*1.5509+wobble*0.78)",
+       "tone": "blue"
+      },
+      {
+       "x": "9.5",
+       "y": "20+8.5*(r*1.6626+wobble*-0.97)",
+       "tone": "blue"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "r<=-0.95",
+      "text": "The later it is, the emptier the shop, **every time**. That's as tight as +1, only downhill. A bakery, surely."
+     },
+     {
+      "when": "r<-0.35",
+      "text": "Pick two times of day. The later one is emptier **{100-busier} times in 100**. Bread, perhaps?"
+     },
+     {
+      "when": "r<0.35",
+      "text": "Pick two times of day. The later one is busier **{busier} times in 100**. A coin toss does about as well."
+     },
+     {
+      "when": "r<0.95",
+      "text": "Pick two times of day. The later one is busier **{busier} times in 100**. Kebabs, perhaps?"
+     },
+     {
+      "text": "The later it is, the busier the shop, **every time**. It has to be kebabs."
+     }
+    ],
+    "task": {
+     "text": "Find a shop that's always fullest when it opens.",
+     "done": "r<=-0.95"
+    }
+   },
+   "question": {
+    "prompt": "You run the snack stand at an outdoor pool, and you're buying food for tomorrow. You've checked two clues against past crowds. Which one helps you more?",
+    "choices": [
+     {
+      "text": "Neither. You'd need a score of 1 to plan ahead.",
+      "reply": "A perfect score would be lovely, but real life hardly ever gives you one. At −0.9 the dots hug a line closely enough to plan by. Slide there and look.",
+      "correct": false
+     },
+     {
+      "text": "How warm the water is. It scores 0.5.",
+      "reply": "That link is real, and 0.5 looks like the bigger number. Its dots are scattered much more loosely, though. Slide the picture to 0.5, then to −0.9, and see which one you'd shop by.",
+      "correct": false
+     },
+     {
+      "text": "The chance of rain. It scores −0.9.",
+      "reply": "Right. The likelier the rain, the smaller the crowd, nearly every time. The minus sign only gives the direction. What makes a clue useful is how far its score is from zero.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can look at a cloud of dots and say whether two things go together, which way, and how tightly.",
+   "notes": "The shop is invented. The 24 dots are built so their measured correlation is the number on the slider, and 'times in 100' is counted from every pair of them. His words: at +1 two things move in lock step, at −1 in lock step but in opposite directions, at 0 they have nothing to do with each other. A chart like this is a scatter plot. The score's full name is the Pearson correlation coefficient. His real example is IBM and the stock market: 0.22, positive but not big. Covariance has the same sign but no fixed scale, so you can't tell a big one from a small one (IBM's was 37%). The score only picks up straight-line links.",
+   "clip": {
+    "video_id": "5HIVw3kvZ20",
+    "start": 250,
+    "end": 301,
+    "title": "Session 5: Data Relationships"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Hot chocolate doesn't sprain wrists",
+   "concept_ids": [
+    "concept.correlation_vs_causation"
+   ],
+   "opening": [
+    "At your clinic you spot a pattern. In weeks when the café next door sells lots of hot chocolate, you treat lots of sprained wrists. Should you ask the café to stop?",
+    "The two are correlated: they rise and fall together. That doesn't tell you why. When one thing makes the other happen, it's called **causation**, and you have to test for it. Stop the hot chocolate. Then try a week with fewer icy mornings."
+   ],
+   "simpler": "On a kids' soccer team, the players with the biggest shoes score the most goals. Would bigger shoes help everyone else? They'd only trip. The big shoes are on the older kids, and it's being older that helps them score.",
+   "scene": {
+    "title": "What brings the sprains down?",
+    "controls": [
+     {
+      "type": "switch",
+      "id": "ban",
+      "label": "The café stops selling hot chocolate",
+      "start": false
+     },
+     {
+      "type": "slider",
+      "id": "ice",
+      "label": "Icy mornings this week",
+      "min": 0.0,
+      "max": 7.0,
+      "step": 1.0,
+      "start": 5.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "choc",
+      "formula": "if(ban,0,4+6*ice)"
+     },
+     {
+      "id": "wrists",
+      "formula": "1+3*ice"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Hot chocolates sold",
+       "value": "choc",
+       "tone": "amber"
+      },
+      {
+       "label": "Sprained wrists",
+       "value": "wrists",
+       "tone": "red"
+      }
+     ],
+     "fmt": "n",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "ban and ice<=1",
+      "text": "Hardly any sprains now. Bring the hot chocolate back. **Does it change anything?**"
+     },
+     {
+      "when": "ban",
+      "text": "The café sells none, and you still treat **{wrists|n} sprained wrists**. The drinks weren't the cause."
+     },
+     {
+      "when": "ice<=1",
+      "text": "Hardly any ice, so few hot chocolates and few sprains. **The ice was moving both.**"
+     },
+     {
+      "text": "{choc|n} hot chocolates and {wrists|n} sprained wrists. **They rise and fall together.**"
+     }
+    ],
+    "task": {
+     "text": "Get sprained wrists down to 4 or fewer.",
+     "done": "wrists<=4"
+    }
+   },
+   "question": {
+    "prompt": "A report says companies with free staff lunches make more profit. Your boss wants to start free lunches to raise your company's profit. What do you tell her?",
+    "choices": [
+     {
+      "text": "The profit could be what's paying for the lunches.",
+      "reply": "Right. It could run the other way round: profit first, lunches second. Prof. Damodaran's own example is organic food. Buying it won't make you rich, but being rich makes it easier to buy.",
+      "correct": true
+     },
+     {
+      "text": "It's luck. Lunch can't have a link to profit.",
+      "reply": "It's good to be doubtful, and some links are pure luck. But a link can be real and still run the other way. Companies with money to spare may be the ones buying lunch.",
+      "correct": false
+     },
+     {
+      "text": "The lunches are bringing in the profit, so do it.",
+      "reply": "The link may well be there. Hot chocolate was linked to sprained wrists too, and stopping it changed nothing. Flip the switch in the picture again and watch the wrists.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can see two things rise together and ask what's really moving them, before you act on it.",
+   "notes": "Clinic and café numbers are invented: hot chocolates = 4 + 6 for each icy morning, wrists = 1 + 3 for each icy morning. The switch sets hot chocolate to zero and leaves the wrists alone. Slide 6: two linked things may both be driven by a third and often unseen one, and getting to causation takes a reason why plus an experiment. His spoken example is organic food and household wealth. He admits he hasn't tested that one, and asks which way the causation runs. A link with nothing behind it is called spurious. He also mentions lags: one thing may move first and the other follow later.",
+   "clip": {
+    "video_id": "5HIVw3kvZ20",
+    "start": 499,
+    "end": 577,
+    "title": "Session 5: Data Relationships"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Is $950 a fair rent?",
+   "concept_ids": [
+    "concept.regression_and_beta"
+   ],
+   "opening": [
+    "A landlord wants $950 a month for an apartment six bus stops from town. Is that fair? You look up ten others on the route, one dot each.",
+    "Draw a line through the middle of the dots and it tells you the usual rent at any stop. The line that comes closest to them all is called the **best-fit line**. Tilt yours until it fits. Then see what it says about $950."
+   ],
+   "simpler": "It's 100 miles to the lake, and the drive takes two hours. It's 150 miles to your sister's, and that takes three. The sea is 250 miles away. So you'd guess five hours, give or take a traffic jam. It's a good guess. It's still a guess, so you pack extra snacks.",
+   "scene": {
+    "title": "Ten apartments on the bus route, and yours",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "drop",
+      "label": "Drop in rent at each stop",
+      "min": 0.0,
+      "max": 140.0,
+      "step": 10.0,
+      "start": 0.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "stops",
+      "formula": "[1, 2, 3, 3, 4, 5, 7, 8, 8, 9]"
+     },
+     {
+      "id": "rents",
+      "formula": "[1380, 1070, 1190, 950, 1000, 850, 560, 560, 470, 470]"
+     },
+     {
+      "id": "guess",
+      "formula": "1400-6*drop"
+     },
+     {
+      "id": "miss",
+      "formula": "avg(each(i,0,9,abs(at(rents,i)-(1400-drop*at(stops,i)))))"
+     }
+    ],
+    "view": {
+     "kind": "scatter",
+     "x": {
+      "label": "Stops from town",
+      "lo": "0",
+      "hi": "10",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Rent a month",
+      "lo": "0",
+      "hi": "1500",
+      "fmt": "$"
+     },
+     "spots": [
+      {
+       "x": "1",
+       "y": "1380",
+       "tone": "slate"
+      },
+      {
+       "x": "2",
+       "y": "1070",
+       "tone": "slate"
+      },
+      {
+       "x": "3",
+       "y": "1190",
+       "tone": "slate"
+      },
+      {
+       "x": "3",
+       "y": "950",
+       "tone": "slate"
+      },
+      {
+       "x": "4",
+       "y": "1000",
+       "tone": "slate"
+      },
+      {
+       "x": "5",
+       "y": "850",
+       "tone": "slate"
+      },
+      {
+       "x": "7",
+       "y": "560",
+       "tone": "slate"
+      },
+      {
+       "x": "8",
+       "y": "560",
+       "tone": "slate"
+      },
+      {
+       "x": "8",
+       "y": "470",
+       "tone": "slate"
+      },
+      {
+       "x": "9",
+       "y": "470",
+       "tone": "slate"
+      },
+      {
+       "x": "6",
+       "y": "950",
+       "label": "Yours: $950",
+       "tone": "amber"
+      }
+     ],
+     "fit": {
+      "slope": "0-drop",
+      "base": "1400",
+      "misses": true
+     }
+    },
+    "say": [
+     {
+      "when": "drop==110",
+      "text": "The best fit. It says **$740** at six stops, so $950 is **expensive**, even allowing for a $70 miss."
+     },
+     {
+      "when": "drop>110",
+      "text": "Too steep now. It says {guess|$} at six stops, and the average miss is back up to **{miss|$}**."
+     },
+     {
+      "text": "This line says {guess|$} at six stops, so $950 looks **{if(guess>1000,\"cheap\",if(guess>900,\"about right\",\"expensive\"))|s}**. But it misses the others by {miss|$} on average."
+     }
+    ],
+    "task": {
+     "text": "Tilt the line until the average miss is $70.",
+     "done": "miss<71"
+    }
+   },
+   "question": {
+    "prompt": "A line through past years says a gift shop your size makes about $30,000 in December. It usually misses by about $4,000. This year you made $28,000. What do you make of it?",
+    "choices": [
+     {
+      "text": "The line is no use. It got the number wrong.",
+      "reply": "It did miss. So did the best line in the picture, by $70 an apartment, and it could still tell you $950 was expensive. A guess can be a little off and still help.",
+      "correct": false
+     },
+     {
+      "text": "It's a normal year. $2,000 is inside the usual miss.",
+      "reply": "Right. A line gives you its best guess, and every guess comes with a usual miss. If you'd made $15,000, that would be worth looking into.",
+      "correct": true
+     },
+     {
+      "text": "It's a bad year. You should have made $30,000.",
+      "reply": "$30,000 was the line's best guess, and nobody promised it. The guess is usually out by about $4,000, so $28,000 is the kind of number you'd expect.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can use past prices to judge a new one, and say how far off your guess might be.",
+   "notes": "His best-fit line starts at 14 and has a slope of −1.1 [688-735]. Here it's in hundreds of dollars. The apartments are invented so their true best-fit line is exactly $1,400 less $110 a stop. Average miss: $550 with a flat line, $70 at the best fit, $166 at $140 a stop. His method squares each miss before adding them up, so big misses count more; for these ten both ways pick the same line. Finding the line is called running a regression. Predictions from it are estimates, never facts [1761-1788]. A rent above the line may have a good reason. The line only knows the distance. To predict with it, you must know the clue before the answer arrives.",
+   "clip": {
+    "video_id": "5HIVw3kvZ20",
+    "start": 612,
+    "end": 737,
+    "title": "Session 5: Data Relationships"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Does the Super Bowl move the stock market?",
+   "text": "There's an old story about American football. When a team from one half of the league wins the Super Bowl, stocks do well. When the other half wins, they do badly. Studies of 55 years seem to back it up. Prof. Damodaran isn't convinced. Check 100 random things, he guesses, and about ten will seem to match the market by luck.",
+   "clip": {
+    "video_id": "5HIVw3kvZ20",
+    "start": 425,
+    "end": 499,
+    "title": "Session 5: Data Relationships"
+   }
+  },
+  {
+   "title": "How good is a line?",
+   "text": "A chart of dots is called a scatter plot. A line through it gets a score for how well it fits. At 100%, every dot sits right on the line. At 0% the line is flat, and one thing tells you nothing about the other. The score is called R-squared. Prof. Damodaran wouldn't throw a line away for scoring 60% or 70%.",
+   "clip": {
+    "video_id": "5HIVw3kvZ20",
+    "start": 744,
+    "end": 816,
+    "title": "Session 5: Data Relationships"
+   }
+  },
+  {
+   "title": "When one clue isn't enough",
+   "text": "Distance isn't the only thing that sets a rent. Size matters too, and so does the floor it's on. You can feed a line several clues at once, and it works out what each one adds: so much for every stop, so much for every room. Finding a best-fit line is called a regression. The next lesson tries it on banks.",
+   "clip": {
+    "video_id": "5HIVw3kvZ20",
+    "start": 816,
+    "end": 879,
+    "title": "Session 5: Data Relationships"
+   }
+  },
+  {
+   "title": "The past can stop being a guide",
+   "text": "Every line is drawn through old numbers, and you want to use it on the future. That only works if things carry on the same way. Prof. Damodaran is wary of using American company numbers from before 2008. He says that year changed how he thinks about markets.",
+   "clip": {
+    "video_id": "5HIVw3kvZ20",
+    "start": 1788,
+    "end": 1824,
+    "title": "Session 5: Data Relationships"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A gym makes a chart of its members. Left to right is how far away they live. Bottom to top is how often they come. The dots run in a tight line from top left to bottom right. What does it say?",
+   "choices": [
+    {
+     "text": "There's no link, because the line goes down.",
+     "reply": "It does go down, and that's still a link. With no link you'd see a shapeless cloud, and distance would tell you nothing.",
+     "correct": false
+    },
+    {
+     "text": "The further away people live, the more they come.",
+     "reply": "You're right that the two are linked. For that answer, though, the dots would climb from bottom left to top right. These ones fall.",
+     "correct": false
+    },
+    {
+     "text": "The further away people live, the less they come.",
+     "reply": "Right. One goes up as the other comes down, and a tight line means the link is strong. The score would be close to −1.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "Prof. Damodaran compared IBM's shares with the whole stock market and got a correlation of 0.22. What does that tell you?",
+   "choices": [
+    {
+     "text": "When the market rises, IBM's shares rise 22%.",
+     "reply": "It's easy to read 0.22 as a percentage. It's a score between −1 and +1, though. It says how tightly two things go together, and nothing about how far they move.",
+     "correct": false
+    },
+    {
+     "text": "They tend to rise together, but only loosely.",
+     "reply": "Right. The score is above zero, so they lean the same way. It's a long way from 1, so they often go their own ways too.",
+     "correct": true
+    },
+    {
+     "text": "IBM and the market have nothing to do with each other.",
+     "reply": "That would be a score of zero. 0.22 is small, but it's above zero, so there's a slight lean the same way.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A newspaper finds that towns with more doctors also have more burglaries. What's the most likely reason?",
+   "choices": [
+    {
+     "text": "Doctors earn well, so burglars follow them.",
+     "reply": "It's a neat story, and that's the danger. Once you've seen a link, a story is easy to invent. Ask first what else could be moving both.",
+     "correct": false
+    },
+    {
+     "text": "Burglaries hurt people, so doctors move in.",
+     "reply": "Swapping cause and effect is always worth trying. Here there's something plainer that would push up both numbers at once.",
+     "correct": false
+    },
+    {
+     "text": "Bigger towns have more of both.",
+     "reply": "Right. The size of the town is moving both numbers. Compare towns of the same size and the link would probably fade.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A line through past months says your market stall makes $2,000 in a dry month, and about $100 less for each rainy day. Five rainy days are forecast. What should you plan for?",
+   "choices": [
+    {
+     "text": "About $500, $100 for each rainy day",
+     "reply": "$500 is what the rain would cost you. Take that away from the $2,000 you'd make in a dry month.",
+     "correct": false
+    },
+    {
+     "text": "Exactly $1,500, because the line says so",
+     "reply": "The sum is right. A line only shows what's usual, though, and real months land around it. Plan for $1,500 and leave some room.",
+     "correct": false
+    },
+    {
+     "text": "About $1,500, give or take a bit",
+     "reply": "Right. Start at $2,000 and take off $100 five times. The line gives you the middle of your guess, and real months land a bit above or below it.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "A website draws the best-fit line of used-car prices against miles driven. One car sits far below the line. What do you know about it?",
+   "choices": [
+    {
+     "text": "It's cheap for a car with that many miles.",
+     "reply": "Right. The line tells you the usual price for those miles. It can't say why this car is cheaper, so you'd look for rust before you celebrate.",
+     "correct": true
+    },
+    {
+     "text": "It has been driven further than the others.",
+     "reply": "More miles would put it further along to the right. Below the line means a lower price than usual for those miles.",
+     "correct": false
+    },
+    {
+     "text": "It's a bargain, so you should buy it quickly.",
+     "reply": "It might be. All the line knows is the miles, and a crash or a bad engine would push the price down too.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

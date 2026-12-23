@@ -2,9 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_POST_LOGIN_PATH,
-  hasWorkosApiKey,
   isAuthEnforced,
-  isInlineMagicAuthConfigured,
   isOfflineAuthBypassEnabled,
   isWorkosAuthConfigured,
   OFFLINE_ANONYMOUS_LEARNER_ID,
@@ -69,22 +67,6 @@ describe("auth config", () => {
     vi.stubEnv("NEXT_PUBLIC_WORKOS_REDIRECT_URI", "https://shipped-it.dev/auth/callback");
     vi.stubEnv("WORKOS_CLIENT_ID", "   ");
     expect(isWorkosAuthConfigured()).toBe(false);
-  });
-
-  it("gates inline Magic Auth strictly on WORKOS_API_KEY plus core WorkOS config", () => {
-    vi.stubEnv("WORKOS_CLIENT_ID", "client_test_123");
-    vi.stubEnv("WORKOS_COOKIE_PASSWORD", VALID_PASSWORD);
-    vi.stubEnv("NEXT_PUBLIC_WORKOS_REDIRECT_URI", "http://localhost:3000/auth/callback");
-    vi.stubEnv("WORKOS_API_KEY", "");
-    expect(hasWorkosApiKey()).toBe(false);
-    expect(isInlineMagicAuthConfigured()).toBe(false);
-
-    vi.stubEnv("WORKOS_API_KEY", "sk_test_12345");
-    expect(hasWorkosApiKey()).toBe(true);
-    expect(isInlineMagicAuthConfigured()).toBe(true);
-
-    vi.stubEnv("WORKOS_COOKIE_PASSWORD", "short");
-    expect(isInlineMagicAuthConfigured()).toBe(false);
   });
 
   it("sanitizes returnTo paths and rejects open redirects or auth loops", () => {

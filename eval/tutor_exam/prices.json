@@ -1,0 +1,42 @@
+{
+  "about": "US dollars for a million tokens. LithosAI shows its own rates at console.lithosai.cloud/models. If one differs, correct it here.",
+  "checked": "2026-12-23",
+  "models": {
+    "deepseek-ai/DeepSeek-V4.1-Flash-ultra": {
+      "input": 0.35,
+      "cached": 0.07,
+      "output": 1.4,
+      "source": "LithosAI's rate for this tier, as a reseller lists it: https://www.lava.so/docs/gateway/providers/lithosai.md. The cached rate is a guess on the high side."
+    },
+    "deepseek-ai/DeepSeek-V4.1-Flash-fast": {
+      "input": 0.35,
+      "cached": 0.07,
+      "output": 1.4,
+      "source": "Counted like the ultra tier, which is dearer: https://artificialanalysis.ai/providers/lithos-ai"
+    },
+    "deepseek-ai/DeepSeek-V4.1-Flash": {
+      "input": 0.35,
+      "cached": 0.07,
+      "output": 1.4,
+      "source": "Counted like the ultra tier, which is dearer: https://artificialanalysis.ai/providers/lithos-ai"
+    },
+    "moonshotai/Kimi-K3.1-Pro-ultra": {
+      "input": 6.0,
+      "cached": 0.3,
+      "output": 30.0,
+      "source": "Worked out from the average of $4.41 at https://artificialanalysis.ai/providers/lithos-ai (7 parts cached, 2 sent, 1 written) and the replies measured in docs/adr/0002."
+    },
+    "zai-org/GLM-5.3": {
+      "input": 1.4,
+      "cached": 0.26,
+      "output": 4.4,
+      "source": "The list price of Z.ai, who make the model: https://venturebeat.com/technology/glm-5-3-hits-the-api-at-1-4-4-4-per-million-tokens. LithosAI's own rate may differ."
+    },
+    "zai-org/GLM-5.3-Flash-ultra": {
+      "input": 0.3,
+      "cached": 0.06,
+      "output": 1.0,
+      "source": "LithosAI's rate, as a reseller lists it: https://www.lava.so/docs/gateway/providers/lithosai.md. The cached rate is a guess on the high side."
+    }
+  }
+}

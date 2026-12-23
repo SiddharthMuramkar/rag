@@ -1,4 +1,4 @@
-"""Sole provider-SDK boundary for LLM execution, per-site routing, telemetry, and SQL logging (§6.1-§6.4)."""
+"""Sole provider-SDK boundary for LLM execution, per-site routing, telemetry, and SQL logging."""
 
 from __future__ import annotations
 
@@ -33,6 +33,7 @@ from agent.ports import (
     ModelRunResult,
     ModelSiteConfig,
     OutputT,
+    ReaderT,
     StreamChunk,
 )
 from core.domain import ModelCallRecord, SessionId
@@ -68,7 +69,7 @@ def _usage_limits_for_site(call_site: CallSite) -> UsageLimits | None:
 
 
 class PydanticAIModelAdapter:
-    """Implements ModelPort and StreamingModelPort via Pydantic AI with SQL + Logfire logging (§6)."""
+    """Implements ModelPort and StreamingModelPort via Pydantic AI with SQL + Logfire logging."""
 
     def __init__(
         self,
@@ -120,9 +121,10 @@ class PydanticAIModelAdapter:
             )
         return _construct_provider_model(meta.site, call_site=meta.call_site, deps=deps)
 
-    def _settings_for(self, site: ModelSiteConfig) -> Any:
-        has_chain = len(build_fallback_sites(site, fallback_model=self._config.fallback_model)) > 1
-        return _build_model_settings(site, disable_sdk_retries=has_chain)
+    def _settings_for(self, meta: _CallMeta) -> Any:
+        fallback = self._config.fallback_model
+        chain = build_fallback_sites(meta.site, fallback_model=fallback, call_site=meta.call_site)
+        return _build_model_settings(meta.site, disable_sdk_retries=len(chain) > 1)
 
     def _persist_record(self, record: ModelCallRecord) -> ModelCallRecord:
         if self._db is not None:
@@ -204,7 +206,7 @@ class PydanticAIModelAdapter:
                 user_prompt,
                 deps=deps,
                 model=self._build_model(meta, deps=deps),
-                model_settings=self._settings_for(meta.site),
+                model_settings=self._settings_for(meta),
                 message_history=list(message_history) if message_history else None,
                 usage_limits=_usage_limits_for_site(call_site),
             )
@@ -235,7 +237,7 @@ class PydanticAIModelAdapter:
                 user_prompt,
                 deps=deps,
                 model=self._build_model(meta, deps=deps),
-                model_settings=self._settings_for(meta.site),
+                model_settings=self._settings_for(meta),
                 message_history=list(message_history) if message_history else None,
                 usage_limits=_usage_limits_for_site(call_site),
             )
@@ -251,15 +253,15 @@ class PydanticAIModelAdapter:
     async def run_structured_stream(
         self,
         *,
-        agent: Agent[DepsT, OutputT],
+        agent: Agent[ReaderT, OutputT],
         user_prompt: str,
-        deps: DepsT,
+        deps: ReaderT,
         call_site: CallSite,
         prompt_version: str,
         session_id: SessionId | None = None,
         message_history: Sequence[ModelMessage] | None = None,
     ) -> AsyncIterator[StreamChunk[OutputT]]:
-        """Stream status, visual, delta, reset, and final validated output via `agent.run_stream_events()`."""
+        """Stream status, delta, reset, and final validated output via `agent.run_stream_events()`."""
         meta = self._start_call(call_site=call_site, prompt_version=prompt_version, session_id=session_id)
         history_arg = list(message_history) if message_history else None
         try:
@@ -269,7 +271,7 @@ class PydanticAIModelAdapter:
                 user_prompt=user_prompt,
                 deps=deps,
                 model=self._build_model(meta, deps=deps),
-                model_settings=self._settings_for(meta.site),
+                model_settings=self._settings_for(meta),
                 message_history=history_arg,
                 usage_limits=_usage_limits_for_site(call_site),
                 t0=meta.t0,

@@ -1,0 +1,501 @@
+{
+ "session_id": "session.4_25_dividend_tradeoff",
+ "steps": [
+  {
+   "step": 1,
+   "title": "A $1 dividend makes your share worth $1 less",
+   "concept_ids": [
+    "concept.dividend_buyback_policy"
+   ],
+   "opening": [
+    "You own a share of a noodle company. It's worth $20. Tomorrow it pays you a $1 dividend. Free money?",
+    "That dollar came out of the company, and you own a piece of it. Once it's paid, your piece is worth about $1 less. So on the day a share starts trading without its dividend, the **ex-dividend day**, the price drops by that much. Raise the dividend and watch both stacks. Leave tax aside for now."
+   ],
+   "simpler": "Your own pie sits in the fridge. Cut a slice and put it on a plate, and it feels like a treat. But the pie in the fridge is a slice smaller. Cut half of it, and half is left. You have the same pie, in two places.",
+   "scene": {
+    "title": "What you have, before and after dividend day",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "d",
+      "label": "Dividend for each share",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "The night before",
+       "parts": [
+        {
+         "label": "Your share",
+         "value": "20",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "Dividend day",
+       "parts": [
+        {
+         "label": "Cash",
+         "value": "d",
+         "tone": "green"
+        },
+        {
+         "label": "Your share",
+         "value": "20-d",
+         "tone": "blue"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "d==0",
+      "text": "No dividend. Your share stays at $20, and **that's all you have**."
+     },
+     {
+      "when": "d==10",
+      "text": "The company has handed out half of what it's worth. **You still have $20**: a $10 share and $10 in cash."
+     },
+     {
+      "when": "d<=2",
+      "text": "You get {d|$}, and that day the share drops to {20-d|$}. **You still have $20.**"
+     },
+     {
+      "text": "A dividend of {d|$} feels generous. But the share drops to {20-d|$}, so **you still have $20**."
+     }
+    ],
+    "task": {
+     "text": "Pay out half of what the share is worth. Are you any richer?",
+     "done": "d==10"
+    }
+   },
+   "question": {
+    "prompt": "Your uncle only buys shares that pay dividends. \"A dividend is cash today,\" he says. \"A higher price is only a hope.\" What has he missed?",
+    "choices": [
+     {
+      "text": "Nothing. Cash today is safer than a hope.",
+      "reply": "Cash does feel safer. But it came out of his own share. Anyone who wants cash can sell a share and have it today, dividend or no dividend.",
+      "correct": false
+     },
+     {
+      "text": "He'd get richer with an even bigger dividend.",
+      "reply": "If $1 feels good, $5 should feel better. Slide the dividend up and watch the share: every extra dollar in his pocket comes off its price.",
+      "correct": false
+     },
+     {
+      "text": "His share drops by about the same amount today.",
+      "reply": "Right. He's comparing cash today with a price years from now. Compare today with today: he gets $1, and his share is worth about $1 less.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can explain why a dividend, by itself, doesn't make you any richer.",
+   "notes": "The noodle company is invented, and tax is left out until step 2. The idea is Miller and Modigliani's: if a company's projects don't change, its dividend can't change what the owners have in total. More cash now means a lower price. It takes fair tax, new shares that cost nothing to sell, and no good project dropped to pay for the dividend. Prof. Damodaran uses the price drop to answer the 'bird in the hand' argument, that dividends are worth more because they're certain. In real life the drop is close to the dividend, but a bit smaller, because of tax. His other bad reason to start a dividend: one good year.",
+   "clip": {
+    "video_id": "F_6mcUPfoTk",
+    "start": 657,
+    "end": 720,
+    "title": "Session 25: Divided Policy - The Trade Off"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "How much of a $1 dividend do you keep?",
+   "concept_ids": [
+    "concept.dividend_buyback_policy"
+   ],
+   "opening": [
+    "A company has $1 for you. Paid as a dividend, it's taxed this year. Left in the company, it makes your share worth $1 more, and you're taxed when you sell.",
+    "For most of the last century, America taxed dividends harder. Go through the years and see which left you more. The share price knew too. When dividends are taxed harder, a $1 dividend isn't worth a full dollar, so the price falls by less."
+   ],
+   "simpler": "Your grandmother has $10 for you. If she hands you cash, your brother takes half, because you owe him. If she puts it in your savings jar, he takes only a quarter, and not until you open it. You'd tell her to use the jar.",
+   "scene": {
+    "title": "What you keep of $1, and how far the price falls",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "era",
+      "label": "When?",
+      "options": [
+       {
+        "value": "fifties",
+        "label": "1950s"
+       },
+       {
+        "value": "sixties",
+        "label": "1960s"
+       },
+       {
+        "value": "early",
+        "label": "Early 80s"
+       },
+       {
+        "value": "late",
+        "label": "Late 80s"
+       },
+       {
+        "value": "new",
+        "label": "2003"
+       }
+      ],
+      "start": "fifties"
+     }
+    ],
+    "values": [
+     {
+      "id": "td",
+      "formula": "pick(era,\"fifties\",0.9,\"sixties\",0.7,\"early\",0.5,\"late\",0.28,0.15)"
+     },
+     {
+      "id": "tg",
+      "formula": "pick(era,\"fifties\",0.3,\"sixties\",0.28,\"early\",0.2,\"late\",0.28,0.15)"
+     }
+    ],
+    "view": {
+     "kind": "cards",
+     "cards": [
+      {
+       "title": "Paid as a dividend",
+       "big": "{1-td|$2}",
+       "lines": [
+        "{td|%} goes in tax, this year"
+       ],
+       "tone": "amber",
+       "icon": "cash",
+       "win": "td<=tg"
+      },
+      {
+       "title": "Left in your share",
+       "big": "{1-tg|$2}",
+       "lines": [
+        "{tg|%} goes in tax, when you sell"
+       ],
+       "tone": "green",
+       "icon": "chart",
+       "win": "tg<=td"
+      },
+      {
+       "title": "The price falls",
+       "big": "{pick(era,\"sixties\",\"$0.78\",\"early\",\"$0.85\",\"late\",\"$0.90\",\"?\")|s}",
+       "lines": [
+        "{pick(era,\"fifties\",\"first measured in the 1960s\",\"new\",\"no study seen yet\",\"the day $1 is paid out\")|s}"
+       ],
+       "tone": "slate",
+       "icon": "down"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "era==\"fifties\"",
+      "text": "In the 1950s, up to 90% of a dividend went in tax. **With a higher share price, you'd keep 70 cents.**"
+     },
+     {
+      "when": "era==\"sixties\"",
+      "text": "Tax took most of a dividend, so owners hardly minded missing one. **The price fell only 78 cents.**"
+     },
+     {
+      "when": "era==\"early\"",
+      "text": "The two are getting closer. **So a missed dividend hurts more, and the price falls further.**"
+     },
+     {
+      "when": "era==\"late\"",
+      "text": "**The same tax, so it hardly matters.** The price falls about 90 cents, close to the full dollar."
+     },
+     {
+      "text": "Both are taxed at 15%. But a dividend is taxed this year, and **you choose when to sell a share**."
+     }
+    ],
+    "task": {
+     "text": "Find a time when both leave you the same.",
+     "done": "td==tg"
+    }
+   },
+   "question": {
+    "prompt": "Each time a certain company pays a $1 dividend, its share price falls by only 60 cents that day. What does that tell you about its owners?",
+    "choices": [
+     {
+      "text": "They think the company has a great future.",
+      "reply": "If that moved the price, it wouldn't happen on this one day, every time. The dollar leaving is what moves it. Look at how far, and ask what that dollar was worth to them.",
+      "correct": false
+     },
+     {
+      "text": "They'd like it to pay a bigger dividend.",
+      "reply": "They gave up 60 cents of price for a $1 dividend. If they loved dividends that much, they'd give up the full dollar, or more.",
+      "correct": false
+     },
+     {
+      "text": "Tax takes more of a dividend than of a gain.",
+      "reply": "Right. When tax bites harder into a dividend than into a gain, missing the dividend hurts less, so the price falls less. A company can watch this drop to learn how its owners are taxed.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can say when an owner would rather have a higher share price than a dividend.",
+   "notes": "His slides, top tax rates on dividends and on gains: late 1960s 70% and 28%, early 1980s 50% and 20%, late 1980s 28% and 28%, 2003 15% each. For the 1950s he says 80 to 90% and about 30%, so we show 90. The price drop on the ex-dividend day was 78% of the dividend in 1966 to 1969, 85% in 1981 to 1985 and 90% in 1986 to 1990. (He says 'smaller' aloud; his slide shows it growing.) By tax alone, the drop should be (1 - dividend rate) / (1 - gains rate) of the dividend. If gains were taxed harder than dividends, the price would fall by more than the dividend. His first study is from the 1960s, and he hasn't seen one since 2003.",
+   "clip": {
+    "video_id": "F_6mcUPfoTk",
+    "start": 543,
+    "end": 647,
+    "title": "Session 25: Divided Policy - The Trade Off"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Talk is cheap. A bigger dividend isn't.",
+   "concept_ids": [
+    "concept.dividend_buyback_policy"
+   ],
+   "opening": [
+    "So why pay a dividend at all? Any boss can say the future looks bright. Raise the dividend, and you have to pay it every year, so people believe you. News sent that way is a **signal**. On average, shares go up about 1%.",
+    "A cut is a louder signal: shares drop 4 or 5%. Raise the dividend a few years running, then cut it once. How many raises does one cut wipe out?"
+   ],
+   "simpler": "A cook says her food is the best in town. Fine, they all say that. The cook next door says, \"If you don't like it, you don't pay.\" You believe her, because it'll cost her if she's wrong. But if she drops the offer after a week, that looks worse than never making it.",
+   "scene": {
+    "title": "Raise the dividend each year, then cut it once",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "n",
+      "label": "Raises before the cut",
+      "min": 1.0,
+      "max": 8.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "timeline",
+     "count": "n+1",
+     "first": 1,
+     "value": "if(i<=n,0.01,-0.045)",
+     "tone": "auto",
+     "fmt": "+%1",
+     "unit": "Year",
+     "total_label": "What it did to your shares"
+    },
+    "say": [
+     {
+      "when": "n==1",
+      "text": "One raise, then a cut. **Your shares would be better off if you'd never raised it.**"
+     },
+     {
+      "when": "n==5",
+      "text": "**It takes five raises to make up for one cut.** So raise it only if you can keep it up."
+     },
+     {
+      "when": "n<5",
+      "text": "{n} raises add {n/100|%}, and one cut takes 4.5%. **You're still behind where you started.**"
+     },
+     {
+      "text": "{n} raises in a row, and one cut still takes back **{0.045/(n/100)|%} of everything they added**."
+     }
+    ],
+    "task": {
+     "text": "Find how many raises it takes to make up for one cut.",
+     "done": "n>=5"
+    }
+   },
+   "question": {
+    "prompt": "A young tech company has doubled in size every year and never paid a dividend. Today it announces its first one, and its shares fall. What might explain that?",
+    "choices": [
+     {
+      "text": "Owners never like being paid in cash.",
+      "reply": "Many like it a lot, and shares usually rise a little after a raise. Think about why people own this company in the first place.",
+      "correct": false
+     },
+     {
+      "text": "The dividend must have been too small.",
+      "reply": "A bigger one might have worried people more. They own this company because it turns every dollar into growth. If it hands dollars back, what does that say about its ideas?",
+      "correct": false
+     },
+     {
+      "text": "It may be running out of ideas.",
+      "reply": "Right. A signal can be read two ways. From a steady company, a raise says the profit will last. From a fast grower, a first dividend can say the best growth is over.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can say what a raise or a cut tells people, and when a raise is a risk.",
+   "notes": "From him: shares gain about 1% when a dividend goes up and lose 4 to 5% when it's cut. We use 4.5%. Counting raises against one cut is our own sum: four raises fall short, five give +0.5%. He says cuts hurt more because they're rarer. Both moves have shrunk since the 1960s, and he guesses that's because people now have better ways to learn about a company. A dividend works as a signal because it's sticky: once raised, it's hard to lower. On his chart, profit growth peaks around the time a company starts its first dividend, then slows. His other good reasons are in the extras: owners who like dividends, and what lenders expected. Proper names: signaling, dividend initiation.",
+   "clip": {
+    "video_id": "F_6mcUPfoTk",
+    "start": 875,
+    "end": 1011,
+    "title": "Session 25: Divided Policy - The Trade Off"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Three schools of thought, so any boss is right",
+   "text": "Some experts say dividends don't matter. Some say they're bad, because of tax. Some say they're good, because owners like them. Prof. Damodaran says that's handy for a boss. Pay more, pay less or have no idea what you're doing, and there's a school to back you up. He finds a bit of truth in all three.",
+   "clip": {
+    "video_id": "F_6mcUPfoTk",
+    "start": 38,
+    "end": 157,
+    "title": "Session 25: Divided Policy - The Trade Off"
+   }
+  },
+  {
+   "title": "What if a company pays out more than it has?",
+   "text": "Say it has $100 and pays its owners $200. It's $100 short, so it sells new shares. The old owners have more cash, and a smaller piece of the company. The two cancel out. That's how two economists, Miller and Modigliani, argued that dividends don't matter. It only holds if selling shares costs nothing and no good project gets dropped.",
+   "clip": {
+    "video_id": "F_6mcUPfoTk",
+    "start": 160,
+    "end": 250,
+    "title": "Session 25: Divided Policy - The Trade Off"
+   }
+  },
+  {
+   "title": "Who actually likes dividends?",
+   "text": "Older people, and people with less money, tend to own shares that pay big dividends. They can use the cash. Others would rather have growth, and they pick companies that pay nothing. So over time, a company collects owners who like what it already does. Change the dividend, and you upset the people who chose you for it.",
+   "clip": {
+    "video_id": "F_6mcUPfoTk",
+    "start": 815,
+    "end": 873,
+    "title": "Session 25: Divided Policy - The Trade Off"
+   }
+  },
+  {
+   "title": "Good news for owners, bad news for lenders",
+   "text": "When a company raises its dividend, its shares tend to rise and its bonds tend to fall. The cash that goes to the owners was also a cushion for the lenders. If the lenders expected that, and charged for it, nobody was cheated. Then it's the owners who lose out if the cash never comes.",
+   "clip": {
+    "video_id": "F_6mcUPfoTk",
+    "start": 1077,
+    "end": 1139,
+    "title": "Session 25: Divided Policy - The Trade Off"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A share costs $50 and pays a $2 dividend tomorrow. \"Buy it tonight, collect $2, then sell,\" says a friend. \"You can't lose.\" What will he most likely find?",
+   "choices": [
+    {
+     "text": "The price has gone up, because dividends are popular.",
+     "reply": "Plenty of people like dividends. But from tomorrow, whoever buys the share doesn't get this one. So they'll pay about $2 less.",
+     "correct": false
+    },
+    {
+     "text": "The price has dropped by about $2.",
+     "reply": "Right. He'll have $2 in cash and a share worth about $48. With tax to pay on the dividend, he may even end up behind.",
+     "correct": true
+    },
+    {
+     "text": "He's $2 richer, and he can do it again.",
+     "reply": "If that worked, everyone would do it every night. The $2 comes out of the company, so the share is worth about $2 less the next day.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A share costs $20 and pays a $1 dividend tomorrow. Its owners lose 40% of a dividend to tax, but only 20% of a gain. Where will the price be once the dividend is paid?",
+   "choices": [
+    {
+     "text": "$20.00",
+     "reply": "A dollar has left the company, so each share has to be worth less. How much less depends on the tax.",
+     "correct": false
+    },
+    {
+     "text": "About $19.25",
+     "reply": "Right. Tax leaves 60 cents of the dividend, but 80 cents of each $1 of gain. 60 is three quarters of 80, so the price falls by about 75 cents.",
+     "correct": true
+    },
+    {
+     "text": "$19.00",
+     "reply": "That's where it would go if both were taxed the same. After tax, this dollar is worth less to the owners than a dollar of price, so the price falls by less.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "Dividends and gains are both taxed at 15%. One share pays you $1,000. Another pays nothing, and goes up by $1,000. Why might you prefer the second?",
+   "choices": [
+    {
+     "text": "Gains are taxed at a lower rate.",
+     "reply": "They were, for most of the last century. Here the rate is the same 15%. What's different is the date.",
+     "correct": false
+    },
+    {
+     "text": "You decide when to sell and pay the tax.",
+     "reply": "Right. The dividend is taxed this year, whether you needed the cash or not. The gain waits until you choose to sell, and that could be decades.",
+     "correct": true
+    },
+    {
+     "text": "A higher price is safer than cash.",
+     "reply": "Cash is the safer of the two. The second share has another advantage: there's no tax to pay until you sell.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A company raises its dividend by 20% to show that good times are here. What should make you doubt that news most?",
+   "choices": [
+    {
+     "text": "The boss hasn't held a press conference about it.",
+     "reply": "Talk is the cheaper kind of news. The raise says more than any speech, because it has to be paid every year from now on.",
+     "correct": false
+    },
+    {
+     "text": "Its shares went up only 1% that day.",
+     "reply": "That's about what a raise brings on average. It tells you people believed it. You're asking whether they should.",
+     "correct": false
+    },
+    {
+     "text": "Its profit jumps up and down from year to year.",
+     "reply": "Right. A raise only means something if it can be kept up. With profit like that, a cut may be next, and one cut costs more than several raises bring.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "A phone company was the only one in its country, and it paid out most of its profit. Now the government is letting in rivals. What's the wisest thing to do with the dividend for now?",
+   "choices": [
+    {
+     "text": "Raise it, to show it isn't afraid",
+     "reply": "That's a bold signal, and the shares might gain 1%. If the rivals bite, it'll have to cut, and lose 4 or 5%.",
+     "correct": false
+    },
+    {
+     "text": "Cut it in half now, to be ready",
+     "reply": "Saving cash sounds careful. But owners would take a cut as terrible news, and nothing bad has happened yet.",
+     "correct": false
+    },
+    {
+     "text": "Leave it alone, and watch the profit",
+     "reply": "Right. A raise would be a promise it may not keep. A cut would shout bad news before there is any. It can decide once it knows how strong the rivals are.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  }
+ ]
+}

@@ -8,16 +8,14 @@ import {
   MATURE_MARKET_ERP,
 } from "./damodaranData";
 import {
-  ALMARAI_BASELINE_INPUTS,
-  buildValuationCsv,
   computeGuidedWacc,
   computeSensitivityGrid,
   evaluateFcffModel,
   normalCdf,
-  VALUATOR_PRESETS,
   valueEmployeeOptions,
   type FcffInputs,
 } from "./fcffValuator";
+import { ALMARAI_BASELINE_INPUTS, STARTING_COMPANIES } from "./startingCompanies";
 
 describe("damodaranData 2026 benchmarks", () => {
   it("loads 192 countries, 94 industries, and Jan 2026 mature market ERP", () => {
@@ -94,8 +92,7 @@ describe("fcffValuator exact parity with fcffsimpleginzu.xlsx (Almarai Jan 2026)
     expect(out.valueOfEquity).toBeCloseTo(31015.530765, 2);
     expect(out.valueOfCommonEquity).toBeCloseTo(31015.530765, 2);
     expect(out.estimatedValuePerShare).toBeCloseTo(7.18784027, 4);
-    expect(out.priceAsPctOfValue).toBeCloseTo(10.05587, 3);
-    expect(out.verdict).toBe("overvalued");
+    expect(out.hasAnswer).toBe(true);
 
     // Diagnostics parity
     expect(out.diagnostics.pvTenYearEbitAfterTax).toBeCloseTo(21877.646769, 2);
@@ -103,7 +100,13 @@ describe("fcffValuator exact parity with fcffsimpleginzu.xlsx (Almarai Jan 2026)
     expect(out.diagnostics.reinvestmentDragPct).toBeCloseTo(0.250626, 4);
     expect(out.diagnostics.marginalRoic1To10).toBeCloseTo(0.144995, 4);
     expect(out.diagnostics.compoundedWacc10Yr).toBeCloseTo(0.075797, 4);
-    expect(out.diagnostics.flags.some((f) => f.severity === "caution")).toBe(true);
+    // Next to real food companies: growth and return in the middle half, profit higher than three out of four.
+    expect(out.diagnostics.comparisons.map(({ id, band }) => [id, band])).toEqual([
+      ["revGrowth", "q1_to_median"],
+      ["operatingMargin", "above_q3"],
+      ["salesToCapital", "median_to_q3"],
+      ["wacc", "q1_to_median"],
+    ]);
   });
 
   it("matches Damodaran's dilution-adjusted Black-Scholes Option value sheet (550.763)", () => {
@@ -265,7 +268,6 @@ describe("fcffValuator exact parity with fcffsimpleginzu.xlsx (Almarai Jan 2026)
     // 2. Reinvestment lags 2 & 3 + book distress + stable overrides
     const lag2Out = evaluateFcffModel({
       ...ALMARAI_BASELINE_INPUTS,
-      currentStockPrice: 3, // makes it undervalued
       overrides: {
         ...ALMARAI_BASELINE_INPUTS.overrides,
         overrideTerminalWacc: true,
@@ -281,7 +283,6 @@ describe("fcffValuator exact parity with fcffsimpleginzu.xlsx (Almarai Jan 2026)
         distressProceedsTieTo: "book",
       },
     });
-    expect(lag2Out.verdict).toBe("undervalued");
     expect(lag2Out.terminalRoic).toBe(0.12);
 
     const lag3Out = evaluateFcffModel({
@@ -298,7 +299,7 @@ describe("fcffValuator exact parity with fcffsimpleginzu.xlsx (Almarai Jan 2026)
       4,
     );
 
-    // 3. Invalid terminal spread (terminalWacc <= terminalGrowth) + CSV omits invalid estimate
+    // 3. No answer once growth forever catches up with what people want back
     const invalidOut = evaluateFcffModel({
       ...ALMARAI_BASELINE_INPUTS,
       overrides: {
@@ -311,24 +312,10 @@ describe("fcffValuator exact parity with fcffsimpleginzu.xlsx (Almarai Jan 2026)
     });
     expect(invalidOut.terminalSpreadValid).toBe(false);
     expect(invalidOut.terminalValue).toBe(0);
-    expect(invalidOut.verdict).toBe("invalid");
-    expect(invalidOut.diagnostics.flags.some((f) => f.severity === "danger")).toBe(true);
-    const invalidCsv = buildValuationCsv(ALMARAI_BASELINE_INPUTS, invalidOut);
-    expect(invalidCsv).toContain("Valuation Status,Invalid");
-    expect(invalidCsv).toContain("Estimated Value / Share,N/A (Invalid)");
+    expect(invalidOut.hasAnswer).toBe(false);
+    expect(evaluateFcffModel({ ...ALMARAI_BASELINE_INPUTS, sharesOutstanding: 0 }).hasAnswer).toBe(false);
 
-    // 4. Zero stock price yields no_price (not fair) + outside-IQR fallback avoids false alignment claim
-    const noPriceOutsideIqr = evaluateFcffModel({
-      ...ALMARAI_BASELINE_INPUTS,
-      currentStockPrice: 0,
-      cagr2To5: -0.05,
-      targetMargin: 0.05,
-    });
-    expect(noPriceOutsideIqr.verdict).toBe("no_price");
-    expect(noPriceOutsideIqr.diagnostics.flags[0].title).toBe("No valuation warnings triggered");
-    expect(noPriceOutsideIqr.diagnostics.flags[0].detail).toContain("outside");
-
-    // 5. Synthetic rating lower-bound thresholds (large 2.25 & small 4.0)
+    // 4. Synthetic rating lower-bound thresholds (large 2.25 & small 4.0)
     expect(lookupSyntheticRating(2.2499, "large").rating).toBe("Ba2/BB");
     expect(lookupSyntheticRating(2.25, "large").rating).toBe("Ba1/BB+");
     expect(lookupSyntheticRating(3.9999, "small").rating).toBe("Ba1/BB+");
@@ -336,9 +323,9 @@ describe("fcffValuator exact parity with fcffsimpleginzu.xlsx (Almarai Jan 2026)
     expect(lookupSyntheticRating(-999_999, "large").rating).toBe("D2/D");
   });
 
-  it("evaluates all starter presets, sensitivity grids, and RFC 4180 CSV export cleanly", () => {
-    for (const preset of VALUATOR_PRESETS) {
-      const out = evaluateFcffModel(preset.inputs);
+  it("has an answer for every starting company, and grids with the base case in the middle", () => {
+    for (const { inputs } of STARTING_COMPANIES) {
+      const out = evaluateFcffModel(inputs);
       expect(out.terminalSpreadValid).toBe(true);
       expect(Number.isFinite(out.estimatedValuePerShare)).toBe(true);
     }
@@ -349,7 +336,7 @@ describe("fcffValuator exact parity with fcffsimpleginzu.xlsx (Almarai Jan 2026)
     expect(waccMarginGrid.cells[2][2]).toBeCloseTo(base.estimatedValuePerShare, 4);
 
     // Low Guided WACC (< 2%) must preserve exact base value at center cell
-    const blankPreset = VALUATOR_PRESETS.find((p) => p.id === "custom");
+    const blankPreset = STARTING_COMPANIES.find((c) => c.id === "custom");
     expect(blankPreset).toBeDefined();
     const lowWaccInputs: FcffInputs = {
       ...blankPreset!.inputs,
@@ -372,10 +359,5 @@ describe("fcffValuator exact parity with fcffsimpleginzu.xlsx (Almarai Jan 2026)
 
     const growthMarginGrid = computeSensitivityGrid(ALMARAI_BASELINE_INPUTS, base, "growth_margin");
     expect(growthMarginGrid.cells[2][2]).toBeCloseTo(base.estimatedValuePerShare, 4);
-
-    const csv = buildValuationCsv(ALMARAI_BASELINE_INPUTS, base);
-    expect(csv).toContain("Company,Almarai,Country,Saudi Arabia,Industry,Food Processing");
-    expect(csv).toContain("Estimated Value / Share,7.19");
-    expect(csv).toContain("Terminal,4.58%");
   });
 });

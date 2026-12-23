@@ -1,4 +1,4 @@
-"""Pure deterministic finance calculations — never delegated to an LLM."""
+"""The finance sums. A model never does one of these, and neither does a prompt."""
 
 from core.finance.adjustments import (
     AccountingRatiosResult,
@@ -8,15 +8,6 @@ from core.finance.adjustments import (
     compute_lease_capitalization,
     compute_rd_capitalization,
 )
-from core.finance.dcf import (
-    FcffYearProjection,
-    OperatingToEquityBridgeResult,
-    SimpleFcffValuationResult,
-    TerminalValueResult,
-    compute_operating_to_equity_bridge,
-    compute_simple_fcff_valuation,
-    compute_terminal_value,
-)
 from core.finance.lab_checks import (
     Lab11CashCheckResult,
     Lab12ScreenResult,
@@ -24,106 +15,27 @@ from core.finance.lab_checks import (
     compute_lab1_2_screen,
     stress_test_revenue_shock,
 )
-from core.finance.multiples import (
-    MultiplesSummary,
-    compute_multiples,
-    implied_stable_ev_to_ebitda,
-    implied_stable_pe,
-)
-from core.finance.sensitivity import (
-    CashFlowWaterfallResult,
-    FcffModelInputs,
-    FcffValuationDetail,
-    TornadoAnalysisResult,
-    TornadoDriverBar,
-    compute_cash_flow_waterfall,
-    compute_fcff_model,
-    compute_fcff_tornado,
-)
-from core.finance.simple_models import (
-    RevenueStressResult,
-    SimplePnlResult,
-    compute_revenue_stress,
-    compute_simple_pnl,
-)
-from core.finance.statements import (
-    BalanceSheetResult,
-    CashFlowResult,
-    IncomeStatementResult,
-    compute_balance_sheet,
-    compute_cash_flow_statement,
-    compute_income_statement,
-)
-from core.finance.tvm_bonds import (
-    BondValuationResult,
-    CashFlowDiscountRow,
-    RiskFreeRateResult,
-    compute_clean_risk_free_rate,
-    discount_cash_flows,
-    future_value,
-    present_value,
-    price_bond,
-)
-from core.finance.wacc import (
-    WaccResult,
-    compute_cost_of_equity,
-    compute_levered_beta,
-    compute_market_value_of_debt,
-    compute_wacc,
-)
+from core.finance.revenue_stress import RevenueStressResult, compute_revenue_stress
+from core.finance.tvm_bonds import discount_cash_flows, price_bond
+from core.finance.wacc import WaccResult, compute_cost_of_equity, compute_wacc
 
 __all__ = [
     "AccountingRatiosResult",
-    "BalanceSheetResult",
-    "BondValuationResult",
-    "CashFlowDiscountRow",
-    "CashFlowResult",
-    "CashFlowWaterfallResult",
-    "FcffModelInputs",
-    "FcffValuationDetail",
-    "FcffYearProjection",
-    "IncomeStatementResult",
     "Lab11CashCheckResult",
     "Lab12ScreenResult",
     "LeaseCapitalizationResult",
-    "MultiplesSummary",
-    "OperatingToEquityBridgeResult",
     "RdCapitalizationResult",
     "RevenueStressResult",
-    "RiskFreeRateResult",
-    "SimpleFcffValuationResult",
-    "SimplePnlResult",
-    "TerminalValueResult",
-    "TornadoAnalysisResult",
-    "TornadoDriverBar",
     "WaccResult",
     "compute_accounting_ratios",
-    "compute_balance_sheet",
-    "compute_cash_flow_statement",
-    "compute_cash_flow_waterfall",
-    "compute_clean_risk_free_rate",
     "compute_cost_of_equity",
-    "compute_fcff_model",
-    "compute_fcff_tornado",
-    "compute_income_statement",
     "compute_lab1_1_cash_check",
     "compute_lab1_2_screen",
     "compute_lease_capitalization",
-    "compute_levered_beta",
-    "compute_market_value_of_debt",
-    "compute_multiples",
-    "compute_operating_to_equity_bridge",
     "compute_rd_capitalization",
     "compute_revenue_stress",
-    "compute_simple_fcff_valuation",
-    "compute_simple_pnl",
-    "compute_terminal_value",
     "compute_wacc",
     "discount_cash_flows",
-    "future_value",
-    "implied_stable_ev_to_ebitda",
-    "implied_stable_pe",
-    "present_value",
     "price_bond",
     "stress_test_revenue_shock",
 ]

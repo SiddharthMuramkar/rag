@@ -1,0 +1,505 @@
+{
+ "session_id": "session.4_26_dividend_assessment",
+ "steps": [
+  {
+   "step": 1,
+   "title": "You took home less than you could. Where's the rest?",
+   "concept_ids": [
+    "concept.fcfe_equity_cash_flow",
+    "concept.dividend_buyback_policy"
+   ],
+   "opening": [
+    "Your clinic made $120,000 this year, after tax. It bought new equipment and paid back part of its loan. You took $30,000 home. That still leaves $60,000.",
+    "Equipment and the bank come first. What's left is the most you could take: your **free cash flow to equity**. Prof. Damodaran also calls it the **potential dividend**, since a dividend is cash paid to owners. Take less, and the rest piles up. Slide what you take home."
+   ],
+   "simpler": "Mia gets $10 a week for chores. She owes her brother $3, and her goldfish needs $4 of food. So she could spend $3. She spends $1, and $2 stays in her drawer. A year later there's over $100 in there, all of it money she could have spent and didn't.",
+   "scene": {
+    "title": "Where the clinic's $120,000 went",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "take",
+      "label": "What you take home this year",
+      "min": 0.0,
+      "max": 120000.0,
+      "step": 10000.0,
+      "start": 30000.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "What it had",
+       "parts": [
+        {
+         "label": "Missing",
+         "value": "max(take-90000,0)",
+         "tone": "red"
+        },
+        {
+         "label": "Profit",
+         "value": "120000",
+         "tone": "green"
+        }
+       ]
+      },
+      {
+       "label": "Where it went",
+       "parts": [
+        {
+         "label": "You",
+         "value": "take",
+         "tone": "blue"
+        },
+        {
+         "label": "Piles up",
+         "value": "max(90000-take,0)",
+         "tone": "green"
+        },
+        {
+         "label": "Loan paid back",
+         "value": "10000",
+         "tone": "amber"
+        },
+        {
+         "label": "New equipment",
+         "value": "20000",
+         "tone": "violet"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": true,
+     "balance": true
+    },
+    "say": [
+     {
+      "when": "take==90000",
+      "text": "**$90,000 is the most you could take.** Every dollar has gone somewhere, and nothing piles up."
+     },
+     {
+      "when": "take==0",
+      "text": "You took nothing. **All $90,000 you could have had is still in the clinic**, and next year adds more."
+     },
+     {
+      "when": "take<90000",
+      "text": "You could have taken $90,000 and took {take|$}. **The other {90000-take|$} is still sitting in the clinic.**"
+     },
+     {
+      "text": "That's more than was left. The clinic is **{take-90000|$} short**, so it has to borrow or use its savings."
+     }
+    ],
+    "task": {
+     "text": "Find the most you can take without leaving the clinic short.",
+     "done": "take==90000"
+    }
+   },
+   "question": {
+    "prompt": "A mini golf chain makes $8 million a year and puts $3 million of it into new courses. It has no loans, and it has never paid its owners a cent. What will you find in the company after five years?",
+    "choices": [
+     {
+      "text": "About $25 million sitting in the bank",
+      "reply": "Right. Each year $5 million was left over, and nobody took it. That's how big piles of cash grow in companies: they pay out less than they could, year after year.",
+      "correct": true
+     },
+     {
+      "text": "Nothing much. It pays nothing because it has nothing.",
+      "reply": "Some companies are in that spot. This one has $5 million to spare every year, after its new courses. Slide what you take home down to zero and see where it goes.",
+      "correct": false
+     },
+     {
+      "text": "About $40 million sitting in the bank",
+      "reply": "That's everything it made in five years. But $15 million of it went into new courses, so it isn't in the bank anymore. Only what's left over can pile up.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can work out the most an owner could take out of a business, and say where the rest goes.",
+   "notes": "Course numbers: $120,000 after tax, $30,000 back in, $90,000 free to take out. The $30,000 is split here into $20,000 of equipment and $10,000 of loan paid back; the clinic's small interest bill is left out. The full version: net income, plus depreciation, minus capital spending, minus any rise in working capital, minus loans repaid, plus new loans. New loans add to what's left, because cash comes in. 'New equipment' means beyond replacing the year's wear and tear, which profit has already counted. If nothing is left, or less than nothing, his advice is to stop digging: no dividends and no buybacks. He asks his class where the $2.1 billion Microsoft didn't pay out in 1996 shows up. In its cash balance (see the extras), and never by accident.",
+   "clip": {
+    "video_id": "DI4JeKjFlEI",
+    "start": 181,
+    "end": 257,
+    "title": "Session 26: Dividend Policy - Assessment"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Is Disney stingy? One year can fool you.",
+   "concept_ids": [
+    "concept.dividend_buyback_policy",
+    "concept.fcfe_equity_cash_flow"
+   ],
+   "opening": [
+    "Look at Disney in 2008 and you'd call it stingy. By Prof. Damodaran's count, it had about $3.3 billion left after every need. It paid its owners $1.3 billion.",
+    "But one year can fool you, because spending and payouts jump around. So add up several. Count both ways of paying owners: dividends, cash sent to every owner, and buybacks, where the company buys some of its own shares back from them."
+   ],
+   "simpler": "Your brother is meant to help with the dishes. On Monday he does almost none, so he looks lazy. On Tuesday he does his share. On Wednesday there's a party, and he washes a mountain of plates on his own. Judge him on Monday and you'd be unfair. Count up the whole week.",
+   "scene": {
+    "title": "What Disney could have paid its owners, and did",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "n",
+      "label": "Years added up, starting in 2008",
+      "min": 1.0,
+      "max": 5.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "yr"
+     }
+    ],
+    "values": [
+     {
+      "id": "could",
+      "formula": "at([3.296e9,6.636e9,9.084e9,12.346e9,18.066e9],n-1)"
+     },
+     {
+      "id": "paid",
+      "formula": "at([1.296e9,4.618e9,10.367e9,14.458e9,19.869e9],n-1)"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Could have paid",
+       "value": "could",
+       "tone": "blue"
+      },
+      {
+       "label": "Did pay",
+       "value": "paid",
+       "tone": "green"
+      }
+     ],
+     "fmt": "$big",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "n==1",
+      "text": "In 2008 Disney paid **$2 billion less** than it could. On one year's evidence, it's stingy."
+     },
+     {
+      "when": "n==2",
+      "text": "In 2009 it paid almost exactly what it could. It's still **$2 billion behind**."
+     },
+     {
+      "when": "n==3",
+      "text": "In 2010 it paid more than twice what it could. Now it's **$1.3 billion ahead**."
+     },
+     {
+      "when": "n==4",
+      "text": "Another generous year, and it's **$2.1 billion ahead**. Would you still call it stingy?"
+     },
+     {
+      "text": "In five years it could have paid $18.1 billion. It paid $19.9 billion. **If anything, it's too generous.**"
+     }
+    ],
+    "task": {
+     "text": "Add years until you change your mind about Disney.",
+     "done": "paid>could"
+    }
+   },
+   "question": {
+    "prompt": "A sawmill could have paid its owners $10 million in each of three years. It paid nothing, then $5 million, then $25 million. Is it holding on to its owners' money?",
+    "choices": [
+     {
+      "text": "No. It's far too generous, paying $25 million at once.",
+      "reply": "In that year it did pay more than twice what it could. It was catching up. Put the three years together, and it paid $30 million out of a possible $30 million.",
+      "correct": false
+     },
+     {
+      "text": "No. Over three years it paid the full $30 million.",
+      "reply": "Right. One at a time, the years look wild. Added up, the owners got everything they could have had. It may have been saving for one big payment.",
+      "correct": true
+     },
+     {
+      "text": "Yes. In the first year its owners got nothing.",
+      "reply": "That year would annoy anyone. But the money wasn't gone. It came out in year three. Add the years up before you judge, the way you did with Disney.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can compare what a company paid its owners with what it could have paid, without being fooled by one year.",
+   "notes": "His slide, 2008 to 2012, in $ millions. Could pay: 3,296, 3,340, 2,448, 3,262, 5,720, together 18,066. This lets loans cover 11.58% of new spending, Disney's share of debt at the time. Paid: 1,296, 3,322, 5,749, 4,091, 5,411, together 19,869: dividends of 4,457 and buybacks of 15,412. The gap is 1,803. His slide says 'about $1.5 billion'; in the talk he corrects it to 1.8. Before any borrowing Disney could have paid 17.3 billion; counting the loans it really took out, 27.1 billion. He adds up five years to get a normal figure. A company that pays more than it can is using up savings or borrowing.",
+   "clip": {
+    "video_id": "DI4JeKjFlEI",
+    "start": 260,
+    "end": 359,
+    "title": "Session 26: Dividend Policy - Assessment"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Chrysler said it was saving for a rainy day",
+   "concept_ids": [
+    "concept.dividend_buyback_policy"
+   ],
+   "opening": [
+    "By 1994, the carmaker Chrysler had piled up $8.5 billion in cash. A big investor wanted some back. Chrysler said it might need it in a recession, when times are hard and people stop buying cars.",
+    "The last one used up half a billion, which is one coin here. Make the next one worse and see what's spare. Spare cash belongs to the owners. They'll leave it only with managers they trust."
+   ],
+   "simpler": "Grandma gives Leo $20 to buy $3 of milk. The other $17 is hers. Last month he brought back every cent, so she tells him to keep it for the next trip. His sister spent her change on candy last time. She gets the same $20, and Grandma waits at the door for the $17.",
+   "scene": {
+    "title": "Chrysler's cash, in half-billion coins",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "bad",
+      "label": "Next recession: how many times as bad?",
+      "min": 1.0,
+      "max": 17.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "n"
+     },
+     {
+      "type": "switch",
+      "id": "trust",
+      "label": "Owners trust the managers",
+      "start": false
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "people",
+     "total": 17,
+     "groups": [
+      {
+       "label": "used up",
+       "count": "bad",
+       "tone": "red"
+      },
+      {
+       "label": "left with its managers",
+       "count": "if(trust,17-bad,0)",
+       "tone": "blue"
+      },
+      {
+       "label": "back to the owners",
+       "count": "if(trust,0,17-bad)",
+       "tone": "green"
+      }
+     ],
+     "icon": "coin"
+    },
+    "say": [
+     {
+      "when": "bad>=17",
+      "text": "It takes a recession **17 times as bad as the last one**. A rainy day can't explain a pile this big."
+     },
+     {
+      "when": "trust",
+      "text": "Owners who trust the managers leave the spare coins there. **In 2001, Microsoft's owners left it far more.**"
+     },
+     {
+      "when": "bad==1",
+      "text": "Another recession like the last one takes one coin. **What are the other 16 for?**"
+     },
+     {
+      "when": "bad<=8",
+      "text": "A recession {bad|n} times as bad still leaves **{17-bad|n} coins spare**. They belong to the owners."
+     },
+     {
+      "text": "Even {bad|n} times as bad, there's still **{17-bad|n} spare**. No wonder a big owner asked for some back."
+     }
+    ],
+    "task": {
+     "text": "Find how bad it would have to be to use every coin.",
+     "done": "bad>=17"
+    }
+   },
+   "question": {
+    "prompt": "Company A has $20 billion of spare cash, and its projects have paid off for 15 years. Company B has $3 billion spare, and its projects barely cover what its money costs. Whose owners ask for cash back?",
+    "choices": [
+     {
+      "text": "Both. Spare cash should always go back to the owners.",
+      "reply": "It does belong to them. They can also choose to leave it, if they think the company will do more with it than they could. That's how A's owners feel.",
+      "correct": false
+     },
+     {
+      "text": "Company A's. Its pile is nearly seven times as big.",
+      "reply": "It is bigger, and it's the owners' money. But they've watched A turn money into more money for 15 years. Flip the switch and see what trust does to the spare coins.",
+      "correct": false
+     },
+     {
+      "text": "Company B's. It hasn't done much with their money.",
+      "reply": "Right. The cash belongs to the owners in both cases, and they leave it where it has been used well. In 2001 Microsoft had the biggest cash pile in the world, and nobody was pushing for it.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can check a company's reason for sitting on cash, and say whether you'd leave the money there.",
+   "notes": "Chrysler's cash went from almost nothing in 1985 to about $8.5 billion in 1994. The 1989-90 recession used about half a billion, so 8.5 / 0.5 = 17 of them. The picture assumes no new cash comes in. The investor was Kirk Kerkorian. Chrysler's second reason, that it might buy another company, didn't convince anyone either. It lost, and paid out a big part of the cash. Why owners didn't trust it: a mature business whose projects earned about what its money cost. His names: the cash-trust nexus, activist investor. The next lesson is about how to judge trust.",
+   "clip": {
+    "video_id": "DI4JeKjFlEI",
+    "start": 856,
+    "end": 967,
+    "title": "Session 26: Dividend Policy - Assessment"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "How Microsoft built the biggest pile of all",
+   "text": "In 1996, Microsoft could have paid its owners about $2.1 billion. It paid them nothing, so its cash grew by $2.1 billion. The next year it grew by $3 billion, then by $5 billion. By 2001 no company in the world had more. Big piles don't happen by accident, Prof. Damodaran says. They come from holding back, year after year.",
+   "clip": {
+    "video_id": "DI4JeKjFlEI",
+    "start": 472,
+    "end": 557,
+    "title": "Session 26: Dividend Policy - Assessment"
+   }
+  },
+  {
+   "title": "Trust can run out quickly",
+   "text": "In 2001, nobody was pushing Microsoft to hand over its cash. Its share price had climbed for 15 years, so owners were happy to leave the money where it was. By 2003 they were asking for it back. A company can go from trusted to chased in a couple of years.",
+   "clip": {
+    "video_id": "DI4JeKjFlEI",
+    "start": 966,
+    "end": 992,
+    "title": "Session 26: Dividend Policy - Assessment"
+   }
+  },
+  {
+   "title": "This sum doesn't work for a bank",
+   "text": "A clinic buys equipment. A bank hardly needs any. What it has to feed is a cushion of its owners' money, there in case loans go bad. The more it lends, the bigger the cushion must be, and that comes out of profit before owners see a cent. Lesson 30 shows what this did to the owners of Deutsche Bank.",
+   "clip": {
+    "video_id": "DI4JeKjFlEI",
+    "start": 567,
+    "end": 607,
+    "title": "Session 26: Dividend Policy - Assessment"
+   }
+  },
+  {
+   "title": "Some companies pay what they don't have",
+   "text": "Each year Prof. Damodaran takes every company whose shares are traded, anywhere in the world, and sorts them into five groups. One group has nothing to spare and pays nothing, which makes sense. Two groups pay less than they could, so cash piles up. The last two pay out more than they have left, and one of those had nothing left to begin with.",
+   "clip": {
+    "video_id": "DI4JeKjFlEI",
+    "start": 708,
+    "end": 800,
+    "title": "Session 26: Dividend Policy - Assessment"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A company made $100 million. It spent $25 million more on equipment than wore out, put $20 million into extra goods for its shops, and borrowed another $15 million. What could it have paid its owners?",
+   "choices": [
+    {
+     "text": "$55 million",
+     "reply": "That takes off the equipment and the goods, which is the hard part. The company also borrowed $15 million. That cash came in, so it counts.",
+     "correct": false
+    },
+    {
+     "text": "$70 million",
+     "reply": "Right. Take $45 million off the $100 million, then add the $15 million it borrowed. A new loan brings cash in, so there's more left. It'll have to be paid back one day, though.",
+     "correct": true
+    },
+    {
+     "text": "$40 million",
+     "reply": "That would be right if it had paid back $15 million of loans. It borrowed $15 million more, so the cash came in.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "A family restaurant made $50,000 this year. It bought a $30,000 oven and paid back $25,000 of a loan. The owner wants to take $10,000 home. What do you tell her?",
+   "choices": [
+    {
+     "text": "Take it. $10,000 is well below the profit.",
+     "reply": "It is far below the profit. But that $50,000 has already gone, to the oven and the bank. Profit tells you what came in. You need to know what's left.",
+     "correct": false
+    },
+    {
+     "text": "Take nothing. It's already $5,000 short.",
+     "reply": "Right. The oven and the loan used up $55,000, and the restaurant made $50,000. Anything she takes now has to come out of savings or a new loan.",
+     "correct": true
+    },
+    {
+     "text": "Take it. There's $20,000 left after the oven.",
+     "reply": "There was, until the bank took its $25,000. Lenders get their money before owners do, so that has to come off too.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A toy maker could have paid its owners $10 million this year. It sent them $2 million in cash and spent $9 million buying back its own shares from them. Is it holding back?",
+   "choices": [
+    {
+     "text": "Yes. Owners got $2 million out of a possible $10 million.",
+     "reply": "That's what went out as cash to everyone. Another $9 million went to the owners who sold their shares back, and it counts as well.",
+     "correct": false
+    },
+    {
+     "text": "Yes. Buying back shares is a cost, so it doesn't count.",
+     "reply": "It does leave the company's bank account. But look where it goes: to the owners who sold. It's a second way of paying them.",
+     "correct": false
+    },
+    {
+     "text": "No. It paid its owners $11 million in all.",
+     "reply": "Right. Money spent on buying back shares goes to owners too. Count both, and it paid a little more than it could.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A company could have paid its owners $50 million this year. It paid them less, and its cash pile grew by $15 million. How much did it pay them?",
+   "choices": [
+    {
+     "text": "$65 million",
+     "reply": "If it had paid out that much, it would have used up savings and the pile would have shrunk. The pile grew, so it paid less than $50 million.",
+     "correct": false
+    },
+    {
+     "text": "$50 million",
+     "reply": "Then nothing would have been left to add to the pile. It grew by $15 million, so that much stayed in the company.",
+     "correct": false
+    },
+    {
+     "text": "$35 million",
+     "reply": "Right. What it could have paid either goes to the owners or stays behind. $15 million stayed, so $35 million went out.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "A steel company keeps $600 million for a bad year. Its worst year ever cost it $50 million. The boss says the cash is there to keep the company safe. What do you make of that?",
+   "choices": [
+    {
+     "text": "That's twelve bad years' worth. Ask what the rest is for.",
+     "reply": "Right. The reason is fair, and it covers only a small part of the pile. Put a size on the danger, then ask about everything above it.",
+     "correct": true
+    },
+    {
+     "text": "It should pay out all $600 million today.",
+     "reply": "Most of it does look spare. The danger is real too, though, and a company with no cash could be sunk by one bad year. Keep enough for that, and ask about the rest.",
+     "correct": false
+    },
+    {
+     "text": "That's wise. A company can't have too much cash.",
+     "reply": "Some is wise. But $600 million would last through twelve years as bad as its worst. The spare part belongs to the owners, who might have better uses for it.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

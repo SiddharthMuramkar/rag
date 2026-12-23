@@ -591,104 +591,6 @@ def test_confidence_tiered_cascade_widens_below_floor_and_fires_llm_conditionall
     assert "chunk.t5_terminal" in [h.chunk.chunk_id for h in t_preview.hits]
 
 
-def test_agent_history_strict_max_difficulty_and_prefetch_cascade() -> None:
-    """build_tutor_deps and prepare_planned_turn_deps strictly enforce max_difficulty = concept.difficulty."""
-    from datetime import UTC, datetime
-
-    from agent.history import build_tutor_deps, prepare_planned_turn_deps
-    from agent.ladder_planner import initial_step_beat_id
-    from agent.prefetch import resolve_allowed_tracks
-    from agent.tools import tool_retrieve_source
-    from agent.turn_planner import plan_start_turn
-    from core.loader import load_curriculum
-    from persistence.db import Database
-    from persistence.mastery_repo import MasteryRepository
-    from persistence.migrator import apply_migrations
-    from persistence.seed import seed_baseline_rows
-    from retrieval.adapters.memory_store import LexicalHybridReranker
-    from retrieval.service import RetrievalService
-
-    catalog = load_curriculum()
-    session = catalog.get_session("session.1_02_income_statements")
-    lesson = catalog.get_lesson(session.session_id)
-    concept = catalog.concept_graph.get("concept.income_statement")
-    assert concept.difficulty == 1
-
-    db = Database(":memory:")
-    try:
-        apply_migrations(db)
-        seed_baseline_rows(db, catalog.tracks, catalog.concept_graph, catalog=catalog)
-        from core.domain import LessonProgress
-
-        mastery_repo = MasteryRepository(db)
-        now = datetime(2026, 4, 1, 12, 0, tzinfo=UTC)
-        progress = LessonProgress(
-            user_id="offline-learner",
-            session_id=session.session_id,
-            current_beat_id=initial_step_beat_id(lesson),
-            completed_beat_ids=[],
-            updated_at=now,
-        )
-        plan = plan_start_turn(lesson=lesson, progress=progress)
-        dense, sparse = LocalHashEmbeddings(), LocalSparseEmbeddings()
-        c_ok = _sample_chunk("chunk.t1_is_d1", source_kind="lecture", difficulty=1)
-        c_hard = _sample_chunk("chunk.t1_is_d2", source_kind="lecture", difficulty=2)
-        c_lab = _sample_chunk("chunk.lg_is", source_kind="lab_guide", difficulty=1)
-        store = InMemoryVectorStore(
-            [
-                VectorRecord(
-                    chunk=c,
-                    vector=dense.embed_query(c.text_for_embedding),
-                    sparse_vector=sparse.embed_sparse_query(c.text_for_embedding),
-                )
-                for c in (c_ok, c_hard, c_lab)
-            ]
-        )
-        svc = RetrievalService(
-            embeddings=dense,
-            sparse_embeddings=sparse,
-            store=store,
-            reranker=LexicalHybridReranker(),
-        )
-        deps, _, _ = prepare_planned_turn_deps(
-            db,
-            catalog=catalog,
-            retrieval=svc,
-            mastery_repo=mastery_repo,
-            now=now,
-            user_id="offline-learner",
-            session=session,
-            action="start",
-            plan=plan,
-        )
-        assert deps.max_difficulty == 1
-        assert deps.prefetched is not None
-        assert all(h.difficulty <= 1 for h in deps.prefetched.retrieve_result.hits)
-        assert all(h.source_ref.source_kind != "lab_guide" for h in deps.prefetched.retrieve_result.hits)
-
-        deps_direct = build_tutor_deps(
-            user_id="offline-learner",
-            session=session,
-            plan=plan,
-            action="start",
-            graph=catalog.concept_graph,
-            mastery={},
-            mastery_store=mastery_repo,
-            retrieval=svc,
-            declared_callbacks=[],
-            resurfaced_callbacks=[],
-            recent_events=[],
-            prior_turns=[],
-        )
-        assert deps_direct.max_difficulty == 1
-        assert resolve_allowed_tracks(catalog, session, set()) == ["track.1_accounting"]
-
-        preview_res = tool_retrieve_source(svc, text="Coca-Cola webcast lab", preview_only=True, k=3)
-        assert preview_res.found is True
-    finally:
-        db.close()
-
-
 def test_dev_retrieval_api_exposes_hybrid_cascade_and_rewrite_diagnostics() -> None:
     """/api/dev/retrieval/meta and /search expose hybrid sparse info, lab_guide, session_ids, preview_only, and cascade trace."""
     from fastapi.testclient import TestClient
@@ -914,10 +816,7 @@ def test_eval_calibration_floor_sweep_and_gate_checks() -> None:
 
 def test_retrieval_call_record_persists_and_round_trips_preview_only() -> None:
     """#106-G2: RetrievalCallRecord.preview_only is populated from Query and round-trips through SQL persistence."""
-    from types import SimpleNamespace
-
     from core.domain import Query
-    from eval.v2_tutor_benchmark.db_snapshots import snapshot_new_retrieval_calls
     from persistence.db import Database
     from persistence.migrator import apply_migrations
     from retrieval.adapters.memory_store import LexicalHybridReranker
@@ -965,12 +864,5 @@ def test_retrieval_call_record_persists_and_round_trips_preview_only() -> None:
         persisted = {r.call_id: r for r in svc.recent_calls(limit=10)}
         assert persisted[tangent_trace.call_record.call_id].preview_only is True
         assert persisted[scoped_trace.call_record.call_id].preview_only is False
-
-        # Verify benchmark snapshot helper observes persisted preview_only=True cleanly.
-        fake_app = SimpleNamespace(state=SimpleNamespace(retrieval=svc))
-        snaps = snapshot_new_retrieval_calls(fake_app, seen_ids=set(), persona_id="p_tangent", session_id=None)
-        by_id = {s.call_id: s for s in snaps}
-        assert by_id[tangent_trace.call_record.call_id].preview_only is True
-        assert by_id[scoped_trace.call_record.call_id].preview_only is False
     finally:
         db.close()

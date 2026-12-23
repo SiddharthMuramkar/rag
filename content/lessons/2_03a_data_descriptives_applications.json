@@ -1,0 +1,515 @@
+{
+ "session_id": "session.2_03a_data_descriptives_applications",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Would you still pick shares after their worst year?",
+   "concept_ids": [
+    "concept.mean_vs_median",
+    "concept.distributions_skewness"
+   ],
+   "opening": [
+    "You have $100 to put away for a year. You could buy shares, small slices of America's big companies. Or you could lend it to the US government, for ten years or three months. Which would you pick?",
+    "The long loan is a **Treasury bond**, the short one a **Treasury bill**. Prof. Damodaran worked out what all three made each year from 1928 to 2020. On average, shares win. Now look at the worst years."
+   ],
+   "simpler": "There are three ways to spend a day off. The mountain is glorious on a good day and dangerous on a bad one. The beach is mostly nice. The indoor pool is the same every time. On average, the mountain wins. If you ask which you could bear on its worst day, it doesn't.",
+   "scene": {
+    "title": "What $100 made or lost in one year, 1928 to 2020",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "year",
+      "label": "Which year do you get?",
+      "options": [
+       {
+        "value": "average",
+        "label": "An average year"
+       },
+       {
+        "value": "worst",
+        "label": "Each one's worst"
+       },
+       {
+        "value": "best",
+        "label": "Each one's best"
+       }
+      ],
+      "start": "average"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "US shares",
+       "value": "pick(year,\"average\",11.64,\"worst\",-43.84,\"best\",52.56)",
+       "tone": "auto",
+       "note": "slices of big companies"
+      },
+      {
+       "label": "Treasury bonds",
+       "value": "pick(year,\"average\",5.21,\"worst\",-11.12,\"best\",32.82)",
+       "tone": "auto",
+       "note": "lent for ten years"
+      },
+      {
+       "label": "Treasury bills",
+       "value": "pick(year,\"average\",3.36,\"worst\",0,\"best\",14.03)",
+       "tone": "auto",
+       "note": "lent for three months"
+      }
+     ],
+     "fmt": "+$",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "year==\"average\"",
+      "text": "In an average year, shares win easily: **$12 on every $100**, against $5 and $3."
+     },
+     {
+      "when": "year==\"worst\"",
+      "text": "In their worst year, shares lost **$44 of every $100**. Treasury bills lost nothing."
+     },
+     {
+      "text": "In their best year, shares made **$53 on every $100**. It's the same wide swing, going the other way."
+     }
+    ],
+    "task": {
+     "text": "Find the year when you'd wish you had picked Treasury bills.",
+     "done": "year==\"worst\""
+    }
+   },
+   "question": {
+    "prompt": "Your aunt needs her $50,000 back in a year, to pay for a new roof. \"Shares have the best average,\" she says, \"so I'll put it there.\" What do you point out?",
+    "choices": [
+     {
+      "text": "She's right. The best average is the best choice.",
+      "reply": "Over many years, shares have come out ahead. She has one year, though, and one year has landed anywhere from a 44% loss to a 53% gain.",
+      "correct": false
+     },
+     {
+      "text": "In a bad year, shares could take nearly half of it.",
+      "reply": "Right. Shares win on average because they have huge years as well as terrible ones. She only gets one year, and the roof won't wait for a better one.",
+      "correct": true
+     },
+     {
+      "text": "Treasury bonds are safer. They've never had a losing year.",
+      "reply": "They swing far less. But their worst year was an 11% loss. When new bonds start paying more, the old ones sell for less. Look at the worst years again.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can compare investments by their worst years as well as their averages.",
+   "notes": "From his table, 93 years, 1928 to 2020. Average return: US shares (S&P 500 with dividends) 11.64%, ten-year Treasury bonds 5.21%, three-month Treasury bills 3.36%. Standard deviation: 19.49, 7.66 and 3.15 points. Worst: -43.84%, -11.12%, 0.00%. Best: 52.56%, 32.82%, 14.03%. The worst years are different years for each one. Shares made less than -1.19% in a quarter of all years. His conclusion: the best performer of the three was also the riskiest. A bond's return for a year is its interest plus the change in its price, and that's how a safe bond can lose money for a year.",
+   "clip": {
+    "video_id": "3ECw8-su_hk",
+    "start": 115,
+    "end": 226,
+    "title": "Session 3A: Descriptive Statistics - Applications in Finance & Investing"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "The average share costs 110 times its profit. Most don't.",
+   "concept_ids": [
+    "concept.mean_vs_median",
+    "concept.distributions_skewness"
+   ],
+   "opening": [
+    "Is a share expensive? Compare its price with the profit behind it. If it costs $18 and there's $1 of yearly profit behind it, you're paying 18 times. That's its **price-to-earnings ratio**. (Earnings means profit.)",
+    "In January 2021, Prof. Damodaran's average for US companies with a profit was 110. It sounds crazy.",
+    "You'd expect the average near the middle of the line. A few giant numbers drag it out to the far end."
+   ],
+   "simpler": "You've called the bank ten times this year. Nine times, somebody picked up in two minutes. The tenth time, you were on hold for three hours. On average that's 20 minutes a call, and no call was anything like it. If a friend asks how long it takes, say two minutes.",
+   "scene": {
+    "title": "100 US companies in line, cheapest share first",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "place",
+      "label": "Your place in the line",
+      "min": 10.0,
+      "max": 100.0,
+      "step": 1.0,
+      "start": 50.0,
+      "fmt": "n",
+      "stops": [
+       10.0,
+       25.0,
+       50.0,
+       75.0,
+       90.0,
+       100.0
+      ]
+     }
+    ],
+    "values": [
+     {
+      "id": "ratio",
+      "formula": "if(place<=10,6.95,if(place<=25,10.41,if(place<=50,18.15,if(place<=75,37.26,if(place<=90,95.44,36157.14)))))"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Place in the line",
+      "lo": "0",
+      "hi": "if(place<100,96,100)",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Price ÷ profit",
+      "lo": "0",
+      "hi": "if(place<100,300,40000)",
+      "fmt": "n"
+     },
+     "lines": [
+      {
+       "label": "Each company",
+       "y": "min(36157,exp(if(x<25,2.3428+0.6655*(nq(x/100)+0.6745),if(x<50,2.8987+0.8242*nq(x/100),if(x<75,2.8987+1.0664*nq(x/100),if(x<90,3.6179+1.5494*(nq(x/100)-0.6745),4.5585+2.5967*(nq(x/100)-1.2816)))))))",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "The average: 110",
+       "y": "109.79",
+       "tone": "amber",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "place",
+       "line": 0,
+       "label": "{ratio|n} times"
+      }
+     ],
+     "zones": []
+    },
+    "say": [
+     {
+      "when": "place<=10",
+      "text": "Number 10 in line costs **7 times** its profit. Nearly everyone behind it costs more."
+     },
+     {
+      "when": "place<=25",
+      "text": "A quarter of the way along, a share costs **10 times** its profit."
+     },
+     {
+      "when": "place<=50",
+      "text": "Halfway along, a share costs **18 times** its profit. The average is far above you."
+     },
+     {
+      "when": "place<=75",
+      "text": "Three quarters of the way, it's **37 times** its profit. You're still nowhere near the average."
+     },
+     {
+      "when": "place<=90",
+      "text": "You've walked past 89 companies. Number 90 costs **95 times** its profit, and it's still below average."
+     },
+     {
+      "text": "Number 100 costs **36,157 times** its profit. A few numbers like that lift the average above nearly everybody else."
+     }
+    ],
+    "task": {
+     "text": "Walk until you find a company that costs more than the average.",
+     "done": "ratio>109.79"
+    }
+   },
+   "question": {
+    "prompt": "From 1928 to 2020, US shares made 11.6% in an average year. The median year, the one in the middle, made 14.2%. What does the gap suggest?",
+    "choices": [
+     {
+      "text": "A few terrible years pulled the average down.",
+      "reply": "Right. This time the extremes sit at the bottom, like the year when shares lost 44%. When the average is below the middle, look for disasters.",
+      "correct": true
+     },
+     {
+      "text": "A few wonderful years pulled the average up.",
+      "reply": "Wonderful years would push the average above the middle, as that 36,157 did. Here the average is the lower one, so something pulls it from below.",
+      "correct": false
+     },
+     {
+      "text": "One of the numbers is wrong, because they should match.",
+      "reply": "They only match when the ups and the downs balance. Here they don't, and the gap tells you which side the extremes are on.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell from an average and a median which end the extremes are at.",
+   "notes": "His table for January 2021, for the 2,780 US companies with a profit: average 109.79, median 18.15, tenth percentile 6.95, first quartile 10.41, third quartile 37.26, ninetieth percentile 95.44, highest 36,157.14. The line between those points is only drawn. Take out the one most expensive company and the average falls from 110 to 97 while the median stays at 18 (worked out from his figures). Everyone calls this number the P/E. He shows two other versions, using more recent or expected profit, with averages of 103 and 80 and medians of 20 and 19. He adds that 70 times profit isn't automatically too expensive.",
+   "clip": {
+    "video_id": "3ECw8-su_hk",
+    "start": 628,
+    "end": 728,
+    "title": "Session 3A: Descriptive Statistics - Applications in Finance & Investing"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Is 1.5% generous or stingy?",
+   "concept_ids": [
+    "concept.mean_vs_median",
+    "concept.distributions_skewness"
+   ],
+   "opening": [
+    "You own shares in a company. Each year it pays you some of its profit in cash, a dividend. Yours is 1.5% of the share price. That's its **dividend yield**. Is 1.5% generous or stingy?",
+    "Whether 1.5% is generous depends on who's next to it. Prof. Damodaran found that 74 in 100 US companies paid nothing in 2020. See where yours would stand, then send home the ones that don't pay."
+   ],
+   "simpler": "It rained for an hour today. Is that a lot? In the desert, people would dance in the street. In the rainforest, they'd call it a dry day. It's the same hour of rain in both places.",
+   "scene": {
+    "title": "100 companies, lined up by what they pay owners",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "line",
+      "label": "Who's in the line?",
+      "options": [
+       {
+        "value": "all",
+        "label": "Every US company"
+       },
+       {
+        "value": "paying",
+        "label": "Only those that pay"
+       }
+      ],
+      "start": "all"
+     }
+    ],
+    "values": [
+     {
+      "id": "middle",
+      "formula": "if(line==\"all\",0,0.0243)"
+     }
+    ],
+    "view": {
+     "kind": "scatter",
+     "x": {
+      "label": "Place in the line",
+      "lo": "0",
+      "hi": "101",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Paid out in a year, as % of the share price",
+      "lo": "0",
+      "hi": "0.06",
+      "fmt": "%"
+     },
+     "spots": [
+      {
+       "x": "50.5",
+       "y": "middle",
+       "label": "{if(line==\"all\",\"Middle: 0%\",\"Middle: 2.4%\")|s}",
+       "tone": "slate"
+      }
+     ],
+     "cloud": {
+      "count": 100,
+      "x": "i",
+      "y": "if(line==\"all\",if(i<=74,0,0.0243*exp(0.9984*nq((i-74.5)/26))),0.0243*exp(0.9984*nq((i-0.5)/100)))"
+     },
+     "fit": {
+      "slope": "0",
+      "base": "0.015",
+      "label": "Yours: 1.5%",
+      "misses": false
+     }
+    },
+    "say": [
+     {
+      "when": "line==\"all\"",
+      "text": "74 in 100 pay nothing, so the middle company pays **nothing** too. Next to them, your 1.5% looks generous."
+     },
+     {
+      "text": "Now the middle company pays 2.4%, and the same 1.5% looks **stingy**. Your company hasn't changed. The crowd has."
+     }
+    ],
+    "task": {
+     "text": "Make the same 1.5% look stingy.",
+     "done": "line==\"paying\""
+    }
+   },
+   "question": {
+    "prompt": "A flower shop keeps 3 cents of every dollar customers spend. The average shop in town keeps 8 cents. The average flower shop in town keeps 2. How is this one doing?",
+    "choices": [
+     {
+      "text": "Badly. It's far below the average shop.",
+      "reply": "It is, and so is nearly every flower shop. That average mixes in jewelers and pharmacies. Compare it with shops that have the same problems.",
+      "correct": false
+     },
+     {
+      "text": "You can't tell without knowing its total sales.",
+      "reply": "That would tell you how big it is. Cents kept from each dollar already lets you compare fairly, as long as you pick the right group.",
+      "correct": false
+     },
+     {
+      "text": "Well. It beats the average flower shop.",
+      "reply": "Right. Flowers wilt and get thrown away, so flower shops keep less than most. Among its own kind, this one is ahead.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can ask \"compared with whom?\" before you call a number high or low.",
+   "notes": "His numbers for 2020: the average US company had a dividend yield of 1.04%, and the median was 0%, because 74% of US companies paid nothing. Among those that paid, the average was about 4% and the median 2.43%. (26% of 4% is 1.04%, so the numbers fit.) The dots between are drawn to fit those figures. He likes the median as a trick question: almost nobody guesses zero. The company paying 1.5% is his own example: above average next to everyone, on the low end next to those that pay. The yield is the yearly dividend divided by the share price: $2 on a $50 share is 4%. Paying nothing isn't bad in itself; many companies keep the cash to grow. His closing point: the way you slice the data can change your decision.",
+   "clip": {
+    "video_id": "3ECw8-su_hk",
+    "start": 1157,
+    "end": 1257,
+    "title": "Session 3A: Descriptive Statistics - Applications in Finance & Investing"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Two out of three went missing",
+   "text": "There were 7,584 US companies on the stock market in January 2021. Only 2,780 of them could go in that line. The rest had lost money, so there was no profit to compare the price with, and they dropped out. The ones left were older and healthier. A long list can still have a bias hiding in it.",
+   "clip": {
+    "video_id": "3ECw8-su_hk",
+    "start": 887,
+    "end": 984,
+    "title": "Session 3A: Descriptive Statistics - Applications in Finance & Investing"
+   }
+  },
+  {
+   "title": "From 93 years to an honest range",
+   "text": "Suppose the future looks like the past, which is a big if. US shares averaged 11.6% a year over 93 years. That average could be off by about 2 points, or 4 to be nearly sure. So Prof. Damodaran puts the real one somewhere between 7.6% and 15.7%. Even 93 years leave a wide range.",
+   "clip": {
+    "video_id": "3ECw8-su_hk",
+    "start": 227,
+    "end": 311,
+    "title": "Session 3A: Descriptive Statistics - Applications in Finance & Investing"
+   }
+  },
+  {
+   "title": "Don't sweat the small stuff",
+   "text": "Every company pays for the money it uses, and experts spend ages working out exactly how much. Prof. Damodaran lined up that cost for thousands of US companies and found most of them close together. So a small mistake there rarely does much harm. Looking at the spread shows you where to spend your time.",
+   "clip": {
+    "video_id": "3ECw8-su_hk",
+    "start": 1004,
+    "end": 1076,
+    "title": "Session 3A: Descriptive Statistics - Applications in Finance & Investing"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "You put $100 into shares, and a year later it's worth $75. \"But I read that they make 11.6% a year,\" you say. What should you remember?",
+   "choices": [
+    {
+     "text": "That average must be out of date by now.",
+     "reply": "It could be. One bad year doesn't show it, though. The years behind that average include a loss of 44%.",
+     "correct": false
+    },
+    {
+     "text": "Years like this one are already in that average.",
+     "reply": "Right. The 11.6% was made out of 93 years, and some were far worse than yours. It was never a promise for any single year.",
+     "correct": true
+    },
+    {
+     "text": "Shares always win it back the year after.",
+     "reply": "Sometimes they do. Nothing makes them, though. The next year could be another bad one.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "From 2010 to 2020, the worst year for US shares was a 4% loss. The worst for Treasury bonds was a 9% loss. So are bonds riskier than shares?",
+   "choices": [
+    {
+     "text": "Probably not. 11 years are too few to judge.",
+     "reply": "Right. Over all 93 years, shares lost as much as 44% in one year, and bonds 11%. Those 11 years were a kind stretch for shares.",
+     "correct": true
+    },
+    {
+     "text": "Yes. Their worst year was twice as bad.",
+     "reply": "In that stretch it was. But 11 years is a small sample. Over 93 years, the worst for shares was a 44% loss, and for bonds 11%.",
+     "correct": false
+    },
+    {
+     "text": "No. A government bond can't lose money.",
+     "reply": "It can, and it lost 9% in one of those years, because new bonds were paying more. The answer is still no, for another reason.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "In 2020, the average software company lost 7 cents on every dollar of sales. The median one lost 2 cents. What does the gap tell you?",
+   "choices": [
+    {
+     "text": "Most software companies lost about 7 cents.",
+     "reply": "Half of them lost 2 cents or less, or even made money. The 7 comes from a few that lost far more.",
+     "correct": false
+    },
+    {
+     "text": "A few companies made enormous profits.",
+     "reply": "Some did very well. But big winners pull an average up, and this one sits below the middle.",
+     "correct": false
+    },
+    {
+     "text": "A few companies lost far more than the rest.",
+     "reply": "Right. One lost nearly a whole dollar for every dollar of sales. Disasters like that drag the average below the middle.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "A share costs 40 times its company's profit. The average is 110 and the median is 18. \"It's a bargain,\" says your uncle. What do you say?",
+   "choices": [
+    {
+     "text": "It is. It's far below the average.",
+     "reply": "So are nine in ten of them. The average is stuck up there because of a few enormous ones. Put this share next to the middle one.",
+     "correct": false
+    },
+    {
+     "text": "It costs more than twice as much as the middle one.",
+     "reply": "Right. A few enormous numbers pushed the average up, so being below it means very little. This share may be worth it, but it isn't cheap.",
+     "correct": true
+    },
+    {
+     "text": "It's between the two, so the price is about fair.",
+     "reply": "There's a lot of room between 18 and 110. The 110 is a poor ruler, so measure from the 18.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "In a town of 1,000 homes, 800 have no dog. The other 200 have one or two each. How many dogs does the median home have?",
+   "choices": [
+    {
+     "text": "None",
+     "reply": "Right. Line the homes up from fewest dogs to most, and number 500 is still among those with none. It's why the middle US company pays its owners nothing.",
+     "correct": true
+    },
+    {
+     "text": "You can't tell until somebody counts the dogs",
+     "reply": "You don't need the count. 800 of the 1,000 homes have none, so the middle home has to be one of them.",
+     "correct": false
+    },
+    {
+     "text": "One",
+     "reply": "That's the middle if you only line up the homes with dogs. Line up all 1,000, and the middle one is still in the crowd without.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

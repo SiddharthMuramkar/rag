@@ -1,0 +1,38 @@
+/* The list of every lesson. The course's question stays put on the left while its lessons go by on the right. */
+.all { width: min(var(--site-w), 100% - 2 * var(--site-pad)); margin: 0 auto; padding: 44px 0 110px; }
+.all-top, .all section { display: grid; grid-template-columns: 400px minmax(0, 1fr); column-gap: 64px; align-items: start; }
+.all-top .pl-title { font-size: 44px; line-height: 1.06; letter-spacing: -0.068em; }
+.all-top .site-go { margin-top: 20px; }
+.all-top nav { display: grid; grid-template-rows: repeat(4, auto); grid-auto-flow: column; justify-content: start; column-gap: 64px; margin-top: -8px; }
+.all-top nav a { display: flex; align-items: center; min-height: 44px; border-radius: 8px; font-size: 17px; font-weight: 560; color: var(--pl-link); }
+.all-top nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.all section { margin-top: 84px; scroll-margin-top: 84px; }
+.all-course { position: sticky; top: 84px; }
+.all-course h2 { font-size: 27px; line-height: 1.18; font-weight: 650; letter-spacing: -0.058em; text-wrap: balance; }
+.all-course p { margin-top: 8px; font-size: 16px; color: var(--muted); }
+.all-list { border-top: 1px solid var(--pl-line); counter-reset: lesson; }
+.all-list > li { border-bottom: 1px solid var(--pl-line); counter-increment: lesson; }
+.all-row { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 10px 2px; font-size: 17px; line-height: 1.35; font-weight: 540; list-style: none; }
+.all-row::before { content: counter(lesson); flex: none; width: 26px; color: var(--muted); font-weight: 480; font-variant-numeric: tabular-nums; }
+summary.all-row { cursor: pointer; border-radius: 10px; }
+summary.all-row::-webkit-details-marker { display: none; }
+summary.all-row > span { flex: 1; }
+.all-row small { display: block; margin-top: 2px; font-size: 14.5px; font-weight: 420; line-height: 1.4; color: var(--muted); }
+summary.all-row svg { flex: none; color: var(--muted); transition: transform .24s var(--ease-out-expo); }
+details[open] > summary.all-row svg { transform: rotate(45deg); }
+@media (hover: hover) { summary.all-row:hover { color: var(--pl-link); } }
+.all-list details > :not(summary) { margin-left: 42px; }
+.all-list details ol { display: grid; gap: 8px; padding-top: 2px; font-size: 16.5px; line-height: 1.45; color: var(--pl-body); }
+.all-list details a { display: inline-flex; align-items: center; min-height: 44px; border-radius: 8px; margin-top: 6px; margin-bottom: 10px; font-size: 16px; font-weight: 600; color: var(--pl-link); }
+.all-list details a:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 1099px) {
+  .all-top, .all section { grid-template-columns: minmax(0, 1fr); }
+  .all { max-width: 640px; }
+  .all-top nav { grid-template-rows: none; grid-auto-flow: row; justify-content: stretch; margin-top: 22px; }
+  .all-course { position: static; margin-bottom: 16px; }
+}
+@media (max-width: 899px) {
+  .all { padding: 24px 0 72px; }
+  .all-top .pl-title { font-size: 36px; }
+  .all section { margin-top: 60px; }
+}

@@ -19,6 +19,13 @@ __pycache__/
 # Source audio/slide assets (about 1.6 GB). Not read by the upload.
 /assets/
 
+# The build makes the search index itself. Never upload the large intermediates or a local learner database.
+# Keep the last line: a prebuilt deploy also drops function files that match a rule here.
+/data/*
+!/data/pipeline/
+/data/pipeline/*
+!/data/pipeline/05_local.idx
+
 # Leave prepared text, transcripts, and the retrieval eval available to the
 # Python build. The backend function excludes the raw corpus at runtime.
 /tests/

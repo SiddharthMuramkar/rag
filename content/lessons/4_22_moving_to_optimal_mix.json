@@ -1,0 +1,574 @@
+{
+ "session_id": "session.4_22_moving_to_optimal_mix",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Owe too little, and a stranger may buy you out",
+   "concept_ids": [
+    "concept.financing_mix_tradeoff"
+   ],
+   "opening": [
+    "Your family's garden centers owe nothing. What could be safer? But a loan would cut their tax, and make them worth $1 million more. A stranger has noticed.",
+    "She borrows, with your land as the guarantee, and offers the other owners extra for their shares. Each share is a vote, so she can throw you out.",
+    "Buying a company against its bosses' wishes is a **hostile takeover**. Borrow first, and see who still sells."
+   ],
+   "simpler": "You keep a ladder in an open shed and never use it. One night a stranger takes your own ladder and climbs in at your window. If you'd been up on it yourself, painting the wall, there'd have been nothing to take.",
+   "scene": {
+    "title": "100 votes in your garden centers. A stranger needs 51.",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "loan",
+      "label": "What you've borrowed already",
+      "min": 0.0,
+      "max": 4000000.0,
+      "step": 1000000.0,
+      "start": 0.0,
+      "fmt": "$big"
+     },
+     {
+      "type": "slider",
+      "id": "fam",
+      "label": "Votes your family holds",
+      "min": 0.0,
+      "max": 50.0,
+      "step": 5.0,
+      "start": 35.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "extra",
+      "formula": "0.25*(4000000-loan)"
+     },
+     {
+      "id": "sells",
+      "formula": "round((100-fam)*(0.35+0.15*(4000000-loan)/1000000))"
+     }
+    ],
+    "view": {
+     "kind": "people",
+     "total": 100,
+     "groups": [
+      {
+       "label": "your family's votes",
+       "count": "fam",
+       "tone": "blue"
+      },
+      {
+       "label": "would sell for {extra|$bigs} extra",
+       "count": "sells",
+       "tone": "red"
+      },
+      {
+       "label": "would say no",
+       "count": "100-fam-sells",
+       "tone": "slate"
+      }
+     ],
+     "icon": "person"
+    },
+    "say": [
+     {
+      "when": "fam>=50",
+      "text": "With {fam} votes, your family can't be outvoted, **whatever the stranger offers**."
+     },
+     {
+      "when": "loan>=4000000",
+      "text": "**Nothing left for the stranger to offer.** You borrowed first, so your owners already have the extra."
+     },
+     {
+      "when": "sells>=51 and loan==0",
+      "text": "You owe nothing, so the stranger can offer owners **$1 million extra**. {sells} say yes, and **you're out**."
+     },
+     {
+      "when": "sells>=51",
+      "text": "The stranger can still offer {extra|$big} extra, and {sells} say yes. **You need to borrow more than that.**"
+     },
+     {
+      "when": "fam<=35",
+      "text": "**The stranger is stuck at {sells}**, and your family didn't buy a single vote. There's too little left to offer."
+     },
+     {
+      "text": "Your {fam} votes and your loan work together. **The stranger is stuck at {sells}.**"
+     }
+    ],
+    "task": {
+     "text": "Stop the stranger without adding to your family's 35 votes.",
+     "done": "fam<=35 and sells<51"
+    }
+   },
+   "question": {
+    "prompt": "Three campsite chains have let their owners down for years. Which one would a stranger try to buy?",
+    "choices": [
+     {
+      "text": "The one with no loans and a founder with 60% of the votes",
+      "reply": "The unused room is there, so it's tempting. But the founder has more than half the votes, and nobody gets in without a yes from the top. Slide your family up to 50.",
+      "correct": false
+     },
+     {
+      "text": "The one with no loans and thousands of owners",
+      "reply": "Right. Nobody can block her, and the unused room to borrow pays for her offer. If you ran this chain, you'd borrow and buy back shares in a hurry. The other two have time.",
+      "correct": true
+     },
+     {
+      "text": "The one with big loans and thousands of owners",
+      "reply": "Its owners might be glad to sell. But the loans are taken, so what they gain is already in its shares. She'd have nothing extra to offer. Slide your own loan up to $4 million and watch.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say which companies need to borrow in a hurry, and which can take their time.",
+   "notes": "Invented: garden centers worth $10 million with no loans, $11 million with the best loan, $4 million (25% tax x $4 million, as at the café in lesson 21). Whatever you haven't borrowed, she can, so she can offer up to a quarter of it. Owners who'd sell: 35%, plus 15 points for each $1 million still unborrowed. A buyback would also raise the family's share of the votes; we leave that out. His point: a buyer can use your own assets as backing for the loan that buys you, 'the ultimate insult'. He checks size, votes (if insiders hold 35%, a buyer needs 51 of the other 65) and how the shares did (Jensen's alpha). A target should borrow fast and buy back shares, or swap shares for debt.",
+   "clip": {
+    "video_id": "nbLwsUUboy0",
+    "start": 183,
+    "end": 334,
+    "title": "Session 22: Moving to the Optimal Financing Mix"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "The worst time to sell is when everyone knows you must",
+   "concept_ids": [
+    "concept.financing_mix_tradeoff"
+   ],
+   "opening": [
+    "Rosa's pet shops are worth $1 million, and she owes the bank $800,000. She's struggling to pay the interest. So she'll sell her best one, worth $400,000, and hand over the money. Everyone in town knows she has to. See what happens as they beat the price down.",
+    "With more time, she wouldn't have to sell. The business could grow while the loan stays the same, and $800,000 would be a smaller part of something bigger."
+   ],
+   "simpler": "You're moving abroad in the morning, and your stove has to go tonight. It's worth $400. The buyer looks at the packed boxes in the hall and offers $150. A month ago you could have waited for someone else. Tonight you take it.",
+   "scene": {
+    "title": "Rosa sells a $400,000 pet shop to pay the bank",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "cut",
+      "label": "How much buyers knock off the price",
+      "min": 0.0,
+      "max": 0.5,
+      "step": 0.05,
+      "start": 0.0,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "price",
+      "formula": "round(400000*(1-cut))"
+     },
+     {
+      "id": "bank",
+      "formula": "(800000-price)/600000"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "Before",
+       "parts": [
+        {
+         "label": "Rosa's part",
+         "value": "200000",
+         "tone": "blue"
+        },
+        {
+         "label": "The bank's part",
+         "value": "800000",
+         "tone": "amber"
+        }
+       ]
+      },
+      {
+       "label": "After the sale",
+       "parts": [
+        {
+         "label": "Rosa's part",
+         "value": "price-200000",
+         "tone": "blue"
+        },
+        {
+         "label": "The bank's part",
+         "value": "800000-price",
+         "tone": "amber"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "cut==0",
+      "text": "At a fair price, the bank's part falls from 80% to {bank|%} of what she has. **Selling helped.**"
+     },
+     {
+      "when": "cut==20%",
+      "text": "The bank's part is still 80%. She gave up her best shop, and $80,000 of her own, **for nothing**."
+     },
+     {
+      "when": "cut==50%",
+      "text": "At half price, everything she has left belongs to the bank. **Rosa has nothing.**"
+     },
+     {
+      "when": "cut>20%",
+      "text": "The bank's part has gone up, to {bank|%}. **She sold a shop and is deeper in trouble.**"
+     },
+     {
+      "text": "With {cut|%} knocked off, the bank's part falls only to {bank|%}. **It helps less than she hoped.**"
+     }
+    ],
+    "task": {
+     "text": "Find the price cut where selling stops helping.",
+     "done": "cut>=20%"
+    }
+   },
+   "question": {
+    "prompt": "A gym chain owes too much. Its profit still covers the interest with room to spare, and it knows good spots for new gyms. What's the least painful way to bring its debt down?",
+    "choices": [
+     {
+      "text": "Sell two gyms this month and pay the bank.",
+      "reply": "That's what you do when you're out of time, and it has a price. Push the price cut up in Rosa's picture. This chain can still pay its interest, so it doesn't have to rush.",
+      "correct": false
+     },
+     {
+      "text": "Build the new gyms with owners' money.",
+      "reply": "Right. The loans stay the same size while the chain grows around them, so they weigh less every year. Nobody has to sell anything cheaply. Prof. Damodaran would still rather see a company owe too little than too much.",
+      "correct": true
+     },
+     {
+      "text": "Build the new gyms with new loans.",
+      "reply": "Building sounds right, because the spots are good. But loans would push the debt up along with the gyms, and it's already too high.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say when selling something to pay the bank helps, and when it makes things worse.",
+   "notes": "Rosa is his own test question about a company called Loze, made smaller: $800 million owed, $200 million belonging to the owners, and a division worth $400 million. Sold at a fair price, the debt falls to 67%. The falling price is ours: bank's part = ($800,000 - price) / $600,000, so 80% at 20% off and 100% at half price. His points: with too much debt, the question is whether you're about to go bankrupt. If so, everybody knows, and you get a fraction of what things are worth. It's hard to sell new shares too. If not, pay for good projects with kept profit or new shares. No good projects? Pay the debt down from profit. He calls owing too much the more serious problem.",
+   "clip": {
+    "video_id": "nbLwsUUboy0",
+    "start": 538,
+    "end": 682,
+    "title": "Session 22: Moving to the Optimal Financing Mix"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Disney can borrow far more. To do what?",
+   "concept_ids": [
+    "concept.financing_mix_tradeoff",
+    "concept.optimal_capital_structure"
+   ],
+   "opening": [
+    "In 2013, loans were about 12% of Disney's money. The cheapest mix, by Prof. Damodaran's sums, was 40% loans. He saw no hurry. Disney was huge and its shares had done well, so nobody was about to grab it.",
+    "Disney could borrow to buy back its own shares, or to build.",
+    "Money in Disney's business earned 12.6% a year and cost 7.8%. So Prof. Damodaran said build, even though buying back shares gets there sooner."
+   ],
+   "simpler": "Your chili isn't hot enough. You can scoop some out and pour hot sauce in its place. That's quick, and the pot stays the same size. Or you can keep adding extra-hot chili until the whole pot is right. That takes longer, and you end up with a lot more chili.",
+   "scene": {
+    "title": "Two roads for Disney to 40% borrowed",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "loans",
+      "label": "New loans",
+      "min": 0.0,
+      "max": 80000000000.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "$big",
+      "stops": [
+       0.0,
+       10000000000.0,
+       20000000000.0,
+       30000000000.0,
+       39000000000.0,
+       50000000000.0,
+       65000000000.0,
+       80000000000.0
+      ]
+     }
+    ],
+    "values": [
+     {
+      "id": "back",
+      "formula": "(15.961e9+loans)/137.839e9"
+     },
+     {
+      "id": "build",
+      "formula": "(15.961e9+loans)/(137.839e9+loans)"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "New loans",
+      "lo": "0",
+      "hi": "80000000000.0",
+      "fmt": "$big"
+     },
+     "y": {
+      "label": "How much is borrowed",
+      "lo": "0",
+      "hi": "0.9",
+      "fmt": "%"
+     },
+     "lines": [
+      {
+       "label": "Buys back shares",
+       "y": "(15.961e9+x)/137.839e9",
+       "tone": "amber",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "Builds",
+       "y": "(15.961e9+x)/(137.839e9+x)",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "Cheapest mix: 40%",
+       "y": "0.4",
+       "tone": "violet",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "loans",
+       "line": 0,
+       "label": "{back|%}"
+      },
+      {
+       "x": "loans",
+       "line": 1,
+       "label": "{build|%}"
+      }
+     ],
+     "zones": []
+    },
+    "say": [
+     {
+      "when": "loans==0",
+      "text": "Disney as it was, 12% borrowed. **Both roads start here**, and the cheapest mix is at 40%."
+     },
+     {
+      "when": "loans==39e9",
+      "text": "**Buying back shares gets there with about $39 billion**, almost overnight. Building is only at {build|%}."
+     },
+     {
+      "when": "loans==65e9",
+      "text": "**Building gets there too**, after years and about $65 billion. Disney has new parks to show for it."
+     },
+     {
+      "when": "loans<39e9",
+      "text": "Buying back shares takes Disney to {back|%}, and building to {build|%}. **Building makes Disney bigger, so it moves slower.**"
+     },
+     {
+      "when": "loans<65e9",
+      "text": "Buying back shares has gone past the cheapest mix, to {back|%}. **Building is at {build|%}, still climbing.**"
+     },
+     {
+      "text": "Both have gone too far. At {back|%} or even {build|%} borrowed, **money starts to get expensive again**."
+     }
+    ],
+    "task": {
+     "text": "Get Disney to 40% by building.",
+     "done": "loans==65e9"
+    }
+   },
+   "question": {
+    "prompt": "A paint company owes too little, and it has plenty of time. Its new projects earn 6% a year on money that costs 8%. What should it do with the money it borrows?",
+    "choices": [
+     {
+      "text": "Nothing. With poor projects, it shouldn't borrow.",
+      "reply": "It shouldn't build with the money, that's true. But its mix still costs too much. It can borrow and hand the money to its owners without building anything.",
+      "correct": false
+     },
+     {
+      "text": "Build more, the way Disney should.",
+      "reply": "Disney's money earned 12.6% and cost 7.8%. Here it earns 6% and costs 8%, so each new project makes the owners poorer, whoever paid for it.",
+      "correct": false
+     },
+     {
+      "text": "Buy back its own shares, a bit at a time.",
+      "reply": "Right. It needs a cheaper mix, but its projects earn less than their money costs. So hand the money to the owners, who can use it better. With time on its side, there's no need to do it all at once.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can lay out a plan: how fast to change what a company owes, and what to do with the money.",
+   "notes": "2013: Disney was worth $137.8 billion and owed $15.96 billion, 11.6% (he says 11.5%). Buying back shares leaves the total where it is, so 40% takes $39.2 billion more. Building adds to the total, so it takes $65.3 billion, if a dollar spent is worth a dollar. Both sums are ours, not his. Its shares had beaten expectations by 9% a year over five years. It earned 12.61% on capital, 4.8 points more than the money cost, and he assumes that carries on. If new parks did as well, $65 billion would bring in about $3 billion a year beyond what the money costs. His examples: a park in Shanghai, ESPN in Latin America. His name for the first road: recapitalization.",
+   "clip": {
+    "video_id": "nbLwsUUboy0",
+    "start": 721,
+    "end": 842,
+    "title": "Session 22: Moving to the Optimal Financing Mix"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Safe one year, a target the next",
+   "text": "Prof. Damodaran keeps asking the same question about Disney. In 1997 he thought nobody would try to grab it. In 2003 he thought somebody might: the company was worth less by then, and its owners were angry. By 2013 it looked safe again. So don't ask once and forget it. Ask every time you look.",
+   "clip": {
+    "video_id": "nbLwsUUboy0",
+    "start": 759,
+    "end": 792,
+    "title": "Session 22: Moving to the Optimal Financing Mix"
+   }
+  },
+  {
+   "title": "How to change your mix overnight",
+   "text": "Borrow and buy back shares, and a company that owed nothing can be 30% borrowed almost overnight. A small one can even skip the bank. It offers its owners a trade: give us your shares, and we'll owe you what they're worth. No cash moves. Some shares go away, and debt takes their place.",
+   "clip": {
+    "video_id": "nbLwsUUboy0",
+    "start": 394,
+    "end": 425,
+    "title": "Session 22: Moving to the Optimal Financing Mix"
+   }
+  },
+  {
+   "title": "The last card a company in trouble can play",
+   "text": "When a company goes bankrupt, the lenders wait in line while lawyers take a big cut. So a company in trouble can say to its bank: help us, or we both lose. The bank may agree to easier terms, or take part of the business in place of the loan. Prof. Damodaran admits it sounds unethical. It's the only strength left.",
+   "clip": {
+    "video_id": "nbLwsUUboy0",
+    "start": 613,
+    "end": 659,
+    "title": "Session 22: Moving to the Optimal Financing Mix"
+   }
+  },
+  {
+   "title": "Owe too much? Stop paying the owners",
+   "text": "Say a company is overlevered, with some time left and nothing good to build. Then the way out is slow and dull: use the profit to pay the loans down, a bit every year. That means no dividends for now. Money that goes to the owners can't go to the bank.",
+   "clip": {
+    "video_id": "nbLwsUUboy0",
+    "start": 682,
+    "end": 721,
+    "title": "Session 22: Moving to the Optimal Financing Mix"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Say Apple had far too little debt in 2014. It was worth $600 billion. Why could it take its time to fix that?",
+   "choices": [
+    {
+     "text": "With so little debt, nothing bad could happen.",
+     "reply": "No bank could take it over, that's true. But owing little is what lets a stranger borrow against you, as your garden centers found out. Apple's shield was its size.",
+     "correct": false
+    },
+    {
+     "text": "Hardly anyone could borrow enough to buy it.",
+     "reply": "Right. It's Prof. Damodaran's own example. The bigger a company is, the harder it is to grab. A small chain in the same spot would have to hurry.",
+     "correct": true
+    },
+    {
+     "text": "Its owners liked its phones too much to sell.",
+     "reply": "Some surely did. But offer most owners enough, and they'll sell. What kept Apple safe is that nobody could pay that much.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A soap company is worth $1 million and owes $600,000. For five years it opens good new shops with owners' money. Now it's worth $2 million, and it has paid back nothing. How much of it is borrowed?",
+   "choices": [
+    {
+     "text": "30%, half of what it was",
+     "reply": "Right. $600,000 is 60% of $1 million and 30% of $2 million. Its debt got lighter without a dollar being paid back.",
+     "correct": true
+    },
+    {
+     "text": "You'd need to know the interest rate",
+     "reply": "The rate decides what the debt costs each year. How much is borrowed depends only on the debt and on what the company is worth.",
+     "correct": false
+    },
+    {
+     "text": "Still 60%, because it paid nothing back",
+     "reply": "The debt is the same $600,000. But the company around it has doubled, so that debt is now a smaller part of it: 30%.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Two big farms owe too much, and each will sell a field. One sells while it can still pay its interest. The other waits until it has missed a payment. Who gets the better price?",
+   "choices": [
+    {
+     "text": "The first, because it can still walk away",
+     "reply": "Right. A seller who can say no gets a fair offer. Once a payment is missed, buyers know they only have to wait.",
+     "correct": true
+    },
+    {
+     "text": "The second, because waiting brings more buyers",
+     "reply": "Waiting can help a seller who doesn't need the money. This one does, and everyone knows it, so buyers will offer less.",
+     "correct": false
+    },
+    {
+     "text": "Neither. The fields are worth the same",
+     "reply": "They're worth the same. What people pay is another matter when they know the seller has no choice. Rosa found that out.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A catering company is worth $1 million and owes $100,000. Its cheapest mix is 40% borrowed. It will borrow and buy back its own shares, all at once. How much more should it borrow?",
+   "choices": [
+    {
+     "text": "$400,000",
+     "reply": "That's what it should owe in the end. It owes $100,000 already, so it needs $300,000 more.",
+     "correct": false
+    },
+    {
+     "text": "$300,000",
+     "reply": "Right. Buying back shares doesn't make the company any bigger, so it should owe 40% of $1 million. That's $400,000, and it already owes $100,000.",
+     "correct": true
+    },
+    {
+     "text": "$500,000",
+     "reply": "That's what it would take to get there by building new kitchens, because the company would grow too. Buying back shares keeps it the same size, so $300,000 does it.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "A toy maker is 10% borrowed, and 40% would be cheapest. Its shares have done well, and insiders hold many of the votes. New projects earn 15% on money that costs 9%. What should it do?",
+   "choices": [
+    {
+     "text": "Borrow bit by bit, and build with the money",
+     "reply": "Right. Nobody is about to grab it, so it can take its time. And its projects earn well above what the money costs, so they come first.",
+     "correct": true
+    },
+    {
+     "text": "Borrow it all now, and buy back shares",
+     "reply": "That's the plan for a company a stranger might grab. This one has happy owners and votes in friendly hands. It also has something better to do with the money.",
+     "correct": false
+    },
+    {
+     "text": "Borrow bit by bit, and pay bigger dividends",
+     "reply": "The pace is right. But paying the money out makes sense when there's nothing good to build, and here there is.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-"""Trivial local in-memory vector store and hybrid lexical reranker for zero-service dev/CI (§7.4)."""
+"""Trivial local in-memory vector store and hybrid lexical reranker for zero-service dev/CI."""
 
 import json
 import math
@@ -49,28 +49,41 @@ def _load_snapshot_records(resolved: Path, mtime_ns: int, size: int) -> tuple[Ve
 class InMemoryVectorStore:
     """In-memory VectorStorePort with exact concept/track/difficulty filtering and JSONL snapshot I/O."""
 
-    def __init__(self, records: Sequence[VectorRecord] = ()) -> None:
+    def __init__(self, records: Sequence[VectorRecord] = (), *, snapshot: Path | None = None) -> None:
         self._records: dict[ChunkId, VectorRecord] = {}
+        self._snapshot = snapshot
         if records:
             self.upsert(records)
+
+    def _loaded(self) -> dict[ChunkId, VectorRecord]:
+        """Return the records, reading a deferred snapshot the first time they are needed."""
+        snapshot = self._snapshot
+        if snapshot is not None:
+            # Publish the records before dropping the marker, so a second thread never sees an empty store.
+            self._records = InMemoryVectorStore.load_from_file(snapshot)._records
+            self._snapshot = None
+        return self._records
 
     @property
     def store_id(self) -> str:
         return "in-memory"
 
     def upsert(self, records: Sequence[VectorRecord]) -> int:
+        loaded = self._loaded()
         for record in records:
-            self._records[record.chunk.chunk_id] = record
+            loaded[record.chunk.chunk_id] = record
         return len(records)
 
     def count(self) -> int:
-        return len(self._records)
+        return len(self._loaded())
 
     def clear(self) -> None:
-        self._records.clear()
+        self._snapshot = None
+        self._records = {}
 
     def all_chunks(self) -> list[Chunk]:
-        return [self._records[cid].chunk for cid in sorted(self._records)]
+        loaded = self._loaded()
+        return [loaded[cid].chunk for cid in sorted(loaded)]
 
     def query(
         self,
@@ -88,7 +101,7 @@ class InMemoryVectorStore:
         top_k: int = 20,
     ) -> list[ScoredRecord]:
         if not preview_only and not concepts and not session_ids and not tracks:
-            raise ValueError("Retrieval requires at least one concept, session, or track filter (§7.3, §15).")
+            raise ValueError("Retrieval requires at least one concept, session, or track filter.")
         concept_set = set(concepts) if concepts else None
         session_set = set(session_ids) if session_ids else None
         track_set = set(tracks) if tracks else None
@@ -101,8 +114,9 @@ class InMemoryVectorStore:
         )
 
         scored: list[ScoredRecord] = []
-        for chunk_id in sorted(self._records):
-            record = self._records[chunk_id]
+        loaded = self._loaded()
+        for chunk_id in sorted(loaded):
+            record = loaded[chunk_id]
             chunk = record.chunk
             if concept_set is not None and not concept_set.intersection(chunk.concept_ids):
                 continue
@@ -130,11 +144,17 @@ class InMemoryVectorStore:
 
     def save_to_file(self, path: Path) -> int:
         path.parent.mkdir(parents=True, exist_ok=True)
-        ordered = [self._records[cid] for cid in sorted(self._records)]
+        loaded = self._loaded()
+        ordered = [loaded[cid] for cid in sorted(loaded)]
         lines = [record.model_dump_json() for record in ordered]
         path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
         _load_snapshot_records.cache_clear()
         return len(ordered)
+
+    @classmethod
+    def open_later(cls, path: Path) -> "InMemoryVectorStore":
+        """Return a store that parses its snapshot on first use: 63 MB of JSON is not needed to start the app."""
+        return cls(snapshot=path)
 
     @classmethod
     def load_from_file(cls, path: Path) -> "InMemoryVectorStore":

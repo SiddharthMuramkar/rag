@@ -1,0 +1,502 @@
+{
+ "session_id": "session.2_06_probabilities_lead_in",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Will it go broke? You can't know, but you can count.",
+   "concept_ids": [
+    "concept.sampling_and_bias",
+    "concept.distributions_skewness"
+   ],
+   "opening": [
+    "Your brother wants to lend $5,000 to a company he's heard about. He's sure he'll get it back. Your mother isn't. Neither of them can know.",
+    "So ask how often it goes wrong. Out of 100 companies like this one, how many go broke? That's a **probability**, from 0% (never) to 100% (always). Which ones are like it? That depends on what you know. Learn two things about the company, and watch the number move."
+   ],
+   "simpler": "Will you be seasick on the ferry? About 1 person in 10 is. Then the captain says it's rough out there, and on rough days it's 4 in 10. Then you see that your seat is in the middle, where the boat hardly rocks. Now it's 2 in 10. Each thing you learned moved the number.",
+   "scene": {
+    "title": "100 made-up companies. How many went broke?",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "size",
+      "label": "How big is it?",
+      "options": [
+       {
+        "value": "any",
+        "label": "Not sure"
+       },
+       {
+        "value": "big",
+        "label": "Big"
+       },
+       {
+        "value": "small",
+        "label": "Small"
+       }
+      ],
+      "start": "any"
+     },
+     {
+      "type": "pick",
+      "id": "owner",
+      "label": "Does a family own it?",
+      "options": [
+       {
+        "value": "any",
+        "label": "Not sure"
+       },
+       {
+        "value": "family",
+        "label": "Yes"
+       },
+       {
+        "value": "other",
+        "label": "No"
+       }
+      ],
+      "start": "any"
+     }
+    ],
+    "values": [
+     {
+      "id": "broke",
+      "formula": "if(size==\"any\",if(owner==\"any\",15,if(owner==\"family\",12,16)),if(size==\"big\",if(owner==\"any\",10,if(owner==\"family\",7,11)),if(owner==\"any\",20,if(owner==\"family\",14,23))))"
+     }
+    ],
+    "view": {
+     "kind": "people",
+     "total": 100,
+     "groups": [
+      {
+       "label": "went broke",
+       "count": "broke",
+       "tone": "red"
+      },
+      {
+       "label": "are still going",
+       "count": "100-broke",
+       "tone": "slate"
+      }
+     ],
+     "icon": "shop"
+    },
+    "say": [
+     {
+      "when": "size==\"small\" and owner==\"other\"",
+      "text": "**23 in 100**, the worst of them all. Nothing about the company changed. You know more about it now."
+     },
+     {
+      "when": "size==\"small\" and owner==\"family\"",
+      "text": "It's small, but a family owns it: **14 in 100**. The good fact cancels out the bad one."
+     },
+     {
+      "when": "size==\"any\" and owner==\"any\"",
+      "text": "If you know nothing else about a company, the chance that it goes broke is **15 in 100**."
+     },
+     {
+      "when": "size==\"big\" and owner==\"family\"",
+      "text": "Big, and a family owns it: **{broke|n} in 100**. That's the safest kind here, and it still isn't zero."
+     },
+     {
+      "when": "size==\"any\"",
+      "text": "{if(owner==\"family\",\"A family owns it\",\"No family owns it\")|s}: **{broke|n} in 100**. One fact has already moved the number."
+     },
+     {
+      "text": "{if(size==\"big\",\"It's big\",\"It's small\")|s}{if(owner==\"other\",\", and no family owns it\",\"\")|s}: **{broke|n} in 100**. You started at 15."
+     }
+    ],
+    "task": {
+     "text": "Find the kind of company that goes broke most often.",
+     "done": "size==\"small\" and owner==\"other\""
+    }
+   },
+   "question": {
+    "prompt": "Your nephew is opening a restaurant. In your town, 6 in 10 new ones close within three years. \"Not mine,\" he says. \"I work hard.\" What's your best first guess for his?",
+    "choices": [
+     {
+      "text": "6 in 10 that it closes, until you learn more",
+      "reply": "Right. Start with the ones like it. Then look for something that sets his apart, and check that the ones that closed didn't have it too. Most of those owners worked hard.",
+      "correct": true
+     },
+     {
+      "text": "5 in 10, because it either closes or it doesn't",
+      "reply": "There are two ways it can end, but that doesn't make them equally likely. Look at the picture. Every company there had two endings as well, and it was 15 against 85.",
+      "correct": false
+     },
+     {
+      "text": "Far less than 6 in 10, because he works hard",
+      "reply": "Hard work helps. But most of the owners who closed worked hard too. A fact only moves the number if it separates the ones that failed from the ones that lasted.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can put a number on something nobody can know, and change it when you learn more.",
+   "notes": "The 200 companies are from Prof. Damodaran's own practice question, and he made them up. Went broke: 1 of 15 big family firms, 9 of 85 big others, 5 of 35 small family firms, 15 of 65 small others. So 30 of 200 is 15%; big 10%, small 20%; family 12%, others 16%; the four corners 7, 11, 14 and 23%. His 'family group' means companies controlled by one family. Proper names: a chance that depends on what you know is a conditional probability. Changing it when news arrives is Bayesian: your number before is the prior, after it the posterior. His example is a company you trust whose boss is charged with fraud. Some chances can't be counted, only judged (see the extra).",
+   "clip": {
+    "video_id": "u-NuNKCkmR0",
+    "start": 747,
+    "end": 820,
+    "title": "Session 6: Probability and Probabilistic Tools"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Every part is 90% sure. Is the whole plan?",
+   "concept_ids": [
+    "concept.distributions_skewness"
+   ],
+   "opening": [
+    "You're opening a hair salon on May 1. You need the permit, the builder, the chairs, the stylist and the inspector, and you're 90% sure of each one. Do you print the invitations?",
+    "Picture 100 tries. The permit comes in 90. The builder finishes in nine out of ten of those, so 81 are left. Each new thing takes a tenth of what's left, because chances in a row multiply. Add them one by one."
+   ],
+   "simpler": "There are three traffic lights on your way to work, and each one is green half the time. The first two both green? One morning in four. All three? One in eight. So most mornings you stop somewhere, and you can't blame any one light.",
+   "scene": {
+    "title": "100 tries at opening a hair salon on May 1",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "n",
+      "label": "Things that all have to go right",
+      "min": 1.0,
+      "max": 10.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "open",
+      "formula": "round(100*0.9^n)"
+     },
+     {
+      "id": "one",
+      "formula": "round(100*(0.9^n+n*0.1*0.9^(n-1)))-open"
+     }
+    ],
+    "view": {
+     "kind": "dots",
+     "count": 100,
+     "value": "if(i-0.5<100*0.9^n,0,if(i-0.5<100*(0.9^n+n*0.1*0.9^(n-1)),1,if(i-0.5<100*(0.9^n+n*0.1*0.9^(n-1)+n*(n-1)/2*0.01*0.9^(n-2)),2,3)))+0.62*(i*0.618034-floor(i*0.618034)-0.5)",
+     "axis": {
+      "label": "How many things went wrong",
+      "lo": "-0.5",
+      "hi": "3.5",
+      "fmt": "n"
+     },
+     "split": "0.5",
+     "low_label": "{open|n} open on time",
+     "high_label": "{100-open|n} don't",
+     "low_tone": "green",
+     "high_tone": "red"
+    },
+    "say": [
+     {
+      "when": "n==1",
+      "text": "You're 90% sure of the permit. If that's all you need, you open on time in **90 tries out of 100**."
+     },
+     {
+      "when": "n==5",
+      "text": "That's your whole list, and you're 90% sure of every item. You open on time in **59 tries out of 100**."
+     },
+     {
+      "when": "n<7",
+      "text": "{pick(n,2,\"The builder has to finish too\",3,\"The chairs have to arrive too\",4,\"The stylist has to start too\",\"Then you remember the sign\")|s}. That leaves **{open|n} tries out of 100**."
+     },
+     {
+      "when": "n==7",
+      "text": "And the insurance: **48 out of 100**. Each of the seven is 90% sure, and a coin toss beats your plan."
+     },
+     {
+      "text": "{n|n} things, each 90% sure, and only **{open|n} tries out of 100** work out. In {one|n} others, a single slip was enough."
+     }
+    ],
+    "task": {
+     "text": "Add things until a coin toss would beat your plan.",
+     "done": "open<50"
+    }
+   },
+   "question": {
+    "prompt": "Your kitchen needs a plumber and a carpenter, both done by Friday. Each one is on time 90% of the time. Or one firm does both jobs, and is on time 85% of the time. Which gives you the better chance?",
+    "choices": [
+     {
+      "text": "The one firm, even though 85% is lower",
+      "reply": "Right. You need both workers on time, and 90% of 90% is 81%. So the one firm wins, even though each worker beats it on their own. Fewer links, fewer chances to slip.",
+      "correct": true
+     },
+     {
+      "text": "The two workers, because 90% beats 85%",
+      "reply": "Each of them does beat 85%. But your kitchen needs both by the same Friday. Put the slider on two things that have to go right, and count what's left: 81 tries out of 100.",
+      "correct": false
+     },
+     {
+      "text": "The two workers, since one can cover for the other",
+      "reply": "That would help if either could finish the job alone. A carpenter can't put in a sink, though. When both have to come through, every extra person is one more thing to go wrong.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell how shaky a plan is when several things all have to go right.",
+   "notes": "The salon is invented. At 90% each, things in a row leave 90, 81, 73, 66, 59, 53, 48, 43, 39 and 35 tries out of 100. The last pile is three slips or more. To open on time in 90 tries, you'd have to be 98% sure of each of five things, or 99% sure of each of ten. Multiplying is only right when one thing doesn't affect the next (independent). Proper names: cumulative probability, and the multiplication rule. His own example: someone who picks shares at random has an even chance of beating the market each year. Ten years in a row is one chance in 1,024, so among thousands of investors somebody will do it by luck.",
+   "clip": {
+    "video_id": "u-NuNKCkmR0",
+    "start": 323,
+    "end": 387,
+    "title": "Session 6: Probability and Probabilistic Tools"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "It went fine 13 times. Is it a good deal?",
+   "concept_ids": [
+    "concept.distributions_skewness"
+   ],
+   "opening": [
+    "You rent out your house for parties, at $2,000 a night. You've done it 13 times, and nothing has gone wrong. Why would you ever stop?",
+    "The website did warn you. One party in 20 wrecks the house, and that costs you $50,000. So count all 20 nights, the bad one too, and share out the total. That's the **expected value**: what a night brings you on average. Host one more and see."
+   ],
+   "simpler": "Backing up your phone takes a minute a week, so you don't bother. For 99 weeks, nothing happens. Then you drop it in the sink, with every photo of the kids on it. You've saved 99 minutes. And every one of those quiet weeks felt like proof that you were right.",
+   "scene": {
+    "title": "Renting out your house for parties",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "n",
+      "label": "Parties so far",
+      "min": 1.0,
+      "max": 20.0,
+      "step": 1.0,
+      "start": 13.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "total",
+      "formula": "2000*n-if(n>=14,52000,0)"
+     }
+    ],
+    "view": {
+     "kind": "timeline",
+     "count": "n",
+     "first": 1,
+     "value": "if(i==14,-50000,2000)",
+     "tone": "auto",
+     "fmt": "$",
+     "unit": "Party",
+     "total_label": "In your pocket so far"
+    },
+    "say": [
+     {
+      "when": "n==20",
+      "text": "19 good parties and one bad one leave you **$12,000 down**. On average, each night lost you $600."
+     },
+     {
+      "when": "n==14",
+      "text": "One wrecked house took back all $26,000, **and $24,000 more**. What if it had been the first party?"
+     },
+     {
+      "when": "n>14",
+      "text": "The good parties are back, and you're still **{0-total|$} down**."
+     },
+     {
+      "when": "n==13",
+      "text": "13 parties, no trouble, and **$26,000** in your pocket. One more?"
+     },
+     {
+      "text": "{n|n} {if(n==1,\"party\",\"parties\")|s} and no trouble. **{total|$}** so far, and you've stopped worrying."
+     }
+    ],
+    "task": {
+     "text": "Host all 20 parties. How much are you left with?",
+     "done": "n==20"
+    }
+   },
+   "question": {
+    "prompt": "A backup battery for a butcher's cold room costs $300 a year. He doesn't have one. One year in ten, a long power cut ruins $5,000 of meat. He's had four good years. What do you tell him?",
+    "choices": [
+     {
+      "text": "Get it. After four good years, a bad one is due.",
+      "reply": "The battery is a good idea, but power cuts don't take turns. This year's chance is one in ten, the same as last year's. What settles it is $500 a year against $300.",
+      "correct": false
+     },
+     {
+      "text": "Leave it. He's $1,200 ahead by not having one.",
+      "reply": "He is, and it feels like proof. You were $26,000 ahead after 13 parties. Count all ten years, and going without costs him more than it saves.",
+      "correct": false
+     },
+     {
+      "text": "Get it. Going without costs him $500 a year on average.",
+      "reply": "Right. $5,000 once in ten years works out at $500 a year, and he's saving $300. Four good years are what you'd expect anyway. They don't show that he's safe.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can weigh a small gain you'll probably get against a big loss you probably won't.",
+   "notes": "The house is invented. 19 x $2,000 - $50,000 = -$12,000 over 20 nights, or -$600 a night. The bad night is drawn at 14, but it could be any of them. To break even you'd need $2,632 a night. His version: list everything that could happen, give each one a chance, multiply, and add up. He uses it for decision trees and for scenario analysis, and says the list has to cover every outcome, the ugly ones too. An average isn't the whole answer. A hotel group with 1,000 rooms can absorb a wrecked one, and someone with one house and small savings can't. So also ask whether you could live with the bad ending. The next two lessons use his own numbers.",
+   "clip": {
+    "video_id": "u-NuNKCkmR0",
+    "start": 1424,
+    "end": 1479,
+    "title": "Session 6: Probability and Probabilistic Tools"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "There's only one next year",
+   "text": "Toss a coin 100,000 times and you'll find its true chance. You can't do that with next year's stock market, because there's only one next year. So its chances are somebody's judgment. Two careful people can look at the same facts and disagree. Nobody can prove either one right, he says. One may be less wrong.",
+   "clip": {
+    "video_id": "u-NuNKCkmR0",
+    "start": 206,
+    "end": 320,
+    "title": "Session 6: Probability and Probabilistic Tools"
+   }
+  },
+  {
+   "title": "When you can't multiply",
+   "text": "Say Google's shares have a 60% chance of rising tomorrow, and Apple's have 65%. Multiply, and both would rise on 39% of days. In his example it's 50%, because the same news often lifts them both. Multiplying only works when one thing has nothing to do with the other. If they're linked, count how often they happen together.",
+   "clip": {
+    "video_id": "u-NuNKCkmR0",
+    "start": 585,
+    "end": 665,
+    "title": "Session 6: Probability and Probabilistic Tools"
+   }
+  },
+  {
+   "title": "Ask what the failures had in common",
+   "text": "How would you guess which companies will go broke? Go back ten years and list every one, say 10,000 of them. Maybe 500 failed. What did those 500 share? Shaky profits, perhaps, or too much debt. A computer can turn clues like those into a chance for any company today.",
+   "clip": {
+    "video_id": "u-NuNKCkmR0",
+    "start": 1002,
+    "end": 1097,
+    "title": "Session 6: Probability and Probabilistic Tools"
+   }
+  },
+  {
+   "title": "Best case, worst case, no help",
+   "text": "People love to show you a best case and a worst case. Prof. Damodaran isn't a fan. In the best case, a company is worth a fortune. In the worst, it's worth nothing. You could say that about nearly any company. He'd rather see a few futures that could really happen, with a chance for each.",
+   "clip": {
+    "video_id": "u-NuNKCkmR0",
+    "start": 1390,
+    "end": 1424,
+    "title": "Session 6: Probability and Probabilistic Tools"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "You lent money to a company you trusted. You'd have said it had a 1 in 20 chance of going broke. This morning its boss was charged with fraud. What happens to your 1 in 20?",
+   "choices": [
+    {
+     "text": "It goes up a lot, because you've learned something new",
+     "reply": "Right. Ask again: out of 20 companies whose boss has been charged with fraud, how many go broke? Surely more than one. New facts are there to change your number.",
+     "correct": true
+    },
+    {
+     "text": "It's 100% now, so the money is as good as gone",
+     "reply": "It's bad news, and it's easy to jump all the way. Some companies do come through a scandal. The chance is much higher now, and it still isn't certain.",
+     "correct": false
+    },
+    {
+     "text": "It stays, because you worked it out with care",
+     "reply": "It was a fair number for what you knew then. You've learned something since, so it's counting the wrong kind of company.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "An operation works for 90 in 100 patients. For patients over 80, it works for 60 in 100. Your grandfather is 84. What's your best guess for him?",
+   "choices": [
+    {
+     "text": "60 in 100",
+     "reply": "Right. You know something about him that the 90 doesn't. Learn more, say that he's very fit for his age, and you'd look for a closer match again.",
+     "correct": true
+    },
+    {
+     "text": "90 in 100",
+     "reply": "That's true of all patients together. Most of them are younger than he is, so it's an answer about somebody else.",
+     "correct": false
+    },
+    {
+     "text": "75 in 100",
+     "reply": "Halfway feels fair, but the 90 already includes people his age. Once you know he's over 80, the number for people over 80 is the better one.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Say a share is as likely to rise as to fall on any day. What's the chance that it rises seven days in a row?",
+   "choices": [
+    {
+     "text": "About 1 in 14",
+     "reply": "That's a half divided by seven. But each day doesn't take off the same amount. It halves whatever is left: 50, 25, 12, 6, and on down.",
+     "correct": false
+    },
+    {
+     "text": "1 in 2, the same as any day",
+     "reply": "That's the chance for tomorrow, even after six rises. To get all seven you need a rise every single time, and each day halves what's left.",
+     "correct": false
+    },
+    {
+     "text": "Less than 1 in 100",
+     "reply": "Right. Halve 100 seven times and you're below one. It's rare for any one share. Watch thousands of shares, though, and some of them will be doing it right now.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "A concert needs a band (95% sure), a hall (95% sure) and a permit (60% sure). You have time to make certain of one of them. Which one?",
+   "choices": [
+    {
+     "text": "The band",
+     "reply": "There's no concert without a band, that's true. There isn't one without a permit either, and the permit is the one that's likely to let you down.",
+     "correct": false
+    },
+    {
+     "text": "The permit",
+     "reply": "Right. With the permit certain, the concert goes from about 54% to 90%. Make certain of the band instead, and you only get to 57%. In a chain, work on the weakest link.",
+     "correct": true
+    },
+    {
+     "text": "Any of them, because you need all three",
+     "reply": "You do need all three. But you're nearly sure of two already, so making them certain hardly helps. The 60% is what's holding you down.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "You have $3,000 to last you until payday. Bet A: half the time you win $1,000, and otherwise nothing happens. Bet B: one time in ten you win $40,000, and otherwise you lose $3,000. Which do you take?",
+   "choices": [
+    {
+     "text": "A, because I can't afford to lose B",
+     "reply": "Right. B is worth more on average, $1,300 against $500. But nine times in ten it takes everything you have. An average only helps if you can live through the bad ending.",
+     "correct": true
+    },
+    {
+     "text": "Neither, because all bets are risky",
+     "reply": "It's a good instinct with B. But look at A again. You win $1,000 or you're where you started, so there's nothing to lose.",
+     "correct": false
+    },
+    {
+     "text": "B, because it's worth more on average",
+     "reply": "It is, $1,300 against $500. If you could afford to play it 100 times, you'd want B. You can play once, and nine times in ten you'd have no money until payday.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

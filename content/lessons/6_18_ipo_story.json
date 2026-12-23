@@ -1,0 +1,526 @@
+{
+ "session_id": "session.6_18_ipo_story",
+ "steps": [
+  {
+   "step": 1,
+   "title": "New shares jump on day one. Who gets the jump?",
+   "concept_ids": [
+    "concept.growth_investing"
+   ],
+   "opening": [
+    "When a company first sells shares to the public, the price jumps about 16% on day one, on average. So you buy some the minute trading opens, and you make nothing. Why?",
+    "The jump came before you did. A bank sets a low price, and its own clients buy at it. Then you buy from them.",
+    "A company's first sale of shares is an **initial public offering**. Follow your $20 and see where it stops."
+   ],
+   "simpler": "A breeder could ask $100 for each kitten. She asks $85, so they're all gone by lunch and she never has to worry about leftovers. Her friends got there first. One of them sells you his kitten that afternoon, for $100. It's a fine kitten. The $15 went to the friend.",
+   "scene": {
+    "title": "Where each of your 20 dollars went",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "low",
+      "label": "Price the bank sets",
+      "min": 12.0,
+      "max": 20.0,
+      "step": 1.0,
+      "start": 17.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "people",
+     "total": 20,
+     "groups": [
+      {
+       "label": "to the company",
+       "count": "low",
+       "tone": "blue"
+      },
+      {
+       "label": "to the bank's clients",
+       "count": "20-low",
+       "tone": "green"
+      }
+     ],
+     "icon": "coin"
+    },
+    "say": [
+     {
+      "when": "low>=20",
+      "text": "No jump, and nothing for the clients. If shares don't sell at that price, **the bank is stuck with them**."
+     },
+     {
+      "when": "low<=13",
+      "text": "A {20/low-1|%} jump, like the wild ones of the late 1990s. **The bigger the jump, the more the company gave away.**"
+     },
+     {
+      "when": "low<17",
+      "text": "The price jumps {20/low-1|%}, and the company gets only {low|$}. **The other {20-low|$} went to the bank's clients.**"
+     },
+     {
+      "text": "You pay $20 and the company gets {low|$}. **{20-low|$} stays with the bank's clients.** That's the jump."
+     }
+    ],
+    "task": {
+     "text": "Get all of your $20 to the company.",
+     "done": "low>=20"
+    }
+   },
+   "question": {
+    "prompt": "A bank's clients buy a new airline's shares at $30 the night before. Trading opens at $38 and ends the day at $38. The news says it went up 27%. You bought at the opening. What did you make?",
+    "choices": [
+     {
+      "text": "A little, because it was a good day.",
+      "reply": "It was a good day for the shares, measured from $30. You joined at $38, and that's where it ended.",
+      "correct": false
+     },
+     {
+      "text": "$8 a share, like everybody else.",
+      "reply": "The $8 went to whoever paid $30 the night before. Look at your $20 in the picture and see who keeps the difference.",
+      "correct": false
+     },
+     {
+      "text": "Nothing. You paid $38 for it.",
+      "reply": "Right. The 27% is measured from $30, and only the bank's clients paid that. The jump was over before you could buy.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can explain why new shares jump on the first day, and who pockets the jump.",
+   "notes": "Average first-day rise: 15.8% over 13,308 offerings (slide 5); he calls it 'about 15 to 20%'. About 15% of them are priced too high, and those are the duds in step 2. He says banks routinely knock 10 or 15% off the price, and that the jumps in the late 1990s and 2020-21 were 50% and more. The $20 share is invented; 15% off makes $17. Why the bank wants a low price: it guarantees the company that price, so a low one means less risk of being left with unsold shares. It earns a fee, a share of the money raised. In the US the company has to publish a long document about itself, the prospectus. The company agrees to a low price because it's selling only a small slice (see the extras).",
+   "clip": {
+    "video_id": "LfQP4DXJGjc",
+    "start": 193,
+    "end": 283,
+    "title": "Session 18 (of 42): Get in on the ground floor - The IPO Story"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "You asked for every new share. You got the duds.",
+   "concept_ids": [
+    "concept.growth_investing",
+    "concept.sampling_and_bias"
+   ],
+   "opening": [
+    "So you ask the bank for $100 of each of 100 new companies. Most are about to jump, and everyone wants those. A few are duds, priced too high, and nobody else wants them.",
+    "You're given every dud. The hot ones are shared out, and the bank's best clients go first. So your basket ends up worse than average, which is called **selection bias**. Slide down your part of the winners and watch."
+   ],
+   "simpler": "You tell the shelter you'll take any puppy, any time. When a sweet one comes in, forty people want him, and you never hear. When there's one that bites, your phone rings right away. A year later you have three dogs, and they all bite. The shelter's puppies are lovely, on average.",
+   "scene": {
+    "title": "What ends up in your basket?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "lucky",
+      "label": "How much of the winners you get",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "%",
+      "stops": [
+       0.0,
+       0.05,
+       0.1,
+       0.2,
+       0.4,
+       0.6,
+       0.8,
+       1.0
+      ]
+     }
+    ],
+    "values": [
+     {
+      "id": "gain",
+      "formula": "1700*lucky-120"
+     },
+     {
+      "id": "duds",
+      "formula": "1500/(8500*lucky+1500)"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "All 100 new companies",
+       "parts": [
+        {
+         "label": "Winners",
+         "value": "0.85",
+         "tone": "green"
+        },
+        {
+         "label": "Duds",
+         "value": "0.15",
+         "tone": "red"
+        }
+       ]
+      },
+      {
+       "label": "What you're given",
+       "parts": [
+        {
+         "label": "Winners",
+         "value": "1-duds",
+         "tone": "green"
+        },
+        {
+         "label": "Duds",
+         "value": "duds",
+         "tone": "red"
+        }
+       ]
+      }
+     ],
+     "fmt": "%",
+     "show_total": false,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "lucky>=1",
+      "text": "If you got everything you asked for, your $10,000 would make **$1,580**. That's the famous average jump."
+     },
+     {
+      "when": "lucky<=0",
+      "text": "Nothing but duds. You **lose $120**, while other people talk about the jump."
+     },
+     {
+      "when": "gain<0",
+      "text": "Now your basket is {duds|%} duds, and you **lose {0-gain|$}**. The average new share still jumped 15.8%."
+     },
+     {
+      "text": "You get {lucky|%} of the winners and every dud. Your basket is **{duds|%} duds**, and you make {gain|$}."
+     }
+    ],
+    "task": {
+     "text": "Lose money, even though the average new share jumped 15.8%.",
+     "done": "gain<0"
+    }
+   },
+   "question": {
+    "prompt": "An app lets anyone book a table anywhere in town. The best places fill up in seconds. Every Friday for a year, you take whatever it still has. How do your dinners compare with the town's average restaurant?",
+    "choices": [
+     {
+      "text": "Worse. You get what others didn't want.",
+      "reply": "Right. You didn't choose badly. The others chose first, and you had what was left. That's selection bias, and it works the same way with new shares.",
+      "correct": true
+     },
+     {
+      "text": "Better. You tried 52 different places.",
+      "reply": "Trying a lot of places helps you find a few good ones. It doesn't change what was still free when you looked.",
+      "correct": false
+     },
+     {
+      "text": "About average. You took whatever came.",
+      "reply": "It feels fair, because you didn't pick. But other people did, and they picked before you. Slide your part of the winners down and watch what fills the basket.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can explain why people who buy every new share do worse than the average new share.",
+   "notes": "85 of 100 is his figure turned round (about 15% of offerings are priced too high). The winners' 20% and the duds' 8% loss are ours, picked so the average is his 15.8%: 0.85 x 20 - 0.15 x 8. You break even if you get about 7% of the winners. His example: ask for 1,000 shares each time; you get all 1,000 of the duds and maybe 200 of the hot ones. He says funds have tried buying every offering, and it doesn't seem to pay. Economists call this the winner's curse. His second problem: some years there's hardly anything to buy. His advice: work out what each company is worth, and ask only for the ones you believe in.",
+   "clip": {
+    "video_id": "LfQP4DXJGjc",
+    "start": 443,
+    "end": 503,
+    "title": "Session 18 (of 42): Get in on the ground floor - The IPO Story"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "How long does a great first day last?",
+   "concept_ids": [
+    "concept.growth_investing"
+   ],
+   "opening": [
+    "Say you do get lucky. You're given shares in a new company, and they jump 16% on day one. Everyone says it's the next big thing. Sell now, or hold on?",
+    "Researchers followed new companies for five years after that first day. They put them next to older companies that weren't selling any new shares. The yearly results here are theirs. Drag the dot and see how long the head start lasts."
+   ],
+   "simpler": "You bring home the star of the litter, and for a week the whole street wants a photo. Your neighbor takes in a plain, grown-up dog. Two years on, hers walks nicely and yours has eaten the sofa. The first week was lovely. You live with the years after it.",
+   "scene": {
+    "title": "$10,000 in new companies, or in older ones",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "years",
+      "label": "Years you hold on",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "yr"
+     }
+    ],
+    "values": [
+     {
+      "id": "new",
+      "formula": "[11600,12110,12825,13582,14383,15951]"
+     },
+     {
+      "id": "old",
+      "formula": "[10000,10960,12692,14545,16697,19068]"
+     },
+     {
+      "id": "lead",
+      "formula": "round((at(new,years)-at(old,years))/50)*50"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Years after day one",
+      "lo": "0",
+      "hi": "5",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "What it's worth",
+      "lo": "8000",
+      "hi": "20000",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "New companies",
+       "y": "at(new,x)+(x-floor(x))*(at(new,x+1)-at(new,x))",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "Older companies",
+       "y": "at(old,x)+(x-floor(x))*(at(old,x+1)-at(old,x))",
+       "tone": "slate",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "years",
+       "line": 0,
+       "label": "{pick(years,0,\"$1,600 ahead\",1,\"$1,150 ahead\",2,\"Level\",3,\"$950 behind\",4,\"$2,300 behind\",5,\"$3,100 behind\")|s}"
+      }
+     ],
+     "zones": [],
+     "drag": "years"
+    },
+    "say": [
+     {
+      "when": "years<=0",
+      "text": "At the end of day one, the new companies are **$1,600 ahead**. That's the jump."
+     },
+     {
+      "when": "years==1",
+      "text": "A year later, the lead has shrunk to about **$1,150**."
+     },
+     {
+      "when": "years==2",
+      "text": "**Two years, and the head start is gone.** The older companies have caught up."
+     },
+     {
+      "when": "years>=5",
+      "text": "After 5 years, the new companies are about **$3,100 behind**. They did worse in every single year."
+     },
+     {
+      "text": "After {years|yr}, the new companies are about **{0-lead|$} behind**. The jump was the best part."
+     }
+    ],
+    "task": {
+     "text": "Hold on until the head start has gone.",
+     "done": "years>=2"
+    }
+   },
+   "question": {
+    "prompt": "Your cousin is given shares in a new app company at $20. They end day one at $24. \"It's only going up from here,\" he says. \"I'm keeping them for five years.\" What does the evidence say?",
+    "choices": [
+     {
+      "text": "New companies usually fall behind after day one.",
+      "reply": "Right. His could be the exception. But as a group, new companies trailed older ones in each of the five years that followed. The jump was the good part, and he's had it.",
+      "correct": true
+     },
+     {
+      "text": "A strong first day means a strong company.",
+      "reply": "It means the bank set a low price, or that the crowd was excited. Neither tells you how the business will do. Drag the dot to five years.",
+      "correct": false
+     },
+     {
+      "text": "He should buy more now, at $24.",
+      "reply": "Then he'd pay the price after the jump, and get only the years when new companies tend to trail.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say why a great first day is a poor reason to hold new shares for years.",
+   "notes": "Yearly returns read off the chart on his slide, 'Post Issue Returns' (two versions of the slides agree). New companies, years one to five: 4.4, 5.9, 5.9, 5.9 and 10.9%. Companies that hadn't issued shares: 9.6, 15.8, 14.6, 14.8 and 14.2%. The 16% jump is the average of 15.8%. So $10,000 becomes $11,600 on day one and $15,951 after five years, against $19,068. The lead is $1,150 after one year and $133, or level, after two. He says buying offerings is 'almost by definition' a short-term plan, measured in months. The snag: banks may stop giving shares to clients who sell at once. It's the reverse of last year's losers in 6_14, who needed years to recover. He'd judge each company separately: some jump and then do well.",
+   "clip": {
+    "video_id": "LfQP4DXJGjc",
+    "start": 645,
+    "end": 701,
+    "title": "Session 18 (of 42): Get in on the ground floor - The IPO Story"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Why would a company sell its shares too cheaply?",
+   "text": "It sells only a small slice of itself, often less than a tenth. A low price on a small slice doesn't cost much. And a good first day gets people talking, like a shop that sells cheap bread to bring you through the door. The founders usually have to wait months before they can sell their own shares.",
+   "clip": {
+    "video_id": "LfQP4DXJGjc",
+    "start": 702,
+    "end": 754,
+    "title": "Session 18 (of 42): Get in on the ground floor - The IPO Story"
+   }
+  },
+  {
+   "title": "If the bank raises the price, look closer",
+   "text": "Before the sale, the bank tries its price out on investors. If they're eager, it goes up. In one study, companies whose price had been raised jumped about 30% on day one, and 95 in every 100 of them rose. When the price had been cut, the jump was under 4%. The eager crowd is a clue.",
+   "clip": {
+    "video_id": "LfQP4DXJGjc",
+    "start": 297,
+    "end": 336,
+    "title": "Session 18 (of 42): Get in on the ground floor - The IPO Story"
+   }
+  },
+  {
+   "title": "Feast or famine",
+   "text": "In 1996, almost 700 American companies sold their first shares. In 2008, about 20 did. The feasts tend to come when the whole market is doing well, as in the late 1990s and again in 2021. If new companies are all you buy, what will you do in the lean years?",
+   "clip": {
+    "video_id": "LfQP4DXJGjc",
+    "start": 608,
+    "end": 642,
+    "title": "Session 18 (of 42): Get in on the ground floor - The IPO Story"
+   }
+  },
+  {
+   "title": "New companies aren't what they used to be",
+   "text": "When Apple and Microsoft sold their first shares in the 1980s, they were fairly small and already making money. Companies now wait longer, because they can raise money privately first. So they arrive bigger. More of them are still losing money, though, and haven't worked out how they'll ever make any.",
+   "clip": {
+    "video_id": "LfQP4DXJGjc",
+    "start": 798,
+    "end": 880,
+    "title": "Session 18 (of 42): Get in on the ground floor - The IPO Story"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A bank promises a company $25 for each new share. It could probably ask people for $28. Why does it settle on $25?",
+   "choices": [
+    {
+     "text": "So that ordinary people can afford them.",
+     "reply": "It's a kind thought. But the first shares go to the bank's own clients, and ordinary buyers mostly pay the price after the jump.",
+     "correct": false
+    },
+    {
+     "text": "So they all sell and it isn't left with any.",
+     "reply": "Right. The bank has promised the company $25 whatever happens. A low price makes sure buyers turn up, and leaves room if the mood changes.",
+     "correct": true
+    },
+    {
+     "text": "Because it can't tell what they're worth.",
+     "reply": "It's hard to tell, and banks do get it wrong. But then they'd be too high as often as too low. They lean low on purpose.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A company sells a million new shares at $25 each. They open at $30. Who paid for that $5 jump?",
+   "choices": [
+    {
+     "text": "The company. It could have had $5 million more.",
+     "reply": "Right. People were ready to pay $30, and the company got $25. The difference went to whoever the bank let in first.",
+     "correct": true
+    },
+    {
+     "text": "Nobody. The shares became worth more overnight.",
+     "reply": "The price moved overnight. The company didn't change, though. It had sold for $25 what people would have paid $30 for.",
+     "correct": false
+    },
+    {
+     "text": "The bank. It set the price too low.",
+     "reply": "The bank set the price, but it wasn't the bank's money. It still collected its fee. The company got $25 for something worth $30.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "You start a fund that asks for the same amount of every new company. A year later, what is it full of?",
+   "choices": [
+    {
+     "text": "Shares that were priced too low",
+     "reply": "Those are the ones you'd like. So would everyone else, and that's why you end up with so few of them.",
+     "correct": false
+    },
+    {
+     "text": "An even mix of all the new companies",
+     "reply": "That's what you asked for. What you're given depends on how many others wanted the same shares.",
+     "correct": false
+    },
+    {
+     "text": "Shares that were priced too high",
+     "reply": "Right. When a price is too high, nobody else wants it and you get your full order. When it's too low, everybody does, and you get a sliver.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "Two friends each ask the bank for $5,000 of a new company. Within the hour, both hear that they can have all of it. How should they feel?",
+   "choices": [
+    {
+     "text": "The same as always. The bank treats everyone alike.",
+     "reply": "Banks have favorites, and the best shares tend to go to them. Even without favorites, a full order means there was no crowd.",
+     "correct": false
+    },
+    {
+     "text": "Lucky. They got everything they asked for.",
+     "reply": "It feels like winning. But hot shares get shared out among a crowd. When there's plenty for everyone, it's worth asking why.",
+     "correct": false
+    },
+    {
+     "text": "Uneasy. Nobody else seems to want it.",
+     "reply": "Right. For a hot company they'd have gotten a small part of what they asked for. Getting all of it, quickly, is a hint that others said no.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "You buy 50 new companies a week after they start trading, and keep them for five years. Going by the studies, how are you likely to do?",
+   "choices": [
+    {
+     "text": "About the same as with older companies",
+     "reply": "Owning 50 smooths out the surprises. It can't fix the average, though, and the average new company fell behind.",
+     "correct": false
+    },
+    {
+     "text": "Worse than with older companies",
+     "reply": "Right. You missed the first-day jump, and you'd hold them through the years when new companies tend to trail.",
+     "correct": true
+    },
+    {
+     "text": "Better, since they're young and growing",
+     "reply": "Lots of them do grow. On average, though, the shares trailed older ones anyway. Growth doesn't help you if the price already counts on it.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  }
+ ]
+}

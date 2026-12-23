@@ -1,0 +1,558 @@
+{
+ "session_id": "session.6_37_passive_choices",
+ "steps": [
+  {
+   "step": 1,
+   "title": "You can own the winner without spotting it",
+   "concept_ids": [
+    "concept.passive_and_alternative_investing",
+    "concept.trading_costs_and_taxes"
+   ],
+   "opening": [
+    "A small stock market has three companies: a giant, a middle one and a tiny one. Nobody knows which will win, so you buy all three. How much of each?",
+    "Index funds buy everything on a list, mostly by size. The giant is 60% of the market, so it gets $6,000 of your $10,000. After that, the fund hardly ever trades. That's why it's called **passive investing**. Now send the tiny one's price up."
+   ],
+   "simpler": "You own a small cut of every boat in the harbor. The big boats land most of the fish, so most of your fish come from them. One year, a little boat starts filling its nets. Your cut from it grows all by itself. You never had to spot it, and you never had to switch.",
+   "scene": {
+    "title": "Your $10,000 in three companies",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "price",
+      "label": "What happens to the tiny one's price",
+      "min": 0.0,
+      "max": 12.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "x",
+      "stops": [
+       0.0,
+       0.5,
+       1.0,
+       2.0,
+       3.0,
+       5.0,
+       8.0,
+       12.0
+      ]
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "Day one",
+       "parts": [
+        {
+         "label": "Tiny one",
+         "value": "1000",
+         "tone": "violet"
+        },
+        {
+         "label": "Middle one",
+         "value": "3000",
+         "tone": "slate"
+        },
+        {
+         "label": "Giant",
+         "value": "6000",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "Now",
+       "parts": [
+        {
+         "label": "Tiny one",
+         "value": "1000*price",
+         "tone": "violet"
+        },
+        {
+         "label": "Middle one",
+         "value": "3000",
+         "tone": "slate"
+        },
+        {
+         "label": "Giant",
+         "value": "6000",
+         "tone": "blue"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "price==0",
+      "text": "The tiny one went bust. **You lost $1,000**, and nobody had to see it coming."
+     },
+     {
+      "when": "price<1",
+      "text": "The tiny one has shrunk, and your slice shrank with it. **Nobody had to sell.**"
+     },
+     {
+      "when": "price==1",
+      "text": "The bigger the company, the more of your money goes in. The tiny one gets **$1,000**."
+     },
+     {
+      "when": "price>6",
+      "text": "**The tiny one is now the biggest part of your fund.** Nobody had to spot it, and nobody bought more."
+     },
+     {
+      "text": "Your slice of the tiny one has grown to {1000*price|$} by itself. **The fund hasn't made a single trade.**"
+     }
+    ],
+    "task": {
+     "text": "Make the tiny one the biggest part of your fund.",
+     "done": "price>6"
+    }
+   },
+   "question": {
+    "prompt": "An index fund holds 500 companies, with more in the bigger ones. Overnight, one of them doubles in price. What does the fund have to do?",
+    "choices": [
+     {
+      "text": "Nothing. Its slice has already doubled.",
+      "reply": "Right. It only has to trade when a company joins the list or drops off it. That's a big reason why it costs so little to run.",
+      "correct": true
+     },
+     {
+      "text": "Sell some, so it isn't too big a part",
+      "reply": "A fund that gives every company the same amount would have to. This one goes by size, and a company that's twice as big is meant to be twice the slice.",
+      "correct": false
+     },
+     {
+      "text": "Buy more, to keep up with the new size",
+      "reply": "It does have to match the new size. But it already owns a slice, and the slice doubled too. Slide the tiny one to 2 and watch it happen by itself.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can explain how an index fund decides what to own, and why it hardly ever trades.",
+   "notes": "Slide 3: choose the index, choose how to weight it (by size, which is usual, or by sales, or all equal), and hold those proportions. Weighted by size it's 'self-correcting': it only needs adjusting when a company joins or leaves the list. The three companies are invented: 60%, 30% and 10% of the market. Size means what all of a company's shares are worth together, usually called market capitalization. The tiny one passes the giant once its price is more than six times what it was. Jack Bogle's Vanguard started the first index fund in the 1970s. An index fund's job is to copy the index, not to build a better one.",
+   "clip": {
+    "video_id": "90kl7abCjps",
+    "start": 98,
+    "end": 169,
+    "title": "Session 37 (of 42): Passive Investing Choices"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Two funds, same companies. One has a faster exit.",
+   "concept_ids": [
+    "concept.passive_and_alternative_investing",
+    "concept.market_timing"
+   ],
+   "opening": [
+    "The stock market opens to awful news, and prices start to slide. You own a little of every company, and you want out. How fast can you leave?",
+    "An index fund pays you the day's last price. An **exchange-traded fund** owns the same companies, but you sell it like a share, at the price right now.",
+    "The fast exit isn't always the better one, and each trade costs a little. Press sell at different times."
+   ],
+   "simpler": "Two boats leave the island. The ferry goes once a day, at five. A water taxi goes whenever you wave. At eleven the wind picks up and you want off, so you wave. The taxi takes you straight into the worst of it. The ferry sails at five, when it's calm again. Staying all summer? The ferry will do.",
+   "scene": {
+    "title": "A made-up jumpy day. When do you press sell?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "hour",
+      "label": "Hours you wait before you press sell",
+      "min": 0.0,
+      "max": 6.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "now",
+      "formula": "round((10000-20*hour-560*exp(-((hour-2)/0.75)^2)-150*exp(-((hour-3.6)/0.4)^2)+90*exp(-((hour-4.6)/0.45)^2)+60*exp(-((hour-0.6)/0.35)^2))/10)*10"
+     },
+     {
+      "id": "gap",
+      "formula": "9880-now"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Hours since the market opened",
+      "lo": "0",
+      "hi": "6",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "What you'd be paid",
+      "lo": "9250",
+      "hi": "10300",
+      "fmt": "$bigs"
+     },
+     "lines": [
+      {
+       "label": "Exchange-traded fund, right away",
+       "y": "10000-20*x-560*exp(-((x-2)/0.75)^2)-150*exp(-((x-3.6)/0.4)^2)+90*exp(-((x-4.6)/0.45)^2)+60*exp(-((x-0.6)/0.35)^2)",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "Index fund, tonight",
+       "y": "9880",
+       "tone": "violet",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "hour",
+       "line": 0,
+       "label": "{now|$}"
+      },
+      {
+       "x": "6",
+       "line": 1,
+       "label": "$9,880"
+      }
+     ],
+     "zones": [],
+     "drag": "hour"
+    },
+    "say": [
+     {
+      "when": "hour==2",
+      "text": "The bottom of the panic. The fast exit pays {now|$}. **The slow one pays you {gap|$} more, tonight.**"
+     },
+     {
+      "when": "gap>=15",
+      "text": "The exchange-traded fund pays {now|$} right away. Wait for the index fund, and **you get {gap|$} more**."
+     },
+     {
+      "when": "gap<=-15",
+      "text": "The exchange-traded fund pays {now|$} right away. **That's {0-gap|$} more** than the index fund pays tonight."
+     },
+     {
+      "text": "Now or tonight, you'd get about {now|$}. **They own the same companies, after all.**"
+     }
+    ],
+    "task": {
+     "text": "Find the moment when the fast exit costs you most.",
+     "done": "hour==2"
+    }
+   },
+   "question": {
+    "prompt": "You're putting money away for a baby's college, 18 years from now. Two funds own the same companies. One deals once a day. The other lets you out any minute, and each trade costs a little. What's that fast exit worth to you?",
+    "choices": [
+     {
+      "text": "Very little, because you plan to stay for years",
+      "reply": "Right. Over 18 years, one afternoon's price hardly matters. A fast exit suits people who jump in and out. That's active investing, whatever fund they do it with.",
+      "correct": true
+     },
+     {
+      "text": "A lot, because a faster fund earns more",
+      "reply": "They own the same companies, so they earn the same. Trading all day only means that you can leave at any minute.",
+      "correct": false
+     },
+     {
+      "text": "A lot, because you could leave before a crash",
+      "reply": "That's when it tempts people most. But you'd have to know which minute to leave, and which minute to come back. Press sell at hour 2 in the picture and see what fast got you.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell when a fast way out of a fund is worth having, and when it isn't.",
+   "notes": "The day is invented. That an index fund deals once a day, at a price set after the market closes, is how American funds work; Prof. Damodaran only says you have to go through the company that runs it. His advice: staying for years, take the index fund; moving in and out, the exchange-traded one. He says exchange-traded funds cost slightly more in the long run. US regulators say they've tended to be cheaper to run, so compare the two you're offered. His test asks if you can own only index funds and still be active. His answer key says no, but his explanation says you can time the market with them, so we teach yes. People call exchange-traded funds by three initials. A third kind, the enhanced index fund, is in the extras.",
+   "clip": {
+    "video_id": "90kl7abCjps",
+    "start": 388,
+    "end": 469,
+    "title": "Session 37 (of 42): Passive Investing Choices"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Is your fund picking, or only copying?",
+   "concept_ids": [
+    "concept.passive_and_alternative_investing",
+    "concept.trading_costs_and_taxes"
+   ],
+   "opening": [
+    "A fund charges you 1% a year to choose good companies from America's 500 biggest. You open the list of what it owns. There are 493 names on it.",
+    "An index fund would sell you nearly the same thing for almost nothing. So most of your fee pays for copying. What are you really paying for the part that's different? Slide up how much of the fund is a copy."
+   ],
+   "simpler": "A fishmonger charges you $10 to choose ten good fish. You look in the bag. Nine are the same nine that the harbor gives away to everyone. So your $10 bought one fish. That's an expensive fish.",
+   "scene": {
+    "title": "The real price of the picking",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "copy",
+      "label": "How much of the fund is a copy",
+      "min": 0.0,
+      "max": 0.95,
+      "step": 0.05,
+      "start": 0.0,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "price",
+      "formula": "0.01/(1-copy)"
+     },
+     {
+      "id": "picked",
+      "formula": "10000*(1-copy)"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "How much of the fund copies the market",
+      "lo": "0",
+      "hi": "0.95",
+      "fmt": "%"
+     },
+     "y": {
+      "label": "What the picking costs, a year",
+      "lo": "0",
+      "hi": "0.22",
+      "fmt": "%"
+     },
+     "lines": [
+      {
+       "label": "Real price",
+       "y": "0.01/(1-x)",
+       "tone": "red",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "What you're told",
+       "y": "0.01",
+       "tone": "slate",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "copy",
+       "line": 0,
+       "label": "{price|%}"
+      }
+     ],
+     "zones": [],
+     "drag": "copy"
+    },
+    "say": [
+     {
+      "when": "copy==0",
+      "text": "This fund picks everything itself. You pay $100 a year on $10,000, and **all of it is for picking**."
+     },
+     {
+      "when": "copy>=0.9",
+      "text": "Only {picked|$} of your $10,000 is really being picked. You pay $100 a year for that. **That's {price|%}.**"
+     },
+     {
+      "text": "{copy|%} is a copy. Your $100 a year pays for picking the other {picked|$}. The real price is **{price|%1}**."
+     }
+    ],
+    "task": {
+     "text": "Find where the picking really costs 10% a year.",
+     "done": "copy>=0.9"
+    }
+   },
+   "question": {
+    "prompt": "Two funds each charge 1% a year. Fund A does almost exactly what the market does, year after year. Fund B is often far above it or far below. Which one might be charging you for a copy?",
+    "choices": [
+     {
+      "text": "Fund B, because its results are so uneven",
+      "reply": "Big swings mean B owns something quite different from the market. That may end well or badly. Either way, it isn't a copy.",
+      "correct": false
+     },
+     {
+      "text": "Neither, because they charge the same",
+      "reply": "They do charge the same. What you get for it isn't the same at all. Slide the copying up to 90% and see what 1% turns into.",
+      "correct": false
+     },
+     {
+      "text": "Fund A, because it never strays far",
+      "reply": "Right. A fund that moves like the market every year probably owns nearly the same things. B may do badly, but at least it's doing the picking you pay for.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can check whether a fund is doing the picking it charges you for.",
+   "notes": "He says many so-called active funds own so much of the index, 493 of its 500 companies for example, that you pay 1% for what is really an index fund. His example is Fidelity's Magellan fund (see the extra). The calculation is ours: the yearly fee divided by the share of the fund that's different. With 90% copied, $100 a year pays for picking $1,000, which is 10%. With 95%, it's 20%. It treats the copied part as free, which is nearly true of an index fund. How much is a copy is measured by where the money is, not by counting names. The common name for such funds is closet index funds.",
+   "clip": {
+    "video_id": "90kl7abCjps",
+    "start": 631,
+    "end": 718,
+    "title": "Session 37 (of 42): Passive Investing Choices"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "You don't need all 46,000",
+   "text": "About 46,000 companies trade on the world's stock markets. Buying some of every one would be slow and expensive. So a world fund can own a sample of them, 4,000 perhaps, chosen to look like the whole. It moves very much like the real thing. There are small gaps now and then.",
+   "clip": {
+    "video_id": "90kl7abCjps",
+    "start": 182,
+    "end": 238,
+    "title": "Session 37 (of 42): Passive Investing Choices"
+   }
+  },
+  {
+   "title": "A third kind, with a twist",
+   "text": "An enhanced index fund starts from an index and leans toward companies it likes. It promises low costs and a bit extra. In some years it has earned a little more, in others a little less, with slightly more risk. Prof. Damodaran says that over time most have turned into index funds with higher costs.",
+   "clip": {
+    "video_id": "90kl7abCjps",
+    "start": 718,
+    "end": 783,
+    "title": "Session 37 (of 42): Passive Investing Choices"
+   }
+  },
+  {
+   "title": "The fund that got too big to pick",
+   "text": "When Fidelity's Magellan fund was small, Peter Lynch picked its shares himself. As it grew, the picking shrank. From the late 1990s, under another manager, it was almost entirely a copy of the market. Big funds often go that way. Then you'd ask why you're still paying for picking.",
+   "clip": {
+    "video_id": "90kl7abCjps",
+    "start": 660,
+    "end": 718,
+    "title": "Session 37 (of 42): Passive Investing Choices"
+   }
+  },
+  {
+   "title": "Is it giving up?",
+   "text": "Some people feel that buying an index fund means they've failed. If you choose one, says Prof. Damodaran, be proud of it. Picking well is very hard, and it's your money. He mentions a middle way too: most of your money stays put, and you pick with a small part of it. The picking may still not pay off, he warns.",
+   "clip": {
+    "video_id": "90kl7abCjps",
+    "start": 783,
+    "end": 840,
+    "title": "Session 37 (of 42): Passive Investing Choices"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A fund wants to copy all the world's shares by owning 4,000 of the 46,000. After a year, which result shows it did its job well?",
+   "choices": [
+    {
+     "text": "It moved around less than the world's shares",
+     "reply": "That sounds safer. But it means the fund owns something different from what it's supposed to copy.",
+     "correct": false
+    },
+    {
+     "text": "It made almost what the world's shares made",
+     "reply": "Right. Its job is to copy. If it drifts away from the real thing in either direction, the copy isn't a good one.",
+     "correct": true
+    },
+    {
+     "text": "It made 3% more than the world's shares",
+     "reply": "You'd enjoy it. But a copy that's 3% too high this year could be 3% too low next year. It isn't matching what it's meant to match.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "One index fund splits its money by size. Another puts the same amount into every company. Prices jump around all year. Which one has to trade more?",
+   "choices": [
+    {
+     "text": "The equal one, to make its slices equal again",
+     "reply": "Right. Each time prices move, some slices grow and others shrink, so it has to sell and buy to even them up. The one that goes by size stays right by itself.",
+     "correct": true
+    },
+    {
+     "text": "Neither, because they own the same companies",
+     "reply": "They own the same names, in different amounts. Only one of them is still right after prices move.",
+     "correct": false
+    },
+    {
+     "text": "The one by size, to keep up with the prices",
+     "reply": "It looks that way, since sizes change every day. But its slices change along with them, so it's always up to date.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Your aunt owns only index funds. Every month she reads the headlines, then moves all her money into them or out of them. She calls herself a passive investor. What would you say?",
+   "choices": [
+    {
+     "text": "She's timing the market, and that's active",
+     "reply": "Right. Being passive is about what you do. She's guessing when to be in and when to be out, and index funds are only the tool she does it with.",
+     "correct": true
+    },
+    {
+     "text": "She's right, since she never picks a company",
+     "reply": "She never picks a company, that's true. She picks moments instead. It's the other way of being active, and it's at least as hard.",
+     "correct": false
+    },
+    {
+     "text": "She's right, since she only owns index funds",
+     "reply": "The funds are passive. She isn't. Every month she makes a bet on where the market goes next.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "Your neighbor puts $200 into an index fund on the first of every month, whatever the news says. Is he timing the market?",
+   "choices": [
+    {
+     "text": "No. He isn't guessing when to be in or out.",
+     "reply": "Right. He trades every month, but the calendar decides, and he has no view on what comes next.",
+     "correct": true
+    },
+    {
+     "text": "Yes. Sometimes he buys when prices are high.",
+     "reply": "He will, and he'll buy when they're low too. He isn't trying to tell which is which, and that's what makes it passive.",
+     "correct": false
+    },
+    {
+     "text": "Yes. He's buying at a different time each month.",
+     "reply": "The dates differ, but he isn't choosing them because of where he thinks prices are going. Timing means acting on a guess.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "You have $20,000 in a fund that charges you $200 a year. Four fifths of it is a copy of the market. What are you really paying for the part it picks?",
+   "choices": [
+    {
+     "text": "0.2% a year",
+     "reply": "That takes a fifth of the fee. The fee didn't shrink, though. You pay all $200, and only $4,000 is being picked.",
+     "correct": false
+    },
+    {
+     "text": "5% a year",
+     "reply": "Right. It only picks a fifth, which is $4,000, and you pay $200 for that. An index fund would do the rest for almost nothing.",
+     "correct": true
+    },
+    {
+     "text": "1% a year",
+     "reply": "That's $200 out of the whole $20,000, and it's what the ad says. But four fifths of that money is copied, and copying is nearly free.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

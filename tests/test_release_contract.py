@@ -44,15 +44,16 @@ def test_lithosai_route_matches_existing_production_config(monkeypatch: pytest.M
     monkeypatch.setenv("AI_GATEWAY_API_KEY", "test-gateway-key")
 
     config = ModelRoutingConfig.from_env()
-    for site in (config.tutor, config.tutor_deep, config.check_grading, config.rubric_grading):
+    models = {
+        "tutor": "deepseek-ai/DeepSeek-V4.1-Flash-ultra",
+        "tutor_deep": "moonshotai/Kimi-K3.1-Pro-ultra",
+    }
+    for name, model_id in models.items():
+        site = getattr(config, name)
         assert site.provider == "lithos"
-        assert site.model_id == "deepseek-ai/DeepSeek-V4.1-Flash-ultra"
+        assert site.model_id == model_id
         assert site.api_key_env == "LITHOSAI_API_KEY"
         assert site.base_url == "https://api.lithosai.cloud/v1"
-    assert config.item_generation.provider == "lithos"
-    assert config.item_generation.model_id == "moonshotai/Kimi-K3.1-Pro-ultra"
-    assert config.item_generation.api_key_env == "LITHOSAI_API_KEY"
-    assert config.item_generation.base_url == "https://api.lithosai.cloud/v1"
 
 
 def test_preview_never_uses_shared_production_database_url(

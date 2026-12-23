@@ -1,26 +1,23 @@
-"""Typed domain/service errors raised by the Real-World Lab engine."""
+"""What a lab says no to."""
 
 from __future__ import annotations
 
-from core.domain import LabId
+from core.domain import LabId, SessionId
 
 
 class UnknownLabError(LookupError):
-    """Raised when a requested Real-World Lab ID does not exist."""
+    """There is no such lab, or no such company in it."""
 
 
 class LabLockedError(PermissionError):
-    """Raised when a Learner opens a Real-World Lab before finishing its prerequisite lesson."""
+    """The lab opens after a lesson that isn't finished yet."""
 
-    def __init__(self, lab_id: LabId, locked_reason: str) -> None:
+    def __init__(self, lab_id: LabId, *, after_session_id: SessionId, after_title: str) -> None:
+        super().__init__(f"Opens after you finish “{after_title}”.")
         self.lab_id = lab_id
-        self.locked_reason = locked_reason
-        super().__init__(locked_reason)
+        self.after_session_id = after_session_id
+        self.after_title = after_title
 
 
-class AnchorRequiredError(ValueError):
-    """Raised when an operation requires a selected Anchor Company."""
-
-
-class InvalidLabInputError(ValueError):
-    """Raised on invalid ticker, unsupported skip, or incomplete Lab commitment inputs."""
+class UnknownCallError(ValueError):
+    """A decision this lab doesn't ask for."""

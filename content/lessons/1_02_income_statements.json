@@ -1,0 +1,464 @@
+{
+ "session_id": "session.1_02_income_statements",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Which month was the good one?",
+   "concept_ids": [
+    "concept.accrual_vs_cash",
+    "concept.revenue_recognition"
+   ],
+   "opening": [
+    "Your clinic's first month was busy: $30,000 of work. In the second you had the flu, and did only $10,000. Running the clinic cost $12,000 each month.",
+    "But $20,000 of the first month's bills were only paid in the second. When do you count that money: when you do the work, or when it lands?",
+    "Nearly every company counts a sale when the work's done, whenever the money lands. So a busy month looks busy."
+   ],
+   "simpler": "On Saturday you spend ten hours helping someone move. On Sunday you lie on the couch, and the money arrives. Go by your wallet, and Sunday was your big working day. Go by your back, and it was Saturday.",
+   "scene": {
+    "title": "What your clinic made each month",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "rule",
+      "label": "Count a bill when…",
+      "options": [
+       {
+        "value": "work",
+        "label": "You do the work"
+       },
+       {
+        "value": "paid",
+        "label": "The patient pays"
+       }
+      ],
+      "start": "work"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Busy month",
+       "value": "if(rule==\"work\",30000,10000)-12000",
+       "tone": "auto",
+       "note": "$30,000 of work"
+      },
+      {
+       "label": "Flu month",
+       "value": "if(rule==\"work\",10000,30000)-12000",
+       "tone": "auto",
+       "note": "$10,000 of work"
+      }
+     ],
+     "fmt": "$",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "rule==\"work\"",
+      "text": "The busy month made **$18,000** and the flu month lost $2,000. Nearly every company counts this way."
+     },
+     {
+      "text": "Now your **busy month shows a loss**, and the month you spent in bed looks brilliant. Only the counting changed."
+     }
+    ],
+    "task": {
+     "text": "Count bills when patients pay. Which month looks good now?",
+     "done": "rule==\"paid\""
+    }
+   },
+   "question": {
+    "prompt": "On January 1, a gym sells a one-year membership for $600 and is paid the same day. How much has it earned by the end of January?",
+    "choices": [
+     {
+      "text": "$600. The money's already in the bank.",
+      "reply": "The cash is there, but the gym still owes eleven months of access. If it closed tomorrow, the member would want most of that money back.",
+      "correct": false
+     },
+     {
+      "text": "$0. The year isn't over yet.",
+      "reply": "It doesn't have to wait that long. Each month it opens its doors, it earns that month's share.",
+      "correct": false
+     },
+     {
+      "text": "$50. It's given one month of gym so far.",
+      "reply": "Right. The cash arrived all at once, but it's earned month by month. Until then the gym owes that member eleven more months.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can say when a sale should be counted, and why it isn't always the day the cash arrives.",
+   "notes": "Invented. Month one: 30,000 of work, 10,000 of it paid at once. Month two: 10,000 of work, paid at once, plus the 20,000 still owed from month one. Costs 12,000 a month, paid in the month. By the work done: 18,000, then -2,000. By the cash: -2,000, then 18,000. The scanner is left out until the next step. Session 2: there are two ways to record income. Counting cash is what he calls 'checkbook accounting', and only very small businesses may use it. The usual way records a sale when it happens. His example: sell something on December 30, get paid in January, and it still belongs to this year. If they ask for the name, it's 'accrual accounting'.",
+   "clip": {
+    "video_id": "Q8wKr1QDSwg",
+    "start": 15,
+    "end": 90,
+    "title": "Session 2: The Income Statement"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "The scanner lasts five years. So does its cost.",
+   "concept_ids": [
+    "concept.depreciation_amortization",
+    "concept.capex_and_reinvestment"
+   ],
+   "opening": [
+    "So far we've left something out of your profit: the $15,000 scanner. You paid for it all at once, but it'll help you treat patients for years.",
+    "Count the whole cost this month, and the month looks terrible, while the next five years get a scanner for free. So accountants share the cost across the years it's useful. That yearly slice is called **depreciation**."
+   ],
+   "simpler": "You buy a $60 coat and wear it for three winters. It really costs you $20 a winter. The shop took the $60 on day one, but one winter didn't use up the whole coat.",
+   "scene": {
+    "title": "Share the scanner's cost",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "years",
+      "label": "How long will it last?",
+      "min": 1.0,
+      "max": 10.0,
+      "step": 1.0,
+      "start": 5.0,
+      "fmt": "yr"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "timeline",
+     "count": "years",
+     "first": 1,
+     "value": "15000/years",
+     "tone": "violet",
+     "fmt": "$",
+     "unit": "Year",
+     "total_label": "The scanner's full price"
+    },
+    "say": [
+     {
+      "when": "years==1",
+      "text": "Used up in one year, so that year carries **all $15,000**."
+     },
+     {
+      "when": "years>=8",
+      "text": "Spread that thin, each year carries only **{15000/years|$}**. Profit looks better, but will it really last that long?"
+     },
+     {
+      "text": "It helps for {years|yr}, so each year carries **{15000/years|$}** of its cost."
+     }
+    ],
+    "task": {
+     "text": "Get each year's share of the cost below $2,000.",
+     "done": "15000/years<2000"
+    }
+   },
+   "question": {
+    "prompt": "A delivery firm buys a $30,000 van that will work for five years. It counts the whole price as this year's cost. Next year its profit jumps. Should the owner celebrate?",
+    "choices": [
+     {
+      "text": "No. Next year it has to pay for the van again.",
+      "reply": "The van is bought and paid for, so no more money goes out for it. What's left to settle is which years should carry the cost. All five of them use the van.",
+      "correct": false
+     },
+     {
+      "text": "No. Next year gets to use the van for free.",
+      "reply": "Right. The van works as hard next year, but none of its cost is counted then. Share the $30,000 over five years and the jump disappears.",
+      "correct": true
+     },
+     {
+      "text": "Yes. Higher profit means the firm is doing better.",
+      "reply": "It often does. But here the firm may be delivering the same packages as before. All that changed is which year carries the van. Share its cost out, as you did with the scanner, and compare again.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can explain why a big purchase is counted a little at a time.",
+   "notes": "Session 2: operating expenses help only this year; capital expenses create benefits over many years, sit on the balance sheet as an asset and are written off over its life. Straight-line depreciation: 15,000 / useful life.",
+   "clip": {
+    "video_id": "Q8wKr1QDSwg",
+    "start": 139,
+    "end": 201,
+    "title": "Session 2: The Income Statement"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "What does Coca-Cola keep from every $100 it sells?",
+   "concept_ids": [
+    "concept.income_statement",
+    "concept.operating_income_ebit",
+    "concept.cogs_and_gross_margin"
+   ],
+   "opening": [
+    "Here's your first real income statement, and it reads like a receipt. Start with what was sold. Take off the cost of making it. Then take off the cost of running the company.",
+    "The profit from the business itself, before interest and tax, is called **operating income**. Billions are hard to picture, so switch to \"out of every $100\" and see what Coca-Cola keeps."
+   ],
+   "simpler": "Sell lemonade for $1. Lemons cost you 40 cents. The stall costs you 30. You keep 30. A company with billions in sales works it out the same way.",
+   "scene": {
+    "title": "What Coca-Cola kept in 2019",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "show",
+      "label": "Show me",
+      "options": [
+       {
+        "value": "real",
+        "label": "The real amounts"
+       },
+       {
+        "value": "hundred",
+        "label": "Out of every $100"
+       }
+      ],
+      "start": "real"
+     }
+    ],
+    "values": [
+     {
+      "id": "k",
+      "formula": "pick(show,\"real\",1e6,\"hundred\",100/37266)"
+     }
+    ],
+    "view": {
+     "kind": "receipt",
+     "heading": "Coca-Cola, 2019",
+     "lines": [
+      {
+       "label": "Sold to customers",
+       "value": "37266*k",
+       "role": "plus",
+       "term": "revenue"
+      },
+      {
+       "label": "Making the drinks",
+       "value": "14619*k",
+       "role": "minus"
+      },
+      {
+       "label": "Running the company",
+       "value": "12561*k",
+       "role": "minus"
+      },
+      {
+       "label": "Profit from the business",
+       "value": "10086*k",
+       "role": "sub",
+       "term": "operating income"
+      },
+      {
+       "label": "Interest, tax and the rest",
+       "value": "1101*k",
+       "role": "minus"
+      },
+      {
+       "label": "Left for the owners",
+       "value": "8985*k",
+       "role": "total",
+       "term": "net income"
+      }
+     ],
+     "fmt": "$big"
+    },
+    "say": [
+     {
+      "when": "show==\"hundred\"",
+      "text": "Out of every $100 of drinks sold, Coca-Cola kept about **$27** before interest and tax. A car maker like Toyota keeps about $8."
+     },
+     {
+      "text": "Coca-Cola sold $37.3 billion of drinks and kept **$10.1 billion** before interest and tax."
+     }
+    ],
+    "task": {
+     "text": "Find out what it keeps from every $100 it sells.",
+     "done": "show==\"hundred\""
+    }
+   },
+   "question": {
+    "prompt": "Two drinks companies each sell $100 of drinks. One keeps $27 from the business, the other keeps $12. What could explain it?",
+    "choices": [
+     {
+      "text": "The second one spends more on every drink.",
+      "reply": "Right. Same sales, so the difference is in the costs. A famous brand can charge more for the same can, and that shows up right here.",
+      "correct": true
+     },
+     {
+      "text": "The first one is a much bigger company.",
+      "reply": "Bigger companies do make more in total. But here both sold $100 worth. That's why \"out of every $100\" is so handy: size drops out, and you see how well each one runs.",
+      "correct": false
+     },
+     {
+      "text": "The second one had to pay more tax.",
+      "reply": "Tax comes off lower down the page, after this line. Here you're looking at the business itself.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can read a real income statement and say how much of each sale a company keeps.",
+   "notes": "Coca-Cola FY2019 Form 10-K: revenue 37,266; cost of goods sold 14,619; SG&A 12,103 + other operating charges 458 = 12,561; operating income 10,086; consolidated net income 8,985 ($M). 10,086/37,266 = 27%. 'Interest, tax and the rest' is the net of interest, equity income, other income and taxes. Toyota, year to March 2020: operating income 2,443 of sales 29,930 (billion yen), 8%.",
+   "clip": {
+    "video_id": "Q8wKr1QDSwg",
+    "start": 231,
+    "end": 276,
+    "title": "Session 2: The Income Statement"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Paid today for three years of work",
+   "text": "A software company sells you three years of its program and you pay for all of it now. Counting everything this year would flatter it. So it counts one year's worth now, and treats the other two as something it still owes you.",
+   "clip": {
+    "video_id": "Q8wKr1QDSwg",
+    "start": 277,
+    "end": 342,
+    "title": "Session 2: The Income Statement"
+   }
+  },
+  {
+   "title": "When one company owns part of another",
+   "text": "If a company owns a small slice of another, it adds only its slice of the profit. If it owns more than half, it must report as if it owned all of it, then show elsewhere the part that belongs to someone else.",
+   "clip": {
+    "video_id": "Q8wKr1QDSwg",
+    "start": 742,
+    "end": 812,
+    "title": "Session 2: The Income Statement"
+   }
+  },
+  {
+   "title": "The one-off cost that keeps coming back",
+   "text": "Companies like to list bad news as a one-time event: a lawsuit, a closed factory. That's fair if it happens once. If the same \"one-time\" cost turns up year after year, treat it as a normal cost of that business.",
+   "clip": {
+    "video_id": "Q8wKr1QDSwg",
+    "start": 812,
+    "end": 875,
+    "title": "Session 2: The Income Statement"
+   }
+  },
+  {
+   "title": "When a company writes its own version",
+   "text": "Some companies publish a second version of their profit that breaks the usual rules. Sometimes there's a good reason. Sometimes they want a loss to look like a profit. Read what was left out, and decide whether you agree.",
+   "clip": {
+    "video_id": "Q8wKr1QDSwg",
+    "start": 875,
+    "end": 954,
+    "title": "Session 2: The Income Statement"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A builder closed for all of August. Yet the income statement calls August the best month of the year. What's the likeliest reason?",
+   "choices": [
+    {
+     "text": "Somebody made the numbers up.",
+     "reply": "It looks that way. But the money can be perfectly real and still land in the wrong month. Ask when this builder counts a job.",
+     "correct": false
+    },
+    {
+     "text": "August had almost no costs.",
+     "reply": "Costs would be low, that's true. But with no jobs done there'd be no sales either. Something must have put July's work into August.",
+     "correct": false
+    },
+    {
+     "text": "It counts a job once it's paid.",
+     "reply": "Right. The July jobs were paid for in August, so August gets the credit. Count each job when it's done, and August shows what it was: a month off.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A company sells a three-year service contract for $150 million. Half is paid today and half in two years. How much counts as sales this year?",
+   "choices": [
+    {
+     "text": "$150 million",
+     "reply": "The whole contract is signed, but two years of service are still to come.",
+     "correct": false
+    },
+    {
+     "text": "$50 million",
+     "reply": "Right. The service runs for three years, so a third is earned each year. When the cash comes in doesn't matter here.",
+     "correct": true
+    },
+    {
+     "text": "$75 million",
+     "reply": "That's the cash it got today. It covers more than this year's service, so part of it isn't earned yet.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "A bakery buys a $12,000 oven that will last six years. If the cost is shared evenly, how much does each year carry?",
+   "choices": [
+    {
+     "text": "$2,000",
+     "reply": "Right. $12,000 shared over six years. The bakery paid once, and each year uses up a sixth of the oven.",
+     "correct": true
+    },
+    {
+     "text": "$12,000",
+     "reply": "That's what it paid on the day. Year one doesn't use up the whole oven.",
+     "correct": false
+    },
+    {
+     "text": "$6,000",
+     "reply": "That would share it over two years. The oven works for six.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Two taxi firms buy the same car for the same price. One says it'll last four years, the other says eight. Whose profit looks better this year?",
+   "choices": [
+    {
+     "text": "The one that says four",
+     "reply": "A shorter life means a bigger slice of the cost each year, so its profit looks smaller.",
+     "correct": false
+    },
+    {
+     "text": "The one that says eight",
+     "reply": "Right. Its yearly slice of the cost is half as big. Same car, same price, and a nicer-looking profit. That's why it's worth asking how long they assumed.",
+     "correct": true
+    },
+    {
+     "text": "They look the same, because they paid the same.",
+     "reply": "They did pay the same. But each year carries a slice of the cost, and the size of the slice depends on how long they say it'll last.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A shop sells $200 of shoes. The shoes cost it $120, and running the shop costs $50. What did the business keep, before interest and tax?",
+   "choices": [
+    {
+     "text": "$30",
+     "reply": "Right. $200, less $120 for the shoes, less $50 for the shop. That's its operating income.",
+     "correct": true
+    },
+    {
+     "text": "$80",
+     "reply": "You've taken off the shoes. The rent, wages and lights still have to come off.",
+     "correct": false
+    },
+    {
+     "text": "$150",
+     "reply": "That only takes off the cost of running the shop. The shoes weren't free.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

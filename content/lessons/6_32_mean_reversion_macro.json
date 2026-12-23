@@ -1,0 +1,546 @@
+{
+ "session_id": "session.6_32_mean_reversion_macro",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Eggs come back down. Does rent?",
+   "concept_ids": [
+    "concept.market_timing"
+   ],
+   "opening": [
+    "Eggs usually cost you $3. This month they're $6, because so many hens fell sick. You'll wait. Prices like that come back. Your rent jumped too, after a train station opened nearby. Will you wait for that?",
+    "Expecting things to go back to their usual level is called **mean reversion**. People do it with shares: they cost more than usual, so they must fall. Let the months go by and see when it works."
+   ],
+   "simpler": "The tide goes out and your boat sits on the mud. You wait six hours, because the water always comes back. One spring, a dam goes up on the river. The water's low again, so you wait six hours, then six more. On day one it looked like any other low tide.",
+   "scene": {
+    "title": "Two prices that jumped",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "now",
+      "label": "Months that go by",
+      "min": 6.0,
+      "max": 36.0,
+      "step": 1.0,
+      "start": 6.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "eggs",
+      "formula": "1+(1/(1+exp(-2.2*(now-2.6))))*(1/(1+exp(0.55*(now-15))))"
+     },
+     {
+      "id": "rent",
+      "formula": "1+0.5*(1/(1+exp(-2.2*(now-2.6))))"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Months since they started climbing",
+      "lo": "0",
+      "hi": "now",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Compared with the usual price",
+      "lo": "0.9",
+      "hi": "2.42",
+      "fmt": "x"
+     },
+     "lines": [
+      {
+       "label": "Eggs",
+       "y": "1+(1/(1+exp(-2.2*(x-2.6))))*(1/(1+exp(0.55*(x-15))))",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "Rent",
+       "y": "1+0.5*(1/(1+exp(-2.2*(x-2.6))))",
+       "tone": "amber",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "The usual price",
+       "y": "1",
+       "tone": "slate",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "now",
+       "line": 0,
+       "label": "Eggs {3*eggs|$}"
+      },
+      {
+       "x": "now",
+       "line": 1,
+       "label": "Rent {round(100*rent)*10|$}"
+      }
+     ],
+     "zones": []
+    },
+    "say": [
+     {
+      "when": "now<=9",
+      "text": "Both jumped, and both look stuck up there. **Which one would you wait for?**"
+     },
+     {
+      "when": "now<=21",
+      "text": "Month {now|n}. Eggs are down to {3*eggs|$2}. **Rent hasn't moved.**"
+     },
+     {
+      "when": "now<36",
+      "text": "Month {now|n}. Eggs cost {3*eggs|$} again. **Rent is still {round(100*rent)*10|$}.**"
+     },
+     {
+      "text": "New hens arrived, so eggs came back. The train station is still there, and **so is the higher rent**."
+     }
+    ],
+    "task": {
+     "text": "Let three years go by. Which price came back?",
+     "done": "now>=36"
+    }
+   },
+   "question": {
+    "prompt": "In a typical year since 1960, buyers paid between $14.50 and $20 for each $1 that America's biggest companies earned. At the end of 2024 they paid about $23. \"So prices must fall,\" says your uncle. What is he counting on?",
+    "choices": [
+     {
+      "text": "That companies are about to earn less",
+      "reply": "That could pull prices down, and it would be a real reason. But he hasn't said a word about what companies will earn. He has only held today's price up against the past.",
+      "correct": false
+     },
+     {
+      "text": "That what used to be normal still is",
+      "reply": "Right. He may even be right about prices. But $23 only tells him it's unusual. It doesn't say whether this is eggs or rent, or how long he'd have to wait to find out.",
+      "correct": true
+     },
+     {
+      "text": "Nothing. A price that high has to drop",
+      "reply": "It's high next to the past, and that part is a fact. \"Has to drop\" is something he added. Your rent was high next to its past too. Slide to three years and look at it.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say what people are assuming when they tell you a price must go back to normal.",
+   "notes": "Eggs ($3 to $6 and back) and rent ($1,000 to $1,500) are invented. 'Mean' is another word for average. His range is the price-to-earnings ratio of the 500 biggest US companies since 1960: 25th percentile 14.5, 75th percentile 19.9, about 23 at the end of 2024. For much of the 1970s it sat under 14.5, so shares looked cheap. He says anyone who bought when it first fell that low would have spent a whole decade in the dark. So even when a reading is 'cheap', it can take ten years to pay. He finds the assumption pretty reasonable, until it breaks down.",
+   "clip": {
+    "video_id": "1IJTjiVtAaM",
+    "start": 42,
+    "end": 86,
+    "title": "Session 32 (of 42): Market Timing - Mean Reversion and Macro Fundamentals"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Some people waited ten years for normal to come back",
+   "concept_ids": [
+    "concept.market_timing"
+   ],
+   "opening": [
+    "After 2010, lending to the American government paid 2% or 3% a year. Investors who remembered 6% were sure it would return. Many sat in cash for the whole decade, waiting.",
+    "Prof. Damodaran says interest rests mostly on two things: how fast prices rise, and how fast the economy grows.",
+    "After 2010, both had slowed, so normal itself had moved. That's called a **structural change**. Slow both halves and see how 3% looks."
+   ],
+   "simpler": "Your grandfather caught ten fish a day in this bay. You catch four, and you keep saying your luck will turn. Then you learn that the water has warmed and most of the fish have moved north for good. So four is what a good day looks like now.",
+   "scene": {
+    "title": "Is 3% interest too low?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "prices",
+      "label": "How fast prices rise",
+      "min": 0.01,
+      "max": 0.03,
+      "step": 0.01,
+      "start": 0.03,
+      "fmt": "%"
+     },
+     {
+      "type": "slider",
+      "id": "grow",
+      "label": "How fast the economy grows",
+      "min": 0.01,
+      "max": 0.03,
+      "step": 0.01,
+      "start": 0.03,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "normal",
+      "formula": "prices+grow"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "What you're paid",
+       "parts": [
+        {
+         "label": "Interest",
+         "value": "0.03",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "What it rests on",
+       "parts": [
+        {
+         "label": "Economy grows",
+         "value": "grow",
+         "tone": "green"
+        },
+        {
+         "label": "Prices rise",
+         "value": "prices",
+         "tone": "amber"
+        }
+       ]
+      }
+     ],
+     "fmt": "%",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "abs(normal-0.03)<0.001",
+      "text": "**Now 3% is normal.** It never had to climb. Normal came down to meet it."
+     },
+     {
+      "when": "normal<0.03",
+      "text": "Normal is down to {normal|%}. The same 3% that looked too low now looks **high**."
+     },
+     {
+      "when": "normal>0.055",
+      "text": "Growth and rising prices add up to {normal|%}, so 3% looks far too low. **You'd wait for it to climb.**"
+     },
+     {
+      "text": "Now they add up to **{normal|%}**, so normal has slipped. The 3% you're paid hasn't moved at all."
+     }
+    ],
+    "task": {
+     "text": "Slow them both down until the two stacks match.",
+     "done": "abs(normal-0.03)<0.001"
+    }
+   },
+   "question": {
+    "prompt": "A cinema sold about 2,000 tickets a week for thirty years. For the last five it has sold 900. \"We're far below normal,\" says the owner, \"so it'll pick up.\" What would you check first?",
+    "choices": [
+     {
+      "text": "How long the last dip took to recover",
+      "reply": "That helps if this is the same kind of dip. But five years is a long one. If the old normal has gone, the way 6% did in the 2010s, there's nothing to recover to.",
+      "correct": false
+     },
+     {
+      "text": "Whether it has ever sold fewer than 900",
+      "reply": "A record low feels like a turning point. But a number can sit at a record low for ten years once normal has moved. Slide both blocks down and see what 3% looks like then.",
+      "correct": false
+     },
+     {
+      "text": "Whether something has changed for good",
+      "reply": "Right. If people now watch films at home, then what held up the 2,000 has gone, and 900 may be normal. Before you wait for a number to come back, ask what it was standing on.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can ask what \"normal\" was resting on before you wait for it to come back.",
+   "notes": "His explanation for 2010 to 2019: rates stayed low because inflation dropped and growth was weak. Most people blame the central bank; he doesn't. Those who missed the change stayed out of shares and bonds for much of the decade. The 2% to 3%, and the 5% or 6% people remembered, are from session 30. Splitting 6% into 3% and 3% is ours, to show the idea. 'Price rises plus growth' is his rough rule for a long-term government bond, and real rates wander around it. His slide: when what's underneath changes, you could wait a long time for normal and never see it.",
+   "clip": {
+    "video_id": "1IJTjiVtAaM",
+    "start": 853,
+    "end": 893,
+    "title": "Session 32 (of 42): Market Timing - Mean Reversion and Macro Fundamentals"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "The economy's booming. Time to buy shares?",
+   "concept_ids": [
+    "concept.market_timing",
+    "concept.market_efficiency"
+   ],
+   "opening": [
+    "Good news at last. The economy grew fast this year, and everybody you know has work. A friend says that's the moment to buy shares.",
+    "But you only hear news once it's out, and by then everyone else has it too. So what counts for you is the year after. Prof. Damodaran sorted 82 years of American history by how the economy did. See how shares did that same year, then the year after."
+   ],
+   "simpler": "The whole harbor hears that the tuna ran yesterday. Next morning, forty boats race to the same spot. Some fill up and most don't, much like any other morning. The story was true. It was also yesterday's, and everyone had heard it.",
+   "scene": {
+    "title": "How shares did when the economy…",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "show",
+      "label": "Show me",
+      "options": [
+       {
+        "value": "guess",
+        "label": "A guess"
+       },
+       {
+        "value": "same",
+        "label": "Same year"
+       },
+       {
+        "value": "next",
+        "label": "Year after"
+       }
+      ],
+      "start": "guess"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "shrank",
+       "value": "pick(show,\"guess\",0.03,\"same\",0.1578,0.1023)",
+       "tone": "auto",
+       "note": "{if(show==\"guess\",\" \",\"17 years\")|s}"
+      },
+      {
+       "label": "barely grew",
+       "value": "pick(show,\"guess\",0.07,\"same\",0-0.1398,0.1535)",
+       "tone": "auto",
+       "note": "{if(show==\"guess\",\" \",\"5 years\")|s}"
+      },
+      {
+       "label": "grew a little",
+       "value": "pick(show,\"guess\",0.11,\"same\",0.1125,0.0493)",
+       "tone": "auto",
+       "note": "{if(show==\"guess\",\" \",\"13 years\")|s}"
+      },
+      {
+       "label": "grew well",
+       "value": "pick(show,\"guess\",0.15,\"same\",0.1332,0.1423)",
+       "tone": "auto",
+       "note": "{if(show==\"guess\",\" \",\"24 years\")|s}"
+      },
+      {
+       "label": "boomed",
+       "value": "pick(show,\"guess\",0.19,\"same\",0.1004,0.1084)",
+       "tone": "auto",
+       "note": "{if(show==\"guess\",\" \",\"23 years\")|s}"
+      }
+     ],
+     "fmt": "%",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "show==\"guess\"",
+      "text": "A made-up staircase, the way most people picture it: **the stronger the economy, the better for shares**."
+     },
+     {
+      "when": "show==\"same\"",
+      "text": "**The lowest step is now the highest.** Shares rose 16% on average in the years when the economy shrank."
+     },
+     {
+      "text": "**No staircase.** The year after the economy shrank, shares made 10%. The year after a boom, they made 11%."
+     }
+    ],
+    "task": {
+     "text": "Now look at what really happened. Is the staircase there?",
+     "done": "show==\"next\""
+    }
+   },
+   "question": {
+    "prompt": "The news says the economy shrank last year. Your neighbor wants to sell all her shares today, before they fall. What would you tell her?",
+    "choices": [
+     {
+      "text": "Everyone knows. It's already in the price.",
+      "reply": "Right. People buy and sell on what they expect, so prices move before the news is out. In the years when the economy shrank, shares rose 16% on average, then 10% the year after.",
+      "correct": true
+     },
+     {
+      "text": "Sell. Weak years are bad for shares.",
+      "reply": "It feels that way while you're living through one. But look at \"shrank\" in both views. On average shares rose while the economy shrank, and rose again the year after.",
+      "correct": false
+     },
+     {
+      "text": "Buy more. Good years follow bad ones.",
+      "reply": "On average they were decent. But in Prof. Damodaran's table, the years that came after ran from a loss of 44% to a gain of 50%. An average that hides that much isn't a promise.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can test a rule about the economy the fair way, by what shares did the year after.",
+   "notes": "Slide 12, all five of his rows, by how fast the US economy grew after rising prices: below 0% (17 years), 0 to 2% (5), 2 to 3.5% (13), 3.5 to 5% (24), over 5% (23). Same year: 15.78%, a loss of 13.98%, 11.25%, 13.32%, 10.04%. Year after: 10.23%, 15.35%, 4.93%, 14.23%, 10.84%. All 82 years after: 11.05%. Five years is a tiny sample. The staircase of 3, 7, 11, 15 and 19% is ours. He says the same year is no use for deciding: you need a number you can see before you act. His reason for the jumble: shares move on surprises, so it's all relative to what people expected. Forecasting the economy better than everyone else might pay, he adds, but it's really hard.",
+   "clip": {
+    "video_id": "1IJTjiVtAaM",
+    "start": 741,
+    "end": 819,
+    "title": "Session 32 (of 42): Market Timing - Mean Reversion and Macro Fundamentals"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Falling interest rates are good news. Aren't they?",
+   "text": "You'll often hear that shares do well when interest rates drop. Prof. Damodaran checked the year after each change. After a small drop, shares made about 18%. After a big drop, which should have been even better, they made only 9%. That's less than they made after a small rise.",
+   "clip": {
+    "video_id": "1IJTjiVtAaM",
+    "start": 428,
+    "end": 528,
+    "title": "Session 32 (of 42): Market Timing - Mean Reversion and Macro Fundamentals"
+   }
+  },
+  {
+   "title": "The rule that worked for 25 years, then stopped",
+   "text": "One study moved money between shares and cash by watching interest rates. On paper it beat the market by about 2% a year. Later, other researchers took another look. Nearly all of the gain had come from 1950 to 1975. After that, the rule told you almost nothing.",
+   "clip": {
+    "video_id": "1IJTjiVtAaM",
+    "start": 528,
+    "end": 569,
+    "title": "Session 32 (of 42): Market Timing - Mean Reversion and Macro Fundamentals"
+   }
+  },
+  {
+   "title": "Cheap for ten whole years",
+   "text": "In 1972, American shares looked cheap next to their own past. Anyone who bought then, Prof. Damodaran says, spent a whole decade in the dark. Some people try to sharpen the test by using ten years of profit instead of one. He thinks too much is made of that. The two mostly say the same thing.",
+   "clip": {
+    "video_id": "1IJTjiVtAaM",
+    "start": 150,
+    "end": 262,
+    "title": "Session 32 (of 42): Market Timing - Mean Reversion and Macro Fundamentals"
+   }
+  },
+  {
+   "title": "Shares against bonds",
+   "text": "Another test compares what companies earn, for the price of their shares, with what a government bond pays. If shares earn more, the rule says buy. Prof. Damodaran sorted the years that way and couldn't see a pattern. It gives you something to say at a party, he jokes. It hasn't helped much with timing.",
+   "clip": {
+    "video_id": "1IJTjiVtAaM",
+    "start": 646,
+    "end": 741,
+    "title": "Session 32 (of 42): Market Timing - Mean Reversion and Macro Fundamentals"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "You think shares usually cost $16 for each $1 of yearly profit. Today a slice of the market earns $100 a year and costs $1,800. Profits should grow 10% next year. If the price then goes back to normal, what will the slice cost?",
+   "choices": [
+    {
+     "text": "$1,600",
+     "reply": "That's 16 times this year's $100. By the time the price is back to normal, the slice should be earning $110.",
+     "correct": false
+    },
+    {
+     "text": "$1,760",
+     "reply": "Right. Next year it earns $110, and 16 times that is $1,760. The price went back to normal and the slice barely dropped, because the profit under it had grown.",
+     "correct": true
+    },
+    {
+     "text": "$1,980",
+     "reply": "That grows today's $1,800 by 10%. It would be right if people went on paying $18 for each $1 of profit. You expect them to go back to $16.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "Interest rates are far above their usual level, and you believe they'll go back. You have savings you won't need for years. What fits with that belief?",
+   "choices": [
+    {
+     "text": "Keep it where the rate can change",
+     "reply": "That's handy when rates are climbing. You expect them to fall, so your interest would shrink along with them.",
+     "correct": false
+    },
+    {
+     "text": "Lock in today's high rate for years",
+     "reply": "Right. If rates are heading down, you want today's for as long as you can get it. It only works if the old normal is still normal, though.",
+     "correct": true
+    },
+    {
+     "text": "Wait for rates to get even higher",
+     "reply": "They might. But you've said you expect them to come down, so waiting means missing the rate you can get today.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "For years, one country's savings paid 6% while prices rose 4% a year. Now prices rise 1% a year and savings pay 3%. A saver says 3% is far below normal and will bounce back. What has he missed?",
+   "choices": [
+    {
+     "text": "Banks are keeping the difference for themselves",
+     "reply": "Banks do like to keep some. But prices are rising 3 points more slowly than they were, and that explains the whole drop.",
+     "correct": false
+    },
+    {
+     "text": "Prices rise more slowly, so normal fell too",
+     "reply": "Right. Both dropped by 3 points. After rising prices, his savings still gain him about 2% a year, the same as before.",
+     "correct": true
+    },
+    {
+     "text": "Nothing. 6% has been normal for years",
+     "reply": "It was, while prices rose 4% a year. They don't anymore, so there's nothing left to pull savings back up to 6%.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Everyone expected the economy to grow 4% this year. This morning the number comes out at 3%, which is still healthy. What would you expect share prices to do?",
+   "choices": [
+    {
+     "text": "Slip, because people had counted on more",
+     "reply": "Right. The 4% was already in the price. What moves shares is the gap between the news and what people were expecting.",
+     "correct": true
+    },
+    {
+     "text": "Stay put, because the economy doesn't matter",
+     "reply": "It matters a lot. That's why people guess at it ahead of time and pay accordingly. When the guess is off, prices move.",
+     "correct": false
+    },
+    {
+     "text": "Rise, because 3% is good growth",
+     "reply": "It is good growth. But buyers had already paid for 4%, so 3% comes as a letdown.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "Interest rates came down this year. An adviser says, \"That makes next year a good one for shares.\" What's the fairest reply?",
+   "choices": [
+    {
+     "text": "Everyone knows that. It says little about next year.",
+     "reply": "Right. A drop you've read about is old news. Prof. Damodaran looked at the year after each change and found only a weak, messy link.",
+     "correct": true
+    },
+    {
+     "text": "That's backwards. Falling rates hurt shares.",
+     "reply": "There's no sign of that either. Shares did well after small drops and less well after big ones. It's too messy to bet on either way.",
+     "correct": false
+    },
+    {
+     "text": "That's true. Cheaper loans push shares up.",
+     "reply": "Cheaper loans can help companies. But buyers saw rates fall too, and paid for it this year. What's left over for next year is anyone's guess.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  }
+ ]
+}

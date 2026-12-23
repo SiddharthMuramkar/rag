@@ -45,6 +45,9 @@ jobs:
       - env:
           TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
         run: uv run python scripts/check_guardrails.py
+      # Every lesson and practice lab follows the rules, and the website's copies are up to date.
+      - run: uv run python scripts/publish_lessons.py --check
+      - run: uv run python scripts/publish_labs.py --check
 
   python-quality:
     name: Python (Ruff, Mypy, Pytest >=85% + Boundary Enforcement)
@@ -56,12 +59,12 @@ jobs:
           enable-cache: true
           python-version: "3.12"
       - run: uv sync --frozen
-      - run: uv run ruff check app.py core persistence retrieval visuals widgets agent labs assessment mastery api scripts tests
-      - run: uv run ruff format --check app.py core persistence retrieval visuals widgets agent labs assessment mastery api scripts tests
-      - run: uv run mypy app.py core persistence retrieval visuals widgets agent labs assessment mastery api
+      - run: uv run ruff check app.py core persistence retrieval agent classroom labs assessment mastery api scripts tests
+      - run: uv run ruff format --check app.py core persistence retrieval agent classroom labs assessment mastery api scripts tests
+      - run: uv run mypy app.py core persistence retrieval agent classroom labs assessment mastery api
       - run: uv run python -m retrieval.cli ingest
       - run: uv run python -m retrieval.cli eval
-      - run: uv run pytest -q -m "not live" --cov=core --cov=persistence --cov=retrieval --cov=visuals --cov=widgets --cov=agent --cov=labs --cov=assessment --cov=mastery --cov=api --cov-report=term-missing --cov-fail-under=85
+      - run: uv run pytest -q --cov=core --cov=persistence --cov=retrieval --cov=agent --cov=classroom --cov=labs --cov=assessment --cov=mastery --cov=api --cov-report=term-missing --cov-fail-under=85
 
   web-quality:
     name: Web (Typecheck, ESLint, Vitest Coverage, Next.js Build)

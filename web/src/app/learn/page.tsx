@@ -1,21 +1,15 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { CourseJourneyView } from "@/components/studio/CourseJourneyView";
-import { LESSONS_PAGE } from "@/copy/lessons";
-import { JourneyLoadingSkeleton } from "./JourneyLoadingSkeleton";
+import { LessonsPage } from "@/components/lessons/LessonsPage";
+import { LESSONS } from "@/copy/lessons";
 
 export const metadata: Metadata = {
-  title: LESSONS_PAGE.metaTitle,
-  description: LESSONS_PAGE.metaDescription,
+  title: LESSONS.metaTitle,
+  description: LESSONS.metaDescription,
   robots: { index: false, follow: false },
 };
 
-// Static shell wrapped in Suspense; the 7-course journey loads in the browser
-// through the signed BFF, so nothing here reads cookies or request data.
+// Everything here is known when the site is built, so the whole course list is on screen at once. What this learner has
+// done is filled in by the browser.
 export default function LearnPage() {
-  return (
-    <Suspense fallback={<JourneyLoadingSkeleton />}>
-      <CourseJourneyView />
-    </Suspense>
-  );
+  return <LessonsPage />;
 }

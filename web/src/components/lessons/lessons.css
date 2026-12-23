@@ -1,0 +1,124 @@
+/* The lesson list. Shared pieces are in look.css. A rule here that changes one of those uses two classes, so it wins
+   whatever order the pages' styles load in. */
+.lessons { min-height: 100dvh; }
+.lessons-main { max-width: 1180px; margin: 0 auto; padding: 34px 30px 120px; outline: none; }
+.lessons-wait { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; background: currentColor; animation: pl-pulse 1.2s ease-in-out infinite; }
+
+/* Carry on: the words and the real picture from that step, set out like the lesson they open. */
+.now { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: center; }
+.now-name { font-size: 15.5px; font-weight: 640; letter-spacing: -0.01em; text-wrap: pretty; }
+.now-time { display: flex; align-items: center; gap: 11px; margin-top: 8px; font-size: 14.5px; line-height: 1.4; color: var(--muted); }
+.now-steps { display: inline-flex; flex: none; gap: 5px; }
+.now-steps i { width: 26px; height: 5px; border-radius: 9px; background: var(--pl-line); }
+.now-steps i[data-at="done"] { background: color-mix(in oklab, var(--pl-blue) 48%, transparent); }
+.now-steps i[data-at="here"] { background: var(--pl-blue); }
+.now .pl-title { font-size: 38px; line-height: 1.1; }
+.now * + .pl-title { margin-top: 17px; }
+.now .pl-text { margin-top: 16px; }
+.now .pl-text + .now-time { margin-top: 20px; }
+.now .pl-go { margin: 26px 0 0; min-height: 54px; padding: 0 27px; font-size: 17px; }
+/* The whole block opens the lesson, picture included. A transform here would shrink that area while it's pressed. */
+.now .pl-go::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.now .pl-go:active { transform: none; }
+.now:active .pl-go { background: color-mix(in oklab, var(--pl-blue) 78%, var(--ink)); }
+@media (hover: hover) {
+  .now:hover .pl-go { background: color-mix(in oklab, var(--pl-blue) 88%, var(--ink)); }
+  .now:hover .scene { box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--pl-blue) 48%, transparent); }
+}
+.now-aside { max-width: 46ch; margin-top: 24px; font-size: 15.5px; line-height: 1.5; color: var(--muted); text-wrap: pretty; }
+.now-aside + .now-aside { margin-top: 12px; }
+.now-aside b { font-weight: 620; color: var(--ink-2); }
+.now-aside a { position: relative; z-index: 2; padding: 12px 4px; margin: -12px -4px; font-weight: 620; color: var(--pl-link); text-decoration: underline; text-underline-offset: 3px; }
+.now-picture { height: 452px; border-radius: 24px; background: var(--pl-soft); }
+.now-scene { height: 100%; animation: pl-fade .3s both; }
+.now-scene .scene { height: 100%; }
+.now-scene .scene-canvas { flex: 1 1 auto; height: auto; min-height: 0; }
+.now-scene .scene-say { min-height: 0; padding-bottom: 21px; }
+.now-scene .scene-foot { display: none; }
+.now-blank { display: block; height: .68em; margin: .2em 0 .22em; border-radius: 99px; background: var(--pl-soft); }
+.now-blank-go { width: 158px; height: 54px; margin: 30px 0 0; }
+.now-aside .now-blank { height: .8em; margin: .35em 0; }
+
+/* The list: finding on one side, the courses on the other, in line with the picture above. */
+.all { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: start; margin-top: 84px; scroll-margin-top: 84px; }
+/* Tall enough that a short list of results never pulls the page up under the search box. */
+.all-list { min-height: calc(100dvh - 84px); }
+.all-side { position: sticky; top: 84px; }
+.all-side h2, .further h2 { font-size: 25px; font-weight: 660; line-height: 1.2; letter-spacing: -0.058em; }
+.find { position: relative; display: flex; align-items: center; margin-top: 17px; }
+.find > svg { position: absolute; left: 17px; color: var(--muted); pointer-events: none; }
+.find input { width: 100%; height: 50px; padding: 0 50px 0 47px; border: 0; border-radius: 99px; font-size: 16.5px; color: var(--ink); background: var(--pl-card); box-shadow: inset 0 0 0 1.5px var(--pl-line); transition: box-shadow .16s; appearance: none; }
+.find input::placeholder { color: var(--muted); opacity: 1; }
+.find input::-webkit-search-cancel-button { display: none; }
+.find input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--pl-blue); }
+.find button { position: absolute; right: 3px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--ink-2); cursor: pointer; }
+.find button:hover { background: var(--pl-soft); }
+.open-all { margin-top: 24px; }
+.open-all button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 46px; border-radius: 12px; font-size: 16px; font-weight: 580; text-align: left; cursor: pointer; }
+.open-all button:disabled { cursor: default; }
+.open-all i { flex: none; position: relative; width: 52px; height: 32px; border-radius: 99px; background: var(--pl-soft); box-shadow: inset 0 0 0 1.5px var(--pl-line); transition: background .22s, box-shadow .22s; }
+.open-all i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.1), 0 3px 8px rgb(0 0 0 / 0.26); transition: transform .26s var(--ease-out-expo); }
+.open-all [aria-checked="true"] i { background: var(--pl-blue); box-shadow: none; }
+.open-all [aria-checked="true"] i::after { transform: translateX(20px); }
+.open-all p { max-width: 38ch; font-size: 14.5px; line-height: 1.45; color: var(--muted); }
+.open-all p[role="alert"], .row-why p[role="alert"] { margin-top: 6px; color: var(--pl-amber); }
+
+.course { border-top: 1px solid var(--pl-line); scroll-margin-top: 76px; }
+.course:last-child { border-bottom: 1px solid var(--pl-line); }
+.course-head { display: grid; grid-template-columns: 19px minmax(0, 1fr) auto; gap: 3px 13px; align-items: baseline; width: 100%; padding: 20px 0; border-radius: 13px; text-align: left; cursor: pointer; }
+.course-head svg { align-self: center; color: var(--muted); transition: transform .24s var(--ease-out-expo); }
+.course-head[aria-expanded="true"] svg { transform: rotate(90deg); }
+.course-head b { font-size: 20px; font-weight: 640; line-height: 1.25; letter-spacing: -0.018em; }
+.course-head em { font-style: normal; font-size: 14.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.course-head span { grid-column: 2 / -1; font-size: 16.5px; line-height: 1.4; color: var(--pl-body); text-wrap: pretty; }
+@media (hover: hover) { .course-head:hover b { color: var(--pl-link); } }
+.course-lessons { padding: 0 0 20px; animation: pl-fade .2s both; }
+
+.row { display: grid; grid-template-columns: 19px minmax(0, 1fr) auto; gap: 0 13px; align-items: start; width: calc(100% + 24px); min-height: 48px; margin: 0 -12px; padding: 12.8px 12px; border-radius: 13px; font-size: 16.5px; line-height: 1.36; letter-spacing: -0.006em; text-align: left; color: var(--ink); transition: background .14s; }
+button.row { cursor: pointer; }
+.row-mark { display: grid; place-items: center; height: 1.36em; color: var(--muted); }
+.row-mark i[data-dot] { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--muted) 70%, transparent); }
+.row-mark i[data-dot="here"] { background: var(--pl-blue); box-shadow: 0 0 0 4px color-mix(in oklab, var(--pl-blue) 22%, transparent); }
+.row-text { text-wrap: pretty; }
+.row-text small { display: block; margin-top: 2px; font-size: 14.5px; font-weight: 420; line-height: 1.4; color: var(--muted); }
+.row em { font-style: normal; font-size: 14.5px; line-height: 22.4px; color: var(--muted); }
+.row mark { font-weight: 700; color: inherit; background: none; text-decoration: underline 2px color-mix(in oklab, var(--pl-blue) 70%, transparent); text-underline-offset: 3px; }
+.row[data-mark="closed"] { color: var(--muted); }
+.row[data-mark="here"] { font-weight: 620; background: color-mix(in oklab, var(--pl-blue) 9%, transparent); }
+.row[data-mark="here"] em { font-weight: 600; color: var(--pl-link); }
+@media (hover: hover) { :is(a, button).row:hover { background: color-mix(in oklab, var(--pl-blue) 8%, var(--pl-soft)); } }
+:is(a, button).row:active { background: color-mix(in oklab, var(--pl-blue) 17%, var(--pl-soft)); }
+.row-why { padding: 2px 0 16px 32px; animation: pl-in .26s var(--ease-out-expo) both; }
+.row-why p { margin-bottom: 11px; font-size: 15.5px; line-height: 1.45; color: var(--pl-body); }
+.row-why .pl-chip { display: inline-flex; align-items: center; margin: 0 8px 8px 0; }
+
+.found-say { padding: 13px 0 15px; border-bottom: 1px solid var(--pl-line); font-size: 15.5px; color: var(--pl-body); }
+.found-help { padding-top: 15px; font-size: 15.5px; color: var(--muted); }
+.found ul { padding: 10px 0 4px; }
+
+.further { margin-top: 60px; }
+.further h2 { margin-bottom: 8px; font-size: 19px; letter-spacing: -0.050em; }
+.further p { max-width: 58ch; margin-top: 8px; font-size: 15.5px; line-height: 1.5; color: var(--muted); text-wrap: pretty; }
+.further a { display: block; width: fit-content; padding: 11px 0 9px; font-size: 16.5px; font-weight: 600; color: var(--ink); text-decoration: underline 1.5px var(--pl-line); text-underline-offset: 4px; }
+.further a:hover { color: var(--pl-link); text-decoration-color: currentColor; }
+
+.lost { position: fixed; inset: auto 0 0; z-index: 15; display: grid; place-items: center; padding: 0 14px max(16px, env(safe-area-inset-bottom)); pointer-events: none; }
+.lost p { max-width: 660px; padding: 13px 18px; border-radius: 18px; font-size: 15px; line-height: 1.45; color: var(--pl-body); background: var(--pl-card); box-shadow: 0 0 0 1px var(--pl-line), 0 16px 40px -20px rgb(0 0 0 / 0.4); pointer-events: auto; animation: pl-in .26s var(--ease-out-expo) both; }
+.lost :is(button, a) { padding: 12px 6px; margin: -12px -6px; font-weight: 640; color: var(--pl-link); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+@media (max-width: 899px) {
+  .lessons-main { padding: 20px 18px 96px; }
+  .now { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .now .pl-title { font-size: 29px; line-height: 1.12; }
+  .now * + .pl-title { margin-top: 14px; }
+  .now .pl-go { width: 100%; margin-top: 22px; }
+  .now-blank-go { width: 100%; }
+  .now-aside { margin-top: 18px; }
+  .now-picture { height: 412px; border-radius: 20px; }
+  .all { grid-template-columns: minmax(0, 1fr); gap: 22px; margin-top: 58px; }
+  .all-side { position: static; }
+  /* With the keyboard up there's little room, so results come straight after the box. */
+  .all[data-finding="true"] .open-all { display: none; }
+  .course-head { padding: 18px 0; } .course-head b { font-size: 19px; }
+  .found .row em { grid-column: 2; margin-top: 3px; }
+}

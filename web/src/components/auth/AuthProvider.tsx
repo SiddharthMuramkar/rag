@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AuthKitProvider, useAuth } from "@workos-inc/authkit-nextjs/components";
 import { signOutAction } from "@/app/auth/actions";
+import { ACCOUNT_MENU, NAV } from "@/copy/strings";
 import {
   isOfflineMockSignedOutValues,
   OFFLINE_MOCK_COOKIE_NAME,
@@ -67,25 +68,19 @@ function SessionExpiredBanner({ onDismiss }: { onDismiss: () => void }) {
 
   const href = `/login?returnTo=${encodeURIComponent(returnTo)}`;
 
+  // It floats under the header, so nothing on the page moves when it appears.
   return (
     <div
       role="status"
       data-testid="session-expired-banner"
-      className="sticky top-0 z-50 flex flex-wrap items-center justify-center gap-3 border-b border-[var(--line)] bg-[var(--paper-elevated,var(--paper))] px-4 py-2.5 text-[13px] text-[var(--ink)] shadow-sm"
+      className="fixed inset-x-3 top-[66px] z-50 mx-auto flex w-fit max-w-[620px] flex-wrap items-center rounded-[18px] border border-[var(--line)] bg-[var(--paper)] py-1 pl-4 pr-1.5 text-[15px] leading-snug text-[var(--ink)] shadow-lg"
     >
-      <span>Your sign-in timed out — sign in again to save your next reply.</span>
-      <a
-        href={href}
-        className="lg-btn-primary inline-flex h-7 items-center rounded-full px-3 text-[12.5px] font-semibold"
-      >
-        Sign in
+      <span className="py-2 pr-1">{ACCOUNT_MENU.timedOut}</span>
+      <a href={href} className="inline-flex min-h-11 items-center px-2.5 font-semibold underline underline-offset-[3px]">
+        {NAV.signIn}
       </a>
-      <button
-        type="button"
-        onClick={onDismiss}
-        className="text-[12px] font-medium text-[var(--muted)] hover:text-[var(--ink)]"
-      >
-        Dismiss
+      <button type="button" onClick={onDismiss} className="min-h-11 cursor-pointer px-2.5 font-medium text-[var(--ink-2)]">
+        {ACCOUNT_MENU.dismiss}
       </button>
     </div>
   );

@@ -1,0 +1,470 @@
+{
+ "session_id": "session.1_00_preview",
+ "steps": [
+  {
+   "step": 1,
+   "title": "You open a clinic. How much of it is yours?",
+   "concept_ids": [
+    "concept.accounting_identity",
+    "concept.debt_vs_equity"
+   ],
+   "opening": [
+    "You're opening a small clinic. You put in $70,000 of your savings, and the bank lends you $30,000. So there's $100,000 in the clinic's bank account.",
+    "Not all of it is yours. The bank's part has to go back one day. Everything a business has came from somewhere: from you, or from someone it owes. Slide the loan and watch whose part moves."
+   ],
+   "simpler": "Say you buy a $10 pizza with $7 of your own and $3 from a friend. The whole pizza is on your table. But $3 of it is really your friend's until you pay them back.",
+   "scene": {
+    "title": "Where the clinic's money came from",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "loan",
+      "label": "Borrow from the bank",
+      "min": 0.0,
+      "max": 100000.0,
+      "step": 10000.0,
+      "start": 30000.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "What the clinic has",
+       "parts": [
+        {
+         "label": "Cash in the bank",
+         "value": "70000+loan",
+         "tone": "green"
+        }
+       ]
+      },
+      {
+       "label": "Whose money it is",
+       "parts": [
+        {
+         "label": "Yours",
+         "value": "70000",
+         "tone": "blue"
+        },
+        {
+         "label": "The bank's",
+         "value": "loan",
+         "tone": "amber"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": true,
+     "balance": true
+    },
+    "say": [
+     {
+      "when": "loan==0",
+      "text": "No loan, so every dollar in the clinic is **yours**."
+     },
+     {
+      "when": "loan>70000",
+      "text": "The clinic has {70000+loan|$} now, and **most of it is the bank's**. Your part never moved."
+     },
+     {
+      "text": "The clinic has {70000+loan|$}. The bank is owed {loan|$}, so your part is **$70,000**."
+     }
+    ],
+    "task": {
+     "text": "Borrow until more of the clinic is the bank's than yours.",
+     "done": "loan>70000"
+    }
+   },
+   "question": {
+    "prompt": "The bank lends you another $10,000 and it lands in the clinic's account. Are you $10,000 richer?",
+    "choices": [
+     {
+      "text": "No. The clinic owes $10,000 more, too.",
+      "reply": "Right. Both sides went up by $10,000, and your part didn't move. Borrowing gives you more to work with. It doesn't make you richer.",
+      "correct": true
+     },
+     {
+      "text": "No. A loan makes you poorer right away.",
+      "reply": "It'll cost you interest over time. On the day it lands you're exactly where you were: more cash, and the same amount more owed.",
+      "correct": false
+     },
+     {
+      "text": "Yes. There's $10,000 more in the account.",
+      "reply": "There is more in the account. It came with a promise to give it back, though, so none of it is yours. Slide the loan up and watch your part.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell what a business has apart from what really belongs to its owner.",
+   "notes": "Anchor numbers for the whole course: $70,000 own savings + $30,000 loan = $100,000. The idea is that what you have = what you owe + what is yours. The word 'equity' arrives in step 2. Clip: Session 1, the two sides of the balance sheet, ending on equity as the 'plug variable'.",
+   "clip": {
+    "video_id": "7rW7lpQZpqY",
+    "start": 238,
+    "end": 284,
+    "title": "Session 1: The Financial Statements - An Overview"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Spending money isn't always losing it",
+   "concept_ids": [
+    "concept.accounting_identity",
+    "concept.balance_sheet"
+   ],
+   "opening": [
+    "Your clinic needs a scanner, and it costs $15,000. You pay, and the bank balance drops. Did you lose $15,000? No. You swapped cash for a scanner.",
+    "Accountants have a name for each piece. What the clinic has is its **assets**. What it owes is its **liabilities**. What's left over is yours, and that's called **equity**. The page that shows all three is a **balance sheet**. You've been moving one."
+   ],
+   "simpler": "Swap a $20 bill for a $20 book. Your wallet is lighter, your shelf is fuller, and you still have $20 worth of stuff. But $5 of it was a friend's. Drop the book in a puddle, and your friend still wants the $5 back. The whole loss is yours.",
+   "scene": {
+    "title": "Buy the clinic a scanner. Then break it.",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "cost",
+      "label": "Price of the scanner",
+      "min": 5000.0,
+      "max": 60000.0,
+      "step": 5000.0,
+      "start": 15000.0,
+      "fmt": "$"
+     },
+     {
+      "type": "switch",
+      "id": "broken",
+      "label": "It breaks on day two, with no insurance",
+      "start": false
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "What the clinic has",
+       "parts": [
+        {
+         "label": "Scanner",
+         "value": "if(broken,0,cost)",
+         "tone": "violet"
+        },
+        {
+         "label": "Cash",
+         "value": "100000-cost",
+         "tone": "green"
+        }
+       ]
+      },
+      {
+       "label": "Whose money it is",
+       "parts": [
+        {
+         "label": "Yours",
+         "value": "if(broken,70000-cost,70000)",
+         "tone": "blue"
+        },
+        {
+         "label": "The bank's",
+         "value": "30000",
+         "tone": "amber"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": true,
+     "balance": true
+    },
+    "say": [
+     {
+      "when": "broken",
+      "text": "The scanner is gone, and **the whole loss is yours**. Your part fell to {70000-cost|$}. The bank is still owed $30,000."
+     },
+     {
+      "text": "Cash went down by {cost|$} and a scanner took its place. The total is still **$100,000**."
+     }
+    ],
+    "task": {
+     "text": "Break the scanner and watch whose part shrinks.",
+     "done": "broken"
+    }
+   },
+   "question": {
+    "prompt": "A flood ruins $20,000 of equipment. You had no insurance. Whose money was that?",
+    "choices": [
+     {
+      "text": "The bank's. Their loan paid for the equipment.",
+      "reply": "It may have paid for it. You still owe every dollar back, flood or no flood. So the loss lands on your part.",
+      "correct": false
+     },
+     {
+      "text": "Half yours and half the bank's. You're in it together.",
+      "reply": "That feels fair, but a loan is a promise of a fixed amount. You owe the same $30,000 whether the week went well or badly. Flip the switch and see.",
+      "correct": false
+     },
+     {
+      "text": "Yours. The bank is still owed the full amount.",
+      "reply": "Right. Losses come out of the owner's part first. The lender's part only suffers once the owner's is gone. That's the risk you take for being the owner.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can explain why buying something isn't a loss, and who takes the hit when something goes wrong.",
+   "notes": "The asset swap, and owners take losses first. Proper names introduced here: assets, liabilities, equity. Damodaran calls equity a 'plug variable': what is left after what is owed. Clip: Session 1, the asset side of the balance sheet.",
+   "clip": {
+    "video_id": "7rW7lpQZpqY",
+    "start": 181,
+    "end": 226,
+    "title": "Session 1: The Financial Statements - An Overview"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Three questions to ask any business",
+   "concept_ids": [
+    "concept.accounting_identity",
+    "concept.three_statement_links"
+   ],
+   "opening": [
+    "This class follows Prof. Aswath Damodaran, who teaches finance at New York University. He's never been an accountant. He says he knows enough accounting to get by, and that's all you'll need too.",
+    "He asks every company three questions. Which does each fact about your clinic answer?",
+    "A company writes down its money in its accounts. Read them with these three questions: **What does it own? What does it owe? How much did it make?**"
+   ],
+   "simpler": "Someone wants to share your apartment. Can they pay their half? You'd ask what they've saved, what they owe and what they earn. A person who earns a lot can still be broke if it all goes to old debts. You need all three answers.",
+   "scene": {
+    "title": "Which question does each fact answer?",
+    "controls": [],
+    "values": [],
+    "view": {
+     "kind": "sort",
+     "buckets": [
+      {
+       "id": "own",
+       "label": "What does it own?",
+       "hint": "Things it has today",
+       "tone": "blue"
+      },
+      {
+       "id": "owe",
+       "label": "What does it owe?",
+       "hint": "Money that must go back",
+       "tone": "amber"
+      },
+      {
+       "id": "made",
+       "label": "What did it make?",
+       "hint": "What happened this month",
+       "tone": "green"
+      }
+     ],
+     "cards": [
+      {
+       "text": "The $15,000 scanner",
+       "bucket": "own",
+       "why": "The clinic has it, and will use it for years."
+      },
+      {
+       "text": "The $30,000 bank loan",
+       "bucket": "owe",
+       "why": "It has to be paid back, whatever happens."
+      },
+      {
+       "text": "$30,000 of patient care this month",
+       "bucket": "made",
+       "why": "It's work you did over the month, so it counts toward what you made."
+      },
+      {
+       "text": "$20,000 that patients haven't paid yet",
+       "bucket": "own",
+       "why": "You've earned it and it's on its way. A bill someone owes you is something you have."
+      },
+      {
+       "text": "A supplier's bill you haven't paid yet",
+       "bucket": "owe",
+       "why": "This time you're the one who has to pay. Until you do, that money is the supplier's."
+      },
+      {
+       "text": "$12,000 of wages and supplies used up",
+       "bucket": "made",
+       "why": "It's what the month's work cost you, so it counts toward what you made."
+      }
+     ]
+    },
+    "say": [
+     {
+      "text": "Nearly every number a company reports answers one of these **three questions**."
+     }
+    ]
+   },
+   "question": {
+    "prompt": "Your cousin wants you to put $10,000 into his boat tours. His boat is worth $60,000, he says, and the tours made $40,000 last year. What do you ask him next?",
+    "choices": [
+     {
+      "text": "How much do you still owe?",
+      "reply": "Right. He told you what he has and what he made. If he still owes $55,000 on the boat, hardly any of it is his. People don't always bring that one up, so ask.",
+      "correct": true
+     },
+     {
+      "text": "What did the boat cost when it was new?",
+      "reply": "That would tell you how fast a boat loses value. But you know what it's worth today, and that's what he has. One of the three questions is still open.",
+      "correct": false
+     },
+     {
+      "text": "How many tours do you run a week?",
+      "reply": "It's a fair thing to ask, and the answer is already inside the $40,000. Go back to the three questions. He has answered two of them.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can size up any business with three plain questions.",
+   "notes": "Session 1: 'What do you own, what do you owe, how much money did you make?' He says the third one can be answered in earnings or in cash. Class preview: 'I know just enough accounting to get by.' Most of a company's numbers fit one of the three; the cash flow statement, in the next lesson, explains the bank balance. The boat tours are invented: he told you what he has and what he made, and left out what he owes.",
+   "clip": {
+    "video_id": "7rW7lpQZpqY",
+    "start": 43,
+    "end": 102,
+    "title": "Session 1: The Financial Statements - An Overview"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Why not take a full accounting class?",
+   "text": "Prof. Damodaran thinks most of it won't help you here. Accountants need to know every rule. You need to know what the numbers mean and when to be careful with them. So he keeps what's useful for judging a business and leaves the rest out.",
+   "clip": {
+    "video_id": "Jbp3-AU9v_g",
+    "start": 0,
+    "end": 57,
+    "title": "Accounting 101: A Preview"
+   }
+  },
+  {
+   "title": "What's next: a good month, and less in the bank",
+   "text": "In the next lesson your clinic has a good first month, and its bank balance goes down. Three pages will show you why: one for profit, one for what you have and owe, and one for cash. Then you'll try them on real companies. Prof. Damodaran warns that you can drown in comparisons, so you'll learn a few good ones.",
+   "clip": {
+    "video_id": "Jbp3-AU9v_g",
+    "start": 57,
+    "end": 105,
+    "title": "Accounting 101: A Preview"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "You put $40,000 into a bakery and borrow $10,000. The bakery has $50,000. How much of that is really yours?",
+   "choices": [
+    {
+     "text": "$30,000",
+     "reply": "That takes the loan off your savings. The loan came on top of them. Your own $40,000 is still there.",
+     "correct": false
+    },
+    {
+     "text": "$40,000",
+     "reply": "Right. The other $10,000 has to go back to whoever lent it, so it was never yours.",
+     "correct": true
+    },
+    {
+     "text": "$50,000",
+     "reply": "It's all in the bakery's account, but $10,000 of it came with a promise to give it back.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A café pays $8,000 in cash for a coffee machine. What happens to the total it owns?",
+   "choices": [
+    {
+     "text": "It stays the same.",
+     "reply": "Right. $8,000 of cash became $8,000 of machine. The café has what it had this morning, in a different shape.",
+     "correct": true
+    },
+    {
+     "text": "It drops by $8,000.",
+     "reply": "The cash dropped by $8,000. A machine worth the same arrived in its place.",
+     "correct": false
+    },
+    {
+     "text": "It grows by $8,000.",
+     "reply": "The machine is new, but the cash that paid for it is gone. One went up and the other went down.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A café has $60,000 of things and owes the bank $25,000. A fire destroys $15,000 of equipment, and there's no insurance. What's the owner's part now?",
+   "choices": [
+    {
+     "text": "$20,000",
+     "reply": "Right. The café has $45,000 left and still owes $25,000. The whole loss came out of the owner's part.",
+     "correct": true
+    },
+    {
+     "text": "$45,000",
+     "reply": "That's everything the café still has. $25,000 of it has to go back to the bank.",
+     "correct": false
+    },
+    {
+     "text": "$35,000",
+     "reply": "That was the owner's part before the fire. The bank is still owed all $25,000, so the owner takes the loss.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "\"The shop has $5,000 of flowers in the fridge.\" Which of the three questions does that answer?",
+   "choices": [
+    {
+     "text": "How much did it make?",
+     "reply": "It hasn't sold these flowers yet. Until it does, they're something it has.",
+     "correct": false
+    },
+    {
+     "text": "What does it owe?",
+     "reply": "Nobody is waiting to be paid here. If the shop hadn't paid for the flowers yet, that would be a different fact.",
+     "correct": false
+    },
+    {
+     "text": "What does it own?",
+     "reply": "Right. The flowers are something the shop has today.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "Which of these tells you what a business owes?",
+   "choices": [
+    {
+     "text": "Last week's wages, still unpaid",
+     "reply": "Right. The staff did the work and are waiting for their money. Until they're paid, it belongs to them.",
+     "correct": true
+    },
+    {
+     "text": "The van it uses for deliveries",
+     "reply": "The van is something it has. If it borrowed to buy the van, the loan would be what it owes.",
+     "correct": false
+    },
+    {
+     "text": "What it sold last month",
+     "reply": "That's about what it made. It says nothing about who's waiting to be paid.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

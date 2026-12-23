@@ -1,4 +1,4 @@
-"""Ticket #90 tests: 163/163 transcripts, 8-company identities, lab_guide isolation, chunking, and coverage ratchet."""
+"""Ticket #90 tests: 163/163 transcripts, lab guides, chunking, and the coverage ratchet."""
 
 from __future__ import annotations
 
@@ -8,11 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from agent.prefetch import prefetch_turn_context
-from core.domain import Beat, Chunk, Paragraph, Query
-from core.finance.adjustments import compute_lease_capitalization, compute_rd_capitalization
-from core.finance.statements import compute_balance_sheet
-from core.loader import load_concept_graph, load_curriculum
+from core.domain import Query
+from core.loader import load_concept_graph
 from retrieval.adapters.local_embeddings import LocalHashEmbeddings
 from retrieval.adapters.memory_store import InMemoryVectorStore, LexicalHybridReranker
 from retrieval.adapters.pinecone_store import _chunk_to_metadata, build_pinecone_filter
@@ -27,7 +24,6 @@ from retrieval.pipeline.segment import segment_documents
 from retrieval.pipeline.sources import CORE_SOURCES, _assert_allowed_source_path
 from retrieval.ports import VectorRecord
 from retrieval.service import RetrievalService
-from widgets.schemas.statement_explorer import CompanyFiling
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -114,131 +110,6 @@ def test_global_163_unique_non_empty_core_transcripts_and_zero_leaks() -> None:
             _assert_allowed_source_path(bad_path)
 
 
-def test_eight_company_real_statements_pass_deterministic_finance_identities() -> None:
-    """All 8 Damodaran Accounting slide companies & 1_05a exhibits pass deterministic core/finance checks."""
-    payload = json.loads((REPO_ROOT / "content" / "datasets" / "real_statements.json").read_text(encoding="utf-8"))
-    companies = payload["companies"]
-    tickers = {c["ticker"] for c in companies}
-    assert tickers == {"KO", "NFLX", "PTON", "TM", "TOT", "HSBC", "RDY", "JWN"}
-
-    serialized = json.dumps(payload).lower()
-    assert "navistar" not in serialized
-    assert "google" not in serialized
-
-    by_ticker = {c["ticker"]: c for c in companies}
-
-    for comp_raw in companies:
-        filing = CompanyFiling.model_validate(comp_raw)
-        row_lookup = {f"{stmt.id}.{row.key}" for stmt in filing.statements for row in stmt.rows}
-        for stmt in filing.statements:
-            for row in stmt.rows:
-                for target in row.flows_to:
-                    assert target in row_lookup, f"{filing.company_id}: broken flows_to {target}"
-
-        stmts = {s.id: {r.key: r.values for r in s.rows} for s in filing.statements}
-        bs = stmts["balance_sheet"]
-        cf = stmts["cash_flow"]
-
-        # Deterministic balance sheet identity through core/finance compute_balance_sheet
-        n_bs = len(bs["total_assets"])
-        for i in range(n_bs):
-            ta = float(bs["total_assets"][i] or 0.0)
-            tl = float(bs["total_liabilities"][i] or 0.0)
-            eq_key = "total_equity" if "total_equity" in bs else "book_equity"
-            eq = float(bs[eq_key][i] or 0.0)
-            mezz = float(bs["mezzanine"][i] or 0.0) if "mezzanine" in bs else 0.0
-            tle = float(bs["total_liabilities_and_equity"][i] or 0.0)
-            assert abs(ta - tle) <= 1e-4, f"{filing.ticker} p{i}: TA={ta} != TLE={tle}"
-            bs_res = compute_balance_sheet(
-                cash=float(bs.get("cash", bs.get("cash_st_inv", [0.0] * n_bs))[i] or 0.0),
-                rou_assets=float(bs.get("rou_assets", [0.0] * n_bs)[i] or 0.0),
-                other_noncurrent_assets=ta
-                - float(bs.get("cash", bs.get("cash_st_inv", [0.0] * n_bs))[i] or 0.0)
-                - float(bs.get("rou_assets", [0.0] * n_bs)[i] or 0.0),
-                operating_lease_current=float(bs.get("operating_lease_current", [0.0] * n_bs)[i] or 0.0),
-                long_term_debt=float(bs.get("lt_debt", [0.0] * n_bs)[i] or 0.0),
-                operating_lease_noncurrent=float(bs.get("operating_lease_noncurrent", [0.0] * n_bs)[i] or 0.0),
-                other_long_term_liabilities=(
-                    tl
-                    - float(bs.get("operating_lease_current", [0.0] * n_bs)[i] or 0.0)
-                    - float(bs.get("lt_debt", [0.0] * n_bs)[i] or 0.0)
-                    - float(bs.get("operating_lease_noncurrent", [0.0] * n_bs)[i] or 0.0)
-                    + mezz
-                ),
-                book_equity=eq,
-            )
-            assert bs_res.balances is True, f"{filing.ticker} p{i} failed compute_balance_sheet"
-
-        # Cash flow statement identity
-        n_cf = len(cf["change_in_cash"])
-        for i in range(n_cf):
-            ocf = float(cf["operating_cash_flow"][i] or 0.0)
-            icf = float(cf["investing_cash_flow"][i] or 0.0)
-            fcf = float(cf["financing_cash_flow"][i] or 0.0)
-            fx = float(cf["fx"][i] or 0.0) if "fx" in cf else 0.0
-            chg = float(cf["change_in_cash"][i] or 0.0)
-            assert abs((ocf + icf + fcf + fx) - chg) <= 1.0, f"{filing.ticker} CF p{i} mismatch"
-
-    # Verified Netflix FY2019 primary-filing debt separation + GAAP operating content cash flows
-    nflx_bs = {r["key"]: r["values"] for r in by_ticker["NFLX"]["statements"][1]["rows"]}
-    nflx_cf = {r["key"]: r["values"] for r in by_ticker["NFLX"]["statements"][2]["rows"]}
-    assert nflx_bs["lt_debt"] == [10360058.0, 14759260.0]
-    assert nflx_bs["lt_content_liab"] == [3759026.0, 3334323.0]
-    assert nflx_bs["other_lt_liab"] == [129231.0, 1444276.0]
-    assert nflx_cf["additions"][2] == -13916683.0
-    assert nflx_cf["amort"][2] == 9216247.0
-    assert nflx_cf["operating_cash_flow"][2] == -2887322.0
-
-    # Verified Peloton FY2019 S-1 numbers
-    pton_is = {r["key"]: r["values"] for r in by_ticker["PTON"]["statements"][0]["rows"]}
-    pton_bs = {r["key"]: r["values"] for r in by_ticker["PTON"]["statements"][1]["rows"]}
-    pton_cf = {r["key"]: r["values"] for r in by_ticker["PTON"]["statements"][2]["rows"]}
-    assert pton_is["total_revenue"][2] == 915.0
-    assert pton_is["gross_profit"][2] == 383.6
-    assert pton_is["operating_income"][2] == -202.3
-    assert pton_bs["mezzanine"][1] == 941.1
-    assert pton_bs["book_equity"][1] == -538.6
-    assert pton_cf["sbc"][2] == 89.5
-
-    # Verified Nordstrom post-ASC-842 balance sheet lease lines
-    jwn_bs = {r["key"]: r["values"] for r in by_ticker["JWN"]["statements"][1]["rows"]}
-    assert jwn_bs["rou_assets"][1] == 1774.0
-    assert jwn_bs["operating_lease_current"][1] == 244.0
-    assert jwn_bs["operating_lease_noncurrent"][1] == 1875.0
-    assert jwn_bs["lt_debt"][1] == 2676.0
-
-    # 1_05a deterministic exhibits: Amgen R&D + Nordstrom post-ASC-842 leases
-    adj = payload["adjustments_exhibits"]
-    amgen = adj["amgen_rd_capitalization"]
-    rd = compute_rd_capitalization(
-        amgen["current_rd"],
-        amgen["past_rd_oldest_first"],
-        amgen["amort_life"],
-        stated_ebit=amgen["stated_ebit"],
-        stated_book_equity=amgen["stated_book_equity"],
-    )
-    assert rd.unamortized_research_asset == 13283.6
-    assert rd.current_amortization == 1694.1
-    assert rd.net_rd_adjustment == 1335.9
-    assert rd.adjusted_ebit == 6929.9
-    assert rd.adjusted_book_equity == 31152.6
-
-    jwn_ex = adj["nordstrom_post_asc842_leases"]
-    lease = compute_lease_capitalization(
-        jwn_ex["annual_commitments"],
-        jwn_ex["pre_tax_cost_of_debt_pct"],
-        stated_debt=jwn_ex["stated_debt_incl_leases"],
-        stated_ebit=jwn_ex["stated_ebit"],
-        thereafter_commitment=jwn_ex["thereafter_commitment"],
-        post_asc842=True,
-        stated_debt_includes_operating_leases=True,
-        reported_operating_lease_liability=jwn_ex["reported_operating_lease_liability"],
-    )
-    assert lease.adjusted_debt == 4795.0
-    assert lease.imputed_interest == 99.59
-    assert lease.adjusted_ebit == 883.59
-
-
 def test_class1_strict_coverage_and_classes_2_to_7_ratchet(tmp_path: Path) -> None:
     """Class 1 passes strict coverage and Classes 2-7 ratchet fails on any empty-slide or punctuation regression."""
     assert DEFAULT_COVERAGE_BASELINE_PATH.is_file()
@@ -304,8 +175,9 @@ def test_class1_strict_coverage_and_classes_2_to_7_ratchet(tmp_path: Path) -> No
         verify_corpus_coverage(REPO_ROOT, bad_pending_docs)
 
 
-def test_lab_guides_ingest_cleanly_and_excluded_from_routine_lesson_prefetch(tmp_path: Path) -> None:
-    """All 28 webcasts + 11 practical guide PDFs ingest as lab_guide and never leak into routine Lesson prefetch."""
+def test_lab_guides_ingest_cleanly(tmp_path: Path) -> None:
+    """All 28 webcasts and 11 practical guide PDFs come in as lab guides. Lessons never quote them (see
+    ``test_retrieval_invariants_91.py``)."""
     lab_specs = tuple(s for s in CORE_SOURCES if s.source_kind == "lab_guide")
     assert len(lab_specs) == 39
     assert sum(1 for s in lab_specs if s.guide_format == "webcast") == 28
@@ -318,84 +190,6 @@ def test_lab_guides_ingest_cleanly_and_excluded_from_routine_lesson_prefetch(tmp
     assert all(seg.source_kind == "lab_guide" for seg in segments)
     assert all(seg.pedagogical_rung == "exhibit" for seg in segments)
     assert all(len(seg.session_ids) >= 1 for seg in segments)
-
-    # Routine Lesson prefetch must exclude lab_guide chunks while explicit Query(source_kinds=["lab_guide"]) returns them.
-    emb = LocalHashEmbeddings()
-    lesson_chunk = Chunk(
-        chunk_id="chunk.t1_slide_session2a_test",
-        source_id="src.t1_slide_session2a",
-        source_kind="slide",
-        track_id="track.1_accounting",
-        module_id="module.1_1_statements_and_ratios",
-        session_id="session.1_02a_income_statements_illustrations",
-        session_ids=["session.1_02a_income_statements_illustrations"],
-        concept_ids=["concept.income_statement"],
-        locator="Session 2A · Slide 5",
-        prerequisites=[],
-        difficulty=1,
-        pedagogical_rung="exhibit",
-        text="Coca-Cola reported FY2019 revenue and operating income on the income statement.",
-        text_for_embedding="Coca-Cola FY2019 income statement",
-    )
-    lab_guide_chunk = Chunk(
-        chunk_id="chunk.lg_reading_10k_test",
-        source_id="src.lg_reading_10k",
-        source_kind="lab_guide",
-        track_id="track.1_accounting",
-        module_id="module.1_1_statements_and_ratios",
-        session_id="session.1_02a_income_statements_illustrations",
-        session_ids=["session.1_02a_income_statements_illustrations"],
-        concept_ids=["concept.income_statement"],
-        locator="Valuation Tools Webcast: Reading a 10-K · ~01:00-02:00",
-        prerequisites=[],
-        difficulty=1,
-        pedagogical_rung="exhibit",
-        text="Reading a 10-K guide walking through Coca-Cola FY2019 income statement revenue line by line.",
-        text_for_embedding="Reading a 10-K guide Coca-Cola FY2019 income statement",
-    )
-    store = InMemoryVectorStore(
-        [
-            VectorRecord(chunk=lesson_chunk, vector=emb.embed_query(lesson_chunk.text)),
-            VectorRecord(chunk=lab_guide_chunk, vector=emb.embed_query(lab_guide_chunk.text)),
-        ]
-    )
-    service = RetrievalService(embeddings=emb, store=store, reranker=LexicalHybridReranker())
-
-    catalog = load_curriculum()
-    session = catalog.get_session("session.1_02a_income_statements_illustrations")
-    beat = Beat(
-        beat_id="beat.test_lg_excl",
-        session_id=session.session_id,
-        order=1,
-        title="Income Statement Illustration",
-        concept_id="concept.income_statement",
-        paragraphs=[Paragraph(text="Inspect Coca-Cola revenue.")],
-    )
-    prefetched = prefetch_turn_context(
-        retrieval=service,
-        session=session,
-        beat=beat,
-        concept_graph=catalog.concept_graph,
-        active_concept_id="concept.income_statement",
-        max_difficulty=2,
-        user_action="message",
-        user_message="Reading a 10-K guide for Coca-Cola FY2019 income statement",
-        active_remediation=None,
-        widget_states={},
-        recent_widget_events=[],
-    )
-    assert prefetched.retrieve_result.found is True
-    assert all(ref.source_kind != "lab_guide" for ref in prefetched.retrieve_result.source_refs)
-
-    lab_hits = service.search(
-        Query(
-            text="Reading a 10-K guide for Coca-Cola FY2019",
-            session_ids=[session.session_id],
-            source_kinds=["lab_guide"],
-            k=3,
-        )
-    )
-    assert [h.chunk.chunk_id for h in lab_hits] == ["chunk.lg_reading_10k_test"]
 
 
 def test_upgraded_chunking_overlapping_transcripts_one_slide_per_chunk_and_multi_session_sheets(

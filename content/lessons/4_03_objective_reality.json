@@ -1,0 +1,503 @@
+{
+ "session_id": "session.4_03_objective_reality",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Fifty bosses promise to watch each other",
+   "concept_ids": [
+    "concept.debt_vs_equity"
+   ],
+   "opening": [
+    "Who gets to fire a bad boss? In America, it's meant to be the owners, through their board. Japan found another way after the Second World War. Big companies bought pieces of each other. When one was run badly, the others replaced its boss. Here's a group of 50.",
+    "The rules for keeping bosses in line are called **corporate governance**. Japan's worked well for decades. Slide up how many make the same bad loans."
+   ],
+   "simpler": "Twelve neighbors keep sheep, and they agree to remind each other about open gates. One man forgets, and eleven people tell him. Then one warm evening eleven gates are left open and there are sheep all over the road. At the next meeting nobody mentions gates. They're a bit annoyed with the one who shut his.",
+   "scene": {
+    "title": "Fifty companies, each watching the others",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "bad",
+      "label": "Companies that made the bad loans",
+      "min": 1.0,
+      "max": 49.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "people",
+     "total": 50,
+     "groups": [
+      {
+       "label": "made bad loans",
+       "count": "bad",
+       "tone": "red"
+      },
+      {
+       "label": "made good loans",
+       "count": "50-bad",
+       "tone": "green"
+      }
+     ],
+     "icon": "shop"
+    },
+    "say": [
+     {
+      "when": "bad==1",
+      "text": "One boss got it wrong, and 49 others can see it. **He's soon replaced.**"
+     },
+     {
+      "when": "bad<=8",
+      "text": "{bad} bosses got it wrong, and most of the group can see it. **They're replaced too.**"
+     },
+     {
+      "when": "bad<=25",
+      "text": "{bad} of them did it. Firing one means **asking who else did**, so the meetings go quiet."
+     },
+     {
+      "when": "bad<49",
+      "text": "{bad} of the 50 made the same mistake. They'd have to fire themselves, so **nobody brings it up**."
+     },
+     {
+      "text": "The 49 won't fire themselves. Prof. Damodaran says Japan's groups **pushed out the few who got it right**."
+     }
+    ],
+    "task": {
+     "text": "Leave only one company that got it right.",
+     "done": "bad==49"
+    }
+   },
+   "question": {
+    "prompt": "Eight restaurants on one street check each other's kitchens every month. When does this stop working?",
+    "choices": [
+     {
+      "text": "When all eight start buying the same bad fish",
+      "reply": "Right. Whoever speaks up is accusing himself. A group like this is good at catching one bad kitchen, and bad at catching a mistake that everyone shares.",
+      "correct": true
+     },
+     {
+      "text": "When one cook falls out with the others",
+      "reply": "The meetings might get loud. But someone who isn't a friend asks harder questions. The trouble starts when they all agree, because they all did the same thing.",
+      "correct": false
+     },
+     {
+      "text": "When one cook stops cleaning his oven",
+      "reply": "That's what the checks are good at. Seven clean kitchens can see one dirty one. Slide the picture back to one bad company and watch what happens to its boss.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say when a group is good at policing itself, and when it can't be.",
+   "notes": "The 50 companies are his example, and so is the ending: 1 made good loans, 49 made bad real estate loans, and the good ones were pushed out. He dates it to 1992 and says the same problems were still there 20 years later. Japan's groups are called keiretsu; companies owning pieces of each other are cross holdings. Germany had a similar system with a bank at the center, such as Deutsche Bank with Daimler. In the mid-1980s both looked better than the American way. His summary: systems run by a small elite are quick with one bad company and poor when most make the same mistake, because elites hate to admit mistakes. Where the picture turns quiet (8, 25) is our guess.",
+   "clip": {
+    "video_id": "5TeThVJFyPU",
+    "start": 205,
+    "end": 330,
+    "title": "Session 3: The Objective in Corporate Finance - Reality"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "You won every customer. So why are you broke?",
+   "concept_ids": [
+    "concept.excess_return_spread"
+   ],
+   "opening": [
+    "It's the harvest fair. You've got a stew stall, and there are 200 hungry people around. Each bowl costs you $5 to make. You could aim for the most profit. Or you could aim to win every customer there.",
+    "The part of all the customers that buys from you is your **market share**. Bosses love to chase it, because bigger looks like winning. Drag your price down until everyone is eating your stew."
+   ],
+   "simpler": "The town wants clean paths, so it pays kids a coin for each bag of leaves. On the first day the paths look lovely. By Friday the kids are shaking the trees. They've filled more bags than anyone hoped, and the paths have never been worse.",
+   "scene": {
+    "title": "Your stew stall: what each price does",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "p",
+      "label": "Price of a bowl",
+      "min": 3.0,
+      "max": 13.0,
+      "step": 1.0,
+      "start": 9.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "share",
+      "formula": "min(1,(13-p)/10)"
+     },
+     {
+      "id": "bowls",
+      "formula": "200*share"
+     },
+     {
+      "id": "profit",
+      "formula": "(p-5)*200*min(1,(13-p)/10)"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Price of a bowl",
+      "lo": "2",
+      "hi": "13",
+      "fmt": "$"
+     },
+     "y": {
+      "label": "Profit for the day",
+      "lo": "-650",
+      "hi": "600",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "Profit for the day",
+       "y": "(x-5)*200*min(1,(13-x)/10)",
+       "tone": "blue",
+       "dashed": false,
+       "fill": true
+      }
+     ],
+     "dots": [
+      {
+       "x": "p",
+       "line": 0,
+       "label": "{share|%} buy"
+      }
+     ],
+     "zones": [
+      {
+       "lo": "2",
+       "hi": "5",
+       "label": "Losing money",
+       "tone": "red"
+      },
+      {
+       "lo": "5",
+       "hi": "13",
+       "label": "Making money",
+       "tone": "green"
+      }
+     ],
+     "drag": "p"
+    },
+    "say": [
+     {
+      "when": "p<=3",
+      "text": "All 200 people eat your stew, and you've **lost $400**. It only pays if you can charge them more later."
+     },
+     {
+      "when": "p<5",
+      "text": "{bowls} people buy, and each bowl loses you {5-p|$}. **The more you sell, the more you lose.**"
+     },
+     {
+      "when": "p==5",
+      "text": "You feed {share|%} of the fair and make **nothing**. Each bowl brings in what it cost."
+     },
+     {
+      "when": "p==9",
+      "text": "Only {bowls} of the 200 buy from you, and it's **the best you can do: $320**."
+     },
+     {
+      "when": "p>=13",
+      "text": "At {p|$} nobody buys, so you make **nothing at all**."
+     },
+     {
+      "text": "{bowls} people buy a bowl, and you make **{profit|$}**."
+     }
+    ],
+    "task": {
+     "text": "Win every single customer at the fair.",
+     "done": "p<=3"
+    }
+   },
+   "question": {
+    "prompt": "A delivery app pays its managers a bonus for each new customer. In a year it has twice the customers and twice the loss. What went wrong?",
+    "choices": [
+     {
+      "text": "They were paid for customers, so they bought them.",
+      "reply": "Right. People chase what they're paid for. Prof. Damodaran says Japanese companies did this in the late 1980s. They rewarded market share, got it at any cost, and lost money.",
+      "correct": true
+     },
+     {
+      "text": "They haven't won enough customers to make it pay.",
+      "reply": "It's tempting to think the next million will fix it. But twice the customers brought twice the loss. Each one costs more than they bring in, so more of them makes it worse.",
+      "correct": false
+     },
+     {
+      "text": "They should have been paid for sales instead.",
+      "reply": "Sales have the same problem. You can sell more of anything by charging less than it costs. Drag your price below $5 and watch.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can spot a goal that looks like winning and leaves the business worse off.",
+   "notes": "His line: I could give you 100% market share, but you'd have to sell below cost, and who wants that? Market share, growth, sales, size and profit margins are 'intermediate' goals. They're fine as steps toward a more valuable business, and they 'take on a life of their own'. Winning customers can be worth a loss for a while, if it lets you charge more later. Always ask what links the goal to the value of the business. Our stall: buyers = 200 x (13 - price) / 10, at most 200, and a bowl costs $5. $9: 80 bowls, $320. $8 or $10: $300. $5: 160 bowls, $0. $3: 200 bowls, a $400 loss.",
+   "clip": {
+    "video_id": "5TeThVJFyPU",
+    "start": 340,
+    "end": 415,
+    "title": "Session 3: The Objective in Corporate Finance - Reality"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Disney's boss won the vote, then lost the job",
+   "concept_ids": [
+    "concept.value_investing"
+   ],
+   "opening": [
+    "In 2004, Disney's owners voted on its boss, Michael Eisner. He won. But 43 in 100 votes were held back, and his board took his top seat. The next year he was gone.",
+    "Why? Disney's shares had halved. A badly run company gets cheap, so someone can buy it and put in a better boss.",
+    "Buying a company against its boss's wishes is a **hostile takeover**. The worse he runs it, the better it pays."
+   ],
+   "simpler": "A widow owns the mill, and her miller grinds badly. He won't listen to her. Farmers go elsewhere, and each year the mill is worth less. Then the baker offers her a little extra for it, and she's glad to sell. He brings in a better miller and the farmers come back. The old miller's own flour beat him.",
+   "scene": {
+    "title": "Buy a badly run company and replace its boss",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "price",
+      "label": "Share price under the old boss",
+      "min": 40.0,
+      "max": 100.0,
+      "step": 5.0,
+      "start": 100.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "bridge",
+     "start": {
+      "label": "With a better boss",
+      "value": "100",
+      "tone": "auto"
+     },
+     "moves": [
+      {
+       "label": "You pay its owners",
+       "value": "0-1.2*price",
+       "tone": "auto"
+      }
+     ],
+     "end_label": "Left for you",
+     "fmt": "$"
+    },
+    "say": [
+     {
+      "when": "price==100",
+      "text": "Say a share is worth $100 when it's well run. Owners want a fifth extra, so you'd lose $20. **This boss is safe.**"
+     },
+     {
+      "when": "price==80",
+      "text": "**Now it pays.** The boss has done so badly that he's turned his own company into a bargain."
+     },
+     {
+      "when": "price==50",
+      "text": "**Disney's shares had halved by 2002.** In 2004 another company, Comcast, tried this. It failed, but the owners woke up."
+     },
+     {
+      "when": "price>80",
+      "text": "You'd pay {1.2*price|$} for a share that could be worth $100. **It still doesn't pay**, so the boss can relax."
+     },
+     {
+      "text": "You'd gain {100-1.2*price|$} a share. **The worse he runs it, the more someone earns by replacing him.**"
+     }
+    ],
+    "task": {
+     "text": "Let the price fall until replacing the boss pays.",
+     "done": "price<=80"
+    }
+   },
+   "question": {
+    "prompt": "A founder holds most of the votes in his company, though not most of its shares. He runs it badly, and the share price halves. A rival offers the owners a fifth extra. What happens?",
+    "choices": [
+     {
+      "text": "The board fires him for halving the price",
+      "reply": "A board should. But whoever has most of the votes picks the board, and that's him. Disney's board only turned on its boss after 43 in 100 votes were held back.",
+      "correct": false
+     },
+     {
+      "text": "Nothing, unless the founder says yes",
+      "reply": "Right. A low price brings a buyer to the door, and the founder's votes keep it shut. That's why Prof. Damodaran asks who has the votes before he counts on owners to fix a company.",
+      "correct": true
+     },
+     {
+      "text": "The rival buys it and replaces him",
+      "reply": "At most companies that could happen, because a fifth extra is tempting. Here every other owner can say yes and still be outvoted. A low price only works if the owners have the votes.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can explain why a falling share price is a danger to the boss who caused it.",
+   "notes": "The $100 and the fifth extra are invented. You pay 1.2 x price, so you lose $20 at $100, gain $4 at $80, $40 at $50 and $52 at $40. From him: the usual target of a hostile takeover is a badly run company that has fallen behind others like it in profit and share price. He calls the system self-correcting, and thinks rules that shield people from their mistakes get in its way. Disney, from his slides: the price halved from 1998 to 2002. Early 2004: Comcast's bid. He says 2003 aloud, a slip; it was February 2004. Later in 2004, 43% of votes are withheld and George Mitchell gets the chair. October 2005: Eisner steps down.",
+   "clip": {
+    "video_id": "5TeThVJFyPU",
+    "start": 459,
+    "end": 505,
+    "title": "Session 3: The Objective in Corporate Finance - Reality"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "How it ended for Disney's boss",
+   "text": "In 2003, two people walked out of Disney's board. One was Roy Disney. They said Michael Eisner ran the place as if nobody else had a say. The next year came the takeover bid and the vote. In 2005 Bob Iger took over. He had a smaller board, with freer people on it.",
+   "clip": {
+    "video_id": "5TeThVJFyPU",
+    "start": 614,
+    "end": 720,
+    "title": "Session 3: The Objective in Corporate Finance - Reality"
+   }
+  },
+  {
+   "title": "Cheat people once, and they remember",
+   "text": "After RJR Nabisco's lenders lost so much, the next lenders wrote a new line into their loans: load the company with debt, and you pay us back at once. Hiding bad news works only once too. When it comes out, the share price crashes and stays down, because nobody believes the next report.",
+   "clip": {
+    "video_id": "5TeThVJFyPU",
+    "start": 505,
+    "end": 566,
+    "title": "Session 3: The Objective in Corporate Finance - Reality"
+   }
+  },
+  {
+   "title": "Hurt enough people and you become a target",
+   "text": "Prof. Damodaran points to tobacco companies. Once people decide a company has crossed a line, taxes and lawsuits follow. That may be fair or unfair. Either way, a cost it pushed onto everyone else ends up back at its own door.",
+   "clip": {
+    "video_id": "5TeThVJFyPU",
+    "start": 566,
+    "end": 592,
+    "title": "Session 3: The Objective in Corporate Finance - Reality"
+   }
+  },
+  {
+   "title": "Even good bosses can stay too long",
+   "text": "Bob Iger fixed a lot of what Eisner had broken. But by 2013 he'd agreed to stay longer than planned, and outside judges were giving Disney lower marks for how it was run. The longer a boss stays, the more the board belongs to him. Prof. Damodaran wonders if bosses should have a time limit, like some politicians.",
+   "clip": {
+    "video_id": "5TeThVJFyPU",
+    "start": 742,
+    "end": 818,
+    "title": "Session 3: The Objective in Corporate Finance - Reality"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A country lets a small group of top bankers decide when a bank's boss has to go. Which problem will they handle worst?",
+   "choices": [
+    {
+     "text": "Most banks have made the same risky loans.",
+     "reply": "Right. The people judging are the ones who made the loans. Calling it a mistake means calling it their own.",
+     "correct": true
+    },
+    {
+     "text": "One bank has lost money for five years.",
+     "reply": "One weak bank among many healthy ones stands out. Replacing its boss is the kind of thing a group like this does well.",
+     "correct": false
+    },
+    {
+     "text": "One bank's boss has been stealing from it.",
+     "reply": "They'd be quick with that. It's one clear wrong by one person, and it doesn't make the rest of them look bad.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "A gym has 100 members who pay $600 a year. Each costs it $300 to look after. Told to get more members, the boss cuts the price to $200, and soon there are 300 of them. What happened to its profit?",
+   "choices": [
+    {
+     "text": "It turned into a $30,000 loss.",
+     "reply": "Right. It used to make $300 on each of 100 members. Now it loses $100 on each of 300. The boss did exactly what he was told.",
+     "correct": true
+    },
+    {
+     "text": "It tripled, along with the members.",
+     "reply": "That would be true if each member still brought a profit. At $200, each one costs $100 more than they pay.",
+     "correct": false
+    },
+    {
+     "text": "Nothing. It still takes in $60,000.",
+     "reply": "It does take in the same $60,000. But 300 members cost $90,000 to look after, and 100 members cost only $30,000.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Two ice cream companies could each be worth $100 a share if they were run well. One sells for $95 a share, the other for $55. Which one is a stranger more likely to buy?",
+   "choices": [
+    {
+     "text": "The one at $55",
+     "reply": "Right. There's $45 to win by running it better, and only $5 at the other. The boss at the cheap one should be worried.",
+     "correct": true
+    },
+    {
+     "text": "The one at $95",
+     "reply": "It's the better-run company, and you might like its ice cream more. But a buyer who pays $95, plus a bit extra, has almost nothing left to gain.",
+     "correct": false
+    },
+    {
+     "text": "Neither. Ice cream makers aren't for sale.",
+     "reply": "Any company whose shares are on the market can be bought, if enough of its owners say yes. The cheap one's owners have more reason to.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "A country changes its rules so that every owner's vote counts and bosses can't ignore the result. What does that guarantee?",
+   "choices": [
+    {
+     "text": "Owners get a real say, and can still choose badly.",
+     "reply": "Right. Prof. Damodaran compares it to a democracy. Everyone gets a vote, and nobody can promise you a good government.",
+     "correct": true
+    },
+    {
+     "text": "Every company will be well run from that day on.",
+     "reply": "It should help. But owners can pick a poor boss, or keep one too long, as voters sometimes do.",
+     "correct": false
+    },
+    {
+     "text": "Every bad boss will be fired within a year.",
+     "reply": "Owners will be able to fire them. Whether they notice, agree and act is up to them.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "Last year 4 in every 100 votes were held back from a boss. This year it's 30. He still wins easily. What should he make of it?",
+   "choices": [
+    {
+     "text": "It's fine. 70 in 100 is a big win by any standard.",
+     "reply": "In an ordinary election it would be. Most owners never go against a boss at all, so 30 who do is a loud warning.",
+     "correct": false
+    },
+    {
+     "text": "It's fine. Holding back a vote isn't voting no.",
+     "reply": "On paper that's right. In practice it's how owners say they've had enough. It was enough to cost Eisner his seat.",
+     "correct": false
+    },
+    {
+     "text": "Owners who used to look away are getting angry.",
+     "reply": "Right. He won the count, as Eisner did. The jump from 4 to 30 is the real news, and his board can see it too.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

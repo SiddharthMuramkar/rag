@@ -1,0 +1,506 @@
+{
+ "session_id": "session.6_28_near_arbitrage",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Why does the same company cost 40% more in New York?",
+   "concept_ids": [
+    "concept.arbitrage_strategies",
+    "concept.trading_costs_and_taxes"
+   ],
+   "opening": [
+    "Say an Indian company's shares cost $10 in Mumbai and $14 in New York. Prof. Damodaran often sees gaps that wide. If these were mangoes, somebody's cart would close the gap by lunchtime.",
+    "But there's no cart here. New York trades a stand-in for the real share, and swapping the two takes time and money.",
+    "Almost a sure thing, but not quite, is called **near arbitrage**. Slide the cost of a swap and watch."
+   ],
+   "simpler": "Cherries cost $2 a basket on this side of the river and $5 on the other. The ferry charges $4 a basket, so the cherries stay put and the two prices stay apart. Then a bridge opens and crossing is free. Within a week, cherries cost the same on both sides.",
+   "scene": {
+    "title": "Getting a share from Mumbai to New York",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "c",
+      "label": "Cost of swapping Mumbai for New York",
+      "min": 0.0,
+      "max": 0.6,
+      "step": 0.1,
+      "start": 0.5,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "ny",
+      "formula": "10*(1+min(c,40%))"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "Getting one there",
+       "parts": [
+        {
+         "label": "The swap",
+         "value": "10*c",
+         "tone": "amber"
+        },
+        {
+         "label": "Share in Mumbai",
+         "value": "10",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "Selling it there",
+       "parts": [
+        {
+         "label": "New York's price",
+         "value": "ny",
+         "tone": "green"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "c>40%",
+      "text": "It costs {10*(1+c)|$} to get one to New York, where it sells for $14. **Nobody bothers, so the gap stays.**"
+     },
+     {
+      "when": "c==40%",
+      "text": "The swap eats the whole gap. **There's still nothing in it for anyone.**"
+     },
+     {
+      "when": "c==0",
+      "text": "Swapping is free, so the two prices meet. **Now it's true arbitrage**, and it's gone by lunchtime."
+     },
+     {
+      "text": "Now the swap pays. Traders buy in Mumbai and sell in New York **until the gap is down to {c|%}**."
+     }
+    ],
+    "task": {
+     "text": "Make the two prices meet.",
+     "done": "c==0"
+    }
+   },
+   "question": {
+    "prompt": "A share trades in two cities. Anyone can buy in one and sell in the other within seconds, and doing both costs 1%. Today the gap between the prices is half a percent. What happens to it?",
+    "choices": [
+     {
+      "text": "It keeps growing, because nobody is acting on it.",
+      "reply": "Nobody's acting, and plenty are watching. Once it passed 1% there'd be money in it, and they'd pounce. So it can drift around, but it can't get far.",
+      "correct": false
+     },
+     {
+      "text": "Nothing much. It isn't worth anyone's trouble.",
+      "reply": "Right. Closing it would cost more than it pays. A gap can sit there for as long as it's smaller than the cost of closing it. If it grew past 1%, traders would step in.",
+      "correct": true
+     },
+     {
+      "text": "It closes fast, because anyone can trade it.",
+      "reply": "Anyone can, and that's usually what closes a gap. But they'd spend 1% to earn half a percent. Slide the cost in the picture to 50%, then to 10%, and see when traders move.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say why two prices for nearly the same thing can stay apart for years.",
+   "notes": "$10 and $14 are ours, inside his range: for Indian companies, he says, the New York version often costs 30, 50 or 60% more. The stand-in is an American depositary receipt, and one can stand for several shares. The picture's rule is ours: a gap can be as wide as the cost of closing it, and no wider. His reasons they last: swapping is hard, exchange rates get in the way, New York prices follow the US mood too closely, and nothing guarantees the two will ever meet. Shares listed twice, with no stand-in, stay much closer. A study of 84 Czech ones found gaps of about 2% on paper, hard to turn into money. (His slide and his talk differ on whether the study tested that itself, so don't quote its conclusion.)",
+   "clip": {
+    "video_id": "xu2sngA0lIQ",
+    "start": 205,
+    "end": 343,
+    "title": "Session 28 (of 42): Close Enough - Near Arbitrage"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Would you pay $85 for a box with $100 inside?",
+   "concept_ids": [
+    "concept.arbitrage_strategies",
+    "concept.trading_costs_and_taxes"
+   ],
+   "opening": [
+    "There's a box on a stall with $100 of goods inside. You can see every item through the glass. The box costs $85. You may buy it, but you may not open it.",
+    "Some funds are like that. They own shares in other companies, and you can buy a piece of the fund.",
+    "These **closed-end funds** mostly cost 10% to 20% less than what's inside. Say someone got one open. Would the $15 be theirs?"
+   ],
+   "simpler": "At the car market, everyone knows an old car's parts would fetch more than the car. But you'd need a garage, tools and a month of evenings to take it apart. And by the tenth headlight, nobody's buying. So the old car stays cheap, and it stays whole.",
+   "scene": {
+    "title": "A fund for $85, with $100 of shares inside",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "drop",
+      "label": "How far prices drop as you sell",
+      "min": 0.0,
+      "max": 0.06,
+      "step": 0.01,
+      "start": 0.0,
+      "fmt": "%"
+     },
+     {
+      "type": "switch",
+      "id": "taxed",
+      "label": "There's tax on the gains",
+      "start": false
+     }
+    ],
+    "values": [
+     {
+      "id": "tax",
+      "formula": "if(taxed,0.2*(100-100*drop-50),0)"
+     },
+     {
+      "id": "left",
+      "formula": "15-100*drop-tax"
+     }
+    ],
+    "view": {
+     "kind": "bridge",
+     "start": {
+      "label": "Worth inside",
+      "value": "100",
+      "tone": "auto"
+     },
+     "moves": [
+      {
+       "label": "You paid",
+       "value": "-85",
+       "tone": "auto"
+      },
+      {
+       "label": "Prices drop",
+       "value": "-100*drop",
+       "tone": "auto"
+      },
+      {
+       "label": "Tax",
+       "value": "-tax",
+       "tone": "auto"
+      }
+     ],
+     "end_label": "Left for you",
+     "fmt": "$"
+    },
+    "say": [
+     {
+      "when": "round(left)<=0",
+      "text": "The $15 is gone. **The gap is still there because nobody can cash it in.**"
+     },
+     {
+      "when": "taxed and drop==0",
+      "text": "The shares have doubled since the fund bought them, so there's tax. **{left|$} left of your $15.**"
+     },
+     {
+      "when": "drop==0",
+      "text": "On paper it's **a free $15**. But nothing inside has been sold yet."
+     },
+     {
+      "text": "Selling that much at once pushes prices down. **{left|$} left of your $15.**"
+     }
+    ],
+    "task": {
+     "text": "Make the whole $15 disappear.",
+     "done": "round(left)<=0"
+    }
+   },
+   "question": {
+    "prompt": "A fund owns $50 million of shares. The whole fund sells for $40 million, and has for ten years. Your friend says the market must be blind. What's a better explanation?",
+    "choices": [
+     {
+      "text": "Everyone sees the gap. Nobody can easily collect it.",
+      "reply": "Right. You'd have to take over the fund, sell everything without pushing prices down, and pay the tax. If that were easy, someone would have done it years ago.",
+      "correct": true
+     },
+     {
+      "text": "The fund must be about to go broke.",
+      "reply": "A fund that owns $50 million of shares is a long way from broke. The low price comes from how hard it is to get the money out.",
+      "correct": false
+     },
+     {
+      "text": "The shares inside must be worth less than $50 million.",
+      "reply": "Each one has a price you can look up, so the $50 million isn't a guess. What's uncertain is how much of it anyone could turn into cash.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can explain why a fund can sell for less than it owns, and why that isn't free money.",
+   "notes": "His range: most of these funds sell 10, 15 or 20% below what they own; a few sell above. The box is per $100 inside. The tax is invented: the fund paid $50 for shares now worth $100, taxed at 20%, so $10 before any price drop. His first obstacle comes even earlier: the fund's rules may stop you taking control, however much of it you buy. Some funds do open up and the gap closes, slowly. Buying a few pieces gets you what's inside at a discount, with no way to cash in the difference. Proper name for the value inside: net asset value.",
+   "clip": {
+    "video_id": "xu2sngA0lIQ",
+    "start": 356,
+    "end": 510,
+    "title": "Session 28 (of 42): Close Enough - Near Arbitrage"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "This box is 40% off. Who has the key?",
+   "concept_ids": [
+    "concept.arbitrage_strategies"
+   ],
+   "opening": [
+    "In India, many families run their businesses through one company at the top. This **holding company** owns shares in the rest, and often costs 30% to 40% less than they're worth.",
+    "Selling the pieces takes more than half the votes, one per share. In this made-up one, three sisters own 55 of the 100.",
+    "Whatever closes a gap is called a **catalyst**. Buy up the other 45, then find what it really takes."
+   ],
+   "simpler": "You own a food stall with four friends. Someone offers twice what it's worth, but three of you have to say yes. One friend agrees with you. So you buy her part, and now you have two votes. It's still two. What you need is for one of the other three to want the money.",
+   "scene": {
+    "title": "Sell the pieces? 100 shares, 100 votes",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "buy",
+      "label": "Shares you own",
+      "min": 5.0,
+      "max": 45.0,
+      "step": 5.0,
+      "start": 5.0,
+      "fmt": "n"
+     },
+     {
+      "type": "switch",
+      "id": "split",
+      "label": "One sister (10 votes) wants cash",
+      "start": false
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "people",
+     "total": 100,
+     "groups": [
+      {
+       "label": "yours",
+       "count": "buy",
+       "tone": "blue"
+      },
+      {
+       "label": "agree with you",
+       "count": "45-buy+10*split",
+       "tone": "green"
+      },
+      {
+       "label": "{if(split,\"two sisters say no\",\"three sisters say no\")|s}",
+       "count": "55-10*split",
+       "tone": "amber"
+      }
+     ],
+     "icon": "dot"
+    },
+    "say": [
+     {
+      "when": "split and buy>=45",
+      "text": "You own 45, and you still needed her 10. **Money couldn't open it. She could.**"
+     },
+     {
+      "when": "split",
+      "text": "55 to 45, and the pieces get sold. **She had the key**: each $60 you paid becomes $100, before costs."
+     },
+     {
+      "when": "buy>=45",
+      "text": "You've bought every share for sale, and it's still 45 votes to 55. **Money alone can't open it.**"
+     },
+     {
+      "text": "You own {buy}, and the other outsiders agree with you. It's 45 votes to 55. **The sisters say no.**"
+     }
+    ],
+    "task": {
+     "text": "Get more than half the votes for selling the pieces.",
+     "done": "split"
+    }
+   },
+   "question": {
+    "prompt": "Three family companies each sell for 40% less than the shares they own. In which one is the gap likeliest to close?",
+    "choices": [
+     {
+      "text": "Its founder has 55%. Everyone else says sell.",
+      "reply": "They have a good reason, and only 45 votes. His 55 beat them every time. Slide your shares all the way up in the picture, and you'll hit the same wall.",
+      "correct": false
+     },
+     {
+      "text": "One of two brothers needs cash. Each has 30%.",
+      "reply": "Right. His 30 votes and the outsiders' 40 make 70 in every 100. A gap closes when someone with enough votes wants it closed. Prof. Damodaran's example is a founder's children who want their money out.",
+      "correct": true
+     },
+     {
+      "text": "Its founder has 60%, and loves running it.",
+      "reply": "He has the votes to close it tomorrow. He's also the one person who doesn't want to, so it can stay open for as long as he's happy.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can ask who has the votes to close a gap, and whether they want to.",
+   "notes": "The sisters, their votes (25, 20 and 10) and the simple majority are ours. In real life a break-up can need three quarters of the votes, and some families hold shares with extra ones. His figures for Indian holding companies: a median discount of 30 to 40%, the average higher. $60 becoming $100 is a 40% gap closing fully, before the falling prices, tax and fights he warns about. His three ways it pays: the gap shrinks by itself, the family sells the pieces when the children want cash, or an activist, sometimes a relative, forces it. 'It's very difficult for an outsider to do it', he says, but an insider can. While a gap stays open it pays nothing extra, so a small one with a date can beat a big one without.",
+   "clip": {
+    "video_id": "xu2sngA0lIQ",
+    "start": 755,
+    "end": 853,
+    "title": "Session 28 (of 42): Close Enough - Near Arbitrage"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Why is the whole worth less than its parts?",
+   "text": "Why do holding companies sell so cheaply? Prof. Damodaran lists six possible reasons. The market may have it wrong. One company in the group may be in trouble and scare people away. The group may be badly run, hard to value or taxed more. Or the family is in charge for good, and outsiders can't change a thing.",
+   "clip": {
+    "video_id": "xu2sngA0lIQ",
+    "start": 671,
+    "end": 772,
+    "title": "Session 28 (of 42): Close Enough - Near Arbitrage"
+   }
+  },
+  {
+   "title": "The cheapest funds tend to recover",
+   "text": "A study followed closed-end funds over time. The ones with the biggest gaps usually saw them shrink, and the ones with the smallest saw them grow. So some investors buy the first kind and bet against the second. Prof. Damodaran is clear that this is an investment like any other. It has nothing to do with arbitrage.",
+   "clip": {
+    "video_id": "xu2sngA0lIQ",
+    "start": 511,
+    "end": 557,
+    "title": "Session 28 (of 42): Close Enough - Near Arbitrage"
+   }
+  },
+  {
+   "title": "A loan you can swap for shares",
+   "text": "Some companies borrow with a twist: later on, the lender can swap the loan for shares. That's a convertible bond. Its price should fit with two others, the company's plain loans and its shares. When it doesn't, traders buy the cheap side and sell the other. Prof. Damodaran calls it messy. Many of these companies have no plain loans to compare with.",
+   "clip": {
+    "video_id": "xu2sngA0lIQ",
+    "start": 885,
+    "end": 949,
+    "title": "Session 28 (of 42): Close Enough - Near Arbitrage"
+   }
+  },
+  {
+   "title": "This is a game for giants",
+   "text": "Many of these trades live on small price differences, so it takes a huge amount of money to make them worth the trouble. With $100,000 or even $1 million, Prof. Damodaran says, it won't work for you. The big players can also do something you can't. They can lean on a company until the gap closes.",
+   "clip": {
+    "video_id": "xu2sngA0lIQ",
+    "start": 1002,
+    "end": 1056,
+    "title": "Session 28 (of 42): Close Enough - Near Arbitrage"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A share trades in London in pounds and in New York in dollars, and tonight the two prices don't match. Which of these would stop you from making a sure profit?",
+   "choices": [
+    {
+     "text": "The share is listed in more than one country.",
+     "reply": "That's what makes a gap possible in the first place. Many big companies trade in several countries at once.",
+     "correct": false
+    },
+    {
+     "text": "One of the two markets is closed for the night.",
+     "reply": "Right. For a sure profit, you have to buy and sell at the same moment. If you buy now and sell tomorrow, the price can move while you sleep.",
+     "correct": true
+    },
+    {
+     "text": "The two prices are in different currencies.",
+     "reply": "That adds a step. As long as you can change pounds for dollars straight away, the gap is still yours.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "An Indian company's shares cost more in New York than at home. A trader is betting that the gap will close. What does she do?",
+   "choices": [
+    {
+     "text": "She buys in both places, to be safe.",
+     "reply": "Then she owns two pieces of one company. If the gap closed, one could gain while the other lost. She needs to be on opposite sides of it.",
+     "correct": false
+    },
+    {
+     "text": "She buys in India and sells in New York.",
+     "reply": "Right. She buys the cheap one, sells the expensive one, and gains if the two meet. The danger is that they never do.",
+     "correct": true
+    },
+    {
+     "text": "She buys in New York, where the price is stronger.",
+     "reply": "A high price can look like a strong one. But if the gap closes, the New York price is the one with further to fall.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "An empty hotel is for sale at $1.7 million. Split into apartments and sold one by one, it might bring $2 million. What should you find out first?",
+   "choices": [
+    {
+     "text": "Whether hotel prices are going up this year",
+     "reply": "That's useful for any buyer. But this deal rests on the gap between the whole and its parts, and the gap only counts if you can get at it.",
+     "correct": false
+    },
+    {
+     "text": "What it would cost to split it up and sell it all",
+     "reply": "Right. The $300,000 only exists after the building work, the fees, the tax and the months of selling. The owner has probably done the same math.",
+     "correct": true
+    },
+    {
+     "text": "How many rooms there are",
+     "reply": "You'd want to know. It's a small piece of a bigger question, though: after all the costs, is any of the $300,000 left?",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A friend finds a fund selling for 15% less than the shares it owns. \"I'll buy $1,000 worth,\" he says, \"and the 15% is mine.\" When would he get it?",
+   "choices": [
+    {
+     "text": "At the end of the year, when the fund pays out",
+     "reply": "It may pay him his part of the dividends. It doesn't hand over the shares inside, and those are where the 15% is.",
+     "correct": false
+    },
+    {
+     "text": "Only if the gap closes, and he can't make it",
+     "reply": "Right. He'd own a small piece of a box he isn't allowed to open. The gap might shrink, or stay, or get wider.",
+     "correct": true
+    },
+    {
+     "text": "Straight away, because he bought below value",
+     "reply": "He did pay less than the shares inside are worth. But he can only sell his piece for what others will pay, and they want 15% off too.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Fund A sells for 10% less than what's inside, and it'll hand everything to its owners next month. Fund B sells for 30% less and has no plans to change. Which gap is likelier to pay you soon?",
+   "choices": [
+    {
+     "text": "B's, because it's three times as big",
+     "reply": "It's bigger, and if it closed tomorrow you'd do better with B. But nothing is pushing it to close.",
+     "correct": false
+    },
+    {
+     "text": "A's, because something is about to close it",
+     "reply": "Right. A small gap with a date on it can beat a big one without. B might pay more one day. You'd be waiting for a reason that hasn't turned up yet.",
+     "correct": true
+    },
+    {
+     "text": "Neither, because gaps like these never close",
+     "reply": "Many last for years, so it's fair to be doubtful. But A is handing back what's inside, and that closes its gap for certain.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

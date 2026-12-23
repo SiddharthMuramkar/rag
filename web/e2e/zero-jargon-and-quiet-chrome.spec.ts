@@ -1,20 +1,24 @@
 /**
- * Zero jargon, zero "Studio" copy, and quiet chrome across every learner-facing route:
- * - Signed out: /, /curriculum, /how-it-works, /login, /privacy, /terms, and /learn/beta gate.
- * - Signed in: /, /curriculum, /how-it-works, /learn, /learn/[sessionId] (with StepPopover,
- *   SyllabusDrawer, SourcesSheet, ConceptSheet, Account menu), /learn/beta (Guided + Valuation
- *   guide + Full workbook model), /test/[assessmentId] (in-progress + result), /progress,
- *   /history, /privacy, /terms.
+ * Plain words and a quiet header on every page a learner can open: signed out, signed in, through a whole lesson and a
+ * talk with the tutor, and in a short test and its result.
  */
-import { MAP_COPY } from "../src/copy/map";
-import { HISTORY_COPY, PROGRESS_COPY } from "../src/copy/progress";
-import { CONCEPT_SHEET, LESSON_PAGE } from "../src/copy/lesson";
+import { COURSES_PAGE, HOME } from "../src/copy/landing";
+import { HISTORY } from "../src/copy/history";
+import { LESSONS } from "../src/copy/lessons";
+import { PROGRESS } from "../src/copy/progress";
+import { PLAYER } from "../src/copy/player";
+import { VALUE } from "../src/copy/value";
+import { WORKBOOK } from "../src/copy/workbook";
 import {
+  STEPS,
+  answerStep,
   completeTest,
   createAttempt,
   expect,
+  expectWrapUp,
   firstLessonIds,
-  lessonPath,
+  goOn,
+  openLesson,
   orderedLessons,
   resetLearner,
   test,
@@ -34,7 +38,10 @@ type Page = E2EFixtures["signedInPage"];
 type Locator = ReturnType<Page["locator"]>;
 
 /** Public pages with a header that a signed-out visitor can open. */
-const SIGNED_OUT_PAGES = ["/", "/curriculum", "/how-it-works", "/login", "/privacy", "/terms"] as const;
+const SIGNED_OUT_PAGES = ["/", "/curriculum", "/login", "/privacy", "/terms"] as const;
+
+/** Privacy has to say who signs people in and what the browser keeps, by the names they really have. */
+const namedOn = (path: string): string[] => (path === "/privacy" ? ["workos", "ragbot"] : []);
 
 interface AppPage {
   path: string;
@@ -48,54 +55,33 @@ interface AppPage {
 const firstHeading = (page: Page) => page.locator("h1").first();
 
 const SIGNED_IN_PAGES: readonly AppPage[] = [
-  {
-    path: "/",
-    heading: /Understand money,?\s*business, and value\./i,
-    settled: (page) => page.getByRole("tablist", { name: "Preview chapters" }),
-    content: (page) => page.getByRole("tablist", { name: "Preview chapters" }),
-  },
-  {
-    path: "/curriculum",
-    heading: /Seven courses, in order/i,
-    settled: (page) => page.getByRole("searchbox", { name: "Search courses and lesson topics" }),
-    content: (page) => page.locator('article[data-testid^="syllabus-course-"]').first(),
-  },
-  {
-    path: "/how-it-works",
-    heading: /Your clinic made a profit\. Where did the cash go\?/i,
-    settled: (page) => page.getByRole("radio", { name: "This month" }),
-    content: (page) => page.getByRole("radio", { name: "This month" }),
-  },
+  { path: "/", heading: HOME.title.join(" "), settled: firstHeading, content: firstHeading },
+  { path: "/curriculum", heading: COURSES_PAGE.title(163), settled: firstHeading, content: firstHeading },
   {
     path: "/learn",
-    heading: "Your course journey",
-    settled: (page) => page.getByTestId("journey-summary"),
-    content: (page) => page.getByTestId("journey-primary-cta"),
+    heading: LESSONS.heading,
+    settled: (page) => page.locator(".now .scene"),
+    content: (page) => page.locator(".now .pl-go"),
   },
-  {
-    path: "/map",
-    heading: MAP_COPY.title,
-    settled: (page) => page.getByTestId("map-summary"),
-    content: (page) => page.locator('[data-widget="ConceptMap"]'),
-  },
+  ...[1, 2, 3, 4].map((step) => ({
+    path: `/value?step=${step}`,
+    heading: VALUE.title,
+    settled: (page: Page) => page.getByRole("heading", { level: 2, name: VALUE.titles[step - 1] }),
+    content: (page: Page) => page.locator(".value-picture .scene"),
+  })),
+  { path: "/value?own=1", heading: VALUE.title, settled: (page) => page.locator(".ask"), content: (page) => page.locator(".ask") },
+  { path: "/value/full", heading: WORKBOOK.title, settled: firstHeading, content: firstHeading },
   {
     path: "/progress",
-    heading: "Your progress",
-    settled: (page) => page.getByTestId("progress-know"),
-    content: (page) => page.getByTestId("progress-know"),
+    heading: PROGRESS.title,
+    settled: (page) => page.locator(".first-lines, .can-lesson").first(),
+    content: (page) => page.locator(".first-lines"),
   },
   {
     path: "/history",
-    heading: "History",
-    settled: (page) => {
-      const main = page.locator("#main-content");
-      return main
-        .getByRole("link", { name: HISTORY_COPY.progressLink, exact: true })
-        .or(main.getByRole("link", { name: HISTORY_COPY.signIn, exact: true }))
-        .or(main.getByRole("alert"));
-    },
-    content: (page) =>
-      page.locator("#main-content").getByRole("link", { name: HISTORY_COPY.progressLink, exact: true }),
+    heading: HISTORY.title,
+    settled: (page) => page.locator("#main-content").getByText(HISTORY.empty),
+    content: (page) => page.locator("#main-content").getByRole("link", { name: HISTORY.now }),
   },
   { path: "/privacy", heading: /privacy/i, settled: firstHeading, content: firstHeading },
   { path: "/terms", heading: /terms/i, settled: firstHeading, content: firstHeading },
@@ -113,38 +99,23 @@ async function expectNoStudioCopy(page: Page, label: string): Promise<void> {
 
 /** Loading states that must be gone before a scan, so the scan sees the settled page. */
 async function expectSettled(page: Page): Promise<void> {
-  await expect(page.getByTestId("lessons-loading")).toHaveCount(0);
   for (const loading of [
-    MAP_COPY.loading,
-    PROGRESS_COPY.loading,
-    HISTORY_COPY.loading,
-    LESSON_PAGE.opening,
+    LESSONS.finding,
+    PROGRESS.loading,
+    HISTORY.loading,
   ]) {
     await expect(page.getByRole("status").filter({ hasText: loading })).toHaveCount(0);
   }
 }
 
 /** Scans the page with the Account menu open, then closes it with Escape. */
-async function scanWithAccountMenu(page: Page, label: string): Promise<void> {
+async function scanWithAccountMenu(page: Page, label: string, allow: readonly string[] = []): Promise<void> {
   await openAccountMenu(page);
-  await expectNoJargon(page, `${label} + Account menu`);
+  await expectNoJargon(page, `${label} + Account menu`, allow);
   await expectNoStudioCopy(page, `${label} + Account menu`);
   await expectNoIdentityInHeader(page, `${label} + Account menu`);
   await expectNoDevLinks(page, `${label} + Account menu`);
   await closeAccountMenu(page);
-}
-
-/** First term chip in the lesson; continues the lesson (bounded) until the tutor shows one. */
-async function firstTermChip(page: Page): Promise<Locator> {
-  const chips = page.getByTestId("term-chip");
-  const messages = page.getByTestId("tutor-message");
-  for (let turn = 0; turn < 6 && (await chips.count()) === 0; turn += 1) {
-    const before = await messages.count();
-    await page.getByTestId("continue-button").click();
-    await expect(messages).toHaveCount(before + 1);
-  }
-  await expect(chips.first(), "a term chip within the first lesson steps").toBeVisible();
-  return chips.first();
 }
 
 test.describe("zero jargon, zero Studio copy, and quiet chrome", () => {
@@ -155,20 +126,10 @@ test.describe("zero jargon, zero Studio copy, and quiet chrome", () => {
         expect(res?.status(), `${path} status`).toBe(200);
         await expect(page.locator("h1").first()).toBeVisible();
         await expectQuietHeader(page, { signedIn: false, label: `signed out ${path}` });
-        await expectNoJargon(page, `signed out ${path}`);
+        await expectNoJargon(page, `signed out ${path}`, namedOn(path));
         await expectNoStudioCopy(page, `signed out ${path}`);
       });
     }
-
-    await test.step("/learn/beta offline workbench", async () => {
-      const res = await page.goto("/learn/beta");
-      expect(res?.status(), "/learn/beta status").toBe(200);
-      await expect(page.getByRole("heading", { level: 1, name: "Value a business" })).toBeVisible();
-      await expectQuietHeader(page, { signedIn: false, label: "offline /learn/beta" });
-      await expectNoJargon(page, "offline /learn/beta");
-      await expectNoStudioCopy(page, "offline /learn/beta");
-      await expectNoDevLinks(page, "offline /learn/beta");
-    });
   });
 
   for (const app of SIGNED_IN_PAGES) {
@@ -182,114 +143,34 @@ test.describe("zero jargon, zero Studio copy, and quiet chrome", () => {
       await expect(app.settled(signedInPage).first()).toBeVisible();
       await expectSettled(signedInPage);
       await expectQuietHeader(signedInPage, { signedIn: true, label: `signed in ${app.path}` });
-      await expectNoJargon(signedInPage, `signed in ${app.path}`);
+      await expectNoJargon(signedInPage, `signed in ${app.path}`, namedOn(app.path));
       await expectNoStudioCopy(signedInPage, `signed in ${app.path}`);
-      await scanWithAccountMenu(signedInPage, `signed in ${app.path}`);
+      await scanWithAccountMenu(signedInPage, `signed in ${app.path}`, namedOn(app.path));
       await expect(app.content(signedInPage), `${app.path} content for a signed-in learner`).toBeVisible();
     });
   }
 
-  test("lesson workspace, SyllabusDrawer, StepPopover, SourcesSheet, and ConceptSheet use plain words", async ({
+  test("a lesson uses plain words from its first step to its last page, and in a talk with the tutor", async ({
     signedInPage,
   }) => {
     resetLearner();
     const [firstLesson] = firstLessonIds(1);
-    const res = await signedInPage.goto(lessonPath(firstLesson));
-    expect(res?.status()).toBe(200);
-    await expect(signedInPage.getByTestId("tutor-message").first()).toBeVisible();
-    const stepPill = signedInPage.getByTestId("step-pill");
-    await expect(stepPill).toBeVisible();
-    await expectSettled(signedInPage);
-
+    const scan = async (label: string) => {
+      await expectNoJargon(signedInPage, label);
+      await expectNoStudioCopy(signedInPage, label);
+      await expectNoDevLinks(signedInPage, label);
+    };
+    await openLesson(signedInPage, firstLesson);
     await expectQuietHeader(signedInPage, { signedIn: true, label: "lesson" });
-    await expectNoJargon(signedInPage, "lesson");
-    await expectNoStudioCopy(signedInPage, "lesson");
-
-    await test.step("syllabus drawer", async () => {
-      const breadcrumb = signedInPage.getByTestId("lesson-breadcrumb-trigger");
-      await breadcrumb.click();
-      const drawer = signedInPage.getByRole("dialog", { name: "Course syllabus" });
-      await expect(drawer).toBeVisible();
-      await expectNoJargon(signedInPage, "lesson + syllabus drawer");
-      await expectNoStudioCopy(signedInPage, "lesson + syllabus drawer");
-      await expectNoDevLinks(signedInPage, "lesson + syllabus drawer");
-      await signedInPage.keyboard.press("Escape");
-      await expect(drawer).toBeHidden();
-    });
-
-    await test.step("step list", async () => {
-      await stepPill.click();
-      const popover = signedInPage.getByTestId("step-popover");
-      await expect(popover).toBeVisible();
-      await expect(stepPill).toHaveAttribute("aria-expanded", "true");
-      await expectNoJargon(signedInPage, "lesson + step list");
-      await expectNoStudioCopy(signedInPage, "lesson + step list");
-      await expectNoDevLinks(signedInPage, "lesson + step list");
-      await signedInPage.keyboard.press("Escape");
-      await expect(popover).toHaveCount(0);
-    });
-
-    await test.step("sources sheet (when citations are present)", async () => {
-      const sourcesTrigger = signedInPage.getByTestId("sources-trigger");
-      if ((await sourcesTrigger.count()) > 0 && (await sourcesTrigger.isVisible())) {
-        await sourcesTrigger.click();
-        const sheet = signedInPage.locator("#evidence-drawer");
-        await expect(sheet).toBeVisible();
-        await expectNoJargon(signedInPage, "lesson + sources sheet");
-        await expectNoStudioCopy(signedInPage, "lesson + sources sheet");
-        await expectNoDevLinks(signedInPage, "lesson + sources sheet");
-        await signedInPage.keyboard.press("Escape");
-        await expect(sheet).toBeHidden();
-      }
-    });
-
-    await test.step("concept sheet", async () => {
-      await (await firstTermChip(signedInPage)).click();
-      const sheet = signedInPage.getByTestId("concept-sheet");
-      await expect(sheet).toBeVisible();
-      await expect(sheet.getByRole("status").filter({ hasText: CONCEPT_SHEET.loading })).toHaveCount(0);
-      await expect(sheet.getByRole("alert")).toHaveCount(0);
-      await expectNoJargon(signedInPage, "lesson + concept sheet");
-      await expectNoStudioCopy(signedInPage, "lesson + concept sheet");
-      await expectNoDevLinks(signedInPage, "lesson + concept sheet");
-      await signedInPage.keyboard.press("Escape");
-      await expect(sheet).toHaveCount(0);
-    });
-
-    await test.step("Account menu", async () => {
-      await expectQuietHeader(signedInPage, { signedIn: true, label: "lesson after a few steps" });
-      await scanWithAccountMenu(signedInPage, "lesson");
-    });
-  });
-
-  test("signed in /learn/beta (guided, valuation guide, full workbook) uses plain words and zero Studio copy", async ({
-    signedInPage,
-  }) => {
-    resetLearner();
-    const res = await signedInPage.goto("/learn/beta");
-    expect(res?.status()).toBe(200);
-    await expect(signedInPage.getByRole("heading", { level: 1, name: "Value a business" })).toBeVisible();
-    await expectQuietHeader(signedInPage, { signedIn: true, label: "signed in /learn/beta guided" });
-    await expectNoJargon(signedInPage, "signed in /learn/beta guided");
-    await expectNoStudioCopy(signedInPage, "signed in /learn/beta guided");
-
-    // Step 4 -> Valuation guide slide-over
-    await signedInPage.getByRole("list", { name: "Valuation steps" }).getByRole("button", { name: /Estimate a value/ }).click();
-    await signedInPage.getByRole("button", { name: "Valuation guide" }).click();
-    const guide = signedInPage.getByRole("dialog", { name: /Valuation guide/i });
-    await expect(guide).toBeVisible();
-    await expectNoJargon(signedInPage, "/learn/beta valuation guide");
-    await expectNoStudioCopy(signedInPage, "/learn/beta valuation guide");
-    await expectNoDevLinks(signedInPage, "/learn/beta valuation guide");
-    await signedInPage.keyboard.press("Escape");
-    await expect(guide).toBeHidden();
-
-    // Switch to Full workbook model
-    await signedInPage.getByRole("button", { name: "Full workbook model" }).click();
-    await expect(signedInPage.getByRole("heading", { level: 1, name: "FCFF Intrinsic Valuator" })).toBeVisible();
-    await expectNoJargon(signedInPage, "/learn/beta full workbook");
-    await expectNoStudioCopy(signedInPage, "/learn/beta full workbook");
-    await scanWithAccountMenu(signedInPage, "/learn/beta");
+    await signedInPage.getByRole("button", { name: PLAYER.simpler, exact: true }).click();
+    for (const step of STEPS) {
+      await answerStep(signedInPage, firstLesson, step, "wrong");
+      await scan(`lesson step ${step}`);
+      await goOn(signedInPage);
+    }
+    await expectWrapUp(signedInPage);
+    await scan("the last page of a lesson");
+    await scanWithAccountMenu(signedInPage, "lesson");
   });
 
   test("short test in progress and result view use plain words and zero Studio copy", async ({

@@ -1,0 +1,32 @@
+/* The account button and its menu, the same on every page. The menu has class "pl" itself, because a few pages that
+   show it aren't on the shared look yet. */
+.account { position: relative; display: inline-flex; flex: none; }
+.account-button { position: relative; display: grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 13px; font-weight: 640; line-height: 1; color: var(--ink); background: color-mix(in oklab, var(--ink) 11%, transparent); transition: background .16s; }
+button.account-button { cursor: pointer; }
+/* Small to look at, big enough to press. */
+button.account-button::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; }
+@media (hover: hover) { button.account-button:hover { background: color-mix(in oklab, var(--ink) 19%, transparent); } }
+button.account-button[aria-expanded="true"] { color: var(--canvas); background: var(--ink); }
+
+.pl.account-menu { position: absolute; right: 0; top: calc(100% + 11px); z-index: 50; width: 276px; max-width: calc(100vw - 20px); padding: 8px; border-radius: 20px; text-align: left; background: var(--pl-card); box-shadow: 0 0 0 1px var(--pl-line), 0 26px 60px -22px rgb(0 0 0 / .42); animation: pl-in .2s var(--ease-out-expo) both; }
+.account-who { padding: 9px 12px 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.account-who b { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 16px; font-weight: 640; letter-spacing: -.012em; color: var(--ink); }
+.account-light { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 6px; padding: 3px; border-radius: 15px; background: var(--pl-soft); }
+.account-light button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: 12px; font-size: 15px; font-weight: 560; color: var(--ink-2); cursor: pointer; }
+.account-light button:hover { color: var(--ink); }
+.account-light [aria-checked="true"] { color: var(--ink); background: var(--pl-card); box-shadow: 0 0 0 1px var(--pl-line), 0 3px 9px -4px rgb(0 0 0 / .3); }
+html.dark .account-light [aria-checked="true"], html[data-theme="dark"] .account-light [aria-checked="true"] { background: color-mix(in oklab, #fff 14%, var(--pl-card)); }
+.account-menu > [data-apart] { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--pl-line); }
+
+.account-line { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 12px; font-size: 15px; line-height: 1.35; text-align: left; color: var(--ink); cursor: pointer; }
+@media (hover: hover) { :is(.account-line:not(:disabled), .account-in):hover { background: color-mix(in oklab, var(--ink) 7%, transparent); } }
+.account-line:disabled { opacity: .5; cursor: default; }
+.account-line[data-tone="danger"] { color: var(--fin-risk-ink); }
+.account-line > span, .account-line > svg { flex: none; color: var(--ink-2); }
+.account-line b { flex: 1; min-width: 0; font-weight: 560; }
+.account-line small { display: block; font-size: 13.5px; font-weight: 420; color: var(--muted); }
+
+.account-in { display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 15px; font-weight: 580; white-space: nowrap; color: var(--ink); }
+.account-row { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 44px; font-size: 15px; }
+.account-row > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 580; }
+.account-row .account-line { width: auto; }

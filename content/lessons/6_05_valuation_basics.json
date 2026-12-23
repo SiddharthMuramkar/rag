@@ -1,0 +1,521 @@
+{
+ "session_id": "session.6_05_valuation_basics",
+ "steps": [
+  {
+   "step": 1,
+   "title": "The campsite next door sold for $200,000. So what?",
+   "concept_ids": [
+    "concept.value_vs_price"
+   ],
+   "opening": [
+    "A small campsite is for sale. You could work out what it'll earn you. Or you could look at the one next door, which sold for $200,000, and offer the same.",
+    "What a thing will bring you is its **value**. What people pay for things like it is its **price**. They answer different questions, and they move for different reasons. Which of these facts is about the campsite, and which is about the crowd?"
+   ],
+   "simpler": "It's raining, and the shop at the trailhead wants $20 for a poncho. Everyone's buying. How much it'll help you depends on how far you'll walk and how wet you'd get. The $20 only tells you how long the line is. On a dry day the same poncho costs $5, and it keeps off the same rain.",
+   "scene": {
+    "title": "A campsite is for sale. What does each fact tell you?",
+    "controls": [],
+    "values": [],
+    "view": {
+     "kind": "sort",
+     "buckets": [
+      {
+       "id": "worth",
+       "label": "What it's worth",
+       "hint": "What it'll bring you",
+       "tone": "blue"
+      },
+      {
+       "id": "sells",
+       "label": "What it sells for",
+       "hint": "What people will pay",
+       "tone": "amber"
+      }
+     ],
+     "cards": [
+      {
+       "text": "It makes $10,000 a year.",
+       "bucket": "worth",
+       "why": "That's money that would come to you."
+      },
+      {
+       "text": "Its neighbor sold for $200,000.",
+       "bucket": "sells",
+       "why": "It's someone else's deal. It earns you nothing."
+      },
+      {
+       "text": "Buying one costs more each year.",
+       "bucket": "sells",
+       "why": "Buyers pay more. It brings no extra campers."
+      },
+      {
+       "text": "It gets busier every year.",
+       "bucket": "worth",
+       "why": "More campers, more money. Growth counts."
+      },
+      {
+       "text": "Everyone wants a campsite.",
+       "bucket": "sells",
+       "why": "The mood has changed. The campsite hasn't."
+      },
+      {
+       "text": "It floods in some years.",
+       "bucket": "worth",
+       "why": "Money you can't count on is worth less."
+      }
+     ]
+    },
+    "say": [
+     {
+      "text": "**Value** comes from the money, how it grows and how sure it is. **Price** comes from other people."
+     }
+    ]
+   },
+   "question": {
+    "prompt": "You own a hiking shop, and it earns the same as last year. Now three shops like it have sold for twice what you thought yours was worth. What has changed?",
+    "choices": [
+     {
+      "text": "What you could sell it for",
+      "reply": "Right. The price has moved and the value hasn't. If you plan to keep the shop, nothing is different. If you've been thinking of selling, this could be a good moment.",
+      "correct": true
+     },
+     {
+      "text": "What it's worth to you if you keep it",
+      "reply": "It feels richer. But if you keep it, it'll bring you the same money as before, and that's what it's worth to you.",
+      "correct": false
+     },
+     {
+      "text": "Nothing at all",
+      "reply": "Nothing has changed inside your shop. But those sales tell you what buyers are paying right now, and that matters if you ever want to sell.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell whether someone is talking about what a thing is worth or what it sells for.",
+   "notes": "The campsite is invented. His slide sorts the same way. Value is driven by the cash a business makes, growth in that cash, and how good that growth is. Price is driven by mood, momentum and stories people tell. If you put a number on something by looking at what similar things sell for, he says you've priced it, and you haven't valued it. His picture has a gap between the two. An investor asks: is there a gap, will it close, and what will close it? Fundamentals do move prices as well; mood moves them on top of that. What it'll earn you, worked out as one number, is called intrinsic value, and that's the next step.",
+   "clip": {
+    "video_id": "coS6TXtKfV0",
+    "start": 29,
+    "end": 90,
+    "title": "Session 5 (of 42): Valuation - The Basics"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Would you pay $100,000 for ten years of $10,000?",
+   "concept_ids": [
+    "concept.intrinsic_value_foundation"
+   ],
+   "opening": [
+    "A quiet campsite makes $10,000 a year. Would you pay $100,000 today to run it for ten years?",
+    "You'd be swapping cash now for money that comes later, or never. So it counts for less. Another campsite, by the river, is growing, but it floods.",
+    "What's left after delay and doubt is a campsite's **intrinsic value**. Three things decide it: the money, its growth and how sure it is."
+   ],
+   "simpler": "A friend will give you berries from his patch every weekend this summer, if you give him some cheese now. How much cheese? It depends how many berries there are, whether the patch is spreading, and whether the bears will get there first. A big patch with bears could be worth less than a small one without.",
+   "scene": {
+    "title": "Ten years of money from two campsites",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "grow",
+      "label": "How fast the river one grows each year",
+      "min": 0.0,
+      "max": 0.14,
+      "step": 0.01,
+      "start": 0.1,
+      "fmt": "%"
+     },
+     {
+      "type": "slider",
+      "id": "want",
+      "label": "Gain you'd want each year, for its risk",
+      "min": 0.08,
+      "max": 0.2,
+      "step": 0.01,
+      "start": 0.08,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "quiet",
+      "formula": "round(growing(10000,0,0.08,10))"
+     },
+     {
+      "id": "river",
+      "formula": "round(growing(10000,grow,want,10))"
+     },
+     {
+      "id": "all",
+      "formula": "round(sum(each(i,1,10,10000*(1+grow)^(i-1))))"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "The quiet one",
+       "parts": [
+        {
+         "label": "Delay and doubt",
+         "value": "100000-quiet",
+         "tone": "slate"
+        },
+        {
+         "label": "Worth today",
+         "value": "quiet",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "By the river",
+       "parts": [
+        {
+         "label": "Delay and doubt",
+         "value": "all-river",
+         "tone": "slate"
+        },
+        {
+         "label": "Worth today",
+         "value": "river",
+         "tone": "blue"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "grow==0 and want==0.08",
+      "text": "No growth and no extra worry. It's the quiet one all over again, worth **$67,101**."
+     },
+     {
+      "when": "want==0.08",
+      "text": "You'd want 8% a year from either, so the one that grows is worth **{river-quiet|$} more** today."
+     },
+     {
+      "when": "grow>=0.1 and river<quiet",
+      "text": "It brings in {all-100000|$} more over ten years, and **it's worth less today**. The risk ate the growth."
+     },
+     {
+      "when": "grow==0",
+      "text": "The same $100,000 as the quiet one, and more to worry about. So it's worth **{quiet-river|$} less**."
+     },
+     {
+      "when": "river<quiet",
+      "text": "Its growth doesn't make up for the extra worry. It's worth **{quiet-river|$} less** than the quiet one."
+     },
+     {
+      "text": "With those floods you'd want {want|%} a year. It's still worth **{river-quiet|$} more** than the quiet one."
+     }
+    ],
+    "task": {
+     "text": "Make the river one worth less than the quiet one, without slowing its growth.",
+     "done": "grow>=0.1 and river<quiet"
+    }
+   },
+   "question": {
+    "prompt": "A café and a surf school each made $30,000 this year. The café's earnings hardly change. The surf school could double, or lose its beach to storms. Someone says the surf school is worth more, because it's growing. What would you ask?",
+    "choices": [
+     {
+      "text": "How sure is that growth?",
+      "reply": "Right. Growth adds value, and doubt takes it away. If the beach could go, you'd count those later years for much less. The dull café might be worth more.",
+      "correct": true
+     },
+     {
+      "text": "How big could it get?",
+      "reply": "It's the exciting question, and it covers half of it. A big number that might never come counts for less. Push the second slider up in the picture and watch the blue part shrink.",
+      "correct": false
+     },
+     {
+      "text": "What did the last surf school sell for?",
+      "reply": "That tells you what someone paid. It won't tell you what this school will earn, or how sure that is, and those decide what it's worth.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can name the three things that decide what a business is worth.",
+   "notes": "Invented numbers. The quiet one: ten payments of $10,000, worth $67,101 today if you'd want 8% a year. The river one, growing 10% a year, brings in $159,374: worth $100,702 at 8% and $65,772 at 17%. They're level at 16.5%. The yearly return you'd want is his discount rate: the riskier the money, the higher it is, and the later years fade the most. The method is called discounted cash flow valuation. He asks four questions: what does it earn now, what will growth add, how risky is it, and when will it settle down? A company can go on for ever, so he picks a year when growth settles and puts one number on everything after it, the terminal value. These leases end after ten years, so they don't need one.",
+   "clip": {
+    "video_id": "coS6TXtKfV0",
+    "start": 90,
+    "end": 130,
+    "title": "Session 5 (of 42): Valuation - The Basics"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Twitter had no profit. People paid $45 a share anyway.",
+   "concept_ids": [
+    "concept.value_vs_price",
+    "concept.intrinsic_value_foundation"
+   ],
+   "opening": [
+    "In October 2013, Twitter was about to sell its shares to the public for the first time. It was losing money. So what was it worth?",
+    "Prof. Damodaran worked out what it might earn one day, and got about $10 billion. The crowd had a shortcut. Companies like it sold for about $100 a user.",
+    "Judging by the neighbors is called **pricing**. Slide what the crowd pays, and compare."
+   ],
+   "simpler": "You want to sell your old canoe, and you've no idea what to ask. So you look at the notice board. Canoes there go for about $150 a seat. Yours has three seats, so you write $450. You haven't asked how many dry trips it has left in it. You've only asked what canoes go for.",
+   "scene": {
+    "title": "What was Twitter worth in late 2013?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "user",
+      "label": "What the crowd pays for each user",
+      "min": 20.0,
+      "max": 160.0,
+      "step": 4.0,
+      "start": 100.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "priced",
+      "formula": "237e6*user"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Priced by its users",
+       "value": "237e6*user",
+       "tone": "amber",
+       "note": "237 million of them"
+      },
+      {
+       "label": "The professor's value",
+       "value": "10.4e9",
+       "tone": "blue",
+       "note": "$18 a share"
+      },
+      {
+       "label": "What the crowd paid",
+       "value": "26.2e9",
+       "tone": "slate",
+       "note": "at $45 a share"
+      }
+     ],
+     "fmt": "$big",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "user==100",
+      "text": "At the going rate of $100 a user, Twitter comes to **{priced|$big}**. That's close to what the crowd paid."
+     },
+     {
+      "when": "abs(user-44)<2",
+      "text": "The two match at about $44 a user. **The going rate was more than twice that.**"
+     },
+     {
+      "when": "user<44",
+      "text": "If the crowd cooled to {user|$} a user, Twitter would sell for **less than the professor thinks it's worth**."
+     },
+     {
+      "when": "user>100",
+      "text": "In an even better mood, the crowd would pay **{priced|$big}**. Twitter itself hasn't changed."
+     },
+     {
+      "text": "At {user|$} a user it's priced at {priced|$big}. The professor's value stays put, because **it ignores the mood**."
+     }
+    ],
+    "task": {
+     "text": "Find the price per user that matches the professor's value.",
+     "done": "abs(user-44)<2"
+    }
+   },
+   "question": {
+    "prompt": "Weather apps sell for about $50 a user. One is for sale at $30 a user, and your friend calls it a bargain. What has he left out?",
+    "choices": [
+     {
+      "text": "What other kinds of app sell for",
+      "reply": "That would give him more price tags, and he has plenty. The whole row could be overpriced. He still hasn't asked what this app will earn for whoever buys it.",
+      "correct": false
+     },
+     {
+      "text": "What the users will ever bring in",
+      "reply": "Right. He's compared one price tag with the others, and they could all be too high. If the users never pay for anything, even $30 is a lot. It's cheaper than its neighbors, and that's all he knows.",
+      "correct": true
+     },
+     {
+      "text": "How many users the app has",
+      "reply": "He'd need that to work out the bill. It won't tell him whether $30 is a good price for each one. In the picture, Twitter's 237 million users never changed, and its price tag went all over the place.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can price something by its neighbors, and say what that leaves out.",
+   "notes": "His valuation of October 27, 2013: $9.7 billion for the business, plus cash and the money being raised, less debt and options, is $10.4 billion, or $17.84 for each of 582.46 million shares. Past year: $534 million of sales and a $135 million loss. 237 million users x $100, the median for similar companies, is $23.7 billion (he says 24). It opened at $45: x 582.46 million, that's $26.2 billion. His value works out at $44 a user. Strictly, $100 a user prices the business before cash and debt; on that footing his figure is $9.7 billion, or $41 a user. He tried profit, book value and sales first, and users explained prices best. Does that make sense? 'Doesn't have to,' he says. Three steps: pick a measure, find similar companies, explain the differences.",
+   "clip": {
+    "video_id": "coS6TXtKfV0",
+    "start": 1278,
+    "end": 1348,
+    "title": "Session 5 (of 42): Valuation - The Basics"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "What happened to Twitter's price",
+   "text": "Prof. Damodaran thought it was worth about $18 a share. On the first day it opened at $45, and later it went up to $75. Eventually it came back down to $18. He doesn't call that a win. His point is that you shouldn't expect the market to agree with you, because mood can take a price anywhere.",
+   "clip": {
+    "video_id": "coS6TXtKfV0",
+    "start": 989,
+    "end": 1015,
+    "title": "Session 5 (of 42): Valuation - The Basics"
+   }
+  },
+  {
+   "title": "Growing can make a company worth less",
+   "text": "To grow, a company has to put money back in. If that money earns more than the owners could get elsewhere, growth adds value. If it earns less, the company gets bigger and worth less. Growing is easy, if you buy enough other companies. Growing well is rare, and it gets harder with size.",
+   "clip": {
+    "video_id": "coS6TXtKfV0",
+    "start": 681,
+    "end": 738,
+    "title": "Session 5 (of 42): Valuation - The Basics"
+   }
+  },
+  {
+   "title": "When someone says a share is cheap",
+   "text": "Ask: next to what? Most reports about shares pick one number, such as price divided by profit, and compare it with similar companies. Prof. Damodaran says that's pricing. Those reports never work out what the company is worth. They can still be useful, as long as you know which one you're reading.",
+   "clip": {
+    "video_id": "coS6TXtKfV0",
+    "start": 1242,
+    "end": 1278,
+    "title": "Session 5 (of 42): Valuation - The Basics"
+   }
+  },
+  {
+   "title": "How the crowd sets a price",
+   "text": "Good moods push prices up and panic pulls them down. When everyone's buying, you feel the urge to buy too. And prices react to surprises. A company can report good profits and still see its share drop, if people were hoping for better.",
+   "clip": {
+    "video_id": "coS6TXtKfV0",
+    "start": 1075,
+    "end": 1136,
+    "title": "Session 5 (of 42): Valuation - The Basics"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Which of these tells you about a food truck's value, and not only its price?",
+   "choices": [
+    {
+     "text": "Food trucks are the talk of the town.",
+     "reply": "That tells you about the mood. It could push up what people pay, and it doesn't sell a single extra lunch from this truck.",
+     "correct": false
+    },
+    {
+     "text": "Its lunchtime line grows every month.",
+     "reply": "Right. More customers mean more money coming in, and that's part of what the truck is worth. The other two tell you about the mood and about someone else's deal.",
+     "correct": true
+    },
+    {
+     "text": "A truck like it sold for $80,000.",
+     "reply": "That's useful if you want to guess what this one would sell for. It says nothing about what this one earns.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Two rental cabins should each bring in $5,000 a year. One has a ten-year booking from a school. The other relies on good weather. Which is worth more?",
+   "choices": [
+    {
+     "text": "The one with the booking",
+     "reply": "Right. Both should make the same, and you can count on one of them. The surer the money, the more it's worth today.",
+     "correct": true
+    },
+    {
+     "text": "They're worth the same",
+     "reply": "They would be if you were equally sure of both. One is a promise and the other is a hope.",
+     "correct": false
+    },
+    {
+     "text": "The one that relies on the weather",
+     "reply": "A hot summer could bring in more than $5,000. A wet one could bring in less, and $5,000 already allows for both. What's left is the worry, and worry lowers the value.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "You've worked out what a company is worth from its earnings, its growth and its risk. Which news should make you redo the sum?",
+   "choices": [
+    {
+     "text": "Shares in its rivals are in fashion.",
+     "reply": "Fashion moves prices. Your sum was built from what this company will earn, and that hasn't changed.",
+     "correct": false
+    },
+    {
+     "text": "Its share price rose 10% this week.",
+     "reply": "That's what the crowd did. If nothing changed inside the company, your sum still stands. You can compare the new price with it.",
+     "correct": false
+    },
+    {
+     "text": "Its biggest customer may be leaving.",
+     "reply": "Right. That changes what it might earn and how sure you can be. The other two are about what other people are paying.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Shares in similar companies cost 15 times what they earn. This one costs 10 times. When would you be most sure it's a bargain?",
+   "choices": [
+    {
+     "text": "If it's also safer and growing faster than they are",
+     "reply": "Right. Then there's no good reason for the lower price. If it were riskier or slower, a low price might be all it deserves.",
+     "correct": true
+    },
+    {
+     "text": "If it's riskier and growing more slowly than they are",
+     "reply": "That would explain the low price. A company like that ought to cost less.",
+     "correct": false
+    },
+    {
+     "text": "Right away, because 10 is less than 15",
+     "reply": "It's a good place to start looking. But a low price can be fair, if the company is riskier or hardly growing.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "By your own sum, a shop is worth $100,000. It's on sale for $90,000. Shops like it are selling for $70,000. Is it cheap?",
+   "choices": [
+    {
+     "text": "Yes. It costs $10,000 less than it's worth.",
+     "reply": "By your own sum it does. But someone who compares shops would call it the expensive one. It depends which question you're asking.",
+     "correct": false
+    },
+    {
+     "text": "No. Shops like it cost $20,000 less.",
+     "reply": "Next to the others it looks expensive. If you trust your $100,000, though, you'd still be getting it for less than it'll bring you.",
+     "correct": false
+    },
+    {
+     "text": "By its value, yes. Next to the others, no.",
+     "reply": "Right. Both are true, because they answer different questions. If your sum is right, all those shops are bargains, and this one is the smallest bargain of the lot.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  }
+ ]
+}

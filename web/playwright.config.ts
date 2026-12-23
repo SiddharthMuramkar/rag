@@ -3,6 +3,7 @@ import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 import { ensureDatabasePath, publishUrls, resolvePorts, urlsFor } from "./e2e/support/env";
+import { NO_KEYS } from "./e2e/support/noKeys.mjs";
 
 // Offline end-to-end suite. One prebuilt `.next` serves two `next start` servers:
 //   web        (PLAYWRIGHT_WEB_PORT, default 13000): signed-out offline mode.
@@ -42,28 +43,6 @@ publishUrls(URLS);
 const DATABASE_PATH = ensureDatabasePath();
 const REUSE_SERVERS = process.env.PLAYWRIGHT_REUSE_SERVERS === "1";
 const IS_CI = Boolean(process.env.CI);
-
-/** Provider/auth credentials, blanked for every server whatever the shell or .env files hold. */
-const NO_KEYS: Record<string, string> = {
-  LITHOSAI_API_KEY: "",
-  LITHOSAI_BASE_URL: "",
-  AI_GATEWAY_API_KEY: "",
-  VERCEL_AI_GATEWAY_API_KEY: "",
-  VERCEL_OIDC_TOKEN: "",
-  VERCEL_ENV: "",
-  RAGBOT_PROVIDER: "",
-  RAGBOT_MAINTAINER_IDS: "",
-  PINECONE_API_KEY: "",
-  OPENAI_API_KEY: "",
-  ANTHROPIC_API_KEY: "",
-  LOGFIRE_TOKEN: "",
-  LOGFIRE_API_KEY: "",
-  WORKOS_CLIENT_ID: "",
-  WORKOS_COOKIE_PASSWORD: "",
-  WORKOS_API_KEY: "",
-  NEXT_PUBLIC_WORKOS_REDIRECT_URI: "",
-  RAGBOT_BFF_HMAC_SECRET: "",
-};
 
 function webServer(name: string, port: number, mockUser: "" | "1") {
   return {

@@ -1,11 +1,11 @@
-"""Protocol contracts for embeddings, vector storage, reranking, and retrieval (§7.4)."""
+"""Protocol contracts for embeddings, vector storage, reranking, and retrieval."""
 
 from collections.abc import Sequence
 from typing import Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from core.domain import Chunk, ConceptId, Hit, Query, SessionId, SourceKind, TrackId
+from core.domain import Chunk, ChunkId, ConceptId, Hit, Query, SessionId, SourceKind, TrackId
 
 PUBLIC_RETRIEVAL_ERROR_MESSAGE = "Course reference search is temporarily unavailable. Please try again."
 
@@ -48,6 +48,17 @@ class ScoredRecord(BaseModel):
 
     chunk: Chunk
     score: float
+
+
+class StoredPassage(BaseModel):
+    """What a hosted index holds for one passage. `chunk` is None when its metadata cannot be read."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    chunk: Chunk | None
+    fingerprint: str | None = None
+    vector: list[float] = Field(default_factory=list)
+    sparse_vector: SparseVector | None = None
 
 
 @runtime_checkable
@@ -108,6 +119,19 @@ class VectorStorePort(Protocol):
 
 
 @runtime_checkable
+class SyncStorePort(Protocol):
+    """A vector store that can be updated passage by passage instead of being cleared and refilled."""
+
+    def list_ids(self) -> list[ChunkId]: ...
+
+    def fetch(self, ids: Sequence[ChunkId]) -> dict[ChunkId, StoredPassage]: ...
+
+    def upsert_fingerprinted(self, records: Sequence[tuple[VectorRecord, str]]) -> int: ...
+
+    def delete_ids(self, ids: Sequence[ChunkId]) -> None: ...
+
+
+@runtime_checkable
 class RerankerPort(Protocol):
     """Re-scores Stage 1 vector recall hits to produce final Stage 2 ranked hits."""
 
@@ -119,6 +143,6 @@ class RerankerPort(Protocol):
 
 @runtime_checkable
 class RetrievalPort(Protocol):
-    """High-level concept-filtered retrieval interface consumed by the tutor and item generator (§7.4)."""
+    """High-level concept-filtered retrieval interface, and the only one the tutor and the labs know."""
 
     def search(self, q: Query) -> list[Hit]: ...

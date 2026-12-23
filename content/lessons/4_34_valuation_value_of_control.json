@@ -1,0 +1,471 @@
+{
+ "session_id": "session.4_34_valuation_value_of_control",
+ "steps": [
+  {
+   "step": 1,
+   "title": "What's it worth to be the boss?",
+   "concept_ids": [
+    "concept.intrinsic_value_foundation"
+   ],
+   "opening": [
+    "The movie theater in the next town shows one film all month, and over half its 100 seats are empty. If it were yours, you'd change the film every week and fill 85. Say each filled seat adds $10,000 to what it's worth.",
+    "So the theater has two values: one the way it's run, and one the way you'd run it. The gap is what being in charge is worth, the **value of control**."
+   ],
+   "simpler": "The school snack stand opens ten minutes a day and hides its best cookies under the counter. You'd open at every break and put them in front. So the stand is worth more to you than to the boy who runs it. If he already did all that, it'd be worth the same to you both.",
+   "scene": {
+    "title": "A movie theater with 100 seats",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "now",
+      "label": "Seats filled on a normal night",
+      "min": 20.0,
+      "max": 85.0,
+      "step": 5.0,
+      "start": 45.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "gap",
+      "formula": "(85-now)*10000"
+     }
+    ],
+    "view": {
+     "kind": "people",
+     "total": 100,
+     "groups": [
+      {
+       "label": "filled now",
+       "count": "now",
+       "tone": "blue"
+      },
+      {
+       "label": "more you'd fill",
+       "count": "85-now",
+       "tone": "violet"
+      }
+     ],
+     "icon": "person"
+    },
+    "say": [
+     {
+      "when": "now>=85",
+      "text": "It's already as full as you could make it. So being the boss is worth **nothing extra**."
+     },
+     {
+      "when": "now<=40",
+      "text": "Run like this, it's worth {now*10000|$}. Being the boss adds {gap|$}, **more than it's worth today**."
+     },
+     {
+      "text": "The way it's run, it's worth {now*10000|$}. Your way, $850,000. **Being the boss is worth up to {gap|$}.**"
+     }
+    ],
+    "task": {
+     "text": "Find the theater where being the boss is worth nothing.",
+     "done": "now>=85"
+    }
+   },
+   "question": {
+    "prompt": "A restaurant chain is full every night, wastes nothing and borrows sensibly. Its shares sell for what they're worth, $40. A banker says, \"Buyers always pay 20% extra to be in charge.\" Do you?",
+    "choices": [
+     {
+      "text": "No. I'd run it the same way.",
+      "reply": "Right. Being in charge only pays if you'd do something different. Here you'd hand over 20% extra and change nothing. Prof. Damodaran says a fixed rule like that makes no sense. First ask how badly it's run.",
+      "correct": true
+     },
+     {
+      "text": "Yes, if that's what everyone else pays.",
+      "reply": "They may be buying companies with plenty to fix. This one is full, careful and cheaply paid for, so the extra money buys you nothing.",
+      "correct": false
+     },
+     {
+      "text": "Yes. Being in charge is always worth something.",
+      "reply": "It feels as if it should be. But the money comes from running things better, and this chain already does everything right. Slide the theater all the way up and see.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say how much it's worth to be in charge of a business, and when the answer is nothing.",
+   "notes": "The theater is invented: each seat filled on a normal night adds $10,000 to its value, and you'd fill 85. His words for the two values: status quo and optimal. For him the answer runs from a great deal to zero, and it depends on how badly the company is run now. The extra that buyers pay is often called a control premium, and people quote 20% as a rule of thumb. If you pay the whole gap up front, all the gain goes to the seller, so it's the most you'd pay and never the least. Being sure you can run it better is the hard part.",
+   "clip": {
+    "video_id": "PKWOBNqgvPg",
+    "start": 717,
+    "end": 756,
+    "title": "Session 34: The Value of Control"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "You run Disney now. What do you change first?",
+   "concept_ids": [
+    "concept.intrinsic_value_foundation",
+    "concept.optimal_capital_structure"
+   ],
+   "opening": [
+    "In 2013, run the way it was, a Disney share was worth $62.56 by Prof. Damodaran's sums. People were paying $67.71. Now he hands you the keys.",
+    "Prof. Damodaran would change two big things. Pick projects better, so each dollar put in earns 14% a year instead of 12.6%. And borrow more, since that makes money cheaper."
+   ],
+   "simpler": "An old table is for sale at $50. Sanding it would add $5. Moving it from the back room to the shop window would add $30. Your hands itch to start sanding. Move the table first. The change that feels like real work isn't always the one that pays.",
+   "scene": {
+    "title": "What one Disney share is worth",
+    "controls": [
+     {
+      "type": "switch",
+      "id": "better",
+      "label": "Pick better projects",
+      "start": false
+     },
+     {
+      "type": "switch",
+      "id": "debt",
+      "label": "Borrow more",
+      "start": false
+     }
+    ],
+    "values": [
+     {
+      "id": "mine",
+      "formula": "if(better and debt,74.91,if(debt,72.85,if(better,64.43,62.56)))"
+     }
+    ],
+    "view": {
+     "kind": "gauge",
+     "value": "mine",
+     "label": "a share, the way you run Disney",
+     "lo": "60",
+     "hi": "76",
+     "fmt": "$2",
+     "zones": [
+      {
+       "lo": "60",
+       "hi": "67.71",
+       "label": "Below the price",
+       "tone": "amber"
+      },
+      {
+       "lo": "67.71",
+       "hi": "76",
+       "label": "Above the price",
+       "tone": "green"
+      }
+     ],
+     "marks": [
+      {
+       "value": "62.56",
+       "label": "As it was"
+      },
+      {
+       "value": "67.71",
+       "label": "What people paid"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "better and debt",
+      "text": "**$74.91**, says Prof. Damodaran. Running Disney better adds $12.35 a share. That's what being in charge is worth."
+     },
+     {
+      "when": "debt",
+      "text": "Cheaper money adds **{mine-62.56|$2}** a share. That alone lifts it past the $67.71 people paid."
+     },
+     {
+      "when": "better",
+      "text": "Better parks and films add only **{mine-62.56|$2}** a share. That's still below what people paid."
+     },
+     {
+      "text": "You haven't changed anything yet, so a Disney share is still worth **$62.56**. People paid $67.71."
+     }
+    ],
+    "task": {
+     "text": "Make a Disney share worth more than people paid for it.",
+     "done": "mine>67.71"
+    }
+   },
+   "question": {
+    "prompt": "An aquarium is run beautifully. It's full every weekend, nothing is wasted, and it has never had a loan. Could a new boss still make it worth more?",
+    "choices": [
+     {
+      "text": "No. A well-run place has nothing to fix.",
+      "reply": "The tanks have nothing to fix. But owners want more for their money than a bank does, so a sensible loan would make all its money cheaper, even if no guest ever notices.",
+      "correct": false
+     },
+     {
+      "text": "Yes, by changing how it's paid for",
+      "reply": "Right. The fish are fine. With no loan at all, every dollar is owners' money, the kind that costs most. At Disney, cheaper money was worth over five times as much as better projects.",
+      "correct": true
+     },
+     {
+      "text": "Yes, by making the visits even better",
+      "reply": "That's where most people look, because it's what guests see. But this place already does all that beautifully. Look at what guests never see: where its money comes from.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can list what a new boss could change, and ask which change is worth the most.",
+   "notes": "His changes: put back 50% of profit instead of 54%, earning 14% instead of 12.6%, so growth goes from 6.8% to 7%. Debt of 40% instead of 11.5%, so the cost of capital falls from 7.81% to 7.16%, and to 6.76% later on. He gives only the total, $74.91 a share. The split is ours: rebuilding his sheet gives $62.56 exactly, $64.43 with better projects alone, $72.85 with more debt alone and $74.87 with both. Better projects add little because in his numbers the extra return fades after ten years, while cheaper money lasts forever. More debt also makes the shares riskier, and that's counted. He isn't sure Disney can get back to the 18 to 20% it earned in the 1990s.",
+   "clip": {
+    "video_id": "PKWOBNqgvPg",
+    "start": 574,
+    "end": 652,
+    "title": "Session 34: The Value of Control"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "A share price can be a bet on the next boss",
+   "concept_ids": [
+    "concept.intrinsic_value_foundation"
+   ],
+   "opening": [
+    "So a Disney share has two values: about $63 if nothing changes, and about $75 if someone shakes the place up. People were paying $68. Were they confused?",
+    "Maybe buyers were weighing the odds. If nobody will ever change Disney, the price should sit near $63. If change is certain, near $75. In between, it's an average of the two."
+   ],
+   "simpler": "An old chest is locked, and the key is lost. Like that, it's worth $50. With its key, it'd be worth $150. Bids settle at $90. Nobody knows where the key is. The bidders are guessing there's a bit less than an even chance that it turns up.",
+   "scene": {
+    "title": "One Disney share, two possible futures",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "p",
+      "label": "Chance of a shake-up",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.02,
+      "start": 0.1,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "avg",
+      "formula": "62.56+p*12.35"
+     }
+    ],
+    "view": {
+     "kind": "tree",
+     "root": "What you'd pay",
+     "branches": [
+      {
+       "label": "A shake-up",
+       "chance": "p",
+       "value": "74.91",
+       "tone": "green",
+       "twigs": []
+      },
+      {
+       "label": "Nothing changes",
+       "chance": "1-p",
+       "value": "62.56",
+       "tone": "slate",
+       "twigs": []
+      }
+     ],
+     "fmt": "$"
+    },
+    "say": [
+     {
+      "when": "round(avg)==68",
+      "text": "**It fits.** If both values are right, people saw a bit less than an even chance of a shake-up."
+     },
+     {
+      "when": "p==0",
+      "text": "No chance of change, so you'd pay what Disney is worth the way it's run: **$63**."
+     },
+     {
+      "when": "p==1",
+      "text": "Change is certain, so you'd pay the full **$75** before anything has happened."
+     },
+     {
+      "when": "avg<67.5",
+      "text": "At {p|%}, you'd pay {avg|$}. People paid $68 for Disney, so **they saw a better chance than that**."
+     },
+     {
+      "text": "At {p|%}, you'd pay {avg|$}. People paid $68 for Disney, so **they weren't that sure**."
+     }
+    ],
+    "task": {
+     "text": "Find the chance that explains the $68 people paid.",
+     "done": "round(avg)==68"
+    }
+   },
+   "question": {
+    "prompt": "A sleepy soap company's share jumps 10% in a day. Nothing at the company has changed. But an investor known for throwing out bosses has bought 5% of it. Why the jump?",
+    "choices": [
+     {
+      "text": "The soap must be selling better.",
+      "reply": "Better sales would lift it too. But nothing at the company has changed. Slide the chance of a shake-up higher: both endings stay put, and the average still climbs.",
+      "correct": false
+     },
+     {
+      "text": "Buyers are being silly. Nothing has changed.",
+      "reply": "The company hasn't changed yet. The chance that it will has. People who buy shares pay for what might happen next.",
+      "correct": false
+     },
+     {
+      "text": "A shake-up now looks more likely.",
+      "reply": "Right. The soap is the same, but the odds have moved, and the price is an average over those odds. If the investor walks away, expect the price to slip back.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can read a share price as a bet on whether a company will change.",
+   "notes": "His slide: a share price already holds an average over the odds of new management (the expected value of control). If nobody can ever remove the managers, the price falls to the status quo value. When a takeover fight or an active investor arrives, it moves close to the optimal value. In the lecture he puts it this way: anyone who expects no change at Disney should find $67.71 too high. The 42% is ours: (67.71 - 62.56) / 12.35. It's only right if both his values are right. The captions skip about 30 seconds inside this clip, just before he compares the two values.",
+   "clip": {
+    "video_id": "PKWOBNqgvPg",
+    "start": 652,
+    "end": 717,
+    "title": "Session 34: The Value of Control"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Everything lands in the value",
+   "text": "Which projects you pick decides what you earn. How you borrow decides what your money costs. What you pay out decides how much is left to grow with. Prof. Damodaran says every choice in this whole class ends up somewhere in the value. And behind every number in a valuation sits a choice that somebody made.",
+   "clip": {
+    "video_id": "PKWOBNqgvPg",
+    "start": 422,
+    "end": 484,
+    "title": "Session 34: The Value of Control"
+   }
+  },
+  {
+   "title": "Four places a new boss should look",
+   "text": "Can the things you already own be run better? Are you putting in too much, too little, or into the wrong projects? Could you keep rivals out for longer? And are you paying too much for your money? Prof. Damodaran would ask all four before changing a thing.",
+   "clip": {
+    "video_id": "PKWOBNqgvPg",
+    "start": 491,
+    "end": 574,
+    "title": "Session 34: The Value of Control"
+   }
+  },
+  {
+   "title": "A hole in Prof. Damodaran's own number",
+   "text": "Disney owns only part of Hong Kong Disneyland, and only part of the sports channel ESPN. To take off the other owners' share, he wanted to know what those parts are worth today. He couldn't find out, so he used accounting figures. He calls that a flaw, and isn't sure how much it matters.",
+   "clip": {
+    "video_id": "PKWOBNqgvPg",
+    "start": 338,
+    "end": 393,
+    "title": "Session 34: The Value of Control"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Two hair salons are for sale. One has tried everything, and it runs like a clock. The other gives great haircuts and is shut most mornings. For which one is it worth paying extra to be in charge?",
+   "choices": [
+    {
+     "text": "Neither. A salon is worth what it earns.",
+     "reply": "That's fair for what it earns today. Being in charge gives you the right to change that.",
+     "correct": false
+    },
+    {
+     "text": "The one that runs like a clock",
+     "reply": "It's the better salon, and worth a good price. But that price already covers what it earns. Being in charge wouldn't add anything.",
+     "correct": false
+    },
+    {
+     "text": "The one that's shut most mornings",
+     "reply": "Right. There's an easy way to make it earn more, and only the person in charge can do it. The first one has no such gap.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Kept the way it's run, a company's chemicals arm is worth $375 million. Someone offers $800 million for it. What would selling do for the company's value?",
+   "choices": [
+    {
+     "text": "Add $425 million",
+     "reply": "Right. It gives up something worth $375 million and gets $800 million. The buyer must think they can run it far better.",
+     "correct": true
+    },
+    {
+     "text": "Add $800 million",
+     "reply": "$800 million comes in. But something worth $375 million goes out, so only the difference is a gain.",
+     "correct": false
+    },
+    {
+     "text": "Nothing. It swaps a business for cash.",
+     "reply": "It is a swap, and at $375 million it'd be an even one. This offer is more than double that.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "Which of these makes a company worth more?",
+   "choices": [
+    {
+     "text": "Paying less for the money it uses",
+     "reply": "Right. Cheaper money leaves more for the owners, every year from now on.",
+     "correct": true
+    },
+    {
+     "text": "Giving itself a new name",
+     "reply": "A new name can feel like a fresh start. But if the business is the same, no extra cash comes in.",
+     "correct": false
+    },
+    {
+     "text": "Admitting that an old purchase was a mistake",
+     "reply": "It's honest, and the accounts will look different. But that money was spent long ago, so the cash from here on is the same.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "A shoe company puts 90% of its profit into new shops that earn 4% a year. Its money costs 8%. What should a new boss do?",
+   "choices": [
+    {
+     "text": "Open more shops, to grow faster",
+     "reply": "Growing is often good news. But each of these shops earns less than its money costs, so growing faster makes things worse.",
+     "correct": false
+    },
+    {
+     "text": "Nothing. It's growing and making a profit.",
+     "reply": "Both are true. But earning 4% on money that costs 8% leaves the owners poorer with each new shop.",
+     "correct": false
+    },
+    {
+     "text": "Open fewer new shops",
+     "reply": "Right. Each new shop earns half of what its money costs. This company would be worth more if it grew more slowly.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A share is worth $20 the way the company is run now, and $40 if it were run well. People pay $25 for it. What does the price tell you?",
+   "choices": [
+    {
+     "text": "They think it's run well already.",
+     "reply": "Then they'd be paying close to $40. At $25, they mostly expect things to stay as they are.",
+     "correct": false
+    },
+    {
+     "text": "They see about 3 chances in 4 of change.",
+     "reply": "At 3 in 4, they'd pay about $35. $25 sits much closer to the $20 end.",
+     "correct": false
+    },
+    {
+     "text": "They see about 1 chance in 4 of change.",
+     "reply": "Right. $25 is a quarter of the way from $20 to $40. Buyers think change is possible, and they wouldn't bank on it.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

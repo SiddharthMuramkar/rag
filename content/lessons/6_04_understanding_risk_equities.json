@@ -1,0 +1,599 @@
+{
+ "session_id": "session.6_04_understanding_risk_equities",
+ "steps": [
+  {
+   "step": 1,
+   "title": "At a mountain lodge, the owner gets paid last",
+   "concept_ids": [
+    "concept.beta_systematic_risk"
+   ],
+   "opening": [
+    "A mountain lodge needs money. Would you rather lend to it, or own it? Lend, and you get the same payment every year. Own it, and you keep whatever's left when everyone else has been paid.",
+    "That leftover is called **equity**, and it's what you buy when you buy a company's shares. Staff get paid first. Then lenders. Then you. Let guests spend more or less, and watch the blue block."
+   ],
+   "simpler": "After a long walk, the group orders one big pot of stew. The kids are served first, then the guests. You cooked, so you get whatever's left in the pot. On a good night that's three bowls. If a few extra people turn up, it might be none. The kids never notice.",
+   "scene": {
+    "title": "Who gets the money that guests spend at the lodge?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "guests",
+      "label": "What guests spend this year",
+      "min": 70000.0,
+      "max": 140000.0,
+      "step": 5000.0,
+      "start": 100000.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "lent",
+      "formula": "clamp(guests-70000,0,10000)"
+     },
+     {
+      "id": "yours",
+      "formula": "max(guests-80000,0)"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "A normal year",
+       "parts": [
+        {
+         "label": "You, the owner",
+         "value": "20000",
+         "tone": "blue"
+        },
+        {
+         "label": "Lenders",
+         "value": "10000",
+         "tone": "amber"
+        },
+        {
+         "label": "Staff and bills",
+         "value": "70000",
+         "tone": "slate"
+        }
+       ]
+      },
+      {
+       "label": "This year",
+       "parts": [
+        {
+         "label": "You, the owner",
+         "value": "yours",
+         "tone": "blue"
+        },
+        {
+         "label": "Lenders",
+         "value": "lent",
+         "tone": "amber"
+        },
+        {
+         "label": "Staff and bills",
+         "value": "min(70000,guests)",
+         "tone": "slate"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "guests==100000",
+      "text": "Staff and bills take $70,000, lenders take $10,000, and **$20,000 is left for you**."
+     },
+     {
+      "when": "guests==80000",
+      "text": "Guests spent a fifth less. The lenders got every dollar they're owed. **You got nothing.**"
+     },
+     {
+      "when": "guests<80000",
+      "text": "Now the lenders are {10000-lent|$} short too. **You were wiped out first.**"
+     },
+     {
+      "when": "guests<100000",
+      "text": "Guests spent {1-guests/100000|%} less than normal, and your part fell **{1-yours/20000|%}**. The lenders haven't felt a thing."
+     },
+     {
+      "when": "guests==140000",
+      "text": "A record year. Your part has **tripled to $60,000**. The lenders get the same $10,000 as ever."
+     },
+     {
+      "text": "Guests spent {guests/100000-1|%} more than normal, and your part grew **{yours/20000-1|%}**. The lenders still get their $10,000."
+     }
+    ],
+    "task": {
+     "text": "Find the year when lenders are paid in full and you get nothing.",
+     "done": "guests==80000"
+    }
+   },
+   "question": {
+    "prompt": "Ida lent $5,000 to a boat rental company. Raj used $5,000 to buy shares in it. It rains all summer, and the company makes half what it usually does. It can still pay its lenders. Who feels it?",
+    "choices": [
+     {
+      "text": "Both of them, by about half.",
+      "reply": "Sharing it equally sounds fair. But Ida was promised a fixed payment, and the company can still make it. The whole drop lands on what's left over, and that's Raj's.",
+      "correct": false
+     },
+     {
+      "text": "Neither. The company is still making money.",
+      "reply": "It is, and that's good news for Ida. Raj owns what's left after everyone is paid, and that has shrunk. Slide the guests down a little in the picture and watch the blue block.",
+      "correct": false
+     },
+     {
+      "text": "Raj. Ida still gets her full interest.",
+      "reply": "Right. Lenders come first and get a fixed amount. Raj gets what's left, and there's a lot less of it. In a sunny year he'd be the one smiling.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can explain why owning part of a company is riskier than lending to it.",
+   "notes": "The lodge is invented: guests spend $100,000, staff and bills cost $70,000, lenders are owed $10,000. Each 5% change in what guests spend moves the owner's part by 25%. His words: equity is a 'residual claim'. Owners share in the good surprises as well as the bad ones, and they're always last in line, so they need to expect more. The way to get that is to pay a lower price for the share, which is step 2. If a company fails, someone who owns shares can lose what they paid for them, and no more. In a real lodge some costs would fall when fewer guests come, so the swing would be a bit smaller.",
+   "clip": {
+    "video_id": "nc6EKMUFPcc",
+    "start": 20,
+    "end": 79,
+    "title": "Session 4 (of 42): Understanding Risk III: The Risk in Equities"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "What do shares pay you for being brave?",
+   "concept_ids": [
+    "concept.cost_of_equity"
+   ],
+   "opening": [
+    "In early 2025, a safe loan to the US government paid 4.6% a year. Prof. Damodaran worked out that American shares should earn about 8.9%.",
+    "Why settle for less? Because shares can crash, and nobody takes that on for free.",
+    "The extra is called the **equity risk premium**. For American shares it was 4.3%, and it hides in the price you pay. Drag the price and see."
+   ],
+   "simpler": "At camp, doing the dishes pays $10. Fetching milk along the cliff path pays $10 too, so nobody goes. The cook raises it to $14, and somebody does. That extra $4 is the price of the cliff. When the path is icy, everyone's more scared, and he has to offer $20.",
+   "scene": {
+    "title": "This share pays $1 next year, growing 3% a year",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "price",
+      "label": "What you pay for the share",
+      "min": 10.0,
+      "max": 90.0,
+      "step": 5.0,
+      "start": 20.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "ret",
+      "formula": "1/price+0.03"
+     },
+     {
+      "id": "extra",
+      "formula": "ret-0.046"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "What you pay for the share",
+      "lo": "10",
+      "hi": "90",
+      "fmt": "$"
+     },
+     "y": {
+      "label": "What you can expect a year",
+      "lo": "0",
+      "hi": "0.15",
+      "fmt": "%"
+     },
+     "lines": [
+      {
+       "label": "this share",
+       "y": "1/x+0.03",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "a safe loan",
+       "y": "0.046",
+       "tone": "slate",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "price",
+       "line": 0,
+       "label": "{ret|%1} a year"
+      }
+     ],
+     "zones": [
+      {
+       "lo": "10",
+       "hi": "62.5",
+       "label": "Paid extra",
+       "tone": "green"
+      },
+      {
+       "lo": "62.5",
+       "hi": "90",
+       "label": "No extra",
+       "tone": "red"
+      }
+     ],
+     "drag": "price"
+    },
+    "say": [
+     {
+      "when": "price==10",
+      "text": "After a crash, the same share pays 13% a year. **Frightened markets pay the brave more.**"
+     },
+     {
+      "when": "extra<0",
+      "text": "At {price|$} you'd expect {ret|%1} a year, **less than a safe loan pays**. All that risk, and nothing extra for it."
+     },
+     {
+      "when": "price>=40",
+      "text": "The more you pay, the thinner the reward. Now it's only **{extra|%1} more** than a safe loan."
+     },
+     {
+      "text": "At {price|$}, your $1 and its growth come to {ret|%1} a year. That's **{extra|%1} more** than a safe loan pays."
+     }
+    ],
+    "task": {
+     "text": "Pay so much that there's no extra left.",
+     "done": "extra<0"
+    }
+   },
+   "question": {
+    "prompt": "A panic knocks a third off the price of every share. The companies are still expected to pay out as much as before. What has happened to the reward for buying now?",
+    "choices": [
+     {
+      "text": "It's gone up. You get the same payouts for less.",
+      "reply": "Right. Prof. Damodaran says that in a crisis you'll see the price of risk jump. It won't feel like a good deal at the time, because everyone is frightened. That's why it's on offer.",
+      "correct": true
+     },
+     {
+      "text": "It's the same. The companies haven't changed.",
+      "reply": "The companies are the same, and so is what they'll pay out. But you'd hand over a third less to get it, so each dollar you put in earns more.",
+      "correct": false
+     },
+     {
+      "text": "It's gone down. Shares are losing people money.",
+      "reply": "They've lost money for people who already owned them. You're buying at the new price, for the same payouts. Drag the price down in the picture and see what that does.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say why a lower price means a bigger reward for taking the risk.",
+   "notes": "His simple example: a $20 share, $1 next year, growing 3% a year for ever. $1 / $20 + 3% = 8%. He finds the premium for the whole market the same way, from the price of 500 big companies and what they're expected to pay out. Start of 2025: 8.91% expected, less 4.58% on ten-year government bonds, leaves 4.33%. He prefers that to looking back at history, which gives a figure that's hard to pin down (see the extras). The premium shot up in 2008 and sank in the dotcom boom, when he says people thought shares were very safe. 'Expected' isn't promised: the payouts can be cut, and that's the risk you're paid for.",
+   "clip": {
+    "video_id": "nc6EKMUFPcc",
+    "start": 433,
+    "end": 500,
+    "title": "Session 4 (of 42): Understanding Risk III: The Risk in Equities"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Microsoft's beta is 0.88. What should it pay you?",
+   "concept_ids": [
+    "concept.beta_systematic_risk",
+    "concept.cost_of_equity"
+   ],
+   "opening": [
+    "Look up any share and you'll see a number called its **beta**. It says how hard the share moves when the market, all shares together, moves. An average share scores 1. Microsoft scores 0.88, so it's a bit calmer.",
+    "Beta leaves out a company's own surprises. Own lots of shares and they cancel out. The market's swings don't, so you're paid for those. Turn up the beta and watch the drop and the pay."
+   ],
+   "simpler": "When the wind gets up, it hits the whole camp. A tent among the trees hardly moves. A tent on the ridge shakes twice as hard as most, so the owner rents it out for less. You might also spill soup on your sleeping bag. That can happen in any tent, and nobody gives you money off for it.",
+   "scene": {
+    "title": "A made-up rough year, with $10,000 in one share",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "beta",
+      "label": "Beta: how hard the market moves it",
+      "min": 0.0,
+      "max": 2.0,
+      "step": 1.0,
+      "start": 0.88,
+      "fmt": "n2",
+      "stops": [
+       0.0,
+       0.25,
+       0.5,
+       0.75,
+       0.88,
+       1.0,
+       1.25,
+       1.5,
+       1.75,
+       2.0
+      ]
+     }
+    ],
+    "values": [
+     {
+      "id": "m",
+      "formula": "[0, 1.5, 0.5, -6, -13, -20, -15, -17.5, -12, -13.5, -8, -9.5, -5, -2, -4, -0.5, 1.5, -1, 2.5, 4.5, 3, 6, 5, 7.5, 8.91]"
+     },
+     {
+      "id": "low",
+      "formula": "10000*(0.0458*2.5/12+beta*(-0.2-0.0458*2.5/12))"
+     },
+     {
+      "id": "pay",
+      "formula": "10000*(0.0458+beta*0.0433)"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Months",
+      "lo": "0",
+      "hi": "12",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "What it's worth",
+      "lo": "5000",
+      "hi": "12000",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "{if(beta==0,\"a safe loan\",if(abs(beta-0.88)<0.001,\"Microsoft\",\"your share\"))|s}",
+       "y": "10000*(1+(0.0458*x/12)+beta*(((at(m,floor(2*x))+(2*x-floor(2*x))*(at(m,floor(2*x)+1)-at(m,floor(2*x))))/100)-(0.0458*x/12)))",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "the whole market",
+       "y": "10000*(1+((at(m,floor(2*x))+(2*x-floor(2*x))*(at(m,floor(2*x)+1)-at(m,floor(2*x))))/100))",
+       "tone": "slate",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "2.5",
+       "line": 0,
+       "label": "{low|+$}"
+      },
+      {
+       "x": "12",
+       "line": 0,
+       "label": "{pay|+$}"
+      }
+     ],
+     "zones": []
+    },
+    "say": [
+     {
+      "when": "beta==0",
+      "text": "A beta of 0 never moves with the market. That's a safe loan, and it pays like one: **$458**."
+     },
+     {
+      "when": "abs(beta-0.88)<0.001",
+      "text": "Microsoft is a bit calmer than average. So it should pay you a bit less: **$839** instead of $891."
+     },
+     {
+      "when": "pay>1200",
+      "text": "To be paid {pay|$}, you'd first watch **{0-low|$} disappear**. And nobody promises that it comes back."
+     },
+     {
+      "when": "beta==1",
+      "text": "The average share scores 1. It drops as far as the market, and should pay you about **$891**."
+     },
+     {
+      "when": "beta<1",
+      "text": "Calmer than average. At its worst you're down {0-low|$}, and it should pay you only **{pay|$}**."
+     },
+     {
+      "text": "Rougher than average. At its worst you're down {0-low|$}, and it should pay you **{pay|$}**."
+     }
+    ],
+    "task": {
+     "text": "Find a share that should pay over $1,200. Then look at the drop.",
+     "done": "pay>1200"
+    }
+   },
+   "question": {
+    "prompt": "An average share should earn you about 9% a year. You expect 8% from each of these: a cruise line with a beta of 1.4, and a bread maker with a beta of 0.6. Which is the better deal?",
+    "choices": [
+     {
+      "text": "The cruise line. It can rise further in a good year.",
+      "reply": "It can, and it can fall further too. For that you'd want more than the average 9%, and you only expect 8%. Slide up to 1.5 in the picture and look at the drop you'd be sitting through.",
+      "correct": false
+     },
+     {
+      "text": "The bread maker. It's a far calmer ride.",
+      "reply": "Right. With a beta of 0.6, about 7% would be fair, so 8% is good pay for a calm ride. The cruise line moves harder than the average share and pays less than the average one.",
+      "correct": true
+     },
+     {
+      "text": "Neither. You'd earn the same 8% from both.",
+      "reply": "The pay is the same. What you go through to get it isn't. When the market drops, the cruise line drops more than twice as hard as the bread maker.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can look up a share's beta and say how much it should pay you.",
+   "notes": "His figures for the start of 2025: 4.58% on ten-year government bonds, 4.33% extra for an average share. What a share should pay = safe rate + beta x extra. On $10,000: average $891, Microsoft $839 (8.39%), beta 1.75 $1,216, beta 2 $1,324. The 0.88 is from the Bloomberg page on his slide, give or take about 0.1. The year is made up: the market drops 20%, his figure for a typical swing, then ends where he'd expect. In real life it may not come back, which is why there's extra pay. He warns that beta isn't all of a share's risk: a wild one has a low beta if it doesn't move with the market, like a young drug company awaiting approval. The model is the capital asset pricing model; he lists others too.",
+   "clip": {
+    "video_id": "nc6EKMUFPcc",
+    "start": 708,
+    "end": 784,
+    "title": "Session 4 (of 42): Understanding Risk III: The Risk in Equities"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Would you walk away with $400,000?",
+   "text": "On a game show you pick one of two cases. One holds $1 million and the other is empty, so on average they're worth $500,000. Then you're offered $400,000 to walk away. Plenty of us would take it. The $100,000 you give up is what it's worth to you not to gamble.",
+   "clip": {
+    "video_id": "nc6EKMUFPcc",
+    "start": 1461,
+    "end": 1508,
+    "title": "Session 4 (of 42): Understanding Risk III: The Risk in Equities"
+   }
+  },
+  {
+   "title": "Almost a century of numbers, and still a guess",
+   "text": "Since 1928, American shares have beaten government bonds by about 5.4% a year. It sounds solid. But shares jump around so much that the true figure could be anywhere from 1% to 10%. That's why Prof. Damodaran prefers to work it out from what people are paying today.",
+   "clip": {
+    "video_id": "nc6EKMUFPcc",
+    "start": 235,
+    "end": 319,
+    "title": "Session 4 (of 42): Understanding Risk III: The Risk in Equities"
+   }
+  },
+  {
+   "title": "What if you let the past decide?",
+   "text": "Some people skip the theory. They look at which shares earned the most over a very long time, and ask what those had in common. One famous study found two things: the companies were small, and their shares were cheap. Since then people have found dozens more. Some call it a zoo, and wonder how many are luck.",
+   "clip": {
+    "video_id": "nc6EKMUFPcc",
+    "start": 1081,
+    "end": 1163,
+    "title": "Session 4 (of 42): Understanding Risk III: The Risk in Equities"
+   }
+  },
+  {
+   "title": "What beta can't tell you",
+   "text": "It measures one kind of risk. It doesn't say whether a company is good, or whether its price is. It's an estimate, so it can be off by quite a bit. And Prof. Damodaran warns against the opposite mistake: deciding you don't like beta, and then never asking about risk at all.",
+   "clip": {
+    "video_id": "nc6EKMUFPcc",
+    "start": 800,
+    "end": 852,
+    "title": "Session 4 (of 42): Understanding Risk III: The Risk in Equities"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A bakery goes bust. When everything is sold there's $50,000. It owes the bank $40,000. The owner had put in $100,000. How much does the owner get?",
+   "choices": [
+    {
+     "text": "$10,000",
+     "reply": "Right. The bank is paid first, and the owner gets what's left. It could easily have been nothing.",
+     "correct": true
+    },
+    {
+     "text": "$50,000",
+     "reply": "That's all there is, and the bank comes first. Take off what it's owed.",
+     "correct": false
+    },
+    {
+     "text": "$25,000, because they share it",
+     "reply": "Half each would be friendly. But a lender is owed a fixed amount and stands ahead of the owner in line.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "In one country, shares are expected to pay 12% a year and safe loans pay 9%. In another, shares are expected to pay 8% and safe loans 3%. Where are you paid more for taking the risk?",
+   "choices": [
+    {
+     "text": "The first. 12% beats 8%.",
+     "reply": "It's the bigger number. But there you could get 9% with no risk at all, so the risk only adds 3%.",
+     "correct": false
+    },
+    {
+     "text": "The first. Everything pays more there.",
+     "reply": "Everything does, the safe loans too. What you're paid for the risk is the part on top of the safe loan.",
+     "correct": false
+    },
+    {
+     "text": "The second. You get 5% extra there.",
+     "reply": "Right. Look at the gap between shares and safe loans, because that's the pay for being brave. In the first country it's only 3%.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A power company has paid its owners the same $2.50 a share for years, and it'll very likely go on. A share costs $50. What could still hurt you?",
+   "choices": [
+    {
+     "text": "A lower price, if people get nervous",
+     "reply": "Right. Nervous people want a bigger reward, so they'll pay less for the same $2.50. It hurts most if you need to sell.",
+     "correct": true
+    },
+    {
+     "text": "Nothing much. The payments are safe.",
+     "reply": "They probably are, and that's worth a lot. But everyone else sets the share's price, and it can move even when the payments don't.",
+     "correct": false
+    },
+    {
+     "text": "Only the company going bust",
+     "reply": "That would hurt the most, and it's unlikely. Long before that, the price can drop because buyers want more for taking the risk.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "You own lots of different shares. One of them has a beta of 1.2. What does that number tell you?",
+   "choices": [
+    {
+     "text": "It adds a bit more risk than an average share.",
+     "reply": "Right. An average share scores 1, so this one moves about 1.2 times as hard with the market. If you own lots of shares, that's the part of the risk you're left with.",
+     "correct": true
+    },
+    {
+     "text": "It's a bit more likely to go bust than an average share.",
+     "reply": "Beta is about how hard a share moves when the whole market moves. It says nothing about going bust.",
+     "correct": false
+    },
+    {
+     "text": "It will earn you a bit more than an average share.",
+     "reply": "A riskier share should be expected to earn more, so there's something in that. But nobody promises it. The number only measures the risk.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "An oil explorer could strike it rich or find nothing. Its beta is only 0.6. Has someone made a mistake?",
+   "choices": [
+    {
+     "text": "Yes. A share can't be calmer than the market.",
+     "reply": "Plenty of shares score below 1. They either move gently, or move for reasons of their own, like this one.",
+     "correct": false
+    },
+    {
+     "text": "No. Its ups and downs are mostly its own.",
+     "reply": "Right. Finding oil has little to do with other shares. It's a wild share, and nearly all of the wildness is its own. Beta only counts the part that moves with the whole market.",
+     "correct": true
+    },
+    {
+     "text": "Yes. Anything that wild should score above 1.",
+     "reply": "You'd think so. But beta doesn't measure how wild a share is. It measures how hard the share moves when the whole market does.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  }
+ ]
+}

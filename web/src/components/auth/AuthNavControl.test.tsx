@@ -34,13 +34,11 @@ describe("AuthNavControl", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("renders a quiet 30px circular skeleton while auth is loading", () => {
+  it("keeps the button's place while auth is loading, with nothing to press or read out", () => {
     const { container } = renderWithAuth({ enabled: true, loading: true, user: null });
-    const skeleton = container.firstElementChild as HTMLElement;
-    expect(skeleton).toHaveAttribute("aria-hidden", "true");
-    expect(skeleton.className).toContain("h-[30px]");
-    expect(skeleton.className).toContain("w-[30px]");
-    expect(skeleton.className).toContain("rounded-full");
+    expect(container.firstElementChild).toHaveAttribute("aria-hidden", "true");
+    expect(container.firstElementChild).toHaveClass("account-button");
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("renders a native anchor link to /login (with sanitized returnTo) when signed out", () => {
@@ -64,7 +62,7 @@ describe("AuthNavControl", () => {
     );
   });
 
-  it("renders ONLY a quiet 30px circular avatar when signed in and opens a Liquid Glass popover menu", () => {
+  it("shows only a round button when signed in, and opens a menu with everything else", () => {
     const onRestart = vi.fn();
     const signOutAction = vi.fn();
 
@@ -81,32 +79,24 @@ describe("AuthNavControl", () => {
           { id: "lessons", label: "All Lessons", href: "/learn" },
           { id: "unlock", label: "Unlock all lessons", active: false, onSelect: onRestart },
         ],
-        extraMenuContent: <div>Export progress helper</div>,
       },
     );
 
-    // Closed state: ONLY 30px avatar button, ZERO inline email/name or Sign out text
+    // Closed: no name, address or sign out on the page.
     expect(screen.queryByText("Siddharth M")).not.toBeInTheDocument();
     expect(screen.queryByText("siddharth@example.com")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 
     const trigger = screen.getByRole("button", { name: "Account menu" });
-    expect(trigger.className).toContain("h-[30px]");
-    expect(trigger.className).toContain("w-[30px]");
-    expect(trigger.className).toContain("rounded-full");
     expect(trigger).toHaveAttribute("aria-haspopup", "menu");
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(trigger).toHaveTextContent("S");
 
-    // Click avatar -> opens .lg-glass-popover menu
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "true");
 
     const menu = screen.getByRole("menu", { name: "Account menu" });
-    expect(menu.className).toContain("lg-glass-popover");
-    expect(menu.querySelector(".lg-glass-divider")).not.toBeNull();
-    expect(menu.querySelector(".lg-glass-segment")).not.toBeNull();
     expect(within(menu).getByText("Siddharth M")).toBeInTheDocument();
     expect(within(menu).getByText("siddharth@example.com")).toBeInTheDocument();
 
@@ -120,12 +110,11 @@ describe("AuthNavControl", () => {
     expect(darkRadio).toHaveAttribute("aria-checked", "true");
     expect(document.documentElement.classList.contains("dark")).toBe(true);
 
-    // Contextual extraMenuItems & extraMenuContent render inside the menu
+    // The page's own links are in the menu too.
     expect(within(menu).getByRole("menuitem", { name: "All Lessons" })).toHaveAttribute(
       "href",
       "/learn",
     );
-    expect(within(menu).getByText("Export progress helper")).toBeInTheDocument();
 
     // Sign out is a POST Server Action form submit button inside the menu
     const signOutBtn = within(menu).getByRole("menuitem", { name: "Sign out" });
@@ -154,8 +143,6 @@ describe("AuthNavControl", () => {
     );
 
     const trigger = screen.getByRole("button", { name: "Account menu" });
-    expect(trigger.className).toContain("h-9");
-    expect(trigger.className).toContain("w-9");
     trigger.focus();
 
     // ArrowDown on trigger opens menu and focuses first menu item (Light radio)
@@ -199,13 +186,15 @@ describe("AuthNavControl", () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
-  it("submits the sign-out server action from the account menu", async () => {
+  it("signs out from the account menu, and forgets the progress kept on this device", async () => {
     const signOutAction = vi.fn();
+    window.localStorage.setItem("diversified:progress:1", "{}");
     renderWithAuth({ enabled: true, loading: false, user: SIGNED_IN_USER, signOutAction });
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
     const menu = screen.getByRole("menu", { name: "Account menu" });
     fireEvent.submit(within(menu).getByRole("menuitem", { name: "Sign out" }).closest("form")!);
     await waitFor(() => expect(signOutAction).toHaveBeenCalledOnce());
+    expect(window.localStorage.getItem("diversified:progress:1")).toBeNull();
   });
 
   it("renders a compact quiet row without exposing raw email in mobile variant", () => {

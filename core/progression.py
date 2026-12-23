@@ -1,18 +1,13 @@
-"""Pure linear progression engine across the seven ordered Damodaran classes and 17 Real-World Labs."""
+"""Which lessons and practice labs are open. Finishing a lesson opens the next one. A lab never holds one back."""
 
 from __future__ import annotations
 
 from collections.abc import Collection
 from dataclasses import dataclass
 
-from core.domain import LabId, Lesson, LessonProgress, RemediationPath, Session, SessionId, TrackId
+from core.domain import LabId, Session, SessionId, TrackId
 from core.domain.labs import ClassNumber
-from core.lab_milestones import (
-    REAL_WORLD_LAB_MILESTONES,
-    LabMilestone,
-    class_gate_for_track,
-    default_enabled_lab_ids,
-)
+from core.lab_milestones import REAL_WORLD_LAB_MILESTONES, default_enabled_lab_ids
 from core.loader import CurriculumCatalog
 
 
@@ -41,7 +36,6 @@ class LabProgression:
     after_session_id: SessionId
     title: str
     summary: str
-    is_class_gate: bool
     enabled: bool
     unlocked: bool
     completed: bool
@@ -91,37 +85,26 @@ def ordered_catalog_sessions(catalog: CurriculumCatalog) -> list[Session]:
     return sorted(catalog.sessions, key=lambda s: (track_order[s.track_id], s.order))
 
 
-def _ladder_rung_beat_ids(lesson: Lesson) -> tuple[str, ...]:
-    slug = lesson.session_id.removeprefix("session.")
-    return tuple(f"beat.{slug}.rung_{rung.rung}" for rung in lesson.rungs)
-
-
-def is_lesson_ready(
-    lesson: Lesson,
-    progress: LessonProgress | None,
-    active_remediation: RemediationPath | None,
-) -> bool:
-    """Return True once a lesson reaches completion/wrap-up readiness and no refresher is open."""
-    if progress is None or active_remediation is not None:
-        return False
-    completed = set(progress.completed_beat_ids)
-    if lesson.pedagogy_version == "v2_ladder":
-        ladder_meta = progress.visual_state.get("ladder")
-        if isinstance(ladder_meta, dict) and bool(ladder_meta.get("wrap_up_reached")):
-            return True
-        rung_ids = _ladder_rung_beat_ids(lesson)
-        return bool(rung_ids) and all(rid in completed for rid in rung_ids)
-    return bool(lesson.beats) and all(beat.beat_id in completed for beat in lesson.beats)
-
-
 def _locked_reason(previous: Session) -> str:
-    if previous.has_test:
-        return f"Opens after you finish “{previous.title}” and pass its short test."
-    return f"Opens after you finish “{previous.title}”."
+    """Finishing a lesson opens the next one. Its short test is optional and never holds anyone back."""
+    return f"Opens after you finish “{previous.name}”."
 
 
-def _lab_gate_locked_reason(gate_lab: LabMilestone) -> str:
-    return f"Opens after you finish “{gate_lab.title}”."
+def _next_unfinished(
+    ordered: list[Session], states: dict[str, SessionProgression], started: set[str], last_session_id: str | None
+) -> SessionId | None:
+    """The first unfinished lesson from the one touched last, wrapping round to the start.
+
+    Course order alone would send someone who opened every lesson and jumped ahead back to the first one they left.
+    """
+    at = next((idx for idx, session in enumerate(ordered) if session.session_id == last_session_id), None)
+    if at is None:
+        return None
+    for session in ordered[at:] + ordered[:at]:
+        state = states[session.session_id]
+        if not state.completed and (state.unlocked or session.session_id in started):
+            return session.session_id
+    return None
 
 
 def compute_curriculum_progression(
@@ -132,8 +115,13 @@ def compute_curriculum_progression(
     completed_lab_ids: Collection[str] = (),
     enabled_lab_ids: Collection[str] | None = None,
     unlock_all: bool = False,
+    last_session_id: str | None = None,
 ) -> CurriculumProgression:
-    """Compute linear unlock status, Lab milestones, completion counts, next-session links, and resume target."""
+    """Compute linear unlock status, Lab milestones, completion counts, next-session links, and resume target.
+
+    `last_session_id` is the lesson the learner touched most recently, finished or not. The lab ids only say which
+    labs are built and finished; no lesson waits for them.
+    """
     completed_set = set(completed_session_ids)
     started_set = set(started_session_ids)
     completed_labs = set(completed_lab_ids)
@@ -158,7 +146,6 @@ def compute_curriculum_progression(
             after_session_id=milestone.after_session_id,
             title=milestone.title,
             summary=milestone.summary,
-            is_class_gate=milestone.is_class_gate,
             enabled=is_enabled,
             unlocked=lab_unlocked,
             completed=lab_completed,
@@ -173,20 +160,8 @@ def compute_curriculum_progression(
         completed = session.session_id in completed_set
         prev_done = prev_session is not None and prev_session.session_id in completed_set
 
-        gate_lab: LabMilestone | None = None
-        if prev_session is not None and prev_session.track_id != session.track_id:
-            candidate = class_gate_for_track(prev_session.track_id)
-            if candidate is not None and candidate.lab_id in active_enabled_labs:
-                gate_lab = candidate
-
-        gate_cleared = gate_lab is None or (gate_lab.lab_id in completed_labs)
-        unlocked = unlock_all or idx == 0 or completed or (prev_done and gate_cleared)
-        if unlocked or prev_session is None:
-            reason = None
-        elif prev_done and gate_lab is not None and not gate_cleared:
-            reason = _lab_gate_locked_reason(gate_lab)
-        else:
-            reason = _locked_reason(prev_session)
+        unlocked = unlock_all or idx == 0 or completed or prev_done
+        reason = None if unlocked or prev_session is None else _locked_reason(prev_session)
 
         session_states[session.session_id] = SessionProgression(
             session_id=session.session_id,
@@ -195,9 +170,9 @@ def compute_curriculum_progression(
             completed=completed,
             locked_reason=reason,
             previous_session_id=prev_session.session_id if prev_session else None,
-            previous_session_title=prev_session.title if prev_session else None,
+            previous_session_title=prev_session.name if prev_session else None,
             next_session_id=next_session.session_id if next_session else None,
-            next_session_title=next_session.title if next_session else None,
+            next_session_title=next_session.name if next_session else None,
         )
 
     track_states: dict[str, TrackProgression] = {}
@@ -216,12 +191,13 @@ def compute_curriculum_progression(
             lab_total_count=len(track_labs),
         )
 
-    resume_session_id: SessionId | None = None
-    for session in ordered:
-        state = session_states[session.session_id]
-        if state.unlocked and not state.completed and session.session_id in started_set:
-            resume_session_id = session.session_id
-            break
+    resume_session_id = _next_unfinished(ordered, session_states, started_set, last_session_id)
+    if resume_session_id is None:
+        for session in ordered:
+            state = session_states[session.session_id]
+            if state.unlocked and not state.completed and session.session_id in started_set:
+                resume_session_id = session.session_id
+                break
     if resume_session_id is None:
         for session in ordered:
             state = session_states[session.session_id]

@@ -1,21 +1,20 @@
-"""Pinecone embeddings, hybrid vector store, & reranker — ONLY module allowed to import `pinecone` (§7.4)."""
+"""Pinecone hybrid vector store and SDK client — ONLY module allowed to import `pinecone`."""
+
+from __future__ import annotations
 
 import os
 from collections.abc import Sequence
-from typing import Any
+from functools import lru_cache
+from typing import TYPE_CHECKING, Any
 
-from pinecone import Pinecone
-from pinecone.exceptions import NotFoundException
-
-from core.domain import ConceptId, Hit, SessionId, SourceKind, TrackId
+from core.domain import ChunkId, ConceptId, SessionId, SourceKind, TrackId
 from retrieval.adapters.pinecone_codec import (
     build_pinecone_filter,
     build_upsert_vector,
-    format_rerank_document,
     hybrid_score_norm,
+    parse_listed_ids,
     parse_query_matches,
-    parse_rerank_rows,
-    parse_sparse_embedding,
+    parse_stored_vector,
 )
 from retrieval.adapters.pinecone_codec import (
     chunk_to_metadata as _chunk_to_metadata,
@@ -23,7 +22,12 @@ from retrieval.adapters.pinecone_codec import (
 from retrieval.adapters.pinecone_codec import (
     metadata_to_chunk as _metadata_to_chunk,
 )
-from retrieval.ports import RetrievalBackendError, ScoredRecord, SparseVector, VectorRecord
+from retrieval.adapters.pinecone_connection import Lazy, PineconeAccess
+from retrieval.adapters.pinecone_inference import PineconeEmbeddings, PineconeReranker, PineconeSparseEmbeddings
+from retrieval.ports import RetrievalBackendError, ScoredRecord, SparseVector, StoredPassage, VectorRecord
+
+if TYPE_CHECKING:
+    from pinecone import Pinecone
 
 __all__ = [
     "PineconeEmbeddings",
@@ -36,11 +40,16 @@ __all__ = [
 ]
 
 
-def _build_client(api_key: str | None, *, label: str) -> Pinecone:
-    key = (os.getenv("PINECONE_API_KEY", "") if api_key is None else api_key).strip()
-    if not key:
-        raise RuntimeError(f"PINECONE_API_KEY is required for {label}")
-    return Pinecone(api_key=key)
+@lru_cache(maxsize=4)
+def shared_client(access: PineconeAccess) -> Pinecone:
+    """Create one SDK client per setting, so embedding, query, and rerank share warm connections."""
+    from pinecone import Pinecone, RetryConfig
+
+    return Pinecone(
+        api_key=access.api_key,
+        timeout=access.timeout_s,
+        retry_config=RetryConfig(max_retries=access.max_retries),
+    )
 
 
 class PineconeVectorStore:
@@ -54,32 +63,58 @@ class PineconeVectorStore:
         namespace: str = "diversified",
         batch_size: int = 40,
         index: Any | None = None,
+        ingest: bool = False,
     ) -> None:
         self._namespace = namespace
         self._batch_size = batch_size
         self._index_name: str = (
             index_name or os.getenv("PINECONE_INDEX") or os.getenv("PINECONE_INDEX_NAME") or "diversified"
         )
-        if index is not None:
-            self._index = index
-        else:
-            client = _build_client(api_key, label="PineconeVectorStore")
-            self._index = client.Index(self._index_name)
+        access = (
+            None if index is not None else PineconeAccess.resolve(api_key, label="PineconeVectorStore", ingest=ingest)
+        )
+        self._connection = Lazy(lambda: self._connect(access), ready=index)
+
+    def _connect(self, access: PineconeAccess | None) -> Any:
+        """Open the index. With PINECONE_INDEX_HOST set, this skips the lookup call to api.pinecone.io."""
+        assert access is not None
+        host = os.getenv("PINECONE_INDEX_HOST", "").strip()
+        client = shared_client(access)
+        return client.index(host=host) if host else client.index(name=self._index_name)
+
+    @property
+    def _index(self) -> Any:
+        return self._connection.get()
 
     @property
     def store_id(self) -> str:
         return f"pinecone:{self._index_name}:{self._namespace}"
 
     def upsert(self, records: Sequence[VectorRecord]) -> int:
-        if not records:
-            return 0
-        written = 0
-        for start in range(0, len(records), self._batch_size):
-            batch = records[start : start + self._batch_size]
-            vectors = [build_upsert_vector(rec) for rec in batch]
-            self._index.upsert(vectors=vectors, namespace=self._namespace)
-            written += len(batch)
-        return written
+        return self._upsert([build_upsert_vector(record) for record in records])
+
+    def upsert_fingerprinted(self, records: Sequence[tuple[VectorRecord, str]]) -> int:
+        """Write passages together with the fingerprint of the text and models behind their vectors."""
+        return self._upsert([build_upsert_vector(record, fingerprint) for record, fingerprint in records])
+
+    def _upsert(self, vectors: list[dict[str, Any]]) -> int:
+        for start in range(0, len(vectors), self._batch_size):
+            self._index.upsert(vectors=vectors[start : start + self._batch_size], namespace=self._namespace)
+        return len(vectors)
+
+    def list_ids(self) -> list[ChunkId]:
+        """List every stored passage id; reads no vectors and spends no embedding tokens."""
+        return [cid for page in self._index.list(namespace=self._namespace) for cid in parse_listed_ids(page)]
+
+    def fetch(self, ids: Sequence[ChunkId]) -> dict[ChunkId, StoredPassage]:
+        """Read stored passages with their vectors and fingerprints."""
+        response = self._index.fetch(ids=list(ids), namespace=self._namespace)
+        vectors = response.get("vectors", {}) if isinstance(response, dict) else response.vectors
+        return {cid: parse_stored_vector(vector) for cid, vector in vectors.items()}
+
+    def delete_ids(self, ids: Sequence[ChunkId]) -> None:
+        if ids:
+            self._index.delete(ids=list(ids), namespace=self._namespace)
 
     def query(
         self,
@@ -135,138 +170,9 @@ class PineconeVectorStore:
     def clear(self) -> None:
         if self.count() == 0:
             return
+        from pinecone.exceptions import NotFoundException
+
         try:
             self._index.delete(delete_all=True, namespace=self._namespace)
         except NotFoundException:
             return
-
-
-_MAX_RERANK_DOCUMENTS = 100
-
-
-class PineconeReranker:
-    """RerankerPort backed by Pinecone hosted inference rerank models with context-enriched docs."""
-
-    def __init__(
-        self,
-        *,
-        api_key: str | None = None,
-        model: str = "bge-reranker-v2-m3",
-        client: Any | None = None,
-    ) -> None:
-        self._model = model
-        self._client = client if client is not None else _build_client(api_key, label="PineconeReranker")
-
-    @property
-    def model_id(self) -> str:
-        return f"pinecone:{self._model}"
-
-    def rerank(self, query: str, candidates: Sequence[Hit], top_k: int) -> list[Hit]:
-        if not candidates or top_k <= 0 or not query.strip():
-            return []
-        docs = [{"id": hit.chunk.chunk_id, "text": format_rerank_document(hit.chunk)} for hit in candidates]
-        by_id = {hit.chunk.chunk_id: hit.chunk for hit in candidates}
-        reranked: list[Hit] = []
-        for start in range(0, len(docs), _MAX_RERANK_DOCUMENTS):
-            batch = docs[start : start + _MAX_RERANK_DOCUMENTS]
-            result = self._client.inference.rerank(
-                model=self._model,
-                query=query,
-                documents=batch,
-                top_n=min(top_k, len(batch)),
-                return_documents=False,
-                parameters={"truncate": "END"},
-            )
-            reranked.extend(parse_rerank_rows(result, batch, by_id))
-        reranked.sort(key=lambda item: (-item.score, item.chunk.chunk_id))
-        return reranked[:top_k]
-
-
-class PineconeEmbeddings:
-    """EmbeddingPort backed by Pinecone hosted dense inference models (e.g. llama-text-embed-v2)."""
-
-    def __init__(
-        self,
-        *,
-        api_key: str | None = None,
-        model: str | None = None,
-        dimension: int | None = None,
-        batch_size: int = 96,
-        client: Any | None = None,
-    ) -> None:
-        self._model = (model or os.getenv("PINECONE_EMBED_MODEL") or "llama-text-embed-v2").strip()
-        raw_dim = dimension if dimension is not None else int(os.getenv("PINECONE_EMBED_DIM") or "1024")
-        self._dimension = raw_dim
-        self._batch_size = max(1, min(batch_size, 96))
-        self._client = client if client is not None else _build_client(api_key, label="PineconeEmbeddings")
-
-    @property
-    def dimension(self) -> int:
-        return self._dimension
-
-    @property
-    def model_id(self) -> str:
-        return f"pinecone:{self._model}:{self._dimension}"
-
-    def _embed(self, texts: Sequence[str], *, input_type: str) -> list[list[float]]:
-        if not texts:
-            return []
-        params: dict[str, Any] = {"input_type": input_type, "truncate": "END"}
-        if self._model == "llama-text-embed-v2":
-            params["dimension"] = self._dimension
-        vectors: list[list[float]] = []
-        for start in range(0, len(texts), self._batch_size):
-            batch = list(texts[start : start + self._batch_size])
-            response = self._client.inference.embed(model=self._model, inputs=batch, parameters=params)
-            rows = response.get("data", []) if isinstance(response, dict) else getattr(response, "data", [])
-            for row in rows:
-                vals = row.get("values", []) if isinstance(row, dict) else getattr(row, "values", [])
-                vectors.append([float(v) for v in vals])
-        return vectors
-
-    def embed_texts(self, texts: Sequence[str]) -> list[list[float]]:
-        return self._embed(texts, input_type="passage")
-
-    def embed_query(self, text: str) -> list[float]:
-        return self._embed([text], input_type="query")[0]
-
-
-class PineconeSparseEmbeddings:
-    """SparseEmbeddingPort backed by Pinecone hosted sparse inference (pinecone-sparse-english-v0)."""
-
-    def __init__(
-        self,
-        *,
-        api_key: str | None = None,
-        model: str | None = None,
-        batch_size: int = 96,
-        client: Any | None = None,
-    ) -> None:
-        self._model = (model or os.getenv("PINECONE_SPARSE_MODEL") or "pinecone-sparse-english-v0").strip()
-        self._batch_size = max(1, min(batch_size, 96))
-        self._client = client if client is not None else _build_client(api_key, label="PineconeSparseEmbeddings")
-
-    @property
-    def model_id(self) -> str:
-        return f"pinecone:{self._model}"
-
-    def _embed(self, texts: Sequence[str], *, input_type: str) -> list[SparseVector]:
-        if not texts:
-            return []
-        params: dict[str, Any] = {"input_type": input_type, "truncate": "END"}
-        vectors: list[SparseVector] = []
-        for start in range(0, len(texts), self._batch_size):
-            batch = list(texts[start : start + self._batch_size])
-            response = self._client.inference.embed(model=self._model, inputs=batch, parameters=params)
-            rows = response.get("data", []) if isinstance(response, dict) else getattr(response, "data", [])
-            for row in rows:
-                vectors.append(parse_sparse_embedding(row))
-        return vectors
-
-    def embed_sparse_texts(self, texts: Sequence[str]) -> list[SparseVector]:
-        return self._embed(texts, input_type="passage")
-
-    def embed_sparse_query(self, text: str) -> SparseVector:
-        if not text.strip():
-            return SparseVector()
-        return self._embed([text], input_type="query")[0]

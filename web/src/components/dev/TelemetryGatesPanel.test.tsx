@@ -130,7 +130,7 @@ afterEach(() => {
 });
 
 describe("TelemetryGatesPanel (/dev/traces)", () => {
-  it("fetches /api/dev/calls?limit=200 and renders passing §10 gates, Turn-2+ cache hit, and per-call_site table", async () => {
+  it("fetches /api/dev/calls?limit=200 and renders passing gates, Turn-2+ cache hit, and per-call_site table", async () => {
     const payload: DevCallsResponse = {
       summary: PASSING_SUMMARY,
       model_calls: [],

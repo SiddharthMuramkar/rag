@@ -1,0 +1,583 @@
+{
+ "session_id": "session.6_11_technical_analysis",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Every chart rule is a guess about people",
+   "concept_ids": [
+    "concept.momentum_and_technicals"
+   ],
+   "opening": [
+    "A scary story breaks. Some people sell in a panic. Some wait to see what others do. Some only move when a friend who's good with money moves.",
+    "People who read price charts have hundreds of rules. Prof. Damodaran has a shortcut: ask what each one believes about people, as in lesson 1.",
+    "Reading charts to guess what comes next is called **technical analysis**. If people change, the rule stops working. Sort these six."
+   ],
+   "simpler": "Every trick for winning at rock, paper, scissors is a guess about the other player. \"They repeat whatever won last time.\" \"They panic after two losses.\" Before you use a trick, ask what it says about people. If your friend doesn't play that way, it won't help you.",
+   "scene": {
+    "title": "What does each rule believe?",
+    "controls": [],
+    "values": [],
+    "view": {
+     "kind": "sort",
+     "buckets": [
+      {
+       "id": "over",
+       "label": "People go too far",
+       "hint": "So do the opposite",
+       "tone": "amber"
+      },
+      {
+       "id": "slow",
+       "label": "People catch on slowly",
+       "hint": "So it isn't over yet",
+       "tone": "green"
+      },
+      {
+       "id": "smart",
+       "label": "Some people know more",
+       "hint": "So copy them",
+       "tone": "blue"
+      }
+     ],
+     "cards": [
+      {
+       "text": "Small investors are rushing in. So sell.",
+       "bucket": "over",
+       "why": "It bets the rush has gone too far."
+      },
+      {
+       "text": "This share rose the most in six months. So buy.",
+       "bucket": "slow",
+       "why": "It bets the good news hasn't sunk in yet."
+      },
+      {
+       "text": "The company's own bosses are buying. So buy.",
+       "bucket": "smart",
+       "why": "They know the company best, so copy them."
+      },
+      {
+       "text": "Fund managers are scared and sitting on cash. So buy.",
+       "bucket": "over",
+       "why": "It bets the fear has gone too far."
+      },
+      {
+       "text": "A famous investor bought this share. So buy.",
+       "bucket": "smart",
+       "why": "It bets a star picks better than we do."
+      },
+      {
+       "text": "Good news last week, and the price is still creeping up. So buy.",
+       "bucket": "slow",
+       "why": "It bets people are still catching up."
+      }
+     ]
+    },
+    "say": [
+     {
+      "text": "Two of these beliefs are **opposites**: people go too far, or not far enough. There's some evidence for both."
+     }
+    ]
+   },
+   "question": {
+    "prompt": "Fund managers are sitting on far more cash than usual. Ada sees that and buys shares. Ben sees it and sells. How can one sign tell them opposite things?",
+    "choices": [
+     {
+      "text": "It's a poor sign. A good one says only one thing.",
+      "reply": "Prof. Damodaran points out that one sign can tell different traders different things. It shows you what people are doing. What you make of that depends on what you believe about them.",
+      "correct": false
+     },
+     {
+      "text": "One of them has misread what the sign says.",
+      "reply": "They both read it the same way: managers are nervous. What they do about it depends on whether nervous managers are usually wrong or usually right.",
+      "correct": false
+     },
+     {
+      "text": "They don't believe the same thing about managers.",
+      "reply": "Right. Ada thinks managers get scared like everyone else, so she does the opposite. Ben thinks they know more than he does, so he copies them. The sign can't tell you which of them is right.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can take any chart rule and say what it assumes about people.",
+   "notes": "He says he isn't a chartist and doesn't know enough to use charts well. His five groups: people overreact (small investors' trades, cash held by funds, advisers' opinions: do the opposite); mood is shifting (how many shares join a rise, support and resistance lines, moving averages, trading volume); people learn slowly (relative strength, trend lines, volume); some people know more (floor specialists, insiders, famous investors); outside forces (Elliott wave, Dow theory). Step 2 covers trend lines. Relative strength is today's price divided by the price six months or a year ago. Clip: why he sorts them by belief.",
+   "clip": {
+    "video_id": "9ScOr10BgEE",
+    "start": 99,
+    "end": 154,
+    "title": "Session 11 (of 42): Technical Analysis"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Is it going up? That depends where you start",
+   "concept_ids": [
+    "concept.momentum_and_technicals"
+   ],
+   "opening": [
+    "Two friends look at the same share on the same day. \"It's climbing,\" says one. \"It's been sinking for ages,\" says the other. Both of them are right.",
+    "Draw a straight line through a price chart and you have its **trend line**. But somebody has to choose where it begins. The share is made up, and the buttons work like the ones in a phone app. Try all four."
+   ],
+   "simpler": "Count the last three hands and your friend is winning. Count the whole evening and she's miles behind. Nobody has made a mistake with the score. It all depends on which hand you start counting from.",
+   "scene": {
+    "title": "One share. How far back do you look?",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "back",
+      "label": "How many months back?",
+      "options": [
+       {
+        "value": "m3",
+        "label": "3"
+       },
+       {
+        "value": "m6",
+        "label": "6"
+       },
+       {
+        "value": "y1",
+        "label": "12"
+       },
+       {
+        "value": "y2",
+        "label": "24"
+       }
+      ],
+      "start": "m6"
+     }
+    ],
+    "values": [
+     {
+      "id": "p",
+      "formula": "each(k,0,104,at([84,82,80,76,71,67,64,58,48,40,43,53,57,50],floor(k/8))+(k/8-floor(k/8))*(at([84,82,80,76,71,67,64,58,48,40,43,53,57,50],floor(k/8)+1)-at([84,82,80,76,71,67,64,58,48,40,43,53,57,50],floor(k/8)))+1.5*gauss(k+1009))"
+     },
+     {
+      "id": "w",
+      "formula": "pick(back,\"m3\",13,\"m6\",26,\"y1\",52,\"y2\",104)"
+     },
+     {
+      "id": "mid",
+      "formula": "104-w/2"
+     },
+     {
+      "id": "mean",
+      "formula": "avg(each(k,104-w,104,at(p,k)))"
+     },
+     {
+      "id": "slope",
+      "formula": "sum(each(k,104-w,104,(k-mid)*(at(p,k)-mean)))/sum(each(k,104-w,104,(k-mid)^2))"
+     },
+     {
+      "id": "rate",
+      "formula": "slope*104/24"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Months, where 0 is today",
+      "lo": "-w*24/104",
+      "hi": "0",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Price",
+      "lo": "pick(back,\"m3\",44,\"m6\",34,\"y1\",34,\"y2\",30)",
+      "hi": "pick(back,\"m3\",64,\"m6\",66,\"y1\",74,\"y2\",90)",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "This share",
+       "y": "at(p,floor(((x+24)*104/24)))+(((x+24)*104/24)-floor(((x+24)*104/24)))*(at(p,floor(((x+24)*104/24))+1)-at(p,floor(((x+24)*104/24))))",
+       "tone": "blue",
+       "dashed": false,
+       "fill": true
+      },
+      {
+       "label": "Its trend line",
+       "y": "mean+slope*(((x+24)*104/24)-mid)",
+       "tone": "violet",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "0",
+       "line": 0,
+       "label": "Today: $50"
+      }
+     ],
+     "zones": []
+    },
+    "say": [
+     {
+      "when": "back==\"y2\"",
+      "text": "Over two years it has lost about {0-rate|$} a month. It's the same share, on the same day, and the line says **sell**."
+     },
+     {
+      "when": "back==\"m3\"",
+      "text": "Over three months it has slipped about {0-rate|$} a month. The line points down, and says **sell**."
+     },
+     {
+      "when": "back==\"y1\"",
+      "text": "Over a year the line is flat. It fell hard, then climbed back, and the line says **nothing at all**."
+     },
+     {
+      "text": "Over six months it has gained about {rate|$} a month. The line points up, and says **buy**."
+     }
+    ],
+    "task": {
+     "text": "Find a button that turns this share from a buy into a sell.",
+     "done": "rate<-0.5"
+    }
+   },
+   "question": {
+    "prompt": "You look up a share. One website shows a green arrow pointing up. Another shows a red arrow pointing down. Both checked the price a minute ago. How can that be?",
+    "choices": [
+     {
+      "text": "One expects good news, and the other expects bad.",
+      "reply": "Arrows like these don't know any news. They only describe where the price has been, starting from a day that somebody chose.",
+      "correct": false
+     },
+     {
+      "text": "They look back over different lengths of time.",
+      "reply": "Right. One may draw its line from last month, and the other from last year. Before you trust an arrow, find out how far back it looks.",
+      "correct": true
+     },
+     {
+      "text": "One of them must be using the wrong price.",
+      "reply": "It's a fair suspicion. But they could have the same price, to the cent, and still draw different lines. Press 6 and then 24 in the picture.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can explain how one share can be going up and going down at the same time.",
+   "notes": "The share is invented: a price a week for 104 weeks, $84 down to $40, up to $57, then $50 today. The trend is the best-fitting straight line over the window: -$2.01 a month over three months, +$1.80 over six, flat over one year, -$1.70 over two. His own example: one trader sees a rising line over six months, another a falling one over two years. A moving average smooths the price by averaging, say, the last 60 days.",
+   "clip": {
+    "video_id": "9ScOr10BgEE",
+    "start": 728,
+    "end": 768,
+    "title": "Session 11 (of 42): Technical Analysis"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Why would a price stop at $50?",
+   "concept_ids": [
+    "concept.momentum_and_technicals"
+   ],
+   "opening": [
+    "Three times this made-up share has climbed to $50 and dropped back. Today it went through. \"That's a sign to buy,\" says your friend. Is it?",
+    "Chart readers call that $50 line a **resistance line**. The company is the same at $49 as at $51, so the line shouldn't matter. But if enough people wait for that moment, they act together, and that moves the price. Decide how many are watching, and what they do."
+   ],
+   "simpler": "At your game night, everybody believes the queen of spades brings bad luck. The card can't do a thing. But when it turns up, people get nervous, play badly and drop out. So the game really does change. Next week's players might laugh and raise their bets instead.",
+   "scene": {
+    "title": "One share, and the day it gets past $50",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "watch",
+      "label": "Traders watching the $50 line",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.1,
+      "start": 0.0,
+      "fmt": "%"
+     },
+     {
+      "type": "pick",
+      "id": "then",
+      "label": "When the price gets through, they",
+      "options": [
+       {
+        "value": "join",
+        "label": "Join in"
+       },
+       {
+        "value": "out",
+        "label": "Cash out"
+       }
+      ],
+      "start": "join"
+     }
+    ],
+    "values": [
+     {
+      "id": "q",
+      "formula": "[43.1,43.8,45.4,47.3,48.0,49.0,49.7,47.9,47.0,46.4,46.0,44.2,44.6,47.4,48.3,49.8,49.1,48.4,45.7,46.1,45.8,45.6,47.4,48.6,49.7,48.6,48.0,47.3,48.6,49.8,51.0,51.6,50.6,51.6,51.9,51.3,51.4,50.9,51.1,50.5,51.6,51.3,51.6,51.4,50.9,51.2]"
+     },
+     {
+      "id": "end",
+      "formula": "at(q,floor((30+60)/2))+((30+60)/2-floor((30+60)/2))*(at(q,floor((30+60)/2)+1)-at(q,floor((30+60)/2)))+if(then==\"join\",10,-10)*watch*(1-exp(-max(30,0)/6))"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Days, where 0 is today",
+      "lo": "-60",
+      "hi": "30",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Price",
+      "lo": "38",
+      "hi": "64",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "Price",
+       "y": "at(q,floor((x+60)/2))+((x+60)/2-floor((x+60)/2))*(at(q,floor((x+60)/2)+1)-at(q,floor((x+60)/2)))+if(then==\"join\",10,-10)*watch*(1-exp(-max(x,0)/6))",
+       "tone": "blue",
+       "dashed": false,
+       "fill": true
+      }
+     ],
+     "dots": [
+      {
+       "x": "0",
+       "line": 0,
+       "label": "Today"
+      },
+      {
+       "x": "30",
+       "line": 0,
+       "label": "{end|$}"
+      }
+     ],
+     "zones": [
+      {
+       "lo": "-60",
+       "hi": "0",
+       "label": "",
+       "tone": "slate"
+      },
+      {
+       "lo": "0",
+       "hi": "30",
+       "label": "Next",
+       "tone": "violet"
+      }
+     ],
+     "line": {
+      "value": "50",
+      "label": "The $50 line"
+     }
+    },
+    "say": [
+     {
+      "when": "watch==0",
+      "text": "If nobody's watching the line, nothing much happens. **$50 is a number like any other.**"
+     },
+     {
+      "when": "end<45",
+      "text": "It's the same line, and this time the price sinks to {end|$}. **The line can't tell you which way.**"
+     },
+     {
+      "when": "then==\"out\"",
+      "text": "{watch|%} of traders see it get through and cash out. **Their selling takes it to {end|$}.**"
+     },
+     {
+      "when": "watch>=0.7",
+      "text": "They all buy at once, and the price climbs to {end|$}. **The line worked because they believed in it.**"
+     },
+     {
+      "text": "{watch|%} of traders see it get through and join in. **Their buying takes it to {end|$}.**"
+     }
+    ],
+    "task": {
+     "text": "Make the same line sink the price below $45.",
+     "done": "end<45"
+    }
+   },
+   "question": {
+    "prompt": "A share has bounced up from $20 four times this year. \"It can't go below $20,\" says your friend. What's really holding it up?",
+    "choices": [
+     {
+      "text": "The stock market's own rules",
+      "reply": "There's no rule like that. A price can go all the way to zero. Set the watchers to zero in the picture, and you'll see how little a line does by itself.",
+      "correct": false
+     },
+     {
+      "text": "What the company is worth",
+      "reply": "It might be close, by chance. But a chart can't tell you that. It shows what people have paid, and nothing about what the company earns or owns.",
+      "correct": false
+     },
+     {
+      "text": "People who keep buying at $20",
+      "reply": "Right. The number has no power of its own. If those buyers change their minds, nothing stops the fall. It could be a fast one, because everyone who trusted the line will want out.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can explain how a line on a chart can move a price, and why it can't tell you which way.",
+   "notes": "Invented share. With everyone watching, joining in takes it to $61 in a month and cashing out takes it to $41. His view: seen rationally, nobody should care whether a price passes $50 or $100. But there can be a price feedback loop. Passing the line draws in new investors who are afraid of missing out, and that lifts the price. Other traders see the same thing and expect the attention to end badly for an expensive share. So one signal sends different traders different messages. The floor under a price is a support line; falling through it is usually read as a bad sign. Knowing which traders are in charge is the hard part.",
+   "clip": {
+    "video_id": "9ScOr10BgEE",
+    "start": 568,
+    "end": 645,
+    "title": "Session 11 (of 42): Technical Analysis"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "The rule works, and you're still behind",
+   "text": "Chart rules keep you busy. Prof. Damodaran says a trader may swap everything they own three, four or five times a year. Say your rule makes $300 a year more than the market, and each full swap costs you $75. By the fifth swap you're behind, and the rule never stopped working.",
+   "clip": {
+    "video_id": "9ScOr10BgEE",
+    "start": 1117,
+    "end": 1155,
+    "title": "Session 11 (of 42): Technical Analysis"
+   }
+  },
+  {
+   "title": "Test it before you trust it",
+   "text": "When somebody says a chart rule works, check it against old prices. Simple rules are easy to check: what happened after past shares crossed their line? Be wary of patterns so hazy or so complicated that nobody could ever prove them wrong.",
+   "clip": {
+    "video_id": "9ScOr10BgEE",
+    "start": 1030,
+    "end": 1069,
+    "title": "Session 11 (of 42): Technical Analysis"
+   }
+  },
+  {
+   "title": "Every chart rule comes with a clock",
+   "text": "Winning shares have tended to go on winning for months, and to fall back over five years. So a rule that worked for months can hurt you if you hold on for years. Get out too soon or too late, and you miss the stretch it was good for.",
+   "clip": {
+    "video_id": "9ScOr10BgEE",
+    "start": 1093,
+    "end": 1118,
+    "title": "Session 11 (of 42): Technical Analysis"
+   }
+  },
+  {
+   "title": "The ones he calls mystics",
+   "text": "Some chart readers think markets move in huge waves that nobody can fight. One theory follows waves over centuries. Another sees three movements at once: daily wiggles, swings from month to month, and a tide that runs for years. You can't beat the tide, they say, so go with it.",
+   "clip": {
+    "video_id": "9ScOr10BgEE",
+    "start": 938,
+    "end": 1006,
+    "title": "Session 11 (of 42): Technical Analysis"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "You believe crowds go too far. A survey finds nearly everyone sure that share prices are about to rise. What does your belief tell you to do?",
+   "choices": [
+    {
+     "text": "Buy, since so many people agree",
+     "reply": "That's how you'd act if you thought the crowd knew best. You believe it goes too far, so agreement is what worries you.",
+     "correct": false
+    },
+    {
+     "text": "Nothing. A survey isn't a price chart",
+     "reply": "It isn't, but it tells you about the crowd's mood, and the crowd's mood is what your belief is about.",
+     "correct": false
+    },
+    {
+     "text": "Sell, or at least stop buying",
+     "reply": "Right. If the crowd overdoes things, a crowd that's certain is a warning. You'd do the opposite of what it's doing.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "For years a rule made money, because small investors always panicked at a scary headline. Now most of them save a bit every month and never look. What happens to the rule?",
+   "choices": [
+    {
+     "text": "It fades. The panic it lived on has gone.",
+     "reply": "Right. The rule was a bet on frightened people. When fewer of them are frightened, prices don't fall too far, and there's nothing for it to catch.",
+     "correct": true
+    },
+    {
+     "text": "It keeps working. It has been right for years.",
+     "reply": "It was right because of how people behaved. When they start behaving differently, the past stops being a guide.",
+     "correct": false
+    },
+    {
+     "text": "It works better, with fewer people getting in the way.",
+     "reply": "Those people were what made it work. Their panic pushed prices too low, and the rule bought what they threw away.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "An ad for a trading course shows one share's chart. It begins on the exact day the share hit its lowest price ever. Why start there?",
+   "choices": [
+    {
+     "text": "That's when the company turned itself around.",
+     "reply": "It might be. But you can only find the lowest day by looking back, so somebody picked it because it looks good.",
+     "correct": false
+    },
+    {
+     "text": "From the bottom, any line points up.",
+     "reply": "Right. Choose the start and you choose the trend. Ask to see the same share from a year earlier.",
+     "correct": true
+    },
+    {
+     "text": "Older prices don't matter any more.",
+     "reply": "They may matter less. Leaving them out without saying so is a choice, though, and here it makes the climb look perfect.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A share fell from $100 to $40 over three years. This year it has climbed to $50. Is it going up?",
+   "choices": [
+    {
+     "text": "Yes. The latest move is the one that counts.",
+     "reply": "It's the freshest news. But somebody looking at four years sees a share that has lost half its price, and they're right too.",
+     "correct": false
+    },
+    {
+     "text": "Over one year, yes. Over four, no.",
+     "reply": "Right. There are two true answers, and which one you get depends on where you start. Always ask \"since when?\"",
+     "correct": true
+    },
+    {
+     "text": "No. It's still far below $100.",
+     "reply": "It is, and that matters if you bought at $100. This year's buyers have made money, so for them it's going up.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "For months a share has bounced back each time it fell to $30. This morning it's at $27. If you believe people follow each other, what would you expect next?",
+   "choices": [
+    {
+     "text": "Nothing. $27 is a price like any other",
+     "reply": "It would be, if nobody had been watching the line. After months of bounces, plenty of people probably are.",
+     "correct": false
+    },
+    {
+     "text": "More falling, as people give up on $30",
+     "reply": "Right. Those who bought because $30 always held have lost their reason, so they sell. Others see that and sell too. It's a guess about people, and it can be wrong.",
+     "correct": true
+    },
+    {
+     "text": "A quick bounce, since $30 has always held",
+     "reply": "It held as long as buyers turned up at $30. This morning they didn't, and chart readers take that as a sign the mood has changed.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  }
+ ]
+}

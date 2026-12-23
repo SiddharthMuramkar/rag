@@ -1,10 +1,12 @@
 import type { NextConfig } from "next";
 
 // Legacy redirects & compatibility rewrites:
-// - "/lessons" redirects to the public "/curriculum" explorer.
-// - "/widgets" redirects permanently to "/how-it-works".
+// - "/lessons" redirects to the public list of every lesson.
+// - "/how-it-works" and the older "/widgets" are now a section of the home page.
+// - "/map" was a chart of every idea in the course. "/progress" says what someone can do, in words.
+// - "/learn/beta" was the first address of "/value".
 // - Legacy "/learn/:course" slugs redirect to "/learn?course=:course" so the
-//   Course Journey view expands and scrolls to that course.
+//   lesson list opens and scrolls to that course.
 const LEGACY_COURSE_SLUGS =
   "accounting|statistics|foundations-of-finance|corporate-finance|valuation|investment-philosophies|corporate-life-cycle";
 
@@ -13,7 +15,10 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   redirects: () => [
     { source: "/lessons", destination: "/curriculum", permanent: false },
-    { source: "/widgets", destination: "/how-it-works", permanent: true },
+    { source: "/how-it-works", destination: "/#how-it-works", permanent: true },
+    { source: "/widgets", destination: "/#how-it-works", permanent: true },
+    { source: "/map/:path*", destination: "/progress", permanent: true },
+    { source: "/learn/beta", destination: "/value", permanent: true },
     {
       source: `/learn/:course(${LEGACY_COURSE_SLUGS})`,
       destination: "/learn?course=:course",

@@ -1,0 +1,473 @@
+{
+ "session_id": "session.6_07_market_efficiency_groundwork",
+ "steps": [
+  {
+   "step": 1,
+   "title": "The price is wrong. Can you use that?",
+   "concept_ids": [
+    "concept.market_efficiency"
+   ],
+   "opening": [
+    "The clock in the waiting room is wrong. Everyone says so. But is it fast or slow? If nobody can tell you, knowing it's wrong won't get you anywhere on time.",
+    "Share prices are often wrong too. A $50 share might really be worth $60, or $40.",
+    "When too high is as likely as too low and nothing says which, that's an **efficient market**. Make these made-up prices more wrong, and count the bargains."
+   ],
+   "simpler": "A friend guesses there are 500 pieces left in the puzzle box. She's wrong. She always is. Too high or too low? You can't say, so you can't win a bet on it. Then you notice she always guesses too low. Now you can win every time.",
+   "scene": {
+    "title": "100 shares, and how wrong each price is",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "wrong",
+      "label": "How wrong a typical price is",
+      "min": 0.02,
+      "max": 0.16,
+      "step": 0.02,
+      "start": 0.06,
+      "fmt": "%"
+     },
+     {
+      "type": "switch",
+      "id": "clue",
+      "label": "Only buy forgotten companies",
+      "start": false
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "dots",
+     "count": 100,
+     "value": "if(clue,0-0.84*wrong,0)+wrong*nq((i-0.5)/100)",
+     "axis": {
+      "label": "Price, compared with what the share is worth",
+      "lo": "-0.6",
+      "hi": "0.6",
+      "fmt": "+%"
+     },
+     "split": "0",
+     "low_label": "{if(clue,80,50)|n} cost less than they're worth",
+     "high_label": "{if(clue,20,50)|n} cost more",
+     "low_tone": "green",
+     "high_tone": "red"
+    },
+    "say": [
+     {
+      "when": "clue and wrong>=0.14",
+      "text": "Big mistakes, all leaning one way. **80 in 100 are bargains.** This is what every bargain hunter dreams of."
+     },
+     {
+      "when": "clue",
+      "text": "Suppose forgotten companies are mostly priced too low. **80 in 100 are bargains**, so you've got something to go on."
+     },
+     {
+      "when": "wrong>=0.14",
+      "text": "Prices are wildly wrong now. It's still 50 and 50, so **buying one is a coin toss**."
+     },
+     {
+      "when": "wrong<=0.04",
+      "text": "Prices are nearly right. Half are a touch too low, half a touch too high, and **you can't tell which**."
+     },
+     {
+      "text": "Half are bargains, half are bad buys. A $50 share is often {50*wrong|$} out, and **nothing says which way**."
+     }
+    ],
+    "task": {
+     "text": "Get more than half of them to be bargains.",
+     "done": "clue"
+    }
+   },
+   "question": {
+    "prompt": "A study finds that half of all share prices are off by 20% or more. \"Then making money must be easy,\" says your friend. What's he missing?",
+    "choices": [
+     {
+      "text": "You'd have to know which ones are too low.",
+      "reply": "Right. A big mistake only helps if something tells you which way it points. If nothing does, your next buy is as likely to be too expensive as too cheap.",
+      "correct": true
+     },
+     {
+      "text": "Nothing. If prices are wrong, bargains are everywhere.",
+      "reply": "There are plenty of bargains. There are as many bad buys, and they look the same. Slide the mistakes up in the picture and watch the split.",
+      "correct": false
+     },
+     {
+      "text": "The study. An efficient market gets its prices right.",
+      "reply": "Lots of people think that's what it means. But an efficient market can have very wrong prices. It only asks that the mistakes don't follow a pattern.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say when a wrong price is something you can use, and when it isn't.",
+   "notes": "His definition (slide 3): price is an unbiased estimate of true value. Prices can be far off, as long as the errors are random, so there's an equal chance of being under or overvalued. If errors are systematic, 'we open the door', and every way of investing is a search for the factor that finds them. The 100 shares are invented: normal errors, sized by the slider. The clue shifts them by 0.84 of a typical error, which gives 80 in 100. The forgotten-companies clue is made up too; he doesn't claim it here. He adds that 'are markets efficient?' is too broad: ask which market, for whom, and when.",
+   "clip": {
+    "video_id": "V8KoxUIajug",
+    "start": 71,
+    "end": 132,
+    "title": "Session 7 (of 42): Market Efficiency I - Laying the Groundwork"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "One star student. Is the teacher any good?",
+   "concept_ids": [
+    "concept.market_efficiency"
+   ],
+   "opening": [
+    "An ad for an investing course shows a student who beat most people three years running. Would you pay $500 for it?",
+    "Doing better than the average investor is called **beating the market**. If prices are only wrong at random, each year is a coin toss, and every big class will have a star by luck. A method that works would lift the whole class. These four classes are made up. Let the years pass."
+   ],
+   "simpler": "Every chess club has a champion on its poster. In a big club somebody has to come first, so the poster proves nothing. Watch ten members you've never heard of. If most of them beat players from other clubs, somebody is teaching them something.",
+   "scene": {
+    "title": "How many of 100 students beat the average investor?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "years",
+      "label": "Years that pass",
+      "min": 1.0,
+      "max": 10.0,
+      "step": 1.0,
+      "start": 3.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "dev",
+      "formula": "at([55, 57, 60, 62, 66, 70, 72, 72, 75, 77],years-1)"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Ana's class",
+       "value": "at([47, 53, 50, 52, 54, 54, 51, 53, 52, 51],years-1)",
+       "tone": "blue",
+       "note": "Its star: {at([1, 2, 3, 4, 5, 6, 7, 8, 9, 10],years-1)|n} of {years|n}"
+      },
+      {
+       "label": "Ben's class",
+       "value": "at([50, 56, 57, 50, 52, 49, 50, 51, 49, 53],years-1)",
+       "tone": "blue",
+       "note": "Its star: {at([1, 2, 3, 4, 5, 6, 7, 7, 8, 8],years-1)|n} of {years|n}"
+      },
+      {
+       "label": "Cal's class",
+       "value": "at([47, 54, 51, 51, 53, 53, 49, 50, 50, 48],years-1)",
+       "tone": "blue",
+       "note": "Its star: {at([1, 2, 3, 4, 5, 6, 7, 7, 8, 8],years-1)|n} of {years|n}"
+      },
+      {
+       "label": "Dev's class",
+       "value": "at([55, 57, 60, 62, 66, 70, 72, 72, 75, 77],years-1)",
+       "tone": "blue",
+       "note": "Its star: {at([1, 2, 3, 4, 5, 6, 7, 8, 9, 9],years-1)|n} of {years|n}"
+      }
+     ],
+     "fmt": "n",
+     "line": {
+      "value": "50",
+      "label": "By luck: 50"
+     },
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "years==1",
+      "text": "One year in, about half of every class is ahead. **That's what luck looks like.**"
+     },
+     {
+      "when": "years==10",
+      "text": "**The best star of all is Ana's**: 10 wins in 10. Yet only half of her class is ahead."
+     },
+     {
+      "when": "dev>=70",
+      "text": "{dev|n} of Dev's 100 students are ahead now. **Luck can't lift a whole class**, and the others are still near 50."
+     },
+     {
+      "when": "years==3",
+      "text": "After 3 years, every class has a star who won every time. **Which teacher would you pay?**"
+     },
+     {
+      "text": "After {years|n} years, every class still has a star who won every time. **Their ads would look the same.**"
+     }
+    ],
+    "task": {
+     "text": "Let the years pass until one whole class pulls ahead.",
+     "done": "dev>=70"
+    }
+   },
+   "question": {
+    "prompt": "Teacher A has taught 1,000 people, and ten of them have beaten the market nine years in ten. Teacher B has taught six people, and four of them have. Who would you rather learn from?",
+    "choices": [
+     {
+      "text": "Either. They've both taught winners.",
+      "reply": "They have, and so would a coin, given enough students. In the picture, the four stars look alike for years while one class slowly pulls away.",
+      "correct": false
+     },
+     {
+      "text": "Teacher A, with ten winners",
+      "reply": "Ten sounds better than four. But toss a coin for each of those 1,000 students and about ten will have a record like that. Ask how the other 990 did.",
+      "correct": false
+     },
+     {
+      "text": "Teacher B, with four winners",
+      "reply": "Right. A coin gives about 1 person in 100 a record like that, so 1,000 students would bring about ten by luck alone. Four out of six is very hard to do by luck.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can look past a star student and ask how the whole class did.",
+   "notes": "Four invented classes of 100, simulated for ten years. In three, each student's year is a coin toss. In Dev's, each has a small real edge and wins about 59 years in 100. 'Ahead' counts all the years so far. We chose a run whose best star comes from pure luck, as about one in six does. Slide 6: in an efficient market no group sharing a method should keep winning. Slide 7: before costs, half of all investors beat the market in any period, and some do for years 'because they are lucky'. Winners who share a teacher, a firm or an approach are what he'd never expect to see. He doesn't say any real course works.",
+   "clip": {
+    "video_id": "V8KoxUIajug",
+    "start": 322,
+    "end": 375,
+    "title": "Session 7 (of 42): Market Efficiency I - Laying the Groundwork"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "If everyone trusted prices, they'd go wrong",
+   "concept_ids": [
+    "concept.market_efficiency"
+   ],
+   "opening": [
+    "A share worth $60 is selling for $50. Somebody notices and buys. Others see that and copy. All that buying pushes the price up, and soon the mistake is gone.",
+    "So the people who hunt for wrong prices are the ones who make prices right. That leads somewhere odd. A market is only efficient if plenty of people believe it isn't. Change how many are hunting, and see how long the mistake lasts."
+   ],
+   "simpler": "A second-hand shop puts a rare board game out for $2. If collectors drop in every morning, it's gone by ten. If they've all decided \"that shop never makes mistakes\", nobody looks, and the $2 game sits there for a year.",
+   "scene": {
+    "title": "How much too cheap is this share, each day?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "hunters",
+      "label": "People hunting for wrong prices",
+      "min": 0.0,
+      "max": 20.0,
+      "step": 1.0,
+      "start": 5.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "timeline",
+     "count": "5",
+     "first": 1,
+     "value": "10*0.9^(hunters*(i-1))",
+     "tone": "green",
+     "fmt": "$",
+     "unit": "Day"
+    },
+    "say": [
+     {
+      "when": "hunters==0",
+      "text": "Everyone trusts the price, so nobody checks it. **The mistake stays all week.**"
+     },
+     {
+      "when": "hunters<=2",
+      "text": "Few people look here, so the mistake lasts. On day five, **{10*0.9^(4*hunters)|$} of it is still there**."
+     },
+     {
+      "when": "hunters>=8",
+      "text": "On day two, only {10*0.9^hunters|$} of the $10 is left. **Come a day late** and you've missed most of it."
+     },
+     {
+      "text": "With {hunters|n} people hunting, only {10*0.9^(4*hunters)|$} of the $10 is left by day five. **Their own buying is wiping it out.**"
+     }
+    ],
+    "task": {
+     "text": "Make the mistake last all week, at the full $10.",
+     "done": "hunters==0"
+    }
+   },
+   "question": {
+    "prompt": "You've spotted three wrong prices. Which one is most likely to still be wrong next month?",
+    "choices": [
+     {
+      "text": "A share called a bargain on the news last night",
+      "reply": "It may have been one last night. By this morning, everyone who watched has had the same idea, and their buying pushes the price up.",
+      "correct": false
+     },
+     {
+      "text": "A share in one of the world's biggest companies",
+      "reply": "It'd be a lovely find. But thousands of people watch that price all day and can buy in seconds. Slide the hunters up to 20 and see how long it lasts.",
+      "correct": false
+     },
+     {
+      "text": "A house in a small village, with one blurry photo",
+      "reply": "Right. Few people will see it, and buying a house is slow and costly. Bargains last longest where hunting is hard work.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can say where a bargain might last, and why most of them don't.",
+   "notes": "Invented numbers: each hunter closes a tenth of the gap that's left, every day. His contradiction: 'if everybody thought markets were efficient they would not be efficient'. He mentions a famous paper on it, more than 40 years old, without naming it (Grossman and Stiglitz). He calls an efficient market a self-correcting process: mistakes appear, get hunted down, and appear again. Where he'd expect more mistakes: assets that are hard to trade (real estate more than big public companies), high trading costs, information that's hard to get (some emerging markets), and methods others can't watch and copy.",
+   "clip": {
+    "video_id": "V8KoxUIajug",
+    "start": 390,
+    "end": 456,
+    "title": "Session 7 (of 42): Market Efficiency I - Laying the Groundwork"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "How much does the price already know?",
+   "text": "People who say prices include everything don't agree on what everything means. The weak version says all past prices, so charts won't help you. The middle version adds everything made public, so reading a company's accounts won't either. The strong version adds secrets, because people with secrets trade on them.",
+   "clip": {
+    "video_id": "V8KoxUIajug",
+    "start": 188,
+    "end": 261,
+    "title": "Session 7 (of 42): Market Efficiency I - Laying the Groundwork"
+   }
+  },
+  {
+   "title": "Are markets efficient? Which ones?",
+   "text": "It's too broad a question, says Prof. Damodaran. Which market do you mean? For whom, and when? Everyone watches the price of a giant company. Hardly anyone checks a house in a village. The same small mistake can pay for someone who trades cheaply and cost you money. And a market that's efficient this year may not be next year.",
+   "clip": {
+    "video_id": "V8KoxUIajug",
+    "start": 136,
+    "end": 189,
+    "title": "Session 7 (of 42): Market Efficiency I - Laying the Groundwork"
+   }
+  },
+  {
+   "title": "Why would people get prices wrong?",
+   "text": "They compare a price with whatever they're used to. They fall for a good story and stop asking questions. They buy because everyone's buying. They hold on to losers so they don't have to admit a mistake. Most ways of picking shares are a bet on one of these habits.",
+   "clip": {
+    "video_id": "V8KoxUIajug",
+    "start": 643,
+    "end": 726,
+    "title": "Session 7 (of 42): Market Efficiency I - Laying the Groundwork"
+   }
+  },
+  {
+   "title": "The crowd can outlast you",
+   "text": "Say you're sure the crowd is being silly about a share. You may be right, and still not get paid for it. The crowd can keep going for years, and your money or your patience may run out first. Prof. Damodaran says this sounds much easier than it is.",
+   "clip": {
+    "video_id": "V8KoxUIajug",
+    "start": 738,
+    "end": 771,
+    "title": "Session 7 (of 42): Market Efficiency I - Laying the Groundwork"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "In one country, shares in tiny mining companies turn out to be overpriced far more often than underpriced, year after year. Is that market efficient?",
+   "choices": [
+    {
+     "text": "You can't say without knowing how big they are.",
+     "reply": "The size matters less than you'd think. Small mistakes that all lean one way are more use than huge ones that point anywhere.",
+     "correct": false
+    },
+    {
+     "text": "Yes. Every market has some wrong prices.",
+     "reply": "Every market does. The question is whether you can tell which way they're wrong. Here you usually can, so there's something to use.",
+     "correct": false
+    },
+    {
+     "text": "No. The mistakes lean one way.",
+     "reply": "Right. Mistakes are allowed in an efficient market. A lean that repeats every year isn't, because anyone who noticed could use it.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "If prices were only ever wrong at random, which of these would surprise you most?",
+   "choices": [
+    {
+     "text": "One stranger winning for ten years in a row",
+     "reply": "It sounds amazing. But with a million people trying, about a thousand would do that by luck.",
+     "correct": false
+    },
+    {
+     "text": "Half of all investors beating the market this year",
+     "reply": "That's what you'd expect. Before costs, about half land above the middle and half below.",
+     "correct": false
+    },
+    {
+     "text": "Ten students of one teacher all winning for years",
+     "reply": "Right. Luck picks its winners from anywhere. If they all come from the same classroom, they may have learned something that works.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "A share jumps 5% up or down almost every day. Your uncle says that proves the market is broken, and that there's easy money in it. What's wrong with that?",
+   "choices": [
+    {
+     "text": "Nothing. In a healthy market prices hardly move.",
+     "reply": "Calm prices feel safer. But news can change what a company is worth every day, and then a good price has to move every day too.",
+     "correct": false
+    },
+    {
+     "text": "Nothing, as long as he only buys on the down days.",
+     "reply": "Buying low sounds sensible. A down day only tells you it fell. It doesn't tell you whether it fell too far, or not far enough.",
+     "correct": false
+    },
+    {
+     "text": "Big moves don't tell you which way it goes next.",
+     "reply": "Right. What the company is worth may really be changing that fast. To make money from the jumps, you'd need to know the direction of the next one.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A share costs $30. You've worked out that it's really worth $50, and you're right. You buy it. What has to happen before you can sell it for $50?",
+   "choices": [
+    {
+     "text": "Nobody else must ever find out.",
+     "reply": "That helps while you're buying. But if nobody ever finds out, the price stays at $30, and your money stays there with it.",
+     "correct": false
+    },
+    {
+     "text": "Nothing. A share worth $50 has to get to $50.",
+     "reply": "You'd hope so. But a price only moves when people buy and sell. Somebody else has to want it for more than $30.",
+     "correct": false
+    },
+    {
+     "text": "Other people have to come around to your view.",
+     "reply": "Right. You need the price to be wrong when you buy and right when you sell. Only other buyers can push it up to $50.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "A bestseller convinces a whole country that share prices are always right. Everyone stops checking and buys a bit of everything. What happens to prices?",
+   "choices": [
+    {
+     "text": "They drift away from what companies are worth.",
+     "reply": "Right. Prices were only close to right because people kept checking them. Take away the checkers and mistakes build up.",
+     "correct": true
+    },
+    {
+     "text": "They stay right, because the book proved it.",
+     "reply": "They were right because of all the people who doubted them. Once everyone believes the book, nobody's left to fix a mistake.",
+     "correct": false
+    },
+    {
+     "text": "They stop moving, because everyone agrees.",
+     "reply": "People would still buy and sell when they need money. The prices would move, but nobody would be steering them toward what things are worth.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

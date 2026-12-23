@@ -1,0 +1,21 @@
+/** Provider and sign-in credentials, blanked for every server a test starts, whatever the shell or .env files hold. */
+export const NO_KEYS = Object.fromEntries([
+  "LITHOSAI_API_KEY",
+  "LITHOSAI_BASE_URL",
+  "AI_GATEWAY_API_KEY",
+  "VERCEL_AI_GATEWAY_API_KEY",
+  "VERCEL_OIDC_TOKEN",
+  "VERCEL_ENV",
+  "RAGBOT_PROVIDER",
+  "RAGBOT_MAINTAINER_IDS",
+  "PINECONE_API_KEY",
+  "OPENAI_API_KEY",
+  "ANTHROPIC_API_KEY",
+  "LOGFIRE_TOKEN",
+  "LOGFIRE_API_KEY",
+  "WORKOS_CLIENT_ID",
+  "WORKOS_COOKIE_PASSWORD",
+  "WORKOS_API_KEY",
+  "NEXT_PUBLIC_WORKOS_REDIRECT_URI",
+  "RAGBOT_BFF_HMAC_SECRET",
+].map((name) => [name, ""]));

@@ -1,4 +1,4 @@
-"""Pure operational telemetry-gate aggregation over persisted model_calls (§10, §12)."""
+"""Pure operational telemetry-gate aggregation over persisted model_calls."""
 
 from __future__ import annotations
 
@@ -13,12 +13,13 @@ from core.domain import ModelCallRecord
 ROUTINE_P50_TTFT_MAX_MS = 1200
 ROUTINE_P90_TTFT_MAX_MS = 2200
 ROUTINE_P90_LATENCY_MAX_MS = 4500
-ESCALATED_P90_TTFT_MAX_MS = 4000
-ESCALATED_P90_LATENCY_MAX_MS = 12000
+# The deep tutor thinks before it answers: 5 to 10 s to its first words (SPEC 8.5). The total is an estimate.
+ESCALATED_P90_TTFT_MAX_MS = 10000
+ESCALATED_P90_LATENCY_MAX_MS = 20000
 MIN_TURN2PLUS_CACHE_HIT_RATE = 0.85
 MAX_RESET_RATE = 0.05
 
-_CALL_SITE_ORDER = ("tutor", "tutor_deep", "check_grading", "rubric_grading", "item_generation")
+_CALL_SITE_ORDER = ("tutor", "tutor_deep")
 _STREAM_SITES = frozenset({"tutor", "tutor_deep"})
 _CORE_GATES = frozenset(
     {
@@ -40,7 +41,7 @@ OverallGatesStatus = Literal["pass", "fail", "pending"]
 
 
 class CallSiteTelemetry(BaseModel):
-    """Per-call_site latency percentiles, cache hit rate, fallbacks, resets, and errors (§10, §12)."""
+    """Per-call_site latency percentiles, cache hit rate, fallbacks, resets, and errors."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -60,7 +61,7 @@ class CallSiteTelemetry(BaseModel):
 
 
 class TelemetryGateCheck(BaseModel):
-    """One §10 operational SLA gate evaluation for maintainer /dev/traces reporting."""
+    """One operational SLA gate evaluation for maintainer /dev/traces reporting."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -73,7 +74,7 @@ class TelemetryGateCheck(BaseModel):
 
 
 class DevTracesSummary(BaseModel):
-    """Aggregate TTFT, prompt-cache hit rate, fallback health, and §10 operational gate telemetry."""
+    """Aggregate TTFT, prompt-cache hit rate, fallback health, and operational gate telemetry."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -235,7 +236,7 @@ def summarize_model_calls(
     calls: Sequence[ModelCallRecord],
     expected_primary_by_site: Mapping[str, str] | None = None,
 ) -> DevTracesSummary:
-    """Compute aggregate and per-call_site §10 operational telemetry gates over model_calls."""
+    """Compute aggregate and per-call_site operational telemetry gates over model_calls."""
     total = len(calls)
     ttfts = [c.ttft_ms for c in calls if c.ttft_ms is not None]
     latencies = [c.latency_ms for c in calls if c.latency_ms > 0]

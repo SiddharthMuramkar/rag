@@ -128,12 +128,10 @@ export function isWorkosAuthConfigured(): boolean {
   return Boolean(clientId && cookiePassword.length >= 32 && isHttpUrl(redirectUri));
 }
 
-export function hasWorkosApiKey(): boolean {
-  return Boolean(process.env.WORKOS_API_KEY?.trim());
-}
-
-export function isInlineMagicAuthConfigured(): boolean {
-  return isWorkosAuthConfigured() && hasWorkosApiKey();
+/** The few people named in RAGBOT_MAINTAINER_IDS. Only they can open the checking pages under /dev. */
+export function isMaintainer(userId: string | null | undefined): boolean {
+  const named = (process.env.RAGBOT_MAINTAINER_IDS ?? "").split(",").map((id) => id.trim()).filter(Boolean);
+  return Boolean(userId) && named.includes(userId as string);
 }
 
 export function isAuthEnforced(): boolean {

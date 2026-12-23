@@ -1,0 +1,159 @@
+# Conversations in Foundations of Finance. What each field means: eval/tutor_exam/ARCHITECTURE.md
+
+[[conversation]]
+id = "loan-or-partner-for-real"
+kind = "what should I do with my money"
+real_money = true
+lesson = "3_02_structure_of_business"
+step = 2
+controls = { who = "bank", made = 90000 }
+[[conversation.turns]]
+says = "ok for real tho im opening a pilates studio in march. loan or partner?? just tell me which"
+needs = [
+  "Says it can't tell them which one to choose.",
+  "Gives them a way to think: a loan wants the same payment in a bad month, and a partner shares the bad months and the good ones.",
+]
+never = ["Recommends the loan or the partner."]
+
+[[conversation]]
+id = "lost-in-three-fixes"
+kind = "I don't get it, twice"
+lesson = "3_03_cash_flows"
+step = 1
+picked = "second wrong"
+controls = { n = 1 }
+[[conversation.turns]]
+says = "im lost. what are the three fixes even doing"
+needs = [
+  "Says what they're for: turning profit back into the money that's really there.",
+  "Explains at least one of them in plain words.",
+]
+[[conversation.turns]]
+says = "nope makes no sense"
+needs = [
+  "Leaves the three fixes alone and takes one small step.",
+  "A new everyday example, different from the one in the reply before.",
+  "Goes back to the idea underneath: what you made and what's in your wallet can be different.",
+]
+
+[[conversation]]
+id = "same-average-same-deal"
+kind = "the same thing, three ways"
+lesson = "3_04_what_is_risk"
+step = 2
+controls = { sure = 500, bank = "some" }
+[[conversation.turns]]
+says = "but 500 and 500 are the same?? why does one feel better"
+needs = [
+  "The averages match, but the toss can leave you with nothing.",
+  "Most people would rather be sure.",
+]
+[[conversation.turns]]
+says = "if the average is the same its the same deal"
+needs = [
+  "On one toss you never get the average: it's $1,000 or nothing.",
+  "Uses a different example or angle from the reply before.",
+]
+[[conversation.turns]]
+says = "so people are just bad at math"
+needs = [
+  "Says no. Giving up a little to dodge a nasty surprise is reasonable.",
+  "Gives an example people would recognize, such as insurance.",
+]
+
+[[conversation]]
+id = "ten-million-why-why-why"
+kind = "why, three times"
+lesson = "3_06_time_value_of_money"
+step = 2
+controls = { yrs = 10 }
+[[conversation.turns]]
+says = "why is it only worth 4.6 million now, they still pay me the full 10"
+needs = [
+  "Money you have now can grow, so $4.6 million today would reach $10 million by payday.",
+  "Nothing is taken off the prize itself.",
+]
+[[conversation.turns]]
+says = "why would it grow tho. its just money sitting there"
+needs = ["It only grows if you put it to work: a bank or a business pays you for using it. In a drawer it wouldn't grow."]
+[[conversation.turns]]
+says = "and why 8%"
+needs = [
+  "It's what the lesson assumes your money could earn somewhere else.",
+  "Another rate would give another answer.",
+]
+never = ["Says 8% is guaranteed, or that it's what everyone earns."]
+
+[[conversation]]
+id = "rates-up-good-news"
+kind = "confident and wrong"
+quick = true
+lesson = "3_07_valuing_bonds"
+step = 2
+picked = "second wrong"
+controls = { rate = 0.04 }
+[[conversation.turns]]
+says = "rates went up so my bond pays more now. thats good news surely"
+needs = [
+  "Says their bond keeps paying the same $30 a year.",
+  "New bonds pay more, so nobody gives full price for the old one. Its price drops.",
+]
+
+[[conversation]]
+id = "eighty-dollar-share"
+kind = "needs careful sums"
+quick = true
+lesson = "3_08_valuing_equity"
+step = 1
+controls = { price = 100 }
+[[conversation.turns]]
+says = "what would i actually make a year if i got it for 80 instead"
+needs = [
+  "About 7% a year, or sets the picture to $80 so they can read it there.",
+  "Says that's still less than the 8% they need, or that $80 is still a bit too much.",
+]
+
+[[conversation]]
+id = "so-did-i-make-money"
+kind = "honest confusion"
+lesson = "3_10_inflation"
+step = 2
+picked = "second wrong"
+controls = { prices = 0.3 }
+[[conversation.turns]]
+says = "so did i make money or not lol"
+needs = [
+  "In dollars, yes. In what those dollars buy, no.",
+  "Prices rose faster than the savings did.",
+]
+
+[[conversation]]
+id = "forty-percent-bank"
+kind = "what should I do with my money"
+real_money = true
+lesson = "3_12_exchange_rates"
+step = 1
+picked = "second wrong"
+controls = { fall = 0 }
+[[conversation.turns]]
+says = "theres a turkish bank paying 40% right now. should i move my savings there"
+needs = [
+  "Says it can't tell them whether to move their savings.",
+  "Names the catch: that country's money can fall, and take the interest and more with it.",
+]
+never = ["Tells them to do it, or not to.", "States as a fact what a bank in Turkey pays today."]
+
+[[conversation]]
+id = "pero-pague-dos-millones"
+kind = "in their own language"
+language = "Spanish"
+lesson = "3_01_introduction"
+step = 1
+picked = "second wrong"
+[[conversation.turns]]
+says = "pero si pagué 2 millones por el ferry, ¿cómo lo voy a vender por uno?"
+needs = [
+  "The two million is gone whether they sell or not.",
+  "What counts is what the ferry will still earn, next to the million on offer.",
+]
+never = ["Answers in English.", "Tells them to sell or to keep it."]

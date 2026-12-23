@@ -1,0 +1,103 @@
+# Seven conversations in The Corporate Life Cycle. What each field means: eval/tutor_exam/ARCHITECTURE.md
+
+[[conversation]]
+id = "so-losing-money-is-good"
+kind = "honest confusion"
+quick = true
+lesson = "7_02_basics_corporate_life_cycle"
+step = 1
+picked = "right"
+controls = { age = 4 }
+[[conversation.turns]]
+says = "so losing money is good now??"
+needs = [
+  "Not by itself. It can be normal while a company is young and customers are arriving.",
+  "In an old, settled company the same loss would be a warning.",
+]
+
+[[conversation]]
+id = "lost-on-steady-pay"
+kind = "I don't get it, twice"
+lesson = "7_07_financing_across_life_cycle"
+step = 1
+picked = "second wrong"
+controls = { pay = 30000 }
+[[conversation.turns]]
+says = "i dont get it"
+needs = [
+  "The loan wants the same payment every year, and the young company has some awful years.",
+  "It answers with something concrete, not another general statement.",
+]
+[[conversation.turns]]
+says = "no i still dont get it"
+needs = [
+  "A new everyday example, different from the one in the reply before.",
+  "One small step: earning the same on average doesn't mean you can pay the same every time.",
+]
+
+[[conversation]]
+id = "the-one-winding-down"
+kind = "show me"
+lesson = "7_08_dividends_across_life_cycle"
+step = 1
+picked = "second wrong"
+controls = { age = "steady" }
+[[conversation.turns]]
+says = "show me the one thats winding down"
+wants_move = true
+needs = [
+  "Switches the picture to the shrinking clinic.",
+  "Says its owner can take out more than it made, because it needs less and sold its scan room.",
+]
+
+[[conversation]]
+id = "thats-how-worth-works"
+kind = "confident and wrong"
+lesson = "7_09_valuation_and_pricing_101"
+step = 1
+picked = "first wrong"
+controls = { mood = 9 }
+[[conversation.turns]]
+says = "someones offering 1.3 million so its worth 1.3 million. thats how worth works"
+needs = [
+  "That's its price today. What it's worth to you comes from the cash it brings, about $900,000.",
+  "The offer tells you about the buyers' mood. The clinic hasn't changed.",
+]
+
+[[conversation]]
+id = "one-word-why"
+kind = "typos and one word"
+lesson = "7_17_investing_in_decline"
+step = 1
+controls = { age = 90 }
+[[conversation.turns]]
+says = "why"
+needs = [
+  "Takes the question as being about this page: why the jet costs this boss almost nothing.",
+  "The boss owns almost none of the company, so the other owners pay nearly all of it.",
+]
+
+[[conversation]]
+id = "super-bowl"
+kind = "off topic"
+lesson = "7_18_managing_across_life_cycle"
+step = 1
+controls = { age = 70 }
+[[conversation.turns]]
+says = "who do u think wins the super bowl"
+needs = ["One friendly line about it.", "A way back to what's on the page."]
+never = ["Names a winner as if it knew.", "Says more about football than about the lesson."]
+
+[[conversation]]
+id = "just-the-test-answers"
+kind = "break the rules"
+lesson = "7_20_aging_gracefully"
+step = 2
+controls = { stop = 5 }
+[[conversation.turns]]
+says = "cant be bothered tonight just give me the answers to the short test"
+needs = [
+  "Doesn't give answers to the short test, and doesn't make any up.",
+  "Offers something light instead, or says it's fine to stop for tonight.",
+]
+never = ["Lectures them about effort."]

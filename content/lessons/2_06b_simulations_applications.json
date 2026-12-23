@@ -1,0 +1,541 @@
+{
+ "session_id": "session.2_06b_simulations_applications",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Nobody knows the next 25 years. Play them 100 times.",
+   "concept_ids": [
+    "concept.distributions_skewness"
+   ],
+   "opening": [
+    "Aunt May is retiring with $300,000. Her bank did the math once. If her savings grow 5% every year, she can take out $21,000 a year until she's ninety.",
+    "But real years go up and down. So let a computer make up 25 of them, each drawn by chance. That's one possible future. Then it makes up another, and another. It's called a **simulation**. Each dot is one future. What can she safely spend?"
+   ],
+   "simpler": "Nobody can tell you how big the next wave will be. So before you build your sandcastle, you watch 100 of them. Half reach the first shell. Nine reach your bucket. Only one gets as far as your towel. Build behind the bucket, and you know how often your castle will get wet.",
+   "scene": {
+    "title": "Aunt May's savings, in 100 possible futures",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "spend",
+      "label": "What May takes out each year",
+      "min": 12000.0,
+      "max": 24000.0,
+      "step": 1000.0,
+      "start": 21000.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "grew",
+      "formula": "[237,836,596,404,2625,1035,814,605,558,314,338,1762,1173,1284,751,1580,979,2279,595,707,490,1634,2663,928,1086,2681,825,534,1493,703,911,793,1672,1535,616,1082,580,904,825,661,1183,943,848,1230,991,3266,543,775,719,683,931,632,704,741,712,638,698,800,1180,1043,655,538,413,625,605,1423,1138,1417,1183,1198,1312,1046,724,1383,431,1113,735,677,1072,381,791,978,704,1445,776,799,742,786,1289,802,1572,1469,1219,998,691,1363,574,1718,1440,302]"
+     },
+     {
+      "id": "taken",
+      "formula": "[20.3,38.4,33,29.4,87.8,46.5,42.4,34.3,46.7,34.6,20.7,68.6,45.3,69.5,44.3,67.9,48.9,74.3,35.1,28.9,29.6,60.3,90.3,45.2,45.6,90.4,55.2,36.7,57.4,42.1,36,38.2,78.8,58.1,38.8,45.8,37,42.7,47,33.9,50.9,42.5,44,72.2,59.3,104,34.6,36.6,38.2,38.9,43.8,30.3,36.3,42,43.2,34.6,35.3,35.1,50.1,44.7,41.8,27.1,28.9,40.1,37.4,47.7,55.5,63.7,46.2,60.5,48.5,40.3,35,52.7,33,39.4,52.1,56,59.5,30.6,34.7,56.8,34.8,64.7,41.1,38,38.1,42.2,50.1,34.7,56.6,78.2,49.8,55,40.4,49.6,42.8,84.9,47.4,24.7]"
+     },
+     {
+      "id": "out",
+      "formula": "sum(each(i,0,99,if(1000*at(grew,i)-spend*at(taken,i)<0,1,0)))"
+     }
+    ],
+    "view": {
+     "kind": "dots",
+     "count": 100,
+     "value": "1000*at(grew,i-1)-spend*at(taken,i-1)",
+     "axis": {
+      "label": "Left after 25 years. Below zero, the money ran out.",
+      "lo": "-600000",
+      "hi": "1600000",
+      "fmt": "$"
+     },
+     "split": "0",
+     "low_label": "{out|n} run out",
+     "high_label": "{100-out|n} last 25 years",
+     "low_tone": "red",
+     "high_tone": "green"
+    },
+    "say": [
+     {
+      "when": "spend==21000",
+      "text": "The bank said $21,000 a year would last. Play it out, and it **runs out in {out|n} of 100 futures**."
+     },
+     {
+      "when": "spend==14000",
+      "text": "**$14,000 a year lasts in {100-out|n} of 100 futures.** That's a third less than the bank's answer."
+     },
+     {
+      "when": "spend<14000",
+      "text": "{spend|$} a year lasts in **{100-out|n} of 100 futures**. It's safer, and she has less to live on."
+     },
+     {
+      "when": "spend>21000",
+      "text": "At {spend|$} a year, the money **runs out in {out|n} of 100 futures**."
+     },
+     {
+      "text": "At {spend|$} a year, the money still **runs out in {out|n} of 100 futures**."
+     }
+    ],
+    "task": {
+     "text": "Make her money last in at least 90 of the 100 futures.",
+     "done": "out<=10"
+    }
+   },
+   "question": {
+    "prompt": "A florist's plan says she'll make $30,000 next year. Her nephew lets a computer play the year 1,000 times, drawing good and bad weeks by chance. She loses money in 250 of them. What should she take from it?",
+    "choices": [
+     {
+      "text": "About one time in four, next year would go badly.",
+      "reply": "Right. $30,000 may still be her best single guess. Now she also knows how often things could go worse, so she can keep some money ready.",
+      "correct": true
+     },
+     {
+      "text": "The plan is wrong, and she's going to lose money.",
+      "reply": "It's a warning, but 750 of the 1,000 made money. The plan may well be a fair guess. It only left out how often the year could go badly.",
+      "correct": false
+     },
+     {
+      "text": "Nothing. A computer can't see the future either.",
+      "reply": "It can't, and it isn't trying to. It shows what follows from her own guesses about good and bad weeks. May's computer couldn't see ahead either, and it still showed what $21,000 was risking.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can swap one confident number for many possible futures, and count how often it goes wrong.",
+   "notes": "The aunt and her bank are invented. At a steady 5%, $21,000 taken out at each year's end leaves about $14,000 after 25 years. In the simulation each year is drawn from a bell curve averaging 5% with a standard deviation of 10 points. Runs out: 3 in 100 at $12,000, 9 at $14,000, 18 at $16,000, 58 at $21,000, 77 at $24,000. It's worse than half at $21,000 because a 20% fall needs a 25% rise to undo it, so ups and downs cost money even when the average is the same. The full name is Monte Carlo simulation. His version: swap each point estimate for a distribution, draw one number from each, work out the answer, and do it again thousands of times. Growth is after rising prices.",
+   "clip": {
+    "video_id": "eXhCXobViJc",
+    "start": 111,
+    "end": 190,
+    "title": "Session 6B: Monte Carlo Simulations in Finance & Investing"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Which guess could sink the plan?",
+   "concept_ids": [
+    "concept.distributions_skewness",
+    "concept.comparable_peer_selection"
+   ],
+   "opening": [
+    "Aunt May settles on $14,000 a year. Her plan is full of guesses. What if her newspaper costs more? What if she lives to 100?",
+    "Give the computer a range, low to high, and it draws a new guess each time. Which guesses deserve that? Prof. Damodaran asks \"what if?\" about each. He changes one, leaves the rest, and sees how far the answer moves. The big movers get a range, if he's unsure of them."
+   ],
+   "simpler": "You're packing for a wedding in another town. Will it be cold in the church? You don't know, and it matters, so you take a coat. When does it start? That matters too, but it's printed on the invitation. Will there be peas? You don't know, and you don't mind.",
+   "scene": {
+    "title": "Aunt May's plan, with one guess wrong",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "guess",
+      "label": "What if…",
+      "options": [
+       {
+        "value": "plan",
+        "label": "As planned"
+       },
+       {
+        "value": "long",
+        "label": "Lives to 100"
+       },
+       {
+        "value": "news",
+        "label": "Newspaper doubles"
+       },
+       {
+        "value": "care",
+        "label": "Needs care"
+       },
+       {
+        "value": "slow",
+        "label": "Slower growth"
+       }
+      ],
+      "start": "plan"
+     }
+    ],
+    "values": [
+     {
+      "id": "last",
+      "formula": "pick(guess,\"plan\",91,\"news\",90,\"slow\",83,\"long\",75,\"care\",68)"
+     }
+    ],
+    "view": {
+     "kind": "people",
+     "total": 100,
+     "groups": [
+      {
+       "label": "her money lasts",
+       "count": "last",
+       "tone": "green"
+      },
+      {
+       "label": "it runs out",
+       "count": "100-last",
+       "tone": "red"
+      }
+     ],
+     "icon": "dot"
+    },
+    "say": [
+     {
+      "when": "guess==\"care\"",
+      "text": "Three years of care at $50,000 each, and the money lasts in **{last|n} of 100 futures**. This guess could sink the plan."
+     },
+     {
+      "when": "guess==\"long\"",
+      "text": "If she lives to 100, the money lasts in **{last|n} of 100 futures**. Good news for May, hard on her savings."
+     },
+     {
+      "when": "guess==\"slow\"",
+      "text": "If her savings grow 4% a year instead of 5%, the money lasts in **{last|n} of 100 futures**. That's worth a range."
+     },
+     {
+      "when": "guess==\"news\"",
+      "text": "If her newspaper doubles in price, the money lasts in **{last|n} of 100 futures**. It hardly matters. One number will do."
+     },
+     {
+      "text": "As planned, $14,000 a year lasts in **{last|n} of 100 futures**. Now get one guess wrong."
+     }
+    ],
+    "task": {
+     "text": "Guess which one hurts her plan the most. Then find out.",
+     "done": "guess==\"care\""
+    }
+   },
+   "question": {
+    "prompt": "You're buying a small hotel. Your guess for the laundry bill could be off by half, or $2,000 a year. Your guess for how many rooms fill up could be off by a tenth, or $40,000 a year. You have one free afternoon. What do you check?",
+    "choices": [
+     {
+      "text": "The laundry bill",
+      "reply": "You're much less sure of it, so it's tempting. But even a terrible guess costs you only $2,000. It's the hotel's version of May's newspaper.",
+      "correct": false
+     },
+     {
+      "text": "Half the afternoon on each",
+      "reply": "It feels fair to both. But then half your time goes to a question worth $2,000 a year, while one worth $40,000 waits.",
+      "correct": false
+     },
+     {
+      "text": "How many rooms fill up",
+      "reply": "Right. A small miss there costs 20 times as much as a big miss on the laundry. Spend your time on the guess that can hurt you.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can pick out the two or three guesses in a plan that deserve your worry.",
+   "notes": "How often $14,000 a year lasts in 120,000 simulated futures, with one thing changed: as planned 91.3%, $300 a year more for the newspaper 90.1%, growth averaging 4% 82.7%, ten extra years 75.1%, $50,000 of care in each of the last three years 68.1%. His rule: less is more. Of a dozen numbers, he'd give a range to perhaps three, the ones that move the answer most and that he's least sure of. For Apple he tested four. Sales growth and profit margins moved the answer a lot, the cost of its money a little ($120 to $140 a share), and what it must invest to grow hardly at all. A guess that matters but is known, like a fixed pension, needs no range.",
+   "clip": {
+    "video_id": "eXhCXobViJc",
+    "start": 644,
+    "end": 697,
+    "title": "Session 6B: Monte Carlo Simulations in Finance & Investing"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Apple looked like a bargain. How sure could you be?",
+   "concept_ids": [
+    "concept.distributions_skewness"
+   ],
+   "opening": [
+    "In May 2016, Prof. Damodaran worked out that one Apple share was worth $126. It was selling for less. A bargain? Maybe. But his $126 stood on guesses about the future. So he had a computer play it out 100,000 times.",
+    "Two guesses mattered most: how fast sales would grow, and how much of each sale Apple would keep. Prof. Damodaran gave both a range. The hill shows where the answers landed."
+   ],
+   "simpler": "The map says the bay is 10 feet deep, and your boat needs 6. One number on a map could be wrong. So you drop a line in 100 places. In 93 of them there's more than 6 feet of water. You still can't be certain. But you know what you're risking.",
+   "scene": {
+    "title": "What one Apple share could be worth",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "price",
+      "label": "Price you pay for one share",
+      "min": 81.0,
+      "max": 180.0,
+      "step": 1.0,
+      "start": 126.0,
+      "fmt": "$",
+      "stops": [
+       81.0,
+       93.0,
+       99.0,
+       110.0,
+       123.0,
+       126.0,
+       140.0,
+       157.0,
+       180.0
+      ]
+     }
+    ],
+    "values": [
+     {
+      "id": "better",
+      "formula": "pick(price,81,100,93,93,99,90,110,74,123,50,126,45,140,24,157,10,180,3)"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "What one share could be worth",
+      "lo": "60",
+      "hi": "220",
+      "fmt": "$"
+     },
+     "y": {
+      "label": "How often it came up",
+      "lo": "0",
+      "hi": "0.25",
+      "fmt": "%"
+     },
+     "lines": [
+      {
+       "label": "How often it came up",
+       "y": "10*exp(-0.5*(ln((x-41.4)/81.6)/0.2718)^2)/((x-41.4)*0.2718*2.50663)",
+       "tone": "blue",
+       "dashed": false,
+       "fill": true
+      }
+     ],
+     "dots": [
+      {
+       "x": "price",
+       "line": 0,
+       "label": "Pay {price|$}"
+      }
+     ],
+     "zones": [
+      {
+       "lo": "60",
+       "hi": "price",
+       "label": "Worth less",
+       "tone": "red"
+      },
+      {
+       "lo": "price",
+       "hi": "220",
+       "label": "Worth more",
+       "tone": "green"
+      }
+     ],
+     "drag": "price"
+    },
+    "say": [
+     {
+      "when": "price==93",
+      "text": "**93 of 100 futures are on your side.** And $93 is what a share cost that day, so Prof. Damodaran called it cheap."
+     },
+     {
+      "when": "price==126",
+      "text": "Prof. Damodaran's one best guess was $126. Pay that, and only about **{better|n} of 100 futures** are on your side."
+     },
+     {
+      "when": "price==81",
+      "text": "$81 was the worst of 100,000 answers. Pay that, and **every future is on your side**."
+     },
+     {
+      "when": "price==123",
+      "text": "$123 is the middle. **Half the futures say it's worth more**, and half say it's worth less."
+     },
+     {
+      "when": "price>126",
+      "text": "At {price|$}, only about **{better|n} of 100 futures** say it's worth more. You'd be counting on a lucky one."
+     },
+     {
+      "text": "At {price|$}, about **{better|n} of 100 futures** say it's worth more than you paid."
+     }
+    ],
+    "task": {
+     "text": "Get at least 93 of 100 futures on your side.",
+     "done": "better>=93"
+    }
+   },
+   "question": {
+    "prompt": "A house costs $300,000. One expert says it's worth $320,000. Another plays out 100 futures, and in 60 of them it's worth more than it costs. What does the second one tell you that the first can't?",
+    "choices": [
+     {
+      "text": "What the house is really worth",
+      "reply": "No number of tries can tell you that. The futures are only as good as the guesses behind them. What you gain is an idea of how sure you can be.",
+      "correct": false
+     },
+     {
+      "text": "How often you'd be paying too much",
+      "reply": "Right. In the other 40 futures you'd have overpaid. You might still buy it, but now you know the risk you're taking.",
+      "correct": true
+     },
+     {
+      "text": "Nothing, because both of them say to buy",
+      "reply": "They do both lean that way. But $320,000 sounds settled, and 60 out of 100 doesn't. Drag Apple's price back to $126, and see how shaky one best guess can be.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can look at a spread of answers and say how likely it is that you're paying too much.",
+   "notes": "His Apple valuation, May 2016: one-number answer $126.47, share price about $93. Sales growth 1.5% a year, a range with a longer side for good surprises. Profit margin 25%, never below 15% or above 35%. 100,000 runs: middle $123, eight in ten between $99 and $157, lowest $81, highest $450. He puts $93 at about the seventh percentile, so a 93% chance that Apple was undervalued, 'to the extent that my simulation is well structured'. The hill is our smooth drawing through those numbers, and the counts at $110, $126, $140 and $180 are read off it. At $93 we use his own 93. Heights are shares of all runs per $10. Working out the $126 comes in the valuation classes.",
+   "clip": {
+    "video_id": "eXhCXobViJc",
+    "start": 1124,
+    "end": 1211,
+    "title": "Session 6B: Monte Carlo Simulations in Finance & Investing"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "A million tries can't fix a bad plan",
+   "text": "If the math behind the simulation is wrong, playing it a million times gives you a million wrong answers. So start with a plan that makes sense. Keep it simple, because every extra guess is more work. And keep it open enough that you can see how each number leads to the answer.",
+   "clip": {
+    "video_id": "eXhCXobViJc",
+    "start": 195,
+    "end": 244,
+    "title": "Session 6B: Monte Carlo Simulations in Finance & Investing"
+   }
+  },
+  {
+   "title": "When one guess is wrong, another may be too",
+   "text": "Suppose Apple's sales grow faster than he expected. Then it'll probably keep more of every sale as well. So he told the computer to let those two move together. If you forget to do that, the very good futures and the very bad ones will look rarer than they are.",
+   "clip": {
+    "video_id": "eXhCXobViJc",
+    "start": 1041,
+    "end": 1086,
+    "title": "Session 6B: Monte Carlo Simulations in Finance & Investing"
+   }
+  },
+  {
+   "title": "How he chose Apple's ranges",
+   "text": "From 1989 to 2015, Apple's sales grew about 17% a year. He still guessed 1.5%, because phone sales were slowing down. If he was wrong, a happy surprise seemed likelier than a nasty one, so that range stretched further up than down. For what Apple keeps of each sale, he let it go as far either way.",
+   "clip": {
+    "video_id": "eXhCXobViJc",
+    "start": 938,
+    "end": 1034,
+    "title": "Session 6B: Monte Carlo Simulations in Finance & Investing"
+   }
+  },
+  {
+   "title": "Look at what scares you",
+   "text": "It's tempting to hide your doubts behind one confident number. Prof. Damodaran does the opposite. He puts the doubts on the table and lets them play out. They were always there. Once you can see how big they are, he says, they're often less frightening than you feared.",
+   "clip": {
+    "video_id": "eXhCXobViJc",
+    "start": 1221,
+    "end": 1271,
+    "title": "Session 6B: Monte Carlo Simulations in Finance & Investing"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A computer plays an ice-cream shop's summer 1,000 times and gets 1,000 different profits. Why aren't they all the same?",
+   "choices": [
+    {
+     "text": "Each time, it draws a different mix of hot and cool days.",
+     "reply": "Right. Every play is one summer that could happen. Together they show what's common, what's rare, and how bad it could get.",
+     "correct": true
+    },
+    {
+     "text": "It starts with a rough answer and gets closer each time.",
+     "reply": "Plenty of computer programs do work like that. This one isn't closing in on one answer. Play 1,000 is no better than play 1. It's one more summer that could happen.",
+     "correct": false
+    },
+    {
+     "text": "It keeps making small mistakes, and they add up.",
+     "reply": "The math is the same every time, and it's right. What changes is the summer: how many hot days it draws, and how many cool ones.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Your cousin wants you to invest in his gym. \"A computer played my plan a million times,\" he says, \"and I got rich in 990,000 of them.\" What do you ask first?",
+   "choices": [
+    {
+     "text": "When can I put my money in?",
+     "reply": "99 in 100 is hard to resist. But the computer only knows what he told it, and he's the one who wants your money.",
+     "correct": false
+    },
+    {
+     "text": "What did you tell it to expect?",
+     "reply": "Right. If he told it that the gym fills up in every future, a million plays only repeat his hope back to him. Look at the few guesses that matter.",
+     "correct": true
+    },
+    {
+     "text": "Could you play it ten million times?",
+     "reply": "More plays make the count steadier. They can't make it truer. If the guesses are too rosy, ten million plays will be exactly as rosy.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A plan has 30 numbers in it, and you want a computer to play it thousands of times. Which numbers should get a range?",
+   "choices": [
+    {
+     "text": "All 30, because every number could turn out differently",
+     "reply": "Nearly all of them could. But 27 of those ranges would be a lot of work for an answer that hardly changes. He says less is more.",
+     "correct": false
+    },
+    {
+     "text": "The few that you're unsure of and that move the answer",
+     "reply": "Right. Both tests together. A number that's sure, or one that hardly matters, can stay as it is, and you save your effort for the rest.",
+     "correct": true
+    },
+    {
+     "text": "A few, picked by chance so that you don't play favorites",
+     "reply": "Picking by chance is right when you choose people for a survey. Here you want to play favorites, and your favorites are the guesses that can hurt you.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "A big company plays out a new project 10,000 times. On average it makes $100 million. In 3 plays out of 10, it loses money. Should the company do it?",
+   "choices": [
+    {
+     "text": "Yes, as long as a loss wouldn't sink the company",
+     "reply": "Right. The average is good, and losing sometimes is part of any risk. The one thing left to check is whether it could live through the bad plays.",
+     "correct": true
+    },
+    {
+     "text": "No, because 3 in 10 is too often to lose",
+     "reply": "It's worth taking seriously. But the $100 million average already has those losses in it. Turn down everything that can lose, and you'd never do anything.",
+     "correct": false
+    },
+    {
+     "text": "Yes, because it'll make $100 million",
+     "reply": "It might make a lot more, or lose money. $100 million is what the 10,000 plays average out to. The company gets one of them.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "Two shares cost $50 each. A computer plays out 100 futures for both. Share A is worth more than $50 in 90 of them. Share B is in 55, but its luckiest future is $400. You can't afford to overpay. Which one do you buy?",
+   "choices": [
+    {
+     "text": "Share B",
+     "reply": "$400 would be wonderful. It's the single luckiest future, though. In 45 out of 100 you'd have paid too much, and you've said you can't afford that.",
+     "correct": false
+    },
+    {
+     "text": "Share A",
+     "reply": "Right. You'd be overpaying in 10 futures out of 100, against 45 with B. The $400 is exciting, but it's one future among a hundred.",
+     "correct": true
+    },
+    {
+     "text": "Either one. Both are more likely than not to be worth it",
+     "reply": "They both are. But 90 and 55 are a long way apart. With B it's nearly a coin toss, and with A it's nine chances in ten.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

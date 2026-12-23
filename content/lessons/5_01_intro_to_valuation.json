@@ -1,0 +1,526 @@
+{
+ "session_id": "session.5_01_intro_to_valuation",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Everyone's buying. Should you?",
+   "concept_ids": [
+    "concept.valuation_biases_and_anchors",
+    "concept.value_vs_price"
+   ],
+   "opening": [
+    "Half your office is buying shares: small pieces of a toy company with a hit robot dog. One cost $40 at New Year and $90 now. A voice says they must know something you don't.",
+    "Say you work out for yourself what one is worth, and get $50.",
+    "Working out what a share is worth is called **valuation**. It's how Prof. Damodaran, who teaches this class, answers the crowd. The price jumps. Your number doesn't."
+   ],
+   "simpler": "Forty people are waiting for the same library book. Your friend says it must be wonderful. You read the first chapter and you're bored. The waiting list tells you how many people want the book. To find out if it's any good, you have to open it yourself.",
+   "scene": {
+    "title": "A share everyone's buying",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "wk",
+      "label": "Weeks since New Year",
+      "min": 4.0,
+      "max": 27.0,
+      "step": 1.0,
+      "start": 14.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "price",
+      "formula": "if(wk<=22,40+50*(wk/14)^2,35+128.5*exp(-0.9*(wk-22)))"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Weeks since New Year",
+      "lo": "0",
+      "hi": "wk",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Price",
+      "lo": "0",
+      "hi": "190",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "The crowd",
+       "y": "if(x<=22,40+50*(x/14)^2,35+128.5*exp(-0.9*(x-22)))",
+       "tone": "amber",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "Your number: $50",
+       "y": "50",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "wk",
+       "line": 0,
+       "label": "{price|$}"
+      }
+     ],
+     "zones": []
+    },
+    "say": [
+     {
+      "when": "wk>22 and price<50",
+      "text": "Now it's {price|$}. The crowd is scared, and the company is the same as ever. **Your $50 says take a look.**"
+     },
+     {
+      "when": "wk>22",
+      "text": "The crowd changed its mind. It's down to {price|$}, and nobody saw it coming. **Your number never moved.**"
+     },
+     {
+      "when": "price<50",
+      "text": "At {price|$}, a share costs less than the $50 you say it's worth. **That's when to look closer.**"
+     },
+     {
+      "when": "wk>=18",
+      "text": "At {price|$}, everyone who bought looks clever and you feel foolish. **Your number still says $50.**"
+     },
+     {
+      "text": "At {price|$}, a share costs {price-50|$} more than the $50 you say it's worth. **Your number says wait.**"
+     }
+    ],
+    "task": {
+     "text": "Keep going until the crowd changes its mind.",
+     "done": "wk>22"
+    }
+   },
+   "question": {
+    "prompt": "You decide a café is worth $80,000 to you. At the auction, three other people push the price up to $110,000. What should happen to your number?",
+    "choices": [
+     {
+      "text": "Nothing. The café is the same as it was this morning.",
+      "reply": "Right. A new fact about the café would be a good reason to change it, like a school opening next door. Three hands in the air only tell you about the bidders.",
+      "correct": true
+     },
+     {
+      "text": "It should go up. Three people can't all be mistaken.",
+      "reply": "They might know something, so it's fair to ask what. They might also be watching each other, like the crowd in the picture. Slide past week 22 to see how that can end.",
+      "correct": false
+     },
+     {
+      "text": "It should go up a little, to keep you in the bidding.",
+      "reply": "It feels harmless. But the next bid will move it a little more, and in the end the room decides what you pay. You worked out $80,000 so you'd know when to stop.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can explain what a number of your own is for when everyone around you is buying.",
+   "notes": "The toy company, its price and the $50 are invented. His story (also in the extras): lemmings run off a cliff while a voice says 'they must know something that you don't', the seven deadliest words in investing. Three kinds of investor: proud lemmings (they follow momentum), 'Yogi Bear' lemmings (sure they'll swerve in time), and himself, a lemming with a life vest. The vest is valuation: it slows you down and lets your sensible side argue. His example is Amazon at $278 against a supposed value of $50. Amazon went on rising for years, so don't offer it as proof the crowd was wrong. Your number should change when facts about the business change; a higher price isn't one.",
+   "clip": {
+    "video_id": "znmQ7oMiQrM",
+    "start": 158,
+    "end": 325,
+    "title": "Session 1: Introduction to Valuation"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "How to make any price look fair",
+   "concept_ids": [
+    "concept.valuation_biases_and_anchors",
+    "concept.sensitivity_and_value_drivers"
+   ],
+   "opening": [
+    "You've fallen for a little hotel by a lake. You guess what it'll earn, how fast that will grow, and the yearly return you want on your money. That makes it worth $450,000. The owner wants $650,000.",
+    "So you look again. Couldn't it do a little better? Couldn't you live with a little less? That pull toward the answer you want is called **bias**. Slide up how badly you want the hotel."
+   ],
+   "simpler": "You're judging a story contest, and one story is by your best friend. You'd never cheat. But you give her one more point for style, one for the plot and one for the ending. Each point feels fair. She wins by two. Would a stranger have gotten those points?",
+   "scene": {
+    "title": "A lake hotel is for sale at $650,000",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "want",
+      "label": "How badly you want it, out of 10",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "cash",
+      "formula": "45000*(1+0.005*want)"
+     },
+     {
+      "id": "g",
+      "formula": "0.0025*want"
+     },
+     {
+      "id": "r",
+      "formula": "0.1-0.001*want"
+     },
+     {
+      "id": "v1",
+      "formula": "round((cash/0.1)/1000)*1000"
+     },
+     {
+      "id": "v2",
+      "formula": "round((perp(cash,0.1,g))/1000)*1000"
+     },
+     {
+      "id": "v3",
+      "formula": "round((perp(cash,r,g))/1000)*1000"
+     }
+    ],
+    "view": {
+     "kind": "bridge",
+     "start": {
+      "label": "First answer",
+      "value": "450000",
+      "tone": "auto"
+     },
+     "moves": [
+      {
+       "label": "It'll earn more",
+       "value": "v1-450000",
+       "tone": "violet"
+      },
+      {
+       "label": "It'll grow faster",
+       "value": "v2-v1",
+       "tone": "violet"
+      },
+      {
+       "label": "You'll accept less",
+       "value": "v3-v2",
+       "tone": "violet"
+      }
+     ],
+     "end_label": "Now you say",
+     "fmt": "$big"
+    },
+    "say": [
+     {
+      "when": "want==0",
+      "text": "It should earn $45,000 a year. You want a 10% return, and that's 10% of **$450,000**. So you'd walk away."
+     },
+     {
+      "when": "want==8",
+      "text": "{cash|$} a year, {g|%} growth, a {r|%1} return. Nobody would argue with that, and **$650,000 looks fair**."
+     },
+     {
+      "when": "want>8",
+      "text": "Now $650,000 looks like a bargain. The hotel hasn't changed at all. **You want it more.**"
+     },
+     {
+      "text": "{cash|$} a year, {g|%1} growth, a {r|%1} return. Each change is tiny. Together they've added **{v3-450000|$}**."
+     }
+    ],
+    "task": {
+     "text": "Want it badly enough to make $650,000 look fair.",
+     "done": "want>=8"
+    }
+   },
+   "question": {
+    "prompt": "A bank earns a big fee if one company buys another. It hands the buyer a 60-page report saying the price is a bargain. What would you look at first?",
+    "choices": [
+     {
+      "text": "The final number, because it's the one that counts",
+      "reply": "It's the page everyone turns to. But that number was built from guesses, and the people who made them get paid if the deal goes through. Start with them.",
+      "correct": false
+     },
+     {
+      "text": "Whether the sums on all 60 pages add up",
+      "reply": "They probably do. Bias doesn't break the sums. It gets in through the guesses, each one a little too hopeful. Slide the picture to 8 and check: every sum there is right.",
+      "correct": false
+     },
+     {
+      "text": "Who wrote it, and what they get if the deal happens",
+      "reply": "Right. Prof. Damodaran asks two things before he reads a single number: who did this, and who paid them? The report may still be right. You know which way its guesses are likely to lean, though.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can ask who made a number, and what they were hoping it would say.",
+   "notes": "An invented hotel: $45,000 a year, 10% return. Steady cash forever is worth cash / return; with growth, cash / (return - growth). At 8 on the slider: $46,800 / (9.2% - 2%) = $650,000. At 10: $47,250 / (9% - 2.5%) = $727,000. In his Amazon story the value creeps from $50 up to $300, because cash flows and growth go up and the rate you ask for comes down. His rule: tell him who pays you and how much, and he'll tell you which way the bias goes and how far. He also says the more you know about a company, the stronger your fixed ideas about it. All valuations are biased, he says; the only questions are how much and in which direction.",
+   "clip": {
+    "video_id": "znmQ7oMiQrM",
+    "start": 341,
+    "end": 430,
+    "title": "Session 1: Introduction to Valuation"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "There are only three ways to value anything",
+   "concept_ids": [
+    "concept.intrinsic_value_foundation",
+    "concept.value_vs_price"
+   ],
+   "opening": [
+    "Your aunt is selling her karate school. What's it worth? You could add up the cash it should bring in over the years. Or you could look at what similar ones have sold for.",
+    "A third way is for things that pay only if something happens first. You'd weigh the chance.",
+    "Prof. Damodaran says every method comes down to one of these three. They can give three different answers, so pick the one that fits."
+   ],
+   "simpler": "What's an old guitar worth? If you can rent it out every weekend, add up the rent. If the same model sells online every day, look up the price. If anyone will want it only once the band that played it gets famous, you're buying a maybe. Three guitars, three ways to think.",
+   "scene": {
+    "title": "Which way fits best?",
+    "controls": [],
+    "values": [],
+    "view": {
+     "kind": "sort",
+     "buckets": [
+      {
+       "id": "cash",
+       "label": "Add up its cash",
+       "hint": "Intrinsic value",
+       "tone": "green"
+      },
+      {
+       "id": "alike",
+       "label": "Look at similar ones",
+       "hint": "Relative value",
+       "tone": "blue"
+      },
+      {
+       "id": "maybe",
+       "label": "Weigh the chance",
+       "hint": "As an option",
+       "tone": "violet"
+      }
+     ],
+     "cards": [
+      {
+       "text": "One of 50 matching apartments",
+       "bucket": "alike",
+       "why": "Look up what the others sold for."
+      },
+      {
+       "text": "The only toll bridge into town",
+       "bucket": "cash",
+       "why": "Count the cars and add up the tolls."
+      },
+      {
+       "text": "A medicine not yet approved",
+       "bucket": "maybe",
+       "why": "No approval, no cash. It's a maybe."
+      },
+      {
+       "text": "A popular used textbook",
+       "bucket": "alike",
+       "why": "Copies sell every day. Check the price."
+      },
+      {
+       "text": "Oil too costly to pump today",
+       "bucket": "maybe",
+       "why": "It pays only if oil gets expensive."
+      },
+      {
+       "text": "$5,000 a year for 12 years",
+       "bucket": "cash",
+       "why": "You know how much is coming, and when."
+      }
+     ]
+    },
+    "say": [
+     {
+      "text": "The same thing can get **three different answers**, depending on which way you value it."
+     }
+    ]
+   },
+   "question": {
+    "prompt": "A writer died long ago, but his detective novels still earn about the same every year. No other books are quite like them. His family offers you the rights. What's the best way to a price?",
+    "choices": [
+     {
+      "text": "Add up the cash the novels should still bring in",
+      "reply": "Right. The money is steady and there are years of records. With nothing quite like it to compare, the cash it brings in is the best thing you have to go on.",
+      "correct": true
+     },
+     {
+      "text": "Find out what the rights to other old novels sold for",
+      "reply": "It's the quickest way when there are close matches, and it's worth a look. Here there aren't any. A price somebody paid for different books can't tell you much about these.",
+      "correct": false
+     },
+     {
+      "text": "Treat it as a bet that one of them will be filmed",
+      "reply": "A film would be a nice extra. But nothing has to happen before these books pay. They're already earning, so start with that.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can look at something for sale and pick a sensible way to put a number on it.",
+   "notes": "His three: intrinsic valuation (usually by discounting cash flows), relative valuation, and contingent claim or option valuation. His examples of the third: a biotech patent waiting for approval, undeveloped oil, and shares in a deeply troubled company. There are hundreds of models but only these three approaches; they can disagree about the same thing on the same day, and he says you need all three. Comparing needs similar things that sell often, a common yardstick such as price divided by profit, and care with the differences. If a card could go two ways, the question is which fits best. Lessons 2 to 13 of this class do the first way, 14 to 18 the second, 21 to 24 the third.",
+   "clip": {
+    "video_id": "znmQ7oMiQrM",
+    "start": 562,
+    "end": 680,
+    "title": "Session 1: Introduction to Valuation"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "A lemming with a life vest",
+   "text": "In the old story, little animals called lemmings run off a cliff because the others do. Prof. Damodaran sees investors that way. Some are proud to follow the crowd. Some are sure they'll swerve at the edge. He calls himself a lemming with a life vest. The vest is his own number. It can't stop a silly idea, but it slows him down.",
+   "clip": {
+    "video_id": "znmQ7oMiQrM",
+    "start": 228,
+    "end": 325,
+    "title": "Session 1: Introduction to Valuation"
+   }
+  },
+  {
+   "title": "The hardest ones can pay the best",
+   "text": "Valuing a steady old company feels comfortable, and everyone else gets about the same answer. Valuing a young one feels awful, because so much of it is a guess. Prof. Damodaran says that's where the work pays off most. Nearly everybody else gives up, so a rough answer can beat no answer.",
+   "clip": {
+    "video_id": "znmQ7oMiQrM",
+    "start": 457,
+    "end": 507,
+    "title": "Session 1: Introduction to Valuation"
+   }
+  },
+  {
+   "title": "Three good guesses beat thirty",
+   "text": "A bigger spreadsheet feels like a better one. But every extra line needs another guess, and after a while you're typing in anything to fill the boxes. In the end nobody can follow it, including you. If Prof. Damodaran can value a company with three guesses, he won't go looking for five.",
+   "clip": {
+    "video_id": "znmQ7oMiQrM",
+    "start": 507,
+    "end": 562,
+    "title": "Session 1: Introduction to Valuation"
+   }
+  },
+  {
+   "title": "The price has to be wrong, then put right",
+   "text": "If share prices were always right, there'd be no point in working out your own number. So you're betting that the market has slipped up on this one. You also need it to notice, or you'll never be paid for spotting it. That can take years. This suits patient people.",
+   "clip": {
+    "video_id": "znmQ7oMiQrM",
+    "start": 748,
+    "end": 779,
+    "title": "Session 1: Introduction to Valuation"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "You think a share is worth $30. In a month its price doubles to $70. Your brother says that proves it's a great company. What does it really prove?",
+   "choices": [
+    {
+     "text": "Your $30 must have been too low.",
+     "reply": "It's worth checking your guesses. A higher price isn't a reason to change them, though. All it shows is what the crowd thinks this month.",
+     "correct": false
+    },
+    {
+     "text": "The company must be doing twice as well.",
+     "reply": "It could be doing better. But a price can double because everybody wants in, while the company itself has hardly changed.",
+     "correct": false
+    },
+    {
+     "text": "People are paying more for it than they were.",
+     "reply": "Right. A price tells you what buyers will pay today. Whether the company is any good is a separate question, and you can only answer it by looking at the company.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "You'd valued a share at $30. In one bad week for the whole market it drops from $70 to $18, and you can find nothing new about the company. What does your number tell you?",
+   "choices": [
+    {
+     "text": "Your number is out of date, so stay away like everyone else.",
+     "reply": "If something about the company had changed, you'd redo it. Here only the price has moved, and that's when having your own number helps most.",
+     "correct": false
+    },
+    {
+     "text": "It may be cheap now, so it's worth a closer look.",
+     "reply": "Right. Nothing you know about the company has changed, and now it costs less than you think it's worth. When the crowd turns around, your number gives you something to hold on to.",
+     "correct": true
+    },
+    {
+     "text": "It's falling, so it must be worth less than you thought.",
+     "reply": "A falling price feels like bad news about the company. You looked, and there isn't any. What changed is how frightened people are.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "You want an honest number for a company. What should you do first?",
+   "choices": [
+    {
+     "text": "Make your guesses before you look at its share price.",
+     "reply": "Right. Once you've seen the price, your guesses drift toward it and you don't notice. Prof. Damodaran would keep you away from its boss and from other people's reports for the same reason.",
+     "correct": true
+    },
+    {
+     "text": "Read what ten experts say it's worth.",
+     "reply": "It feels like doing your homework. But then you start from their answers, and your own guesses lean that way before you've made any.",
+     "correct": false
+    },
+    {
+     "text": "Have lunch with the people who run it.",
+     "reply": "You'd learn a lot. You'd also hear the story they want you to believe, and you'd probably like them. Make your own guesses first.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "Three people value the same printing firm. Whose number would you trust most?",
+   "choices": [
+    {
+     "text": "A student with nothing to gain, using three plain guesses",
+     "reply": "Right. She may be off, but nothing is pulling her guesses to one side. The other two would both be happier with a high number.",
+     "correct": true
+    },
+    {
+     "text": "The agent selling it, who has done hundreds of these",
+     "reply": "Experience helps. But an agent gets paid when the firm sells, and gets more if it sells for more. That pulls on every guess.",
+     "correct": false
+    },
+    {
+     "text": "The founder, who's selling it and knows it inside out",
+     "reply": "He knows the most. He also loves it, and he gets the money. The surer you are of an answer before you start, the more your guesses bend to fit it.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "For which of these would you do best by asking, \"What did similar ones sell for?\"",
+   "choices": [
+    {
+     "text": "An invention that nobody has managed to build yet",
+     "reply": "Nothing like it has ever been sold, so there's no price to borrow. It's worth something only if somebody gets it working, so you'd be weighing a chance.",
+     "correct": false
+    },
+    {
+     "text": "A lighthouse on its own little island",
+     "reply": "There's hardly anything like it, and lighthouses almost never sell. Without close matches and recent prices, you'd have to find another way.",
+     "correct": false
+    },
+    {
+     "text": "A three-year-old car of a popular model",
+     "reply": "Right. There are lots of close matches and they're sold every day. That's what this way needs: similar things with real, recent prices.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  }
+ ]
+}

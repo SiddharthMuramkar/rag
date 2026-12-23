@@ -1,19 +1,21 @@
 /**
  * Layout probes shared by the responsive specs: theme switching, the one-row header, and the
- * stacked/two-pane lesson. Every probe measures the live DOM and fails with a labelled report.
+ * stacked or side-by-side lesson. Every probe measures the live DOM and fails with a labelled report.
  */
+import { PLAYER } from "../../src/copy/player";
 import { expect, type E2EFixtures } from "../fixtures";
 import { ACCOUNT_MENU_LABEL, APP_HEADER_SELECTOR } from "./chrome";
 
 type Page = E2EFixtures["signedInPage"];
+type Locator = ReturnType<Page["locator"]>;
 
 export type Theme = "light" | "dark";
 
-/** Breakpoint where the lesson switches from mobile tabs to side-by-side panes (Tailwind lg). */
-export const LESSON_TWO_PANE_MIN_WIDTH = 1024;
+/** From this width on, a lesson's picture and its words sit side by side (player.css). */
+const LESSON_SIDE_BY_SIDE = 900;
 
 const HEADER_MIN_HEIGHT = 48;
-const HEADER_MAX_HEIGHT = 56;
+const HEADER_MAX_HEIGHT = 58;
 /** Scroll distance used to prove the sticky header stays on top of page content. */
 const STICKY_SCROLL_PX = 600;
 
@@ -100,11 +102,8 @@ function measureHeader(headerSelector: string): HeaderReport {
   if (!header) return report;
 
   const hb = box(header);
-  let row = header.firstElementChild;
-  // SiteHeader and LoginPage wrap the flex row inside an outer full-width padding div.
-  if (row && row.children.length === 1 && row.firstElementChild) {
-    row = row.firstElementChild;
-  }
+  // The public and lesson headers are the row themselves; the older ones wrap it.
+  const row = getComputedStyle(header).display === "grid" ? header : header.firstElementChild;
   if (row) {
     for (const child of Array.from(row.children)) {
       if (visible(child)) report.rowItems.push({ ...box(child), name: describe(child) });
@@ -166,7 +165,7 @@ async function scrollWindowTo(page: Page, top: number): Promise<void> {
 }
 
 /**
- * One header, one row, 48-56px tall, flush with the top; #main-content starts directly below it;
+ * One header, one row, 48-58px tall, flush with the top; #main-content starts directly below it;
  * nothing paints over it, at the top of the page and after scrolling the page down.
  */
 export async function assertHeaderLayout(page: Page, label: string): Promise<void> {
@@ -177,129 +176,28 @@ export async function assertHeaderLayout(page: Page, label: string): Promise<voi
   await scrollWindowTo(page, 0);
 }
 
-interface LessonReport {
-  viewport: { width: number; height: number };
-  header: Box;
-  chat: Box;
-  picture: Box;
-  scroller: Box;
-  footer: Box;
-  composer: Box;
-  confused: Box;
-  /** Composer parts (text box, Send) whose centre is drawn over by something else. */
-  composerCovered: string[];
-}
-
-/** Measures the lesson panes and the composer. Scrolls the pane container to `scroll`. Runs in the page. */
-function measureLesson(scroll: PaneScroll): LessonReport {
-  const need = (selector: string): Element => {
-    const el = document.querySelector(selector);
-    if (!el) throw new Error(`Lesson layout: missing ${selector}`);
-    return el;
-  };
-  const box = (el: Element): Box => {
-    const r = el.getBoundingClientRect();
-    return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
-  };
-  const chat = need('section[data-pane="right"]');
-  const scroller = chat.parentElement;
-  if (!scroller) throw new Error("Lesson layout: panes have no container");
-  scroller.scrollTo({ top: scroll === "top" ? 0 : scroller.scrollHeight, behavior: "instant" });
-  const composer = need('form[aria-label="Ask a question"]');
-  const confused = need('[data-testid="lesson-actions"] button');
-  const covered: string[] = [];
-  for (const part of [need('form[aria-label="Ask a question"] textarea'), need('form[aria-label="Ask a question"] button[type="submit"]')]) {
-    const b = box(part);
-    const hit = document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2);
-    if (!hit || !composer.contains(hit)) {
-      covered.push(`${part.tagName.toLowerCase()} -> ${hit ? hit.tagName.toLowerCase() : "nothing"}`);
-    }
-  }
-  return {
-    viewport: { width: window.innerWidth, height: window.innerHeight },
-    header: box(need("header[data-variant]")),
-    chat: box(chat),
-    picture: box(need('section[data-pane="left"]')),
-    scroller: box(scroller),
-    footer: box(need('[data-pane="footer"]')),
-    composer: box(composer),
-    confused: box(confused),
-    composerCovered: covered,
-  };
-}
-
-type PaneScroll = "top" | "bottom";
-
-function lessonReport(page: Page, scroll: PaneScroll): Promise<LessonReport> {
-  return page.evaluate(measureLesson, scroll);
-}
-
-function overlaps(a: Box, b: Box): boolean {
-  return a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
-}
-
-function checkComposer(report: LessonReport, label: string): void {
-  const { composer, viewport, header, scroller } = report;
-  const at = `${label}: composer ${JSON.stringify(composer)} in viewport ${viewport.width}x${viewport.height}`;
-  expect(composer.left, at).toBeGreaterThanOrEqual(-1);
-  expect(composer.right, at).toBeLessThanOrEqual(viewport.width + 1);
-  expect(composer.top, `${at} is under the header`).toBeGreaterThanOrEqual(header.bottom - 1);
-  expect(composer.bottom, `${at} is cut off at the bottom`).toBeLessThanOrEqual(viewport.height + 1);
-  expect(composer.bottom, `${at} is cut off by its scroll container`).toBeLessThanOrEqual(scroller.bottom + 1);
-  expect(report.composerCovered, `${label}: composer is drawn over`).toEqual([]);
-  expect(overlaps(report.confused, composer), `${label}: "I don't get this" overlaps the composer`).toBe(false);
-}
-
-/** Below lg the workspace uses Lesson / Visual tabs and keeps the composer whole and on screen. */
-async function assertMobileTabbedLesson(page: Page, label: string): Promise<void> {
-  await expect(page.getByTestId("split-handle"), `${label}: no splitter below lg`).toBeHidden();
-  const tablist = page.getByRole("tablist", { name: "Workspace view" });
-  await expect(tablist, `${label}: mobile workspace switcher`).toBeVisible();
-  const lessonTab = tablist.getByRole("tab", { name: "Lesson" });
-  const visualTab = tablist.getByRole("tab", { name: "Visual" });
-  await expect(lessonTab).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator('section[data-pane="right"]')).toBeVisible();
-  await expect(page.locator('section[data-pane="left"]')).toBeHidden();
-
-  const report = await lessonReport(page, "top");
-  expect(report.chat.right - report.chat.left, `${label}: lesson pane uses screen width`).toBeGreaterThanOrEqual(
-    report.viewport.width - 32,
-  );
-  checkComposer(report, `${label} (Lesson tab)`);
-
-  await visualTab.click();
-  await expect(visualTab).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator('section[data-pane="left"]')).toBeVisible();
-  await expect(page.locator('section[data-pane="right"]')).toBeHidden();
-  const visualBox = await page.locator('section[data-pane="left"]').boundingBox();
-  if (!visualBox) throw new Error(`${label}: visual pane has no layout box`);
-  expect(visualBox.width, `${label}: visual pane uses screen width`).toBeGreaterThanOrEqual(
-    report.viewport.width - 32,
-  );
-
-  // Restore Lesson tab so subsequent assertions see the conversation and composer.
-  await lessonTab.click();
-  await expect(lessonTab).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator('section[data-pane="right"]')).toBeVisible();
-}
-
-/** At lg and up the panes sit side by side and the composer floats inside the conversation pane. */
-async function assertTwoPaneLesson(page: Page, label: string): Promise<void> {
-  await expect(page.getByTestId("split-handle"), `${label}: splitter shown side by side`).toBeVisible();
-  const report = await lessonReport(page, "top");
-  const { chat, picture, composer } = report;
-  expect(chat.left, `${label}: conversation should sit right of the visual`).toBeGreaterThanOrEqual(picture.right - 1);
-  expect(Math.abs(picture.top - chat.top), `${label}: panes share a top edge`).toBeLessThanOrEqual(1);
-  expect(composer.left, `${label}: composer inside the conversation pane`).toBeGreaterThanOrEqual(chat.left - 1);
-  expect(composer.right, `${label}: composer inside the conversation pane`).toBeLessThanOrEqual(chat.right + 1);
-  expect(overlaps(composer, picture), `${label}: composer overlaps the picture pane`).toBe(false);
-  checkComposer(report, label);
-}
-
-/** Lesson pane layout for the current viewport width. */
+/** A lesson's picture sits beside its words; on a phone, between the title and the words. The question box is always on screen. */
 export async function assertLessonLayout(page: Page, label: string): Promise<void> {
-  const width = page.viewportSize()?.width;
-  if (width === undefined) throw new Error(`${label}: page has no fixed viewport`);
-  if (width >= LESSON_TWO_PANE_MIN_WIDTH) await assertTwoPaneLesson(page, label);
-  else await assertMobileTabbedLesson(page, label);
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error(`${label}: page has no fixed viewport`);
+  const place = async (name: string, locator: Locator): Promise<Box> => {
+    const box = await locator.filter({ visible: true }).boundingBox();
+    if (!box) throw new Error(`${label}: no ${name} on screen`);
+    return { top: box.y, bottom: box.y + box.height, left: box.x, right: box.x + box.width };
+  };
+  const picture = await place("picture", page.getByRole("region", { name: "Picture", exact: true }));
+  const title = await place("title", page.locator("h2.pl-title"));
+  const question = await place("question", page.getByRole("region", { name: "Question", exact: true }));
+  const ask = await place("question box", page.getByRole("textbox", { name: PLAYER.ask }));
+
+  if (viewport.width >= LESSON_SIDE_BY_SIDE) {
+    for (const [name, box] of Object.entries({ title, question, ask })) {
+      expect(box.left, `${label}: the ${name} sits right of the picture`).toBeGreaterThanOrEqual(picture.right - 1);
+    }
+  } else {
+    expect(title.bottom, `${label}: the title comes above the picture`).toBeLessThanOrEqual(picture.top + 1);
+    expect(question.top, `${label}: the question comes under the picture`).toBeGreaterThanOrEqual(picture.bottom - 1);
+  }
+  expect(ask.top, `${label}: the question box starts on screen`).toBeGreaterThanOrEqual(0);
+  expect(ask.bottom, `${label}: the question box is not cut off`).toBeLessThanOrEqual(viewport.height + 1);
 }

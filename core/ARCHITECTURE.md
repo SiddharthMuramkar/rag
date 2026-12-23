@@ -1,40 +1,57 @@
-# `core/` — Contracts, Concept DAG, Loader, and Finance Math
+# `core/`: the course itself
 
-## What Goes In
-- Curriculum seed files under `content/`:
-  - `content/curriculum/tracks.json` (7 Damodaran Online classes)
-  - `content/concepts/track_*.json` (76 concepts and 148 directed prerequisite edges)
-  - `content/sessions/track_*.json` (163 sessions: 136 testable + 27 exercise-only, 489 beats, 163 objectives)
-  - `content/datasets/real_statements.json` (hydrated into `$real_statements` widget tokens)
-- Per-learner `Mastery` maps (`dict[ConceptId, Mastery]`) and plain numeric financial inputs.
+What the course is made of, in which order it is learned, and the sums behind it. Everything else in the backend builds on this package, and this package builds on nothing: no web framework, no database, no search, no AI.
 
-## What Comes Out
-- Pure Pydantic v2 domain models (`core/domain/`) compiled into TypeScript interfaces (`web/src/generated/domain.ts`).
-- A validated, topologically sorted `ConceptGraph` (`core/dag.py`) answering adaptive decomposition frontiers and weave callback rules.
-- Pure linear curriculum progression (`core/progression.py`) ordering all 163 sessions across the 7 classes, computing unlock/completion states (with `unlock_all` bypass), and resolving `next_session_id` and `resume_session_id`.
-- A cross-validated `CurriculumCatalog` (`core/loader.py`) pairing tracks, concepts, modules, sessions, lessons, beats, and objectives.
-- Exact deterministic financial calculations (`core/finance/`).
+## Where the course is written down
 
-## Module Inventory
-- `core/__init__.py` — Re-exports `ConceptGraph`, `BackwardEdgeError`, `CycleError`, `UnknownConceptError`, `MASTERY_RANK`, `DEFAULT_CONTENT_DIR`, `load_concept_graph`, and `load_tracks`.
-- `core/dag.py` — `ConceptGraph` DAG engine: rejects cycles (`CycleError`), backward cross-Class edges (`BackwardEdgeError`), duplicate IDs/edges, and unknown concepts (`UnknownConceptError`); computes deterministic Kahn topological order; answers `direct_prerequisites`, `prerequisites_of`, `dependents_of`, `is_session_unlockable` (external objective prerequisites `>= working`), `find_frontier` (bottom-up unmastered path), and `validate_session_callbacks` (§3 weave rule).
-- `core/progression.py` — Pure linear progression engine (`compute_curriculum_progression`, `ordered_sessions`, `next_session_id`) computing session/class/lab lock states, enabled Class-end Lab gates, completion counts, `resume_session_id`, and `unlock_all` overrides without DB or HTTP imports.
-- `core/lab_milestones.py` — Canonical 17 Real-World Lab milestone catalog (`REAL_WORLD_LAB_MILESTONES`) anchoring mid-Class recommended Labs and Class-end gating Labs across Classes 1–7.
-- `core/loader.py` — Loads and cross-validates `content/curriculum/tracks.json`, `content/concepts/*.json`, and `content/sessions/*.json` (hydrating `$real_statements` tokens from `content/datasets/real_statements.json`) into a frozen `CurriculumCatalog` via `load_tracks`, `load_concept_graph`, and `load_curriculum`.
-- `core/domain/` — Pure Pydantic v2 domain contracts (see `core/domain/ARCHITECTURE.md`).
-- `core/finance/` — Stdlib-only deterministic finance formulas (see `core/finance/ARCHITECTURE.md`).
-
-## Which File To Edit
-| To change... | Edit |
+| File | What it holds |
 | --- | --- |
-| Domain entity shapes, field validation, or slug ID patterns | `core/domain/*.py` (then run `uv run python scripts/generate_ts_types.py`) |
-| Linear class/session/lab unlocking, `unlock_all`, or `next_session_id` rules | `core/progression.py` or `core/lab_milestones.py` (verify with `uv run pytest tests/test_progression.py`) |
-| Concept DAG frontier walk, topological order, or weave callback checks | `core/dag.py` (verify with `uv run pytest tests/test_dag.py`) |
-| Seed JSON discovery, `$real_statements` hydration, or catalog cross-validation | `core/loader.py` |
-| Deterministic finance math (statements, adjustments, bonds, WACC, DCF, multiples, tornado) | `core/finance/*.py` (verify with `uv run pytest tests/test_finance.py tests/test_valuation_model.py tests/test_valuation_assumptions.py`) |
-| Curriculum tracks, concept DAG nodes/edges, or authored session beats | `content/curriculum/tracks.json`, `content/concepts/track_*.json`, `content/sessions/track_*.json` |
+| `content/lessons/*.json` | The 163 lessons: three steps each, a few extras and a short test |
+| `content/sessions/track_*.json` | The outline: which lessons each course has, their order, their one-line summary and what each is for |
+| `content/curriculum/tracks.json` | The seven courses |
+| `content/concepts/track_*.json` | The 76 ideas, and the 148 links that say which idea needs which |
+| `content/lesson_words.json` | What each finance word means, for tapping it in a lesson |
 
-## Boundary & Isolation Rules
-- **Inward-only dependency core:** `core/` never imports FastAPI, database drivers, persistence repositories, retrieval adapters, or LLM provider SDKs.
-- **Strict subpackage boundaries:** `core/domain/` imports only Python stdlib + `pydantic`; `core/finance/` imports only Python stdlib (both AST-enforced by `tests/test_boundaries.py`).
-- **Fail-loud content validation:** `load_curriculum()` validates every objective concept, beat concept, paragraph term, check concept, and session callback against `ConceptGraph` at startup.
+`content/lessons/` is the only place with words a learner reads in a lesson. The outline never repeats them.
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `loader.py` | Reads all of the above into one `CurriculumCatalog` and checks that every name in it points at something real. Anything wrong stops the app from starting. |
+| `lessons.py` | Reads the lesson files. One bad file costs one lesson, not the course: it is left out and reported. A lesson has a short test when its file has one. |
+| `progression.py` | Which lessons are open, which are done, and which comes next. Finishing a lesson opens the next one. A practice lab opens with the lesson it follows, and never holds one back. "Open every lesson" skips all of that. |
+| `reading.py` | The name of each step, and whether someone has read a lesson to its end in this version or an older one. |
+| `dag.py` | The ideas and their links. Building it proves there are no circles and that nothing points back to a later course. |
+| `lab_milestones.py` | The 17 practice labs: the lesson each one follows, its title, and whether it is built yet. |
+| `lazy_exports.py` | Lets a package offer its public names without loading every file behind them. |
+| `scene/` | The formulas behind every lesson picture: `expr.py` (the language), `functions.py` (its maths), `text.py` (how numbers are written), `state.py` (what a picture shows with its controls at one place). `web/src/lib/scene/` does the same sums in the browser, and a test compares the two. |
+| `lesson_checks/` | Decides whether lessons are fit to publish. `scripts/publish_lessons.py` and `tests/test_lessons.py` use it. |
+| `domain/` | The shapes everything is passed around in. See [domain/ARCHITECTURE.md](domain/ARCHITECTURE.md). |
+| `finance/` | The sums for real money. See [finance/ARCHITECTURE.md](finance/ARCHITECTURE.md). |
+
+Inside `lesson_checks/`:
+
+- One lesson: `lesson.py` (steps, extras, test, clips), `question.py`, `picture.py`, `wording.py` (length, reading grade, refused words).
+- All lessons: `course.py` (repeats, missing lessons) and `glossary.py` (which step explains which word).
+- Underneath: `play.py` moves every control to every stop, `parts.py` finds the formulas and words in a picture, `facts.py` reads what lessons are compared with, `says.py` prints the line under each picture for proofreading.
+
+## Which file to edit
+
+| To change | Edit |
+| --- | --- |
+| A lesson's words, picture or questions | `content/lessons/<name>.json`, then `scripts/publish_lessons.py`. [docs/writing-lessons.md](../docs/writing-lessons.md) says how. |
+| A rule lessons must follow, or what it says when one doesn't | `lesson_checks/`, then `tests/test_lessons.py` |
+| The order of lessons, or a summary | `content/sessions/track_*.json` |
+| An idea or a link between ideas | `content/concepts/track_*.json`, then `tests/test_dag.py` |
+| When a lesson or a lab opens | `progression.py`, then `tests/test_progression.py` |
+| The shape of anything sent to the browser | `domain/`, then `scripts/generate_ts_types.py` |
+| A finance sum | `finance/`, then the tests named in [finance/ARCHITECTURE.md](finance/ARCHITECTURE.md) |
+
+## Rules that must stay true
+
+`tests/test_boundaries.py` checks these.
+
+- **Nothing outside comes in.** No FastAPI, database, search or AI library anywhere in `core/`.
+- **`domain/` uses only Python and Pydantic. `finance/` uses only Python.**
+- **The lesson checks stay off the server.** They also read `transcripts/INDEX.csv` (how long each lecture is) and `web/src/components/scene/icons.tsx` (which icons exist), and a server has neither. Nothing a server runs may import them.

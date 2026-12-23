@@ -1,0 +1,546 @@
+{
+ "session_id": "session.5_07_estimating_cash_flows",
+ "steps": [
+  {
+   "step": 1,
+   "title": "You're buying a clinic. Which mistake costs you more?",
+   "concept_ids": [
+    "concept.fcff_reinvestment",
+    "concept.intrinsic_value_foundation"
+   ],
+   "opening": [
+    "A clinic makes $120,000 a year after tax. Of that, $30,000 goes into new equipment and bills patients haven't paid. Its owner takes home $90,000.",
+    "If you want 10% a year and the clinic never grows, that's worth $900,000.",
+    "The $90,000 is its **free cash flow**, the cash it can really hand over. People fuss over the rate they use. Prof. Damodaran says it's the cash that sinks them."
+   ],
+   "simpler": "You're buying hens, and the farmer says they lay ten eggs a day. They do. But three must stay in the nest each day, or soon there'd be no hens. You'd eat seven. You can argue for an hour about the price of an egg. If you pay for ten, that won't save you.",
+   "scene": {
+    "title": "What you'd pay for this clinic",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "rate",
+      "label": "The return you ask for",
+      "min": 0.07,
+      "max": 0.1,
+      "step": 1.0,
+      "start": 0.1,
+      "fmt": "%1",
+      "stops": [
+       0.07,
+       0.075,
+       0.08,
+       0.085,
+       0.09,
+       0.095,
+       0.1
+      ]
+     }
+    ],
+    "values": [
+     {
+      "id": "whole",
+      "formula": "floor(rate*100+0.001)"
+     },
+     {
+      "id": "half",
+      "formula": "if(rate*100-whole>0.1,\".5\",\"\")"
+     },
+     {
+      "id": "pay",
+      "formula": "round(90000/rate/1000)*1000"
+     },
+     {
+      "id": "over",
+      "formula": "pay-900000"
+     },
+     {
+      "id": "times",
+      "formula": "if(over<60000,\"six times as much\",if(over<110000,\"three times as much\",if(over<170000,\"nearly twice as much\",\"a third more\")))"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Both right",
+       "value": "900000",
+       "tone": "blue",
+       "note": "$90,000 at 10%"
+      },
+      {
+       "label": "Cash too high",
+       "value": "1200000",
+       "tone": "red",
+       "note": "$120,000 at 10%"
+      },
+      {
+       "label": "{if(rate>0.0999,\"Rate is right\",\"Rate too low\")|s}",
+       "value": "pay",
+       "tone": "amber",
+       "note": "$90,000 at {whole|n}{half|s}%"
+      }
+     ],
+     "fmt": "$",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "rate>0.0999",
+      "text": "Count the whole $120,000 and you'd pay **$300,000 too much**. Could a wrong rate do that much harm?"
+     },
+     {
+      "when": "rate>0.0751",
+      "text": "Ask for {whole|n}{half|s}% and you'd overpay by {over|$}. **The wrong cash costs you {times|s}.**"
+     },
+     {
+      "when": "rate>0.0749",
+      "text": "At 7.5%, both mistakes cost you $300,000. **The rate has to be a quarter too low** to hurt as much."
+     },
+     {
+      "text": "At 7%, the rate finally does more harm. **But who'd settle for 7% when 10% is fair?**"
+     }
+    ],
+    "task": {
+     "text": "Find a rate so wrong that it costs you as much.",
+     "done": "rate<0.0751"
+    }
+   },
+   "question": {
+    "prompt": "Two friends are pricing a ferry business. The fair rate is 10%. Ann uses it, on the $400,000 the business makes. Ben guesses 9%, on the $300,000 its owner can take out. Who ends up closer to a fair price?",
+    "choices": [
+     {
+      "text": "Ben. His cash is right, and his rate is nearly right.",
+      "reply": "Right. At 10%, $300,000 a year is worth $3 million. Ben's 9% makes it about $3.3 million. Ann's $400,000 makes it $4 million, however carefully she found her rate. So get the cash right first, then worry about the rate.",
+      "correct": true
+     },
+     {
+      "text": "Ann. She took more care over the rate.",
+      "reply": "A careful rate is worth having. But she used it on cash that never comes out. In the picture, see how far the rate has to fall before it does that much harm.",
+      "correct": false
+     },
+     {
+      "text": "Neither. They each made one mistake.",
+      "reply": "They did make one each. The sizes are different, though. Her cash is a third too high. His rate is off by one point.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell what a business makes from what it can really hand you, and you know which one to pay for.",
+   "notes": "The clinic's grown-up year: 600,000 - 440,000 - tax of 40,000 = 120,000. Put back 30,000, so 90,000 is free. Worth = cash / rate, the same every year, as in lessons 3 and 6. With 3% growth it's $1.29 million, or $1.71 million if you count the profit, and 8.25% does equal harm. His four steps: get the earnings right, take off tax, take off what's put back, and for owners, take off what lenders get. Full name: free cash flow to the firm = operating income x (1 - tax rate) - (capital spending - depreciation) - change in non-cash working capital. It starts before interest, so he says you 'act like' you pay tax on operating income. He counts 'put back' broadly: equipment, research, companies bought, unpaid bills.",
+   "clip": {
+    "video_id": "8gYT3Xgs6NE",
+    "start": 9,
+    "end": 56,
+    "title": "Session 7: Estimating Cash Flows"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "The bank gets paid before you do",
+   "concept_ids": [
+    "concept.fcfe_equity_cash_flow",
+    "concept.fcff_reinvestment"
+   ],
+   "opening": [
+    "Say you buy the clinic. It has $90,000 of free cash this year, and a $200,000 bank loan. The interest is $9,000, and that comes out first.",
+    "So \"how much cash is there?\" has two answers. One is for everyone who put money in. The other is for the owner alone: the **cash flow to equity**. New loans count in it, because that money lands in the clinic too. Borrow more, or pay some back."
+   ],
+   "simpler": "Your cow gives ten jugs of milk a day. Two go to the neighbor who lent you the barn, so eight are yours. One evening she lends you three jugs, and your family drinks eleven. The cow didn't give any more milk. You had a big night, and now you owe three jugs.",
+   "scene": {
+    "title": "Who gets your clinic's $90,000?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "change",
+      "label": "Pay back, or borrow more",
+      "min": -60000.0,
+      "max": 60000.0,
+      "step": 10000.0,
+      "start": 0.0,
+      "fmt": "+$"
+     }
+    ],
+    "values": [
+     {
+      "id": "mine",
+      "formula": "81000+change"
+     }
+    ],
+    "view": {
+     "kind": "flow",
+     "nodes": [
+      {
+       "id": "biz",
+       "label": "The clinic",
+       "icon": "clinic",
+       "big": "$90,000",
+       "tone": "green"
+      },
+      {
+       "id": "bank",
+       "label": "Bank loan",
+       "icon": "bank",
+       "big": "{200000+change|$}",
+       "tone": "amber"
+      },
+      {
+       "id": "you",
+       "label": "You",
+       "icon": "person",
+       "big": "{mine|$}",
+       "tone": "blue"
+      }
+     ],
+     "arrows": [
+      {
+       "start": "biz",
+       "end": "bank",
+       "label": "{9000+max(0-change,0)|$}",
+       "tone": "red"
+      },
+      {
+       "start": "bank",
+       "end": "biz",
+       "label": "{change|$}",
+       "tone": "amber",
+       "on": "change>0"
+      },
+      {
+       "start": "biz",
+       "end": "you",
+       "label": "What's left",
+       "tone": "blue"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "mine>120000",
+      "text": "You take home {mine|$}, **more than the clinic made**. But {change|$} of it is the bank's, and has to go back."
+     },
+     {
+      "when": "change>0",
+      "text": "You can take {mine|$}. But **{change|$} of it is borrowed**, so one day it has to go back."
+     },
+     {
+      "when": "change<=-50000",
+      "text": "Most of the cash went to the bank. You take **{mine|$}** this year, and you owe a lot less."
+     },
+     {
+      "when": "change<0",
+      "text": "Paying back {0-change|$} leaves you **{mine|$}**. You also owe the bank that much less."
+     },
+     {
+      "text": "The bank gets its $9,000 of interest first. What's left for you is **$81,000**."
+     }
+    ],
+    "task": {
+     "text": "Take home more than the $120,000 the clinic made.",
+     "done": "mine>120000"
+    }
+   },
+   "question": {
+    "prompt": "A friend owns a riding school. \"Best year ever,\" she says. \"I took out $300,000.\" But the school's profit was the same as always. What would you ask her?",
+    "choices": [
+     {
+      "text": "Did the school borrow more this year?",
+      "reply": "Right. A new loan puts cash in the owner's hands today, and it has to be paid back later. She might also have stopped spending on the stables. Either way, the school itself had an ordinary year.",
+      "correct": true
+     },
+     {
+      "text": "Nothing. More cash means a better year.",
+      "reply": "It feels like a better year. Borrowing can do that, though, while the business does nothing special. Slide the loan up in the picture and see who the extra belongs to.",
+      "correct": false
+     },
+     {
+      "text": "Did a lot more riders come this year?",
+      "reply": "More riders would explain more cash. But they'd have lifted the profit too, and she says that didn't change. The extra money came from somewhere else.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell the cash that's there for everyone from the cash that's left for the owner.",
+   "notes": "90,000 free cash - 9,000 interest = 81,000. Interest is 6% of 200,000, or 12,000, less the 3,000 of tax it saves: 4.5%. The $200,000 loan is invented for this step. Full name: free cash flow to equity = net income - net capital spending - change in working capital - (debt repaid - new debt). He calls it potential dividends: what a company could pay its owners, whether or not it does. Cash for everyone gets compared with the cost of capital, cash for the owner with the cost of equity. Mixing the two is a classic mistake.",
+   "clip": {
+    "video_id": "8gYT3Xgs6NE",
+    "start": 1117,
+    "end": 1153,
+    "title": "Session 7: Estimating Cash Flows"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "The Gap owed $2 billion. Or was it $6 billion?",
+   "concept_ids": [
+    "concept.rd_and_lease_capitalization",
+    "concept.operating_to_equity_bridge"
+   ],
+   "opening": [
+    "In 2003, the Gap rented nearly all its clothing stores and had signed to keep paying for years. If nobody bought another pair of jeans, the rent was still due.",
+    "A deal like that is a **lease**. The accounts called the rent a running cost and showed debt of about $2 billion. To Prof. Damodaran, a payment promised in good times and bad is a debt. Add the promised years and see what it really owed."
+   ],
+   "simpler": "Dan says he doesn't owe anyone a thing. But he uses his neighbor's field, and he's promised a lamb every spring for seven years in return. Good spring or bad, the lamb has to go. If you were buying Dan's farm, you'd want to hear about those seven lambs.",
+   "scene": {
+    "title": "What the Gap, the clothing chain, owed in 2003",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "years",
+      "label": "Years of promised rent you count",
+      "min": 0.0,
+      "max": 7.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "yr"
+     }
+    ],
+    "values": [
+     {
+      "id": "rent",
+      "formula": "1e6*sum(each(i,1,years,at([899,846,738,598,477,982.5,982.5],i-1)/1.06^i))"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "What it owed",
+       "parts": [
+        {
+         "label": "Promised rent",
+         "value": "rent",
+         "tone": "violet"
+        },
+        {
+         "label": "Loans",
+         "value": "1.97e9",
+         "tone": "amber"
+        }
+       ]
+      },
+      {
+       "label": "The owners' part",
+       "parts": [
+        {
+         "label": "Its shares",
+         "value": "7.35e9",
+         "tone": "blue"
+        }
+       ]
+      }
+     ],
+     "fmt": "$big",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "years==0",
+      "text": "The Gap's accounts showed **$2 billion** of debt, next to shares worth $7.4 billion."
+     },
+     {
+      "when": "years>=7",
+      "text": "Count every promise and it owed **$6.4 billion**, more than three times what the accounts showed."
+     },
+     {
+      "when": "years==3",
+      "text": "Three years in, and the promised rent is already **bigger than all its loans**. It owed {1.97e9+rent|$big}."
+     },
+     {
+      "text": "Count {years|yr} of promised rent and the Gap owed **{1.97e9+rent|$big}**."
+     }
+    ],
+    "task": {
+     "text": "Push what the Gap owed past $6 billion.",
+     "done": "1.97e9+rent>6e9"
+    }
+   },
+   "question": {
+    "prompt": "Two bookstore chains sell about as many books. Fable owns its stores and has $50 million of loans. Quill has no loans, and has signed rents worth $120 million in today's money. Which one owes more?",
+    "choices": [
+     {
+      "text": "Fable. It's the only one with loans.",
+      "reply": "Loans are the easy ones to see. But a signed rent has to be paid in bad years too. Count the years in the picture and see what that did to the Gap.",
+      "correct": false
+     },
+     {
+      "text": "Quill. Its signed rents are the bigger promise.",
+      "reply": "Right. Quill has to pay $120 million even if nobody buys a book. Look only at loans and you'd pick the wrong one as the safe one.",
+      "correct": true
+     },
+     {
+      "text": "Fable. Quill can close stores if sales drop.",
+      "reply": "It can close the stores. It can't stop paying for them, because it signed. That's what makes the rent a debt.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can work out what a company really owes, including the promises its accounts leave out.",
+   "notes": "His slide, $ millions: rent promised after 2003 was 899, 846, 738, 598, 477, then 982.5 in each of years 6 and 7. Brought back at 6%, the Gap's borrowing cost before tax, that's 4,397. Loans 1,970, so 6,367 in all. Shares were worth 7,350. Profit changes too: 1,012 + 978 of rent - 628 of wear on the leased shops = 1,362. The return on capital falls from 12.9% to 9.3%, so he gets a lower value and calls it more realistic. The name then was 'operating lease'. Since 2019 the rules put most long leases on the balance sheet, so newer accounts hide less.",
+   "clip": {
+    "video_id": "8gYT3Xgs6NE",
+    "start": 348,
+    "end": 471,
+    "title": "Session 7: Estimating Cash Flows"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Research is an investment too",
+   "text": "A software company pays engineers today for products that will sell years from now. Accountants count all of that as this year's cost. Prof. Damodaran treats it like a building: add up the last few years of research, and take off a slice each year as it ages. For SAP, that showed about €2.9 billion its accounts had left out.",
+   "clip": {
+    "video_id": "8gYT3Xgs6NE",
+    "start": 667,
+    "end": 837,
+    "title": "Session 7: Estimating Cash Flows"
+   }
+  },
+  {
+   "title": "Which tax rate should you use?",
+   "text": "In 2013, the top tax rate for American companies was about 40%. On average they paid closer to 28%. Companies are good at putting tax off, but most of it comes due in the end. So Prof. Damodaran starts with what a company pays now, and moves up to the full rate after a few years.",
+   "clip": {
+    "video_id": "8gYT3Xgs6NE",
+    "start": 937,
+    "end": 1032,
+    "title": "Session 7: Estimating Cash Flows"
+   }
+  },
+  {
+   "title": "One odd year can fool you",
+   "text": "An oil company looks brilliant when oil is expensive and hopeless when it's cheap. So Prof. Damodaran asks what it would make in a normal year and starts from there. He also won't use an old yearly report if he can help it. The last four quarters are fresher, and for a young company that matters a lot.",
+   "clip": {
+    "video_id": "8gYT3Xgs6NE",
+    "start": 223,
+    "end": 329,
+    "title": "Session 7: Estimating Cash Flows"
+   }
+  },
+  {
+   "title": "What they pay and what they could pay",
+   "text": "A company's owners get what its managers decide to pay them. That can be a lot less than the company could afford. So Prof. Damodaran looks past what was paid. He asks how much cash was left after every need had been met, and counts all of it as the owners' money.",
+   "clip": {
+    "video_id": "8gYT3Xgs6NE",
+    "start": 102,
+    "end": 149,
+    "title": "Session 7: Estimating Cash Flows"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "An apple farm made $80,000 after tax. It planted $50,000 of extra trees. Shops also owe it $10,000 more than they did last year. How much can the farmer take out?",
+   "choices": [
+    {
+     "text": "$80,000",
+     "reply": "That's what the farm made. Some of it turned into trees and some hasn't been paid yet, so it can't all go home with the farmer.",
+     "correct": false
+    },
+    {
+     "text": "$30,000",
+     "reply": "You've taken off the trees. But the shops are also holding $10,000 that the farm has earned and can't spend yet.",
+     "correct": false
+    },
+    {
+     "text": "$20,000",
+     "reply": "Right. $50,000 is in the ground and $10,000 is still with the shops. The farm earned both, and neither is in the farmer's hand.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A marina makes $200,000 a year after tax. Every year, half of that goes back into its docks. You want 10% a year on your money. What's the most you'd pay for it?",
+   "choices": [
+    {
+     "text": "$1.9 million",
+     "reply": "You took the docks off once. They need $100,000 every year, so it has to come off every year's cash.",
+     "correct": false
+    },
+    {
+     "text": "$2 million",
+     "reply": "$200,000 is 10% of $2 million, so the math works. But half of that money goes into the docks every year, and you'd never see it.",
+     "correct": false
+    },
+    {
+     "text": "$1 million",
+     "reply": "Right. You can take out $100,000 a year, and that's 10% of $1 million. The rest turns into docks.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A company that makes vacuum cleaners has $50 million of free cash. Its interest costs it $7 million after tax. It also pays back $15 million of its loans. What's left for the owners?",
+   "choices": [
+    {
+     "text": "$50 million",
+     "reply": "That's the cash for everyone who put money in, lenders included. They're paid before the owners are.",
+     "correct": false
+    },
+    {
+     "text": "$43 million",
+     "reply": "That takes off the interest. The $15 million went to the lenders too, so it can't also go to the owners.",
+     "correct": false
+    },
+    {
+     "text": "$28 million",
+     "reply": "Right. The lenders get $22 million and the owners get the rest. If it had borrowed more this year, the owners' cash would have gone up.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "You're buying a whole farm, and you'll clear its bank loan the same day. The farm has $70,000 of free cash a year, and $20,000 of that goes to the bank. Which number should you look at?",
+   "choices": [
+    {
+     "text": "$70,000",
+     "reply": "Right. Once the loan is gone, nobody stands in front of you. If you're buying the whole business, look at the cash that's there for everyone.",
+     "correct": true
+    },
+    {
+     "text": "$90,000",
+     "reply": "That adds the bank's part a second time. The $20,000 is already inside the $70,000.",
+     "correct": false
+    },
+    {
+     "text": "$50,000",
+     "reply": "That's what the old owner could take home. You're clearing the loan, so the bank's $20,000 comes to you from now on.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Which of these should you count as a debt, even if the accounts don't?",
+   "choices": [
+    {
+     "text": "This month's wages, which it has already paid",
+     "reply": "That money has gone, so nobody's waiting for it. A debt is money that still has to be paid.",
+     "correct": false
+    },
+    {
+     "text": "A five-year warehouse rental it can't cancel",
+     "reply": "Right. It has promised that money for five years, whatever happens. Ask whether it can walk away. If it can't, it's a debt.",
+     "correct": true
+    },
+    {
+     "text": "The new vans it hopes to buy next year",
+     "reply": "It can change its mind about the vans tomorrow. A debt is something you can't walk away from.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

@@ -5,6 +5,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import type { StepLesson, TestQuestion } from "@/generated/lesson-steps";
+
 export const CONTENT_DIR = path.resolve(__dirname, "../../../content");
 
 export interface ContentLesson {
@@ -35,13 +37,25 @@ function field<T>(
 
 const isString = (value: unknown): value is string => typeof value === "string" && value.length > 0;
 const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
-const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
 const isArray = (value: unknown): value is unknown[] => Array.isArray(value);
 
 function readJson(file: string): JsonRecord {
   const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
   if (!isRecord(parsed)) throw new Error(`Expected a JSON object in ${file}`);
   return parsed;
+}
+
+/** One lesson as it was written: its three steps and its short test. */
+export function lessonFile(sessionId: string): StepLesson {
+  const file = path.join(CONTENT_DIR, "lessons", `${sessionId.replace(/^session\./, "")}.json`);
+  const lesson = readJson(file);
+  if (field(lesson, "steps", isArray, file).length !== 3) throw new Error(`${file} should hold three steps.`);
+  return lesson as unknown as StepLesson;
+}
+
+/** The questions of a lesson's short test. */
+export function ownQuestions(sessionId: string): TestQuestion[] {
+  return lessonFile(sessionId).test;
 }
 
 function trackNumbers(): Map<string, number> {
@@ -70,13 +84,14 @@ export function orderedLessons(): ContentLesson[] {
         const trackId = field(session, "track_id", isString, file);
         const trackNumber = numbers.get(trackId);
         if (trackNumber === undefined) throw new Error(`Unknown track ${trackId} in ${file}`);
+        const sessionId = field(session, "session_id", isString, file);
         lessons.push({
-          sessionId: field(session, "session_id", isString, file),
+          sessionId,
           trackId,
           trackNumber,
           order: field(session, "order", isNumber, file),
           title: field(session, "title", isString, file),
-          hasTest: field(session, "has_test", isBoolean, file),
+          hasTest: ownQuestions(sessionId).length > 0,
         });
       }
     }

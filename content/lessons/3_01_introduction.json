@@ -1,0 +1,541 @@
+{
+ "session_id": "session.3_01_introduction",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Forget what it cost. Look at what's still to come.",
+   "concept_ids": [
+    "concept.intrinsic_value_foundation"
+   ],
+   "opening": [
+    "Your uncle paid $2 million for a ferry. It should earn him another $3 million before it wears out. Then a bridge opens beside it, and a rival offers him $1 million. \"Never,\" he says. \"I paid two.\"",
+    "But what he paid is gone, whether he sells or not. What's still to come is all that counts. Finance always looks forward, never back. Let passengers switch to the bridge. When should he take the money?"
+   ],
+   "simpler": "You paid $80 for a concert ticket. On the day, you wake up with a fever. The $80 is spent whether you go or stay in bed. So forget it, and ask one thing. From here, which would make the better evening?",
+   "scene": {
+    "title": "Should your uncle sell the ferry?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "switched",
+      "label": "Passengers who switch to the bridge",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.1,
+      "start": 0.0,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "still",
+      "formula": "round(3e6*(1-switched))"
+     }
+    ],
+    "view": {
+     "kind": "gauge",
+     "value": "still",
+     "label": "still to come from the ferry",
+     "lo": "0",
+     "hi": "3000000.0",
+     "fmt": "$big",
+     "zones": [
+      {
+       "lo": "0",
+       "hi": "1000000.0",
+       "label": "Sell it",
+       "tone": "amber"
+      },
+      {
+       "lo": "1000000.0",
+       "hi": "3000000.0",
+       "label": "Keep it",
+       "tone": "blue"
+      }
+     ],
+     "marks": [
+      {
+       "value": "1000000.0",
+       "label": "Offer: $1M"
+      },
+      {
+       "value": "2000000.0",
+       "label": "He paid $2M"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "still<=0",
+      "text": "Nobody takes the ferry anymore. It cost $2 million, and there's **nothing still to come**."
+     },
+     {
+      "when": "still<1e6",
+      "text": "Only {still|$big} is still to come. **Take the $1 million.** What he paid is gone either way."
+     },
+     {
+      "when": "still<2e6",
+      "text": "He'll never get his $2 million back. **He should still keep it**, because {still|$big} beats $1 million."
+     },
+     {
+      "when": "switched==0",
+      "text": "Everyone still takes the ferry, so there's **$3 million** to come. $1 million is a poor offer."
+     },
+     {
+      "text": "There's {still|$big} still to come. That beats $1 million, so **keep the ferry**."
+     }
+    ],
+    "task": {
+     "text": "Find the moment when $1 million becomes a good offer.",
+     "done": "still<1e6"
+    }
+   },
+   "question": {
+    "prompt": "Ines paid $30,000 for her taxi. Raj got the same model for $18,000 in a sale. Each one should earn about $40,000 more before it's scrapped. Whose taxi is worth more today?",
+    "choices": [
+     {
+      "text": "Neither. They'll earn the same from here on.",
+      "reply": "Right. Raj made the better deal, and that's behind him now. A buyer looking at the two taxis today would see the same money to come, and pay the same for both.",
+      "correct": true
+     },
+     {
+      "text": "Raj's. He got a much better deal.",
+      "reply": "He did, and he can be pleased with it. It doesn't make his taxi earn any more from today. Both have the same money still to come, so they're worth the same.",
+      "correct": false
+     },
+     {
+      "text": "Ines's. She paid $12,000 more for it.",
+      "reply": "A higher price often goes with a better thing, so it's a fair first guess. But in the picture, the needle slid past what your uncle paid and nothing changed. Only the money still to come moved it.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can ignore what something cost and judge it by what it'll still bring in.",
+   "notes": "The ferry is invented. $3 million x (1 - share who switch): the offer wins from 70% switched ($900,000 left). Years are added up plainly here; step 2 brings in the wait and the doubt. His point [230-259]: accounts show what was put into something, finance asks what it'll make from here on. He says this drives how we make decisions [94-103]. If they ask: money that's gone either way is called a sunk cost, and he admits people find it very hard to ignore (corporate finance class, session 15). The same thing can be worth more than it cost, too.",
+   "clip": {
+    "video_id": "aK4qHbDkJ-s",
+    "start": 219,
+    "end": 259,
+    "title": "Session 1: First Steps in Finance"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "The biggest offer for your van may be the worst",
+   "concept_ids": [
+    "concept.intrinsic_value_foundation",
+    "concept.time_value_of_money"
+   ],
+   "opening": [
+    "You're selling your old van. One buyer has $8,000 in cash. Your sister offers $10,000 in a year. A stranger promises $15,000 in five years, if his band gets famous.",
+    "Ask three things about any promise of money. How much? How soon? How sure? Take something off for the wait, because cash today could grow 8% a year. Take more off for the doubt. What's left is its value. Make the stranger's offer win."
+   ],
+   "simpler": "You want to get to the coast. One friend has a small seat in her car, leaving now. Another has a big car, leaving next week. A third says he'll fly you there in his own plane, if he ever buys one. The plane is the best ride. It's also the worst offer.",
+   "scene": {
+    "title": "What each offer for your van is worth",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "p",
+      "label": "How sure are you the stranger will pay?",
+      "min": 0.1,
+      "max": 1.0,
+      "step": 0.05,
+      "start": 0.6,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "sister",
+      "formula": "round(pv(10000,8%,1)/100)*100"
+     },
+     {
+      "id": "sure5",
+      "formula": "round(pv(15000,8%,5)/100)*100"
+     },
+     {
+      "id": "stranger",
+      "formula": "round(sure5*p/100)*100"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "Cash now",
+       "parts": [
+        {
+         "label": "Worth today",
+         "value": "8000",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "Your sister",
+       "parts": [
+        {
+         "label": "For the wait",
+         "value": "10000-sister",
+         "tone": "violet"
+        },
+        {
+         "label": "Worth today",
+         "value": "sister",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "The stranger",
+       "parts": [
+        {
+         "label": "For the doubt",
+         "value": "sure5-stranger",
+         "tone": "amber"
+        },
+        {
+         "label": "For the wait",
+         "value": "15000-sure5",
+         "tone": "violet"
+        },
+        {
+         "label": "Worth today",
+         "value": "stranger",
+         "tone": "blue"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "p==1",
+      "text": "If the stranger is certain to pay, $15,000 in five years is worth **{stranger|$}** today, the best of the three."
+     },
+     {
+      "when": "stranger>sister",
+      "text": "You're {p|%} sure, and at last the stranger wins: **{stranger|$}** today, against your sister's {sister|$}."
+     },
+     {
+      "when": "stranger>8000",
+      "text": "At {p|%} sure, the stranger beats the cash. **Your sister is still ahead.**"
+     },
+     {
+      "when": "p<=0.3",
+      "text": "Of the stranger's $15,000, only {stranger|$} is left. **The tallest tower is the worst offer by far.**"
+     },
+     {
+      "text": "The biggest promise is the worst offer. It's worth **{stranger|$}** today, and your sister's is worth {sister|$}."
+     }
+    ],
+    "task": {
+     "text": "Find how sure you'd have to be for the stranger to win.",
+     "done": "stranger>sister"
+    }
+   },
+   "question": {
+    "prompt": "A start-up offers you a job. It pays $10,000 a year less than you earn now. If the company is sold in five years, you get $60,000. What do you make of the $60,000?",
+    "choices": [
+     {
+      "text": "It covers the $50,000 you'd lose, and $10,000 more.",
+      "reply": "That would be true if the $60,000 were certain and in your hand today. It's five years off, and it may never come. Slide the stranger to 50% and see what a maybe does to a big number.",
+      "correct": false
+     },
+     {
+      "text": "It's worth far less than $60,000 to you today.",
+      "reply": "Right. It's five years away, and it only comes if somebody buys the company. The $50,000 you'd give up on the way is certain. You'd need to be very sure of that sale.",
+      "correct": true
+     },
+     {
+      "text": "It's worth nothing, because it isn't certain.",
+      "reply": "It's wise to doubt it. But a maybe with a fair chance is worth something. Even at 60% sure, the stranger's promise still had thousands of dollars left in it.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can weigh up any promise of money by asking how much, how soon and how sure.",
+   "notes": "The offers are invented. At 8% a year (the rate he uses in the time value lesson), $10,000 in a year is worth $9,259 today and $15,000 in five years $10,209; the picture rounds to the nearest $100. The stranger wins from about 91% sure. This step joins four of his six building blocks: cash flows, risk, time value and value. His slide 3: the value of an asset is the present value of its cash flows. Taking the doubt off as a plain chance is a simplification. Most people want more than that for carrying risk, which is lessons 4 and 5. Proper name for bringing later money back to today: present value, lesson 6.",
+   "clip": {
+    "video_id": "aK4qHbDkJ-s",
+    "start": 103,
+    "end": 186,
+    "title": "Session 1: First Steps in Finance"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "If it's free money, why is it still there?",
+   "concept_ids": [
+    "concept.arbitrage_strategies",
+    "concept.trading_costs_and_taxes"
+   ],
+   "opening": [
+    "A share is a slice of a company. One company's shares cost $50.00 in New York and $50.50 in London. Buy in one city, sell in the other, and you make 50 cents a share. No waiting, no risk.",
+    "Every trader dreams of this. It's called **arbitrage**, and it rarely lasts. Fees and tax take a bite. Others see the gap too. They buy low and sell high until the prices meet. Send some in."
+   ],
+   "simpler": "Drop a $50 bill on a busy station platform and it's gone in seconds. But there's a $5 bill down on the rails that has been there for weeks. Everyone can see it. The fine for climbing down is $200. So the easy money that's left is the kind that costs too much to pick up.",
+   "scene": {
+    "title": "The same share, cheaper in New York than in London",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "others",
+      "label": "Others who got there first",
+      "min": 0.0,
+      "max": 6.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "gap",
+      "formula": "at([100,70,50,30,20,10,5],others)"
+     },
+     {
+      "id": "tax",
+      "formula": "0.2*max(gap-10,0)"
+     },
+     {
+      "id": "yours",
+      "formula": "gap-10-tax"
+     }
+    ],
+    "view": {
+     "kind": "bridge",
+     "start": {
+      "label": "Gap on 200 shares",
+      "value": "gap",
+      "tone": "auto"
+     },
+     "moves": [
+      {
+       "label": "Cost of trading",
+       "value": "0-10",
+       "tone": "auto"
+      },
+      {
+       "label": "Tax",
+       "value": "0-tax",
+       "tone": "auto"
+      }
+     ],
+     "end_label": "Yours to keep",
+     "fmt": "$"
+    },
+    "say": [
+     {
+      "when": "others==0",
+      "text": "Buy in New York, sell in London, and **$72 is yours** after costs and tax. You're the first to see it."
+     },
+     {
+      "when": "yours>0",
+      "text": "With {others|n} ahead of you, the gap is down to {gap|$}. You'd keep **{yours|$}**."
+     },
+     {
+      "when": "yours==0",
+      "text": "The gap is $10, and so is the cost of trading. **You'd be working for nothing.**"
+     },
+     {
+      "text": "There's still a $5 gap, and everyone can see it. It costs $10 to pick up, so **nobody does**."
+     }
+    ],
+    "task": {
+     "text": "Send others in until the free money is gone.",
+     "done": "yours<=0"
+    }
+   },
+   "question": {
+    "prompt": "A share has cost 3 cents more in Tokyo than in Paris every day for months. Everyone can see it. Why does nobody buy in one city and sell in the other?",
+    "choices": [
+     {
+      "text": "They think the Tokyo price is about to fall.",
+      "reply": "Nobody has to guess where prices are going. Buying in one city and selling in the other at the same moment would lock in the 3 cents. Something else must be in the way.",
+      "correct": false
+     },
+     {
+      "text": "They're waiting for the gap to get bigger.",
+      "reply": "If it were worth having today, waiting would be a bad plan, because someone else would take it first. Send all six in. There's still a gap, and nobody wants it.",
+      "correct": false
+     },
+     {
+      "text": "It would cost them more than 3 cents a share.",
+      "reply": "Right. Fees and tax would eat more than the gap. When a gap stays open for months, it's telling you roughly what it costs to close it.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can say what's hiding behind an offer of free money, and why it never lies around for long.",
+   "notes": "Invented numbers: 200 shares with a 50-cent gap is $100. Two trades at about $5 each; the fee he mentions is $4.95. Tax is 20% of what's left. The gap shrinks 100, 70, 50, 30, 20, 10, 5 dollars as others trade it away. He says every trader dreams of making money with no money down and no risk, and that when it exists it's there and then it's gone. His two frictions are trading costs and taxes. He warns that trading costs go deeper than the fee you see: your own buying moves the price, for one. In real markets such gaps close in a blink.",
+   "clip": {
+    "video_id": "aK4qHbDkJ-s",
+    "start": 567,
+    "end": 649,
+    "title": "Session 1: First Steps in Finance"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Inside the business, or outside it?",
+   "text": "Prof. Damodaran teaches two classes about the same companies. One stands inside, with the people running the place, and asks what they should do next. The other stands outside, like a buyer, and asks what the whole thing is worth. The first is called corporate finance. The second is called valuation.",
+   "clip": {
+    "video_id": "aK4qHbDkJ-s",
+    "start": 26,
+    "end": 59,
+    "title": "Session 1: First Steps in Finance"
+   }
+  },
+  {
+   "title": "Is it really always about the money?",
+   "text": "Prof. Damodaran knows it sounds crass. But hire someone, run an ad or change your opening hours, and sooner or later money comes in or goes out because of it. So he treats finance as a ruler that you can hold up against any decision in a business.",
+   "clip": {
+    "video_id": "aK4qHbDkJ-s",
+    "start": 0,
+    "end": 29,
+    "title": "Session 1: First Steps in Finance"
+   }
+  },
+  {
+   "title": "The six ideas in this class",
+   "text": "Prof. Damodaran builds finance on six ideas. What a business is made of. The cash it brings in, and the risk it takes. Why money now beats money later, and how to put a value on almost anything. Last, why free money is so rare. He admits other teachers might pick a different six.",
+   "clip": {
+    "video_id": "aK4qHbDkJ-s",
+    "start": 59,
+    "end": 104,
+    "title": "Session 1: First Steps in Finance"
+   }
+  },
+  {
+   "title": "It's simple, if you let it be",
+   "text": "Putting a value on a company sounds like a job for experts. Prof. Damodaran thinks it's simple if you keep it simple, and that people choose to make it hard. Add up the money it should bring in. Take some off for the wait and the doubt. You did that with the van.",
+   "clip": {
+    "video_id": "aK4qHbDkJ-s",
+    "start": 480,
+    "end": 506,
+    "title": "Session 1: First Steps in Finance"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "You've paid $3 for a bus ticket and waited 40 minutes. A taxi stops and offers to take you home for $12. What should decide it?",
+   "choices": [
+    {
+     "text": "The 40 minutes you've already waited",
+     "reply": "It feels wasteful to leave after all that. But they're gone if you stay and gone if you go. Only the wait that's left can still change.",
+     "correct": false
+    },
+    {
+     "text": "How long the bus will still take",
+     "reply": "Right. The $3 and the 40 minutes are gone whichever you choose. What's still to come is the rest of the wait, and you can set that against $12.",
+     "correct": true
+    },
+    {
+     "text": "The $3 you paid for the ticket",
+     "reply": "You won't use it if you take the taxi, so it seems to count. But it's spent either way, like the $2 million for the ferry.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A bakery's oven cost $900 forty years ago. It still brings in $25,000 a year. A buyer says, \"It's an old $900 oven, so here's $900.\" What has he got wrong?",
+   "choices": [
+    {
+     "text": "Nothing. Old things are worth less than they cost.",
+     "reply": "Many are, because they've little left to give. This one still brings in $25,000 a year, so it has plenty.",
+     "correct": false
+    },
+    {
+     "text": "He's looking at its cost, not at what it still brings in.",
+     "reply": "Right. Looking forward works both ways. Something that cost a lot can be worth little now, and something that cost little can be worth a lot.",
+     "correct": true
+    },
+    {
+     "text": "He forgot that prices have gone up in forty years.",
+     "reply": "They have, and a new oven would cost far more. But the price tag, old or new, isn't where its worth comes from. The $25,000 a year is.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Your cousin owes you money. He offers $500 on Friday, or $600 in a year if his new shop does well. You're 70% sure about the shop. Which is worth more to you?",
+   "choices": [
+    {
+     "text": "The $600, because it's $100 more",
+     "reply": "It's more if it comes. At 70% sure, it's worth about $420 before you've even counted the wait.",
+     "correct": false
+    },
+    {
+     "text": "The $500 on Friday",
+     "reply": "Right. $600 that you're only 70% sure of is worth about $420, and you'd have to wait a year to find out.",
+     "correct": true
+    },
+    {
+     "text": "They're worth the same, because $100 covers the wait",
+     "reply": "$100 would be fair pay for the wait if the $600 were certain. You're only 70% sure, and that doubt takes off $180 by itself.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Two small places are for sale, and each should bring in about $20,000 a year in rent. One is an apartment by a hospital. The other is a cabin in a ski town. Which would you pay more for?",
+   "choices": [
+    {
+     "text": "The cabin. It might have a huge winter.",
+     "reply": "It might, and it might have a terrible one. If both bring in about $20,000 on average, the steadier one is worth more to most people.",
+     "correct": false
+    },
+    {
+     "text": "The apartment. Its money is more certain.",
+     "reply": "Right. How much and how soon are the same. How sure isn't. Nurses need a home all year, and a winter can come without snow.",
+     "correct": true
+    },
+    {
+     "text": "Neither. They both bring in $20,000 a year.",
+     "reply": "That answers how much. You'd still want to ask how sure. $20,000 you can count on is worth more than $20,000 that depends on the snow.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A website promises 3% a month, guaranteed, with no risk at all. What's the best first thought?",
+   "choices": [
+    {
+     "text": "If that were true, big investors would have grabbed it.",
+     "reply": "Right. Sure money draws a crowd, and the crowd makes it disappear. If it's still on offer to strangers, something is hidden: a cost, a risk or a lie.",
+     "correct": true
+    },
+    {
+     "text": "It's worth a small try, since nothing can go wrong.",
+     "reply": "That's what the word \"guaranteed\" is there to make you think. When a deal is this good and this public, ask what it isn't telling you.",
+     "correct": false
+    },
+    {
+     "text": "3% is only a bit more than a bank pays.",
+     "reply": "3% a month is more than 36% in a year. No safe place pays anything like that, and it should make you suspicious.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

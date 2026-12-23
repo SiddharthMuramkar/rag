@@ -3,40 +3,15 @@
 from __future__ import annotations
 
 import hmac
-import json
-import math
 import random
-import re
 from collections.abc import Callable
-from pathlib import Path
-from typing import Any
 
 import pytest
-from fastapi.testclient import TestClient
 
-from core.domain import VisualSurfaceSnapshot
-from core.finance import (
-    compute_balance_sheet,
-    compute_lease_capitalization,
-    compute_revenue_stress,
-    compute_simple_fcff_valuation,
-    compute_terminal_value,
-    compute_wacc,
-    future_value,
-    present_value,
-    price_bond,
-)
+from classroom.maths import work_out_sum
+from core.finance import compute_lease_capitalization, compute_revenue_stress, compute_wacc, price_bond
 from persistence.db import Database
-from tests._backend_fuzz_data import FINANCE_21_BASE_PAYLOADS
-from visuals.calculators import FINANCE_PARAM_MODELS
-from visuals.catalog import get_cognitive_cap
-from visuals.macros import build_macro_snapshot
-from visuals.pointers import parse_json_pointer
-from visuals.validator import validate_snapshot
-
-_COPY_KEYS = frozenset(
-    {"title", "label", "caption", "subtitle", "text", "body", "prompt", "description", "headline", "summary", "note"}
-)
+from tests._backend_fuzz_data import CALCULATOR_SUMS, ODD_NUMBERS
 
 
 def signed_headers(user_id: str, secret: str) -> dict[str, str]:
@@ -44,66 +19,18 @@ def signed_headers(user_id: str, secret: str) -> dict[str, str]:
     return {"x-learner-id": user_id, "x-learner-sig": sig}
 
 
-def has_non_finite_json(obj: Any) -> bool:
-    if isinstance(obj, float):
-        return not math.isfinite(obj)
-    if isinstance(obj, dict):
-        return any(has_non_finite_json(v) for v in obj.values())
-    if isinstance(obj, list):
-        return any(has_non_finite_json(v) for v in obj)
-    return False
-
-
-def load_banned_jargon_rules() -> list[re.Pattern[str]]:
-    jargon = json.loads(Path("web/src/copy/bannedJargon.json").read_text(encoding="utf-8"))
-    return [
-        re.compile(entry["pattern"], 0 if entry.get("case_sensitive") else re.IGNORECASE)
-        for entries in jargon["tiers"].values()
-        for entry in entries
-    ]
-
-
-def assert_surface_invariants(snap: VisualSurfaceSnapshot, jargon_rules: list[re.Pattern[str]]) -> None:
-    validate_snapshot(snap)
-    root = next(c for c in snap.components if c.component == "VisualStage")
-    cap = get_cognitive_cap(snap.mode)
-    assert len(root.children) <= cap.max_stage_blocks
-    assert sum(len(c.controls) for c in snap.components if c.component == "ControlGroup") <= cap.max_controls
-    for entry in snap.data_model:
-        parse_json_pointer(entry.path)
-        assert not has_non_finite_json(entry.value)
-
-    def _scan(obj: Any, key: str = "", path: str = "") -> None:
-        if isinstance(obj, str) and (key in _COPY_KEYS or path.startswith("data.annotations.")):
-            assert not any(pat.search(obj) for pat in jargon_rules), f"banned jargon in {path}: {obj!r}"
-        elif isinstance(obj, dict):
-            for k, v in obj.items():
-                _scan(v, k, f"{path}.{k}" if path else k)
-        elif isinstance(obj, list):
-            for item in obj:
-                _scan(item, key, path)
-
-    _scan(snap.model_dump(mode="json"))
-
-
 def assert_finance_algebraic_identities() -> None:
     """Verify randomized algebraic identities and domain guards across core/finance."""
     rng = random.Random(1337)
     for _ in range(15):
-        bs = compute_balance_sheet(
-            cash=rng.uniform(0, 1e4),
-            accounts_receivable=rng.uniform(0, 5e3),
-            ppe_net=rng.uniform(0, 5e4),
-            accounts_payable=rng.uniform(0, 5e3),
-            long_term_debt=rng.uniform(0, 2e4),
-        )
-        assert bs.balances is True and bs.total_assets == bs.total_liabilities_and_equity
         comms, lo_r = [rng.uniform(10, 500) for _ in range(5)], rng.uniform(1.0, 10.0)
         assert compute_lease_capitalization(comms, lo_r, thereafter_commitment=200.0).pv_leases > (
             compute_lease_capitalization(comms, lo_r + rng.uniform(0.5, 10.0), thereafter_commitment=200.0).pv_leases
         )
-        amt, rate, yrs = rng.uniform(100, 1e5), rng.uniform(0.5, 15.0), rng.randint(1, 20)
-        assert present_value(future_value(amt, rate, yrs), rate, yrs) == pytest.approx(amt, rel=1e-3, abs=0.05)
+        face, coupon, years = rng.uniform(100, 1e5), rng.uniform(0.0, 12.0), rng.randint(1, 30)
+        bond = {"face_value": face, "coupon_rate_pct": coupon, "maturity_years": years}
+        assert price_bond(**bond, yield_pct=coupon) == pytest.approx(face, abs=0.01)
+        assert price_bond(**bond, yield_pct=coupon + 1.0) < price_bond(**bond, yield_pct=coupon)
         kw = {"risk_free_rate_pct": 4.0, "equity_risk_premium_pct": 5.0, "tax_rate_pct": 25.0, "debt_weight_pct": 30.0}
         w0 = compute_wacc(beta=1.0, pre_tax_cost_of_debt_pct=6.0, **kw)
         assert compute_wacc(beta=1.5, pre_tax_cost_of_debt_pct=6.0, **kw).wacc_pct > w0.wacc_pct
@@ -115,69 +42,24 @@ def assert_finance_algebraic_identities() -> None:
         assert st.stressed_ebit == pytest.approx((rev - var - fix) - 0.2 * (rev - var), abs=0.05)
         assert st.stressed_ebit <= st.base_ebit
 
-    assert (
-        compute_terminal_value(
-            final_year_fcff=100.0, wacc_pct=4.0, terminal_growth_pct=4.0, years_to_terminal=5
-        ).terminal_value
-        is None
-    )
     with pytest.raises(ValueError, match="maximum of 50 years"):
         compute_lease_capitalization([1e-6], 5.0, thereafter_commitment=1000.0)
     assert compute_lease_capitalization([20.0], 5.0, thereafter_commitment=1000.0).spread_years_after == 50
     with pytest.raises(ValueError, match="maturity_years"):
         price_bond(face_value=1000.0, coupon_rate_pct=5.0, maturity_years=500, yield_pct=6.0)
-    with pytest.raises(ValueError, match="wacc_pct"):
-        compute_simple_fcff_valuation(
-            base_revenue=100,
-            annual_growth_rates_pct=[5],
-            annual_operating_margins_pct=[20],
-            tax_rate_pct=25,
-            sales_to_capital_ratio=2,
-            wacc_pct=-100.0,
-            terminal_growth_pct=2,
-        )
 
 
-def assert_finance_21_http_fuzz(client: TestClient) -> None:
-    """Fuzz every numeric param across all 21 finance operations; never emit 5xx or NaN/Inf."""
-    assert set(FINANCE_21_BASE_PAYLOADS) == set(FINANCE_PARAM_MODELS) and len(FINANCE_21_BASE_PAYLOADS) == 21
-    for op, base in FINANCE_21_BASE_PAYLOADS.items():
-        r0 = client.post("/api/finance/compute", json={"operation": op, "params": base})
-        assert r0.status_code == 200 and not has_non_finite_json(r0.json())
-        for k, v in base.items():
-            if isinstance(v, (int, float)) and not isinstance(v, bool):
-                for b in (0.0, 1e-12, -100.0, 1000.0, 1e300):
-                    p = {**base, k: int(b) if isinstance(v, int) and abs(b) < 1e9 else b}
-                    r = client.post("/api/finance/compute", json={"operation": op, "params": p})
-                    assert r.status_code in (200, 422), (op, k, b, r.status_code)
-                    if r.status_code == 200:
-                        assert not has_non_finite_json(r.json())
-
-
-def assert_cross_user_isolation(client: TestClient, hdr_a: dict[str, str], hdr_b: dict[str, str]) -> None:
-    """Assert user-a preferences, assessments, and visual checkpoints are invisible to user-b."""
-    assert client.put("/api/curriculum/preferences", json={"unlock_all": True}, headers=hdr_a).status_code == 200
-    assert client.get("/api/curriculum", headers=hdr_b).json()["unlock_all"] is False
-
-    ac = client.post("/api/assessment/create", json={"session_id": "session.1_02_income_statements"}, headers=hdr_a)
-    assert ac.status_code == 200
-    aid = ac.json()["assessment_id"]
-    for m, p, b in (
-        ("GET", f"/api/assessment/{aid}", None),
-        ("POST", f"/api/assessment/{aid}/submit", {"responses": {}}),
-        ("POST", f"/api/assessment/{aid}/discard", {"reason": "x"}),
-        ("GET", f"/api/assessment/{aid}/result", None),
-    ):
-        assert client.request(m, p, json=b, headers=hdr_b).status_code == 404
-    assert client.get("/api/assessment/session/session.1_02_income_statements", headers=hdr_b).json()["attempts"] == []
-
-    snap = build_macro_snapshot("clinic_scenario", {"starting_cash": 77777})
-    r_save = client.post(
-        "/api/lesson/session.1_00_preview/visual-state", json={"snapshot": snap.model_dump(mode="json")}, headers=hdr_a
-    )
-    assert r_save.status_code == 200
-    assert "77777" in client.get("/api/lesson/session.1_00_preview/visual-state", headers=hdr_a).text
-    assert "77777" not in client.get("/api/lesson/session.1_00_preview/visual-state", headers=hdr_b).text
+def assert_calculator_answers_or_refuses() -> None:
+    """Put every odd number in every place: each sum gets a real number or a plain refusal, never an error or "inf"."""
+    for name, usual in CALCULATOR_SUMS.items():
+        assert " = " in work_out_sum(f"{name}({', '.join(usual)})")
+        for place in range(len(usual)):
+            for odd in ODD_NUMBERS:
+                asked = f"{name}({', '.join([*usual[:place], odd, *usual[place + 1 :]])})"
+                said = work_out_sum(asked)
+                answered = said.startswith(f"{asked} = ")
+                assert answered or said.startswith("That sum "), (asked, said)
+                assert not answered or not {"inf", "nan"} & set(said.lower().replace("-", " ").split()), (asked, said)
 
 
 def seed_and_verify_pre_v2_upgrade(db: Database, ts: str, upgrade_fn: Callable[[], None]) -> None:

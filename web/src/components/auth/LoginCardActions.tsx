@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, Loader2 } from "lucide-react";
 import { LOGIN } from "@/copy/landing";
 import { sanitizeReturnTo } from "@/lib/auth/config";
 import type { LoginErrorCode } from "@/lib/auth/googleOAuth";
@@ -41,7 +40,7 @@ export function plainLoginError(
   return LOGIN.errors[LOGIN_ERROR_ALIASES[normalized] ?? fallback];
 }
 
-export function GoogleLogo({ className }: { className?: string }) {
+function GoogleLogo() {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -49,7 +48,6 @@ export function GoogleLogo({ className }: { className?: string }) {
       height={18}
       aria-hidden="true"
       data-testid="google-logo"
-      className={className}
     >
       <path
         fill="#4285F4"
@@ -152,39 +150,12 @@ export function LoginCardActions({
   };
 
   return (
-    <div className="mt-7 flex w-full flex-col gap-4">
-      {activeError ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-[12px] border border-[var(--fin-risk-border)] bg-[var(--fin-risk-bg)] px-3.5 py-3 text-left text-[13px] leading-[1.45] text-[var(--fin-risk-ink)]"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{activeError}</span>
-        </div>
-      ) : null}
-
-      <button
-        type="button"
-        onClick={() => void handleGoogleSignIn()}
-        disabled={isRedirecting}
-        aria-busy={isRedirecting}
-        className="lg-btn-glass h-[46px] w-full gap-2.5 px-6 text-[15px] font-medium leading-none tracking-[-0.014em] text-[var(--ink)]"
-      >
-        {isRedirecting ? (
-          <>
-            <Loader2
-              className="h-[18px] w-[18px] animate-spin text-[var(--muted)]"
-              aria-hidden="true"
-            />
-            <span>{LOGIN.redirecting}</span>
-          </>
-        ) : (
-          <>
-            <GoogleLogo className="h-[18px] w-[18px] shrink-0" />
-            <span>{LOGIN.google}</span>
-          </>
-        )}
+    <>
+      {activeError ? <p className="pl-note" role="alert">{activeError}</p> : null}
+      <button type="button" className="site-google" onClick={() => void handleGoogleSignIn()} disabled={isRedirecting} aria-busy={isRedirecting}>
+        <GoogleLogo />
+        {isRedirecting ? LOGIN.redirecting : LOGIN.google}
       </button>
-    </div>
+    </>
   );
 }

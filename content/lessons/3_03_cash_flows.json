@@ -1,0 +1,583 @@
+{
+ "session_id": "session.3_03_cash_flows",
+ "steps": [
+  {
+   "step": 1,
+   "title": "A $100,000 profit, and only $30,000 to spend",
+   "concept_ids": [
+    "concept.cash_flows_vs_earnings",
+    "concept.accrual_vs_cash"
+   ],
+   "opening": [
+    "Rosa runs a small bus company. Her accountant says it made $100,000 this year. Can she take that out and spend it?",
+    "Profit counts some costs she never paid, and skips some she did. Three fixes turn it into **cash flow**, the money that's really there. Put back the wear on the buses, since nobody bills her for that. Take off new buses, and trips not paid for yet. Buy more buses and watch the profit."
+   ],
+   "simpler": "Your travel diary says today was cheap: a museum, a sandwich and a tram. Your wallet is nearly empty. You also bought a rail pass that's good for a month, and lent your friend $20 for lunch. The diary is right about the day. The wallet tells you what you can spend tonight.",
+   "scene": {
+    "title": "Rosa's profit, turned into cash",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "n",
+      "label": "New buses bought this year",
+      "min": 0.0,
+      "max": 3.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "cash",
+      "formula": "100000+40000-80000*n-30000"
+     }
+    ],
+    "view": {
+     "kind": "receipt",
+     "heading": "Rosa's Buses, this year",
+     "lines": [
+      {
+       "label": "Profit",
+       "value": "100000",
+       "role": "plus",
+       "term": "net income"
+      },
+      {
+       "label": "Bus wear, put back",
+       "value": "40000",
+       "role": "plus",
+       "term": "depreciation"
+      },
+      {
+       "label": "New buses, paid in full",
+       "value": "80000*n",
+       "role": "minus",
+       "term": "capital spending"
+      },
+      {
+       "label": "Trips not paid for yet",
+       "value": "30000",
+       "role": "minus",
+       "term": "working capital"
+      },
+      {
+       "label": "Cash left",
+       "value": "cash",
+       "role": "total",
+       "term": "cash flow"
+      }
+     ],
+     "fmt": "$"
+    },
+    "say": [
+     {
+      "when": "n==0",
+      "text": "No new bus, so there's **$110,000**, more than the profit. The old buses won't last forever, though."
+     },
+     {
+      "when": "n==1",
+      "text": "Rosa's accountant says $100,000 of profit. Only **$30,000** of it is really there."
+     },
+     {
+      "when": "n==2",
+      "text": "The profit hasn't moved, and Rosa's bank account is **$50,000 short**."
+     },
+     {
+      "text": "Three new buses, the same $100,000 profit, and a bank account that's **$130,000 short**."
+     }
+    ],
+    "task": {
+     "text": "Buy buses until the cash is gone. Does the profit move?",
+     "done": "cash<0"
+    }
+   },
+   "question": {
+    "prompt": "In December, a luggage shop pays $20,000 for suitcases. By New Year's Eve it hasn't sold one. What has that done to this year's profit and cash?",
+    "choices": [
+     {
+      "text": "Cash is down $20,000. Profit hasn't moved.",
+      "reply": "Right. Suitcases count as a cost on the day they're sold. Until then the money is sitting on a shelf. It's the same fix as the trips nobody had paid for.",
+      "correct": true
+     },
+     {
+      "text": "Neither has moved. The suitcases are worth $20,000.",
+      "reply": "That's why the profit is fine. But you can't pay wages with suitcases. The $20,000 has left the bank, and it comes back only when they sell.",
+      "correct": false
+     },
+     {
+      "text": "Both are down $20,000.",
+      "reply": "The cash has gone, so it's natural to think the profit went with it. But the shop swapped $20,000 of cash for $20,000 of suitcases. They become a cost when they're sold.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can turn a profit into cash with three fixes.",
+   "notes": "Rosa's Buses is invented: profit $100,000, wear $40,000, each new bus $80,000, $30,000 of trips unpaid. His three steps: add back depreciation and other costs that aren't cash (you don't write a check to depreciation), subtract capital spending, subtract the change in non-cash working capital (what customers owe you plus stock, less what you owe suppliers). The gap comes from two accounting rules: record a sale when it happens, and spread big purchases over years. The new buses arrive at year-end here, so this year's profit doesn't move; their wear would lower profit in later years.",
+   "clip": {
+    "video_id": "y_T3kubRm7Q",
+    "start": 150,
+    "end": 248,
+    "title": "Session 3: Cash Flows"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "The best year ever, and an empty bank account",
+   "concept_ids": [
+    "concept.cash_flows_vs_earnings",
+    "concept.capex_and_reinvestment"
+   ],
+   "opening": [
+    "Word gets around, and everyone wants to ride with Rosa. Sales grow 30% a year, and so does her profit. So why is she at the bank asking for help?",
+    "Growing costs money before it pays. The extra buses come first, and the customers pay later. What a company puts back in to grow is called **reinvestment**. When that's more than the profit, the cash runs out. Flip from profit to cash and see."
+   ],
+   "simpler": "You rent out kayaks at a lake. Every week more people want one, so every week's money goes on more kayaks. Business has never been better, and your pocket is always empty. The week you stop buying kayaks, it fills up.",
+   "scene": {
+    "title": "Six years of Rosa's Buses",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "g",
+      "label": "How fast sales grow each year",
+      "min": 0.0,
+      "max": 0.3,
+      "step": 0.05,
+      "start": 0.3,
+      "fmt": "%"
+     },
+     {
+      "type": "pick",
+      "id": "show",
+      "label": "What are you looking at?",
+      "options": [
+       {
+        "value": "profit",
+        "label": "Profit"
+       },
+       {
+        "value": "cash",
+        "label": "Cash"
+       }
+      ],
+      "start": "profit"
+     }
+    ],
+    "values": [
+     {
+      "id": "worst",
+      "formula": "100000*(1+g)^3*(1-5*g)"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Year 1",
+       "value": "1000*round(100*(1+g)^1-if(show==\"cash\",600*((1+g)^1-(1+g)^0),0))",
+       "tone": "auto"
+      },
+      {
+       "label": "Year 2",
+       "value": "1000*round(100*(1+g)^2-if(show==\"cash\",600*((1+g)^2-(1+g)^1),0))",
+       "tone": "auto"
+      },
+      {
+       "label": "Year 3",
+       "value": "1000*round(100*(1+g)^3-if(show==\"cash\",600*((1+g)^3-(1+g)^2),0))",
+       "tone": "auto"
+      },
+      {
+       "label": "Year 4",
+       "value": "1000*round(100*(1+g)^4-if(show==\"cash\",600*((1+g)^4-(1+g)^3),0))",
+       "tone": "auto"
+      },
+      {
+       "label": "Year 5",
+       "value": "1000*round(100*(1+g)^4)",
+       "tone": "auto"
+      },
+      {
+       "label": "Year 6",
+       "value": "1000*round(100*(1+g)^4)",
+       "tone": "auto"
+      }
+     ],
+     "fmt": "$bigs",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "show==\"profit\" and g==0",
+      "text": "No growth, so it's the same **$100,000** of profit every year."
+     },
+     {
+      "when": "show==\"profit\"",
+      "text": "Profit climbs from {100000*(1+g)|$} to **{round(100*(1+g)^4)*1000|$}**. On this page, Rosa's company looks wonderful."
+     },
+     {
+      "when": "g>0.2",
+      "text": "The same company. For four years it runs **short of cash**, and it gets worse each year. Then the growing stops."
+     },
+     {
+      "when": "g==0.2",
+      "text": "At 20% a year, growing eats **every dollar** of the profit, and not a dollar more."
+     },
+     {
+      "when": "g==0",
+      "text": "Nothing to build, so profit and cash are **the same $100,000**. They never get any bigger, either."
+     },
+     {
+      "text": "At this speed there's cash to spare every year, starting with **{100000*(1-5*g)|$}** in the first."
+     }
+    ],
+    "task": {
+     "text": "Look at the cash. Slow down until every year has some to spare.",
+     "done": "show==\"cash\" and worst>1"
+    }
+   },
+   "question": {
+    "prompt": "A tent maker doubled its profit this year. A week later, it asks its owners for more money. What's the likeliest reason?",
+    "choices": [
+     {
+      "text": "The profit was made up.",
+      "reply": "It's worth checking, because that does happen. But try the ordinary reason first. Flip Rosa's six years from profit to cash. The profit is real, and her bank account is still empty.",
+      "correct": false
+     },
+     {
+      "text": "It's badly run. A profitable company has cash.",
+      "reply": "You'd think so. But profit leaves out most of what a company spends on getting bigger. A well-run company that doubles in size can run dry doing it.",
+      "correct": false
+     },
+     {
+      "text": "It's growing faster than its profit can pay for.",
+      "reply": "Right. New machines and fuller warehouses cost more than the profit brought in. That's normal for a young company. When profit and cash disagree, Prof. Damodaran trusts the cash, and here the cash says it needs help.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can explain how a company can have its best year ever and run out of cash.",
+   "notes": "Invented: sales start at $1 million, profit is 10% of sales, and each extra $1 of sales needs 60 cents of buses and unpaid bills. Sales grow for four years, then stop. Above 20% growth the profit can't cover it. At 30%: profit $130,000 to $285,610, cash -$50,000 to -$109,850, then +$285,610. He says big earnings with negative cash flow are more the rule than the exception in young growth companies. The reverse happens too: a loss with cash to spare, when you've stopped reinvesting. When they differ, trust the cash. Real case: in 2019 Netflix made $1.9 billion, spent $13.9 billion on content, and its operations used up cash (accounting class, session 4A).",
+   "clip": {
+    "video_id": "y_T3kubRm7Q",
+    "start": 248,
+    "end": 297,
+    "title": "Session 3: Cash Flows"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Everyone wants the hotel's money. Who gets what?",
+   "concept_ids": [
+    "concept.cash_flows_vs_earnings",
+    "concept.debt_vs_equity"
+   ],
+   "opening": [
+    "Three hands reach for a small hotel's money. The bank gets $40,000 a year, by contract. The manager gets a bonus, but only if the hotel makes over $100,000: half of the extra. The owner gets what's left.",
+    "Prof. Damodaran says every payment in finance is one of these three kinds. The bank's is **contractual**: fixed, whatever happens. The manager's is **contingent**: paid only if something happens. The owner's is **residual**: whatever is left."
+   ],
+   "simpler": "Three friends help on your road trip. You promise Al $20, whatever happens. Bea gets whatever's left in the snack jar at the end, which might be crumbs. Cy gets a dinner, but only if you arrive before eight. Al can relax. Bea keeps an eye on the jar, and Cy on the clock.",
+   "scene": {
+    "title": "Where the hotel's money goes",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "made",
+      "label": "What the hotel makes this year",
+      "min": 0.0,
+      "max": 200000.0,
+      "step": 20000.0,
+      "start": 80000.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "bonus",
+      "formula": "max(made-100000,0)/2"
+     },
+     {
+      "id": "owner",
+      "formula": "made-40000-bonus"
+     }
+    ],
+    "view": {
+     "kind": "flow",
+     "nodes": [
+      {
+       "id": "hotel",
+       "label": "Hotel",
+       "icon": "building",
+       "big": "{made|$}",
+       "tone": "slate"
+      },
+      {
+       "id": "bank",
+       "label": "Bank",
+       "icon": "bank",
+       "big": "$40,000",
+       "tone": "amber"
+      },
+      {
+       "id": "manager",
+       "label": "Manager",
+       "icon": "briefcase",
+       "big": "{bonus|$}",
+       "tone": "violet"
+      },
+      {
+       "id": "owner",
+       "label": "Owner",
+       "icon": "person",
+       "big": "{owner|$}",
+       "tone": "blue"
+      }
+     ],
+     "arrows": [
+      {
+       "start": "hotel",
+       "end": "bank",
+       "label": "by contract",
+       "tone": "amber"
+      },
+      {
+       "start": "hotel",
+       "end": "owner",
+       "label": "what's left",
+       "tone": "green",
+       "on": "owner>0"
+      },
+      {
+       "start": "owner",
+       "end": "hotel",
+       "label": "pays in",
+       "tone": "red",
+       "on": "owner<0"
+      },
+      {
+       "start": "hotel",
+       "end": "manager",
+       "label": "if over $100K",
+       "tone": "violet",
+       "on": "bonus>0"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "made==0",
+      "text": "The hotel made nothing. The bank still gets its $40,000, and **the owner has to find it**."
+     },
+     {
+      "when": "owner<0",
+      "text": "The bank is paid in full, so the owner is **{0-owner|$} short**. What's left can be less than nothing."
+     },
+     {
+      "when": "owner==0",
+      "text": "The bank takes every dollar. The owner gets **nothing**, and nobody has broken a promise."
+     },
+     {
+      "when": "made<=100000",
+      "text": "The bank gets its fixed $40,000. The owner gets what's left, **{owner|$}**. No bonus for the manager yet."
+     },
+     {
+      "when": "made<200000",
+      "text": "Now the bonus has started: **{bonus|$}**. The owner gets {owner|$}. The bank's money hasn't moved."
+     },
+     {
+      "text": "A wonderful year. The owner gets **$110,000** and the manager $50,000. The bank gets its usual $40,000."
+     }
+    ],
+    "task": {
+     "text": "Find the year when the manager's bonus starts.",
+     "done": "bonus>0"
+    }
+   },
+   "question": {
+    "prompt": "You've written a travel guide. A publisher offers $5,000 now, or $3 for every copy sold after the first 10,000. It expects to sell about 8,000. If the publisher is right, what does the second offer pay?",
+    "choices": [
+     {
+      "text": "Nothing. It pays only after 10,000 copies.",
+      "reply": "Right. It isn't worthless, though, because the book could surprise everyone. You'd be paid only if something happens. That makes it more like a lottery ticket than a paycheck.",
+      "correct": true
+     },
+     {
+      "text": "About $24,000, at $3 a copy.",
+      "reply": "8,000 times $3 is $24,000, so the math is right. But look at where it starts. The first 10,000 copies pay you nothing, like the manager before the hotel reaches $100,000.",
+      "correct": false
+     },
+     {
+      "text": "About $5,000, or they wouldn't offer both.",
+      "reply": "The two may look equal to the publisher. But they pay in different ways. One is fixed. The other pays nothing at 8,000 copies and a lot at 30,000.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can look at any payment and say if it's fixed, left over, or only paid if something happens.",
+   "notes": "The hotel is invented: the bank's $40,000 is fixed, the manager gets half of anything above $100,000, the owner gets the rest. His names: contractual, residual, contingent. His examples: a 3% bond that pays $30 a year for ten years and then $1,000; an owner's cash after the lenders are paid; the right to buy a share at $50, which is worth using only above $50. We assume the owner covers a bad year. If they can't, the bank may not be paid either: that's default risk, lesson 7. Each kind is valued in its own way: bonds in lesson 7, shares in 8, options in 9.",
+   "clip": {
+    "video_id": "y_T3kubRm7Q",
+    "start": 323,
+    "end": 362,
+    "title": "Session 3: Cash Flows"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "A promise can move and still be a promise",
+   "text": "Lend a company $1,000, and it might pay you $30 every year for ten years, then give the $1,000 back. Other contracts move. The payment could be 1% more than the government's rate, or follow the price of gold. You can't say what you'll get each year. But the rule was agreed on day one.",
+   "clip": {
+    "video_id": "y_T3kubRm7Q",
+    "start": 362,
+    "end": 436,
+    "title": "Session 3: Cash Flows"
+   }
+  },
+  {
+   "title": "What's left can be less than nothing",
+   "text": "An owner gets whatever remains once everyone else is paid. In a company's early years that's often below zero. It may be losing money. Or it may be making some, and spending far more on growing. Prof. Damodaran says there's nothing unnatural about it, and you have to be okay with seeing it.",
+   "clip": {
+    "video_id": "y_T3kubRm7Q",
+    "start": 436,
+    "end": 474,
+    "title": "Session 3: Cash Flows"
+   }
+  },
+  {
+   "title": "You can buy, but you don't have to",
+   "text": "Say you hold the right to buy a share for $50. If the price climbs to $70, you buy at $50 and sell at $70. If it stays below $50, you leave it alone. A right like that is called an option. It has its own lesson later, because it has to be valued in its own way.",
+   "clip": {
+    "video_id": "y_T3kubRm7Q",
+    "start": 474,
+    "end": 541,
+    "title": "Session 3: Cash Flows"
+   }
+  },
+  {
+   "title": "Before or after the lenders?",
+   "text": "You can count a company's cash at two points. Before the lenders are paid, it belongs to everyone who put money in. After they've had their interest and their loans back, what remains is the owners' alone. You'll meet both later, so check which one you're looking at.",
+   "clip": {
+    "video_id": "y_T3kubRm7Q",
+    "start": 297,
+    "end": 323,
+    "title": "Session 3: Cash Flows"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "All three of these were taken off to get this year's profit. To find the cash, you put two of them back. Which one stays off?",
+   "choices": [
+    {
+     "text": "$2 million paid to settle a lawsuit",
+     "reply": "Right. That money has really gone. You only put back costs that nobody had to pay.",
+     "correct": true
+    },
+    {
+     "text": "The year's wear on the machines",
+     "reply": "Wear is the classic one to put back. The machines got older, and no cash left the bank for it.",
+     "correct": false
+    },
+    {
+     "text": "An old factory marked down on paper",
+     "reply": "Marking something down hurts the profit, and no cash leaves the bank. So it goes back in.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "A café's suppliers agree to be paid two months later than before. What does that do to this year's profit and cash?",
+   "choices": [
+    {
+     "text": "Nothing changes. The bills still have to be paid.",
+     "reply": "They do, and that's why the profit is the same. But on the last day of the year, the money is still in the café's account.",
+     "correct": false
+    },
+    {
+     "text": "Cash goes up. Profit stays the same.",
+     "reply": "Right. The beans still cost the same, so the profit doesn't move. The money stays in the bank a little longer.",
+     "correct": true
+    },
+    {
+     "text": "Both go up.",
+     "reply": "There is more in the bank. But the beans were used, so they still count as a cost this year. The café has kept the cash for longer, and that's all.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A company has started to make a profit, and the profit is rising. Its cash gets worse every year. What kind of company is it most likely to be?",
+   "choices": [
+    {
+     "text": "A big, steady one with few new plans",
+     "reply": "With few new plans there's not much to spend on, so most of its profit would turn into cash.",
+     "correct": false
+    },
+    {
+     "text": "An old one that's slowly shrinking",
+     "reply": "A shrinking company looks the other way round. Its profit falls, and it often has cash to spare because it has stopped building.",
+     "correct": false
+    },
+    {
+     "text": "A young one that's growing fast",
+     "reply": "Right. Each year it spends more on growing than it earns. The cash usually turns around later, once the growth slows down.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "A bus company makes a small loss. It has also stopped replacing its worn-out buses and is letting its routes shrink. What would you expect in its bank account?",
+   "choices": [
+    {
+     "text": "More cash than before, for now",
+     "reply": "Right. Wear counts as a cost, and nobody pays for it until a bus is replaced. The cash looks healthy right up to the day the buses give out.",
+     "correct": true
+    },
+    {
+     "text": "Less cash, because it made a loss",
+     "reply": "That sounds natural. But part of the loss is wear on the buses, which nobody paid for. And it isn't spending on new ones.",
+     "correct": false
+    },
+    {
+     "text": "About the same as last year",
+     "reply": "Last year it was buying buses. This year it isn't, so that money stays in the bank.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "You book a flight for $120. If the plane is more than three hours late, you get $60 back. What kind of money is that $60?",
+   "choices": [
+    {
+     "text": "The kind that's paid only if something happens",
+     "reply": "Right. Most days the plane is on time, and you get nothing back. It works like the manager's bonus: nothing, until something sets it off.",
+     "correct": true
+    },
+    {
+     "text": "The left-over kind, because it comes last",
+     "reply": "Left-over money goes to an owner once everyone else is paid. Here nobody is sharing out what remains. It all hangs on one event.",
+     "correct": false
+    },
+    {
+     "text": "The fixed kind, because the ticket promises it",
+     "reply": "The ticket does fix the amount. But it doesn't say you'll be paid. That depends on how late the plane is.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

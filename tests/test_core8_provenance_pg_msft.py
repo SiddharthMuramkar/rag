@@ -14,7 +14,6 @@ from core.finance.adjustments import (
     compute_lease_capitalization,
     compute_rd_capitalization,
 )
-from core.finance.statements import compute_balance_sheet, compute_cash_flow_statement
 from labs import (
     get_baseline_snapshot,
     get_company,
@@ -547,52 +546,9 @@ def test_pg_msft_balance_sheet_anchors_leases_and_identity(ticker: str) -> None:
             expected_prior_gap = 1.0 if ticker == "PG" else 0.0
             assert identity_gap == expected_prior_gap
 
-    # Latest FY full tie-out through core.finance.statements.compute_balance_sheet
     latest = co.latest_balance_sheet
-    extra_fin_curr = 0.0 if latest.finance_lease_in_headline_debt else latest.finance_lease_current
-    bs_res = compute_balance_sheet(
-        cash=latest.cash,
-        short_term_investments=latest.short_term_investments,
-        restricted_cash=latest.restricted_cash,
-        accounts_receivable=latest.accounts_receivable,
-        inventory=latest.inventories,
-        other_current_assets=latest.current_assets
-        - latest.cash_and_st_investments
-        - latest.accounts_receivable
-        - latest.inventories,
-        ppe_net=latest.ppe_net,
-        rou_assets=latest.rou_assets,
-        intangibles=latest.goodwill_and_intangibles,
-        other_noncurrent_assets=latest.total_assets
-        - latest.current_assets
-        - latest.ppe_net
-        - latest.rou_assets
-        - latest.goodwill_and_intangibles
-        - latest.restricted_cash,
-        accounts_payable=latest.accounts_payable,
-        deferred_revenue=latest.deferred_revenue_current,
-        short_term_debt=latest.short_term_debt,
-        operating_lease_current=latest.operating_lease_current,
-        other_current_liabilities=latest.current_liabilities
-        - latest.accounts_payable
-        - latest.deferred_revenue_current
-        - latest.short_term_debt
-        - latest.operating_lease_current
-        - extra_fin_curr,
-        long_term_debt=latest.long_term_debt,
-        operating_lease_noncurrent=latest.operating_lease_noncurrent,
-        finance_lease_liabilities=latest.extra_finance_leases,
-        other_long_term_liabilities=latest.total_liabilities
-        - (latest.current_liabilities - extra_fin_curr)
-        - latest.long_term_debt
-        - latest.operating_lease_noncurrent
-        - latest.extra_finance_leases,
-        book_equity=latest.book_equity,
-        noncontrolling_interest=latest.noncontrolling_interest,
-    )
-    assert bs_res.balances is True
-    assert bs_res.total_debt == pytest.approx(35025.0 if ticker == "PG" else 128813.0, abs=0.05)
-    assert bs_res.non_cash_working_capital == pytest.approx(-10886.0 if ticker == "PG" else -19048.0, abs=0.05)
+    assert latest.full_economic_debt == pytest.approx(35025.0 if ticker == "PG" else 128813.0, abs=0.05)
+    assert latest.non_cash_working_capital == pytest.approx(-10886.0 if ticker == "PG" else -19048.0, abs=0.05)
 
 
 @pytest.mark.parametrize("ticker", ["PG", "MSFT"])
@@ -617,37 +573,20 @@ def test_pg_msft_cash_flow_anchors_and_fcf_arithmetic(ticker: str) -> None:
         assert cf.operating_cash_flow - cf.capex == pytest.approx(cf.free_cash_flow, abs=1e-6)
 
     latest_bs = co.latest_balance_sheet
-    latest_is = co.latest_income_statement
     latest_cf = co.latest_cash_flow
     assert latest_cf.ending_cash_and_restricted == pytest.approx(latest_bs.cash + latest_bs.restricted_cash, abs=1e-6)
 
-    other_op = (
-        latest_cf.operating_cash_flow
-        - latest_is.net_income_consolidated
-        - latest_cf.depreciation_amortization
-        - latest_cf.stock_based_compensation
-        + latest_is.non_cash_investment_gains
-    )
-    cf_res = compute_cash_flow_statement(
-        latest_is.net_income_consolidated,
-        depreciation=latest_cf.depreciation_amortization,
-        stock_based_comp=latest_cf.stock_based_compensation,
-        non_cash_gains=latest_is.non_cash_investment_gains,
-        other_operating_cash=other_op,
-        capex=latest_cf.capex,
-        dividends=latest_cf.dividends_paid,
-        buybacks=latest_cf.buybacks,
-        rsu_tax_withholdings=latest_cf.rsu_tax_withholdings,
-    )
-    assert cf_res.free_cash_flow == pytest.approx(latest_cf.free_cash_flow, abs=1e-6)
+    fcf_after_stock_pay = latest_cf.free_cash_flow - latest_cf.stock_based_compensation
+    paid_to_owners = latest_cf.dividends_paid + latest_cf.buybacks
     if ticker == "PG":
-        assert cf_res.sbc_adjusted_fcf == pytest.approx(14623.0, abs=0.05)
-        assert cf_res.total_shareholder_payout == pytest.approx(15260.0, abs=0.05)
+        assert fcf_after_stock_pay == pytest.approx(14623.0, abs=0.05)
+        assert paid_to_owners == pytest.approx(15260.0, abs=0.05)
     else:
         # MSFT R6 embeds ~$5.6B RSU tax withholding inside Common stock repurchased ($22,271M); rsu_tax=0 prevents double-count.
-        assert cf_res.sbc_adjusted_fcf == pytest.approx(54582.0, abs=0.05)
-        assert cf_res.rsu_tax_adjusted_fcf == pytest.approx(66987.0, abs=0.05)
-        assert cf_res.total_shareholder_payout == pytest.approx(48716.0, abs=0.05)
+        assert latest_cf.rsu_tax_withholdings == 0.0
+        assert fcf_after_stock_pay == pytest.approx(54582.0, abs=0.05)
+        assert latest_cf.free_cash_flow == pytest.approx(66987.0, abs=0.05)
+        assert paid_to_owners == pytest.approx(48716.0, abs=0.05)
 
 
 def test_pg_msft_rd_leases_shock_and_core_finance_verifiers() -> None:

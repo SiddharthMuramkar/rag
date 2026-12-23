@@ -28,28 +28,32 @@ export {
 export { CONTENT_TABLES, resetLearner, type ResetLearnerResult } from "./support/learnerDb";
 export {
   firstLessonIds,
+  lessonFile,
   lessonPath,
   orderedLessons,
+  ownQuestions,
   type ContentLesson,
 } from "./support/content";
 export {
-  activeCheck,
   createAttempt,
-  expectedChoice,
   fetchAttempt,
-  fetchLessonState,
   itemAnswerKey,
-  passingCheckAnswer,
   signedInBffUrl,
-  WRONG_WRITTEN_ANSWER,
-  wrongGroup,
-  wrongNumber,
   type AnswerMode,
-  type CheckAnswer,
   type ItemAnswerKey,
 } from "./support/answers";
-export { advanceOneStep, isLessonTurn, passCurrentCheck, passEveryStep } from "./support/lessonFlow";
-export { answerQuestion, assessmentIdFromUrl, completeTest } from "./support/testFlow";
+export {
+  STEPS,
+  answerStep,
+  expectStep,
+  expectWrapUp,
+  finishLesson,
+  goOn,
+  lessonWords,
+  openLesson,
+  unlockAll,
+} from "./support/lessonFlow";
+export { assessmentIdFromUrl, completeTest, handIn, pickAnswer } from "./support/testFlow";
 
 /** Resolved server URLs, published by playwright.config.ts (ports are configurable). */
 export const URLS: E2EUrls = {

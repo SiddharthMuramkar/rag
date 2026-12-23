@@ -1,0 +1,572 @@
+{
+ "session_id": "session.3_04_what_is_risk",
+ "steps": [
+  {
+   "step": 1,
+   "title": "If you could switch off risk, would you?",
+   "concept_ids": [
+    "concept.risk_and_diversification"
+   ],
+   "opening": [
+    "Six hundred years ago, a merchant sends a ship east for spices. Storms or pirates may take it. If it comes home, he'll be rich.",
+    "Prof. Damodaran says **risk** is both halves of that: the ways it could go badly and the ways it could go well. If it were only bad, the smart move would be to stay in port. Bring the ships closer to home, and see who goes missing."
+   ],
+   "simpler": "Go to the same beach every summer, and nothing goes wrong. Nothing wonderful happens either. Go somewhere new, and it might rain for a week. You might also find your favorite place in the world. You can't book one without the other.",
+   "scene": {
+    "title": "100 merchants each send out one ship",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "months",
+      "label": "Months at sea",
+      "min": 1.0,
+      "max": 24.0,
+      "step": 1.0,
+      "start": 24.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "ruined",
+      "formula": "round(1.3*(months-1))"
+     },
+     {
+      "id": "rich",
+      "formula": "round(2.1*(months-1))"
+     }
+    ],
+    "view": {
+     "kind": "people",
+     "total": 100,
+     "groups": [
+      {
+       "label": "end up rich",
+       "count": "rich",
+       "tone": "green"
+      },
+      {
+       "label": "are ruined",
+       "count": "ruined",
+       "tone": "red"
+      },
+      {
+       "label": "stay as they were",
+       "count": "100-rich-ruined",
+       "tone": "slate"
+      }
+     ],
+     "icon": "person"
+    },
+    "say": [
+     {
+      "when": "months==1",
+      "text": "Nobody is ruined, and **nobody is rich**. The danger and the fortunes went away together."
+     },
+     {
+      "when": "months<=8",
+      "text": "The ruined are down to {ruined|n}. The rich are down to **{rich|n}**, too."
+     },
+     {
+      "when": "months<24",
+      "text": "{ruined|n} are ruined and {rich|n} get rich. Bring the ships closer, and **both numbers fall**."
+     },
+     {
+      "text": "The long trip east for spices. {ruined|n} merchants are ruined, and **{rich|n} end up rich**."
+     }
+    ],
+    "task": {
+     "text": "Keep the ships near enough that nobody is ruined.",
+     "done": "ruined==0"
+    }
+   },
+   "question": {
+    "prompt": "A potato farmer sells next year's whole crop today, at a fixed price. \"Now a bad market can't hurt me,\" she says. What did that safety cost her?",
+    "choices": [
+     {
+      "text": "Her profit. Safe choices don't make money.",
+      "reply": "She'll still be paid, and maybe well enough. Staying near port didn't ruin any merchants, either. What she has given up is the chance that next year turns out wonderful.",
+      "correct": false
+     },
+     {
+      "text": "Nothing. She can only be better off.",
+      "reply": "She's better off if prices fall. If they double, her potatoes still go for today's price. Bring the ships all the way home, then look for the people who got rich.",
+      "correct": false
+     },
+     {
+      "text": "The chance of a great year",
+      "reply": "Right. If prices double, somebody else gets the good surprise. It can still be a smart deal. Prof. Damodaran says good risk-taking means weighing the good against the bad, and she may have found the danger too big.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can say why the goal is to choose your risks, and not to avoid them all.",
+   "notes": "The story is his: about 600 years ago, wealthy people in England paid for ships to the far east, and it was the sailors who risked their lives. The 100 merchants and the numbers are invented (ruined = 1.3 and rich = 2.1 for each month beyond the first). His argument: if risk were only bad, the best plan would be to avoid it, and that's no way to build a business. Good risk-taking means weighing the good against the bad and taking the risks where the good outweighs it, with no guarantees. Good risks on average pay more, as they do in this picture; a bad risk has the same danger without the reward.",
+   "clip": {
+    "video_id": "lj1qoksmKjc",
+    "start": 113,
+    "end": 173,
+    "title": "Session 4: What is risk?"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "How little would you take to skip a coin toss?",
+   "concept_ids": [
+    "concept.risk_and_diversification"
+   ],
+   "opening": [
+    "A stranger will toss a coin. Heads, you get $1,000. Tails, nothing. Or take a sure amount and walk away. How small could it be before you'd rather toss?",
+    "On average the toss pays $500. Most people would take less. Giving something up to avoid the doubt is called being **risk averse**. Our curve guesses how good each sum would feel. Slide down to where sure money feels only as good as the toss."
+   ],
+   "simpler": "You have a plane to catch. One road takes 40 minutes, every time. The other takes 20 minutes or 50, depending on traffic. On average the second road is five minutes faster. You take the first one anyway. You've paid five minutes to be sure.",
+   "scene": {
+    "title": "A coin toss for $1,000, or sure money?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "sure",
+      "label": "The sure money you're offered",
+      "min": 100.0,
+      "max": 800.0,
+      "step": 50.0,
+      "start": 500.0,
+      "fmt": "$"
+     },
+     {
+      "type": "pick",
+      "id": "bank",
+      "label": "What's in your bank account?",
+      "options": [
+       {
+        "value": "none",
+        "label": "Nothing"
+       },
+       {
+        "value": "some",
+        "label": "Some savings"
+       },
+       {
+        "value": "plenty",
+        "label": "Plenty"
+       }
+      ],
+      "start": "some"
+     }
+    ],
+    "values": [
+     {
+      "id": "even",
+      "formula": "pick(bank,\"none\",300,\"some\",400,\"plenty\",500)"
+     },
+     {
+      "id": "bend",
+      "formula": "ln(0.5)/ln(even/1000)"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Sure money",
+      "lo": "0",
+      "hi": "1000",
+      "fmt": "$"
+     },
+     "y": {
+      "label": "How good it feels",
+      "lo": "0",
+      "hi": "1.05",
+      "fmt": "%"
+     },
+     "lines": [
+      {
+       "label": "Sure money",
+       "y": "(x/1000)^bend",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "The coin toss",
+       "y": "0.5",
+       "tone": "slate",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "sure",
+       "line": 0,
+       "label": "{sure|$} for sure"
+      }
+     ],
+     "zones": [],
+     "drag": "sure"
+    },
+    "say": [
+     {
+      "when": "bank==\"plenty\" and sure==even",
+      "text": "With plenty in the bank, **$500 is only as good as the toss**. You go by the average, and nothing else."
+     },
+     {
+      "when": "bank==\"none\" and sure==even",
+      "text": "With nothing in the bank, **even $300 feels as good as the toss**. The first few hundred dollars matter most."
+     },
+     {
+      "when": "sure==even",
+      "text": "**$400 for sure feels as good as the toss.** You'd give up $100 to be rid of the doubt."
+     },
+     {
+      "when": "sure==500",
+      "text": "The toss pays $500 on average too. **But $500 for sure feels better**, because tails pays nothing."
+     },
+     {
+      "when": "sure>even",
+      "text": "{sure|$} {if(sure>500,\"is more than the toss pays on average\",\"for sure still feels better than the toss\")|s}. **{if(sure>=650,\"Take it before they change their mind.\",\"Could they offer less and keep you?\")|s}**"
+     },
+     {
+      "text": "Now the toss feels better than {sure|$}. **{if(sure<=200,\"Almost anyone takes the risk\",\"Even careful people take a risk\")|s}** when the sure thing pays so little."
+     }
+    ],
+    "task": {
+     "text": "Find the sure money that feels as good as the toss.",
+     "done": "sure==even"
+    }
+   },
+   "question": {
+    "prompt": "Travel insurance costs $50. One trip in 100 gets canceled, and then it pays $2,000. That's $20 a trip, on average. Why would a sensible person buy it?",
+    "choices": [
+     {
+      "text": "Over enough trips, it pays for itself.",
+      "reply": "It can't, or the company would go broke. 100 trips would cost you $5,000 and pay back about $2,000. The rest is what you pay for not having to worry.",
+      "correct": false
+     },
+     {
+      "text": "$30 extra is worth it to dodge a $2,000 loss.",
+      "reply": "Right. They know it pays back less than it costs, and they buy it anyway. It's like taking $400 instead of a toss worth $500. Insurance companies live on that gap.",
+      "correct": true
+     },
+     {
+      "text": "They wouldn't. It costs more than it pays back.",
+      "reply": "Your math is right. But $400 is less than the toss pays, and in the picture it felt every bit as good. They're paying to be rid of a nasty surprise.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say what being risk averse means, and put a number on how careful someone is.",
+   "notes": "His own bet and his own marks: take $500 and you're risk neutral, $400 and you're risk averse, $300 and you're more so. The sure amount is called the certainty equivalent. The curves are ours, bent so that each one meets the toss at one of his marks: feeling = (sum / $1,000) to the power 0.58, 0.76 or 1. He calls such curves utility functions, a second and messier way to measure risk aversion. Why bank balances: he says people were less risk averse the wealthier they were. The gap below $500 is why risky investments have to promise more than safe ones (lesson 5). Insurance numbers are invented: 1 in 100 x $2,000 = $20.",
+   "clip": {
+    "video_id": "lj1qoksmKjc",
+    "start": 289,
+    "end": 382,
+    "title": "Session 4: What is risk?"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Two bets that say a lot about you",
+   "concept_ids": [
+    "concept.risk_and_diversification"
+   ],
+   "opening": [
+    "Two offers. One can win you money, the other can lose it. Answer both under the picture, then read on.",
+    "The math is the same each time. A 75% chance of $1,000 is worth $750 on average, won or lost. So someone who plays safe once should play safe twice. Most people don't. They grab the sure win and gamble on the loss. Losing hurts more than winning feels good, and that's called **loss aversion**."
+   ],
+   "simpler": "You spot a $5 scarf on the far side of a busy road. You wouldn't run through traffic to get it. But leave your own $5 scarf on a train as the doors are closing, and you'd jump for it without thinking. Same scarf, same $5. Losing it pulls harder than finding it.",
+   "scene": {
+    "title": "Two offers. Which corner are you in?",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "win",
+      "label": "Win $750 for sure, or a 75% chance of $1,000?",
+      "options": [
+       {
+        "value": "ask",
+        "label": "?"
+       },
+       {
+        "value": "sure",
+        "label": "Take the $750"
+       },
+       {
+        "value": "chance",
+        "label": "Take the chance"
+       }
+      ],
+      "start": "ask"
+     },
+     {
+      "type": "pick",
+      "id": "lose",
+      "label": "Lose $750 for sure, or a 75% chance of losing $1,000?",
+      "options": [
+       {
+        "value": "ask",
+        "label": "?"
+       },
+       {
+        "value": "sure",
+        "label": "Pay the $750"
+       },
+       {
+        "value": "chance",
+        "label": "Take the chance"
+       }
+      ],
+      "start": "ask"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "map",
+     "x": {
+      "label": "Loss",
+      "low": "Safe",
+      "high": "Gamble"
+     },
+     "y": {
+      "label": "Win",
+      "low": "Safe",
+      "high": "Gamble"
+     },
+     "corners": [
+      "Gamble, then pay",
+      "Gamble both times",
+      "Safe both times",
+      "Safe, then gamble"
+     ],
+     "points": [
+      {
+       "label": "You",
+       "x": "pick(lose,\"ask\",0.5,\"sure\",0.3,\"chance\",0.56)",
+       "y": "pick(win,\"ask\",0.5,\"sure\",0.34,\"chance\",0.62)",
+       "tone": "blue"
+      },
+      {
+       "label": "{if(win==\"ask\" or lose==\"ask\",\"?\",\"Most people\")|s}",
+       "x": "0.86",
+       "y": "0.34",
+       "tone": "slate"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "win==\"ask\" and lose==\"ask\"",
+      "text": "Two offers, and no wrong answers. **Choose honestly**, and your dot moves to its corner."
+     },
+     {
+      "when": "win==\"ask\" or lose==\"ask\"",
+      "text": "One down. **Now answer the other one**, and see where most people end up."
+     },
+     {
+      "when": "win==\"sure\" and lose==\"chance\"",
+      "text": "**You're with most people.** A sure loss feels awful, so you gamble to dodge it."
+     },
+     {
+      "when": "win==\"sure\"",
+      "text": "Safe both times. That's steady, because each offer is worth $750 on average. **Most people switch.**"
+     },
+     {
+      "when": "lose==\"chance\"",
+      "text": "You gamble both times. That's bold, and it's steady too. **Most people gamble only on the loss.**"
+     },
+     {
+      "text": "You gamble on the win and pay up on the loss. **Most people do the opposite.**"
+     }
+    ],
+    "task": {
+     "text": "Answer both honestly, and see who's with you.",
+     "done": "win!=\"ask\" and lose!=\"ask\""
+    }
+   },
+   "question": {
+    "prompt": "You bought a share for $100, and now it's $60. You wouldn't buy it at $60 today. But you won't sell, because then you'd have to admit the loss. What's going on?",
+    "choices": [
+     {
+      "text": "You're being careful. It isn't a loss until you sell.",
+      "reply": "Almost everyone says that, and it feels true. But the share is worth $60 today, sold or not. A sure loss on one side, a gamble on the other: you're in the same corner as most people.",
+      "correct": false
+     },
+     {
+      "text": "You're being patient, and patience pays.",
+      "reply": "It can, when you believe in the company. But you wouldn't buy this share today. So it's the loss that's holding you, more than the company's future.",
+      "correct": false
+     },
+     {
+      "text": "You're gambling to dodge a loss you already have.",
+      "reply": "Right. The $40 is gone whether you sell or not. Holding on is a new bet, and you've said you wouldn't make it. A sure loss hurts so much that people take chances they'd usually refuse.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can catch yourself taking a bigger gamble only because you're losing.",
+   "notes": "His own two questions and his own numbers. 75% x $1,000 = $750 both times, so a consistent person answers both the same way. He says more people take the sure $750, and more people would rather gamble than lose $750 for sure. He doesn't give percentages, so we don't either. A cousin of this is the break-even effect: people who've lost money take bigger and bigger risks to get back to even, which every casino knows. He names one more time we stop being careful: a tiny bet that could win a fortune, which is why lottery tickets sell. Behavioral finance studies these quirks; framing, checking too often and house money are in the extras.",
+   "clip": {
+    "video_id": "lj1qoksmKjc",
+    "start": 596,
+    "end": 631,
+    "title": "Session 4: What is risk?"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Not knowing the odds is still a risk",
+   "text": "Two people draw balls from a jar. One knows how many are red and how many are black. The other has no idea. An economist once said only the first is taking a risk, because he can work out his chances. Prof. Damodaran thinks that's playing with words. You can lose either way.",
+   "clip": {
+    "video_id": "lj1qoksmKjc",
+    "start": 66,
+    "end": 111,
+    "title": "Session 4: What is risk?"
+   }
+  },
+  {
+   "title": "A coin game with an endless prize",
+   "text": "Prof. Damodaran tells of a man named Bernoulli, who offered people a coin game in the 1700s. The prize doubled with every win, so on average it was endless. In theory, you'd pay anything to play. People paid about $2, the story goes, and the richer they were, the more they'd pay. He says nobody had put our dislike of risk into numbers before.",
+   "clip": {
+    "video_id": "lj1qoksmKjc",
+    "start": 183,
+    "end": 283,
+    "title": "Session 4: What is risk?"
+   }
+  },
+  {
+   "title": "Who is the most careful with risk?",
+   "text": "Prof. Damodaran sums up the studies like this. Older people tend to be more careful than younger ones, and beginners more than experts. Men take small bets more freely than women do, but on big ones the difference fades. And although people talk about cautious cultures, we're much the same all over the world.",
+   "clip": {
+    "video_id": "lj1qoksmKjc",
+    "start": 444,
+    "end": 556,
+    "title": "Session 4: What is risk?"
+   }
+  },
+  {
+   "title": "Ask it differently, get a different answer",
+   "text": "Would you rather save 200 of 600 people, or take a one-in-three chance of saving all 600? The math is the same, and most people pick the first. Two more quirks: people who check their money often get more nervous about it. And cash you're handed at a casino door is easier to bet than cash you worked for.",
+   "clip": {
+    "video_id": "lj1qoksmKjc",
+    "start": 557,
+    "end": 679,
+    "title": "Session 4: What is risk?"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Your bakery has two ideas, and each has an even chance of working. The first gains $20,000 or loses $5,000. The second gains $5,000 or loses $20,000. \"Both are risky, so skip them,\" says your partner. What do you say?",
+   "choices": [
+    {
+     "text": "Try both. Great businesses always take risks.",
+     "reply": "They do, and they're choosy. The second idea puts $20,000 in danger to win $5,000. On average, it would wipe out what the first one brings.",
+     "correct": false
+    },
+    {
+     "text": "Try the first. It could win more than it loses.",
+     "reply": "Right. You could still lose $5,000. Prof. Damodaran says great businesses got there by picking the right risks, the ones where the good outweighs the bad.",
+     "correct": true
+    },
+    {
+     "text": "Skip both. A risk is something to stay away from.",
+     "reply": "That keeps your money safe this year. It also throws away the first idea, which could gain four times what it could lose.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Your aunt is risk averse. Which of these is she likely to do?",
+   "choices": [
+    {
+     "text": "Buy shares, if they pay her enough for the risk",
+     "reply": "Right. She doesn't refuse risk. She wants to be paid for taking it, and the more careful she is, the more she'll ask for.",
+     "correct": true
+    },
+    {
+     "text": "Never buy shares, whatever they might earn",
+     "reply": "That would mean no reward is big enough for her. Risk averse is milder than that. She'll take a chance when it pays well.",
+     "correct": false
+    },
+    {
+     "text": "Buy shares only if she's promised she can't lose",
+     "reply": "A share that can't lose has no risk left in it. She's willing to take some, at the right price.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "A ticket pays $100 half the time and nothing the other half. Ana would pay $40 for it. Ben would pay $35. Who is more careful with risk?",
+   "choices": [
+    {
+     "text": "Neither. They'd both pay less than $50.",
+     "reply": "Both are careful, and $50 is the right number to compare with. But they aren't equally careful. Look at how far below $50 each one goes.",
+     "correct": false
+    },
+    {
+     "text": "Ana. She's ready to pay more for it.",
+     "reply": "Paying more means the doubt bothers her less. She only wants $10 off the $50 it's worth on average. Ben wants $15 off.",
+     "correct": false
+    },
+    {
+     "text": "Ben. He wants a bigger discount for the doubt.",
+     "reply": "Right. The ticket is worth $50 on average. Ana gives up $10 for the doubt and Ben wants $15, so he minds the risk more.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "You can pay a $60 fine now, or fight it. If you fight, there's a 60% chance you'll pay $100 and a 40% chance you'll pay nothing. Most people fight. Why?",
+   "choices": [
+    {
+     "text": "Fighting it works out cheaper on average.",
+     "reply": "It's worth checking. 60% of $100 is $60, the same as the fine, so it isn't the average that decides.",
+     "correct": false
+    },
+    {
+     "text": "Most people rather enjoy taking a risk.",
+     "reply": "Some do. But offer these same people a sure $60 or a 60% chance of winning $100, and most would take the sure money.",
+     "correct": false
+    },
+    {
+     "text": "A sure loss feels worse than a risky one.",
+     "reply": "Right. On average both cost $60. With a prize on offer, the same people would take the sure thing. It's the word \"lose\" that changes them.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "Leo is $200 down at a casino. He started the night with $10 bets. Now he's betting $100 at a time \"to get back to even.\" What has changed?",
+   "choices": [
+    {
+     "text": "He's losing, so he takes risks he'd usually refuse.",
+     "reply": "Right. Being behind feels like a sure loss, and he'll gamble hard to escape it. The next bet doesn't know that he's down.",
+     "correct": true
+    },
+    {
+     "text": "He has warmed up, and he knows the game better now.",
+     "reply": "Practice can help in some games. But he isn't betting more because he's better. He says it himself: he wants to get back to even.",
+     "correct": false
+    },
+    {
+     "text": "His luck is due to turn, so bigger bets make sense.",
+     "reply": "Losing for a while feels like it earns you a win. It doesn't. Each bet has the same chances as the first one.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

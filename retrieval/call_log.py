@@ -1,8 +1,9 @@
-"""SQL observability helpers for `retrieval_calls` and session-scoped retrieval wrappers (§7.4)."""
+"""SQL observability helpers for `retrieval_calls` and session-scoped retrieval wrappers."""
 
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Sequence
 from datetime import datetime
 from typing import TYPE_CHECKING
@@ -13,6 +14,8 @@ from persistence.db import Database
 if TYPE_CHECKING:
     from retrieval.cascade import SearchTrace
     from retrieval.service import RetrievalService
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def persist_retrieval_call(db: Database, record: RetrievalCallRecord) -> None:
@@ -38,6 +41,16 @@ def persist_retrieval_call(db: Database, record: RetrievalCallRecord) -> None:
                 record.created_at.isoformat(),
             ),
         )
+
+
+def log_retrieval_call(db: Database | None, record: RetrievalCallRecord) -> None:
+    """Store a call for /dev/retrieval. A logging problem must never cost the learner an answer."""
+    if db is None:
+        return
+    try:
+        persist_retrieval_call(db, record)
+    except Exception:
+        _LOGGER.warning("Could not log retrieval call %s", record.call_id, exc_info=True)
 
 
 def read_recent_calls(

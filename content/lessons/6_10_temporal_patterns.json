@@ -1,0 +1,500 @@
+{
+ "session_id": "session.6_10_temporal_patterns",
+ "steps": [
+  {
+   "step": 1,
+   "title": "January is the best month. But for whom?",
+   "concept_ids": [
+    "concept.momentum_and_technicals",
+    "concept.market_efficiency"
+   ],
+   "opening": [
+    "The average income on your street doubles overnight. Nobody got a raise. A movie star moved in.",
+    "An average can hide where it comes from. Since 1927, American shares have averaged about 3% in January, against 1% in an ordinary month.",
+    "January's lead is known as the **January effect**. But did every company share in it? Look at the smallest tenth, then the biggest."
+   ],
+   "simpler": "Ten people play a board game. Eight of them score 10 points. Two have a bonus card and score 110. The average is 30, so it sounds like a great night. Take those two away, and everybody had an ordinary 10.",
+   "scene": {
+    "title": "What shares have made in an average month",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "who",
+      "label": "Which companies?",
+      "options": [
+       {
+        "value": "all",
+        "label": "All of them"
+       },
+       {
+        "value": "small",
+        "label": "Smallest tenth"
+       },
+       {
+        "value": "big",
+        "label": "Biggest tenth"
+       }
+      ],
+      "start": "all"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "January",
+       "value": "pick(who,\"all\",0.0313,\"small\",0.074,\"big\",0.0135)",
+       "tone": "blue",
+       "note": "{if(who==\"all\",\"1927 to 2024\",\"1926 to 2018\")|s}"
+      },
+      {
+       "label": "Ordinary month",
+       "value": "pick(who,\"all\",0.0096,\"small\",0.01,\"big\",0.0115)",
+       "tone": "slate",
+       "note": "{if(who==\"all\",\"1927 to 2024\",\"1926 to 2018\")|s}"
+      }
+     ],
+     "fmt": "%",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "who==\"big\"",
+      "text": "For the biggest companies, January makes **about 1%, like any other month**. Nothing special here."
+     },
+     {
+      "when": "who==\"small\"",
+      "text": "Here it is. The smallest companies make **about 7% in January**, and they lift everyone's average."
+     },
+     {
+      "text": "Across all companies, January has made **three times** as much as an ordinary month. Who's behind that?"
+     }
+    ],
+    "task": {
+     "text": "Find the companies that hardly notice it's January.",
+     "done": "who==\"big\""
+    }
+   },
+   "question": {
+    "prompt": "A fund holds shares in 50 of the country's biggest companies. Its ad says, \"Get in before January, the best month of the year.\" What do you make of that?",
+    "choices": [
+     {
+      "text": "It's a good tip. January beats every other month.",
+      "reply": "It does, when you average every company together. Look at the biggest tenth in the picture and see how much of it is left.",
+      "correct": false
+     },
+     {
+      "text": "It's a trick. There's no such thing as a January effect.",
+      "reply": "It's real, and it turns up in almost every country. It's only in the wrong place to help this fund.",
+      "correct": false
+     },
+     {
+      "text": "January's boost skips companies that big.",
+      "reply": "Right. The pattern is real, but it lives in the smallest companies. For the biggest ones, January has been a month like any other.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can ask which companies a pattern comes from before you rely on it.",
+   "notes": "January 3.13%, and 0.96% for the average of the other eleven months: US shares, 1927 to 2024, printed under the chart in his 2025 slides. A second chart, 1926 to 2018, splits January by company size and has no printed figures. Read off the bars, January is a bit over 7% for the smallest tenth. For the biggest it's a bit over 1%, about the same as their other months. So the picture uses whole numbers. He says it's 'almost entirely a small cap effect' and that large companies have no January effect. He finds one in pretty much every country. A related claim, that January predicts the rest of the year, comes up in his lessons on timing the market.",
+   "clip": {
+    "video_id": "fqu_xw-ZuoM",
+    "start": 90,
+    "end": 164,
+    "title": "Session 10 (of 42): Temporal Price Patterns"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Shares lose on Mondays. So sell first thing?",
+   "concept_ids": [
+    "concept.momentum_and_technicals",
+    "concept.market_efficiency"
+   ],
+   "opening": [
+    "For most of the last century, Monday was the one weekday when American shares lost money on average. It wasn't much, roughly $10 on every $10,000. So why not sell first thing on Monday?",
+    "The Monday loss is known as the **weekend effect**, and the name is a clue. You can only sell while the market's open, and it's shut from Friday afternoon to Monday morning. Pick a time to sell."
+   ],
+   "simpler": "On Friday night the jigsaw is finished and everyone goes home. By Monday morning a piece is missing. You can guard the table all day Monday and you won't catch anyone. It went over the weekend, while nobody was there.",
+   "scene": {
+    "title": "A sketch of an average weekend for shares",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "when",
+      "label": "When do you sell?",
+      "options": [
+       {
+        "value": "fri",
+        "label": "Friday close"
+       },
+       {
+        "value": "sat",
+        "label": "Saturday"
+       },
+       {
+        "value": "open",
+        "label": "Monday open"
+       },
+       {
+        "value": "late",
+        "label": "Monday close"
+       }
+      ],
+      "start": "fri"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Friday morning to Monday evening",
+      "lo": "0.1",
+      "hi": "0.9",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Gained or lost since Friday morning",
+      "lo": "-0.45",
+      "hi": "0.95",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "Gained or lost since Friday morning",
+       "y": "if(x<=0.3,0.5*(x-0.1)/0.2,if(x<0.7,0.5,-0.13-0.05*(x-0.7)/0.2))",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "pick(when,\"fri\",0.3,\"sat\",0.5,\"open\",0.7,\"late\",0.9)",
+       "line": 0,
+       "label": "{pick(when,\"fri\",\"Last price\",\"sat\",\"Can't sell\",\"open\",\"First price\",\"late\",\"Last price\")|s}"
+      }
+     ],
+     "zones": [
+      {
+       "lo": "0.1",
+       "hi": "0.3",
+       "label": "Friday",
+       "tone": "slate"
+      },
+      {
+       "lo": "0.3",
+       "hi": "0.7",
+       "label": "Market shut",
+       "tone": "amber"
+      },
+      {
+       "lo": "0.7",
+       "hi": "0.9",
+       "label": "Monday",
+       "tone": "slate"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "when==\"fri\"",
+      "text": "On average, Friday has been a good day to own shares. **So far there's nothing to dodge.**"
+     },
+     {
+      "when": "when==\"sat\"",
+      "text": "The screen still shows Friday's price, but **nobody can trade at it**. News keeps coming all the same."
+     },
+     {
+      "when": "when==\"open\"",
+      "text": "You're first in line, and **the very first price is already lower**. The loss got here before you did."
+     },
+     {
+      "text": "The day's trading has hardly moved it. **The bad Monday was over before it began.**"
+     }
+    ],
+    "task": {
+     "text": "Find the moment the loss shows up.",
+     "done": "when==\"open\""
+    }
+   },
+   "question": {
+    "prompt": "Omar makes a bet that pays off when shares fall. He places it every Monday as the market opens, and ends it when the market closes. What's wrong with his plan?",
+    "choices": [
+     {
+      "text": "He should bet every day, and not only on Mondays.",
+      "reply": "On the other days shares have gone up on average, so he'd lose more often. His trouble on Mondays is the hour he starts.",
+      "correct": false
+     },
+     {
+      "text": "By the time it opens, most of the drop is over.",
+      "reply": "Right. The average Monday loss sits between Friday's last price and Monday's first one. He could place the bet on Friday instead, but Prof. Damodaran sees no evidence that this has made anyone money.",
+      "correct": true
+     },
+     {
+      "text": "Nothing. Monday has been the worst day of the week.",
+      "reply": "It has, on average. But a Monday loss is counted from Friday's last price, and most of it is there when the doors open. Press \"Monday open\" and see how little is left to fall.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can ask when a loss really happens before you try to dodge it.",
+   "notes": "His 2025 slides show a bar for each weekday, US shares, 1927 to 2001. A machine read them as about -0.12% on Monday and +0.09% on Friday, with the other three days a little up. That's good for 'roughly $10 on $10,000' and no more, so the picture is a sketch with no amounts on it. He says the bulk of Monday's loss comes between Friday's close and Monday's opening, and that the day's own trading isn't to blame. He gives no split. The effect is worse for small companies, no worse after a three-day weekend, and has grown weaker. From 1991 to 2000 Monday was the best day. He'd only use it to pick the day for something he was buying anyway.",
+   "clip": {
+    "video_id": "fqu_xw-ZuoM",
+    "start": 346,
+    "end": 399,
+    "title": "Session 10 (of 42): Temporal Price Patterns"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "The best month of the year isn't a plan",
+   "concept_ids": [
+    "concept.momentum_and_technicals",
+    "concept.trading_costs_and_taxes"
+   ],
+   "opening": [
+    "You have $10,000, and you've heard that January is the best month. So you own shares in January, and keep the money in a drawer until January comes around again. Is that clever?",
+    "Look at the averages since 1927. On that much money, January has made about $300. An ordinary month has made about $100. January wins easily. But there are eleven of the others. Stay in for longer and watch the total."
+   ],
+   "simpler": "One square on the board pays triple. You could wait for that square and sit out every other turn. But the ordinary squares pay a little each time, and there are eleven of them. Sit those out and you've missed most of the money.",
+   "scene": {
+    "title": "$10,000 in shares, one month at a time",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "months",
+      "label": "Months you stay in",
+      "min": 1.0,
+      "max": 12.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "total",
+      "formula": "sum(each(i,1,months,at([313,116,68,132,82,92,170,121,-66,-15,198,157],i-1)))"
+     }
+    ],
+    "view": {
+     "kind": "timeline",
+     "count": "12",
+     "first": 1,
+     "value": "if(i<=months,at([313,116,68,132,82,92,170,121,-66,-15,198,157],i-1),0)",
+     "tone": "auto",
+     "fmt": "$",
+     "unit": "Month",
+     "total_label": "You've made"
+    },
+    "say": [
+     {
+      "when": "months==1",
+      "text": "January alone makes **$313**. Then your money sits in a drawer for eleven months."
+     },
+     {
+      "when": "months<4",
+      "text": "You've made {total|$}. The ordinary months are small, but **they keep coming**."
+     },
+     {
+      "when": "months==4",
+      "text": "It's April, and the ordinary months have **caught up with January**: $316 from them, $313 from it."
+     },
+     {
+      "when": "months==9 or months==10",
+      "text": "A couple of ordinary months lose a little. You've still made **{total|$}**, over three times what January brought."
+     },
+     {
+      "when": "months==12",
+      "text": "Added up, the whole year makes **$1,368**. The eleven ordinary months brought in $1,055 of it."
+     },
+     {
+      "text": "You've made {total|$}. **January is now the smaller part of it.**"
+     }
+    ],
+    "task": {
+     "text": "Stay in until the ordinary months have made as much as January.",
+     "done": "months>=4"
+    }
+   },
+   "question": {
+    "prompt": "A website says shares do best in the last week of each month. It tells you to buy before that week and sell after it, all year long. What's the biggest problem?",
+    "choices": [
+     {
+      "text": "You'd trade 24 times and miss most of the year.",
+      "reply": "Right. A small edge has to pay for 24 trades. And the ordinary weeks you'd sit out may well add up to more than the good ones.",
+      "correct": true
+     },
+     {
+      "text": "There isn't one, as long as the pattern is real.",
+      "reply": "Even a real pattern can be a poor plan. January's is real too, and look how little of the year's money it brings in.",
+      "correct": false
+     },
+     {
+      "text": "A week is too long. One best day would work better.",
+      "reply": "That means the same number of trades for an even smaller slice of the year. The problem gets worse.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can explain why a pattern can be real and still make a poor plan.",
+   "notes": "What $10,000 made in his average month, US shares, 1927 to 2024 (printed under the chart in his 2025 slides): January $313, then $116, $68, $132, $82, $92, $170, $121, -$66, -$15, $198 and $157. That's $1,368, added up without interest on interest, and January is 23% of it. These are averages over almost a century. Plenty of Januaries lose money, and plenty of Septembers don't. He can't think of a single investor who got rich on time patterns alone. His advice is to use them as an add-on: if you're buying shares anyway, do it near the end of December rather than the end of January. His last slide adds that when people try to profit from these patterns, the patterns seem to get weaker.",
+   "clip": {
+    "video_id": "fqu_xw-ZuoM",
+    "start": 481,
+    "end": 522,
+    "title": "Session 10 (of 42): Temporal Price Patterns"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Three stories about January",
+   "text": "Maybe a lot of new money arrives in January. Maybe fund managers dump their embarrassing shares in December so their reports look good, then buy them back. Maybe people sell in December to cut their taxes. Prof. Damodaran asks what each story predicts and then checks. None of them fits fully.",
+   "clip": {
+    "video_id": "fqu_xw-ZuoM",
+    "start": 172,
+    "end": 245,
+    "title": "Session 10 (of 42): Temporal Price Patterns"
+   }
+  },
+  {
+   "title": "Mondays had a good decade",
+   "text": "In the 1980s, Monday was by far the worst day of the week. From 1991 to 2000 it was the best, and Prof. Damodaran doesn't know why. In the ten years after that, the worst day was Friday. If you'd built your savings plan on bad Mondays, the 1990s would have been a very long wait.",
+   "clip": {
+    "video_id": "fqu_xw-ZuoM",
+    "start": 302,
+    "end": 345,
+    "title": "Session 10 (of 42): Temporal Price Patterns"
+   }
+  },
+  {
+   "title": "The dip at lunchtime",
+   "text": "Some studies find that share prices sag in the middle of the trading day and pick up again toward the end. Prof. Damodaran files this one under things to talk about at a party. It's too hard to make money from. At most, it might help you pick the hour for a trade you were making anyway.",
+   "clip": {
+    "video_id": "fqu_xw-ZuoM",
+    "start": 425,
+    "end": 453,
+    "title": "Session 10 (of 42): Temporal Price Patterns"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Some people sell their losing shares in December to cut their tax bill, then buy again in January. If that's what lifts January, which shares should jump the most?",
+   "choices": [
+    {
+     "text": "The ones that rose most last year",
+     "reply": "Those are doing well, so it's easy to pick them. But selling a winner doesn't cut your tax bill. People would dump the losers.",
+     "correct": false
+    },
+    {
+     "text": "All shares, by about the same amount",
+     "reply": "If everything rose alike, the cause would be something that touches every share. This story is about one kind of share: the losers.",
+     "correct": false
+    },
+    {
+     "text": "The ones that fell most last year",
+     "reply": "Right. They're the ones people had a reason to dump, so they'd bounce back hardest. That gives you something to check, which is what makes it a good question.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "A school's average exam score jumps by 10 points. But every class that was there last year scored the same as before. What probably happened?",
+   "choices": [
+    {
+     "text": "The exam was easier this year",
+     "reply": "An easier exam would have lifted every class. These stayed where they were, so the jump came from somewhere else.",
+     "correct": false
+    },
+    {
+     "text": "A new class arrived with very high scores",
+     "reply": "Right. If nobody else changed, the jump came from someone new. Before you copy the school's methods, ask who's lifting the average.",
+     "correct": true
+    },
+    {
+     "text": "The teaching got better across the school",
+     "reply": "Then the old classes would have gone up too, and they didn't. Something moved the average without moving them.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Some people think companies hold back bad news until Friday night, and that this causes bad Mondays. If they're right, when should the price fall?",
+   "choices": [
+    {
+     "text": "Little by little, all through Monday",
+     "reply": "That would happen if people heard the news slowly during the day. They've had the whole weekend to read it.",
+     "correct": false
+    },
+    {
+     "text": "The very moment trading opens on Monday",
+     "reply": "Right. Everyone has read the news by then, so the first price of the day already has it in. The rest of Monday could go either way.",
+     "correct": true
+    },
+    {
+     "text": "On Friday afternoon, before the close",
+     "reply": "On Friday afternoon nobody has heard it yet. In this story, that's why companies wait until Friday night.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "An ice cream truck makes $900 on the day of the summer fair, and about $100 on every other day. \"From now on I'll only work the fair,\" says the driver. What do you say?",
+   "choices": [
+    {
+     "text": "Find a second fair, and work only those two days.",
+     "reply": "Two fairs would bring in $1,800. A single month of ordinary days brings in about $3,000.",
+     "correct": false
+    },
+    {
+     "text": "The ordinary days earn far more between them.",
+     "reply": "Right. Nine ordinary days match the fair, and the year is full of ordinary days. The best day is worth turning up for. It can't replace the rest.",
+     "correct": true
+    },
+    {
+     "text": "Good idea. It's nine times the money for a day's work.",
+     "reply": "Day for day, nothing beats the fair. But then the truck stands still until next summer. Compare a whole year with a whole year.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "Prof. Damodaran wouldn't build a plan on January. He does see one small use for it. Which of these is it?",
+   "choices": [
+    {
+     "text": "Choosing the week for something you're doing anyway",
+     "reply": "Right. If you'd be buying this winter whatever happens, late December costs you no more than late January. He thinks that's about all these patterns are good for.",
+     "correct": true
+    },
+    {
+     "text": "Owning shares in January and cash the rest of the year",
+     "reply": "That catches the best month, pays for two trades, and sits out the other eleven. Added up, those have made more.",
+     "correct": false
+    },
+    {
+     "text": "Waiting to see how January goes before you decide",
+     "reply": "It seems careful. But if January is the good month, you'd be watching it from outside.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

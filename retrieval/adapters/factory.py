@@ -11,6 +11,11 @@ from retrieval.ports import EmbeddingPort, RerankerPort, SparseEmbeddingPort, Ve
 DEFAULT_INDEX_PATH = Path("data/pipeline/05_index.jsonl")
 
 
+def resolve_index_path() -> Path:
+    """Return the local snapshot path, honouring DIVERSIFIED_INDEX_PATH."""
+    return Path(os.getenv("DIVERSIFIED_INDEX_PATH", "").strip() or DEFAULT_INDEX_PATH)
+
+
 @dataclass(frozen=True)
 class RetrievalAdapters:
     """Bundled dense/sparse embedding, vector store, and reranker ports selected by configuration."""
@@ -32,8 +37,13 @@ def build_adapters(
     sparse_provider: str | None = None,
     reranker_provider: str | None = None,
     index_path: Path | None = None,
+    ingest: bool = False,
 ) -> RetrievalAdapters:
-    """Instantiate retrieval adapters from explicit args or environment variables."""
+    """Instantiate retrieval adapters from explicit args or environment variables.
+
+    Opens no connection and reads no index: every adapter connects or loads on first use.
+    `ingest` gives hosted adapters long timeouts and retries instead of failing fast.
+    """
     offline = os.getenv("RAGBOT_OFFLINE", "").strip() == "1"
     store_choice = (vector_store or os.getenv("DIVERSIFIED_VECTOR_STORE") or "memory").strip().lower()
     embed_choice = (embedding_provider or os.getenv("DIVERSIFIED_EMBEDDINGS") or "local").strip().lower()
@@ -57,7 +67,7 @@ def build_adapters(
     elif embed_choice == "pinecone":
         from retrieval.adapters.pinecone_store import PineconeEmbeddings
 
-        embeddings = PineconeEmbeddings()
+        embeddings = PineconeEmbeddings(ingest=ingest)
     else:
         raise ValueError(f"Unsupported embedding provider: {embed_choice!r}")
 
@@ -67,7 +77,7 @@ def build_adapters(
     elif sparse_choice == "pinecone":
         from retrieval.adapters.pinecone_store import PineconeSparseEmbeddings
 
-        sparse_embeddings = PineconeSparseEmbeddings()
+        sparse_embeddings = PineconeSparseEmbeddings(ingest=ingest)
     elif sparse_choice in {"none", "off", ""}:
         sparse_embeddings = None
         sparse_choice = "none"
@@ -76,12 +86,11 @@ def build_adapters(
 
     store: VectorStorePort
     if store_choice == "memory":
-        resolved_index = index_path or Path(os.getenv("DIVERSIFIED_INDEX_PATH", str(DEFAULT_INDEX_PATH)))
-        store = InMemoryVectorStore.load_from_file(resolved_index)
+        store = InMemoryVectorStore.open_later(index_path or resolve_index_path())
     elif store_choice == "pinecone":
         from retrieval.adapters.pinecone_store import PineconeVectorStore
 
-        store = PineconeVectorStore()
+        store = PineconeVectorStore(ingest=ingest)
     else:
         raise ValueError(f"Unsupported vector store: {store_choice!r}")
 

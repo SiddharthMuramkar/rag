@@ -1,0 +1,497 @@
+{
+ "session_id": "session.6_41_promise_peril_alternatives",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Is it calm, or is the price only late?",
+   "concept_ids": [
+    "concept.passive_and_alternative_investing"
+   ],
+   "opening": [
+    "Your neighbor says his house never loses value. When was it last priced? Three years ago. The number is calm because nobody has looked.",
+    "Some funds have the same habit. They buy companies that no longer trade on any market, and somebody estimates their worth now and then. So their prices get old.",
+    "Funds like that are called **private equity**. This made-up one's companies fell as far as shares did. Only its prices were late."
+   ],
+   "simpler": "A museum writes the weather on a board by the door, once a week. On Sunday it wrote \"sunny\". On Tuesday everyone in line got soaked. The board still says sunny. If you only ever read the board, you'd think it hardly rains here.",
+   "scene": {
+    "title": "One crash, as a slow fund reports it",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "late",
+      "label": "How many months old its prices get",
+      "min": 0.0,
+      "max": 36.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "told",
+      "formula": "round(1-avg(each(k,1,40,(100-33*clamp(((8-late*(k-0.5)/40)-6)/2,0,1)+33*clamp(((8-late*(k-0.5)/40)-8)/6,0,1))))/100,3)"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Months",
+      "lo": "0",
+      "hi": "36",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "What $100 is worth",
+      "lo": "50",
+      "hi": "125",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "What really happened",
+       "y": "(100-33*clamp((x-6)/2,0,1)+33*clamp((x-8)/6,0,1))",
+       "tone": "slate",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "What the fund says",
+       "y": "avg(each(k,1,40,(100-33*clamp(((x-late*(k-0.5)/40)-6)/2,0,1)+33*clamp(((x-late*(k-0.5)/40)-8)/6,0,1))))",
+       "tone": "amber",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "8",
+       "line": 1,
+       "label": "Fund says {0-told|%}"
+      }
+     ],
+     "zones": []
+    },
+    "say": [
+     {
+      "when": "late==0",
+      "text": "Priced every day, the fund admits it fell **33%**, the same as shares."
+     },
+     {
+      "when": "late>=30",
+      "text": "Now it seems to ignore shares altogether. **Nothing about it is safer.** It's only slow to tell you."
+     },
+     {
+      "when": "told<0.03",
+      "text": "Shares are down 33%, and the fund says **{told|%}**. Its companies fell exactly as far. The old prices hide it."
+     },
+     {
+      "text": "On the worst day, shares are down 33% and the fund says **{told|%}**. It's still counting older, higher prices."
+     }
+    ],
+    "task": {
+     "text": "Make the fund look like it barely noticed the crash.",
+     "done": "told<0.03"
+    }
+   },
+   "question": {
+    "prompt": "Two funds own offices on the same streets. After a crash, one says it's down 25%. The other says it's down 2%. What's the likeliest reason?",
+    "choices": [
+     {
+      "text": "The second one hasn't priced its buildings lately.",
+      "reply": "Right. Buildings on the same streets should fetch much the same. The fund with the ugly number may be the one to believe, because its number is fresh.",
+      "correct": true
+     },
+     {
+      "text": "The first one is badly run.",
+      "reply": "Its number is worse, so it's natural to blame the people. But a manager can't move a building. More likely, that fund checked its prices and the other one didn't.",
+      "correct": false
+     },
+     {
+      "text": "The second one chose better buildings.",
+      "reply": "It could have, if they were very different buildings. These are neighbors. Let the fund's prices get 24 months old, and see how calm a falling fund can look.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can spot a price that looks calm because it's old.",
+   "notes": "The crash uses his early-2020 figures from session 40: shares down 33%, then up about 50% in six months. The fund is ours: it owns things that fall exactly as far, and reports an average of its prices over the last months. On the worst day it says −11% with prices up to 3 months old, −3% with 12 and −1% with 36. He says a venture fund can take two or three years to show a 30% fall, and he isn't accusing anyone of fraud. Late prices make the score with shares (the correlation) look low, which is why many big investors bought these funds. Proper names: appraised values, private equity, venture capital.",
+   "clip": {
+    "video_id": "iF_kZlmEj3o",
+    "start": 287,
+    "end": 356,
+    "title": "Session 41 (of 42): The Promise and Peril of Alternatives!"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "The day you need your money, so does everyone",
+   "concept_ids": [
+    "concept.passive_and_alternative_investing"
+   ],
+   "opening": [
+    "You can sell a share before your coffee gets cold. A slice of a forest, or of a private company, has to wait for someone who wants it. That can take months. Things like that are called **illiquid**.",
+    "\"I won't need the money,\" people say, and most years they're right. Here are 100 made-up people around one such fund. Some want out and some want in. Now let shares fall, and watch both groups."
+   ],
+   "simpler": "The museum's tower has one small elevator. On most days you walk straight in. Then one evening, the last bus home is about to leave. Three hundred people want to go down at the same moment, and the elevator holds six. It was only ever quick when nobody was in a hurry.",
+   "scene": {
+    "title": "100 people and a fund that's slow to sell",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "fall",
+      "label": "How far shares have fallen",
+      "min": 0.0,
+      "max": 0.4,
+      "step": 0.05,
+      "start": 0.0,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "out",
+      "formula": "at([3,5,9,15,22,30,37,43,48],round(fall*20))"
+     },
+     {
+      "id": "into",
+      "formula": "at([8,7,5,3,2,1,1,0,0],round(fall*20))"
+     }
+    ],
+    "view": {
+     "kind": "people",
+     "total": 100,
+     "groups": [
+      {
+       "label": "want out",
+       "count": "out",
+       "tone": "red"
+      },
+      {
+       "label": "want in",
+       "count": "into",
+       "tone": "green"
+      },
+      {
+       "label": "are staying put",
+       "count": "100-out-into",
+       "tone": "slate"
+      }
+     ],
+     "icon": "person"
+    },
+    "say": [
+     {
+      "when": "into>=out",
+      "text": "More people want in than out. You'd find a buyer **within a few weeks**."
+     },
+     {
+      "when": "fall>=0.4",
+      "text": "{out} want out, and nobody wants in. **On paper, the fund still looks calm.** At the door it doesn't."
+     },
+     {
+      "when": "into==0",
+      "text": "{out} want out, and **nobody wants in**. You're stuck until somebody does."
+     },
+     {
+      "text": "{out} want out, and only {into} {if(into==1,\"wants\",\"want\")|s} in. **You'd be waiting in line**, and the line is growing."
+     }
+    ],
+    "task": {
+     "text": "Let shares fall until nobody wants to buy.",
+     "done": "into==0"
+    }
+   },
+   "question": {
+    "prompt": "Nia and Ben each saved $20,000. Hers is in shares, and after a crash it's down 30%. His is in a vineyard fund that says it's down 3%. Both lose their jobs and need $5,000 this month. Who's in more trouble?",
+    "choices": [
+     {
+      "text": "Nia. She has lost ten times as much.",
+      "reply": "On paper she has, though Ben's 3% may be an old price. She can reach her money today. Let shares fall 30% in the picture, and count the people who'd buy what Ben is selling.",
+      "correct": false
+     },
+     {
+      "text": "Ben. He may find nobody to sell to.",
+      "reply": "Right. Nia's loss hurts, but she can sell $5,000 of shares by lunch. Ben's money looks fine on paper, and he can't reach it. Prof. Damodaran says people who swear they don't mind waiting start minding in a crisis.",
+      "correct": true
+     },
+     {
+      "text": "Neither. They both have plenty left.",
+      "reply": "They do, if they can get at it. Nia sells a few shares and she's done. Ben needs a buyer, in the month when nearly everyone else wants out too.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can ask how fast you'd get your money back, before you put it in.",
+   "notes": "The fund and its 100 people are invented. As shares fall from 0 to 40%, those who want out go 3, 5, 9, 15, 22, 30, 37, 43, 48, and those who want in 8, 7, 5, 3, 2, 1, 1, 0, 0. His point: 'I don't need liquidity' is what people say until a crisis, and a crisis is when they need it and when these things get even harder to sell. Selling slowly also costs you, because buyers offer less and your own selling pushes the price down. His other worry here is secrecy: many funds don't show what they do with your money. In good years nobody minds. It can also hide bad news. Proper names: liquidity, illiquidity, opacity.",
+   "clip": {
+    "video_id": "iF_kZlmEj3o",
+    "start": 394,
+    "end": 457,
+    "title": "Session 41 (of 42): The Promise and Peril of Alternatives!"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Which of these are shares in disguise?",
+   "concept_ids": [
+    "concept.passive_and_alternative_investing"
+   ],
+   "opening": [
+    "Yale University did so well with alternatives that other big investors copied it. Then, in June 2025, Yale said it would sell billions of dollars' worth.",
+    "Prof. Damodaran doesn't say stay away. He says be picky. You own shares already, so look for something that really moves differently, costs little and is easy to understand. You've met all six of these. Sort them, and see if you agree."
+   ],
+   "simpler": "Your sister always tells the same three stories. For a change, you invite someone new to dinner. The first guest turns out to know the same three stories. The second has new ones, and eats everything in the house. The third brings new stories and a pie. You ask the third one back.",
+   "scene": {
+    "title": "You own shares. What would these six add?",
+    "controls": [],
+    "values": [],
+    "view": {
+     "kind": "sort",
+     "buckets": [
+      {
+       "id": "new",
+       "label": "Truly different",
+       "hint": "Goes its own way",
+       "tone": "green"
+      },
+      {
+       "id": "same",
+       "label": "Shares in disguise",
+       "hint": "Falls when they fall",
+       "tone": "red"
+      },
+      {
+       "id": "dear",
+       "label": "Different, but costly",
+       "hint": "Costs eat the gain",
+       "tone": "amber"
+      }
+     ],
+     "cards": [
+      {
+       "text": "Property funds: score 0.78 against shares",
+       "bucket": "same",
+       "why": "The buildings are real. But the same people sell both on the same bad days."
+      },
+      {
+       "text": "Gold: easy to buy, and up 7% in the 2020 crash",
+       "bucket": "new",
+       "why": "It held up on the very days you'd want it to. That's what you'd be buying."
+      },
+      {
+       "text": "Fine art: score about 0, sold at auction",
+       "bucket": "dear",
+       "why": "It ignores shares. But the auction house and the expert take their cut first."
+      },
+      {
+       "text": "Bitcoin: down 55% in that same crash",
+       "bucket": "same",
+       "why": "It fell further than shares did. So far, it acts like a very jumpy share."
+      },
+      {
+       "text": "Private equity: always calm, by its own estimates",
+       "bucket": "same",
+       "why": "Those are old prices. Prof. Damodaran thinks it really moves almost exactly like shares."
+      },
+      {
+       "text": "Bets on falls. Takes 2% a year and a fifth of gains.",
+       "bucket": "dear",
+       "why": "A few really do go their own way. Prof. Damodaran would bet that the fees eat what they earn."
+      }
+     ]
+    },
+    "say": [
+     {
+      "text": "Ask two things of each one. **Does it really move differently from shares? And what does it cost?**"
+     }
+    ]
+   },
+   "question": {
+    "prompt": "A whiskey fund really does ignore the stock market. It makes 8% a year, the same as shares. But storage, insurance and the manager cost 5% a year. What's wrong with it?",
+    "choices": [
+     {
+      "text": "The costs. You'd keep about 3% a year.",
+      "reply": "Right. Going its own way is worth a lot, and so is keeping what you earn. This fund gives you the first and takes away the second. You want both, and few offers have both.",
+      "correct": true
+     },
+     {
+      "text": "Nothing. It's truly different from shares.",
+      "reply": "That's the rare part, and a good reason to look closer. Then look at the bill. Something can calm your savings and still leave you with very little.",
+      "correct": false
+     },
+     {
+      "text": "It ought to earn more than shares do.",
+      "reply": "It doesn't have to. Something that makes the same 8% and goes its own way would calm your savings. What spoils this one is that you'd keep only 3%.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell something truly different from shares in disguise, and check what it costs.",
+   "notes": "The facts come from sessions 38 to 41: property funds 0.78, art −0.02, gold and Bitcoin in early 2020. The sorting is ours, from what he says. The last card is 'two and twenty' (sessions 29 and 34). He'd bet that no mistake in the market is big enough to cover that in the long run, and says to throw anyone who offers it out of your office. He'd probably leave private equity and venture capital out, because he thinks they score close to one with shares. A few hedge funds and some corners of property may truly differ. His other advice: be honest about when you might need the money, and distrust old tables, since many rest on estimated prices. Yale's early star was David Swensen; the June 2025 sale is on his slide.",
+   "clip": {
+    "video_id": "iF_kZlmEj3o",
+    "start": 578,
+    "end": 687,
+    "title": "Session 41 (of 42): The Promise and Peril of Alternatives!"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "What was promised, and what arrived",
+   "text": "The pitch came with a chart. Big investors with very little in alternatives got about half a point of gain for each point of risk. Those with a lot got a full point. Then one study checked before and after. Investors who added hedge funds ended up almost exactly where they'd started.",
+   "clip": {
+    "video_id": "iF_kZlmEj3o",
+    "start": 114,
+    "end": 224,
+    "title": "Session 41 (of 42): The Promise and Peril of Alternatives!"
+   }
+  },
+  {
+   "title": "In a crisis, everything moves together",
+   "text": "Two investments can go their separate ways for years. Then comes a crash, everyone needs cash, and both drop at once. Prof. Damodaran points to 2008 and 2020. So an average over many calm years can fool you. What you want to know is how they behaved in the bad ones.",
+   "clip": {
+    "video_id": "iF_kZlmEj3o",
+    "start": 356,
+    "end": 392,
+    "title": "Session 41 (of 42): The Promise and Peril of Alternatives!"
+   }
+  },
+  {
+   "title": "Where did the easy gains go?",
+   "text": "Early on, a few clever managers had these markets almost to themselves. Then everyone wanted in. More money chased the same deals, and the extra gains shrank. Prof. Damodaran now thinks the average manager here is no better than one who picks ordinary shares. The very best do tend to stay good, though, more than elsewhere.",
+   "clip": {
+    "video_id": "iF_kZlmEj3o",
+    "start": 458,
+    "end": 520,
+    "title": "Session 41 (of 42): The Promise and Peril of Alternatives!"
+   }
+  },
+  {
+   "title": "He'd still keep the door open",
+   "text": "Some things that used to be locked away can now be bought in small slices, and sold any day. So Prof. Damodaran wouldn't shut alternatives out. Know they exist, look at what you'd gain and risk, and ask one question. It might make sense for everybody else. Does it make sense for you?",
+   "clip": {
+    "video_id": "iF_kZlmEj3o",
+    "start": 689,
+    "end": 719,
+    "title": "Session 41 (of 42): The Promise and Peril of Alternatives!"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A forest fund is priced every January. In March, shares crash. In April, the fund says it has lost nothing. What do you know?",
+   "choices": [
+    {
+     "text": "Forests are safe when shares crash.",
+     "reply": "They might be. This number can't show it, though, because it was set two months before the crash.",
+     "correct": false
+    },
+    {
+     "text": "Nothing yet. That price is older than the crash.",
+     "reply": "Right. January's number can't know about March. Wait for the next one, or find out what forests have really sold for since.",
+     "correct": true
+    },
+    {
+     "text": "The fund is lying to its investors.",
+     "reply": "Probably not. It's giving its latest price, and its latest price is from January. Prof. Damodaran makes the same point: slow isn't the same as dishonest.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Big investors bought some funds because they seemed to ignore shares. Then it turned out they didn't. What could have fooled people?",
+   "choices": [
+    {
+     "text": "The funds charged very high yearly fees.",
+     "reply": "High fees hurt what you earn. They don't hide how closely a fund follows shares.",
+     "correct": false
+    },
+    {
+     "text": "The funds' prices were estimates, made months late.",
+     "reply": "Right. When prices arrive late, the fund and the stock market seem to have nothing to do with each other. Use real sale prices, and the link shows up.",
+     "correct": true
+    },
+    {
+     "text": "The funds were run by very clever people.",
+     "reply": "That may be why people trusted them. But cleverness doesn't make a falling price look calm. A late price does.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "A fund locks up your savings for five years. \"That's fine, I won't need them,\" you say. When are you most likely to be wrong?",
+   "choices": [
+    {
+     "text": "At the end, when the lock comes off",
+     "reply": "By then you can have it back. What hurts is needing it in year two or three, while the door's still shut.",
+     "correct": false
+    },
+    {
+     "text": "In a boom, when there's more to buy",
+     "reply": "You might wish you had it. But missing a chance to spend is different from needing money for rent, and in a boom your job is usually safe.",
+     "correct": false
+    },
+    {
+     "text": "In a crisis, when work dries up too",
+     "reply": "Right. Trouble tends to arrive together. The year you need cash is often the year nobody wants to buy what you own.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Three funds say they have nothing to do with shares. Which one has given you real proof?",
+   "choices": [
+    {
+     "text": "\"We own forests, and trees don't read the news.\"",
+     "reply": "Trees don't panic. The people who own them can, and in a crash they may all need cash in the same week.",
+     "correct": false
+    },
+    {
+     "text": "\"Our own estimates never moved in the last crash.\"",
+     "reply": "It sounds calm. But an estimate can stay still because nobody updated it. Ask what the things really sold for.",
+     "correct": false
+    },
+    {
+     "text": "\"What we own sold for more during the last crash.\"",
+     "reply": "Right. Those are real sales, on the worst days. That's hard to fake and hard to get wrong.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "You own shares, and you're looking for one more thing to put beside them. Which offer deserves a closer look?",
+   "choices": [
+    {
+     "text": "A cheap fund that moves up and down with shares",
+     "reply": "Cheap is good. But you own shares already, so this gives you more of the same.",
+     "correct": false
+    },
+    {
+     "text": "A costly fund that really moves differently from shares",
+     "reply": "Being different is the rare part, so it's tempting. But the fees could eat everything you gain from it.",
+     "correct": false
+    },
+    {
+     "text": "A cheap fund that really moves differently from shares",
+     "reply": "Right. You want something different, and you want to keep what it earns. Most offers give you one of the two.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  }
+ ]
+}

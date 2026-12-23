@@ -1,0 +1,533 @@
+{
+ "session_id": "session.3_10_inflation",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Gas is up 25%. Is that inflation?",
+   "concept_ids": [
+    "concept.inflation_real_vs_nominal"
+   ],
+   "opening": [
+    "Gas jumps 25%, and everyone at the pump is grumbling about inflation. But food got 15% cheaper, and you buy food too. Are you really paying more?",
+    "Add up everything you buy. **Inflation** means the whole basket costs more, so your money buys less than it did. One price going up may not do that. It depends on how much of your money goes to gas, so try a few baskets."
+   ],
+   "simpler": "Your team's striker scored twice as often this season, and everyone else got worse. Did the team get better? If nearly every ball goes to her, yes. If hardly any do, no. One player can't tell you. You have to look at the whole team.",
+   "scene": {
+    "title": "The same shopping, last year and this year",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "gas",
+      "label": "Out of every $100, you spend on gas",
+      "min": 0.0,
+      "max": 100.0,
+      "step": 1.0,
+      "start": 60.0,
+      "fmt": "$",
+      "stops": [
+       0.0,
+       20.0,
+       40.0,
+       60.0,
+       80.0,
+       100.0
+      ]
+     }
+    ],
+    "values": [
+     {
+      "id": "bill",
+      "formula": "gas*1.25+(100-gas)*0.85"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "Last year",
+       "parts": [
+        {
+         "label": "Gas",
+         "value": "gas",
+         "tone": "amber"
+        },
+        {
+         "label": "Food",
+         "value": "100-gas",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "This year",
+       "parts": [
+        {
+         "label": "Gas",
+         "value": "gas*1.25",
+         "tone": "amber"
+        },
+        {
+         "label": "Food",
+         "value": "(100-gas)*0.85",
+         "tone": "blue"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "gas==0",
+      "text": "You don't drive at all. **Your shopping is 15% cheaper**, and you wonder what the fuss is about."
+     },
+     {
+      "when": "gas==20",
+      "text": "**Gas is up 25%, and your shopping got cheaper.** One price isn't inflation."
+     },
+     {
+      "when": "gas==40",
+      "text": "Gas is up and food is down. **The same shopping costs about the same**, $101."
+     },
+     {
+      "when": "gas==60",
+      "text": "You're on the road all day. **The same shopping now costs $109**, and it feels like inflation."
+     },
+     {
+      "when": "gas==80",
+      "text": "The same shopping costs $117. **You almost live in your truck**, so you feel every cent of it."
+     },
+     {
+      "text": "You buy nothing but gas. **Your prices are up 25%**, while your neighbor's may be down."
+     }
+    ],
+    "task": {
+     "text": "Find a basket that got cheaper, even though gas went up.",
+     "done": "bill<100"
+    }
+   },
+   "question": {
+    "prompt": "Coffee doubles in price. Nothing else you buy changes much, and the news says inflation is 2%. How can both be true?",
+    "choices": [
+     {
+      "text": "Coffee isn't counted in inflation.",
+      "reply": "It is counted, with everything else in the basket. It counts for little because people spend little on it.",
+      "correct": false
+     },
+     {
+      "text": "The news is hiding the real number.",
+      "reply": "Official numbers can be off, and Prof. Damodaran says some governments like them low. Nobody needs a trick here, though. One price can double while the whole basket hardly moves.",
+      "correct": false
+     },
+     {
+      "text": "Coffee is a small part of what people buy.",
+      "reply": "Right. One price can double and hardly move the whole basket. If coffee is $1 out of every $100, doubling it adds one dollar.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can tell one price going up from everything going up.",
+   "notes": "His prices: gas up 25%, food down 15%. A basket of only two things is ours, to keep the numbers small. This year's bill = gas x 1.25 + food x 0.85, so the two years match when gas is $37.50 of every $100. His words: relative inflation is how things are priced against each other, general inflation is how much less you can buy overall. In real life a government agency picks one basket for everybody, with rent, food, gas and much more. That's the consumer price index, or CPI. Your own basket is different, which is why the official number may not feel like yours.",
+   "clip": {
+    "video_id": "4UKaQpe1Yfs",
+    "start": 26,
+    "end": 67,
+    "title": "Session 10: Inflation, the Hidden Tax"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "You can make 15% in a year and end up poorer",
+   "concept_ids": [
+    "concept.inflation_real_vs_nominal"
+   ],
+   "opening": [
+    "Your savings grew 15% this year. You had $1,000, and now you have $1,150. Before you celebrate, go shopping.",
+    "Say prices rose 30%. The shopping that cost $1,000 last year now costs $1,300, and you can't pay for it. The growth your account shows is your **nominal return**. How much more you can buy is your **real return**. Raise the prices slowly, and see where you stop getting richer."
+   ],
+   "simpler": "The cookie box used to say 20. Now it says 23 in big letters, and you feel lucky. But each cookie is a lot smaller. You eat the whole box, and you're still hungry. The number on the box went up. What's in your stomach went down.",
+   "scene": {
+    "title": "A year ago, each of these was $1,000",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "prices",
+      "label": "How much prices rose this year",
+      "min": 0.0,
+      "max": 0.4,
+      "step": 0.01,
+      "start": 0.02,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "real",
+      "formula": "1.15/(1+prices)-1"
+     },
+     {
+      "id": "gap",
+      "formula": "1150-1000*(1+prices)"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Your savings",
+       "value": "1150",
+       "tone": "blue"
+      },
+      {
+       "label": "The same shopping",
+       "value": "1000*(1+prices)",
+       "tone": "red"
+      }
+     ],
+     "fmt": "$",
+     "line": {
+      "value": "1000",
+      "label": "A year ago"
+     },
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "prices==0",
+      "text": "Prices stood still. Do the same shopping, and $150 is left. **All of your 15% is real.**"
+     },
+     {
+      "when": "prices==15%",
+      "text": "**Your 15% bought you nothing.** The shopping went up as fast as your savings did."
+     },
+     {
+      "when": "prices<15%",
+      "text": "Do the same shopping, and {gap|$} is left. Your account says 15%, but **your real return is {real|%}**."
+     },
+     {
+      "when": "prices>=38%",
+      "text": "Your account says it was a great year. **You can buy {0-real|%} less than before it.**"
+     },
+     {
+      "text": "You have more money than last year, and you're {0-gap|$} short of the same shopping. **Your real return is {real|%}.**"
+     }
+    ],
+    "task": {
+     "text": "Find where your 15% buys you nothing extra.",
+     "done": "prices==15%"
+    }
+   },
+   "question": {
+    "prompt": "Lena's pay goes up 10%, in a country where prices rise 12%. Tom's goes up 2%, where prices don't rise at all. Who can buy more than last year?",
+    "choices": [
+     {
+      "text": "Only Tom",
+      "reply": "Right. Every extra dollar of Tom's is real. Lena's raise sounds better, but it didn't keep up with her prices.",
+      "correct": true
+     },
+     {
+      "text": "Only Lena",
+      "reply": "Hers is the bigger raise, and that's what most people look at. Now take her shopping. Everything costs 12% more, and she has 10% more to spend.",
+      "correct": false
+     },
+     {
+      "text": "Both of them",
+      "reply": "Both have more money than last year. But Lena's prices went up more than her pay did, so she comes home with less.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell what your account says from what your money can really buy.",
+   "notes": "His example: a 15% return feels great when inflation is 1 or 2%; at 30% you're left behind. The $1,000 is ours. The real return is 1.15 / (1 + inflation) - 1: 12.7% at 2%, nothing at 15%, -11.5% at 30%. With 5% inflation, his test question: 1.15 / 1.05 - 1 = 9.5%. The quick way is to subtract, 15% - 5% = 10%, and it's close when both numbers are small. The slider uses the exact one. His point: we live in a nominal world. Pay, taxes and brokerage accounts all come in plain dollars, so you have to do this step yourself. If they ask whether inflation is always bad for them: someone who owes a fixed amount gains, because they pay back dollars that buy less.",
+   "clip": {
+    "video_id": "4UKaQpe1Yfs",
+    "start": 495,
+    "end": 551,
+    "title": "Session 10: Inflation, the Hidden Tax"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Prices rise 3% a year. Is that worth worrying about?",
+   "concept_ids": [
+    "concept.inflation_real_vs_nominal",
+    "concept.discounting_compounding"
+   ],
+   "opening": [
+    "Someone puts $100 into American shares in 1928 and forgets about it. Ninety-one years later, by Prof. Damodaran's count, it's $502,417. Then a cousin asks what it'll buy.",
+    "Prices rose about 3% a year. In one year, that's easy to miss. But each year takes its bite out of everything that's left, and nobody sends a bill. Prof. Damodaran calls it the hidden tax. How long before half of every $100 is gone?"
+   ],
+   "simpler": "Brambles creep into your vegetable patch and take three steps out of every hundred each year. The first year, you shrug. After 24 years, half the patch is gone. You never saw it happen, and you can't name the day you lost it.",
+   "scene": {
+    "title": "Every $100 in the account, when prices rise 3% a year",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "n",
+      "label": "How long you leave it there",
+      "min": 1.0,
+      "max": 91.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "yr",
+      "stops": [
+       1.0,
+       2.0,
+       3.0,
+       5.0,
+       7.0,
+       10.0,
+       13.0,
+       16.0,
+       20.0,
+       24.0,
+       30.0,
+       35.0,
+       40.0,
+       50.0,
+       60.0,
+       70.0,
+       80.0,
+       91.0
+      ]
+     }
+    ],
+    "values": [
+     {
+      "id": "keep",
+      "formula": "100*(33953.22/502417.21)^(n/91)"
+     }
+    ],
+    "view": {
+     "kind": "people",
+     "total": 100,
+     "groups": [
+      {
+       "label": "left",
+       "count": "keep",
+       "tone": "blue"
+      },
+      {
+       "label": "lost to rising prices",
+       "count": "100-keep",
+       "tone": "red"
+      }
+     ],
+     "icon": "coin"
+    },
+    "say": [
+     {
+      "when": "n==1",
+      "text": "After a year, $100 buys what $97 did. **You'd hardly notice.**"
+     },
+     {
+      "when": "n<24",
+      "text": "After {n|yr}, $100 buys what {keep|$} used to. **Your account never shows it**, because the number doesn't fall."
+     },
+     {
+      "when": "n==24",
+      "text": "**Half of it is gone, about 3% at a time.** What cost $100 now costs {10000/keep|$}."
+     },
+     {
+      "when": "n<91",
+      "text": "What cost $100 at the start now costs {10000/keep|$}. **Every $100 buys what {keep|$} did.**"
+     },
+     {
+      "text": "The account says $502,417. **It buys what $33,953 bought in 1928.** Rising prices took the rest."
+     }
+    ],
+    "task": {
+     "text": "Find when half of every $100 is gone.",
+     "done": "n>=24"
+    }
+   },
+   "question": {
+    "prompt": "A family buries $1,000 in the garden. With prices rising 3% a year, it buys half as much after 24 years. They dig it up after 48. What does it buy?",
+    "choices": [
+     {
+      "text": "Next to nothing",
+      "reply": "Half and half sounds like all of it. But the second half comes out of what's left, and half of a half is a quarter.",
+      "correct": false
+     },
+     {
+      "text": "Half, the same as after 24",
+      "reply": "It was half after 24 years. Prices kept rising for another 24, so it kept shrinking in the ground.",
+      "correct": false
+     },
+     {
+      "text": "About a quarter of what it did",
+      "reply": "Right. Half is gone after 24 years. The next 24 take half of what's left, so about a quarter remains.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can explain how a small yearly rise in prices adds up to a huge loss.",
+   "notes": "His count, end of 1928 to end of 2019: $100 in US stocks became $502,417, or $33,953 once inflation is taken out. That's 9.8% a year before inflation and 6.6% after, so prices rose 3.0% a year on average. The coins use that average pace every year; real years jumped around, and the 1970s were far worse. $33,953 / $502,417 = 6.8%, so about 93 of every 100 dollars went to inflation. Half is gone after 24 years: 1 / 1.03^24 = 49%. If they ask whether stocks were a bad idea: no, the $100 still buys 340 times as much. Cash in a drawer would buy only 7% of what it did.",
+   "clip": {
+    "video_id": "4UKaQpe1Yfs",
+    "start": 709,
+    "end": 785,
+    "title": "Session 10: Inflation, the Hidden Tax"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "What makes prices rise?",
+   "text": "Prof. Damodaran names three things that push prices up. Governments spend money they don't have. The economy grows so fast that shops can't keep up. Or too much money gets printed. When prices run completely out of control, he says, it's almost always the printing. That's up to the central bank, which looks after a country's money.",
+   "clip": {
+    "video_id": "4UKaQpe1Yfs",
+    "start": 387,
+    "end": 494,
+    "title": "Session 10: Inflation, the Hidden Tax"
+   }
+  },
+  {
+   "title": "Can you trust the official number?",
+   "text": "Someone has to choose the basket, and people keep changing what they buy. In the 1970s gas soared and drivers cut back. The basket still counted the old amount, so inflation looked higher than it was. That's an honest mistake. In some countries the government does the counting, and it likes a low number.",
+   "clip": {
+    "video_id": "4UKaQpe1Yfs",
+    "start": 200,
+    "end": 338,
+    "title": "Session 10: Inflation, the Hidden Tax"
+   }
+  },
+  {
+   "title": "The quick way and the exact way",
+   "text": "In a hurry, subtract. A 15% return with 5% inflation is about 10% real. To be exact, divide 1.15 by 1.05, and you get 9.5%. The gap comes from prices rising on your gains as well. When both numbers are small, it hardly matters. When prices run fast, do it properly.",
+   "clip": {
+    "video_id": "4UKaQpe1Yfs",
+    "start": 551,
+    "end": 645,
+    "title": "Session 10: Inflation, the Hidden Tax"
+   }
+  },
+  {
+   "title": "Is that company really growing 10%?",
+   "text": "Growth can fool you the same way. A company that says it'll grow 10% a year is counting plain dollars. If prices rise 2% a year, it's really growing a little under 8%. It's a good question for any forecast you're shown: is that with inflation, or without?",
+   "clip": {
+    "video_id": "4UKaQpe1Yfs",
+    "start": 839,
+    "end": 876,
+    "title": "Session 10: Inflation, the Hidden Tax"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Rents rise 10%. Every other price stays the same. Nora owns her home and has paid it off. Omar rents his. Whose shopping basket got more expensive?",
+   "choices": [
+    {
+     "text": "Only Omar's",
+     "reply": "Right. The same prices can be inflation for one person and nothing for another. It depends on what's in the basket.",
+     "correct": true
+    },
+    {
+     "text": "Both of theirs",
+     "reply": "One number on the news covers both of them. But Nora doesn't buy any rent, so everything she does buy costs the same as before.",
+     "correct": false
+    },
+    {
+     "text": "Neither. It's one price going up.",
+     "reply": "It is only one price, and that's a good instinct. But rent can be a big part of what someone spends, so Omar's whole basket costs more.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Overnight, every price in a country doubles. So does all pay, everything saved and everything owed. Who's better off in the morning?",
+   "choices": [
+    {
+     "text": "Everybody. They have twice as much.",
+     "reply": "They have twice the dollars. Then they go shopping, and everything costs twice as much too.",
+     "correct": false
+    },
+    {
+     "text": "Nobody. It all buys the same.",
+     "reply": "Right. Every number is twice as big, and nothing has changed. That's why you ask what money buys, not how much of it there is.",
+     "correct": true
+    },
+    {
+     "text": "People who had big savings",
+     "reply": "Their savings doubled, and so did the price of everything they might buy with them. They're exactly where they were.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "One fund made 6% in a year when prices rose 1%. Another made 12% in a year when prices rose 10%. Which did more for the people who owned it?",
+   "choices": [
+    {
+     "text": "The one that made 12%",
+     "reply": "It has the bigger number. But its owners found that everything cost 10% more, so they gained only about 2%.",
+     "correct": false
+    },
+    {
+     "text": "They did about the same",
+     "reply": "Take the rise in prices off each. One leaves about 5%, the other about 2%.",
+     "correct": false
+    },
+    {
+     "text": "The one that made 6%",
+     "reply": "Right. Its owners could buy about 5% more than before. The other one's could buy about 2% more, for all its big number.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Your neighbor paid $50,000 for a house 30 years ago. You've paid $200,000 for one like it. Prices in general are now a bit more than three times what they were. How much more did you pay, really?",
+   "choices": [
+    {
+     "text": "Four times as much",
+     "reply": "That compares dollars from two different times. Each of his bought about three times what one of yours does.",
+     "correct": false
+    },
+    {
+     "text": "About a quarter more",
+     "reply": "Right. In today's prices, his $50,000 is about $160,000. You did pay more, but nowhere near four times as much.",
+     "correct": true
+    },
+    {
+     "text": "Less than he did",
+     "reply": "You'd have paid less if your price were under three times his. Yours is four times, so you still paid somewhat more.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "A pension pays $2,000 a month for life and never goes up. Prices rise about 3% a year. What will it feel like after 24 years?",
+   "choices": [
+    {
+     "text": "Like $1,940 a month today",
+     "reply": "That's 3% off once. Prices rise again the next year, and the year after that, for 24 years.",
+     "correct": false
+    },
+    {
+     "text": "Like $2,000 a month today",
+     "reply": "The check will say $2,000. But what costs $1,000 today will cost about $2,000 by then.",
+     "correct": false
+    },
+    {
+     "text": "Like $1,000 a month today",
+     "reply": "Right. At 3% a year, money loses about half of what it buys in 24 years. The check looks the same, and the shopping bag is half as full.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

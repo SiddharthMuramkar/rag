@@ -1,0 +1,544 @@
+{
+ "session_id": "session.7_13_valuing_declining_distressed",
+ "steps": [
+  {
+   "step": 1,
+   "title": "This garage makes a profit. Why would you sell it?",
+   "concept_ids": [
+    "concept.life_cycle_valuation_and_aging",
+    "concept.excess_return_spread"
+   ],
+   "opening": [
+    "Your family owns ten parking garages, and every year fewer people drive downtown. Three garages lose money, three make a little, and four do well. \"Never sell anything that makes a profit,\" says your uncle. Is he right?",
+    "The land under each would sell for $2 million. That money could earn $200,000 a year elsewhere.",
+    "Selling off parts of a business is called **divesting**. Sell them one by one, worst first. Where would you stop?"
+   ],
+   "simpler": "Every Saturday you walk a neighbor's dog for three hours and get $6. Then the grocery store downstairs offers you $45 for the same three hours. The dog still pays. But stay with the dog and you're $39 behind every week. Your Saturday is worth more somewhere else.",
+   "scene": {
+    "title": "Ten parking garages. How many should you sell?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "sold",
+      "label": "Garages sold",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "v",
+      "formula": "[17.5, 22.5, 26.0, 28.5, 30.3, 31.8, 33.0, 32.0, 29.5, 25.5, 20.0]"
+     },
+     {
+      "id": "made",
+      "formula": "at([-300000, -150000, -50000, 20000, 50000, 80000, 300000, 450000, 600000, 750000],sold-1)"
+     },
+     {
+      "id": "worth",
+      "formula": "1e6*at(v,sold)"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Garages sold, worst first",
+      "lo": "0",
+      "hi": "10",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Dollars",
+      "lo": "0",
+      "hi": "40000000.0",
+      "fmt": "$big"
+     },
+     "lines": [
+      {
+       "label": "What it's worth",
+       "y": "1e6*(at(v,floor(x))+(x-floor(x))*(at(v,floor(x)+1)-at(v,floor(x))))",
+       "tone": "blue",
+       "dashed": false,
+       "fill": true
+      },
+      {
+       "label": "Sales a year",
+       "y": "1.5e6*(10-x)",
+       "tone": "slate",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "sold",
+       "line": 0,
+       "label": "{worth|$bigs}"
+      }
+     ],
+     "zones": [],
+     "drag": "sold"
+    },
+    "say": [
+     {
+      "when": "sold==0",
+      "text": "All ten are open and make $1.75 million a year. That makes the company worth about ten times as much: **$17.5 million**."
+     },
+     {
+      "when": "sold<=3",
+      "text": "That one lost {0-made|$} a year, so selling it was easy. With the money from its land, you're at **{worth|$big}**."
+     },
+     {
+      "when": "sold<=5",
+      "text": "That one **made {made|$}** a year. Its land can earn $200,000. So selling helps, and you're up to {worth|$big}."
+     },
+     {
+      "when": "sold==6",
+      "text": "The best size: **$33 million**. Half of the six you sold were making money. Their land can make more."
+     },
+     {
+      "when": "sold<=9",
+      "text": "Too far. That one made {made|$} a year, more than its land can earn. You're down to **{worth|$big}**."
+     },
+     {
+      "text": "All ten are sold. The land alone brought in **$20 million**, and even that beats running them all."
+     }
+    ],
+    "task": {
+     "text": "Sell garages until the company is worth the most.",
+     "done": "sold==6"
+    }
+   },
+   "question": {
+    "prompt": "One shop in a laundry chain makes $10,000 a year. Its building would sell for $500,000. \"It makes a profit, so it stays open,\" says the boss. What do you tell her?",
+    "choices": [
+     {
+      "text": "Keep it. You should only close shops that lose money.",
+      "reply": "That's your uncle's rule, and it feels safe. Look at the fourth, fifth and sixth garages. They made money too, and selling them still left the family better off.",
+      "correct": false
+     },
+     {
+      "text": "Sell it. $500,000 can earn far more than $10,000.",
+      "reply": "Right. At 5% a year, that money would bring in $25,000 without washing a single shirt. A shop can make a profit and still be the wrong place for the money.",
+      "correct": true
+     },
+     {
+      "text": "Keep it. A smaller chain is worth less.",
+      "reply": "Its sales would be smaller. But what it's worth depends on what each shop earns for the money tied up in it. Sell a few garages and watch the two lines part.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell when part of a business should be sold, even though it makes a profit.",
+   "notes": "The garages are invented. Yearly profits, worst to best: -$300,000, -150,000, -50,000, 20,000, 50,000, 80,000, 300,000, 450,000, 600,000, 750,000. A garage is worth ten times its profit (money costs 10%). Its land sells for $2 million, so any garage making under $200,000 is better sold. Your uncle's rule stops at three sold and $28.5 million. His own way to put it: shrink in a sensible way, by selling or closing what earns less than its money costs, and getting the money back. He says people feel almost programmed to expect growth, and have to get used to growth below zero. A company that keeps investing in a dying business loses value as it grows. Two sensible endings: a smaller company that survives, or selling everything (liquidation).",
+   "clip": {
+    "video_id": "mpx-__Trhak",
+    "start": 167,
+    "end": 223,
+    "title": "Chapter/Session 13: Valuing and Pricing Declining Firms"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "A company is shrinking. What does its boss do?",
+   "concept_ids": [
+    "concept.life_cycle_valuation_and_aging"
+   ],
+   "opening": [
+    "A company runs 100 travel agencies, and people now book their own trips. Sales have dropped five years in a row. What's the company worth? That depends on how the boss takes it.",
+    "Prof. Damodaran sees four kinds. One pretends it's a rough patch. One panics and tries everything. One accepts it, and shrinks the company on purpose. One turns it into something new. Meet all four, and look at what the owners get."
+   ],
+   "simpler": "The bus route has been canceled. Dan waits at the stop anyway. Eve runs from stop to stop in the rain. Faye starts walking, and she's home in an hour. Gus looks for a stranger with a car. He might be home first, or not at all.",
+   "scene": {
+    "title": "100 travel agencies are losing customers. What now?",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "boss",
+      "label": "How does the boss react?",
+      "options": [
+       {
+        "value": "pretend",
+        "label": "Pretend"
+       },
+       {
+        "value": "panic",
+        "label": "Panic"
+       },
+       {
+        "value": "shrink",
+        "label": "Shrink"
+       },
+       {
+        "value": "flop",
+        "label": "Reinvent: it flops"
+       },
+       {
+        "value": "works",
+        "label": "Reinvent: it works"
+       }
+      ],
+      "start": "pretend"
+     }
+    ],
+    "values": [
+     {
+      "id": "cash",
+      "formula": "pick(boss,\"pretend\",[-2, -4, -6, -8, -10, -12],\"panic\",[-20, 6, -15, 5, -12, 3],\"shrink\",[10, 9, 8, 8, 7, 7],\"flop\",[-12, -10, -8, -9, -7, -8],\"works\",[-12, -10, -4, 12, 32, 45])"
+     }
+    ],
+    "view": {
+     "kind": "timeline",
+     "count": "6",
+     "first": 1,
+     "value": "1e6*at(cash,i-1)",
+     "tone": "auto",
+     "fmt": "$big",
+     "unit": "Year",
+     "total_label": "What the owners get in six years"
+    },
+    "say": [
+     {
+      "when": "boss==\"pretend\"",
+      "text": "This boss keeps opening agencies that fewer people visit. **Every year costs more than the last.**"
+     },
+     {
+      "when": "boss==\"panic\"",
+      "text": "A café chain, then an app, then a new plan. The good years are small, and **the bills are huge**."
+     },
+     {
+      "when": "boss==\"shrink\"",
+      "text": "This boss closes the worst branches and stops spending. It's the dullest plan, and **it pays every year**."
+     },
+     {
+      "when": "boss==\"flop\"",
+      "text": "Prof. Damodaran says most tries end like this. The new idea never sells, and **$54 million is gone**."
+     },
+     {
+      "text": "Now and then it works, and **nothing beats it**. People remember this one and forget the rest."
+     }
+    ],
+    "task": {
+     "text": "Find the boss whose plan pays every single year.",
+     "done": "boss==\"shrink\""
+    }
+   },
+   "question": {
+    "prompt": "Two shrinking store chains. Ava, who runs one, says, \"In five years we'll be bigger than ever.\" Karl, who runs the other, says, \"We'll be half the size, and we'll owe nothing.\" Which plan is less likely to waste money?",
+    "choices": [
+     {
+      "text": "Karl's. It fits the company he's got.",
+      "reply": "Right. Fewer stores need less money, so there's some to hand back or pay off debts. It won't make him famous. Prof. Damodaran calls this rare, and healthy.",
+      "correct": true
+     },
+     {
+      "text": "Neither. A shrinking company is worth nothing.",
+      "reply": "Shrinking isn't the same as worthless. In the picture, the boss who shrank the company sent its owners money every year.",
+      "correct": false
+     },
+     {
+      "text": "Ava's. A company needs a boss who aims high.",
+      "reply": "Aiming high can work. It's also what every boss in trouble likes to say. Her customers are leaving, and growing anyway means paying for stores that fewer people visit.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can listen to the boss of a shrinking company and tell which of four plans you're hearing.",
+   "notes": "His names: denial, desperation, acceptance, reinvention. He says denial is probably the most common and gives the lowest value; with desperation it's anyone's guess, and often only bankers and consultants get rich; acceptance can leave a smaller, healthy company; reinvention can multiply the value, but the odds are against it. The company and its numbers are invented ($ millions a year). Pretend: -2, -4, -6, -8, -10, -12, total -42. Panic: -20, 6, -15, 5, -12, 3, total -33. Shrink: 10, 9, 8, 8, 7, 7, total 49. Reinvent, and it flops: -12, -10, -8, -9, -7, -8, total -54. Reinvent, and it works: -12, -10, -4, 12, 32, 45, total 63. What can change a boss's mind: a new board, a new CEO, or an investor who buys in and complains.",
+   "clip": {
+    "video_id": "mpx-__Trhak",
+    "start": 720,
+    "end": 803,
+    "title": "Chapter/Session 13: Valuing and Pricing Declining Firms"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "If Bed Bath & Beyond slips 10%, who loses most?",
+   "concept_ids": [
+    "concept.life_cycle_valuation_and_aging",
+    "concept.debt_vs_equity"
+   ],
+   "opening": [
+    "Bed Bath & Beyond ran stores across America until shoppers went online. By 2022 it was losing money. A share cost $8.79, and people were still buying.",
+    "The whole business was priced at about $3.9 billion. But $3.2 billion of that was owed to lenders and landlords, who get paid first. A company that might fail to pay them is in **distress**. Make it worth a little less, and watch the owners."
+   ],
+   "simpler": "You buy an old van for $2,000. $400 of that is yours, and $1,600 is your aunt's. A week later it gets a dent, and now it would sell for $1,600. The van lost a fifth of its value. You lost everything, because your aunt still gets her $1,600.",
+   "scene": {
+    "title": "Bed Bath & Beyond in 2022: who gets what?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "slip",
+      "label": "The business is worth less by",
+      "min": 0.0,
+      "max": 0.25,
+      "step": 0.01,
+      "start": 0.0,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "whole",
+      "formula": "3.9e9*(1-slip)"
+     },
+     {
+      "id": "own",
+      "formula": "max(whole-3.2e9,0)"
+     },
+     {
+      "id": "lost",
+      "formula": "if(own>0,min(1-own/700e6,0.99),1)"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "The whole business",
+       "parts": [
+        {
+         "label": "What it's worth",
+         "value": "whole",
+         "tone": "slate"
+        }
+       ]
+      },
+      {
+       "label": "Who gets it",
+       "parts": [
+        {
+         "label": "The owners",
+         "value": "own",
+         "tone": "blue"
+        },
+        {
+         "label": "Lenders, landlords",
+         "value": "whole-own",
+         "tone": "amber"
+        }
+       ]
+      }
+     ],
+     "fmt": "$big",
+     "show_total": true,
+     "balance": true
+    },
+    "say": [
+     {
+      "when": "slip==0",
+      "text": "Most of it belongs to lenders and landlords. What's left for the owners is **$8.79 a share**, the price in 2022."
+     },
+     {
+      "when": "slip>0.115 and slip<0.125",
+      "text": "Prof. Damodaran landed about here, near **$3 a share**. The business is down {slip|%}, and the owners are down {lost|%}."
+     },
+     {
+      "when": "slip>0.195",
+      "text": "Now it's worth less than it owes. The owners have nothing, and the lenders are **{3.2e9-whole|$big} short** too."
+     },
+     {
+      "when": "slip>0.185",
+      "text": "The business lost less than a fifth of its value. **Its owners lost everything.**"
+     },
+     {
+      "text": "The business is down {slip|%}. The owners are down **{lost|%}**, to {own/79.636e6|$2} a share."
+     }
+    ],
+    "task": {
+     "text": "Shrink the business until its owners have nothing left.",
+     "done": "own<1e6"
+    }
+   },
+   "question": {
+    "prompt": "Two shoe chains are each worth $100 million. Fern owes nothing. Moss owes $80 million. Bad news makes both businesses worth a tenth less. What happens to the owners?",
+    "choices": [
+     {
+      "text": "Fern's lose a tenth. Moss's lose half.",
+      "reply": "Right. Moss owed $80 million of its $100 million, so its owners had $20 million. A tenth of the business is $10 million, and all of it comes out of their part. Debt makes a small slip feel like a big fall.",
+      "correct": true
+     },
+     {
+      "text": "Both lose a tenth of what they had.",
+      "reply": "Both businesses did. But Moss's lenders are still owed $80 million, so they lose nothing. All of the loss lands on Moss's owners. Slide the picture to 10% and look.",
+      "correct": false
+     },
+     {
+      "text": "Moss's lose a tenth, and so do its lenders.",
+      "reply": "Sharing it out would seem fair. Lenders agreed to a fixed amount, though, so they come first. The owners take the loss until their part is gone.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can work out how much of a business is its owners', and what a small slip would do to them.",
+   "notes": "His slide 19, $ millions: shares 698, whole business 3,867 (shares plus debt, less cash), so 3,169 is owed. The picture uses 3.9 and 3.2 billion. He counts store leases as debt. The owners' part is gone at 18% less. His own value is $3.23 a share (the captions garble it), about 11% less for the business. His story: sales fall 10%, then 5% a year for four years, it closes the worst stores, ends up keeping 5.5% of sales like other American stores, and has a 24% chance of failing, from its B1 rating. Why did anyone pay $8.79? They saw a comeback he didn't, he says, or they were wrong.",
+   "clip": {
+    "video_id": "mpx-__Trhak",
+    "start": 1009,
+    "end": 1137,
+    "title": "Chapter/Session 13: Valuing and Pricing Declining Firms"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Can it come back? Look at its neighbors",
+   "text": "A comeback is easiest when one company is sick and the rest of its trade is healthy. It can copy what works. When every company in the trade is shrinking, they all try the same rescue at once. A boss with a plan often forgets that, and talks as if the others will stand still.",
+   "clip": {
+    "video_id": "mpx-__Trhak",
+    "start": 499,
+    "end": 545,
+    "title": "Chapter/Session 13: Valuing and Pricing Declining Firms"
+   }
+  },
+  {
+   "title": "Half price, for a reason",
+   "text": "In 2022, buying all of Bed Bath & Beyond cost 52 cents for each $1 of its sales. A typical store chain cost 97 cents. That looks like half price. But its sales were expected to fall about 13% a year, and it lost $5 on every $100 it sold. The typical chain kept $8.",
+   "clip": {
+    "video_id": "mpx-__Trhak",
+    "start": 1406,
+    "end": 1458,
+    "title": "Chapter/Session 13: Valuing and Pricing Declining Firms"
+   }
+  },
+  {
+   "title": "Paying the owners while the debt stays put",
+   "text": "Shrinking companies often hand cash back to their owners. That's sensible, since there's little left to build. But if they don't pay down their debts as well, the owners' part gets smaller while the debt stays where it was. A healthy company can slide into trouble that way.",
+   "clip": {
+    "video_id": "mpx-__Trhak",
+    "start": 228,
+    "end": 286,
+    "title": "Chapter/Session 13: Valuing and Pricing Declining Firms"
+   }
+  },
+  {
+   "title": "Some companies don't come apart neatly",
+   "text": "If a company owns five buildings, you can price each one and add them up. Disney is harder. When a film is a hit, the theme parks do better too, so you can't price one without the other. And when lenders are knocking on the door, you sell in a hurry and get less.",
+   "clip": {
+    "video_id": "mpx-__Trhak",
+    "start": 1822,
+    "end": 1880,
+    "title": "Chapter/Session 13: Valuing and Pricing Declining Firms"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A bookshop chain closes 30 of its 100 shops. Its sales fall by a fifth, and its profit goes up. How can that be?",
+   "choices": [
+    {
+     "text": "It must have raised prices in the other 70 shops.",
+     "reply": "It might have. But you don't need that to explain it. If the 30 shops were losing money, closing them lifts profit without touching a price.",
+     "correct": false
+    },
+    {
+     "text": "It can't. Lower sales always mean lower profit.",
+     "reply": "They often go together. But a shop that costs more than it takes in drags profit down, so closing it pushes profit up.",
+     "correct": false
+    },
+    {
+     "text": "Those 30 shops cost more to run than they took in.",
+     "reply": "Right. The sales they brought in are gone, and so are the bigger bills that came with them. Smaller sales and more profit can go together.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "\"Sales fell again,\" says the boss of a toy store chain. \"It's a rough patch. We'll open 20 new stores as planned.\" It's the fifth bad year in a row. What will the new stores most likely do?",
+   "choices": [
+    {
+     "text": "Bring the customers back",
+     "reply": "New stores help when people want more of what you sell. For five years they've wanted less of it.",
+     "correct": false
+    },
+    {
+     "text": "Make no difference, since they were planned anyway",
+     "reply": "A plan can be changed. The money for 20 stores hasn't been spent yet, and that's the part that matters now.",
+     "correct": false
+    },
+    {
+     "text": "Use up cash on places fewer people visit",
+     "reply": "Right. Five bad years is more than a patch. This boss is acting as if the company were still young, and the owners pay for it.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A shrinking shoe company buys a hotel, then a drone maker, and hires its third boss in two years. What are you looking at?",
+   "choices": [
+    {
+     "text": "A company that's trying anything",
+     "reply": "Right. That's panic. Each new idea costs money, and none of them has much to do with what the company is good at.",
+     "correct": true
+    },
+    {
+     "text": "A company turning into something new",
+     "reply": "It does sound new. Turning a company around usually means building one new thing on what it already does well. This one is grabbing at three.",
+     "correct": false
+    },
+    {
+     "text": "A company shrinking on purpose",
+     "reply": "That one would be selling things and spending less. This one is buying.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A shrinking company owes $45 million. A buyer pays $48 million for the whole business. How much do its owners get?",
+   "choices": [
+    {
+     "text": "$3 million",
+     "reply": "Right. The $45 million that's owed gets paid first, and the owners keep what's left. If the buyer had offered $44 million, they'd have gotten nothing.",
+     "correct": true
+    },
+    {
+     "text": "$24 million, half each",
+     "reply": "Splitting it would seem fair. But a debt is a fixed amount, and it's paid in full before the owners get a turn.",
+     "correct": false
+    },
+    {
+     "text": "$48 million",
+     "reply": "That's the price of the whole business. The people it owes money to are paid out of it before the owners see anything.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "If a sick company recovers, its shares will be worth $12. There's a one in four chance that it goes under first, and then they're worth nothing. What's a share worth to you today?",
+   "choices": [
+    {
+     "text": "Nothing. It's too risky to own.",
+     "reply": "It's risky, and you might decide to stay away. But three chances in four of $12 is worth something, at the right price.",
+     "correct": false
+    },
+    {
+     "text": "About $9",
+     "reply": "Right. Three times in four you'd have $12, and once you'd have nothing. Prof. Damodaran gave Bed Bath & Beyond about the same odds of going under.",
+     "correct": true
+    },
+    {
+     "text": "$12",
+     "reply": "That's what it's worth if everything goes well. One time in four, it won't.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

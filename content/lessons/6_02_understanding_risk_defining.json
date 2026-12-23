@@ -1,0 +1,543 @@
+{
+ "session_id": "session.6_02_understanding_risk_defining",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Can you have the good years without the bad ones?",
+   "concept_ids": [
+    "concept.risk_and_diversification",
+    "concept.investment_philosophies"
+   ],
+   "opening": [
+    "A safe account turns your $10,000 into about $10,450 in a year. Shares, small slices of companies, do better on average. In a bad year they could cost you a fifth, or more.",
+    "The Chinese word for crisis is written with two signs. Prof. Damodaran reads them as danger and opportunity, and calls it the best definition of **risk** he's seen. Put more into shares and watch both arrive."
+   ],
+   "simpler": "The valley path is easy, and you've seen the view before. The ridge path has the best view you'll ever get, and a long drop on each side. Everyone looks for a path with the view and no drop. Nobody has found it. So you decide how much drop you can live with.",
+   "scene": {
+    "title": "100 ways next year could go for your $10,000",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "shares",
+      "label": "How much of it you put into shares",
+      "min": 1000.0,
+      "max": 10000.0,
+      "step": 1000.0,
+      "start": 1000.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "red",
+      "formula": "sum(each(i,1,100,if((10450+0.045*shares+0.2*shares*nq((i-0.5)/100))<10000,1,0)))"
+     },
+     {
+      "id": "best",
+      "formula": "round((10450+0.045*shares+0.2*shares*nq(0.995))/100)*100"
+     },
+     {
+      "id": "worst",
+      "formula": "round((10450+0.045*shares+0.2*shares*nq(0.005))/100)*100"
+     }
+    ],
+    "view": {
+     "kind": "dots",
+     "count": 100,
+     "value": "(10450+0.045*shares+0.2*shares*nq((i-0.5)/100))",
+     "axis": {
+      "label": "What you'd have after a year",
+      "lo": "5000",
+      "hi": "17000",
+      "fmt": "$"
+     },
+     "split": "10000",
+     "low_label": "{red|yr} you lose",
+     "high_label": "{100-red|yr} you gain",
+     "low_tone": "red",
+     "high_tone": "green"
+    },
+    "say": [
+     {
+      "when": "shares==1000",
+      "text": "Nearly all of it is in a safe account. Hardly any danger, and even your best year **ends at only {best|$}**."
+     },
+     {
+      "when": "shares==10000",
+      "text": "All in, an average year earns you **$450 more** than the safe account would. The worst one ends near {worst|$}."
+     },
+     {
+      "when": "best>=15000",
+      "text": "Your best year ends near {best|$} and your worst near {worst|$}. **The danger came along with the opportunity.**"
+     },
+     {
+      "text": "Best of the hundred: {best|$}. Worst: {worst|$}. **Both ends stretch at the same time.**"
+     }
+    ],
+    "task": {
+     "text": "Get your best year above $15,000. Then look at your worst.",
+     "done": "best>=15000"
+    }
+   },
+   "question": {
+    "prompt": "An honest bank offers you all the gains that shares make, and promises you'll never lose a cent. It always keeps its word. What's most likely?",
+    "choices": [
+     {
+      "text": "Shares are safer than people say.",
+      "reply": "Look at the red dots. If you're all in, about one year in three loses you money. The promise doesn't change that. It moves the loss from you to the bank, and the bank will want something in return.",
+      "correct": false
+     },
+     {
+      "text": "You'll pay for it some other way.",
+      "reply": "Right. The danger is still there, and now the bank is carrying it. It won't do that for free. Look for a fee, or a limit on what you can gain. Opportunity with the danger taken out has a price.",
+      "correct": true
+     },
+     {
+      "text": "The bank knows which years will be bad.",
+      "reply": "If it did, it wouldn't need your money. Nobody gets to skip the bad years. Slide back to $1,000 in the picture. The bad years go, and the good ones go with them.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can hear a promise of gains without danger, and ask where the danger went.",
+   "notes": "Safe account 4.5% and shares 9%: rounded from 4.58% and 8.91%, his figures for the start of 2025 (lesson 4). Swing of 20%: his figure for American shares in this lecture. The hundred years are spread in a bell shape, and the slider starts with $1,000 in shares. All in shares: average $10,900, worst $5,700, best $16,100, and 33 years end below $10,000. His two rules: no risk, no extra return; and in a market that prices things well, expecting more means risking more. 'We're not bungee jumpers': we take risk because we expect to be paid for it. The signs are his reading; language experts argue about the second one.",
+   "clip": {
+    "video_id": "mTGJz2AUaeY",
+    "start": 28,
+    "end": 105,
+    "title": "Session 2 (of 42): Understanding Risk I: Defining and Measuring Risk"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "The $500 share moves more. Is it the wilder one?",
+   "concept_ids": [
+    "concept.risk_and_diversification"
+   ],
+   "opening": [
+    "Here are two made-up shares over one year. One costs about $500 and the other about $10. In dollars, the expensive one jumps around far more.",
+    "But you wouldn't buy one of each. You'd put the same money into either. So compare a normal move with the price. That swing, in percent, is called the **standard deviation**, and it works for anything you can own. Put $100 in each and look again."
+   ],
+   "simpler": "Rain adds a pound to your ten-pound tent, and half a pound to your socks. The tent gained more. But the tent feels about the same, and the socks used to weigh half a pound. Now they're twice as heavy. To know how big a change is, you have to ask: compared with what?",
+   "scene": {
+    "title": "Two shares, one year. Which is the wild one?",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "view",
+      "label": "Show me",
+      "options": [
+       {
+        "value": "one",
+        "label": "One share of each"
+       },
+       {
+        "value": "same",
+        "label": "$100 in each"
+       }
+      ],
+      "start": "one"
+     }
+    ],
+    "values": [
+     {
+      "id": "big",
+      "formula": "[500, 525, 499, 526, 503, 479, 504, 525, 497, 519, 499, 472, 493]"
+     },
+     {
+      "id": "small",
+      "formula": "[10, 11.8, 9, 10.5, 8.1, 9.3, 10.8, 8.3, 9.7, 7.8, 9.3, 10.2, 7.9]"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Months",
+      "lo": "0",
+      "hi": "12",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Worth",
+      "lo": "if(view==\"one\",0,70)",
+      "hi": "if(view==\"one\",600,125)",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "the $500 share",
+       "y": "if(view==\"one\",(at(big,floor(x))+(x-floor(x))*(at(big,floor(x)+1)-at(big,floor(x)))),(at(big,floor(x))+(x-floor(x))*(at(big,floor(x)+1)-at(big,floor(x))))/5)",
+       "tone": "slate",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "the $10 share",
+       "y": "if(view==\"one\",(at(small,floor(x))+(x-floor(x))*(at(small,floor(x)+1)-at(small,floor(x)))),(at(small,floor(x))+(x-floor(x))*(at(small,floor(x)+1)-at(small,floor(x))))*10)",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      }
+     ],
+     "dots": [],
+     "zones": []
+    },
+    "say": [
+     {
+      "when": "view==\"one\"",
+      "text": "In dollars, the $500 share moves more. The $10 share looks **fast asleep**."
+     },
+     {
+      "text": "With the same money in each, the cheap share is **four times as wild**. Its low price was hiding it."
+     }
+    ],
+    "task": {
+     "text": "Put the same money in each, and see which one wakes up.",
+     "done": "view==\"same\""
+    }
+   },
+   "question": {
+    "prompt": "In a normal year, your uncle's $400,000 house gains or loses about $20,000. His $2,000 painting gains or loses about $500. Which is the riskier place for money?",
+    "choices": [
+     {
+      "text": "The painting. It swings by a quarter.",
+      "reply": "Right. $500 on a $2,000 painting is 25%. $20,000 on the house is only 5%. Put the same money into each, and the painting gives you five times the ride.",
+      "correct": true
+     },
+     {
+      "text": "The house. $20,000 is a lot more to lose.",
+      "reply": "In dollars it is, and he'd feel it. But he has 200 times as much money in the house. Compare each swing with the price and the picture turns around.",
+      "correct": false
+     },
+     {
+      "text": "You can't compare a house with a painting.",
+      "reply": "They're very different things. That's what the percentage is for. It works for houses, paintings, shares and gold alike.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can compare how wild two very different investments are, using one number.",
+   "notes": "Both shares are invented. A typical month moves the $500 one by 5% (about $25) and the $10 one by 20% (about $2). Standard deviation is close to 'how far a normal month lands from the average month'; it counts moves up as well as down. His real case is Disney from 2008 to 2013. In dollars its share swung by $12.47, which he says tells him nothing. In percent it swung by 7.6% a month, and that can be set beside any other share, bond or building. He puts American shares at about 20% a year; government bonds swing much less, and short government loans less again.",
+   "clip": {
+    "video_id": "mTGJz2AUaeY",
+    "start": 296,
+    "end": 372,
+    "title": "Session 2 (of 42): Understanding Risk I: Defining and Measuring Risk"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "More companies, less danger. Usually.",
+   "concept_ids": [
+    "concept.risk_and_diversification"
+   ],
+   "opening": [
+    "You could put all $10,000 into one company. If its new product flops or its boss walks out, your money suffers. So you buy a bit of two. Then five. Then fifty.",
+    "When one has bad luck, another may have good luck, and the two cancel out. That's called **diversification**, and Prof. Damodaran calls it magic. It works on one condition. Own more companies, then change how they move, and find out what it is."
+   ],
+   "simpler": "Five of you carry the food. If you all take the path by the river and it floods, everything's soaked. If each of you takes a different path, one bag might get wet and you still eat. Sending ten people along the river wouldn't help. Using more paths does.",
+   "scene": {
+    "title": "Where your $10,000 could end up in a year",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "n",
+      "label": "How many companies you own",
+      "min": 1.0,
+      "max": 50.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "n",
+      "stops": [
+       1.0,
+       2.0,
+       3.0,
+       5.0,
+       8.0,
+       12.0,
+       20.0,
+       30.0,
+       50.0
+      ]
+     },
+     {
+      "type": "pick",
+      "id": "move",
+      "label": "How do they move?",
+      "options": [
+       {
+        "value": "often",
+        "label": "Often together"
+       },
+       {
+        "value": "own",
+        "label": "Each on its own"
+       },
+       {
+        "value": "one",
+        "label": "As one"
+       }
+      ],
+      "start": "often"
+     }
+    ],
+    "values": [
+     {
+      "id": "link",
+      "formula": "pick(move,\"often\",0.6,\"own\",0,\"one\",1)"
+     },
+     {
+      "id": "swing",
+      "formula": "10000*sqrt(0.4*0.4*(1-link)/n+0.4*0.4*link)"
+     },
+     {
+      "id": "bad",
+      "formula": "100*ncdf((8000-10900)/swing)"
+     }
+    ],
+    "view": {
+     "kind": "hill",
+     "axis": {
+      "label": "What you'd have after a year",
+      "lo": "0",
+      "hi": "22000",
+      "fmt": "$"
+     },
+     "hills": [
+      {
+       "mean": "10900",
+       "sd": "swing",
+       "tone": "blue"
+      }
+     ],
+     "shade": {
+      "lo": "0",
+      "hi": "8000",
+      "label": "Lose $2,000+",
+      "tone": "red"
+     },
+     "marks": [
+      {
+       "value": "10000",
+       "label": "You put in $10,000"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "n==1",
+      "text": "It all rides on one company. You'd lose over $2,000 in about **{bad|n} years out of 100**."
+     },
+     {
+      "when": "move==\"one\"",
+      "text": "{n|n} companies that move as one are like **one big company**. Still {bad|n} bad years in 100."
+     },
+     {
+      "when": "move==\"often\" and n>=20",
+      "text": "{n|n} companies cut the bad years from 23 in 100 to {bad|n}. They share their bad days, so **adding more has stopped helping**."
+     },
+     {
+      "when": "move==\"often\"",
+      "text": "{n|n} companies, and still **{bad|n} bad years in 100**. When one has a bad day, the others often do too."
+     },
+     {
+      "when": "bad<5",
+      "text": "One's bad luck is covered by another's good luck: **{bad|n} in 100**. Real companies are never quite this separate."
+     },
+     {
+      "text": "{n|n} companies, each with its own luck. Down to **{bad|n} bad years in 100**."
+     }
+    ],
+    "task": {
+     "text": "Get the chance of losing over $2,000 below 5 in 100.",
+     "done": "bad<5"
+    }
+   },
+   "question": {
+    "prompt": "You own shares in ten ski resorts. A coworker says that's nicely spread out. What's the best reply?",
+    "choices": [
+     {
+      "text": "One warm winter could hurt all ten of them.",
+      "reply": "Right. The number looks good, but they all need snow. What helps is owning things that have their bad days at different times. A company that sells sun cream would do more for you than an eleventh resort.",
+      "correct": true
+     },
+     {
+      "text": "Not yet. I need at least fifty resorts.",
+      "reply": "It's natural to count. But fifty resorts still share one winter. Set the picture to \"As one\", slide to 50, and see how much safer you get.",
+      "correct": false
+     },
+     {
+      "text": "Yes. Ten is plenty to even out the luck.",
+      "reply": "Ten would help a lot if each had its own luck. These ten live on the same snow. Set the picture to \"As one\" and add companies.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell whether the things you own really protect each other.",
+   "notes": "His chart: each company swings 40% a year. The swing of n of them is 40% times the square root of c + (1 - c)/n, where c says how closely they move together (the correlation). The picture uses 0, 0.6 and 1, an average year of 9% and a bell shape. One company: 23 bad years in 100. Fifty at 0.6: a 31% swing (he says 32%) and 18 bad years. Fifty at 0: a 5.7% swing (he says 5%) and almost none. He adds that you'll never find fifty companies with no link at all. The idea goes back to Harry Markowitz in the early 1950s: judge a share by the risk it adds to everything else you own.",
+   "clip": {
+    "video_id": "mTGJz2AUaeY",
+    "start": 664,
+    "end": 799,
+    "title": "Session 2 (of 42): Understanding Risk I: Defining and Measuring Risk"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Nobody lies awake because a share doubled",
+   "text": "The usual measure of risk counts good surprises as well as bad ones. That seems odd, because only the bad ones hurt. You could measure the bad side by itself. It rarely changes the answer: things that can jump a long way up can usually fall a long way too.",
+   "clip": {
+    "video_id": "mTGJz2AUaeY",
+    "start": 500,
+    "end": 572,
+    "title": "Session 2 (of 42): Understanding Risk I: Defining and Measuring Risk"
+   }
+  },
+  {
+   "title": "Disney's bumpy five years",
+   "text": "From 2008 to 2013, one Disney share went from about $30 to about $65. That's more than double, and the ride wasn't smooth. In a normal month the share moved 7.6% one way or the other. In 19 of the 60 months, its owners lost money.",
+   "clip": {
+    "video_id": "mTGJz2AUaeY",
+    "start": 371,
+    "end": 432,
+    "title": "Session 2 (of 42): Understanding Risk I: Defining and Measuring Risk"
+   }
+  },
+  {
+   "title": "Watch the price, or watch the profit?",
+   "text": "Some investors say prices are moody, so they'd rather judge a company by how steady its profits are. There's a snag. Profits are counted four times a year, and prices change every minute. Most of the time the two agree, because companies with jumpy profits tend to have jumpy prices.",
+   "clip": {
+    "video_id": "mTGJz2AUaeY",
+    "start": 572,
+    "end": 626,
+    "title": "Session 2 (of 42): Understanding Risk I: Defining and Measuring Risk"
+   }
+  },
+  {
+   "title": "The money machine everyone wants",
+   "text": "If you won't take any risk, expect what a safe loan pays and no more. If you ever found something with no danger that paid extra, you'd have a money machine. Some people spend their whole careers looking for one. You'll meet them later in this class.",
+   "clip": {
+    "video_id": "mTGJz2AUaeY",
+    "start": 217,
+    "end": 257,
+    "title": "Session 2 (of 42): Understanding Risk I: Defining and Measuring Risk"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Risk is danger and opportunity together. Which plan fits that idea best?",
+   "choices": [
+    {
+     "text": "Go wherever the possible gain is biggest.",
+     "reply": "That's half of the idea. The biggest possible gain usually comes with the biggest possible loss, and you'd need to ask whether it's worth it.",
+     "correct": false
+    },
+    {
+     "text": "Stay away from anything that could lose you money.",
+     "reply": "It keeps you out of trouble. But with no danger there's no opportunity either, so you'd earn what a safe account pays and no more.",
+     "correct": false
+    },
+    {
+     "text": "Take a risk when the gain is worth the danger.",
+     "reply": "Right. You're weighing one against the other. Prof. Damodaran says we don't take risks for fun. We take them because we expect to be paid for it.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "Nadia wants no ups and downs at all. What should she expect to earn on her savings?",
+   "choices": [
+    {
+     "text": "As much as shares pay, if she waits long enough",
+     "reply": "Waiting helps people who own shares get through the bad years. She won't own any, so there's no extra to wait for.",
+     "correct": false
+    },
+    {
+     "text": "Nothing at all",
+     "reply": "She'd still earn the safe rate, because someone is using her money. What she gives up is the extra that people get for living with ups and downs.",
+     "correct": false
+    },
+    {
+     "text": "About what a safe account pays",
+     "reply": "Right. No danger, no extra. The account still pays her something for the use of her money. It won't pay her for being brave.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A $50 share swings by 8% in a normal month. What does that tell you?",
+   "choices": [
+    {
+     "text": "A normal month moves it about $4.",
+     "reply": "Right. 8% of $50 is $4, up or down. Some months will be calmer than that, and a few will be much wilder.",
+     "correct": true
+    },
+    {
+     "text": "It earns you about $4 a month.",
+     "reply": "That would be a wonderful share. But a swing goes both ways. It tells you how rough the ride is, and nothing about where you'll end up.",
+     "correct": false
+    },
+    {
+     "text": "It can't lose more than $4 in a month.",
+     "reply": "Plenty of months it won't. But 8% is a normal month, and a bad one can be a lot worse than normal.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "You own shares in 60 companies of every kind. Which piece of news could still hurt you badly?",
+   "choices": [
+    {
+     "text": "One company's best manager walks out.",
+     "reply": "It'd be bad for that company. But it's one of 60, and somewhere in the other 59 something has gone well.",
+     "correct": false
+    },
+    {
+     "text": "One company's new product is a flop.",
+     "reply": "If you owned only that company, it could sink you. With 60, it's a small dent, and the others can fill it.",
+     "correct": false
+    },
+    {
+     "text": "Everyone's loans get more expensive.",
+     "reply": "Right. That hits nearly all 60 on the same day, so there's nobody left to make up for it. Owning many companies gets rid of each one's own bad luck. It can't get rid of the bad luck they share.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "Mia has one share. Noor has 40 different ones, each as jumpy as Mia's. They've put in the same amount. Whose savings jump around less?",
+   "choices": [
+    {
+     "text": "Noor's. Her 40 won't all fall together.",
+     "reply": "Right. When one of them has bad luck, some of the others are having good luck. Each share is as jumpy as ever. It's the mix that's calmer.",
+     "correct": true
+    },
+    {
+     "text": "Mia's. With 40 shares, more can go wrong.",
+     "reply": "More things do go wrong with 40. But each is a small part of Noor's money, and other shares are doing well that day. Mia takes the full hit.",
+     "correct": false
+    },
+    {
+     "text": "Neither's. Forty jumpy shares are as jumpy as one.",
+     "reply": "They would be, if all 40 moved as one. Real companies have their bad days at different times, so part of the jumping evens out.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  }
+ ]
+}

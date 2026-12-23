@@ -1,0 +1,562 @@
+{
+ "session_id": "session.3_07_valuing_bonds",
+ "steps": [
+  {
+   "step": 1,
+   "title": "What would you pay for Grandpa's piece of paper?",
+   "concept_ids": [
+    "concept.bond_basics"
+   ],
+   "opening": [
+    "Years ago Grandpa lent the US government $1,000. The paper he got pays $30 a year for ten more years, then the $1,000. He wants to sell it. What would you pay?",
+    "A loan you can sell like this is called a **bond**. New ones cost $1,000 and pay $20 a year, or 2%.",
+    "The price where Grandpa's earns the same as a new one is its present value: what its payments are worth today."
+   ],
+   "simpler": "A coworker is selling an old gym pass that's good for three visits a week. New passes cost $100 and give you two. You'd pay more than $100 for the old one, because you'd get more visits. You'd stop at the price where both passes give you the same for your money.",
+   "scene": {
+    "title": "A bond that pays $30 a year, then $1,000",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "price",
+      "label": "The price you pay",
+      "min": 860.0,
+      "max": 1300.0,
+      "step": 10.0,
+      "start": 1000.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "earn",
+      "formula": "irr([-price,30,30,30,30,30,30,30,30,30,1030])"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "The price you pay today",
+      "lo": "850",
+      "hi": "1310",
+      "fmt": "$"
+     },
+     "y": {
+      "label": "What you'd earn a year",
+      "lo": "-0.004",
+      "hi": "0.05",
+      "fmt": "%"
+     },
+     "lines": [
+      {
+       "label": "This bond",
+       "y": "irr([-x,30,30,30,30,30,30,30,30,30,1030])",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "A new bond",
+       "y": "2%",
+       "tone": "slate",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "price",
+       "line": 0,
+       "label": "{earn|%1} a year"
+      }
+     ],
+     "zones": [],
+     "drag": "price"
+    },
+    "say": [
+     {
+      "when": "price==1090",
+      "text": "**You've valued a bond.** $30 a year, less the $90 you won't get back, works out to 2%."
+     },
+     {
+      "when": "price==1300",
+      "text": "Pay $1,300 and that's all you'll ever get back. **You'd earn nothing.**"
+     },
+     {
+      "when": "price>1090",
+      "text": "At {price|$} it earns you {earn|%1}. **A new bond is the better buy.**"
+     },
+     {
+      "when": "price==1000",
+      "text": "At $1,000 it earns you 3%, when new bonds pay 2%. **Someone else will offer more.**"
+     },
+     {
+      "when": "price<1000",
+      "text": "At {price|$} it would earn you {earn|%1}. **Grandpa would laugh.**"
+     },
+     {
+      "text": "At {price|$} it earns you {earn|%1}. That still beats a new bond, so **someone will offer more**."
+     }
+    ],
+    "task": {
+     "text": "Find the price where it earns the same as a new bond.",
+     "done": "price==1090"
+    }
+   },
+   "question": {
+    "prompt": "Your neighbor has a ten-year government bond too. Hers pays only $15 a year. New ones pay $20. She wants $1,000 for it. What do you say?",
+    "choices": [
+     {
+      "text": "No, at any price. It pays too little.",
+      "reply": "It pays little, so it's worth less. At a low enough price it's as good as a new one. In the picture, the less you pay, the more you earn.",
+      "correct": false
+     },
+     {
+      "text": "$1,000 is fair. That's what it pays back.",
+      "reply": "It does pay back $1,000 at the end. But every year until then you'd get $15 when a new one would give you $20. You'd want something off for that.",
+      "correct": false
+     },
+     {
+      "text": "It's worth less than $1,000.",
+      "reply": "Right. A new one costs $1,000 and pays more, so hers has to be cheaper. At about $955 it would earn you the same 2% as a new one.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can work out whether a bond should cost more or less than $1,000, and why.",
+   "notes": "His example: a US government bond with ten years left and a 3% coupon, when new ones pay 2%. The ten $30s are worth $269.48 today and the $1,000 is worth $820.35, so $1,089.83. Grandpa is ours. What you earn at a given price, counting everything, is the yield to maturity. At $1,090 you get $30 a year but lose $90 at the end, and together that's 2%. Proper names: coupon ($30), face value or par ($1,000), trading above par. Real US bonds pay half the coupon every six months. He assumes the US government will always pay.",
+   "clip": {
+    "video_id": "rBWBUKZd4WY",
+    "start": 140,
+    "end": 214,
+    "title": "Session 7:  Valuing Bonds"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Interest rates went up. Is that good for your bonds?",
+   "concept_ids": [
+    "concept.bond_price_yield_inverse"
+   ],
+   "opening": [
+    "You buy four new US government bonds, $1,000 each, all paying $30 a year. They differ only in how long they last. Then rates rise, and new bonds pay $40.",
+    "Higher rates are bad news for yours. Your payments, called **coupons**, are fixed, so the price has to move instead. Nobody pays the full $1,000 when a new bond gives them more. The longer yours runs, the more years it's stuck behind."
+   ],
+   "simpler": "You rent out your parking space for $30 a month. Then everyone else on the street starts getting $40. Your deal hasn't changed, but it's a poor one now. If it ends next month, that hardly matters. If it runs for three more years, you'd have to pay someone to take it over.",
+   "scene": {
+    "title": "Four $1,000 bonds, after interest rates change",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "rate",
+      "label": "What new bonds pay a year",
+      "min": 0.02,
+      "max": 0.05,
+      "step": 0.005,
+      "start": 0.04,
+      "fmt": "%1"
+     }
+    ],
+    "values": [
+     {
+      "id": "long",
+      "formula": "round(annuity(30,rate,30)+pv(1000,rate,30)-1000)"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "1 year left",
+       "value": "annuity(30,rate,1)+pv(1000,rate,1)-1000",
+       "tone": "auto"
+      },
+      {
+       "label": "5 years",
+       "value": "annuity(30,rate,5)+pv(1000,rate,5)-1000",
+       "tone": "auto"
+      },
+      {
+       "label": "10 years",
+       "value": "annuity(30,rate,10)+pv(1000,rate,10)-1000",
+       "tone": "auto"
+      },
+      {
+       "label": "30 years",
+       "value": "annuity(30,rate,30)+pv(1000,rate,30)-1000",
+       "tone": "auto"
+      }
+     ],
+     "fmt": "+$",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "rate==0.03",
+      "text": "New bonds pay $30 a year, the same as yours. So yours are worth **what you paid**."
+     },
+     {
+      "when": "rate<=0.02",
+      "text": "New bonds pay only $20 a year. Your 30-year bond is now worth **over $1,200**."
+     },
+     {
+      "when": "rate<0.03",
+      "text": "**Rates fell, and every bond gained.** New ones pay only {rate*1000|$} a year, so people pay extra for your $30."
+     },
+     {
+      "when": "rate>=0.05",
+      "text": "The government will still pay every dollar. Sell the 30-year bond today, though, and **you lose {0-long|$}**."
+     },
+     {
+      "text": "New bonds pay {rate*1000|$} a year and yours pay $30. The 30-year one has **lost {0-long|$}**."
+     }
+    ],
+    "task": {
+     "text": "Turn every bar green.",
+     "done": "rate<0.03"
+    }
+   },
+   "question": {
+    "prompt": "Your mother owns two government bonds. One ends next year, the other in 25 years. She reads that interest rates may jump. Which bond should worry her more?",
+    "choices": [
+     {
+      "text": "The one that ends in 25 years",
+      "reply": "Right. It would be stuck with the old payment for 25 years, so its price has the farthest to fall. The other hands back her money next year, and she can buy a better one.",
+      "correct": true
+     },
+     {
+      "text": "The one that ends next year",
+      "reply": "It has little time left, so it can feel shaky. That's what protects it: she gets her money back soon and can put it into a new bond that pays more.",
+      "correct": false
+     },
+     {
+      "text": "Neither, because the government always pays",
+      "reply": "It will pay, and if she holds on to the end she'll get every dollar. Until then the price can still fall a long way. Slide the rate up and look at the 30-year bar.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say what a change in interest rates does to a bond, and which bonds it hits hardest.",
+   "notes": "Our four bonds all start at $1,000 with a 3% coupon; the prices are worked out the way he does it. At 4%: down $10, $45, $81, $173. At 5%: the 30-year loses $307. At 2% it gains $224. His own slide starts from 2.5%: one point up takes 8.2% off a ten-year 3% bond, one point down adds 9.1%. For the same-sized move, gains are bigger than losses: he calls that convexity. Why length matters: the $1,000 is far away, so a higher discount rate takes more of it. Someone who holds to the end gets every payment.",
+   "clip": {
+    "video_id": "rBWBUKZd4WY",
+    "start": 362,
+    "end": 518,
+    "title": "Session 7:  Valuing Bonds"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "The same promise, from someone you trust less",
+   "concept_ids": [
+    "concept.default_spread",
+    "concept.bond_basics"
+   ],
+   "opening": [
+    "A company promises what the US government does: $30 a year for ten years, then $1,000. That's $1,300 in all. The government can print dollars. The company can't. So agencies grade companies, from AAA, the safest, down.",
+    "You'd ask a company for more, in case it never pays. That extra is called the **default spread**. The bigger it is, the less the promise is worth. The extras are Prof. Damodaran's, from January 2017."
+   ],
+   "simpler": "Two friends each promise you a ride to the airport in May if you help them move today. One has never let you down. The other forgets about half the time. It's the same ride. You'd still carry a lot fewer boxes for the second one.",
+   "scene": {
+    "title": "The same $1,300 promise, made by two borrowers",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "grade",
+      "label": "The company's grade",
+      "options": [
+       {
+        "value": "aaa",
+        "label": "AAA"
+       },
+       {
+        "value": "bbb",
+        "label": "BBB"
+       },
+       {
+        "value": "bb",
+        "label": "BB"
+       },
+       {
+        "value": "b",
+        "label": "B"
+       },
+       {
+        "value": "ccc",
+        "label": "CCC"
+       }
+      ],
+      "start": "aaa"
+     }
+    ],
+    "values": [
+     {
+      "id": "extra",
+      "formula": "pick(grade,\"aaa\",0.006,\"bbb\",0.016,\"bb\",0.03,\"b\",0.045,\"ccc\",0.065)"
+     },
+     {
+      "id": "worth",
+      "formula": "round(annuity(30,0.025+extra,10)+pv(1000,0.025+extra,10))"
+     },
+     {
+      "id": "off",
+      "formula": "1044-worth"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "The US government",
+       "parts": [
+        {
+         "label": "The wait",
+         "value": "256",
+         "tone": "violet"
+        },
+        {
+         "label": "Worth today",
+         "value": "1044",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "This company",
+       "parts": [
+        {
+         "label": "The wait",
+         "value": "256",
+         "tone": "violet"
+        },
+        {
+         "label": "Doubt",
+         "value": "off",
+         "tone": "amber"
+        },
+        {
+         "label": "Worth today",
+         "value": "worth",
+         "tone": "blue"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "grade==\"aaa\"",
+      "text": "The wait takes $256 from both. For this top grade, lenders want 0.6% extra, and **doubt takes {off|$}**."
+     },
+     {
+      "when": "grade==\"bbb\"",
+      "text": "Lenders want 1.6% a year extra for this grade. The promise is the same, and **doubt takes {off|$}**."
+     },
+     {
+      "when": "grade==\"bb\"",
+      "text": "Below BBB, they're called high-yield bonds. Lenders want 3% a year extra, and **doubt takes {off|$}**."
+     },
+     {
+      "when": "grade==\"b\"",
+      "text": "**Now doubt costs more than ten years of waiting.** Lenders want 4.5% a year extra, and no payment is late."
+     },
+     {
+      "text": "Doubt alone takes **{off|$}**. The promise is down to {worth|$}, and this company hasn't missed a payment."
+     }
+    ],
+    "task": {
+     "text": "Find the grade where doubt costs more than the wait.",
+     "done": "off>256"
+    }
+   },
+   "question": {
+    "prompt": "Two bonds make the same promise: $30 a year for ten years, then $1,000. One sells for $990. The other sells for $620. What is the lower price telling you?",
+    "choices": [
+     {
+      "text": "Buyers doubt they'll get all the money.",
+      "reply": "Right. When two promises look the same and one is far cheaper, the difference is trust. You might still buy it, if you think the doubt has gone too far.",
+      "correct": true
+     },
+     {
+      "text": "It's a bargain: the same payments for less.",
+      "reply": "It would be, if the payments were certain. Lots of people can see that price, and they still aren't rushing to buy. Drop the grade to CCC and you'll get close to $620.",
+      "correct": false
+     },
+     {
+      "text": "It pays less interest than the other one.",
+      "reply": "Both pay $30 a year. What differs is what people will give for it, and that depends on how sure they are of being paid.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can explain why the same promise is worth less from a company people don't trust.",
+   "notes": "His January 2017 table: AAA 0.60%, BBB 1.60%, BB 3.00%, B 4.50%, CCC 6.50% on top of a safe rate of 2.5%. Worth, worked out from those: $992, $911, $812, $719, $615. At 2.5% alone it's $1,044, so the wait takes $256 of the $1,300. His own worked example uses 1.75% for BBB, which gives 4.25% and $899.87. You keep the promised payments, even though some may never come, and put the doubt in the rate. Safe rate plus spread is the bond's discount rate. The grades come from S&P and Moody's. If they ask why a government is safer: it can print its own money, though not every government is safe (he names Argentina, Venezuela and Greece). He calls bonds contractual claims, because the payments are agreed on day one.",
+   "clip": {
+    "video_id": "rBWBUKZd4WY",
+    "start": 591,
+    "end": 750,
+    "title": "Session 7:  Valuing Bonds"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "The rate hiding inside a price",
+   "text": "You can also run it backwards. If that ten-year bond with its $30 a year sells for $1,044, buying it earns you 2.5%. That rate is its yield to maturity. A quicker number, the plain yield, divides $30 by the price and gives 2.9%. It forgets the $44 you lose at the end.",
+   "clip": {
+    "video_id": "rBWBUKZd4WY",
+    "start": 277,
+    "end": 356,
+    "title": "Session 7:  Valuing Bonds"
+   }
+  },
+  {
+   "title": "Small coupons make for bigger swings",
+   "text": "A bond that pays large coupons hands you a good part of your money early. One that pays little keeps you waiting for the $1,000 at the end. So when rates change, its price moves more. The extreme case pays nothing at all until the last day, and it swings the most.",
+   "clip": {
+    "video_id": "rBWBUKZd4WY",
+    "start": 518,
+    "end": 574,
+    "title": "Session 7:  Valuing Bonds"
+   }
+  },
+  {
+   "title": "The line companies are afraid to cross",
+   "text": "Grades of BBB and above are called investment grade. Prof. Damodaran says that long ago, companies below that line couldn't sell bonds to the public at all. That's over, but the line still scares them. One step down, and lenders want more interest from then on.",
+   "clip": {
+    "video_id": "rBWBUKZd4WY",
+    "start": 829,
+    "end": 881,
+    "title": "Session 7:  Valuing Bonds"
+   }
+  },
+  {
+   "title": "Bonds that hardly move",
+   "text": "Some bonds don't fix their payments. Each year the interest is reset to whatever new bonds pay. So the payment is never out of date, and the price stays close to $1,000. It works like buying a fresh one-year bond every year. They're called floating-rate bonds.",
+   "clip": {
+    "video_id": "rBWBUKZd4WY",
+    "start": 881,
+    "end": 918,
+    "title": "Session 7:  Valuing Bonds"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A US government bond has ten years left. It pays $25 a year, then $1,000. New ten-year bonds pay $20 a year. What should it sell for?",
+   "choices": [
+    {
+     "text": "About $955",
+     "reply": "That would suit a bond that pays less than a new one. This one pays more, so its price goes above $1,000.",
+     "correct": false
+    },
+    {
+     "text": "About $1,045",
+     "reply": "Right. It pays $5 a year more than a new one, so it's worth a little over $1,000. At that price it earns the same 2% as a new one.",
+     "correct": true
+    },
+    {
+     "text": "Exactly $1,000",
+     "reply": "That's what it pays back at the end. On the way there it pays $25 a year when a new one pays $20, and buyers will give extra for that.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "You pay $950 for a bond that pays $30 a year and gives back $1,000 at the end. Do you earn more or less than 3% a year?",
+   "choices": [
+    {
+     "text": "More than 3%",
+     "reply": "Right. $30 on $950 is already over 3%. Then you get back $50 more than you paid. The lower the price, the more you earn.",
+     "correct": true
+    },
+    {
+     "text": "Less than 3%",
+     "reply": "A lower price can feel like a worse bond. The payments are the same, though, and you paid less for them.",
+     "correct": false
+    },
+    {
+     "text": "Exactly 3%",
+     "reply": "You would if you'd paid $1,000. You paid less for the same payments, so each dollar you put in earns more.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "\"US government bonds are safe,\" says a friend. \"Nobody can lose money on them.\" What's the best answer?",
+   "choices": [
+    {
+     "text": "True. The government always pays.",
+     "reply": "Prof. Damodaran counts on that too, for the US. But being paid in the end doesn't fix the price along the way. When new bonds pay more, yours sells for less.",
+     "correct": false
+    },
+    {
+     "text": "False. Even the US can run out of dollars.",
+     "reply": "It can print them, which is why its promise counts as safe. The danger here is in the price, and that moves with interest rates.",
+     "correct": false
+    },
+    {
+     "text": "You can, if rates rise and you sell early.",
+     "reply": "Right. The payments are safe. The price isn't. Hold the bond to the end and you'll get every dollar you were promised.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A company's ten-year bonds sell for $1,000. Then its grade drops from BBB to BB. It hasn't missed a payment, and interest rates haven't moved. What happens to the price?",
+   "choices": [
+    {
+     "text": "Nothing, until a payment is missed.",
+     "reply": "Nothing has gone wrong yet. But buyers look ahead. More doubt means they want to earn more, so they pay less now.",
+     "correct": false
+    },
+    {
+     "text": "It rises, because riskier bonds pay more.",
+     "reply": "New bonds from this company will have to pay more. This one's payments were fixed before the drop, so its price has to fall.",
+     "correct": false
+    },
+    {
+     "text": "It drops, maybe by a tenth or more.",
+     "reply": "Right. Prof. Damodaran works through a ten-year bond like this, and it loses 11%. Lenders want more for the doubt, and the payments can't change.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "Two companies want to borrow for ten years. Lenders ask one for 1% more than the government pays, and the other for 6% more. What does that tell you?",
+   "choices": [
+    {
+     "text": "Lenders trust the first one far more.",
+     "reply": "Right. That gap is their doubt, turned into a number. You can compare companies with it without reading a single page of accounts.",
+     "correct": true
+    },
+    {
+     "text": "The second one is more generous.",
+     "reply": "It'll pay more, and it isn't a gift. Nobody would lend to it for less, because they're less sure of getting their money back.",
+     "correct": false
+    },
+    {
+     "text": "The second one makes more profit.",
+     "reply": "It may or may not. What lenders are charging for is the chance of never being paid, and they think it's higher here.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

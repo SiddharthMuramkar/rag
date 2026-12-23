@@ -1,0 +1,529 @@
+{
+ "session_id": "session.7_10_valuing_startups",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Where does a start-up's price tag come from?",
+   "concept_ids": [
+    "concept.life_cycle_valuation_and_aging",
+    "concept.valuation_biases_and_anchors"
+   ],
+   "opening": [
+    "A start-up has no profit and few sales. Yet the news says it's worth $539 million. Who worked that out?",
+    "Its backers, the venture capitalists, guess its sales in five years: $500 million. Similar companies are priced at four times their sales, so that makes $2 billion.",
+    "The backers shrink that $2 billion for every year of waiting and risk, using a yearly **target rate**. Prof. Damodaran says the rate is made up. Slide it."
+   ],
+   "simpler": "A collector thinks a child's trading card will sell for $1,000 in five years. What's it worth now? \"I take off half for every year I wait,\" she says. That makes $31. Another collector takes off a third each year. That makes $132. It's the same card and the same guess.",
+   "scene": {
+    "title": "What $2 billion in five years is worth today",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "rate",
+      "label": "Investor's target rate, a year",
+      "min": 0.2,
+      "max": 0.7,
+      "step": 0.05,
+      "start": 0.3,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "today",
+      "formula": "2e9/(1+rate)^5"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Today",
+       "value": "2e9/(1+rate)^5",
+       "tone": "blue"
+      },
+      {
+       "label": "Year 1",
+       "value": "2e9/(1+rate)^4",
+       "tone": "slate"
+      },
+      {
+       "label": "Year 2",
+       "value": "2e9/(1+rate)^3",
+       "tone": "slate"
+      },
+      {
+       "label": "Year 3",
+       "value": "2e9/(1+rate)^2",
+       "tone": "slate"
+      },
+      {
+       "label": "Year 4",
+       "value": "2e9/(1+rate)^1",
+       "tone": "slate"
+      },
+      {
+       "label": "Year 5",
+       "value": "2e9",
+       "tone": "violet"
+      }
+     ],
+     "fmt": "$big",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "rate>=0.65",
+      "text": "Now it's only {today|$big}. If you're the investor, **a high target rate buys you a bigger piece**."
+     },
+     {
+      "when": "rate>=0.5",
+      "text": "Less than half: {today|$big}. **Nothing about the start-up changed.** Only the investor's rate did."
+     },
+     {
+      "when": "rate>0.3",
+      "text": "At {rate|%} a year it's {today|$big} today. The start-up is the same, and **so is the guess about year five**."
+     },
+     {
+      "when": "rate==0.3",
+      "text": "At a target rate of 30% a year, $2 billion in five years is **$539 million today**."
+     },
+     {
+      "text": "At {rate|%} a year it's {today|$big} today. **The founder would love this rate.**"
+     }
+    ],
+    "task": {
+     "text": "Halve today's price without changing the start-up.",
+     "done": "today<=0.5*2e9/1.3^5"
+    }
+   },
+   "question": {
+    "prompt": "An investor wants a fifth of Priya's app company. On Monday he used a target rate of 40%. On Friday it's 60%. There's been no news about the company. Why might he have raised it?",
+    "choices": [
+     {
+      "text": "To make it worth more in five years",
+      "reply": "The guess about year five hasn't moved. The rate only decides what that guess is worth now. Slide it up and watch which bar stays put.",
+      "correct": false
+     },
+     {
+      "text": "Because the company got riskier",
+      "reply": "That would be a fair reason, if something had happened since Monday. Nothing has. The rate went up on its own, and the price came down with it.",
+      "correct": false
+     },
+     {
+      "text": "To pay less for the same fifth",
+      "reply": "Right. A higher rate makes the same future worth less today, so his money buys the piece more cheaply. Priya should ask what the extra 20% is for.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can explain where a start-up's price comes from, and which part of it is open to haggling.",
+   "notes": "His example: sales of $500 million in year five, times 4 because older companies like it sell for four times their sales, is $2 billion. Brought back at 30% a year: $539 million. At 50%: $263 million. At 70%: $141 million. The typical rates he found: start-ups 50 to 70% a year, first stage 40 to 60%, second stage 35 to 50%, about to go public 25 to 35%. He says there's no basis for them and they become bargaining points. In his words venture capitalists 'price' companies, they don't value them, and the doubt is only pushed behind the curtain. He'd use a much lower rate, and count the chance of failing separately.",
+   "clip": {
+    "video_id": "i80avS70k8E",
+    "start": 85,
+    "end": 218,
+    "title": "Chapter/Session 10: Valuing and Pricing Start-ups and Young High Growth Firms"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "India will order in more. What's that worth to Zomato?",
+   "concept_ids": [
+    "concept.narrative_and_numbers",
+    "concept.life_cycle_valuation_and_aging"
+   ],
+   "opening": [
+    "Zomato delivers food in India. In 2021 it was losing money, and about to sell its first shares to the public. What was it worth?",
+    "Prof. Damodaran began with a story. Indians will get richer and order in more. Two or three apps will win, Zomato among them, keeping about a fifth of each order.",
+    "The coins start from Prof. Damodaran's numbers for about 2031. Tell a gloomier story. How many stay green?"
+   ],
+   "simpler": "Your daughter wants to sell cupcakes at the school fair. About 300 people will come. If one in five buys a cupcake for $2, she takes $120. The baking costs $80, so she keeps $40. If only one in ten buys, she loses $20. It all rests on that one in five.",
+   "scene": {
+    "title": "Of every $100 ordered in India, who gets what?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "share",
+      "label": "Zomato's share of all orders",
+      "min": 0.1,
+      "max": 0.6,
+      "step": 0.05,
+      "start": 0.4,
+      "fmt": "%"
+     },
+     {
+      "type": "slider",
+      "id": "keeps",
+      "label": "Part of its cut left as profit",
+      "min": 0.1,
+      "max": 0.4,
+      "step": 0.05,
+      "start": 0.35,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "apps",
+      "formula": "round(100*(1-share))"
+     },
+     {
+      "id": "rest",
+      "formula": "round(78*share)"
+     },
+     {
+      "id": "left",
+      "formula": "round(22*share*keeps)"
+     },
+     {
+      "id": "profit",
+      "formula": "25e9*share*0.22*keeps"
+     }
+    ],
+    "view": {
+     "kind": "people",
+     "total": 100,
+     "groups": [
+      {
+       "label": "other apps",
+       "count": "apps",
+       "tone": "slate"
+      },
+      {
+       "label": "restaurants",
+       "count": "rest",
+       "tone": "red"
+      },
+      {
+       "label": "app costs",
+       "count": "100-apps-rest-left",
+       "tone": "amber"
+      },
+      {
+       "label": "Zomato's profit",
+       "count": "left",
+       "tone": "green"
+      }
+     ],
+     "icon": "coin"
+    },
+    "say": [
+     {
+      "when": "abs(share-0.4)<0.01 and abs(keeps-0.35)<0.01",
+      "text": "In Prof. Damodaran's story, **$3 of every $100** ends up as Zomato's profit. That's {profit|$big} a year."
+     },
+     {
+      "when": "profit<300e6",
+      "text": "India orders as much as before, but Zomato makes only {profit|$big}. **All you changed was the story.**"
+     },
+     {
+      "when": "profit>=900e6",
+      "text": "A rosy story, with {profit|$big} of profit. **What would have to go right** for this to come true?"
+     },
+     {
+      "text": "Zomato gets {share|%} of the orders, and {keeps|%} of its own cut is profit. That's **{profit|$big}** a year."
+     }
+    ],
+    "task": {
+     "text": "Tell a story that leaves Zomato less than $300 million.",
+     "done": "profit<300e6"
+    }
+   },
+   "question": {
+    "prompt": "Prof. Damodaran worked back from that profit, and got 43 rupees for each Zomato share. They were on sale for about 70. What would make 70 a fair price?",
+    "choices": [
+     {
+      "text": "Nothing. It's worth 43, whatever people pay.",
+      "reply": "It's worth 43 if his story is right. He says you should change any part you don't agree with. Slide Zomato's share up and see what that does to its profit.",
+      "correct": false
+     },
+     {
+      "text": "A bigger story that could still come true",
+      "reply": "Right. More orders, a larger share of them, or more profit from each. If you believe that, do the sums with your numbers and see if you get to 70. He didn't, so he said he wouldn't buy.",
+      "correct": true
+     },
+     {
+      "text": "Enough people who want to buy at 70",
+      "reply": "That would explain the price. It wouldn't make the company worth it. The buyers may be right, but only if they have a better story than his.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can break a big promise into steps, and see which step the profit depends on.",
+   "notes": "His slides, in dollars: Indian food delivery about $4 billion in 2021, $25 billion ten years later. Zomato's share 40%. In his 2030 forecast that's $10,038 million of orders, of which it keeps $2,208 million (22%), and 35% of that is $773 million before tax. So of every $100 ordered, 60 goes through other apps, 31 to restaurants, 6 on running Zomato, and 3 is profit. In 2020 it had sales of $266 million and lost $64 million. From there he takes off tax and what must go back in, brings the cash back to today at 10.25% falling to 9%, and allows a 10% chance of failing. That gave 43 rupees a share. The price later rose to nearly 200, fell to 40, and went back up. He calls that the pricing game.",
+   "clip": {
+    "video_id": "i80avS70k8E",
+    "start": 839,
+    "end": 953,
+    "title": "Chapter/Session 10: Valuing and Pricing Start-ups and Young High Growth Firms"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Is Zomato a bargain? It depends what you divide by.",
+   "concept_ids": [
+    "concept.valuation_biases_and_anchors",
+    "concept.life_cycle_valuation_and_aging"
+   ],
+   "opening": [
+    "DoorDash brings Americans their dinner, and Zomato does it in India. When Prof. Damodaran compared them, DoorDash was priced at about $54 billion and Zomato at about $7.5 billion. Which one was cheap?",
+    "The bigger company costs more, so the price alone can't tell you which is cheap. People divide it by something first, like sales or users. The answer is called a **multiple**. Switch it, and see if the cheap one stays cheap."
+   ],
+   "simpler": "Two boxes of crayons. One costs $4 and has 8 crayons. The other costs $9 and has 48. Which is cheaper? By the box, it's the first. By the crayon, it's the second. The shop will put up whichever sign helps it sell the box it wants to get rid of.",
+   "scene": {
+    "title": "What each food app costs",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "by",
+      "label": "Divide the price by",
+      "options": [
+       {
+        "value": "sales",
+        "label": "Sales"
+       },
+       {
+        "value": "users",
+        "label": "Users"
+       },
+       {
+        "value": "later",
+        "label": "2030 sales"
+       }
+      ],
+      "start": "sales"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "cards",
+     "cards": [
+      {
+       "title": "Zomato",
+       "big": "{pick(by,\"sales\",\"$28\",\"users\",\"$188\",\"later\",\"$3.40\")|s}",
+       "lines": [
+        "{pick(by,\"sales\",\"for each $1 of sales\",\"users\",\"for each user\",\"later\",\"for each $1 of 2030 sales\")|s}"
+       ],
+       "tone": "green",
+       "icon": "bag",
+       "win": "by!=\"sales\""
+      },
+      {
+       "title": "DoorDash",
+       "big": "{pick(by,\"sales\",\"$15\",\"users\",\"$2,682\",\"later\",\"$5.95\")|s}",
+       "lines": [
+        "{pick(by,\"sales\",\"for each $1 of sales\",\"users\",\"for each user\",\"later\",\"for each $1 of 2030 sales\")|s}"
+       ],
+       "tone": "green",
+       "icon": "car",
+       "win": "by==\"sales\""
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "by==\"sales\"",
+      "text": "Divide by sales, and Zomato costs almost twice as much as DoorDash. **DoorDash looks like the bargain.**"
+     },
+     {
+      "when": "by==\"users\"",
+      "text": "Divide by users, and **Zomato looks 14 times cheaper**. But someone ordering in India may spend far less."
+     },
+     {
+      "text": "Divide by a guess about 2030, and **Zomato looks cheap again**. The guess could be wrong, though."
+     }
+    ],
+    "task": {
+     "text": "Make Zomato look like the bargain.",
+     "done": "by!=\"sales\""
+    }
+   },
+   "question": {
+    "prompt": "A salesman is selling a chain of language schools. \"It's a bargain,\" he says. \"You pay $300 for each student. The chain across town costs $900 for each student.\" What would you ask first?",
+    "choices": [
+     {
+      "text": "How much does each student pay a year?",
+      "reply": "Right. A student who pays $100 a year isn't worth what one paying $900 is. He picked the number that makes his schools look cheap. Ask for the same comparison by sales, and by profit.",
+      "correct": true
+     },
+     {
+      "text": "Nothing. $300 is a third of what the others cost.",
+      "reply": "It is, if the students are alike. A Zomato user looked 14 times cheaper than a DoorDash user, and part of the reason may be that they spend less.",
+      "correct": false
+     },
+     {
+      "text": "How many students does it have?",
+      "reply": "That tells you how big a check you'd write. But a price for each student has already taken the size out. The two chains could still have very different students.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can ask what a price was divided by before you believe that something is cheap.",
+   "notes": "From his slide. DoorDash: whole company $53,640 million, sales $3,601 million, 20 million users. Zomato: $7,500 million, $266 million, 40 million. For each $1 of sales: $14.90 and $28.20. For each user: $2,682 and $187.50. On his 2030 forecasts of $9,009 million and $2,208 million of sales: $5.95 and $3.40. He gives reasons both ways: Zomato's market is growing faster, so it may deserve more for each dollar of sales; Indian users may spend less. He calls pricing a dangerous game, because you can pick the multiple that suits what you already believe. The price here counts debt and takes off cash; its proper name is enterprise value.",
+   "clip": {
+    "video_id": "i80avS70k8E",
+    "start": 1632,
+    "end": 1725,
+    "title": "Chapter/Session 10: Valuing and Pricing Start-ups and Young High Growth Firms"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Possible, plausible or probable?",
+   "text": "Before Prof. Damodaran trusts a story about a start-up, he asks three things. Is it possible, even if nobody has ever done it? Most stories pass that. Is it plausible, because someone has already done something like it? That's harder. Is it probable, because this company has tried it somewhere and it worked? Few stories get that far.",
+   "clip": {
+    "video_id": "i80avS70k8E",
+    "start": 308,
+    "end": 362,
+    "title": "Chapter/Session 10: Valuing and Pricing Start-ups and Young High Growth Firms"
+   }
+  },
+  {
+   "title": "A range beats a single number",
+   "text": "Prof. Damodaran wasn't sure how much India would order, how much of it Zomato would win, or how much it would keep. So he had a computer try close to 100,000 versions of the story. In the worst, a share was worth nothing. In the best, 91 rupees. The middle one came to 36. The shares were on sale for about 70.",
+   "clip": {
+    "video_id": "i80avS70k8E",
+    "start": 1260,
+    "end": 1381,
+    "title": "Chapter/Session 10: Valuing and Pricing Start-ups and Young High Growth Firms"
+   }
+  },
+  {
+   "title": "Show it to the person who'll disagree",
+   "text": "It's easy to fall in love with your own story. So once you've put a value on a company, Prof. Damodaran says, show it to people who think least like you. If it's a restaurant, ask a chef and a waiter. Try not to defend yourself. Listen, and use what they know to make the story better.",
+   "clip": {
+    "video_id": "i80avS70k8E",
+    "start": 605,
+    "end": 648,
+    "title": "Chapter/Session 10: Valuing and Pricing Start-ups and Young High Growth Firms"
+   }
+  },
+  {
+   "title": "What else could it turn into?",
+   "text": "An app with millions of users might sell them something new one day, and people pay extra for that chance. Prof. Damodaran asks how much time users spend there, and what the app knows about them that nobody else does. People open Zomato when they're hungry, then leave. So he'd add only a little to its value.",
+   "clip": {
+    "video_id": "i80avS70k8E",
+    "start": 1380,
+    "end": 1500,
+    "title": "Chapter/Session 10: Valuing and Pricing Start-ups and Young High Growth Firms"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Two investors agree that a start-up will be worth $100 million in five years. One uses a target rate of 30% a year. The other uses 60%. Who will offer more for it today?",
+   "choices": [
+    {
+     "text": "The one using 60%",
+     "reply": "A bigger number sounds like a bigger offer. But the rate is what the investor wants to earn each year. To earn more from the same $100 million, you have to pay less now.",
+     "correct": false
+    },
+    {
+     "text": "The one using 30%",
+     "reply": "Right. The lower the rate, the less the future shrinks on its way back to today. Same company, same hopes, and a very different offer.",
+     "correct": true
+    },
+    {
+     "text": "Neither, since they agree on year five",
+     "reply": "They agree about the future. They don't agree on what it's worth to wait for it, and that's enough to pull their offers far apart.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "\"This company is too young to value,\" an investor says. \"So we go by the price of similar ones. That takes out the guesswork.\" What's he forgetting?",
+   "choices": [
+    {
+     "text": "He should ask the founder what it's worth.",
+     "reply": "The founder knows the company well, and also has the most to gain from a high number. That would add a guess. It wouldn't take one out.",
+     "correct": false
+    },
+    {
+     "text": "Nothing, since those other prices are real.",
+     "reply": "They are real. But to use them he needs this company's sales in five years, and nobody knows those yet. He has moved the guess to a place where it's hard to spot.",
+     "correct": false
+    },
+    {
+     "text": "He's still guessing its sales, years from now.",
+     "reply": "Right. He needs those sales before he can compare the company with anyone. So the guess is still in there. It's only harder to see.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A city buys 1 million coffees a month. A new coffee app hopes to sell one in ten of them, and to keep 50 cents from each. If that story comes true, how much does it keep in a month?",
+   "choices": [
+    {
+     "text": "$50,000",
+     "reply": "Right. One in ten of a million is 100,000 coffees, at 50 cents each. The million sounded huge. Two steps later it's a small business.",
+     "correct": true
+    },
+    {
+     "text": "$500,000",
+     "reply": "That's 50 cents on every coffee in the city. The app only hopes to sell one in ten of them.",
+     "correct": false
+    },
+    {
+     "text": "$100,000",
+     "reply": "That's how many coffees it would sell. It keeps 50 cents from each one, so halve it.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A dog-walking app says, \"There are 100,000 dogs in this city, so we'll be huge.\" What should you ask next?",
+   "choices": [
+    {
+     "text": "Is the number of dogs in the city growing each year?",
+     "reply": "It'd be nice to know. But even with twice the dogs, you still don't know how many owners would pay for a walk.",
+     "correct": false
+    },
+    {
+     "text": "How many owners would pay, and what would we keep?",
+     "reply": "Right. Between 100,000 dogs and a profit there are a few more steps, and the story has to have a number for each.",
+     "correct": true
+    },
+    {
+     "text": "Is it really 100,000, or only about 90,000?",
+     "reply": "A better count wouldn't hurt. But the missing steps matter far more: who will pay, and what's left after paying the walkers.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "One toy company costs twice its yearly sales. Another costs four times its yearly sales. When could the second one still be the better buy?",
+   "choices": [
+    {
+     "text": "Never, since four is more than two",
+     "reply": "It does cost more for each dollar of sales. Divide by profit instead and the order could flip, as it did for Zomato when you switched to users.",
+     "correct": false
+    },
+    {
+     "text": "When it keeps far more profit from each sale",
+     "reply": "Right. Two companies can sell the same amount and keep very different amounts of it. One yardstick never tells you why a price is high.",
+     "correct": true
+    },
+    {
+     "text": "When it has many more shops than the first one",
+     "reply": "More shops would show up in its sales, and you've already divided by those. You need something that sales don't tell you.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

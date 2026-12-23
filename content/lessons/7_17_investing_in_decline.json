@@ -1,0 +1,518 @@
+{
+ "session_id": "session.7_17_investing_in_decline",
+ "steps": [
+  {
+   "step": 1,
+   "title": "The boss wants a jet. Who pays for it?",
+   "concept_ids": [
+    "concept.corporate_life_cycle",
+    "concept.value_investing"
+   ],
+   "opening": [
+    "A boss wants a private jet. It costs $10 million and won't help the company at all. The company pays, so the money comes from its owners. The boss is one of them. Does the boss still want it?",
+    "That depends on how much of the company the boss owns. Let this one grow old, and see. It's why **activist investors** buy a big slice of an old company: so that somebody will say no."
+   ],
+   "simpler": "An old castle has forty owners, all cousins. One of them lives there and decides on the repairs. He'd love a heated pool, and it costs $40,000. On his own he'd never pay that. Split forty ways, it costs him $1,000. He's already picked the tiles.",
+   "scene": {
+    "title": "A $10 million jet for the boss: who pays?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "age",
+      "label": "How old is the company?",
+      "min": 1.0,
+      "max": 90.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "yr",
+      "stops": [
+       1.0,
+       8.0,
+       20.0,
+       50.0,
+       90.0
+      ]
+     }
+    ],
+    "values": [
+     {
+      "id": "own",
+      "formula": "if(age<8,1,if(age<20,0.5,if(age<50,0.1,if(age<90,0.01,0.001))))"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "The boss pays",
+       "value": "own*10e6",
+       "tone": "red"
+      },
+      {
+       "label": "Other owners pay",
+       "value": "(1-own)*10e6",
+       "tone": "slate"
+      }
+     ],
+     "fmt": "$",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "age<8",
+      "text": "A new company. Its founder is the boss and owns all of it, so **the founder pays every dollar**."
+     },
+     {
+      "when": "age<20",
+      "text": "Early investors own half of it now. The jet would still cost the founder **$5 million**. No jet."
+     },
+     {
+      "when": "age<50",
+      "text": "Anyone can buy its shares now. The founder's part is **$1 million**, and that still hurts."
+     },
+     {
+      "when": "age<90",
+      "text": "The founder has retired. The new boss owns 1 share in 100, and pays **$100,000** for the jet."
+     },
+     {
+      "text": "This boss pays **$10,000** for a $10 million jet. The other owners pay the rest, and nobody asked them."
+     }
+    ],
+    "task": {
+     "text": "Let it grow old until the jet costs its boss almost nothing.",
+     "done": "age>=90"
+    }
+   },
+   "question": {
+    "prompt": "A 90-year-old paper company has thousands of small owners. Its boss owns almost none of it. He wants to buy a rival at a silly price, because bosses of big companies get paid more. Who's most likely to stop him?",
+    "choices": [
+     {
+      "text": "Nobody needs to. He wants what's best for it.",
+      "reply": "Many bosses do. But he owns almost none of it, so a bad deal hardly costs him. Let the company in the picture get old, and see what a jet costs a boss like him.",
+      "correct": false
+     },
+     {
+      "text": "The small owners, once they hear about the plan",
+      "reply": "They'd be right to object. But each one owns so little that it's easier to sell and leave than to fight. That's how a boss like this gets comfortable.",
+      "correct": false
+     },
+     {
+      "text": "A stranger who has bought a tenth of it",
+      "reply": "Right. With a tenth of it, a silly price costs them real money, so it's worth a fight. By Prof. Damodaran's count they win about three fights in ten. Without them, nobody in the room speaks for the owners.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can work out how much of a company's waste comes out of its boss's own pocket.",
+   "notes": "The company and the jet are invented. The boss pays the part of the company the boss owns, times $10 million: all of it at 1 year, half at 8, 10% at 20, 1% at 50, 0.1% at 90. We say the jet adds nothing to the business. He opens the same way: a founder owns everything, then early investors and the stock market come in, and at an old company the managers own a very small slice. What's good for them and what's good for the owners drift apart, and outsiders come in through that gap. Proper names: separation of ownership and management; activist investing. Of about 500 campaigns in his table, about 29% succeeded, and only 15% of those aimed at the boss's pay (see the Class 6 lesson on activists).",
+   "clip": {
+    "video_id": "tBXho7i8_8Q",
+    "start": 22,
+    "end": 92,
+    "title": "Chapter/Session 17: Investing in Decline"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Who'd want a trucking company that loses money?",
+   "concept_ids": [
+    "concept.life_cycle_valuation_and_aging",
+    "concept.value_investing"
+   ],
+   "opening": [
+    "Forty trucks and a depot downtown, for $2 million. They come with a trucking company that has lost money six years running. It sounds like a terrible idea. Is it?",
+    "A **liquidator** buys a failing company to close it and sell everything. Lenders get paid first, and you keep what's left. Now a second buyer turns up, and the bidding starts. How high would you go?"
+   ],
+   "simpler": "An old barn leaks, and nobody will rent it. It's for sale at $50. Its beams are hundred-year-old oak, and a carpenter would pay $90 for them, so you'd make $40. Then someone else starts bidding, and before you know it you've paid $95. Now you're losing money on a barn that leaks.",
+   "scene": {
+    "title": "Is the trucking company worth more closed?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "pay",
+      "label": "What you pay for the company",
+      "min": 1000000.0,
+      "max": 4000000.0,
+      "step": 500000.0,
+      "start": 2000000.0,
+      "fmt": "$big"
+     }
+    ],
+    "values": [
+     {
+      "id": "left",
+      "formula": "3e6-pay"
+     }
+    ],
+    "view": {
+     "kind": "receipt",
+     "heading": "Closing the trucking company",
+     "lines": [
+      {
+       "label": "The depot downtown",
+       "value": "4e6",
+       "role": "plus"
+      },
+      {
+       "label": "Forty trucks",
+       "value": "1e6",
+       "role": "plus"
+      },
+      {
+       "label": "Cost of closing it",
+       "value": "0.5e6",
+       "role": "minus"
+      },
+      {
+       "label": "Paid back to lenders",
+       "value": "1.5e6",
+       "role": "minus"
+      },
+      {
+       "label": "What you paid for it",
+       "value": "pay",
+       "role": "minus"
+      },
+      {
+       "label": "Left for you",
+       "value": "left",
+       "role": "total"
+      }
+     ],
+     "fmt": "$big"
+    },
+    "say": [
+     {
+      "when": "pay>3e6",
+      "text": "Everyone gets paid except you, and you'd **lose {0-left|$big}**. Let the other buyer have it."
+     },
+     {
+      "when": "pay==3e6",
+      "text": "At $3 million, all that work earns you **nothing**. Know this number before the bidding starts."
+     },
+     {
+      "when": "pay<2e6",
+      "text": "For {pay|$big}, you'd make **{left|$big}** by closing a company nobody wanted."
+     },
+     {
+      "text": "It lost money every year it was open. Closed, it makes you **{left|$big}**."
+     }
+    ],
+    "task": {
+     "text": "Find the most you could pay without losing money.",
+     "done": "pay==3e6"
+    }
+   },
+   "question": {
+    "prompt": "You want to buy a failing chain of bowling alleys, close it and sell the buildings. By your math, $3.5 million will be left after the lenders. You've bid $3 million. Someone else bids $3.4 million. What now?",
+    "choices": [
+     {
+      "text": "Go higher. The other buyer must know something.",
+      "reply": "They might. They might also have done the math badly, or got carried away. What they'll pay doesn't change what the buildings will bring you.",
+      "correct": false
+     },
+     {
+      "text": "Bid $3.5 million. You'd still come out even.",
+      "reply": "On paper you would. But you'd spend a year closing bowling alleys to earn nothing, and one cheap sale would leave you behind. Slide the price up in the picture and watch the last line.",
+      "correct": false
+     },
+     {
+      "text": "Stop. That leaves too little for the work and the risk.",
+      "reply": "Right. If one building sells for less than you hoped, your gain is gone. People who do well at this make their money by paying a low enough price.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can work out whether a failing company is worth more closed than open, and the most to pay for it.",
+   "notes": "The trucking company is invented: it owns $5 million of things, costs $0.5 million to close and owes $1.5 million, so $3 million is left before you've paid for it. This is his first rule: success here depends on not pushing the price up. His other two: keep the cost of selling down (a hurry means a discount), and pick companies whose things are easy to sell. The order: lenders first, owners last. Buyers do this by choice; in bankruptcy a court runs it, and that costs more. Taxes are left out. He sorts vulture investors into liquidators, break-up specialists (see the extras) and people who trade the shares and bonds of companies in trouble (step 3). If they ask about the workers: the next lesson asks who tells them.",
+   "clip": {
+    "video_id": "tBXho7i8_8Q",
+    "start": 1068,
+    "end": 1183,
+    "title": "Chapter/Session 17: Investing in Decline"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Would you buy a promise nobody expects to be kept?",
+   "concept_ids": [
+    "concept.life_cycle_valuation_and_aging",
+    "concept.value_vs_price"
+   ],
+   "opening": [
+    "Nina lent an umbrella maker $100. Now it's failing, and she's afraid she'll never see her money. She'll sell you the loan for $70. After that, whatever gets paid back is yours.",
+    "People who shop among dying companies are nicknamed **vultures**. Some close them, as you did with the trucks. Others buy their debts, because lenders are paid before owners, out of whatever can be sold. At what price would you win either way?"
+   ],
+   "simpler": "Your cousin owes a neighbor $100 and can't pay it back. She's given up, so she sells you his promise for $20. You go and see him. He hasn't got $100, but he gives you his old bike, and it sells for $50. He never paid in full, and you're $30 ahead.",
+   "scene": {
+    "title": "Buying a $100 loan to a failing umbrella maker",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "pay",
+      "label": "What you pay for the $100 loan",
+      "min": 10.0,
+      "max": 90.0,
+      "step": 10.0,
+      "start": 70.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "If it closes",
+       "parts": [
+        {
+         "label": "You lose",
+         "value": "max(pay-40,0)",
+         "tone": "red"
+        },
+        {
+         "label": "You gain",
+         "value": "max(40-pay,0)",
+         "tone": "green"
+        },
+        {
+         "label": "Your money back",
+         "value": "min(pay,40)",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "If it recovers",
+       "parts": [
+        {
+         "label": "You gain",
+         "value": "100-pay",
+         "tone": "green"
+        },
+        {
+         "label": "Your money back",
+         "value": "pay",
+         "tone": "blue"
+        }
+       ]
+      }
+     ],
+     "fmt": "$",
+     "show_total": false,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "pay>=90",
+      "text": "You'd risk losing {pay-40|$} to gain {100-pay|$}. **You'd have to be very sure it recovers.**"
+     },
+     {
+      "when": "pay>40",
+      "text": "At {pay|$}, you need it to recover. If it closes, its machines bring lenders only $40, and you **lose {pay-40|$}**."
+     },
+     {
+      "when": "pay==40",
+      "text": "Now the worst that can happen is **getting your money back**. $40 is what lenders get if it closes."
+     },
+     {
+      "when": "pay>10",
+      "text": "At {pay|$}, **you win whether it lives or dies**, as long as its machines really bring in $40."
+     },
+     {
+      "text": "At $10 you can hardly go wrong. **But who would sell it to you for that?**"
+     }
+    ],
+    "task": {
+     "text": "Find a price where you win even if it closes.",
+     "done": "pay<40"
+    }
+   },
+   "question": {
+    "prompt": "You're sure a chain of gyms will close. Selling everything it owns should cover about half its debts. You can spend $35 on a $100 loan to it, or on its shares. What do you pick?",
+    "choices": [
+     {
+      "text": "The loan",
+      "reply": "Right. It should bring you about $50 from a company that's closing. Owners come after lenders, and here the money runs out halfway through the lenders. Your danger is that things sell for less than you thought.",
+      "correct": true
+     },
+     {
+      "text": "Neither",
+      "reply": "The company's finished, so it feels safest, and for its owners it is all over. Lenders still get paid out of what's sold. Slide the price below $40 in the picture and see who wins.",
+      "correct": false
+     },
+     {
+      "text": "The shares",
+      "reply": "They look like a bargain. They're cheap because they only pay off if the gyms are saved. If the chain closes, lenders take everything that's sold, and it isn't even enough for them.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can explain how someone makes money from a company that doesn't survive.",
+   "notes": "Nina, the umbrella maker and the $40 are invented. This is his third kind of vulture: people who trade the shares and bonds of companies in trouble. He says both tend to be priced too low, though that may only be pay for the risk, and that funds built around such debts have held their own. The proper name is distressed debt. In real life a court often decides who gets what. It can close the company, find it a healthy buyer, or have everyone agree on a plan that keeps it going, and then some lenders do better than others. Airlines have nearly died many times and come back worth billions. His second kind of vulture is in the extras.",
+   "clip": {
+    "video_id": "tBXho7i8_8Q",
+    "start": 1019,
+    "end": 1067,
+    "title": "Chapter/Session 17: Investing in Decline"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "What makes a tired company worth buying?",
+   "text": "Firms that buy a whole company to fix it are called private equity. They want plenty of cash coming in, because they borrow to buy it and the loan has to be paid. They want a low price. And they want something to fix. If it's already run well, there's nothing for them to do.",
+   "clip": {
+    "video_id": "tBXho7i8_8Q",
+    "start": 225,
+    "end": 269,
+    "title": "Chapter/Session 17: Investing in Decline"
+   }
+  },
+  {
+   "title": "What happens after they buy it?",
+   "text": "In films, the new owners sell everything and pile on debt. The records Prof. Damodaran shows are calmer. Most of them sell some parts and buy others, and they keep paying for research that works. Profit on each sale tends to improve over the next three years. Debt does go up, and in a few companies it goes up a lot.",
+   "clip": {
+    "video_id": "tBXho7i8_8Q",
+    "start": 344,
+    "end": 433,
+    "title": "Chapter/Session 17: Investing in Decline"
+   }
+  },
+  {
+   "title": "Do the fixers get rich?",
+   "text": "Some do, and they make the news. Taken together, says Prof. Damodaran, these funds have earned about what ordinary shares earn, and maybe less. Twenty years ago they did better. Then more of them arrived and began bidding against each other, and the higher prices ate up the gain.",
+   "clip": {
+    "video_id": "tBXho7i8_8Q",
+    "start": 662,
+    "end": 747,
+    "title": "Chapter/Session 17: Investing in Decline"
+   }
+  },
+  {
+   "title": "One company, or two?",
+   "text": "Kraft sells food. It used to belong to Altria, which sells cigarettes. Smokers were suing, and that scared people away from the whole company. Splitting the two could make both worth more. But then they can't share trucks, offices or cheap loans. Prof. Damodaran says to check that you gain more than you lose.",
+   "clip": {
+    "video_id": "tBXho7i8_8Q",
+    "start": 1250,
+    "end": 1316,
+    "title": "Chapter/Session 17: Investing in Decline"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "The boss of an old airline owns 1% of it. He spends $2 million of the airline's money on a marble lobby that nobody needs. How much of that was his own?",
+   "choices": [
+    {
+     "text": "Nothing, because the airline paid",
+     "reply": "The airline belongs to its owners, so they paid. He's one of them. He owns 1 part in 100, so a little of it was his.",
+     "correct": false
+    },
+    {
+     "text": "$2 million, because it was his decision",
+     "reply": "It was his decision, and that's what is odd about it. The cost is shared out by how much each owner has. He has 1 part in 100.",
+     "correct": false
+    },
+    {
+     "text": "$20,000",
+     "reply": "Right. That's 1% of $2 million. The other owners paid the remaining $1,980,000, and most of them will never see the lobby.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Which of these companies is most likely to attract someone who wants to shake it up?",
+   "choices": [
+    {
+     "text": "A steady old one whose managers own almost none of it",
+     "reply": "Right. The people making the choices don't feel the losses, so there's often something to fix. And they don't have the votes to block an outsider.",
+     "correct": true
+    },
+    {
+     "text": "A new one whose founder still owns most of it",
+     "reply": "Nobody can outvote her. And when the company loses money, most of the loss is hers, so she's already paying attention.",
+     "correct": false
+    },
+    {
+     "text": "A well-run one whose managers own a third of it",
+     "reply": "When managers own that much, they lose along with everyone else. It's well run already, so there's not much to shake.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "You buy a failing print shop for $30,000. Its machines will sell for $70,000, and it owes a bank $25,000. You close it and sell everything. What have you made?",
+   "choices": [
+    {
+     "text": "$15,000",
+     "reply": "Right. $70,000, less $25,000 for the bank, less the $30,000 you paid. The bank gets its money before you see any.",
+     "correct": true
+    },
+    {
+     "text": "$40,000",
+     "reply": "That takes off what you paid. The bank is still waiting for its $25,000, and it gets paid before you do.",
+     "correct": false
+    },
+    {
+     "text": "$45,000",
+     "reply": "That's what is left once the bank is paid. You spent $30,000 to buy the shop in the first place.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Three companies lose money every year, and each is for sale at $1 million. Which could be worth buying, only to close it?",
+   "choices": [
+    {
+     "text": "One that's famous, and owns desks worth $200,000",
+     "reply": "A famous name might fetch something from the right buyer. But all you can count on is the desks, and you've paid five times as much.",
+     "correct": false
+    },
+    {
+     "text": "One that rents its offices and owes the bank $1 million",
+     "reply": "There's nothing to sell, and the lender is waiting to be paid. You'd have bought yourself a debt.",
+     "correct": false
+    },
+    {
+     "text": "One that owns a parking lot worth $4 million and owes $1 million",
+     "reply": "Right. The lot pays the lender and still leaves $3 million. You'd have paid $1 million for that.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A furniture shop is closing down. It owes a lumber yard $1,000. Selling its tools should pay lenders 30 cents for each dollar they're owed. The yard will sell you its $1,000 debt for $200. If all goes as expected, what do you make?",
+   "choices": [
+    {
+     "text": "$800",
+     "reply": "That's if the shop pays back all $1,000. It's closing, and its tools should cover only 30 cents of each dollar.",
+     "correct": false
+    },
+    {
+     "text": "Nothing, because the shop is broke",
+     "reply": "It can't pay everything it owes. It can pay part of it, from the tools, and lenders are first in line for that.",
+     "correct": false
+    },
+    {
+     "text": "$100",
+     "reply": "Right. 30 cents on each of those 1,000 dollars is $300, and you paid $200. The shop never paid in full, and you still came out ahead.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

@@ -19,14 +19,8 @@ from starlette.requests import Request
 
 from api.app import create_app
 from api.identity import require_maintainer, resolve_user_id
-from core.domain import (
-    DecisionBrief,
-    EvidencePill,
-    LabVerdict,
-    TrapOutcome,
-    VisualSurfaceSnapshot,
-)
-from visuals import build_macro_snapshot
+from api.retired import OLD_ADDRESSES
+from core.domain import DecisionBrief, EvidencePill, LabVerdict, TrapOutcome
 
 _TEST_SECRET = "adversarial-bff-hmac-secret-v2"
 _OLD_EXPIRED_SECRET = "retired-bff-hmac-secret-v1"
@@ -36,11 +30,9 @@ _ORDINARY_USER_ID = "user_learner_ordinary"
 _PATH_PARAM_RE = re.compile(r"\{([^}]+)\}")
 _PLACEHOLDER_PATH_PARAMS: dict[str, str] = {
     "session_id": "session.1_00_preview",
-    "lesson_id": "session.1_00_preview",
     "concept_id": "concept.income_statement",
     "assessment_id": "asmt.0000000000000001",
-    "item_id": "item.0000000000000001",
-    "macro_name": "clinic_scenario",
+    "rest:path": "session.1_00_preview/start",
 }
 
 
@@ -82,9 +74,10 @@ def _enumerate_app_routes(app: FastAPI) -> list[EnumeratedRoute]:
 
     discovered.sort(key=lambda item: (item.path, item.method))
 
-    # Cross-check against OpenAPI so no route can silently escape programmatic enumeration.
+    # Cross-check against OpenAPI so no route can silently escape programmatic enumeration. Only the addresses that
+    # older pages used are left out of the published list.
     openapi_pairs = sorted((method.upper(), path) for path, ops in app.openapi()["paths"].items() for method in ops)
-    discovered_pairs = sorted((item.method, item.path) for item in discovered)
+    discovered_pairs = sorted((item.method, item.path) for item in discovered if item.path not in OLD_ADDRESSES)
     assert discovered_pairs == openapi_pairs, (
         f"Route enumeration diverged from OpenAPI schema: {set(discovered_pairs) ^ set(openapi_pairs)}"
     )
@@ -165,8 +158,8 @@ def test_every_registered_route_has_explicit_auth_classification(auth_app: FastA
     learner_routes = [r for r in routes if r.path.startswith("/api/") and r not in dev_routes]
 
     assert [(r.method, r.path) for r in public_routes] == [("GET", "/health")]
-    assert len(dev_routes) >= 11, f"Expected >= 11 /api/dev/* routes, found {len(dev_routes)}"
-    assert len(learner_routes) >= 29, f"Expected >= 29 learner /api/* routes, found {len(learner_routes)}"
+    assert len(dev_routes) >= 5, f"Expected >= 5 /api/dev/* routes, found {len(dev_routes)}"
+    assert len(learner_routes) >= 25, f"Expected >= 25 learner /api/* routes, found {len(learner_routes)}"
 
     for route in dev_routes:
         assert "require_maintainer" in route.dependency_names, (
@@ -242,11 +235,8 @@ def test_every_dev_route_returns_404_for_non_maintainers_and_rejects_unauthentic
         maintainer_headers = _sign_headers(_MAINTAINER_ID)
         for read_path in (
             "/api/dev/calls",
-            "/api/dev/items",
             "/api/dev/retrieval/meta",
             "/api/dev/retrieval/logs",
-            "/api/dev/visuals/macros",
-            "/api/dev/widgets/fixtures",
         ):
             res = client.get(read_path, headers=maintainer_headers)
             assert res.status_code == 200, f"Maintainer was denied {read_path}: {res.status_code}"
@@ -365,7 +355,7 @@ def test_health_endpoint_exposes_zero_secrets_env_vars_or_stack_traces(
             res = client.get("/health")
             assert res.status_code == 200
             payload = res.json()
-            assert set(payload.keys()) == {"status", "dialect", "tracks", "sessions", "concepts", "edges", "items"}
+            assert set(payload.keys()) == {"status", "dialect", "tracks", "sessions", "concepts", "edges", "lessons"}
             assert payload["status"] == "ok"
 
             serialized = json.dumps(payload)
@@ -379,15 +369,14 @@ def test_health_endpoint_exposes_zero_secrets_env_vars_or_stack_traces(
 
 
 # ---------------------------------------------------------------------------
-# 5. Cross-user isolation across map, progress, briefs, visual-state, and assessments
+# 5. One learner never sees or changes another's lessons, conversation, progress, practice decisions or tests
 # ---------------------------------------------------------------------------
 
 
-def test_cross_user_isolation_across_map_progress_briefs_visual_state_and_assessments(
+def test_nobody_reads_or_changes_what_belongs_to_another_learner(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """User B must never read, mutate, or inherit User A's map, progress, briefs, visual state, or assessments."""
     db_path = tmp_path / "isolation.sqlite3"
     monkeypatch.setenv("RAGBOT_OFFLINE", "1")
     monkeypatch.delenv("VERCEL_ENV", raising=False)
@@ -400,22 +389,22 @@ def test_cross_user_isolation_across_map_progress_briefs_visual_state_and_assess
     bob_id = "user_bob_iso"
     alice_headers = _sign_headers(alice_id)
     bob_headers = _sign_headers(bob_id)
+    first = "/api/classroom/session.1_00_preview"
 
     try:
         with TestClient(app) as client:
-            # --- Seed Alice's curriculum preference & progress ---
+            # --- Alice opens every lesson, stops at step 2 of the first, and asks the tutor something ---
             pref = client.put("/api/curriculum/preferences", json={"unlock_all": True}, headers=alice_headers)
             assert pref.status_code == 200
             assert pref.json()["unlock_all"] is True
-
-            # --- Seed Alice's visual-state checkpoint on session.1_00_preview ---
-            alice_snap = build_macro_snapshot("clinic_scenario", {"collect_invoice": True})
-            save_alice_vis = client.post(
-                "/api/lesson/session.1_00_preview/visual-state",
-                json={"snapshot": alice_snap.model_dump(mode="json", by_alias=True), "active_rung": 2},
+            place = {"step": 2, "answers": {"1": 0}, "positions": {}}
+            assert client.put(f"{first}/progress", json=place, headers=alice_headers).status_code == 200
+            asked = client.post(
+                f"{first}/ask",
+                json={"step": 2, "message": "Alice private question about rent", "client_turn_id": "turn-1"},
                 headers=alice_headers,
             )
-            assert save_alice_vis.status_code == 200
+            assert "event: final" in asked.text
 
             # --- Seed Alice's Anchor Company & Decision Brief ---
             now = datetime(2026, 6, 1, 12, 0, tzinfo=UTC)
@@ -457,200 +446,117 @@ def test_cross_user_isolation_across_map_progress_briefs_visual_state_and_assess
                 )
             )
 
-            # --- Seed Alice's frozen Assessments (one in_progress with draft, one submitted with result) ---
+            # --- Seed Alice's short tests (one handed in, then a second one under way with a saved answer) ---
+            sid = "session.1_02_income_statements"
+            read = client.put(f"/api/classroom/{sid}/progress", json={"step": 3}, headers=alice_headers)
+            assert read.status_code == 200
+            asmt_sub_res = client.post(
+                "/api/assessment/create",
+                json={"session_id": sid},
+                headers=alice_headers,
+            )
+            assert asmt_sub_res.status_code == 200
+            alice_sub_id = asmt_sub_res.json()["assessment_id"]
+
+            submit_res = client.post(f"/api/assessment/{alice_sub_id}/submit", headers=alice_headers)
+            assert submit_res.status_code == 200
+
             asmt_in_prog_res = client.post(
                 "/api/assessment/create",
-                json={"session_id": "session.1_02_income_statements", "resume_existing": False},
+                json={"session_id": sid},
                 headers=alice_headers,
             )
             assert asmt_in_prog_res.status_code == 200
             alice_in_prog = asmt_in_prog_res.json()
             alice_in_prog_id = alice_in_prog["assessment_id"]
             first_item = alice_in_prog["items"][0]
+            alice_pick = {"selected_option_id": first_item["options"][0]["option_id"]}
+            bob_pick = {"selected_option_id": first_item["options"][1]["option_id"]}
 
             save_draft = client.post(
                 f"/api/assessment/{alice_in_prog_id}/save",
-                json={
-                    "item_id": first_item["item_id"],
-                    "answer": {"text": "Alice confidential draft answer"},
-                    "work_shown": "Alice confidential scratchpad",
-                },
+                json={"item_id": first_item["item_id"], "answer": alice_pick},
                 headers=alice_headers,
             )
             assert save_draft.status_code == 200
 
-            asmt_sub_res = client.post(
-                "/api/assessment/create",
-                json={"session_id": "session.1_02_income_statements", "resume_existing": False},
-                headers=alice_headers,
-            )
-            assert asmt_sub_res.status_code == 200
-            alice_sub_id = asmt_sub_res.json()["assessment_id"]
-            alice_sub_attempt_id = asmt_sub_res.json()["attempt_id"]
-            alice_sub_item_id = asmt_sub_res.json()["items"][0]["item_id"]
-
-            submit_res = client.post(f"/api/assessment/{alice_sub_id}/submit", headers=alice_headers)
-            assert submit_res.status_code == 200
-
-            # --- Seed Alice's solid mastery evidence (for /map and /progress) ---
-            app.state.mastery_repo.record_assessment_evidence(
+            app.state.mastery_repo.record_lesson_evidence(
                 user_id=alice_id,
-                concept_id="concept.income_statement",
-                passed=True,
-                attempt_id=alice_sub_attempt_id,
-                item_id=alice_sub_item_id,
-                source_id=alice_sub_id,
+                concept_id="concept.balance_sheet",
+                kind="beat_check",
+                target_level="working",
+                source_id="beat.1_00_preview.rung_1",
                 summary="Alice private mastery evidence.",
-                recorded_at=now,
+                recorded_at=now,  # long enough ago to be due for another look
             )
-
-            # --- Seed Alice's widget event ---
-            lesson_1_00 = app.state.catalog.get_lesson("session.1_00_preview")
-            first_beat_id = lesson_1_00.beats[0].beat_id if lesson_1_00.beats else "beat.1_00_preview.rung_1"
-            ev_res = client.post(
-                "/api/widgets/events",
-                json={
-                    "session_id": "session.1_00_preview",
-                    "beat_id": first_beat_id,
-                    "widget": "ClinicInvoice",
-                    "control": "payment_timing",
-                    "old_value": False,
-                    "new_value": True,
-                    "output_snapshot": {
-                        "paid": True,
-                        "profit": 18000.0,
-                        "ending_cash": 103000.0,
-                        "customer_owes": 0.0,
-                        "equipment_bought": 15000.0,
-                        "total_assets": 118000.0,
-                        "owner_equity": 118000.0,
-                    },
-                },
-                headers=alice_headers,
-            )
-            assert ev_res.status_code == 201
 
             # =================================================================
             # Verify Bob sees ZERO of Alice's data on every surface
             # =================================================================
 
-            # 1. /map backend: GET /api/mastery & GET /api/mastery/{concept_id}
-            bob_map = client.get("/api/mastery", headers=bob_headers)
-            assert bob_map.status_code == 200
-            bob_map_json = bob_map.json()
-            assert bob_map_json["recent_evidence"] == []
-            solid_for_bob = [c for c in bob_map_json["concepts"] if c["level"] != "unseen"]
-            assert solid_for_bob == []
-            assert alice_id not in bob_map.text
-            assert "Alice private" not in bob_map.text
+            # 1. The lesson page: her place, her answers and her conversation
+            bobs = client.get(first, headers=bob_headers).json()
+            assert (bobs["step"], bobs["answers"], bobs["turns"]) == (1, {}, [])
+            hers = client.get(first, headers=alice_headers).json()
+            assert hers["step"] == 2 and hers["answers"]["1"]["choice"] == 0
+            assert [turn["question"] for turn in hers["turns"]] == ["Alice private question about rent"]
+            assert bobs["learner"] != hers["learner"]
 
-            bob_concept = client.get("/api/mastery/concept.income_statement", headers=bob_headers)
-            assert bob_concept.status_code == 200
-            assert bob_concept.json()["status"]["level"] == "unseen"
-            assert bob_concept.json()["evidence"] == []
+            # Her "open every lesson" opens nothing for him.
+            assert client.get(f"/api/classroom/{sid}", headers=bob_headers).status_code == 403
 
-            # Sanity-check Alice still sees her own solid mastery on /map backend.
-            alice_concept = client.get("/api/mastery/concept.income_statement", headers=alice_headers)
-            assert alice_concept.status_code == 200
-            assert alice_concept.json()["status"]["level"] == "solid"
+            # His own place never moves hers.
+            assert client.put(f"{first}/progress", json={"step": 3}, headers=bob_headers).status_code == 200
+            assert client.get(first, headers=alice_headers).json()["step"] == 2
 
-            # 2. /progress backend: GET /api/curriculum & GET /api/curriculum/concepts/{concept_id}
+            # 2. The progress page: GET /api/mastery & GET /api/curriculum
+            assert client.get("/api/mastery", headers=bob_headers).json()["due_for_refresh"] == []
+            assert client.get("/api/mastery", headers=alice_headers).json()["due_for_refresh"] != []
             bob_progress = client.get("/api/curriculum", headers=bob_headers)
             assert bob_progress.status_code == 200
             bob_prog_json = bob_progress.json()
             assert bob_prog_json["unlock_all"] is False
-            assert bob_prog_json["mastery"] == {}
             for track in bob_prog_json["tracks"]:
                 assert track["completed_count"] == 0
                 for mod in track["modules"]:
                     for sess in mod["sessions"]:
-                        assert sess["started"] is False
+                        assert sess["started"] is (sess["session"]["session_id"] == "session.1_00_preview")
                         assert sess["completed"] is False
                         assert sess["in_progress_assessment_id"] is None
                         assert sess["assessment_passed"] is None
             assert alice_in_prog_id not in bob_progress.text
             assert alice_sub_id not in bob_progress.text
 
-            # 3. GET /api/labs/briefs
+            # 3. What she decided in a practice: GET /api/labs/briefs
             bob_briefs = client.get("/api/labs/briefs", headers=bob_headers)
             assert bob_briefs.status_code == 200
-            assert bob_briefs.json()["anchor_company"] is None
-            assert bob_briefs.json()["briefs"] == []
+            assert bob_briefs.json() == {"briefs": []}
             assert "COST" not in bob_briefs.text
             assert "Alice private" not in bob_briefs.text
 
             alice_briefs = client.get("/api/labs/briefs", headers=alice_headers)
             assert alice_briefs.status_code == 200
-            assert alice_briefs.json()["anchor_company"]["ticker"] == "COST"
             assert [b["brief_id"] for b in alice_briefs.json()["briefs"]] == ["brief.alice_private_1_1"]
 
-            # 4. GET & POST /api/lesson/{id}/visual-state (session_id & lesson_id alias)
-            for alias in ("session.1_00_preview", "lesson.1_00_preview"):
-                bob_vis = client.get(f"/api/lesson/{alias}/visual-state", headers=bob_headers)
-                assert bob_vis.status_code == 200
-                assert bob_vis.json()["snapshot"] is None
-                assert bob_vis.json()["history"] == []
-                assert bob_vis.json()["active_rung"] == 1
-
-            # Bob cannot use Alice's unlock_all to write visual-state on a locked session.
-            bob_snap = build_macro_snapshot("accrual_vs_cash", {"view_mode": "waterfall"})
-            bob_locked_vis = client.post(
-                "/api/lesson/session.1_02_income_statements/visual-state",
-                json={"snapshot": bob_snap.model_dump(mode="json", by_alias=True)},
-                headers=bob_headers,
-            )
-            assert bob_locked_vis.status_code == 403
-            assert bob_locked_vis.json()["detail"]["error"] == "session_locked"
-
-            # Bob saving his own visual-state on session.1_00_preview must NOT overwrite Alice's state.
-            bob_save_vis = client.post(
-                "/api/lesson/session.1_00_preview/visual-state",
-                json={"snapshot": bob_snap.model_dump(mode="json", by_alias=True), "active_rung": 3},
-                headers=bob_headers,
-            )
-            assert bob_save_vis.status_code == 200
-            assert bob_save_vis.json()["snapshot"]["surface_id"] == "surf.accrual_vs_cash"
-
-            alice_vis_after = client.get("/api/lesson/lesson.1_00_preview/visual-state", headers=alice_headers)
-            assert alice_vis_after.status_code == 200
-            assert alice_vis_after.json()["active_rung"] == 2
-            assert VisualSurfaceSnapshot.model_validate(alice_vis_after.json()["snapshot"]) == alice_snap
-
-            # 5. GET & POST /api/assessment/*
-            bob_session_attempts = client.get(
-                "/api/assessment/session/session.1_02_income_statements",
-                headers=bob_headers,
-            )
-            assert bob_session_attempts.status_code == 200
-            assert bob_session_attempts.json()["attempts"] == []
-
+            # 4. Short tests: GET & POST /api/assessment/*
             assert client.get(f"/api/assessment/{alice_in_prog_id}", headers=bob_headers).status_code == 404
             assert client.get(f"/api/assessment/{alice_sub_id}", headers=bob_headers).status_code == 404
             assert client.get(f"/api/assessment/{alice_sub_id}/result", headers=bob_headers).status_code == 404
             assert (
                 client.post(
                     f"/api/assessment/{alice_in_prog_id}/save",
-                    json={"item_id": first_item["item_id"], "answer": {"text": "Bob hijack"}},
+                    json={"item_id": first_item["item_id"], "answer": bob_pick},
                     headers=bob_headers,
                 ).status_code
                 == 404
             )
-            assert client.post(f"/api/assessment/{alice_in_prog_id}/discard", headers=bob_headers).status_code == 404
             assert client.post(f"/api/assessment/{alice_in_prog_id}/submit", headers=bob_headers).status_code == 404
 
-            # Verify Alice's in-progress draft and submitted result remain intact.
+            # Alice's open test and her result are as she left them.
             alice_in_prog_check = client.get(f"/api/assessment/{alice_in_prog_id}", headers=alice_headers)
             assert alice_in_prog_check.status_code == 200
             assert alice_in_prog_check.json()["status"] == "in_progress"
-            assert "Alice confidential draft answer" in alice_in_prog_check.text
-            assert "Bob hijack" not in alice_in_prog_check.text
-
-            alice_result_check = client.get(f"/api/assessment/{alice_sub_id}/result", headers=alice_headers)
-            assert alice_result_check.status_code == 200
-
-            # 6. Widget events isolation
-            bob_events = client.get("/api/widgets/events", headers=bob_headers)
-            assert bob_events.status_code == 200
-            assert bob_events.json()["events"] == []
+            assert alice_in_prog_check.json()["draft_answers"][first_item["item_id"]]["answer"] == alice_pick
+            assert client.get(f"/api/assessment/{alice_sub_id}/result", headers=alice_headers).status_code == 200
     finally:
         app.state.db.close()

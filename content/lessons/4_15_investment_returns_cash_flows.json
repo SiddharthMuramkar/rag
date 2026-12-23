@@ -1,0 +1,541 @@
+{
+ "session_id": "session.4_15_investment_returns_cash_flows",
+ "steps": [
+  {
+   "step": 1,
+   "title": "The accounts say one thing, the bank says another",
+   "concept_ids": [
+    "concept.cash_flows_vs_earnings",
+    "concept.depreciation_amortization",
+    "concept.capex_and_reinvestment"
+   ],
+   "opening": [
+    "Take the park Disney might build in Rio. In its second year it loses $96 million on paper, and about $920 million leaves the bank. How can both be true?",
+    "On paper, a building counts a little each year, as wear. The money leaves the bank at once.",
+    "Three changes turn profit into **cash flow**, money that really moves. Add back wear. Take off building work, and money stuck in goods or customers' unpaid bills."
+   ],
+   "simpler": "You earn $300 taking pictures at a wedding, and you buy a $600 camera to do it. The camera will last five years, so your notebook counts $10 of it this month. On paper you're $290 up. Your pocket is $300 down, because the shop wanted all $600 today.",
+   "scene": {
+    "title": "From the accounts to the bank",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "yr",
+      "label": "Year of the project (0 is today)",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0,
+      "start": 10.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "profit",
+      "formula": "1e6*at([0,-32,-96,-54,68,202,249,299,352,410,421],yr)"
+     },
+     {
+      "id": "wear",
+      "formula": "1e6*at([0,50,425,469,444,372,367,364,364,366,368],yr)"
+     },
+     {
+      "id": "build",
+      "formula": "0-1e6*at([2500,1000,1188,752,276,258,285,314,330,347,350],yr)"
+     },
+     {
+      "id": "stuck",
+      "formula": "0-1e6*at([0,0,63,25,38,31,16,17,19,21,5],yr)"
+     },
+     {
+      "id": "cash",
+      "formula": "profit+wear+build+stuck"
+     }
+    ],
+    "view": {
+     "kind": "receipt",
+     "heading": "Disney's Rio park, year {yr|n}",
+     "lines": [
+      {
+       "label": "Profit on paper",
+       "value": "profit",
+       "role": "plus"
+      },
+      {
+       "label": "Add back wear",
+       "value": "wear",
+       "role": "plus",
+       "term": "depreciation"
+      },
+      {
+       "label": "Take off building work",
+       "value": "build",
+       "role": "plus",
+       "term": "capital spending"
+      },
+      {
+       "label": "Take off money tied up",
+       "value": "stuck",
+       "role": "plus",
+       "term": "working capital"
+      },
+      {
+       "label": "{if(cash<0,\"Left the bank\",\"Into the bank\")|s}",
+       "value": "cash",
+       "role": "total",
+       "term": "cash flow"
+      }
+     ],
+     "fmt": "$m"
+    },
+    "say": [
+     {
+      "when": "yr==0",
+      "text": "On paper, **nothing has happened yet**. The bank is already down **$2.5 billion**."
+     },
+     {
+      "when": "yr<=3",
+      "text": "A loss of {0-profit|$big} on paper, and **{0-cash|$big}** leaves the bank. Building is paid for now."
+     },
+     {
+      "when": "yr<=6",
+      "text": "{profit|$big} on paper, and **{cash|$big}** reaches the bank. Wear counts against profit, but nobody sends a bill for it."
+     },
+     {
+      "text": "The park is built and busy, so the two are close: {profit|$big} on paper, **{cash|$big}** into the bank."
+     }
+    ],
+    "task": {
+     "text": "Find the year when the most money leaves the bank.",
+     "done": "yr==0"
+    }
+   },
+   "question": {
+    "prompt": "A laundry made $50,000 after tax. That's after counting $20,000 of wear on its machines. It also spent $60,000 on new machines this year. What happened to its bank balance?",
+    "choices": [
+     {
+      "text": "It fell by $10,000.",
+      "reply": "You took off the new machines, which is right. But the $50,000 already has $20,000 of wear taken off it, and no money left the bank for that. Add it back.",
+      "correct": false
+     },
+     {
+      "text": "It rose by $10,000.",
+      "reply": "Right. $50,000, plus the $20,000 of wear that nobody paid in cash, less $60,000 for the machines. It had a good year, and there's very little to take home.",
+      "correct": true
+     },
+     {
+      "text": "It rose by $50,000.",
+      "reply": "That's what the accounts say. The $60,000 for new machines isn't in there, because accounts spread it over the years the machines will last.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can turn a profit into cash with three changes.",
+   "notes": "His table, lecture 15, slide 4, $ millions. Profit after tax / wear / building / tied up / cash. Year 0: 0/0/2,500/0/-2,500. Year 1: -32/50/1,000/0/-982. Year 2: -96/425/1,188/63/-921. Year 5: 202/372/258/31/285. Year 10: 421/368/350/5/434. We add the lines up, so ours differ from his rounded totals by 1 in a few years. The $2.5 billion includes $0.5 billion Disney has already spent; step 2 deals with that. Proper names: depreciation, capital expenditure, change in working capital, free cash flow to the firm. The profit is before interest, because the money for the park comes from owners and lenders together.",
+   "clip": {
+    "video_id": "YrHfFS4u5WE",
+    "start": 64,
+    "end": 144,
+    "title": "Session 15: Investment Returns II - Getting to Time Weighted Cash Flows"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "The $60,000 is gone, whatever you do next",
+   "concept_ids": [
+    "concept.npv_and_irr"
+   ],
+   "opening": [
+    "You're adding a room to your house. You've spent $60,000 and it still has no roof. Finishing will take another $20,000. The finished room would add $45,000 to what your house sells for.",
+    "So that's $80,000 to gain $45,000. Do you stop?",
+    "Ask what changes. The first $60,000 is gone whether you finish or not. Money that's gone either way is a **sunk cost**, and it gets no say in what you do next."
+   ],
+   "simpler": "You bought a $40 can of paint, and at home you hate the color. Painting would take your whole Sunday. The $40 is gone if you paint and gone if you don't, so forget the $40. Would you give up a Sunday for a room you'll hate?",
+   "scene": {
+    "title": "An unfinished room in your house: how you end up",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "spent",
+      "label": "Already spent",
+      "min": 20000.0,
+      "max": 90000.0,
+      "step": 10000.0,
+      "start": 60000.0,
+      "fmt": "$"
+     },
+     {
+      "type": "slider",
+      "id": "left",
+      "label": "Still to pay",
+      "min": 5000.0,
+      "max": 60000.0,
+      "step": 5000.0,
+      "start": 20000.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "If you stop now",
+       "value": "0-spent",
+       "tone": "auto"
+      },
+      {
+       "label": "If you finish",
+       "value": "45000-left-spent",
+       "tone": "auto"
+      }
+     ],
+     "fmt": "+$",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "left>45000",
+      "text": "Finishing costs {left|$} and adds $45,000. **Now stop.** What you'd already spent had nothing to do with it."
+     },
+     {
+      "when": "left==45000",
+      "text": "Finishing costs $45,000 and adds $45,000. **It makes no difference** which you pick."
+     },
+     {
+      "when": "spent>=80000",
+      "text": "You've sunk {spent|$}, and it hurts. But both bars fell together. **Finishing is still {45000-left|$} better.**"
+     },
+     {
+      "text": "You've spent {spent|$}. Finishing costs {left|$} more and adds $45,000. **That's {45000-left|$} better than stopping.**"
+     }
+    ],
+    "task": {
+     "text": "Make stopping the better choice.",
+     "done": "left>45000"
+    }
+   },
+   "question": {
+    "prompt": "A company has spent $40 million on a new app. Finishing it would cost $10 million more. By then a rival's app will be out, so theirs should bring in only $6 million. What should they do, and why?",
+    "choices": [
+     {
+      "text": "Finish. Stopping would waste the $40 million.",
+      "reply": "That's how it feels to nearly everyone. But the $40 million is spent if they finish and spent if they stop. Slide \"Already spent\" as far as it goes, and see if it ever changes which bar is better.",
+      "correct": false
+     },
+     {
+      "text": "Stop. They've already lost $40 million on it.",
+      "reply": "Stopping is right, and the $40 million isn't why. If finishing brought in $12 million, they should finish, even with $40 million gone. Look at what's still ahead: $10 million out, $6 million in.",
+      "correct": false
+     },
+     {
+      "text": "Stop. $10 million would bring back $6 million.",
+      "reply": "Right. From here on, finishing loses $4 million. The $40 million is painful, and it's gone on both roads. Leaving it out is hard, because people hate to walk away from what they've spent.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can leave out money that's already gone, and judge what's still ahead.",
+   "notes": "The room is invented: 45,000 - 20,000 = $25,000 better to finish, whatever has been spent. Unfinished, it adds nothing. In Rio the sunk cost is $0.5 billion of research, licenses and tests, so he takes it out and year 0 drops from 2,500 to 2,000 ($ millions). His test has two questions: what happens if I take this, and what happens if I don't? If the answers match, leave it out. He uses it again on head-office costs: two-thirds of what's charged to the park would be there without it, so he adds that back, after tax. What's left is the 'incremental' cash flow. He says ignoring sunk costs is 'easier said than done'.",
+   "clip": {
+    "video_id": "YrHfFS4u5WE",
+    "start": 148,
+    "end": 249,
+    "title": "Session 15: Investment Returns II - Getting to Time Weighted Cash Flows"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Is Disney's Rio park worth building after all?",
+   "concept_ids": [
+    "concept.npv_and_irr",
+    "concept.discounting_compounding"
+   ],
+   "opening": [
+    "Last lesson, the park's 4% looked too low. But that counted profit, and it stopped at ten years. So count only cash, and leave out the sunk cost. Later dollars count for less, since they can't earn until they come.",
+    "Bring every year back to today and add it all up, costs included. That's the **net present value**. Above zero, the park pays for its money and leaves some over. Raise the rate and watch."
+   ],
+   "simpler": "Filling the gaps in your roof costs $100 today. It'll save you $60 next winter and $60 the winter after. Money later counts for a bit less, so call those $55 and $50 today. That's $105 for $100. You're $5 ahead, so do it.",
+   "scene": {
+    "title": "Disney's Rio park, in today's money",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "rate",
+      "label": "What the money has to earn a year",
+      "min": 0.0646,
+      "max": 0.1846,
+      "step": 0.005,
+      "start": 0.0846,
+      "fmt": "%1"
+     }
+    ],
+    "values": [
+     {
+      "id": "brings",
+      "formula": "1e8*round((npv(rate,[0,0,0,0,340,466,516,555,615,681,715])+pv(perp(715*1.02,rate,2%),rate,10))/100)"
+     },
+     {
+      "id": "costs",
+      "formula": "1e8*round(npv(rate,[2000,1000,859,267])/100)"
+     },
+     {
+      "id": "left",
+      "formula": "brings-costs"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "What the money has to earn a year",
+      "lo": "0.0646",
+      "hi": "0.1846",
+      "fmt": "%"
+     },
+     "y": {
+      "label": "Today's money",
+      "lo": "-3e9",
+      "hi": "8e9",
+      "fmt": "$big"
+     },
+     "lines": [
+      {
+       "label": "What's left over",
+       "y": "1e6*((npv(x,[0,0,0,0,340,466,516,555,615,681,715])+pv(perp(715*1.02,x,2%),x,10))-npv(x,[2000,1000,859,267]))",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "rate",
+       "line": 0,
+       "label": "{if(left<0,\"Short by \",\"Leaves \")|s}{abs(left)|$bigs}"
+      }
+     ],
+     "zones": [
+      {
+       "lo": "0.0646",
+       "hi": "0.126",
+       "label": "Build it",
+       "tone": "green"
+      },
+      {
+       "lo": "0.126",
+       "hi": "0.1846",
+       "label": "Don't build it",
+       "tone": "red"
+      }
+     ],
+     "drag": "rate"
+    },
+    "say": [
+     {
+      "when": "rate>0.18",
+      "text": "Most of the good years are far away, so they've shrunk the most. The park is now **{0-left|$big} short**."
+     },
+     {
+      "when": "left<0",
+      "text": "The cash the park will make is worth {brings|$big}, and building it costs {costs|$big}. **Don't build it.**"
+     },
+     {
+      "when": "left==0",
+      "text": "**Nothing left over.** So the park itself earns about 12.6% a year. Ask for more, and it can't pay."
+     },
+     {
+      "text": "The park's cash is worth {brings|$big}, and building it costs {costs|$big}. That leaves **{left|$big}**."
+     }
+    ],
+    "task": {
+     "text": "Raise the rate until there's nothing left over.",
+     "done": "left<=0"
+    }
+   },
+   "question": {
+    "prompt": "A warehouse has to earn its owners 9% a year. At that 9%, all the cash it'll ever bring in is worth $400,000 more than it costs. \"Only $400,000?\" says the boss. \"Not worth it.\" Is he right?",
+    "choices": [
+     {
+      "text": "No. Anything that makes a profit is worth it.",
+      "reply": "He is wrong, but a profit alone isn't enough. A warehouse that earned 5% a year would make one too, and it couldn't pay for its money. This one pays the 9% first.",
+      "correct": false
+     },
+     {
+      "text": "No. The $400,000 comes after the 9%.",
+      "reply": "Right. The 9% was already paid when the cash was brought back to today. Whatever is left is extra. Prof. Damodaran would say yes to a project that leaves one dollar.",
+      "correct": true
+     },
+     {
+      "text": "Yes. It's too little for something that big.",
+      "reply": "It sounds small next to a warehouse. But the owners have had their 9% by then, every year. Turn it down, and they're $400,000 poorer than they could be.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can add up a project's cash over many years and say whether it's worth doing.",
+   "notes": "His flows, lecture 16, slide 7, $ millions, years 0 to 10: -2,000, -1,000, -859, -267, 340, 466, 516, 555, 615, 681, 715. After that, cash grows 2% a year forever: 715 x 1.02 / (8.46% - 2%) = about 11,290 at year 10 (he rounds to 11,275). At 8.46% that leaves about $3,300 million (his 3,296). It splits into about 7,170 coming in and 3,860 of building. Zero comes at 12.60%, the park's internal rate of return. If that beats the hurdle, say yes. He likes to draw this curve himself. What the park is worth at year 10 also falls as the rate rises, because a buyer then would want the higher rate too. A project's net present value is also what it adds to the company's value.",
+   "clip": {
+    "video_id": "YrHfFS4u5WE",
+    "start": 440,
+    "end": 513,
+    "title": "Session 15: Investment Returns II - Getting to Time Weighted Cash Flows"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Prof. Damodaran's favorite phrase, taken apart",
+   "text": "Prof. Damodaran wants a \"time-weighted, incremental cash flow return\". Take the phrase apart and you've met every piece. Cash flow is money that really moves. Incremental means only what changes because you said yes. Time-weighted means money you get sooner counts for more. That's steps 1, 2 and 3.",
+   "clip": {
+    "video_id": "YrHfFS4u5WE",
+    "start": 261,
+    "end": 298,
+    "title": "Session 15: Investment Returns II - Getting to Time Weighted Cash Flows"
+   }
+  },
+  {
+   "title": "Wear saves real tax",
+   "text": "Wear isn't a bill, so you add it back. It still leaves a mark. The accounts count it as a cost, which makes the profit look smaller, and a smaller profit pays less tax. In year two, $425 million of wear saves Disney about $153 million in tax. That part is real money.",
+   "clip": {
+    "video_id": "YrHfFS4u5WE",
+    "start": 96,
+    "end": 126,
+    "title": "Session 15: Investment Returns II - Getting to Time Weighted Cash Flows"
+   }
+  },
+  {
+   "title": "What about after year ten?",
+   "text": "Prof. Damodaran's numbers stop at year ten, and the park doesn't. So he asks what a buyer would pay for the whole park by then. If its cash grows 2% a year forever, that's about $11 billion. Nothing lasts forever, he admits. But give it 50 more years in place of forever, and the answer hardly moves.",
+   "clip": {
+    "video_id": "YrHfFS4u5WE",
+    "start": 542,
+    "end": 735,
+    "title": "Session 15: Investment Returns II - Getting to Time Weighted Cash Flows"
+   }
+  },
+  {
+   "title": "Dollars or a percentage?",
+   "text": "You can score a project by the dollars it leaves, or by the percentage it earns, called its internal rate of return. Nearly always, both say the same thing. They split when you compare a small project with a giant one. The small one may have the better percentage, and the giant one adds more dollars. Prof. Damodaran would be happy with either.",
+   "clip": {
+    "video_id": "YrHfFS4u5WE",
+    "start": 859,
+    "end": 1004,
+    "title": "Session 15: Investment Returns II - Getting to Time Weighted Cash Flows"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A project makes $100 million after tax in its first year. That's after counting $24 million of wear. It also ties up $20 million in goods on its shelves. How much cash does it bring in that year?",
+   "choices": [
+    {
+     "text": "$56 million",
+     "reply": "Taking off the goods is right. The wear was already taken off once to get to $100 million, so it needs adding back.",
+     "correct": false
+    },
+    {
+     "text": "$100 million",
+     "reply": "That's the profit. Cash is different: no money left the bank for wear, and $20 million is sitting on shelves.",
+     "correct": false
+    },
+    {
+     "text": "$104 million",
+     "reply": "Right. Add back the wear, because nobody sent a bill for it. Take off the money that's sitting on the shelves.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "A new store would bring in $25 million a year. That's after it's charged for its share of head office. But $4.5 million of that charge would be there without the store. How much does the store really add each year?",
+   "choices": [
+    {
+     "text": "$29.5 million",
+     "reply": "Right. Head office costs that much with or without the store, so the store shouldn't have to carry it. Count only what changes.",
+     "correct": true
+    },
+    {
+     "text": "$25 million",
+     "reply": "That makes the store pay for something it doesn't cause. Ask what happens to that $4.5 million if the store never opens. It's still spent.",
+     "correct": false
+    },
+    {
+     "text": "$20.5 million",
+     "reply": "You've charged the store for it twice. The $4.5 million was already taken off, and it should go back on.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "An ice cream maker launches a new flavor. It sells $5 million a year. But $2 million of that comes from people who used to buy the company's other flavors. How much does the new flavor add to the company's sales?",
+   "choices": [
+    {
+     "text": "$5 million",
+     "reply": "That's what the new tubs bring in. But the old tubs are selling $2 million less, so the company as a whole gains less than that.",
+     "correct": false
+    },
+    {
+     "text": "$3 million",
+     "reply": "Right. The other $2 million would have come in anyway. Ask what happens with the new flavor, and what happens without it. The gap is what it adds.",
+     "correct": true
+    },
+    {
+     "text": "$7 million",
+     "reply": "The $2 million moved from one tub to another. It was the company's already, so it can't be added on top.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Two projects cost $5 million each. Brought back to today, the first one's cash comes to $5.2 million, over four years. The second one's comes to $5.1 million, over twenty. Which are worth doing?",
+   "choices": [
+    {
+     "text": "Both of them",
+     "reply": "Right. Each brings back more than the $5 million it costs. Twenty years is a long wait, but the wait was counted when the cash was brought back to today.",
+     "correct": true
+    },
+    {
+     "text": "Only the first",
+     "reply": "Four years does feel safer than twenty. But in today's money the waiting has already been counted, and the second still leaves $0.1 million. If you could only do one, you'd pick the first.",
+     "correct": false
+    },
+    {
+     "text": "Only the second",
+     "reply": "Twenty years of cash sounds better than four. In today's money, though, both come to more than $5 million, so there's no reason to turn the first one down.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "A company with 100 million shares buys a rival for $150 million. That day its share price drops by 50 cents. What does the stock market think the rival is really worth?",
+   "choices": [
+    {
+     "text": "About $200 million",
+     "reply": "Then it would have been a bargain, and the shares would have gone up.",
+     "correct": false
+    },
+    {
+     "text": "About $150 million",
+     "reply": "If the market agreed with that price, the shares wouldn't have dropped. They lost 50 cents each, and there are 100 million of them.",
+     "correct": false
+    },
+    {
+     "text": "About $100 million",
+     "reply": "Right. 50 cents on 100 million shares is $50 million. The market thinks the company paid that much too much. A purchase like that has a net present value below zero.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  }
+ ]
+}

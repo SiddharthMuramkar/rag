@@ -1,0 +1,506 @@
+{
+ "session_id": "session.1_03a_balance_sheets_illustrations",
+ "steps": [
+  {
+   "step": 1,
+   "title": "What does Toyota have the most of?",
+   "concept_ids": [
+    "concept.balance_sheet"
+   ],
+   "opening": [
+    "Someone walks through your clinic at night and writes down what's there. A scanner, beds, medicine. They'd know what you do without asking.",
+    "A company's balance sheet, the page of what it has and owes, starts with a list like that. Here are four real ones.",
+    "The biggest thing on each list shows what kind of company it is. For Toyota, you'd probably guess factories. Start with Netflix, then go and look."
+   ],
+   "simpler": "Look at the cart ahead of you at the checkout. An onion, some milk, and forty cans of cat food. You've never met her, and you know who runs that house. The biggest pile tells you the most, so look for that first.",
+   "scene": {
+    "title": "Out of every $100 a company has",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "co",
+      "label": "Which company?",
+      "options": [
+       {
+        "value": "netflix",
+        "label": "Netflix"
+       },
+       {
+        "value": "peloton",
+        "label": "Peloton"
+       },
+       {
+        "value": "coke",
+        "label": "Coca-Cola"
+       },
+       {
+        "value": "toyota",
+        "label": "Toyota"
+       }
+      ],
+      "start": "netflix"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "{pick(co,\"netflix\",\"Buildings\",\"peloton\",\"Buildings\",\"coke\",\"Factories\",\"toyota\",\"Factories\")|s}",
+       "value": "pick(co,\"netflix\",1.7,\"peloton\",28.9,\"coke\",12.5,\"toyota\",20.1)",
+       "tone": "blue"
+      },
+      {
+       "label": "{pick(co,\"netflix\",\"Shows\",\"peloton\",\"Bikes\",\"coke\",\"Drinks\",\"toyota\",\"Cars\")|s}",
+       "value": "pick(co,\"netflix\",72.1,\"peloton\",15.8,\"coke\",3.9,\"toyota\",4.6)",
+       "tone": "blue"
+      },
+      {
+       "label": "{pick(co,\"netflix\",\"Owed to it\",\"peloton\",\"Owed to it\",\"coke\",\"Owed to it\",\"toyota\",\"Car loans\")|s}",
+       "value": "pick(co,\"netflix\",0,\"peloton\",2.2,\"coke\",4.6,\"toyota\",32.3)",
+       "tone": "blue"
+      },
+      {
+       "label": "Cash and savings",
+       "value": "pick(co,\"netflix\",14.8,\"peloton\",43.7,\"coke\",12.9,\"toyota\",24.8)",
+       "tone": "blue"
+      },
+      {
+       "label": "Other companies",
+       "value": "pick(co,\"netflix\",0,\"peloton\",2.8,\"coke\",54.0,\"toyota\",7.8)",
+       "tone": "blue"
+      }
+     ],
+     "fmt": "$",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "co==\"toyota\"",
+      "text": "The biggest thing Toyota has is **loans to car buyers**, ahead of its factories. People drive the car home and pay for years."
+     },
+     {
+      "when": "co==\"coke\"",
+      "text": "More than half of what Coca-Cola has is **other companies and brands** it bought, or owns a part of."
+     },
+     {
+      "when": "co==\"peloton\"",
+      "text": "Peloton's biggest thing is **cash**, fresh from investors. It hasn't had time to build much."
+     },
+     {
+      "text": "Shows and films are **$72 of every $100** Netflix has. That's about what you'd expect."
+     }
+    ],
+    "task": {
+     "text": "Guess Toyota's biggest thing. Then pick Toyota.",
+     "done": "co==\"toyota\""
+    }
+   },
+   "question": {
+    "prompt": "You're looking at a furniture chain, and its biggest asset turns out to be loans to customers. What does that tell you?",
+    "choices": [
+     {
+      "text": "Its sofas aren't selling very well.",
+      "reply": "Unsold sofas would show up as goods to sell. These did sell. People took them home and are paying bit by bit.",
+      "correct": false
+     },
+     {
+      "text": "It has borrowed heavily and could be in trouble.",
+      "reply": "Money it borrowed would be on the other side of the page, with what it owes. These loans go the other way. Customers owe the chain.",
+      "correct": false
+     },
+     {
+      "text": "It's a lender as well as a furniture store.",
+      "reply": "Right. It sells sofas and it lends money. If people lose their jobs and stop paying, the chain gets hurt, even if the sofas were lovely.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can look at what a company has the most of and say what kind of company it really is.",
+   "notes": "Shares of total assets, worked out by us from his slides; buildings include equipment, cash includes savings. Netflix, end of 2019: shows and films 24.5 of 34.0 ($ billions). Peloton, June 2019: cash and securities 378 of 865 ($ millions). Coca-Cola, end of 2019: 46.6 of 86.4 ($ billions), made up of stakes in other companies 19.9, goodwill 16.8, and bought brands, rights and customer lists 10.0. Toyota, March 2020: car loans 17.0, cash and savings 13.0 (7.3 of it long-term shares and bonds), factories and equipment 10.6, of 52.7 (trillion yen). The bars add up to about 90 because smaller lines are left out. He points at each of these: Peloton's cash, Netflix's shows, Coca-Cola's stakes and Toyota's 'captive bank'. Terms: finance receivables, equity method investments.",
+   "clip": {
+    "video_id": "Gr4JwDB1iRM",
+    "start": 147,
+    "end": 213,
+    "title": "Session 3A: The Balance Sheet (Examples)"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Coca-Cola's most famous thing isn't on its balance sheet",
+   "concept_ids": [
+    "concept.balance_sheet"
+   ],
+   "opening": [
+    "People cross the city to come to your clinic, because of its good name. Now look for that name on your balance sheet. It isn't there.",
+    "The page lists what was paid for, because a price can be checked. A name you built yourself never had one. Things you can't touch, like a name or an invention, are called **intangible assets**. When a company makes its own, they're usually missing. Sort these real examples."
+   ],
+   "simpler": "Grandma's bakery has the best cinnamon rolls in town, and people drive an hour for them. When she lists what the bakery has, she writes down ovens, tables and flour. The recipe isn't on the list. She never bought it, so she wouldn't know what number to write.",
+   "scene": {
+    "title": "On the balance sheet, or missing?",
+    "controls": [],
+    "values": [],
+    "view": {
+     "kind": "sort",
+     "buckets": [
+      {
+       "id": "on",
+       "label": "On the page",
+       "hint": "There's a price to write down",
+       "tone": "blue"
+      },
+      {
+       "id": "off",
+       "label": "Missing",
+       "hint": "No price, so no line",
+       "tone": "amber"
+      }
+     ],
+     "cards": [
+      {
+       "text": "Netflix's shows and films",
+       "bucket": "on",
+       "why": "Netflix paid for each one, and each one lasts for years. So they're listed: about $25 billion."
+      },
+      {
+       "text": "The name Coca-Cola",
+       "bucket": "off",
+       "why": "Each year's ads were counted as that year's cost, so nothing was left to list. The name grew anyway."
+      },
+      {
+       "text": "Drink brands Coca-Cola bought from others",
+       "bucket": "on",
+       "why": "Somebody sold them, so there's a price to write down: about $9 billion."
+      },
+      {
+       "text": "Medicines a drug company found in its own labs",
+       "bucket": "off",
+       "why": "Dr. Reddy's, from India, counts research as a cost each year. What it finds never gets a line."
+      },
+      {
+       "text": "The extra Coca-Cola paid for companies it bought",
+       "bucket": "on",
+       "why": "That's goodwill, the gap between the price and what it got: about $17 billion."
+      },
+      {
+       "text": "All the bikes Peloton hopes to sell next year",
+       "bucket": "off",
+       "why": "Investors were paying for that future. A page about what has already happened can't list it."
+      }
+     ]
+    },
+    "say": [
+     {
+      "text": "The page lists what was **paid for**. A name you built yourself can be worth far more, and be missing."
+     }
+    ]
+   },
+   "question": {
+    "prompt": "A fashion brand's balance sheet adds up to $2 billion. A steel maker's adds up to $10 billion. Your friend says the steel maker must be worth five times as much. What's he missing?",
+    "choices": [
+     {
+      "text": "The fashion brand's name, which its page leaves out",
+      "reply": "Right. A name built over many years has no line of its own. People might pay far more for the fashion brand than its page adds up to.",
+      "correct": true
+     },
+     {
+      "text": "The steel maker's debts, which its page leaves out",
+      "reply": "Debts are on the page, on the side that says what a company owes. Look for something that isn't on either side.",
+      "correct": false
+     },
+     {
+      "text": "Nothing. The page adds up everything they have.",
+      "reply": "It adds up everything with a price on it. A name, a secret recipe or a loyal customer never had one, so they aren't counted.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can name the valuable things a company's balance sheet leaves out.",
+   "notes": "Coca-Cola, end of 2019: goodwill 16.8, bought brands 9.3, customer lists and other small items under 1 ($ billions). His point: Coca-Cola's biggest asset is its name, yet the page spends its time on 'nonsense intangibles'. He says accountants talk a big game and walk a small one. Netflix is the exception: its shows are its biggest asset and they are listed ($24.5 billion). For Dr. Reddy's he checked the footnotes, and neither its brand nor its research was there. The real rule: money counted as a cost of the year never becomes an asset. Drug companies do list medicines they buy from others. He returns to research in the next sessions.",
+   "clip": {
+    "video_id": "Gr4JwDB1iRM",
+    "start": 488,
+    "end": 555,
+    "title": "Session 3A: The Balance Sheet (Examples)"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Coca-Cola buys its own shares. What happens?",
+   "concept_ids": [
+    "concept.balance_sheet",
+    "concept.debt_vs_equity"
+   ],
+   "opening": [
+    "At the end of 2019, Coca-Cola's balance sheet said the owners' part was $19 billion. It would have been $71 billion without one old habit.",
+    "A share is a small slice of a company. Coca-Cola had spent $52 billion buying its own shares from owners who wanted to sell. That's called a **buyback**.",
+    "In a buyback, the cash leaves with the owners who sell. Nothing new comes in, so the owners' part shrinks."
+   ],
+   "simpler": "You share an apartment with two friends and keep $90 in a jar for trips. One of them moves out, so you give her $30, her share. Now there's only $60 in the jar. Nobody wasted it and nobody stole it. It's split two ways now, so each of you still has $30.",
+   "scene": {
+    "title": "What buybacks do to the owners' part",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "buy",
+      "label": "Spent on its own shares so far",
+      "min": 0.0,
+      "max": 70000000000.0,
+      "step": 2000000000.0,
+      "start": 52000000000.0,
+      "fmt": "$big"
+     }
+    ],
+    "values": [
+     {
+      "id": "back",
+      "formula": "if(buy==52e9,52.244e9,buy)"
+     },
+     {
+      "id": "left",
+      "formula": "71.225e9-back"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "Without buybacks",
+       "parts": [
+        {
+         "label": "Owners' part",
+         "value": "71.225e9",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "With buybacks",
+       "parts": [
+        {
+         "label": "Paid to owners who sold",
+         "value": "back",
+         "tone": "slate"
+        },
+        {
+         "label": "Owners' part",
+         "value": "left",
+         "tone": "blue"
+        }
+       ]
+      }
+     ],
+     "fmt": "$big",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "buy==0",
+      "text": "Without a single buyback, the page would say **$71.2 billion**. Coca-Cola would sell the same drinks."
+     },
+     {
+      "when": "left<5e9",
+      "text": "Only {left|$big} is left, and Coca-Cola would still sell the same drinks. **A small number here can be a choice.**"
+     },
+     {
+      "when": "buy==52e9",
+      "text": "The real page from 2019. **$52.2 billion went to owners who sold**, and $19 billion is left for the rest."
+     },
+     {
+      "text": "Owners who sold took {back|$big} with them. The page shows **{left|$big}** for the rest."
+     }
+    ],
+    "task": {
+     "text": "Shrink the owners' part below $5 billion.",
+     "done": "left<5e9"
+    }
+   },
+   "question": {
+    "prompt": "A company uses $5 billion of its cash to buy its own shares. What happens on its balance sheet?",
+    "choices": [
+     {
+      "text": "Very little. It swapped cash for shares.",
+      "reply": "Buying a scanner is a swap like that. But a company's own shares are only slices of itself, so nothing new has come in.",
+      "correct": false
+     },
+     {
+      "text": "The owners' part grows, because it owns more shares.",
+      "reply": "Shares in another company would be something new to own. Its own shares are slices of itself. Slide the buybacks up and see which block shrinks.",
+      "correct": false
+     },
+     {
+      "text": "Its cash and the owners' part both drop by $5 billion.",
+      "reply": "Right. The cash went to people who used to be owners, and nothing came in to replace it. What's left is smaller, but fewer people share it.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can explain why a strong company can show a small owners' part.",
+   "notes": "Coca-Cola, end of 2019 ($ billions): the owners' part is 19.0. Shares it bought back and still holds ('treasury stock') cost 52.2, so without them it would be 71.2, all else the same (our sum). What went in: 18.9 from owners and 65.9 of profit left in, less 13.5 of other losses that never go through profit, such as currency swings. The other stops of the slider are a what-if. He says buybacks push book equity down, which matters when you measure returns. A company can hold the shares and sell them again later, or cancel them; Coca-Cola holds them. Buybacks aren't free money: the cash, or the borrowing, came from somewhere.",
+   "clip": {
+    "video_id": "Gr4JwDB1iRM",
+    "start": 363,
+    "end": 430,
+    "title": "Session 3A: The Balance Sheet (Examples)"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Lenders wait until a company grows up",
+   "text": "In 2019, when Peloton was about to sell shares to the public, its page showed no bank loans. Netflix owed lenders about $15 billion, and Coca-Cola about $43 billion. A young company that loses money can't promise to pay every month. A grown-up one can, so that's when the borrowing usually starts.",
+   "clip": {
+    "video_id": "Gr4JwDB1iRM",
+    "start": 17,
+    "end": 125,
+    "title": "Session 3A: The Balance Sheet (Examples)"
+   }
+  },
+  {
+   "title": "Netflix owes you some shows",
+   "text": "Pay Netflix today for the time ahead, and it owes you shows. Its page lists that with everything else it owes: about $925 million at the end of 2019. As debts go, it's a pleasant one. It charges no interest, and it gets paid back in films.",
+   "clip": {
+    "video_id": "Gr4JwDB1iRM",
+    "start": 213,
+    "end": 241,
+    "title": "Session 3A: The Balance Sheet (Examples)"
+   }
+  },
+  {
+   "title": "Oil can lose value while it sits in the tank",
+   "text": "A shirt in a warehouse is worth about the same next month. Oil isn't so calm. In his example, a company fills its tanks when a barrel costs $60, and six months later it costs $35. Almost half the value is gone, and nobody spilled a drop. Keep that in mind when you read an oil company's page.",
+   "clip": {
+    "video_id": "Gr4JwDB1iRM",
+    "start": 701,
+    "end": 750,
+    "title": "Session 3A: The Balance Sheet (Examples)"
+   }
+  },
+  {
+   "title": "Two lines he still trusts",
+   "text": "Prof. Damodaran calls today's balance sheets a mess, because old prices and new ones are added up together. He still goes looking for two lines. One is the cash a company has, because nobody has to guess what cash is worth. The other is the money it has borrowed, because that's close to what it really has to pay back.",
+   "clip": {
+    "video_id": "Gr4JwDB1iRM",
+    "start": 968,
+    "end": 1032,
+    "title": "Session 3A: The Balance Sheet (Examples)"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A company's balance sheet shows a lot of cash from investors, a few desks and little else. What's your best guess?",
+   "choices": [
+    {
+     "text": "It's young and hasn't built much yet.",
+     "reply": "Right. Investors' money arrives first. The buildings and machines come later. Peloton's page looked a bit like this.",
+     "correct": true
+    },
+    {
+     "text": "It's a bank, because it's full of cash.",
+     "reply": "A bank's page is full of loans it has made to other people. Here the money is still sitting there, waiting to be used.",
+     "correct": false
+    },
+    {
+     "text": "It's so rich that nothing can go wrong.",
+     "reply": "That cash came from people who expect something for it, and a young company can spend it fast. It tells you the company is at the start.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A phone company lets people take a phone home and pay for it over two years. Which line on its balance sheet should be big?",
+   "choices": [
+    {
+     "text": "Phones waiting to be sold",
+     "reply": "Phones that go out quickly don't sit on the shelf for long. What stays around for two years is the money still to be paid.",
+     "correct": false
+    },
+    {
+     "text": "Money its customers still owe it",
+     "reply": "Right. Each phone that goes out turns into two years of payments still to come. That's something the company has, like Toyota's car loans.",
+     "correct": true
+    },
+    {
+     "text": "Money it owes its customers",
+     "reply": "It's the other way around. The customers have their phones, and they owe the company.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Which of these would you find on a chocolate maker's balance sheet?",
+   "choices": [
+    {
+     "text": "The secret recipe its founder invented",
+     "reply": "It may be the most valuable thing the company has. But nobody ever bought it, so there's no price to list.",
+     "correct": false
+    },
+    {
+     "text": "How much its customers love it",
+     "reply": "That's worth a lot. No one can put a price on it that others could check, so the page leaves it out.",
+     "correct": false
+    },
+    {
+     "text": "A rival's brand it bought for $300 million",
+     "reply": "Right. It paid a price, so there's a number to write down. The brand it built itself could be worth more, and it wouldn't be there.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "The truck maker Navistar's balance sheet put the owners' part almost $4 billion below zero. Which of these could pull it down like that?",
+   "choices": [
+    {
+     "text": "Borrowing billions to build new factories",
+     "reply": "A loan brings in cash and adds the same amount to what's owed. The owners' part doesn't move, as with your clinic's loan.",
+     "correct": false
+    },
+    {
+     "text": "Years of losses and big payouts to owners",
+     "reply": "Right. Both take money out of the owners' part. To find out which one it was, you'd look at its profits over the years.",
+     "correct": true
+    },
+    {
+     "text": "Selling fewer trucks than its rivals",
+     "reply": "That might mean a weaker profit. But selling less than someone else isn't a loss, so it wouldn't pull the owners' part below zero.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "The owners' part of a company is $9 billion. It earns $2 billion, keeps all of it, and spends $4 billion on its own shares. What's the owners' part now?",
+   "choices": [
+    {
+     "text": "$7 billion",
+     "reply": "Right. Nine, plus two of profit, less four that left with the owners who sold. A good year, and a smaller number.",
+     "correct": true
+    },
+    {
+     "text": "$15 billion",
+     "reply": "That counts the shares as something new to own. They're slices of the company itself, and $4 billion of cash left to pay for them.",
+     "correct": false
+    },
+    {
+     "text": "$11 billion",
+     "reply": "That adds the profit. The $4 billion went to owners who sold their shares, so it has to come off.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

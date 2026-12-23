@@ -1,0 +1,559 @@
+{
+ "session_id": "session.3_05_measuring_risk",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Some bad news hits one company. Some hits them all.",
+   "concept_ids": [
+    "concept.risk_and_diversification"
+   ],
+   "opening": [
+    "You've put $10,000 into 100 companies, the same amount in each. You expect to make about $800 in a year, and you almost never make exactly that.",
+    "The gap between what you expected and what you got is how finance measures risk. Some news hits one company, like a fire or a lawsuit. Some hits nearly all of them at once, and that's called **market risk**. Try one of each, and watch the dots."
+   ],
+   "simpler": "Ten friends each take a different train to the same party. If one train breaks down, nine still arrive and the party goes on. If snow stops every train, nobody comes. Sending ten trains saves you from one broken engine. It can't save you from snow.",
+   "scene": {
+    "title": "Your 100 companies, one dot each",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "year",
+      "label": "What kind of year is it?",
+      "options": [
+       {
+        "value": "normal",
+        "label": "Normal"
+       },
+       {
+        "value": "bust",
+        "label": "One fails"
+       },
+       {
+        "value": "slump",
+        "label": "Recession"
+       }
+      ],
+      "start": "normal"
+     }
+    ],
+    "values": [
+     {
+      "id": "lost",
+      "formula": "sum(each(i,1,100,(if(year==\"bust\" and i==52,-0.75,0.08+0.15*nq((i-0.5)/100)-if(year==\"slump\",0.3,0)))<0))"
+     },
+     {
+      "id": "made",
+      "formula": "round(sum(each(i,1,100,10*(if(year==\"bust\" and i==52,-0.75,0.08+0.15*nq((i-0.5)/100)-if(year==\"slump\",0.3,0))))))*10"
+     }
+    ],
+    "view": {
+     "kind": "dots",
+     "count": 100,
+     "value": "if(year==\"bust\" and i==52,-0.75,0.08+0.15*nq((i-0.5)/100)-if(year==\"slump\",0.3,0))",
+     "axis": {
+      "label": "What each company made in the year",
+      "lo": "-0.8",
+      "hi": "0.6",
+      "fmt": "%"
+     },
+     "split": "0",
+     "low_label": "{lost|n} lost you money",
+     "high_label": "{100-lost|n} made you money",
+     "low_tone": "red",
+     "high_tone": "green"
+    },
+    "say": [
+     {
+      "when": "year==\"bust\"",
+      "text": "One company collapses. You still make about **${made|n}**, so you barely notice."
+     },
+     {
+      "when": "year==\"slump\"",
+      "text": "This hit every company you own. You **lose about ${0-made|n}**, and there was nowhere to hide."
+     },
+     {
+      "text": "A normal year. Some disappoint you and others surprise you. Together they make you about **${made|n}**."
+     }
+    ],
+    "task": {
+     "text": "Find the news that hurts you even with 100 companies.",
+     "done": "year==\"slump\""
+    }
+   },
+   "question": {
+    "prompt": "You own small pieces of 100 companies. This week one of them loses its biggest customer, and electricity prices double everywhere. Which of the two will you notice?",
+    "choices": [
+     {
+      "text": "Neither. With 100 companies, it all evens out.",
+      "reply": "One company's trouble evens out. News that reaches all of them can't, because nobody is left to have a good week. Pick \"Recession\" and see what happens to your $800.",
+      "correct": false
+     },
+     {
+      "text": "The electricity. Nearly all 100 have to pay it.",
+      "reply": "Right. The lost customer touches a hundredth of what you own, and some other company probably had a good week. The electricity bill lands on nearly everyone at once, so nothing makes up for it.",
+      "correct": true
+     },
+     {
+      "text": "The lost customer. It could ruin that company.",
+      "reply": "It could. But that company is one in a hundred for you. Pick \"One fails\" in the picture. A whole company collapses, and you still make about $720.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell news that hits one company from news that hits all of them, and say which one spreading fixes.",
+   "notes": "All numbers invented: 100 companies averaging +8%, spread out by 15%. One goes bust (-75%): $800 becomes about $720. Recession: every company is 30 points lower, so -$2,200. His measure: risk is how far actual returns land from expected ones, up or down (variance or standard deviation); with a risk-free investment you always get what you expected. He runs through a ladder of news: one project, a rival, a law that hits the industry, the dollar, interest rates and the economy. The first kind he calls firm-specific risk. It averages out because, for every company with bad news, another has good news.",
+   "clip": {
+    "video_id": "BbdbjW8Pq04",
+    "start": 187,
+    "end": 330,
+    "title": "Session 5: Measuring Risk"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Can adding a wild share make you safer?",
+   "concept_ids": [
+    "concept.risk_and_diversification"
+   ],
+   "opening": [
+    "You own shares in one calm company. In a typical month they move about 10%, up or down. A friend suggests adding a wilder one that moves 15%. That sounds like asking for trouble.",
+    "But they don't move together. When one has a bad month the other often doesn't, so some swings cancel out. Owning things that move differently is called **diversification**. The dashed line is what you'd expect. Drag the dot to the calmest mix."
+   ],
+   "simpler": "Your stall by the beach sells sun hats. Sunny days are great and wet days are dead. So you add umbrellas, which are even more hit and miss. Now there's something to sell in any weather, and your days are steadier than when you only had hats.",
+   "scene": {
+    "title": "Mixing a calm share with a wild one",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "w",
+      "label": "Money in the wild share",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "start": 0.0,
+      "fmt": "%"
+     },
+     {
+      "type": "pick",
+      "id": "alike",
+      "label": "How alike do the two shares move?",
+      "options": [
+       {
+        "value": "some",
+        "label": "A little"
+       },
+       {
+        "value": "none",
+        "label": "Not at all"
+       },
+       {
+        "value": "same",
+        "label": "The same"
+       }
+      ],
+      "start": "some"
+     }
+    ],
+    "values": [
+     {
+      "id": "r",
+      "formula": "pick(alike,\"some\",0.2,\"none\",0,\"same\",1)"
+     },
+     {
+      "id": "swing",
+      "formula": "sqrt(((1-w)*0.1)^2+(w*0.15)^2+0.03*r*w*(1-w))"
+     },
+     {
+      "id": "best",
+      "formula": "(0.01-0.015*r)/(0.0325-0.03*r)"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Money in the wild share",
+      "lo": "0",
+      "hi": "1",
+      "fmt": "%"
+     },
+     "y": {
+      "label": "Monthly swing",
+      "lo": "0.07",
+      "hi": "0.16",
+      "fmt": "%"
+     },
+     "lines": [
+      {
+       "label": "What you'd expect",
+       "y": "0.1+0.05*x",
+       "tone": "slate",
+       "dashed": true,
+       "fill": false
+      },
+      {
+       "label": "What you get",
+       "y": "sqrt(((1-x)*0.1)^2+(x*0.15)^2+0.03*r*x*(1-x))",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "w",
+       "line": 1,
+       "label": "{swing|%1}"
+      }
+     ],
+     "zones": [
+      {
+       "lo": "0",
+       "hi": "clamp((0.02-0.03*r)/(0.0325-0.03*r),0,1)",
+       "label": "Calmer than before",
+       "tone": "green"
+      }
+     ],
+     "drag": "w"
+    },
+    "say": [
+     {
+      "when": "alike==\"same\"",
+      "text": "They always move together, so nothing cancels out. Your mix swings **{swing|%1}**, as much as you'd expect."
+     },
+     {
+      "when": "w==0",
+      "text": "All your money is in the calm share. In a typical month it swings about **10%**, up or down."
+     },
+     {
+      "when": "w==1",
+      "text": "All your money is in the wild share now. In a typical month it swings about **15%**."
+     },
+     {
+      "when": "abs(w-best)<0.04",
+      "text": "The calmest mix: **{swing|%1}**. It's calmer than the calm share alone, and adding a wilder one did it."
+     },
+     {
+      "when": "swing<0.1",
+      "text": "Down to {swing|%1}. That's **calmer than the calm share alone**, with {w|%} of your money in the wild one."
+     },
+     {
+      "text": "{swing|%1} now. That's more than the calm share, and still less than the {0.1+0.05*w|%1} you'd expect."
+     }
+    ],
+    "task": {
+     "text": "Find the calmest mix of the two shares.",
+     "done": "alike!=\"same\" and abs(w-best)<0.04"
+    }
+   },
+   "question": {
+    "prompt": "All your savings are in a calm water company, and you'd like an even smoother ride. What could you add?",
+    "choices": [
+     {
+      "text": "Nothing. A water company is as calm as it gets.",
+      "reply": "It's calm, and it still has bad months of its own. Add something that moves differently and some of them get covered. In the picture, the lowest point isn't at the calm end.",
+      "correct": false
+     },
+     {
+      "text": "A few shares in a gold miner, which jumps around a lot",
+      "reply": "Right. The miner is wilder, but its bad months have nothing to do with rain or water bills, so some of the swings cancel. Moving differently matters more than being calm. Add too much of it, though, and it takes over.",
+      "correct": true
+     },
+     {
+      "text": "Shares in the next town's water company, calm as well",
+      "reply": "It's calm, so it sounds like the safe pick. But the same dry summer would hit them both. When two shares move alike, little cancels. Choose \"The same\" in the picture and drag the dot.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can explain how adding something riskier can make your savings safer.",
+   "notes": "His own example: one share swings 10% a month and earns 1.5%, the other swings 15% and earns 2.5%, and their correlation is 0.2. Half and half, you'd guess 12.5%. It's 9.81%, lower than either one. He calls that the magic of diversification, and suggests trying a correlation of 1: you get 12.5% and no magic (our 'The same'). The lowest point is about 9.0%, with a quarter in the wild share; at zero correlation it's 8.3%. The mix also earns more than the calm share alone (1.75% a month at a quarter). 'Swing' is the standard deviation. Each extra share helps a bit less than the one before, but it never stops helping.",
+   "clip": {
+    "video_id": "BbdbjW8Pq04",
+    "start": 373,
+    "end": 513,
+    "title": "Session 5: Measuring Risk"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Which share is riskier? It depends who's asking.",
+   "concept_ids": [
+    "concept.beta_systematic_risk",
+    "concept.cost_of_equity"
+   ],
+   "opening": [
+    "A drug lab has one pill in testing. Its shares could triple, or crash. An airline does well in good times and badly in a recession. Which is riskier?",
+    "On its own, the lab is riskier. But big investors own hundreds of companies, where some pills fail and others work. A lab's own danger hardly touches them. They usually set the price, so nobody pays you extra for that danger."
+   ],
+   "simpler": "One lost suitcase ruins your trip. To a tour company that sends 500 suitcases a week, it's nothing. What scares the company is a storm that grounds every plane. So it would pay good money for a storm warning. It wouldn't pay a cent for news of your suitcase.",
+   "scene": {
+    "title": "What a typical year does to your $10,000",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "n",
+      "label": "How many of each you own",
+      "min": 1.0,
+      "max": 100.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "n",
+      "stops": [
+       1.0,
+       2.0,
+       3.0,
+       4.0,
+       6.0,
+       8.0,
+       10.0,
+       15.0,
+       20.0,
+       30.0,
+       50.0,
+       100.0
+      ]
+     }
+    ],
+    "values": [
+     {
+      "id": "lab",
+      "formula": "round(100*sqrt(0.8^2/n+0.1^2))*100"
+     },
+     {
+      "id": "air",
+      "formula": "round(100*sqrt(0.2^2/n+0.3^2))*100"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "{n} {if(n==1,\"drug lab\",\"drug labs\")|s}",
+       "value": "lab",
+       "tone": "violet",
+       "note": "up or down"
+      },
+      {
+       "label": "{n} {if(n==1,\"airline\",\"airlines\")|s}",
+       "value": "air",
+       "tone": "blue",
+       "note": "up or down"
+      }
+     ],
+     "fmt": "$",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "n==1",
+      "text": "Put it all in one lab, and a typical year moves you {lab|$}. In one airline, {air|$}. **The lab is far riskier.**"
+     },
+     {
+      "when": "n<8",
+      "text": "Some pills work while others fail. The labs' swing is down to **{lab|$}**, and the airlines' has hardly moved."
+     },
+     {
+      "when": "n==8",
+      "text": "**Now the airlines are riskier.** Eight pills rarely all fail. One recession hits all eight airlines."
+     },
+     {
+      "when": "n>=100",
+      "text": "The labs' luck has evened out. Airlines still sink together, so **they have to promise a bigger reward**."
+     },
+     {
+      "text": "The labs' swing is down to {lab|$}. The airlines are stuck near **$3,000**, because a recession hits them all."
+     }
+    ],
+    "task": {
+     "text": "Find when the airlines become the riskier ones.",
+     "done": "air>lab"
+    }
+   },
+   "question": {
+    "prompt": "You put all your savings into a tiny company that's making one video game. \"It's so risky that it has to pay off well in the end,\" you say. What's wrong with that?",
+    "choices": [
+     {
+      "text": "Nobody pays you for a risk you could spread away.",
+      "reply": "Right. Whether this game is a hit is its own news. Investors who own hundreds of companies hardly feel it, so the price leaves nothing extra for it. You'd be carrying that risk for free.",
+      "correct": true
+     },
+     {
+      "text": "It could take many years, so you'd have to be patient.",
+      "reply": "Patience can help when you own a bit of everything. One game can flop and stay a flop. However long you wait, nobody owes you a reward for that.",
+      "correct": false
+     },
+     {
+      "text": "Nothing. More risk always brings more reward.",
+      "reply": "It's half true, and very popular. Reward goes with the risk that can't be spread away. Own 100 of each in the picture and see how little of the labs' danger is left.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell risk that you're paid for from risk you'd be taking for free.",
+   "notes": "All invented: a lab's own news swings it 80% a year and shared news 10%; for an airline, 20% and 30%. With n of each, the swing on $10,000 is $10,000 x the square root of (own^2 / n + shared^2). Owning 100 of a kind is our shortcut: his investor owns a bit of everything, and what counts is the risk a share adds to that. His bottom line: not all risk counts. Look through the eyes of the marginal investor, who owns a lot, trades a lot and so sets the price. That these investors are spread out is an assumption, and he says so. The shared part, measured against the whole market, is called beta (see the extras).",
+   "clip": {
+    "video_id": "BbdbjW8Pq04",
+    "start": 1028,
+    "end": 1094,
+    "title": "Session 5: Measuring Risk"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "One number for the risk you can't spread away",
+   "text": "If only the shared risk counts, you need a way to measure it. The best-known answer is one number: how strongly a share moves when the whole market moves. It's called beta. An average share scores 1. The higher the score, the more the share has to promise on top of a safe rate.",
+   "clip": {
+    "video_id": "BbdbjW8Pq04",
+    "start": 789,
+    "end": 875,
+    "title": "Session 5: Measuring Risk"
+   }
+  },
+  {
+   "title": "The biggest owner may not set the price",
+   "text": "Prof. Damodaran's example is Oracle. He says Larry Ellison owned more than 20% of the company and didn't trade his shares. So even the biggest owner wasn't setting the price. Prices are set by investors who own a lot and also buy and sell a lot. Those are mostly big funds, which put other people's savings into hundreds of companies.",
+   "clip": {
+    "video_id": "BbdbjW8Pq04",
+    "start": 587,
+    "end": 659,
+    "title": "Session 5: Measuring Risk"
+   }
+  },
+  {
+   "title": "How to take more risk, or less",
+   "text": "Picture one giant fund that owns a slice of every company. With only that, everyone on your street could still pick their own level of risk. One neighbor keeps all her money somewhere safe. You put half of yours in the fund. The next puts in everything. The boldest borrows money and puts that in too.",
+   "clip": {
+    "video_id": "BbdbjW8Pq04",
+    "start": 725,
+    "end": 789,
+    "title": "Session 5: Measuring Risk"
+   }
+  },
+  {
+   "title": "The math is a little shaky",
+   "text": "Measuring risk by swings assumes you care about two things only: how much you expect to make, and how far you might miss it. It also treats a good surprise as badly as a nasty one. Prof. Damodaran says up front that this is a little shaky. Still, he thinks we'd be lost without some measure of risk.",
+   "clip": {
+    "video_id": "BbdbjW8Pq04",
+    "start": 118,
+    "end": 187,
+    "title": "Session 5: Measuring Risk"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "You own shares in Facebook and in 80 other companies. Which of these should worry you most?",
+   "choices": [
+    {
+     "text": "Facebook's founder suddenly decides to leave",
+     "reply": "It would make big headlines. But it's one company's news, and Facebook is one of 81 for you.",
+     "correct": false
+    },
+    {
+     "text": "Facebook's users drift away to a newer app",
+     "reply": "That's bad for Facebook, and maybe good for the newer app. You own 80 other companies, so one of them losing its crowd won't sink you.",
+     "correct": false
+    },
+    {
+     "text": "A slowdown makes companies everywhere advertise less",
+     "reply": "Right. A slowdown hits Facebook and most of your other 80 at the same time. The other two are Facebook's own news, and they'd get lost among 80 companies.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "One plan promised you 4% a year and has paid 4% every year. Another promised 9%, and has paid anything from −10% to 30%. By finance's measure, which one is riskier?",
+   "choices": [
+    {
+     "text": "The first, because it pays less.",
+     "reply": "Paying less may make it a worse deal. But you always got what you were told you'd get, and that's what no risk looks like.",
+     "correct": false
+    },
+    {
+     "text": "The second. It keeps landing far from what it promised.",
+     "reply": "Right. Risk is the gap between what you expect and what you get, on both sides. The first plan has no gap at all.",
+     "correct": true
+    },
+    {
+     "text": "Neither. The second often pays more than it promised.",
+     "reply": "It does, and those years feel good. They're still surprises. A plan that can beat its promise by that much can miss it by as much.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Your savings are in a company that builds houses. Adding which of these would smooth your ride the most?",
+   "choices": [
+    {
+     "text": "A company that makes bricks",
+     "reply": "It's a different business, which is a good start. But when nobody's building houses, nobody's buying bricks. The two would fall together.",
+     "correct": false
+    },
+    {
+     "text": "A company that makes breakfast cereal",
+     "reply": "Right. People eat breakfast whether or not houses are selling. When the builder has a bad year, the cereal company probably won't.",
+     "correct": true
+    },
+    {
+     "text": "A second company that builds houses",
+     "reply": "You'd be safe if one of them went broke. But when people stop buying houses, both suffer at the same time.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "What's the best reason to spread your savings over many companies?",
+   "choices": [
+    {
+     "text": "You get a smoother ride for the same reward.",
+     "reply": "Right. One company's bad news stops mattering much, and you don't have to give up what shares usually earn. Prof. Damodaran calls it a better trade between risk and reward.",
+     "correct": true
+    },
+    {
+     "text": "You can't lose money, even in a bad year.",
+     "reply": "It would be nice. But a recession still reaches nearly all of them, so you'll have losing years however many you own.",
+     "correct": false
+    },
+    {
+     "text": "You'll earn more than people who own only one.",
+     "reply": "Not always. Somebody who bets everything on one company and gets lucky will beat you. You swap that long shot for a steadier ride.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "Shares in the company you work for are all you own, and they swing wildly. A fund manager calls them low risk. How can that be?",
+   "choices": [
+    {
+     "text": "She must have made a mistake in her math.",
+     "reply": "Her math may be fine. She's measuring what these shares would add to everything else she owns, and you own nothing else.",
+     "correct": false
+    },
+    {
+     "text": "She means that the company is well run.",
+     "reply": "A well-run company can still have a share that swings. She's talking about how much it would shake up what she already has.",
+     "correct": false
+    },
+    {
+     "text": "She sees them as one small part of a big pile.",
+     "reply": "Right. Most of their swings are the company's own news, and that gets lost among the hundreds of shares she owns. In your savings, nothing cancels it out.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

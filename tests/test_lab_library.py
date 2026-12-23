@@ -1,4 +1,4 @@
-"""TDD test suite for the Core-8 Real-World Lab library, #89 deterministic verifiers, 24 Trap Cards, and Pinecone exclusion."""
+"""The eight companies' filed figures: their sources, the sums that must hold, and that they are never indexed."""
 
 from __future__ import annotations
 
@@ -15,23 +15,16 @@ from core.finance.adjustments import (
     compute_rd_capitalization,
 )
 from core.finance.lab_checks import stress_test_revenue_shock
-from core.finance.statements import compute_balance_sheet, compute_cash_flow_statement
 from core.loader import load_curriculum
 from labs import (
     DEFAULT_LAB_LIBRARY_PATH,
-    assert_not_lab_filing_source,
-    build_lab_guide_query,
     get_baseline_snapshot,
     get_company,
     get_contrast_peer,
     get_filing_traps_for_pair,
-    get_lab_definition,
-    is_concept_allowed_in_lab,
     list_all_companies,
     list_starter_companies,
     load_real_world_lab_library,
-    select_phase2_trap_cards,
-    strip_trap_cards_for_client,
     verify_company_lab1_1,
     verify_company_lab1_2,
 )
@@ -177,95 +170,7 @@ def test_accounting_identities_positive_equity_and_statements_verifiers() -> Non
         assert abs(latest_cf.ending_cash_and_restricted - (latest_bs.cash + latest_bs.restricted_cash)) <= 1e-6, ticker
         assert latest_is.fiscal_year == latest_bs.fiscal_year == latest_cf.fiscal_year
 
-        # Verify against #89 core.finance.statements.compute_balance_sheet additive fields
-        extra_fin_curr = 0.0 if latest_bs.finance_lease_in_headline_debt else latest_bs.finance_lease_current
-        other_ca = (
-            latest_bs.current_assets
-            - latest_bs.cash_and_st_investments
-            - latest_bs.accounts_receivable
-            - latest_bs.inventories
-        )
-        other_nca = (
-            latest_bs.total_assets
-            - latest_bs.current_assets
-            - latest_bs.ppe_net
-            - latest_bs.rou_assets
-            - latest_bs.goodwill_and_intangibles
-            - latest_bs.restricted_cash
-        )
-        other_cl = (
-            latest_bs.current_liabilities
-            - latest_bs.accounts_payable
-            - latest_bs.deferred_revenue_current
-            - latest_bs.short_term_debt
-            - latest_bs.operating_lease_current
-            - extra_fin_curr
-        )
-        other_ltl = (
-            latest_bs.total_liabilities
-            - (latest_bs.current_liabilities - extra_fin_curr)
-            - latest_bs.long_term_debt
-            - latest_bs.operating_lease_noncurrent
-            - latest_bs.extra_finance_leases
-        )
-        bs_res = compute_balance_sheet(
-            cash=latest_bs.cash,
-            short_term_investments=latest_bs.short_term_investments,
-            restricted_cash=latest_bs.restricted_cash,
-            accounts_receivable=latest_bs.accounts_receivable,
-            inventory=latest_bs.inventories,
-            other_current_assets=other_ca,
-            ppe_net=latest_bs.ppe_net,
-            rou_assets=latest_bs.rou_assets,
-            intangibles=latest_bs.goodwill_and_intangibles,
-            other_noncurrent_assets=other_nca,
-            accounts_payable=latest_bs.accounts_payable,
-            deferred_revenue=latest_bs.deferred_revenue_current,
-            short_term_debt=latest_bs.short_term_debt,
-            operating_lease_current=latest_bs.operating_lease_current,
-            other_current_liabilities=other_cl,
-            long_term_debt=latest_bs.long_term_debt,
-            operating_lease_noncurrent=latest_bs.operating_lease_noncurrent,
-            finance_lease_liabilities=latest_bs.extra_finance_leases,
-            other_long_term_liabilities=other_ltl,
-            book_equity=latest_bs.book_equity,
-            noncontrolling_interest=latest_bs.noncontrolling_interest,
-        )
-        assert bs_res.balances is True, ticker
-        assert bs_res.total_debt == pytest.approx(latest_bs.full_economic_debt, abs=0.05), ticker
-        assert bs_res.non_cash_working_capital == pytest.approx(expected_ncwc[ticker], abs=0.1), ticker
-        assert bs_res.cash_and_short_term_investments == pytest.approx(latest_bs.cash_and_st_investments, abs=0.05)
-        assert bs_res.cash_and_restricted_cash == pytest.approx(latest_cf.ending_cash_and_restricted, abs=0.05)
-        assert bs_res.parent_book_equity == pytest.approx(
-            latest_bs.book_equity - latest_bs.noncontrolling_interest, abs=0.05
-        )
-
-        # Verify against #89 core.finance.statements.compute_cash_flow_statement additive fields
-        other_op = (
-            latest_cf.operating_cash_flow
-            - latest_is.net_income_consolidated
-            - latest_cf.depreciation_amortization
-            - latest_cf.stock_based_compensation
-            + latest_is.non_cash_investment_gains
-        )
-        cf_res = compute_cash_flow_statement(
-            latest_is.net_income_consolidated,
-            depreciation=latest_cf.depreciation_amortization,
-            stock_based_comp=latest_cf.stock_based_compensation,
-            non_cash_gains=latest_is.non_cash_investment_gains,
-            other_operating_cash=other_op,
-            capex=latest_cf.capex,
-            dividends=latest_cf.dividends_paid,
-            buybacks=latest_cf.buybacks,
-            rsu_tax_withholdings=latest_cf.rsu_tax_withholdings,
-        )
-        assert cf_res.free_cash_flow == pytest.approx(latest_cf.free_cash_flow, abs=0.05)
-        assert cf_res.sbc_adjusted_fcf == pytest.approx(
-            latest_cf.free_cash_flow - latest_cf.stock_based_compensation, abs=0.05
-        )
-        assert cf_res.rsu_tax_adjusted_fcf == pytest.approx(
-            latest_cf.free_cash_flow - latest_cf.rsu_tax_withholdings, abs=0.05
-        )
+        assert latest_bs.non_cash_working_capital == pytest.approx(expected_ncwc[ticker], abs=0.1), ticker
 
 
 def test_fixed_contrast_peers_match_canonical_matrix() -> None:
@@ -367,7 +272,7 @@ def test_neutral_baseline_snapshots_match_verifiers_and_have_no_opinions() -> No
                 assert banned not in combined_text, f"Opinionated phrase {banned!r} in {ticker} {lab_id} baseline"
 
 
-def test_all_24_trap_cards_syllabus_firewall_and_client_stripping() -> None:
+def test_all_24_checked_mistakes_stay_within_what_each_lab_covers() -> None:
     library = load_real_world_lab_library()
     catalog = load_curriculum()
     known_concepts = {c.concept_id for c in catalog.concept_graph.all_concepts()}
@@ -383,46 +288,25 @@ def test_all_24_trap_cards_syllabus_firewall_and_client_stripping() -> None:
         assert len([t for t in lab1_1_traps if t.ticker == ticker]) == 1
         assert len([t for t in lab1_2_traps if t.ticker == ticker]) == 2
 
-    lab_1_1_def = get_lab_definition("lab.1_1")
-    lab_1_2_def = get_lab_definition("lab.1_2")
-    assert lab_1_1_def.is_class_gate is False
-    assert lab_1_2_def.is_class_gate is True
-    assert set(lab_1_1_def.allowed_concept_ids) == LAB_1_1_ALLOWED_CONCEPTS
-    assert set(lab_1_1_def.allowed_concept_ids).isdisjoint(LAB_1_2_ONLY_CONCEPTS)
-    assert set(lab_1_2_def.allowed_concept_ids) == LAB_1_1_ALLOWED_CONCEPTS | LAB_1_2_ONLY_CONCEPTS
+    covers = {lab.lab_id: set(lab.allowed_concept_ids) for lab in library.labs}
+    assert covers["lab.1_1"] == LAB_1_1_ALLOWED_CONCEPTS
+    assert covers["lab.1_1"].isdisjoint(LAB_1_2_ONLY_CONCEPTS)
+    assert covers["lab.1_2"] == LAB_1_1_ALLOWED_CONCEPTS | LAB_1_2_ONLY_CONCEPTS
 
     for spec in library.trap_cards:
         assert spec.concept_id in known_concepts
         assert spec.remediation_session_id in known_sessions
         assert spec.peer_ticker == EXPECTED_PEERS[spec.ticker][spec.lab_id]
         assert any(ref.startswith("R") and ref.endswith(".htm") for ref in spec.filing_refs), spec.trap_id
-
-        err_card = spec.to_concept_error_card()
-        op_card = spec.to_opinion_stress_card()
-        assert err_card.severity == "concept_error"
-        assert op_card.severity == "opinion_stress"
-        assert err_card.challenge_prompt != op_card.challenge_prompt
-
+        assert spec.concept_error_prompt != spec.opinion_stress_prompt
+        assert spec.concept_id in covers[spec.lab_id]
         if spec.lab_id == "lab.1_1":
-            assert spec.concept_id in LAB_1_1_ALLOWED_CONCEPTS
-            assert spec.concept_id not in LAB_1_2_ONLY_CONCEPTS
             assert spec.remediation_session_id in LAB_1_1_SESSIONS
-            assert is_concept_allowed_in_lab(lab_1_1_def, spec.concept_id) is True
 
-    for lab_def, expected_per_pair in ((lab_1_1_def, 2), (lab_1_2_def, 4)):
-        client_view = strip_trap_cards_for_client(lab_def)
-        assert "trap_cards" not in client_view.model_dump()
+    for lab_id, expected in (("lab.1_1", 1), ("lab.1_2", 2)):
         for ticker in CORE8_ALL:
-            peer = EXPECTED_PEERS[ticker][lab_def.lab_id]
-            selected = select_phase2_trap_cards(lab_def, anchor_ticker=ticker, peer_ticker=peer)
-            assert len(selected) == expected_per_pair
-            assert {c.severity for c in selected} == {"concept_error", "opinion_stress"}
-            specs = get_filing_traps_for_pair(lab_def.lab_id, anchor_ticker=ticker, peer_ticker=peer)
-            assert len(specs) == expected_per_pair // 2
-
-    for leak_concept in LAB_1_2_ONLY_CONCEPTS:
-        with pytest.raises(ValueError, match="outside lab"):
-            build_lab_guide_query(lab_1_1_def, text="Explain ratios", concept_ids=[leak_concept])
+            peer = EXPECTED_PEERS[ticker][lab_id]
+            assert len(get_filing_traps_for_pair(lab_id, anchor_ticker=ticker, peer_ticker=peer)) == expected
 
 
 def test_lab1_1_deterministic_cash_verifier_all_core8() -> None:
@@ -592,9 +476,6 @@ def test_lab1_2_deterministic_screen_leases_rd_sbc_and_revenue_shock_all_core8()
 
 def test_pinecone_and_retrieval_pipeline_permanently_exclude_lab_library() -> None:
     assert DEFAULT_LAB_LIBRARY_PATH.is_file()
-    with pytest.raises(ValueError, match="real_world_lab_library"):
-        assert_not_lab_filing_source(str(DEFAULT_LAB_LIBRARY_PATH))
-
     source_specs = [f"{s.rel_dir}/{s.pattern}".lower() for s in CORE_SOURCES]
     assert all("real_world_lab_library" not in s and "content/labs" not in s for s in source_specs)
 
@@ -607,8 +488,6 @@ def test_pinecone_and_retrieval_pipeline_permanently_exclude_lab_library() -> No
 def test_loader_error_paths_and_schema_integrity_validators() -> None:
     with pytest.raises(KeyError):
         get_company("KO")
-    with pytest.raises(KeyError):
-        get_lab_definition("lab.9_9")
     with pytest.raises(KeyError):
         get_contrast_peer("COST", "lab.9_9")
     with pytest.raises(KeyError):

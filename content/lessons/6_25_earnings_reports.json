@@ -1,0 +1,508 @@
+{
+ "session_id": "session.6_25_earnings_reports",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Profit is up 30%. Why did the price fall?",
+   "concept_ids": [
+    "concept.information_trading",
+    "concept.market_efficiency"
+   ],
+   "opening": [
+    "An online grocer's profit is up 30%. That morning its share price drops. A cinema chain's profit is down 5%, and its price jumps. Has everyone gone mad?",
+    "Look at what people were expecting. They'd hoped for 40% from the grocer. They'd feared a 10% fall from the cinemas. The price already held those guesses, so only the gap is news. That gap is called an **earnings surprise**. Earnings is another word for profit."
+   ],
+   "simpler": "Two packages. The phone took ten days, and you're happy, because the site had said twelve. The charger took three days, and you're annoyed, because it had said two. You didn't judge the days. You judged them against what you'd been told.",
+   "scene": {
+    "title": "Will the share price rise or fall?",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "who",
+      "label": "Which company?",
+      "options": [
+       {
+        "value": "grocer",
+        "label": "Online grocer"
+       },
+       {
+        "value": "cinema",
+        "label": "Cinema chain"
+       }
+      ],
+      "start": "grocer"
+     },
+     {
+      "type": "slider",
+      "id": "result",
+      "label": "Change in profit it reports",
+      "min": -0.2,
+      "max": 0.5,
+      "step": 0.05,
+      "start": 0.3,
+      "fmt": "+%"
+     }
+    ],
+    "values": [
+     {
+      "id": "gap",
+      "formula": "round(1000*(result-if(who==\"grocer\",0.4,-0.1)))/1000"
+     }
+    ],
+    "view": {
+     "kind": "gauge",
+     "value": "gap",
+     "label": "compared with what people expected",
+     "lo": "-0.3",
+     "hi": "0.3",
+     "fmt": "+%",
+     "zones": [
+      {
+       "lo": "-0.3",
+       "hi": "-0.01",
+       "label": "Price falls",
+       "tone": "red"
+      },
+      {
+       "lo": "-0.01",
+       "hi": "0.01",
+       "label": "",
+       "tone": "slate"
+      },
+      {
+       "lo": "0.01",
+       "hi": "0.3",
+       "label": "Price jumps",
+       "tone": "green"
+      }
+     ],
+     "marks": [
+      {
+       "value": "0",
+       "label": "As expected"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "who==\"cinema\" and result<0 and gap>0.001",
+      "text": "Profit is **down {0-result|%}** and the price jumps. People had braced for a 10% fall."
+     },
+     {
+      "when": "abs(gap)<0.001",
+      "text": "People expected {if(who==\"grocer\",\"40% growth\",\"a 10% fall\")|s} and got it. **The price hardly moves**, because that was already in it."
+     },
+     {
+      "when": "gap<0 and result>0",
+      "text": "Profit is **up {result|%}** and the price falls. People were expecting 40%."
+     },
+     {
+      "when": "gap<0",
+      "text": "People expected {if(who==\"grocer\",\"40% growth\",\"a 10% fall\")|s} and got {result|+%}. **The price falls.**"
+     },
+     {
+      "text": "People expected {if(who==\"grocer\",\"40% growth\",\"a 10% fall\")|s} and got {result|+%}. **The price jumps.**"
+     }
+    ],
+    "task": {
+     "text": "Make the price jump while profit is falling.",
+     "done": "result<0 and gap>0.001"
+    }
+   },
+   "question": {
+    "prompt": "A toy company's profit doubled last year. The morning after it announced this, its share price didn't move at all. What's the best explanation?",
+    "choices": [
+     {
+      "text": "Share prices have little to do with profit.",
+      "reply": "It can look that way on a morning like this. Profit matters a lot, and the price moved months ago, when people started expecting it. Set the grocer to 40% and watch the needle.",
+      "correct": false
+     },
+     {
+      "text": "Hardly anyone had read the report yet.",
+      "reply": "Someone always reads it, and big investors read it within minutes. If they'd learned something new, the price would have moved.",
+      "correct": false
+     },
+     {
+      "text": "Everyone already expected profit to double.",
+      "reply": "Right. The good news was in the price before the report came out. Prices move when people are surprised, and nobody was.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can say why a share price falls on good results, or jumps on bad ones.",
+   "notes": "The four numbers are his: 30% growth when 40% was expected, and a 5% drop when 10% was expected. The picture shows the gap in percentage points. How far a price moves for each point of gap isn't in the lecture, so the picture only says up or down. In the studies, 'expected' means the average forecast by analysts, the experts from the last lesson. He says those forecasts used to set expectations, and that lately the market has a mind of its own. American companies report four times a year. Guidance about the future counts too: a company can beat its forecast, warn about next year, and see its price drop.",
+   "clip": {
+    "video_id": "bCuR4bP7Lng",
+    "start": 68,
+    "end": 129,
+    "title": "Session 25 (of 42): Information Trading - Earnings Reports"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "How to beat a forecast without earning a cent more",
+   "concept_ids": [
+    "concept.information_trading"
+   ],
+   "opening": [
+    "If forecasts were fair, companies would beat them about half the time. At one point, technology companies beat them 80% of the time. Were they that good?",
+    "Some were good at something else: talking the forecast down. Say a mattress maker earns 95 cents a share, and people expect $1.",
+    "What a company says about the months ahead is called **guidance**. Make it gloomy, and forecasts come down. Then ordinary results look good."
+   ],
+   "simpler": "Your friend fixes phones, and yours will take him two days. Last time he said two days and took two, and you shrugged. This time he says five and takes two. You tell everyone he's a genius. He's no faster than before. He got better at telling you what to expect.",
+   "scene": {
+    "title": "A mattress maker's results: a miss or a beat?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "talk",
+      "label": "Talk the forecast down by",
+      "min": 0.0,
+      "max": 0.2,
+      "step": 0.05,
+      "start": 0.0,
+      "fmt": "$2"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "bridge",
+     "start": {
+      "label": "Forecast",
+      "value": "1",
+      "tone": "auto"
+     },
+     "moves": [
+      {
+       "label": "Gloomy talk",
+       "value": "-talk",
+       "tone": "auto"
+      },
+      {
+       "label": "{if(talk>0.051,\"Beats it by\",if(talk>0.049,\"Matches it\",\"Misses it by\"))|s}",
+       "value": "talk-0.05",
+       "tone": "auto"
+      }
+     ],
+     "end_label": "It earned",
+     "fmt": "$2"
+    },
+    "say": [
+     {
+      "when": "talk>0.14",
+      "text": "Beats it by **{(talk-0.05)*100|n} cents**, and every cent came from gloomy talk. Do this often and people notice."
+     },
+     {
+      "when": "talk>0.06",
+      "text": "Now the headline says it **beat the forecast by 5 cents**. It still earned the same 95 cents."
+     },
+     {
+      "when": "talk>0.04",
+      "text": "It matches the forecast to the cent. **No headline today**, good or bad."
+     },
+     {
+      "text": "The mattress maker earned 5 cents less than people expected. The headline says **it missed**."
+     }
+    ],
+    "task": {
+     "text": "Turn the miss into a beat.",
+     "done": "talk>0.06"
+    }
+   },
+   "question": {
+    "prompt": "For three years, a chip maker has beaten its forecast by 5 cents every time. This time it beats it by 3 cents, and the price falls. Why?",
+    "choices": [
+     {
+      "text": "3 cents is too small for anyone to notice.",
+      "reply": "If nobody had noticed, the price would've stayed put. It fell. So people did notice, and they'd been hoping for more.",
+      "correct": false
+     },
+     {
+      "text": "It's a mistake. A beat is good news.",
+      "reply": "It usually is. But the forecast in print isn't always what people really expect. After three years of 5 cents, 3 cents is a letdown.",
+      "correct": false
+     },
+     {
+      "text": "People had come to expect 5 cents.",
+      "reply": "Right. When a company always beats by the same amount, people quietly add it on. The printed forecast said one number, and everyone was waiting for a higher one.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can tell a company that did better from one that lowered the bar.",
+   "notes": "The mattress maker is invented. His facts: unbiased forecasts should be beaten half the time, yet in sectors like technology companies beat them 80% of the time. He says the market learns: if you always beat by 5%, then 3% is a negative surprise (we use cents). He says companies can manage expectations by giving gloomier guidance, so they can beat them next quarter, and that this troubles him because it's open to gaming. Gloomy guidance can also be honest. Real forecasts are for earnings per share, the profit divided by the number of shares. The number people really expect is sometimes called the whisper number, though he doesn't use that name.",
+   "clip": {
+    "video_id": "bCuR4bP7Lng",
+    "start": 651,
+    "end": 689,
+    "title": "Session 25 (of 42): Information Trading - Earnings Reports"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "What's left when you read the news at dinner?",
+   "concept_ids": [
+    "concept.information_trading",
+    "concept.market_efficiency",
+    "concept.trading_costs_and_taxes"
+   ],
+   "opening": [
+    "You sit down to dinner and read that an ice cream maker has smashed its forecast. The report came out this morning. Is there anything left for you?",
+    "Researchers timed it. Across all shares, about 91% of the price move was over within three hours. Then comes drift, a slow creep. Following the best surprises, prices rose about 5% extra over 60 days. Drag and watch. (They measured hour three. The other hours are a guess.)"
+   ],
+   "simpler": "A store posts a mistake online: headphones at a tenth of the price. The first people to see it buy three pairs each. Within an hour, most are gone. You see the post at dinner and rush to the site. There might be one pair left, in a color nobody wanted.",
+   "scene": {
+    "title": "The price jump after good results, as 100 coins",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "hours",
+      "label": "Hours after the report",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "left",
+      "formula": "round(100*0.09^(hours/3))"
+     }
+    ],
+    "view": {
+     "kind": "people",
+     "total": 100,
+     "groups": [
+      {
+       "label": "still to come",
+       "count": "left",
+       "tone": "green"
+      },
+      {
+       "label": "already gone",
+       "count": "100-left",
+       "tone": "slate"
+      }
+     ],
+     "icon": "coin"
+    },
+    "say": [
+     {
+      "when": "hours==0",
+      "text": "The report is out this second. The whole jump is still to come, **if you can buy right now**."
+     },
+     {
+      "when": "hours<3",
+      "text": "{if(hours==1,\"An hour\",\"Two hours\")|s} later, maybe **{left}** of the 100 coins are left. Quick buyers took the rest."
+     },
+     {
+      "when": "hours==3",
+      "text": "Three hours later, **91 of the 100 are gone**. This one was measured. For famous companies it's faster still."
+     },
+     {
+      "when": "hours<7",
+      "text": "{hours} hours later, maybe **{left}** of the 100 {if(left==1,\"is\",\"are\")|s} left. You're picking up crumbs."
+     },
+     {
+      "when": "hours<10",
+      "text": "The jump is as good as over. What's left is the slow creep, about **5% over 60 days** after the best surprises."
+     },
+     {
+      "text": "Dinner time, and the jump is long gone. The slow creep is left: about **5% over 60 days** after the best surprises."
+     }
+    ],
+    "task": {
+     "text": "Find the moment when nine-tenths of the jump is gone.",
+     "done": "hours>=3"
+    }
+   },
+   "question": {
+    "prompt": "A pet food company crushes its forecast at 9 in the morning, and its share leaps 12%. You buy the next day. What can you reasonably hope for?",
+    "choices": [
+     {
+      "text": "Nothing. The price is always right within a day.",
+      "reply": "For big, famous companies that's close. Across many companies, though, the best surprises were followed by a slow climb of about 5% over 60 days. It's small, and it isn't promised.",
+      "correct": false
+     },
+     {
+      "text": "A small extra rise over the next couple of months",
+      "reply": "Right. The leap belongs to people who already owned it. After the best surprises, prices have crept up about 5% more on average, and you'd still have to pay your trading costs.",
+      "correct": true
+     },
+     {
+      "text": "Most of the 12%, if you hold on for a while",
+      "reply": "The 12% happened before you bought. You paid the higher price. Drag the picture past three hours and see how little of the jump waits for latecomers.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can judge how much of a price jump is left by the time you hear about it.",
+   "notes": "His figures: across all shares about 91% of the reaction is over within three hours, faster for heavily traded ones, often before the market opens next morning. Only the three-hour point is from the study. The other hours are our illustration, a steady fade (45, 20, 9, 4, 2, 1 left); his test answer that most of the move comes in the first hour fits. The drift: in the 60 days after the most positive surprises, prices rose about 5% more than expected; after the most negative they fell about 2% more. He calls it 'a fairly modest drift, but it is a drift'; an efficient market shouldn't have one. His slides say the gain from buying after the report is very small.",
+   "clip": {
+    "video_id": "bCuR4bP7Lng",
+    "start": 453,
+    "end": 512,
+    "title": "Session 25 (of 42): Information Trading - Earnings Reports"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "It beat the forecast, and the price still fell",
+   "text": "A company beats its forecast, and its price drops anyway. How? In the same report, it said next year doesn't look good. What a company says about the months ahead is news too, and people compare it with what they'd hoped to hear. A gloomy enough warning can outweigh a good result.",
+   "clip": {
+    "video_id": "bCuR4bP7Lng",
+    "start": 598,
+    "end": 652,
+    "title": "Session 25 (of 42): Information Trading - Earnings Reports"
+   }
+  },
+  {
+   "title": "A late report is rarely good news",
+   "text": "Companies report on about the same day each year. When the day passes and nothing appears, people suspect the worst. Nobody holds back good news. In one study, the longer a company made people wait, the more its price slid. They were probably right to worry.",
+   "clip": {
+    "video_id": "bCuR4bP7Lng",
+    "start": 398,
+    "end": 452,
+    "title": "Session 25 (of 42): Information Trading - Earnings Reports"
+   }
+  },
+  {
+   "title": "Look for the cash behind the profit",
+   "text": "A company beats its forecast by 10%. Look closer, and the extra came from sales in the last two weeks that nobody has paid for yet. That's a weaker kind of good news. When profit jumps and the cash coming in doesn't, be careful.",
+   "clip": {
+    "video_id": "bCuR4bP7Lng",
+    "start": 512,
+    "end": 592,
+    "title": "Session 25 (of 42): Information Trading - Earnings Reports"
+   }
+  },
+  {
+   "title": "Can you make money on report day?",
+   "text": "Prof. Damodaran sees two ways. You can buy after a great report and hope for the slow climb, which is strongest in small companies few people follow. Or you can guess the surprise before it comes. Inside tips are illegal in much of the world. Doing better homework than the experts isn't.",
+   "clip": {
+    "video_id": "bCuR4bP7Lng",
+    "start": 689,
+    "end": 766,
+    "title": "Session 25 (of 42): Information Trading - Earnings Reports"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Three companies report today. Alpha's profit is up 50%, and people expected 50%. Beta's is up 5%, and people expected no change. Gamma's is up 20%, and people expected 30%. Whose share should jump?",
+   "choices": [
+    {
+     "text": "Alpha's",
+     "reply": "Its profit grew the most. Everyone saw it coming, though, so the price already had it in.",
+     "correct": false
+    },
+    {
+     "text": "Gamma's",
+     "reply": "20% is healthy growth. But people were hoping for 30%, so this report is a letdown.",
+     "correct": false
+    },
+    {
+     "text": "Beta's",
+     "reply": "Right. Beta is the only one that did better than people thought. Its 5% is the smallest rise and the biggest piece of good news.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Your friend says, \"Profit went down, so the share price has to go down.\" What has your friend left out?",
+   "choices": [
+    {
+     "text": "What people expected before the report",
+     "reply": "Right. If they'd feared something worse, lower profit can be good news. You need two numbers to judge a report: what happened, and what people thought would happen.",
+     "correct": true
+    },
+    {
+     "text": "How big the company is",
+     "reply": "Size matters for other things. It won't tell you whether today's report was better or worse than people thought.",
+     "correct": false
+    },
+    {
+     "text": "How long the company has been around",
+     "reply": "Age says something about how fast it might grow. It doesn't tell you what was already in the price this morning.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "A carmaker warns that the next three months will be \"very tough\". Then it beats the forecast by 10%. What should you check before you're impressed?",
+   "choices": [
+    {
+     "text": "What the forecast was before the warning",
+     "reply": "Right. If the warning pulled the forecast down first, the beat may be nothing more than a lower bar.",
+     "correct": true
+    },
+    {
+     "text": "How many people read the warning",
+     "reply": "It only takes a few experts to bring a forecast down. What you want to know is how far it came down.",
+     "correct": false
+    },
+    {
+     "text": "Whether its share price went up that day",
+     "reply": "The price tells you how people felt about it. To judge the company, compare its results with the first forecast.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A company has beaten its forecast 24 times in a row. What's the likeliest reason?",
+   "choices": [
+    {
+     "text": "It's the best-run company in the country.",
+     "reply": "It may be well run. But then people would expect great results, and the forecasts would rise until it missed some.",
+     "correct": false
+    },
+    {
+     "text": "Its forecasts keep being set too low.",
+     "reply": "Right. A fair forecast gets beaten about half the time. 24 in a row says more about the forecasts than about the company.",
+     "correct": true
+    },
+    {
+     "text": "It has been lucky 24 times in a row.",
+     "reply": "With a fair forecast that's like a coin landing heads 24 times. Something is tilting it.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Great results come out at 9 a.m. You hear about them at 12:30. How much of the jump in the share price has probably happened?",
+   "choices": [
+    {
+     "text": "About half of it",
+     "reply": "It goes faster than that. In the study, nine-tenths of the move was over after three hours, and the quick buyers had been and gone.",
+     "correct": false
+    },
+    {
+     "text": "None of it until the market closes",
+     "reply": "Prices move all day long, whenever someone buys or sells. The results were acted on within minutes.",
+     "correct": false
+    },
+    {
+     "text": "Nearly all of it",
+     "reply": "Right. Across all shares, about nine-tenths of the move is over in three hours, and most of that comes early on.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  }
+ ]
+}

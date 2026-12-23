@@ -1,0 +1,43 @@
+name: Pictures
+
+# Looks at every lesson picture on a phone and on the lesson page, and fails when words touch, are cut off, have a line
+# through them or are too faint to read (web/pictures/). It only runs when a pull request changes a lesson, a practice lab
+# or the way pictures are drawn, so don't make it a required check: GitHub would wait for it on every other pull request.
+on:
+  pull_request:
+    paths:
+      - "content/lessons/**"
+      - "content/labs/**"
+      - "web/src/components/scene/**"
+      - "web/src/lib/scene/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pictures-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RAGBOT_OFFLINE: "1"
+  NODE_OPTIONS: "--max-old-space-size=4096"
+
+jobs:
+  pictures:
+    name: Pictures (quick)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: "12.21.0"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm --dir web install --frozen-lockfile
+      - run: pnpm --dir web build
+      - run: pnpm --dir web exec playwright install --with-deps chromium
+      - run: pnpm --dir web test:pictures --quick

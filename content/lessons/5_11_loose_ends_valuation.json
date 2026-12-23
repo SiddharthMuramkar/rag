@@ -1,0 +1,509 @@
+{
+ "session_id": "session.5_11_loose_ends_valuation",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Your clinic is worth $1.3 million. What do you get?",
+   "concept_ids": [
+    "concept.operating_to_equity_bridge"
+   ],
+   "opening": [
+    "You've done the hard part. Your clinic's future cash is worth $1.3 million today. Is that what you'd get if you sold? Not yet. It has $100,000 in the bank, and it owes $200,000.",
+    "The clinic also owns its building, which would sell for $400,000. Do you add it?",
+    "Start with the future cash. Add what it missed, and take off what's owed. What's left is the value of your **equity**, the part that's yours."
+   ],
+   "simpler": "You're selling your car. The price is for a car that drives, so you can't charge extra for the engine. That's what makes it drive. You've left $40 in the glove box, and that's extra. And there's a parking ticket you never paid, so that comes off.",
+   "scene": {
+    "title": "The bill when you sell your clinic",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "plan",
+      "label": "What do you do with the building?",
+      "options": [
+       {
+        "value": "keep",
+        "label": "Leave it"
+       },
+       {
+        "value": "sell",
+        "label": "Sell it, then rent"
+       },
+       {
+        "value": "twice",
+        "label": "Add it on top"
+       }
+      ],
+      "start": "keep"
+     }
+    ],
+    "values": [
+     {
+      "id": "cash",
+      "formula": "if(plan==\"sell\",900000,1300000)"
+     },
+     {
+      "id": "building",
+      "formula": "if(plan==\"keep\",0,400000)"
+     }
+    ],
+    "view": {
+     "kind": "receipt",
+     "heading": "Your clinic, sold",
+     "lines": [
+      {
+       "label": "Its future cash",
+       "value": "cash",
+       "role": "plus"
+      },
+      {
+       "label": "{if(plan==\"keep\",\"The building, already counted\",\"The building\")|s}",
+       "value": "building",
+       "role": "plus"
+      },
+      {
+       "label": "Money in the bank",
+       "value": "100000",
+       "role": "plus"
+      },
+      {
+       "label": "The bank loan",
+       "value": "200000",
+       "role": "minus"
+      },
+      {
+       "label": "You walk away with",
+       "value": "cash+building-100000",
+       "role": "total"
+      }
+     ],
+     "fmt": "$"
+    },
+    "say": [
+     {
+      "when": "plan==\"sell\"",
+      "text": "Sell the building and the clinic must pay rent, so its future cash is worth $400,000 less. **Nothing gained.**"
+     },
+     {
+      "when": "plan==\"twice\"",
+      "text": "That's $400,000 too much. The clinic can't **earn its cash in the building and sell it too**."
+     },
+     {
+      "text": "Your clinic earns its cash in this building, so it's already counted. You walk away with **$1.2 million**."
+     }
+    ],
+    "task": {
+     "text": "Find $400,000 that isn't really there.",
+     "done": "plan==\"twice\""
+    }
+   },
+   "question": {
+    "prompt": "A bowling alley's games will bring in cash worth $900,000 today. It has $50,000 in the bank and owes nobody. Its building would sell for $400,000. What's the whole thing worth?",
+    "choices": [
+     {
+      "text": "$1.35 million",
+      "reply": "The building is real, and it would sell. But it's where the games happen, so it's already inside the $900,000. Pick \"Add it on top\" in the picture and see.",
+      "correct": false
+     },
+     {
+      "text": "$950,000",
+      "reply": "Right. The money in the bank is extra. The building isn't, because without it there'd be no games and no $900,000.",
+      "correct": true
+     },
+     {
+      "text": "$900,000",
+      "reply": "That's what the games are worth. The $50,000 in the bank isn't part of that, and whoever buys the place gets it too.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can get from what a business is worth to what its owner would walk away with.",
+   "notes": "$1.3 million is the clinic's $90,000 of free cash next year, growing 3% a year, at 10%: 90,000 / 7% (lesson 9). Selling the building means a fair rent, here $28,000 a year after tax: 28,000 / (10% - 3%) = 400,000 less future cash. His order: value of the operating business, plus cash, plus pieces of other companies, plus anything of value that isn't being used (an empty plot, say), minus debt. Never add a factory, a head office or a brand name, because they already earn the cash. For debt he counts loans and leases, but not bills to suppliers. Proper names: value of operating assets, non-operating assets, value of equity.",
+   "clip": {
+    "video_id": "C5ZDAEqQkvA",
+    "start": 644,
+    "end": 746,
+    "title": "Session 11: Loose Ends in Valuation"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Should a company put its idle cash to work?",
+   "concept_ids": [
+    "concept.operating_to_equity_bridge",
+    "concept.excess_return_spread"
+   ],
+   "opening": [
+    "You leave $100 with each of two cousins. One puts it in a drawer. The other always knows about a deal that can't fail. Which $100 do you feel better about?",
+    "Investors wonder the same about a company's cash. Say its projects should earn 10% a year.",
+    "An American study found that a company's dollar of cash usually counts as a dollar. In older companies with poor projects, it was 69 cents. People expected waste."
+   ],
+   "simpler": "You leave a bag of yarn with your aunt. If it stays in the closet, you still have a bag of yarn. If she knits well, you'd love her to use it. If her sweaters come out with three sleeves, you'd rather she left it in the closet.",
+   "scene": {
+    "title": "A company has $100 million in the bank",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "earn",
+      "label": "What its projects earn a year",
+      "min": 0.0,
+      "max": 0.2,
+      "step": 0.01,
+      "start": 0.1,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "v",
+      "formula": "100e6*earn/10%"
+     }
+    ],
+    "view": {
+     "kind": "cards",
+     "cards": [
+      {
+       "title": "Pay it out",
+       "big": "$100M",
+       "lines": [
+        "Owners use it elsewhere"
+       ],
+       "tone": "green",
+       "icon": "hand",
+       "win": "earn<0.0999"
+      },
+      {
+       "title": "Leave it there",
+       "big": "$100M",
+       "lines": [
+        "Earns little, but safe"
+       ],
+       "tone": "slate",
+       "icon": "bank",
+       "win": "earn<0.0999"
+      },
+      {
+       "title": "Put it to work",
+       "big": "{v|$bigs}",
+       "lines": [
+        "Earns {earn|%}, needs 10%"
+       ],
+       "tone": "violet",
+       "icon": "hammer",
+       "win": "earn>0.1001"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "earn==0",
+      "text": "Projects that earn nothing turn $100 million into **nothing**. Even a sleepy bank account beats that."
+     },
+     {
+      "when": "earn<=0.0501",
+      "text": "Spending it on projects that earn {earn|%} makes it worth only **{v|$big}**. Doing nothing was better."
+     },
+     {
+      "when": "earn<0.0999",
+      "text": "Projects that earn {earn|%} turn $100 million into **{v|$big}**. The boring choices are worth more."
+     },
+     {
+      "when": "earn>0.1001",
+      "text": "Projects that earn {earn|%} turn $100 million into **{v|$big}**. Let these bosses keep the cash."
+     },
+     {
+      "text": "These projects earn the 10% they should. So all three choices are worth **$100 million**."
+     }
+    ],
+    "task": {
+     "text": "Find projects that turn $100 million into $50 million.",
+     "done": "earn<=0.0501"
+    }
+   },
+   "question": {
+    "prompt": "An old carmaker has $10 billion in the bank, earning 2% a year. Its projects earn 4%, and with their risk they should earn 9%. The boss wants to put the cash to work. What should its owners hope for?",
+    "choices": [
+     {
+      "text": "That he does it, because 4% beats 2%.",
+      "reply": "4% is the bigger number. But his projects can fail, and for that risk they should earn 9%. The money in the bank carries no such risk.",
+      "correct": false
+     },
+     {
+      "text": "That he hands the cash to them.",
+      "reply": "Right. The 2% is fair pay for money that can't be lost. For the risk in his projects, 4% isn't. The owners can find something better themselves.",
+      "correct": true
+     },
+     {
+      "text": "That he buys another carmaker with it.",
+      "reply": "That's one more project, chosen by a boss whose projects earn too little. Slide the picture down to 4% and see what happens to cash in his hands.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can judge a company's cash by asking what its bosses are likely to do with it.",
+   "notes": "His classroom example: three companies, each with $100 million of cash. Their projects earn 10%, 5% and 22%, and should earn 10%, 10% and 12%. The first one's cash counts in full, the second's at a discount, the third's maybe at a premium. Our picture assumes a project's earnings go on forever: $100 million x what it earns / 10%. The study covered thousands of US companies: about $1 per $1 overall, 69 cents in mature companies earning less than their cost of capital (so $10 billion counts as 6.9), and more than $1 in young growing ones. He calls the markdown a stupidity discount. Low interest is no reason for one.",
+   "clip": {
+    "video_id": "C5ZDAEqQkvA",
+    "start": 252,
+    "end": 378,
+    "title": "Session 11: Loose Ends in Valuation"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "How much of the pharmacy is really yours?",
+   "concept_ids": [
+    "concept.operating_to_equity_bridge"
+   ],
+   "opening": [
+    "Your clinic buys 60% of the pharmacy next door, which makes $100,000 a year. How much of that shows up in your accounts? All of it.",
+    "A piece of another company is a **cross holding**. Own a sliver, and your accounts show only the cash it pays you. Own a bigger piece, and they show your share. Own more than half, and they show everything, even what belongs to someone else. Slide through all three."
+   ],
+   "simpler": "There are ten yogurts in your fridge. Six are yours and four are your roommate's. A visitor counts ten and says you've got plenty. In the fridge at work there's one more with your name on it, and nobody counts that one. To know what you have, read the names, whichever fridge they're in.",
+   "scene": {
+    "title": "The pharmacy's profit: 100 coins of $1,000",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "own",
+      "label": "How much of it your clinic owns",
+      "min": 0.1,
+      "max": 1.0,
+      "step": 0.05,
+      "start": 0.6,
+      "fmt": "%"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "people",
+     "total": 100,
+     "groups": [
+      {
+       "label": "{if(own>=0.199,\"yours\",\"counted\")|s}",
+       "count": "if(own>=0.199,100*own,0)",
+       "tone": "blue"
+      },
+      {
+       "label": "someone else's",
+       "count": "if(own>0.501,100-100*own,0)",
+       "tone": "amber"
+      },
+      {
+       "label": "{if(own>=0.199,\"left out\",\"yours, but left out\")|s}",
+       "count": "if(own<0.199,100*own,0)",
+       "tone": "violet"
+      }
+     ],
+     "icon": "coin"
+    },
+    "say": [
+     {
+      "when": "own>=0.999",
+      "text": "You own all of it, so your accounts are right. **All 100 coins are yours.**"
+     },
+     {
+      "when": "own>0.501",
+      "text": "Your accounts count all 100 coins as if you'd earned them. **{100-100*own|n} belong to someone else.**"
+     },
+     {
+      "when": "own>=0.199",
+      "text": "Your accounts count {100*own|n} coins, which is exactly your share. **For once, they've got it right.**"
+     },
+     {
+      "text": "The pharmacy pays out no cash, so your accounts count nothing. **{100*own|n} coins a year are yours, and they're missing.**"
+     }
+    ],
+    "task": {
+     "text": "Own a piece that your accounts leave out completely.",
+     "done": "own<0.199"
+    }
+   },
+   "question": {
+    "prompt": "Ten years ago, a company paid $20 million for 5% of a start-up. The start-up is now worth $10 billion, and it has never paid out a cent. The company's accounts still say $20 million. What should you count?",
+    "choices": [
+     {
+      "text": "Nothing, because it's never paid a cent",
+      "reply": "No cash has come in, so it's easy to miss. That's the reason to add it yourself. Slide the pharmacy down to 10% and you'll see the same thing.",
+      "correct": false
+     },
+     {
+      "text": "$20 million, because it's in the accounts",
+      "reply": "That's what it paid ten years ago, and accounts can leave it there for years. If you bought the company, you'd get the start-up as it is today.",
+      "correct": false
+     },
+     {
+      "text": "5% of $10 billion, so $500 million",
+      "reply": "Right. That's 25 times what the accounts say. The smallest holdings can hide the biggest surprises, so look them up one by one.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can spot when a company's accounts show too much, or too little, of a business it part-owns.",
+   "notes": "The pharmacy is invented, and we assume it pays out nothing. Usual cut-offs: under 20% and no say in how it's run, only the cash received shows (minority passive); 20% to 50%, your share of the profit (the equity approach); above 50%, all of it (consolidation), with a line for other owners called minority interest, at an old book value. He stresses having a say more than the exact percentages. The start-up question changes his example: $20 million put into a young company now worth $100 billion. Ideally he'd value each piece on its own and add up your share of each. He calls cross holdings the thing he most dislikes in valuation.",
+   "clip": {
+    "video_id": "C5ZDAEqQkvA",
+    "start": 396,
+    "end": 530,
+    "title": "Session 11: Loose Ends in Valuation"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "What if you can't see inside?",
+   "text": "Often you don't get enough facts to value every piece a company owns. Prof. Damodaran uses two shortcuts. If the piece has a share price, use that, and accept that it might be wrong. If it doesn't, take the figure in the books and mark it up by as much as similar companies sell for.",
+   "clip": {
+    "video_id": "C5ZDAEqQkvA",
+    "start": 590,
+    "end": 641,
+    "title": "Session 11: Loose Ends in Valuation"
+   }
+  },
+  {
+   "title": "When spare cash is worth extra",
+   "text": "In some countries, banks and markets can freeze up for everyone at once. A company with cash in the bank gets through it, and can buy things cheaply from companies that can't. If it's also good with money, Prof. Damodaran might count its cash for more than its face value.",
+   "clip": {
+    "video_id": "C5ZDAEqQkvA",
+    "start": 284,
+    "end": 309,
+    "title": "Session 11: Loose Ends in Valuation"
+   }
+  },
+  {
+   "title": "Count the lawsuit before the judge does",
+   "text": "A tobacco company could be sued for a fortune, and nobody knows if it'll lose. So take what losing would cost, multiply by the chance of losing, and subtract that. It's a rough guess. But leaving it out is a guess too. It says the chance is zero.",
+   "clip": {
+    "video_id": "C5ZDAEqQkvA",
+    "start": 722,
+    "end": 748,
+    "title": "Session 11: Loose Ends in Valuation"
+   }
+  },
+  {
+   "title": "Here, count everything that's owed",
+   "text": "When Prof. Damodaran works out what a company's money costs, he's strict about what counts as debt: loans and signed rents. When he works out what's left for the owners, he's much broader. Pensions that haven't been paid for, or a court case that looks lost, come off as well.",
+   "clip": {
+    "video_id": "C5ZDAEqQkvA",
+    "start": 753,
+    "end": 787,
+    "title": "Session 11: Loose Ends in Valuation"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A puppet theater owns its building. \"I'll sell the building for $300,000 and rent it back,\" says the owner. \"The shows go on, so I'm $300,000 richer.\" What has she missed?",
+   "choices": [
+    {
+     "text": "Nothing. The shows go on, and she has the cash.",
+     "reply": "Both are true. But the theater used to have that building for free, and now it pays for it every year. So the business is worth less than it was yesterday.",
+     "correct": false
+    },
+    {
+     "text": "The rent. Every year, the theater now makes less.",
+     "reply": "Right. She has more cash, and a business that's worth less. If the rent is fair, what she'll pay over the years is worth about what she got. So she isn't any richer.",
+     "correct": true
+    },
+    {
+     "text": "The building is already counted, so she can't sell it.",
+     "reply": "It is counted, so she can't add it on top. She can still sell it, because it's hers. Then the rent comes out of the cash you counted, and that number shrinks.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A laundromat will have $60,000 of free cash next year, growing 2% a year forever. You want 12% a year. It owes the bank $150,000. What's the owner's part worth to you?",
+   "choices": [
+    {
+     "text": "$600,000",
+     "reply": "That's what the whole laundromat is worth, and it's the harder half of the job. But whoever owns it still has to pay the bank $150,000.",
+     "correct": false
+    },
+    {
+     "text": "$450,000",
+     "reply": "Right. $60,000 divided by the 10% gap is $600,000, and the loan comes off that. You've valued a small business, from its cash to what its owner gets.",
+     "correct": true
+    },
+    {
+     "text": "$350,000",
+     "reply": "You divided by the full 12%. The cash grows 2% a year, so take that off first and divide by 10%. Then the loan comes off.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A board game company keeps $50 million in the bank, earning 1% a year. \"That money is lazy,\" says a friend. \"It's costing the owners.\" Is it?",
+   "choices": [
+    {
+     "text": "Yes. Almost any project would beat 1%.",
+     "reply": "Plenty would beat 1%. But a project carries risk, so it has to beat what that risk deserves. That's a much higher bar.",
+     "correct": false
+    },
+    {
+     "text": "Yes. It should earn what the games earn.",
+     "reply": "Games can flop, so they have to earn more. Money in the bank can't, so it doesn't need to.",
+     "correct": false
+    },
+    {
+     "text": "No. 1% is fair pay for money that can't be lost.",
+     "reply": "Right. Safe money earns little wherever it is. The owners would only lose if the bosses took it out and wasted it.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A company owns 60% of a brewery worth $500 million. Its accounts include the whole brewery, so your value for the company does too. What do you do?",
+   "choices": [
+    {
+     "text": "Take off $300 million",
+     "reply": "That's the company's own 60%. It should stay in. The part to take off belongs to the other owners.",
+     "correct": false
+    },
+    {
+     "text": "Take off $200 million",
+     "reply": "Right. The other owners have 40% of the brewery, and that part isn't yours to count.",
+     "correct": true
+    },
+    {
+     "text": "Nothing, because the company runs the brewery",
+     "reply": "It does run it. But 40% of what the brewery is worth still belongs to other people.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "A cheese maker owns 10% of a trucking firm. The firm makes $2 million a year and pays nothing out. What do the cheese maker's accounts show?",
+   "choices": [
+    {
+     "text": "$2 million a year, which is all of it",
+     "reply": "That happens when you own more than half. Then the accounts show everything, and you'd have to take most of it off.",
+     "correct": false
+    },
+    {
+     "text": "$200,000 a year, which is its share",
+     "reply": "That's how it works for a bigger piece. With a small one, accounts show only the cash that's been paid.",
+     "correct": false
+    },
+    {
+     "text": "Nothing, though $200,000 a year is its share",
+     "reply": "Right. With a small piece, accounts show only the cash that arrives. None did, so you have to add its value yourself.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

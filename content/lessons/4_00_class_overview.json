@@ -1,0 +1,513 @@
+{
+ "session_id": "session.4_00_class_overview",
+ "steps": [
+  {
+   "step": 1,
+   "title": "A playroom for the nurses' kids. Is that finance?",
+   "concept_ids": [
+    "concept.investment_hurdle_rate"
+   ],
+   "opening": [
+    "You run a clinic. Two nurses ask for a playroom, so their kids can come in after school. It'd cost $20,000 a year. It sounds like a question about kindness.",
+    "But saying no isn't free either. A nurse who leaves costs about $15,000 to replace. So it's a money question too. Prof. Damodaran, who teaches this class, calls every decision that uses money **corporate finance**. Slide how many nurses you'd lose, and pick the cheaper answer."
+   ],
+   "simpler": "Your neighbor asks for a jar of your honey every month. You could say no. But his dog keeps the bears off your hives, and without it you'd lose three jars a month. So the kind answer is also the one that leaves you with more honey. You see it as soon as you count both answers.",
+   "scene": {
+    "title": "What each answer costs you in a year",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "n",
+      "label": "Nurses who'd leave if you say no",
+      "min": 0.0,
+      "max": 4.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "no",
+      "formula": "15000*n"
+     }
+    ],
+    "view": {
+     "kind": "cards",
+     "cards": [
+      {
+       "title": "Say yes",
+       "big": "$20,000",
+       "lines": [
+        "to run the playroom"
+       ],
+       "tone": "blue",
+       "icon": "home",
+       "win": "no>20000"
+      },
+      {
+       "title": "Say no",
+       "big": "{no|$}",
+       "lines": [
+        "{pick(n,0,\"if nobody leaves\",1,\"to replace one nurse\",2,\"to replace two nurses\",3,\"to replace three nurses\",\"to replace four nurses\")|s}"
+       ],
+       "tone": "slate",
+       "icon": "hand",
+       "win": "no<20000"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "n==0",
+      "text": "If nobody would leave, the playroom is a gift. You can still give it, and **it costs you $20,000**."
+     },
+     {
+      "when": "n==1",
+      "text": "One nurse would leave, so **no already costs you $15,000**. It's still the cheaper answer."
+     },
+     {
+      "when": "n==2",
+      "text": "Two would leave, and now **no costs you more than yes**. The kind answer is also the cheap one."
+     },
+     {
+      "text": "{if(n==3,\"Three\",\"Four\")|s} would leave. You'd pay **{no-20000|$} more** for having no playroom than for having one."
+     }
+    ],
+    "task": {
+     "text": "Find when yes becomes the cheaper answer.",
+     "done": "n>=2"
+    }
+   },
+   "question": {
+    "prompt": "A tour bus needs $3,000 of new tires. \"No,\" says its owner. \"No is free.\" In July a tire bursts, and $5,000 of tickets have to be paid back. What did saying no cost?",
+    "choices": [
+     {
+      "text": "$5,000. Saying yes would have cost less.",
+      "reply": "Right. The no came with a price too. It took until July to show up. Put a number on both answers before you choose. That's corporate finance, even for one bus.",
+      "correct": true
+     },
+     {
+      "text": "Nothing. No money was spent on tires.",
+      "reply": "It felt free in the spring, because no money left that day. In July $5,000 went back to the passengers. Slide the nurses up and watch what a no can cost.",
+      "correct": false
+     },
+     {
+      "text": "$3,000. That's the price of the tires.",
+      "reply": "That's what a yes would have cost. The no has a price of its own, and it turned up in July, when the tickets were paid back.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can put a price on saying no, as well as on saying yes, before you choose.",
+   "notes": "All amounts are invented: the playroom is $20,000 a year, and a nurse who leaves costs $15,000 in hiring, training and missed visits. So saying no costs $0, $15,000, $30,000, $45,000 or $60,000. A clinic may still want a playroom that doesn't pay for itself; then it knows what the gift costs. A child care center for employees' children is in his own test, next to buying a company, changing prices and carrying less stock. He counts them all, because each one uses money. He admits the definition is self-serving: it makes everything corporate finance. This page's own lecture is a 54-second welcome, so its ideas come from Session 1.",
+   "clip": {
+    "video_id": "Tdu0QPfoYZQ",
+    "start": 56,
+    "end": 105,
+    "title": "Session 1: Corporate Finance: What is it?"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Take the money home, or open another clinic?",
+   "concept_ids": [
+    "concept.dividend_buyback_policy",
+    "concept.financing_mix_tradeoff"
+   ],
+   "opening": [
+    "It's been a good year. Your clinic has $120,000 left after tax, and you'd like to take $90,000 of it home. You'd also love a second clinic, and that costs $200,000.",
+    "Every owner makes three big decisions: what to put money into, how to pay for it, and how much to take out. They sound separate. Say yes to the second clinic, and watch what else moves."
+   ],
+   "simpler": "You've got ten sacks of grain after the harvest, and the new field needs eight of them. Eat two and you're fine. Eat five and you'll have to borrow three from a neighbor. What you put on the table this winter decides what you owe in spring.",
+   "scene": {
+    "title": "Who pays for the second clinic?",
+    "controls": [
+     {
+      "type": "switch",
+      "id": "open",
+      "label": "Open a second clinic for $200,000",
+      "start": false
+     },
+     {
+      "type": "slider",
+      "id": "take",
+      "label": "What you take home",
+      "min": 0.0,
+      "max": 120000.0,
+      "step": 10000.0,
+      "start": 90000.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "loan",
+      "formula": "max(0,if(open,200000,0)-(120000-take))"
+     }
+    ],
+    "view": {
+     "kind": "flow",
+     "nodes": [
+      {
+       "id": "bank",
+       "label": "The bank",
+       "icon": "bank",
+       "tone": "amber"
+      },
+      {
+       "id": "you",
+       "label": "You",
+       "icon": "wallet",
+       "tone": "blue"
+      },
+      {
+       "id": "clinic",
+       "label": "Your clinic",
+       "icon": "clinic",
+       "big": "$120K",
+       "tone": "blue"
+      },
+      {
+       "id": "second",
+       "label": "Second clinic",
+       "icon": "clinic",
+       "tone": "violet"
+      }
+     ],
+     "arrows": [
+      {
+       "start": "bank",
+       "end": "clinic",
+       "label": "{loan|$bigs} loan",
+       "tone": "amber",
+       "on": "loan>0"
+      },
+      {
+       "start": "clinic",
+       "end": "you",
+       "label": "{take|$bigs} home",
+       "tone": "blue",
+       "on": "take>0"
+      },
+      {
+       "start": "clinic",
+       "end": "second",
+       "label": "$200K",
+       "tone": "violet",
+       "on": "open"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "not open",
+      "text": "No second clinic, so no bank. You take {take|$} home, and **{120000-take|$} stays in the clinic**."
+     },
+     {
+      "when": "take==0",
+      "text": "Nothing comes home this year, and the bank still has to lend **$80,000**."
+     },
+     {
+      "when": "take>=120000",
+      "text": "You take it all, so the bank pays for **the whole second clinic**. You'd owe interest on every dollar."
+     },
+     {
+      "when": "loan<=100000",
+      "text": "You take {take|$} home, and **at least half of the second clinic** is paid for with your own money."
+     },
+     {
+      "text": "You said yes to one thing and another one moved. **The bank now has to lend {loan|$}.**"
+     }
+    ],
+    "task": {
+     "text": "Open the second clinic with a loan of $100,000 or less.",
+     "done": "open and loan<=100000"
+    }
+   },
+   "question": {
+    "prompt": "Omar's garage has $50,000 left this year. He wants to take it all home, and he wants to buy a $50,000 car lift. What has to happen?",
+    "choices": [
+     {
+      "text": "Someone else has to pay for the lift.",
+      "reply": "Right. The $50,000 can go home or into the lift, and it can't do both. If he takes it, he'll need a loan or a partner. One decision pushes on the others.",
+      "correct": true
+     },
+     {
+      "text": "Nothing special. He made enough for both.",
+      "reply": "He made enough for either one. The same $50,000 can't be spent twice. Slide your own take-home up in the picture and watch who makes up the difference.",
+      "correct": false
+     },
+     {
+      "text": "He'll have to do without the lift this year.",
+      "reply": "He could still have it, if he leaves his money in or somebody lends it to him. What an owner takes out decides how much has to come from elsewhere.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can show how what an owner takes out changes what the business has to borrow.",
+   "notes": "The course's clinic: $120,000 left after tax, $30,000 put back and $90,000 taken out, a second clinic for $200,000. With the second clinic, loan = 200,000 - (120,000 - what you take): $170,000 if you take $90,000, $100,000 if you take $20,000, $80,000 if you take nothing, $200,000 if you take it all. A partner could put the money in instead of a bank. His names are the investment, financing and dividend decisions; they come up in step 3. The next lesson gives his rule for each. Clip: he names the three and starts on the first.",
+   "clip": {
+    "video_id": "Tdu0QPfoYZQ",
+    "start": 350,
+    "end": 387,
+    "title": "Session 1: Corporate Finance: What is it?"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "One bookstore and Disney face the same three choices",
+   "concept_ids": [
+    "concept.investment_hurdle_rate",
+    "concept.financing_mix_tradeoff",
+    "concept.dividend_buyback_policy"
+   ],
+   "opening": [
+    "Bookscape is one bookstore in New York, with one owner. Disney makes films and runs theme parks worldwide. You'd think they'd need different rules. Prof. Damodaran says they don't.",
+    "Here's one decision from each of six businesses he follows. What's each one about?",
+    "Every business has to decide where to put money, how to pay for it, and what to hand back to its owners. By the end of the class you'll judge all six."
+   ],
+   "simpler": "Supper for two or a feast for the whole village, you settle the same things first. What will you cook? Where will the food come from? Who gets how much? The feast needs bigger pots and a longer table. It doesn't need different questions.",
+   "scene": {
+    "title": "Six businesses, three kinds of decision",
+    "controls": [],
+    "values": [],
+    "view": {
+     "kind": "sort",
+     "buckets": [
+      {
+       "id": "put",
+       "label": "Where to put money",
+       "hint": "the investment decision",
+       "tone": "blue"
+      },
+      {
+       "id": "get",
+       "label": "How to pay for it",
+       "hint": "the financing decision",
+       "tone": "amber"
+      },
+      {
+       "id": "back",
+       "label": "What to hand back",
+       "hint": "the dividend decision",
+       "tone": "green"
+      }
+     ],
+     "cards": [
+      {
+       "text": "Should Disney open a Rio park?",
+       "bucket": "put",
+       "why": "It'd cost billions. The accounts said no, and the cash said yes. You'll find out why."
+      },
+      {
+       "text": "Baidu pays its owners nothing.",
+       "bucket": "back",
+       "why": "This Chinese search engine keeps its cash to grow. Paying nothing is a decision too."
+      },
+      {
+       "text": "Does Tata Motors owe too much?",
+       "bucket": "get",
+       "why": "This Indian carmaker can use lenders' money or its owners'. It's about the mix."
+      },
+      {
+       "text": "Should Vale dig a new mine?",
+       "bucket": "put",
+       "why": "The Brazilian mining giant would pay now for 25 years of ore, or more."
+      },
+      {
+       "text": "Bookscape signs a long lease.",
+       "bucket": "get",
+       "why": "It'll owe rent on its store for years. That's a lot like a loan."
+      },
+      {
+       "text": "Deutsche Bank pays owners less.",
+       "bucket": "back",
+       "why": "After the 2008 crisis it kept more of its cash inside the bank."
+      }
+     ]
+    },
+    "say": [
+     {
+      "text": "One small store or a giant, it always comes down to **these three decisions**."
+     }
+    ]
+   },
+   "question": {
+    "prompt": "A dentist usually takes $60,000 home at the end of the year. This year she leaves it in, and clears the loan on her equipment. Which decisions did she make?",
+    "choices": [
+     {
+      "text": "None. She bought nothing and borrowed nothing.",
+      "reply": "It looks like a quiet year. But the bank has been paid off, and $60,000 that usually goes home stayed in. Somebody decided both of those things.",
+      "correct": false
+     },
+     {
+      "text": "What to hand back, and how to pay for things",
+      "reply": "Right. She handed herself less, and used it to swap the bank's money for her own. It felt like one choice, and it was two decisions. They pull on each other all the time.",
+      "correct": true
+     },
+     {
+      "text": "Where to put money, because of the equipment",
+      "reply": "She made that decision when she bought the equipment, and it has been fixing teeth ever since. What changed is whose money is behind it: less of the bank's, and more of hers.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can look at a decision in any business and say which of the three it is.",
+   "notes": "His six companies, each picked to be different: Disney (known by everyone), Vale (raw materials, emerging market), Tata Motors (part of a family group), Baidu (young, Chinese), Deutsche Bank (regulated) and Bookscape (a real private store with its name changed). Card facts come from his later sessions. Rio park: 4.2% on the accounts against a hurdle of 8.5%, then $3.3 billion ahead on cash flows. Baidu paid no dividends from 2008 to 2012. Tata Motors was about 29% debt against his best mix of 20%. Vale's typical project is an iron ore mine with a life of 25 to 30 years. Bookscape's only debt is its lease. Deutsche Bank cut its dividend after the crisis. He adds that a bad decision hurts a small owner more.",
+   "clip": {
+    "video_id": "Tdu0QPfoYZQ",
+    "start": 864,
+    "end": 996,
+    "title": "Session 1: Corporate Finance: What is it?"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "What's in the other 36 lessons?",
+   "text": "The next lesson lays out the rules. Two more ask what a business is for. Thirteen ask what's worth putting money into. Seven are about how to pay for it, and five about what to hand back. The last eight put it all together, and you'll work out what a whole company is worth.",
+   "clip": {
+    "video_id": "Tdu0QPfoYZQ",
+    "start": 999,
+    "end": 1052,
+    "title": "Session 1: Corporate Finance: What is it?"
+   }
+  },
+  {
+   "title": "Why Prof. Damodaran thinks it's fun",
+   "text": "Prof. Damodaran compares it to a crossword puzzle. Each answer helps with the next, and it feels good when the pieces fit. He says plenty of people learn the tools and never see how they fit together. So if you forget a detail later, don't worry. Hold on to the big picture.",
+   "clip": {
+    "video_id": "Tdu0QPfoYZQ",
+    "start": 125,
+    "end": 154,
+    "title": "Session 1: Corporate Finance: What is it?"
+   }
+  },
+  {
+   "title": "Where this class comes from",
+   "text": "When he recorded this, Prof. Damodaran had been teaching corporate finance to business students in New York for 25 years. There it takes 15 weeks. He cut it into 36 short talks, because he knows your time is valuable. You'll get the main ideas from each one here, and you can hear him explain them whenever you like.",
+   "clip": {
+    "video_id": "6oaw9U973s8",
+    "start": 5,
+    "end": 35,
+    "title": "Class Setup"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A zoo is thinking about four things: buying the farm next door, charging less on weekdays, storing less animal feed, and running a free bus for its staff. How many are finance decisions?",
+   "choices": [
+    {
+     "text": "One: buying the farm next door",
+     "reply": "That's the one with the biggest price tag. But cheaper tickets, less feed and a staff bus all move money too, in smaller amounts.",
+     "correct": false
+    },
+    {
+     "text": "All four",
+     "reply": "Right. Every one of them uses money or frees some up. That's Prof. Damodaran's whole test for what counts.",
+     "correct": true
+    },
+    {
+     "text": "Two: the purchase and the weekday prices",
+     "reply": "Those two sound the most like business. Feed in a shed is money sitting still, though, and the bus has to be paid for.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "A baker asks for a $4,000 bonus. The owner says no, and the baker quits. Finding and training a new one costs $7,000. How did saying no turn out?",
+   "choices": [
+    {
+     "text": "It cost the owner $11,000 in all.",
+     "reply": "That adds the two together. Only one of them was paid. The owner kept the $4,000 and spent $7,000 on a new baker.",
+     "correct": false
+    },
+    {
+     "text": "It saved the owner the $4,000 bonus.",
+     "reply": "The bonus was never paid, that's true. But the no had a price as well, and at $7,000 it was the bigger one.",
+     "correct": false
+    },
+    {
+     "text": "It cost $3,000 more than the bonus.",
+     "reply": "Right. $7,000 went out so that $4,000 could stay in. The owner may have had good reasons. Saving money wasn't one of them.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A farm has $80,000 left this year. The owner takes $50,000 home and buys a $60,000 tractor for the farm. How much has to come from somewhere else?",
+   "choices": [
+    {
+     "text": "$60,000",
+     "reply": "That would be true if she'd taken the whole $80,000 home. She left $30,000 of it in the farm, and that pays for half the tractor.",
+     "correct": false
+    },
+    {
+     "text": "Nothing",
+     "reply": "$80,000 would have covered it. But $50,000 went home, so only $30,000 was left to spend on the tractor.",
+     "correct": false
+    },
+    {
+     "text": "$30,000",
+     "reply": "Right. She left $30,000 in the farm, and the tractor costs $60,000. The other half has to be borrowed or put in by someone else.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Your cousin has a barbershop with one chair. \"I don't do corporate finance,\" he says. This month he bought a second chair on a loan, and took less money home. How many of the three decisions did he make?",
+   "choices": [
+    {
+     "text": "None. A barbershop isn't a corporation.",
+     "reply": "The word does make it sound that way. But he chose what to buy, how to pay and what to take home. Prof. Damodaran says small owners face the same decisions as giants.",
+     "correct": false
+    },
+    {
+     "text": "All three",
+     "reply": "Right. He put money into a chair, borrowed to pay for it, and handed himself less. Disney does the same with more zeros on the end.",
+     "correct": true
+    },
+    {
+     "text": "One: buying the chair",
+     "reply": "That's the one you can see in the shop. The loan is how he paid for it, and taking less home is what he handed back. Those are the other two.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "Which of these is about how a business pays for things?",
+   "choices": [
+    {
+     "text": "A riding school sells a quarter of itself to a new partner.",
+     "reply": "Right. The partner puts money in and becomes a part-owner. New owners are the other way to raise money, besides lenders.",
+     "correct": true
+    },
+    {
+     "text": "A riding school pays its owners $30,000 after a good year.",
+     "reply": "That's money going back to the owners. It's about what to hand back.",
+     "correct": false
+    },
+    {
+     "text": "A riding school builds an indoor ring for the winter.",
+     "reply": "That's about where to put money. Somebody still has to decide how to pay for the ring.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

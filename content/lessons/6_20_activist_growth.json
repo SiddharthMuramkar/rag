@@ -1,0 +1,524 @@
+{
+ "session_id": "session.6_20_activist_growth",
+ "steps": [
+  {
+   "step": 1,
+   "title": "How much of your company does $10 million buy?",
+   "concept_ids": [
+    "concept.growth_investing"
+   ],
+   "opening": [
+    "You've invented a pocket printer, and stores want more than you can make. A factory costs $10 million. Someone offers you the money and will never ask for it back. He wants a piece of your company.",
+    "Your investor is a **venture capitalist**: he puts money into young companies. How big a piece does he get? It depends on one number: what you both agree the company is worth today. Drag it down and watch."
+   ],
+   "simpler": "You fixed up an old game console. Your sister wants to own it with you, and brings $20 for new games. If you both call the console worth $60, she owns a quarter of everything. Call it worth $20, and she owns half. She brought $20 both times.",
+   "scene": {
+    "title": "$10 million goes in. Who owns what?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "price",
+      "label": "What you agree it's worth today",
+      "min": 10000000.0,
+      "max": 90000000.0,
+      "step": 10000000.0,
+      "start": 30000000.0,
+      "fmt": "$big"
+     }
+    ],
+    "values": [
+     {
+      "id": "his",
+      "formula": "10e6/(price+10e6)"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "What's in the company",
+       "parts": [
+        {
+         "label": "New cash, $10M",
+         "value": "his",
+         "tone": "green"
+        },
+        {
+         "label": "What you've built, {price|$bigs}",
+         "value": "1-his",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "Who owns it",
+       "parts": [
+        {
+         "label": "The investor",
+         "value": "his",
+         "tone": "slate"
+        },
+        {
+         "label": "You",
+         "value": "1-his",
+         "tone": "blue"
+        }
+       ]
+      }
+     ],
+     "fmt": "%",
+     "show_total": false,
+     "balance": true
+    },
+    "say": [
+     {
+      "when": "price<=10e6",
+      "text": "The investor's cash now matches everything you've built. **Half the company is gone**, for the same $10 million."
+     },
+     {
+      "when": "price>=90e6",
+      "text": "At $90 million, the investor's $10 million buys only a tenth. **You'd love this price.** They won't."
+     },
+     {
+      "when": "price<30e6",
+      "text": "Same cash, same company. You settled for a lower price, so the investor gets **{his|%}** of it."
+     },
+     {
+      "when": "price>30e6",
+      "text": "You talked the price up, so the investor's $10 million buys only **{his|%}**."
+     },
+     {
+      "text": "You agree your company is worth $30 million. The investor's cash makes it $40 million, and buys **a quarter**."
+     }
+    ],
+    "task": {
+     "text": "Find the price at which half the company is gone.",
+     "done": "price<=10e6"
+    }
+   },
+   "question": {
+    "prompt": "Two investors each offer your soup company $1 million. Ana says the company is worth $9 million today. Ben says $4 million. Whose offer leaves you owning more?",
+    "choices": [
+     {
+      "text": "Ana's. Her $1 million buys a smaller piece.",
+      "reply": "Right. With her cash inside, the company is worth $10 million, so she gets a tenth. Ben would get a fifth. Look at what else each one wants, though, like a say in how you run it.",
+      "correct": true
+     },
+     {
+      "text": "Ben's. A lower price means he's asking for less.",
+      "reply": "It sounds modest. But at $4 million, his $1 million is a fifth of the whole. At $9 million, Ana's is a tenth. Drag the price down in the picture and watch your part shrink.",
+      "correct": false
+     },
+     {
+      "text": "Neither. They both bring the same $1 million.",
+      "reply": "The cash is the same. What it buys isn't. The price decides how big their piece is, so whoever thinks more of your company takes less of it.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can work out how big a piece an investor gets, and see why you'll argue about the price.",
+   "notes": "The printer is invented. His own example: raise $100 million at a $500 million price and you give up 20%. Proper names: the price before the cash goes in is 'pre-money', after it is 'post-money'. Adding the cash is what he calls the lazy way; done properly you'd judge the business again, because the money changes how fast it can grow. He insists investors price a start-up, they don't value it: they look at what others paid for similar companies. He says founder and investor push the price from opposite directions. The investor also gets rules in the contract (see the extras).",
+   "clip": {
+    "video_id": "C21URP9N8tA",
+    "start": 182,
+    "end": 237,
+    "title": "Session 20 (of 42): Activist Growth Investing - Be your own change agent!"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Why do start-up investors ask for 50% a year?",
+   "concept_ids": [
+    "concept.growth_investing"
+   ],
+   "opening": [
+    "The stock market paid about 11% a year over 20 years. The venture capitalist wants his money in your printer to grow 50% a year. That's his **target rate**. Is he greedy?",
+    "Now switch places. You put $1,000 into each of ten start-ups, and you'd be happy with 11% a year overall.",
+    "About seven in ten new American companies are gone within seven years. Let some fail, and see how fast the rest must grow."
+   ],
+   "simpler": "You buy ten broken phones for $10 each, to fix and sell. Seven turn out to be beyond saving. To get your $100 back, you have to sell the other three for about $33 each. A buyer might call that greedy for a $10 phone. You'd only be breaking even.",
+   "scene": {
+    "title": "Ten $1,000 bets, seven years later",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "fail",
+      "label": "How many fail?",
+      "min": 0.0,
+      "max": 9.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "each",
+      "formula": "10000*1.11^7/(10-fail)"
+     },
+     {
+      "id": "grow",
+      "formula": "(each/1000)^(1/7)-1"
+     }
+    ],
+    "view": {
+     "kind": "timeline",
+     "count": "10",
+     "first": 1,
+     "value": "if(i<=fail,-1000,each-1000)",
+     "tone": "auto",
+     "fmt": "$",
+     "unit": "Bet",
+     "total_label": "What you want to make on all ten"
+    },
+    "say": [
+     {
+      "when": "fail==0",
+      "text": "If all ten start-ups live, each one only has to grow **11% a year**, the same as the stock market."
+     },
+     {
+      "when": "fail==7",
+      "text": "Seven gone, as in real life. Each of the other three has to grow **32% a year**."
+     },
+     {
+      "when": "fail==8",
+      "text": "Two left. Each has to grow **40% a year** to give you an ordinary 11% overall."
+     },
+     {
+      "when": "fail==9",
+      "text": "One start-up has to pay for all ten. Ask it for **54% a year**, and you end up with an ordinary 11%."
+     },
+     {
+      "text": "{fail} gone. To make up for {if(fail==1,\"it\",\"them\")|s}, each of the other {10-fail} has to grow **{grow|%} a year**."
+     }
+    ],
+    "task": {
+     "text": "Let them fail until a survivor has to grow 50% a year.",
+     "done": "grow>=0.5"
+    }
+   },
+   "question": {
+    "prompt": "You tell a venture capitalist, \"Nobody makes 50% a year.\" What's her best answer?",
+    "choices": [
+     {
+      "text": "\"I do. That's why I'm in this business.\"",
+      "reply": "In a great year, some do. Over 20 years, the whole group made about 12% a year. The 50% is what she asks of each start-up before any have failed. Let seven fail in the picture and see where the money goes.",
+      "correct": false
+     },
+     {
+      "text": "\"You'll owe me 50% a year, like a loan.\"",
+      "reply": "A loan has to be paid back whatever happens. She owns a piece of your company, so if it dies, she gets nothing. The 50% is what she's hoping for.",
+      "correct": false
+     },
+     {
+      "text": "\"I won't either. Most of my others will fail.\"",
+      "reply": "Right. She can't tell which ones will die, so she asks all of them for a lot. The few that live have to pay for the rest. What she ends up with is far lower.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can explain why someone who backs start-ups asks for so much, and why it isn't what they earn.",
+   "notes": "The S&P 500's 20-year return on his slide is 10.7%. US government figures in the lecture: of 100 new firms, 80 are left after a year and almost 70 have failed by the end of year seven. The ten start-ups are ours. $10,000 at 11% for seven years is $20,762, so the target for all ten is always a gain of $10,762. We assume a failed one pays nothing; he says that's usual, because there's little to sell. Growth needed: 32%, 40%, 54% a year with 7, 8, 9 failures. He gives target rates of 40% to 70% and calls them 'a bargaining device', not a true measure of risk: a catch-all for every fear, failure above all.",
+   "clip": {
+    "video_id": "C21URP9N8tA",
+    "start": 736,
+    "end": 815,
+    "title": "Session 20 (of 42): Activist Growth Investing - Be your own change agent!"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Ten start-ups feels safe. You'd likely miss the big winner.",
+   "concept_ids": [
+    "concept.growth_investing"
+   ],
+   "opening": [
+    "You have $10,000 to put into start-ups. Over 20 years, venture capitalists as a group made about 12% a year, barely more than the stock market.",
+    "Of 100 very young start-ups, Prof. Damodaran says, you'd be lucky if 20 paid off. Three to five of those carry all the rest. Call it four big winners.",
+    "So the group's 12% leans on a few companies. Drag the dot. How many must you back to own one?"
+   ],
+   "simpler": "A store clears out 100 sealed boxes of old electronics. Four have a working game console inside. The rest are tangled cables. Buy one box and you'll almost surely get cables. Buy fifty and you'll probably go home with a console, and a mountain of cables.",
+   "scene": {
+    "title": "Your chance of owning a big winner",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "n",
+      "label": "How many do you back?",
+      "min": 1.0,
+      "max": 100.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "chance",
+      "formula": "1-0.96^n"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Start-ups you back",
+      "lo": "1",
+      "hi": "100",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Your chance",
+      "lo": "0",
+      "hi": "1.2",
+      "fmt": "%"
+     },
+     "lines": [
+      {
+       "label": "Your chance",
+       "y": "1-0.96^x",
+       "tone": "blue",
+       "dashed": false,
+       "fill": true
+      }
+     ],
+     "dots": [
+      {
+       "x": "n",
+       "line": 0,
+       "label": "{chance|%}"
+      }
+     ],
+     "zones": [
+      {
+       "lo": "1",
+       "hi": "17",
+       "label": "Likely miss",
+       "tone": "red"
+      },
+      {
+       "lo": "17",
+       "hi": "100",
+       "label": "Likely own one",
+       "tone": "green"
+      }
+     ],
+     "drag": "n"
+    },
+    "say": [
+     {
+      "when": "n==1",
+      "text": "All $10,000 in one start-up. There's a **4% chance** it's a big winner. Most likely, it never pays off."
+     },
+     {
+      "when": "n>=9 and n<=11",
+      "text": "{n} start-ups, {10000/n|$} in each. It feels safe, and there's still only a **{chance|%} chance** of a big winner."
+     },
+     {
+      "when": "n<17",
+      "text": "{n} start-ups, {10000/n|$} in each. You'd still **probably own no big winner**."
+     },
+     {
+      "when": "n>17 and n<25",
+      "text": "With {n}, you'd **probably own a big winner**. It takes more than 17, so each one gets only {10000/n|$}."
+     },
+     {
+      "when": "n>=75",
+      "text": "With {n}, you'd almost surely own a big winner. You'd also own about **{0.8*n} that never pay off**."
+     },
+     {
+      "text": "With {n}, your chance of owning a big winner is **{chance|%}**. Each start-up gets only {10000/n|$} of your money."
+     }
+    ],
+    "task": {
+     "text": "Back enough that you'd probably own a big winner.",
+     "done": "n>=18"
+    }
+   },
+   "question": {
+    "prompt": "Your friend puts $2,000 into each of five food start-ups. \"Five bets,\" she says. \"One of them is bound to make it big.\" What's wrong with that?",
+    "choices": [
+     {
+      "text": "Five is far too few to catch a rare winner.",
+      "reply": "Right. With about four in every hundred, five bets give her less than one chance in five. She'd need dozens. That's one reason people pool their money in funds.",
+      "correct": true
+     },
+     {
+      "text": "She should put it all into the best one.",
+      "reply": "That works if you can tell which one is best. People who do this for a living still get most of theirs wrong. One bet has about a 4% chance of making it big.",
+      "correct": false
+     },
+     {
+      "text": "Nothing. Five bets is a sensible spread.",
+      "reply": "It's safer than one bet. But only about four in every hundred make it big. Drag the dot to five and see how likely she is to miss them all.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say what start-up investors earn as a group, and why backing only a few is mostly luck.",
+   "notes": "From his slides, a year over 20 years: venture capital 11.9%, S&P 500 10.7%. Another table (1999 to 2018) shows 17.9% against 6.0%, probably lifted by the 1999 boom; he still calls them about average. The 100, the 20 and the three to five are his. We use four big winners in 100, each bet independent: 1 - 0.96^n, so 4% for one, 18% for five, 34% for ten, 50% for 17, 95% for 75. Real start-ups rarely take $100, so a fund does the spreading. Later-stage bets are less lopsided. He names Benchmark's early bet on Uber as the kind of winner that carries a fund. Don't repeat his figures for it ($1 billion, then $100 billion): they don't match the record.",
+   "clip": {
+    "video_id": "C21URP9N8tA",
+    "start": 982,
+    "end": 1021,
+    "title": "Session 20 (of 42): Activist Growth Investing - Be your own change agent!"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "What's a company worth before it sells anything?",
+   "text": "You guess. Say it could sell $100 million in year five. Similar companies cost five times their sales, so call it $500 million by then. Shrink that for the growth you want. At 50% a year, that's about $66 million today. A founder argues every guess up. An investor argues it down.",
+   "clip": {
+    "video_id": "C21URP9N8tA",
+    "start": 475,
+    "end": 590,
+    "title": "Session 20 (of 42): Activist Growth Investing - Be your own change agent!"
+   }
+  },
+  {
+   "title": "They don't hand over the money and leave",
+   "text": "A venture capitalist stays involved, which is why this is called activist investing. They know how to build a company, and they know who to call. They also set rules about raising money later, so a newcomer can't get a better deal than they did. If the founder can't run the company, they may push for someone who can.",
+   "clip": {
+    "video_id": "C21URP9N8tA",
+    "start": 616,
+    "end": 659,
+    "title": "Session 20 (of 42): Activist Growth Investing - Be your own change agent!"
+   }
+  },
+  {
+   "title": "They always know where the exit is",
+   "text": "To make money, a venture capitalist has to get out. The famous way is to sell shares to the public, once the company is big enough. Another is to sell the company to a bigger one. The slow way is to hold on and collect its profits. Prof. Damodaran thinks the best of them are the ones who time it well, going in and coming out.",
+   "clip": {
+    "video_id": "C21URP9N8tA",
+    "start": 659,
+    "end": 733,
+    "title": "Session 20 (of 42): Activist Growth Investing - Be your own change agent!"
+   }
+  },
+  {
+   "title": "The best ones tend to stay the best",
+   "text": "In most kinds of investing, this year's winner is soon forgotten. Prof. Damodaran says venture capital is different. The top names often stay on top. Founders want them, so they get better prices. And once they put money in, other investors line up to join, so it's easier to raise more.",
+   "clip": {
+    "video_id": "C21URP9N8tA",
+    "start": 1081,
+    "end": 1182,
+    "title": "Session 20 (of 42): Activist Growth Investing - Be your own change agent!"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A young business is worth $40 million today. An investor puts in $10 million, and the cash stays in the business. How much of it should he own?",
+   "choices": [
+    {
+     "text": "20%",
+     "reply": "Right. With his cash inside, the business is worth $50 million, and $10 million of that came from him.",
+     "correct": true
+    },
+    {
+     "text": "10%",
+     "reply": "That would fit a business worth $90 million before his cash arrived. This one was worth $40 million.",
+     "correct": false
+    },
+    {
+     "text": "25%",
+     "reply": "That's $10 million out of $40 million, and he may well argue for it. But his own cash is in there now, so the whole is $50 million.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "You make hot sauce, and an investor wants a piece of your company. The price depends on what you both think you'll sell five years from now. Which guess do you argue for?",
+   "choices": [
+    {
+     "text": "Either one. He brings the same cash anyway.",
+     "reply": "He does. But how much of your company that cash buys depends on the price, and the price depends on the guess.",
+     "correct": false
+    },
+    {
+     "text": "A high one, so you give up a smaller piece",
+     "reply": "Right. A high guess means a high price, and his cash buys less of you. He'll argue for a low one, for the same reason.",
+     "correct": true
+    },
+    {
+     "text": "A low one, so that he's pleasantly surprised",
+     "reply": "He would be, later on. But a low guess means a low price today, and his cash would buy a bigger piece of your company.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "You lend $100 to each of four friends who are opening flower stalls. You expect two to fail and pay you nothing. You only want your $400 back. What must each of the other two pay?",
+   "choices": [
+    {
+     "text": "$100",
+     "reply": "That's what each of them borrowed. If only two pay it back, you'll have $200, and you're $200 short.",
+     "correct": false
+    },
+    {
+     "text": "$400",
+     "reply": "One payment of $400 would cover everything by itself. Two people are paying, so each brings half of it.",
+     "correct": false
+    },
+    {
+     "text": "$200",
+     "reply": "Right. Two people have to cover four loans. You'd be asking for double, and you still wouldn't make a cent.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A start-up fund brags that one early bet made 100 times its money. What do you most want to know next?",
+   "choices": [
+    {
+     "text": "How it spotted that one so early",
+     "reply": "It'd make a good story. But out of hundreds of funds, one of them had to own that company. A single bet can't show you whether it was skill or luck.",
+     "correct": false
+    },
+    {
+     "text": "How all its other bets did",
+     "reply": "Right. One giant has to make up for dozens that died. It may have done that with plenty to spare, or it may not. The famous one can't tell you.",
+     "correct": true
+    },
+    {
+     "text": "Whether the giant is still growing",
+     "reply": "That matters to whoever owns it today. How the fund did depends on everything it put money into, and you've heard about one.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "Your cousin backed four app start-ups, and all four failed. \"I'm no good at this,\" she says. What would you tell her?",
+   "choices": [
+    {
+     "text": "She's right. A good picker would have had a winner.",
+     "reply": "Good pickers do exist. They back dozens, though, and most of theirs fail too. Four misses in a row can happen to anyone.",
+     "correct": false
+    },
+    {
+     "text": "Four is too few to know. That's a normal result.",
+     "reply": "Right. When about four in five never pay off, four bets will often all come to nothing. It could be bad picking or ordinary luck, and four tries can't tell you which.",
+     "correct": true
+    },
+    {
+     "text": "Her next one is due to win.",
+     "reply": "Start-ups don't take turns. The fifth one has the same small chance the first one had.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

@@ -1,15 +1,11 @@
 import { describe, expect, it } from "vitest";
-import {
-  buildValuationSummary,
-  CLINIC_VALUATION_INPUTS,
-  evaluateGuidedValuation,
-  OWN_VALUATION_INPUTS,
-} from "./guidedValuation";
+import { CLINIC_VALUATION_INPUTS, evaluateGuidedValuation, movedTo, OWN_VALUATION_INPUTS, type GuidedValuationInputs } from "./guidedValuation";
 
-describe("guided business valuation", () => {
-  it("reconciles the three forecast years, WACC, terminal share and value bridge", () => {
-    const result = evaluateGuidedValuation(CLINIC_VALUATION_INPUTS);
+const clinicWith = (change: Partial<GuidedValuationInputs>) => evaluateGuidedValuation({ ...CLINIC_VALUATION_INPUTS, ...change });
 
+describe("what a business is worth", () => {
+  it("works the clinic through three years, the return people want, and what's left for its owners", () => {
+    const result = clinicWith({});
     expect(result.issue).toBeNull();
     expect(result.reportedEbit).toBe(145);
     expect(result.years.map(({ ebit }) => ebit)).toEqual([160, 168, 176]);
@@ -17,52 +13,78 @@ describe("guided business valuation", () => {
     expect(result.costOfEquity).toBe(12);
     expect(result.preTaxCostOfDebt).toBe(6);
     expect(result.afterTaxCostOfDebt).toBe(4.5);
-    expect(result.wacc).toBe(9);
-    expect(result.scenarios.map(({ label }) => label)).toEqual([
-      "Higher discount rate",
-      "Base",
-      "Lower discount rate",
-    ]);
-    expect(result.scenarios[0].operatingValue).toBeCloseTo(1365.41, 2);
-    expect(result.base.operatingValue).toBeCloseTo(1594.23, 2);
-    expect(result.scenarios[2].operatingValue).toBeCloseTo(1914.61, 2);
-    expect(result.base.timeline?.terminalShare).toBeCloseTo(84.81, 2);
-    expect(result.base.ownerValue).toBeCloseTo(1454.23, 2);
-    expect(buildValuationSummary(CLINIC_VALUATION_INPUTS, result)).toContain(
-      "Base at 9%. Operating value 1,594.23. Owner value 1,454.23.",
-    );
+    expect(result.wacc).toBeCloseTo(10.78, 2);
+    // The more people want back, the less it's worth to them today.
+    expect(result.scenarios.map(({ operatingValue }) => Math.round(operatingValue!))).toEqual([1087, 1228, 1410]);
+    expect(result.base.timeline?.terminalShare).toBeCloseTo(80.92, 1);
+    expect(result.base.ownerValue).toBeCloseTo(1228.05 + 60 - 200, 0);
   });
 
-  it("carries a recurring cost into Year 1 and adds a selected country premium to WACC", () => {
-    const result = evaluateGuidedValuation({
-      ...CLINIC_VALUATION_INPUTS,
-      includeUnusualExpense: true,
-      countryPremium: 2,
-    });
+  it.each([1, 200, 900, 1500])("counts a loan of %i thousand as its share of what the business is worth", (debt) => {
+    const { borrowed, base } = clinicWith({ debt });
+    expect(borrowed / 100).toBeCloseTo(debt / base.operatingValue!, 6);
+  });
 
+  it("gives lenders nothing when it owes nothing, and everything when it owes more than it's worth", () => {
+    expect(clinicWith({ debt: 0 })).toMatchObject({ borrowed: 0, wacc: 12 });
+    const { borrowed, wacc, scenarios } = clinicWith({ debt: 9000 });
+    // Half lent is as cheap as the mix gets, so a pile of debt never makes a business look better.
+    expect([borrowed, wacc]).toEqual([100, 8.25]);
+    expect(scenarios.every(({ ownerValue }) => ownerValue! < 0)).toBe(true);
+  });
+
+  it("counts a cost that comes back every year, and wants more for a riskier country", () => {
+    const result = clinicWith({ includeUnusualExpense: true, countryPremium: 2 });
     expect(result.years[0].ebit).toBe(145);
     expect(result.years[0].fcff).toBe(78.75);
-    expect(result.wacc).toBeCloseTo(10.92);
+    expect(result.wacc).toBeGreaterThan(clinicWith({}).wacc! + 2);
   });
 
-  it("leaves affected valuation cells blank when WACC does not exceed lasting growth", () => {
-    const invalid = evaluateGuidedValuation({ ...CLINIC_VALUATION_INPUTS, stableGrowth: 9 });
-    expect(invalid.issue).toMatch(/greater than the lasting growth rate/i);
-    expect(invalid.scenarios.every(({ operatingValue }) => operatingValue === null)).toBe(true);
+  it("has no answer once growth forever catches up with what people want back", () => {
+    const none = clinicWith({ stableGrowth: 12 });
+    expect(none.issue).toBe("growth");
+    expect(none.scenarios.every(({ operatingValue }) => operatingValue === null)).toBe(true);
 
-    const partial = evaluateGuidedValuation({ ...CLINIC_VALUATION_INPUTS, stableGrowth: 8.5 });
-    expect(partial.issue).toBeNull();
-    expect(partial.base.operatingValue).not.toBeNull();
-    expect(partial.scenarios[2].operatingValue).toBeNull();
+    // At one point less, growth has caught up. At the return itself, it hasn't.
+    const some = clinicWith({ stableGrowth: 11.5 });
+    expect(some.issue).toBeNull();
+    expect(some.base.operatingValue).not.toBeNull();
+    expect(some.scenarios[2].operatingValue).toBeNull();
   });
 
-  it("requires own financial inputs and rejects invalid financing assumptions", () => {
-    const blank = evaluateGuidedValuation(OWN_VALUATION_INPUTS);
-    expect(blank.issue).toMatch(/positive annual revenue/i);
-    expect(blank.base.ownerValue).toBeNull();
+  it.each<[string, Partial<GuidedValuationInputs>]>([
+    ["sales", OWN_VALUATION_INPUTS],
+    ["belowZero", { debt: -1 }],
+    ["tax", { taxRate: 110 }],
+    ["tax", { taxRate: -5 }],
+    ["shrink", { laterYears: [{ ...CLINIC_VALUATION_INPUTS.laterYears[0], growth: -100 }, CLINIC_VALUATION_INPUTS.laterYears[1]] }],
+    ["range", { sensitivity: 0 }],
+    ["tooBig", { revenue: Number.MAX_VALUE, laterYears: [{ ...CLINIC_VALUATION_INPUTS.laterYears[0], growth: 500 }, CLINIC_VALUATION_INPUTS.laterYears[1]] }],
+  ])("says what stands in the way: %s", (problem, change) => {
+    const result = clinicWith(change);
+    expect(result.issue).toBe(problem);
+    expect(result.base.ownerValue).toBeNull();
+  });
+});
 
-    const invalid = evaluateGuidedValuation({ ...CLINIC_VALUATION_INPUTS, debtWeight: 110 });
-    expect(invalid.issue).toMatch(/between 0% and 100%/i);
-    expect(invalid.base.ownerValue).toBeNull();
+describe("the same business in another country", () => {
+  const own = { ...OWN_VALUATION_INPUTS, revenue: 900, beta: 1.2 };
+
+  it("takes on what's usual there", () => {
+    const india = movedTo("India", own);
+    expect(india).toMatchObject({ country: "India", currency: "INR", taxRate: 30, countryPremium: 2.85, stableGrowth: 4, revenue: 900, beta: 1.2 });
+    expect(india.riskFreeRate).toBeCloseTo(5.71);
+    expect(india.riskFreeRate + india.debtSpread).toBeCloseTo(9.585, 2);
+    expect(india.laterYears.map((y) => y.growth)).toEqual([4, 4]);
+    expect(movedTo("India", movedTo("Kenya", own))).toEqual(india);
+    expect(movedTo("elsewhere", india)).toEqual({ ...own, country: "elsewhere" });
+  });
+
+  it("leaves alone what they've changed themselves", () => {
+    const india = movedTo("India", own);
+    const theirs = { ...india, taxRate: 22, laterYears: [{ ...india.laterYears[0], growth: 11 }, india.laterYears[1]] as GuidedValuationInputs["laterYears"] };
+    const moved = movedTo("United Kingdom", theirs);
+    expect(moved).toMatchObject({ currency: "GBP", taxRate: 22 });
+    expect(moved.laterYears.map((y) => y.growth)).toEqual([11, 2.1]);
   });
 });

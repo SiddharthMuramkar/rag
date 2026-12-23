@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from urllib.parse import unquote
 
-from assessment.remediation import PASS_THRESHOLD_FRACTION, meets_pass_threshold
+from assessment.lesson_result import PASS_THRESHOLD_FRACTION, meets_pass_threshold
 
 ROOT = Path(__file__).resolve().parent.parent
 CHECKED_DOCS = ("SPEC.md", "README.md", "ARCHITECTURE.md")
@@ -35,10 +35,11 @@ _REPO_ROOTS = (
     "scripts/",
     "tests/",
     "transcripts/",
-    "visuals/",
     "web/",
-    "widgets/",
     ".github/",
+    # Two that are gone, so a doc that still names a file in them fails.
+    "visuals/",
+    "widgets/",
 )
 
 _FORBIDDEN_SNIPPETS = (

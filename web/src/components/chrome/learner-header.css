@@ -1,0 +1,11 @@
+/* The header of the signed-in pages. The bar itself (.pl-head) is shared with the lesson page. */
+.learner-head .learner-name { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; border-radius: 12px; }
+.learner-nav { display: flex; gap: 4px; }
+.learner-nav a { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 12px; font-size: 15px; font-weight: 560; letter-spacing: -0.008em; color: var(--ink-2); }
+@media (hover: hover) { .learner-nav a:hover { background: var(--pl-soft); } }
+/* The same short bar that marks the current step inside a lesson. */
+.learner-nav a[aria-current="page"] { color: var(--ink); font-weight: 640; }
+.learner-nav a[aria-current="page"]::after { content: ""; position: absolute; inset: auto 14px 5px; height: 3px; border-radius: 9px; background: var(--pl-blue); }
+@media (max-width: 899px) {
+  .learner-nav { justify-self: center; gap: 0; } .learner-nav a { padding: 0 11px; } .learner-nav a[aria-current="page"]::after { inset-inline: 11px; }
+}

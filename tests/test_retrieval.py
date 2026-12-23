@@ -604,8 +604,8 @@ def test_cli_eval_harness_and_dev_retrieval_api(tmp_path: Path) -> None:
         assert calls[0]["query_text"] == "what is a risk-free rate"
 
 
-def test_beginner_query_rewriter_and_build_index_skip(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Beginner query rewriter translates everyday speech into finance terms and build-index skips external stores."""
+def test_beginner_query_rewriter() -> None:
+    """Beginner query rewriter translates everyday speech into finance terms."""
     r1 = rewrite_learner_query("a customer hasn't paid me yet, does that still count as a sale?")
     assert "accrual" in r1.rewritten_query.lower()
     assert "accounting" in r1.rewritten_query.lower()
@@ -625,10 +625,6 @@ def test_beginner_query_rewriter_and_build_index_skip(monkeypatch: pytest.Monkey
     r_fallback = rewrite_learner_query("ambiguous question about widgets", llm_rewriter=_boom)
     assert r_fallback.used_llm is False
     assert r_fallback.rewritten_query == "ambiguous question about widgets"
-
-    monkeypatch.setenv("RAGBOT_OFFLINE", "0")
-    monkeypatch.setenv("DIVERSIFIED_VECTOR_STORE", "pinecone")
-    assert cli_main(["build-index"]) == 0
 
 
 def test_pinecone_metadata_deduplicates_large_chunks_under_40kb() -> None:

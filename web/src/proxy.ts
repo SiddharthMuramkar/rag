@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { authkit, handleAuthkitProxy } from "@workos-inc/authkit-nextjs";
 import {
   getOfflineMockUser,
+  isMaintainer,
   isOfflineAuthBypassEnabled,
   isOfflineMockSignedOutValues,
   isWorkosAuthConfigured,
@@ -22,20 +23,12 @@ function isProtectedApiPath(pathname: string): boolean {
   );
 }
 
-function isProtectedPagePath(pathname: string): boolean {
-  return (
-    pathname === "/learn" ||
-    pathname.startsWith("/learn/") ||
-    pathname === "/history" ||
-    pathname.startsWith("/history/") ||
-    pathname === "/map" ||
-    pathname.startsWith("/map/") ||
-    pathname === "/progress" ||
-    pathname.startsWith("/progress/") ||
-    pathname === "/test" ||
-    pathname.startsWith("/test/")
-  );
-}
+/** Pages that need someone signed in, with everything under them. */
+const LEARNER_PAGES = ["/learn", "/test", "/progress", "/value", "/history"] as const;
+
+const isUnder = (pathname: string, page: string): boolean => pathname === page || pathname.startsWith(`${page}/`);
+
+const isProtectedPagePath = (pathname: string): boolean => LEARNER_PAGES.some((page) => isUnder(pathname, page));
 
 function shouldRedirectSignedInFromLogin(request: NextRequest): boolean {
   return (
@@ -73,7 +66,7 @@ function withOfflineMockCookie(response: NextResponse): NextResponse {
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const isDevPage = pathname === "/dev" || pathname.startsWith("/dev/");
+  const isDevPage = isUnder(pathname, "/dev");
 
   if (pathname === OFFLINE_MOCK_SESSION_PATH) {
     const mockUser = getOfflineMockUser();
@@ -98,7 +91,9 @@ export async function proxy(request: NextRequest) {
   if (isOfflineAuthBypassEnabled()) {
     const mockUser = getOfflineMockUser();
     if (mockUser) {
-      if (shouldRedirectSignedInFromLogin(request)) {
+      // A page the browser fetches ahead of time is not a visit. Right after "Sign out" it would sign them back in.
+      // Next.js keeps its own prefetch header from us, so this goes by what the browser says it wants: no document.
+      if (shouldRedirectSignedInFromLogin(request) && request.headers.get("sec-fetch-dest") !== "empty") {
         const destination = resolveSameOriginRedirect(
           request.nextUrl.searchParams.get("returnTo"),
           request.url,
@@ -113,8 +108,10 @@ export async function proxy(request: NextRequest) {
         return NextResponse.redirect(loginUrl, 307);
       }
 
+      // Only a browser without the cookie needs it. Sent with every page, a late answer would undo a "Sign out".
       const response = NextResponse.next();
-      return pathname.startsWith("/api/") ? response : withOfflineMockCookie(response);
+      const known = request.cookies.has(OFFLINE_MOCK_COOKIE_NAME);
+      return known || pathname.startsWith("/api/") ? response : withOfflineMockCookie(response);
     }
 
     return clearStaleOfflineMockCookie(request, NextResponse.next());
@@ -144,15 +141,7 @@ export async function proxy(request: NextRequest) {
     previewRedirectUri ? { redirectUri: previewRedirectUri } : undefined,
   );
 
-  if (isDevPage) {
-    const maintainers = (process.env.RAGBOT_MAINTAINER_IDS ?? "")
-      .split(",")
-      .map((id) => id.trim())
-      .filter(Boolean);
-    if (!session.user?.id || !maintainers.includes(session.user.id)) {
-      return new NextResponse(null, { status: 404 });
-    }
-  }
+  if (isDevPage && !isMaintainer(session.user?.id)) return new NextResponse(null, { status: 404 });
 
   if (isProtectedApiPath(pathname) && !session.user) {
     return NextResponse.json(
@@ -188,8 +177,8 @@ export const config = {
     "/api/bff/(.*)",
     "/learn/:path*",
     "/test/:path*",
-    "/map/:path*",
     "/progress/:path*",
+    "/value/:path*",
     "/history/:path*",
     "/dev/:path*",
   ],

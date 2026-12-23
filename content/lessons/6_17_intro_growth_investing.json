@@ -1,0 +1,531 @@
+{
+ "session_id": "session.6_17_intro_growth_investing",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Same donut shop, same price. One buyer walks away.",
+   "concept_ids": [
+    "concept.growth_investing",
+    "concept.value_investing"
+   ],
+   "opening": [
+    "A donut shop is for sale at $70,000. It's worth about $50,000 today. But it's the only one in town, and there's a line out the door every morning.",
+    "A value investor won't pay for shops that don't exist yet. She leaves. The next buyer, a **growth investor**, pictures three more, and thinks they'd add $60,000.",
+    "A growth investor looks for growth that others price too low. Would he pay anything? Slide the price up."
+   ],
+   "simpler": "Two people look at the same puppy. One pays for the puppy in front of her. The other sees his enormous paws and thinks he'll grow into a huge guard dog. He'd pay more, up to a point. Ask for more than a grown guard dog costs, and he'll walk away too.",
+   "scene": {
+    "title": "A value investor and a growth investor, one donut shop",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "price",
+      "label": "Asking price",
+      "min": 20000.0,
+      "max": 140000.0,
+      "step": 10000.0,
+      "start": 70000.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "gauge",
+     "value": "price",
+     "label": "asking price for the donut shop",
+     "lo": "20000",
+     "hi": "140000",
+     "fmt": "$",
+     "zones": [
+      {
+       "lo": "20000",
+       "hi": "49999",
+       "label": "Both buy",
+       "tone": "green"
+      },
+      {
+       "lo": "49999",
+       "hi": "109999",
+       "label": "Growth investor only",
+       "tone": "violet"
+      },
+      {
+       "lo": "109999",
+       "hi": "140000",
+       "label": "Neither buys",
+       "tone": "red"
+      }
+     ],
+     "marks": [
+      {
+       "value": "50000",
+       "label": "$50,000 today"
+      },
+      {
+       "value": "110000",
+       "label": "$110,000 with the growth"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "price<50000",
+      "text": "{50000-price|$} less than the shop is worth today, and any new shops come free. **Both of them buy.**"
+     },
+     {
+      "when": "price==50000",
+      "text": "That's what the shop is worth today. A value investor wants to pay less. **Only the growth investor buys.**"
+     },
+     {
+      "when": "price<110000",
+      "text": "**{price-50000|$}** of this price is for shops that don't exist yet. Only the growth investor buys."
+     },
+     {
+      "when": "price==110000",
+      "text": "Now the price already counts every new shop. **Even the growth investor says no.** There's no bargain left."
+     },
+     {
+      "text": "That's {price-110000|$} more than the shop could be worth, even with the growth. **Growth investors care about price too.**"
+     }
+    ],
+    "task": {
+     "text": "Find a price that even the growth investor turns down.",
+     "done": "price>=110000"
+    }
+   },
+   "question": {
+    "prompt": "Priya only buys companies that are growing fast. \"I never look at the price,\" she says. \"Growth takes care of that.\" Is she a growth investor, the way Prof. Damodaran uses the words?",
+    "choices": [
+     {
+      "text": "No. She'd need to pay less than the growth is worth.",
+      "reply": "Right. Fast growth can still cost too much, like the donut shop at $130,000. He says value investors and growth investors both want a bargain. They look for it in different places.",
+      "correct": true
+     },
+     {
+      "text": "No. She'd need to wait until the growth is over.",
+      "reply": "Once it's over, everyone can see it, and there's nothing left to find. A growth investor tries to get there while others are still doubtful.",
+      "correct": false
+     },
+     {
+      "text": "Yes. She buys growth, and that's all it takes.",
+      "reply": "Lots of people use the words that way, and he calls it the lazy version. By that test, anyone who overpaid for the donut shop would count. Slide the price to the top and see who's left.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say what a growth investor is really looking for, and when one would walk away.",
+   "notes": "The donut shop is invented: $50,000 today, plus $60,000 that new shops would add after paying for them. His definition: growth investors buy companies where they think the value of growth is being underestimated by the market. Both kinds care about value; value investors look at 'assets in place' (what's there today), growth investors at 'growth assets' (what might come). The lazy definition he rejects: anyone who buys shares that are growing or that cost a lot for what they earn. From his test: a growth investor believes the market is likelier to make mistakes about growth than about what's there today, in both directions, and that he can judge it better.",
+   "clip": {
+    "video_id": "SLRv6YsNM4E",
+    "start": 55,
+    "end": 107,
+    "title": "Session 17 (of 42): Investing on Hope - Introduction to Growth Investing"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Why small companies stopped paying more",
+   "concept_ids": [
+    "concept.growth_investing",
+    "concept.market_efficiency"
+   ],
+   "opening": [
+    "Small companies have room to grow, so growth hunters often start there. Since 1927, the smallest on the stock market have made about 18% a year, against 11 or 12% for the biggest.",
+    "Small companies' extra is old news. Count from about 1980, and it's gone. One possible reason: these **small caps** have become easy for anyone to buy. This made-up one earns $9 a share. Bring in more buyers. What's left for you?"
+   ],
+   "simpler": "There's a vet outside town where nobody ever has to wait. You tell a friend. She tells hers. By spring the parking lot is full, and you wait as long as you would at the vet on your street. He's as good as ever. The short wait was the prize, and everyone knowing about it used it up.",
+   "scene": {
+    "title": "One small company gets discovered",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "crowd",
+      "label": "People who want its shares",
+      "min": 0.0,
+      "max": 100.0,
+      "step": 4.0,
+      "start": 0.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "price",
+      "formula": "50+0.25*crowd"
+     },
+     {
+      "id": "gain",
+      "formula": "9/(50+0.25*crowd)"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "People who want its shares",
+      "lo": "0",
+      "hi": "100",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "What you make in a year",
+      "lo": "0.08",
+      "hi": "0.2",
+      "fmt": "%"
+     },
+     "lines": [
+      {
+       "label": "This small company",
+       "y": "9/(50+0.25*x)",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "A big company",
+       "y": "12%",
+       "tone": "slate",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "crowd",
+       "line": 0,
+       "label": "{gain|%}"
+      }
+     ],
+     "zones": [],
+     "drag": "crowd"
+    },
+    "say": [
+     {
+      "when": "crowd>=100",
+      "text": "Everyone wants it, so a share costs $75. It still earns $9, and that's **12%, no more than a big company**."
+     },
+     {
+      "when": "crowd<=0",
+      "text": "Hardly anyone wants it, so a share costs $50. It earns $9, so you make **18% a year**."
+     },
+     {
+      "text": "More buyers push a share up to {price|$}. It still earns $9, so you make about **{gain|%} a year**."
+     }
+    ],
+    "task": {
+     "text": "Bring in buyers until it pays no more than a big company.",
+     "done": "crowd>=100"
+    }
+   },
+   "question": {
+    "prompt": "A website proves that companies whose names start with A have beaten the market for 60 years. The story is everywhere. What would you expect from them now?",
+    "choices": [
+     {
+      "text": "They go on winning. 60 years is proof.",
+      "reply": "It's proof about the past, when hardly anyone knew. Once everyone's after the same shares, the price changes. Drag the dot across and watch 18% turn into 12%.",
+      "correct": false
+     },
+     {
+      "text": "They win by even more, with so many buyers.",
+      "reply": "Anyone who already owns them may do well as the price climbs. But you'd be paying that higher price, for companies that earn no more than before.",
+      "correct": false
+     },
+     {
+      "text": "Their prices rise, and new buyers make less.",
+      "reply": "Right. The companies earn what they always did. Buyers rushing in push the price up, so each dollar you put in buys less of those earnings.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can explain how a winning trick stops working once everyone knows it.",
+   "notes": "1927 to 2024, companies sorted into ten groups by what all their shares are worth together (that's what small means here, not sales or staff). Smallest about 18% a year, biggest 11 to 12%, when bigger companies in a group get more of the money. With equal money in each, nearly 25% against 11%, so the tiniest drive it. Start in 1945 and it's much smaller; start in 1977 to 1980 and it 'pretty much disappears'. Usual name: the small cap premium. His possible reasons: trading used to be costly and information scarce, funds make it easy now, and much of it may belong to 1970s inflation (Jeremy Siegel). It may also have been pay for hidden risk. The company in the picture is invented: $9 on $50 is 18%, on $75 it's 12%.",
+   "clip": {
+    "video_id": "SLRv6YsNM4E",
+    "start": 840,
+    "end": 1004,
+    "title": "Session 17 (of 42): Investing on Hope - Introduction to Growth Investing"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "One small company, or thirty?",
+   "concept_ids": [
+    "concept.growth_investing",
+    "concept.risk_and_diversification"
+   ],
+   "opening": [
+    "Hardly anyone studies tiny companies. Of the very smallest, only about one in five has a professional following it. You could be missing something wonderful, or something awful.",
+    "That makes a single small company a gamble. Own plenty, and a nasty surprise at one can be balanced by a nice one at another. These made-up hills show how a year could go for your $10,000. A wide hill means a wild year. Add companies and watch."
+   ],
+   "simpler": "Take home one kitten, and you don't know what you're getting. He might sleep all day. He might climb the curtains. A cat café with thirty cats doesn't worry. There are always some sleepers and some climbers, so one week looks much like the next. It's the one on your own curtains that can surprise you.",
+   "scene": {
+    "title": "Small companies in blue, big ones in gray",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "n",
+      "label": "Companies you own",
+      "min": 1.0,
+      "max": 30.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "n",
+      "stops": [
+       1.0,
+       2.0,
+       3.0,
+       5.0,
+       8.0,
+       12.0,
+       20.0,
+       30.0
+      ]
+     }
+    ],
+    "values": [
+     {
+      "id": "small",
+      "formula": "ncdf((8000-11000)/(10000*sqrt(0.46^2/n+0.2^2)))"
+     },
+     {
+      "id": "big",
+      "formula": "ncdf((8000-11000)/(10000*sqrt(0.25^2/n+0.18^2)))"
+     }
+    ],
+    "view": {
+     "kind": "hill",
+     "axis": {
+      "label": "What $10,000 could be after a year",
+      "lo": "0",
+      "hi": "22000",
+      "fmt": "$"
+     },
+     "hills": [
+      {
+       "mean": "11000",
+       "sd": "10000*sqrt(0.46^2/n+0.2^2)",
+       "tone": "blue"
+      },
+      {
+       "mean": "11000",
+       "sd": "10000*sqrt(0.25^2/n+0.18^2)",
+       "tone": "slate"
+      }
+     ],
+     "shade": {
+      "lo": "0",
+      "hi": "8000",
+      "label": "Down a fifth",
+      "tone": "red"
+     },
+     "marks": []
+    },
+    "say": [
+     {
+      "when": "n<=1",
+      "text": "With one small company, there's a **{small|%} chance** of losing a fifth or more. With one big one, {big|%}."
+     },
+     {
+      "when": "n>=30",
+      "text": "With 30 of each, the hills nearly match: **{small|%} against {big|%}**. The surprises have mostly canceled out."
+     },
+     {
+      "when": "small<0.095",
+      "text": "With {n|n} small companies, that chance falls to **{small|%}**. One bad surprise gets balanced by a good one."
+     },
+     {
+      "text": "With {n|n} of each, the chance of losing a fifth is **{small|%}** for small companies and {big|%} for big ones."
+     }
+    ],
+    "task": {
+     "text": "Get the small companies' chance of losing a fifth below 10%.",
+     "done": "small<0.095"
+    }
+   },
+   "question": {
+    "prompt": "Sam puts $10,000 into one tiny company he knows little about. Nora splits $10,000 across 40 tiny companies, and knows no more about any of them. Who has more to fear from what they don't know?",
+    "choices": [
+     {
+      "text": "Both the same. Neither knows anything.",
+      "reply": "They know equally little. But Sam's money rides on one unknown. Nora has 40 of them, some good and some bad, and they partly cancel out.",
+      "correct": false
+     },
+     {
+      "text": "Nora. She has 40 companies to worry about.",
+      "reply": "She does have more to worry about, and a lot less in each. A disaster at one costs her $250. Add companies in the picture and watch the hill pull in.",
+      "correct": false
+     },
+     {
+      "text": "Sam. One nasty surprise could sink him.",
+      "reply": "Right. If one of Nora's companies collapses, she loses $250, and a nice surprise elsewhere may make up for it. In Prof. Damodaran's figures, big baskets of tiny companies had losing years no more often than baskets of giants.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can explain why one small company is a gamble, and why a big handful of them isn't much wilder than big ones.",
+   "notes": "His argument: one small company carries more 'estimation risk' because fewer people study it, but 100 small and 100 large companies together have swings that aren't very different, since those surprises average out. On his chart, a basket of the smallest lost money in about 21 years out of 100, a basket of the largest in 24. The hills are invented: average gain 10%; one small company swings by about 50%, one big one by about 31%, with 20% and 18% that never averages out. Chance of ending below $8,000: 27% and 17% with one, 9% and 6% with 20, 8% and 5% with 30. About 20% of the smallest companies have analysts. He'd want 20 or 25 small companies where 10 big ones might do. The usual word is diversifying.",
+   "clip": {
+    "video_id": "SLRv6YsNM4E",
+    "start": 471,
+    "end": 568,
+    "title": "Session 17 (of 42): Investing on Hope - Introduction to Growth Investing"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "The prize came in January",
+   "text": "When did small companies make their extra money? In an average January since 1926, the smallest rose about 7% and the biggest about 1%. In the other eleven months, both averaged a little under 1%. So nearly all of the extra came in a few weeks at the start of the year.",
+   "clip": {
+    "video_id": "SLRv6YsNM4E",
+    "start": 410,
+    "end": 444,
+    "title": "Session 17 (of 42): Investing on Hope - Introduction to Growth Investing"
+   }
+  },
+  {
+   "title": "It looked better on paper",
+   "text": "A study can buy and sell at the prices in a database. You can't. Small companies' shares cost more to trade, and a big order can push the price against you. One well-known fund bought the smallest companies without picking any favorites. It did well, and it still made less than the studies had promised.",
+   "clip": {
+    "video_id": "SLRv6YsNM4E",
+    "start": 620,
+    "end": 708,
+    "title": "Session 17 (of 42): Investing on Hope - Introduction to Growth Investing"
+   }
+  },
+  {
+   "title": "You'd have had to wait",
+   "text": "Even in the good decades, small companies didn't win every year. Held for one year, they beat big ones about 55 times in 100, barely better than a coin toss. Held for ten, it was about 67. You'd have needed twenty years to win 94 times in 100.",
+   "clip": {
+    "video_id": "SLRv6YsNM4E",
+    "start": 726,
+    "end": 777,
+    "title": "Session 17 (of 42): Investing on Hope - Introduction to Growth Investing"
+   }
+  },
+  {
+   "title": "Four ways to hunt for growth",
+   "text": "You can buy small companies. You can buy companies on the day they first sell shares to the public. You can search the numbers for growth that looks cheap. Or you can back a young company and help to run it. The next three lessons take the other three, one at a time.",
+   "clip": {
+    "video_id": "SLRv6YsNM4E",
+    "start": 111,
+    "end": 181,
+    "title": "Session 17 (of 42): Investing on Hope - Introduction to Growth Investing"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "What does a growth investor believe about the stock market?",
+   "choices": [
+    {
+     "text": "It mostly prices growth too low.",
+     "reply": "Then most growing companies would be bargains, and plenty of people have lost money on those. Sometimes growth is priced far too high.",
+     "correct": false
+    },
+    {
+     "text": "It often gets growth wrong, both ways.",
+     "reply": "Right. It can be too gloomy about growth or too excited. Growth investors think they can tell which, and they buy when it's too gloomy.",
+     "correct": true
+    },
+    {
+     "text": "It mostly prices growth too high.",
+     "reply": "Someone who believed that would stay away from growing companies. A growth investor thinks some of them are cheap.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "A music school is worth $80,000 as it stands. You think its new online lessons will add $40,000. The owner wants $130,000. What would a growth investor do?",
+   "choices": [
+    {
+     "text": "Walk away. It's worth $120,000 at most.",
+     "reply": "Right. $80,000 plus $40,000 is $120,000, and the owner wants more than that. The growth is real, and it still costs too much.",
+     "correct": true
+    },
+    {
+     "text": "Buy it. The online lessons will bring growth.",
+     "reply": "It may well. But you'd pay $50,000 for growth you think is worth $40,000. Growth investors want it the other way around.",
+     "correct": false
+    },
+    {
+     "text": "Offer $80,000. That's what is there today.",
+     "reply": "That's how a value investor would see it. A growth investor would happily pay more than $80,000, as long as it's under $120,000.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A small company earns $6 a share every year. When nobody had heard of it, a share cost $40. Now it's famous and costs $60. What does someone buying today make in a year?",
+   "choices": [
+    {
+     "text": "10%, down from 15%",
+     "reply": "Right. $6 on $40 is 15%, and $6 on $60 is 10%. The company is the same. Being famous made it a worse deal for the next buyer.",
+     "correct": true
+    },
+    {
+     "text": "15%, the same as before",
+     "reply": "It still earns the same $6. But today's buyer pays $60 for it, so each dollar brings in less.",
+     "correct": false
+    },
+    {
+     "text": "More than 15%, since the price went up",
+     "reply": "That's good news for whoever bought at $40. Today's buyer pays the new price, and the company earns no more than it did.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A salesman shows you that small companies have beaten big ones since 1927. What's the most useful thing to ask him?",
+   "choices": [
+    {
+     "text": "How much did the best one make?",
+     "reply": "It would be a fun number to hear. But one star tells you nothing about how small companies do as a group, or whether they still win.",
+     "correct": false
+    },
+    {
+     "text": "Are there small companies to buy today?",
+     "reply": "There always are. The question is whether they still pay more than big ones, and since about 1980 the answer has been no.",
+     "correct": false
+    },
+    {
+     "text": "How did they do if you start counting later?",
+     "reply": "Right. Start at about 1980, and the extra disappears. A long record can owe everything to its early years.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Someone is putting $10,000 into shares and wants the calmest year possible. Going by the hills, which comes closest?",
+   "choices": [
+    {
+     "text": "Thirty small companies",
+     "reply": "Right. It surprises people, because small sounds risky. But thirty small companies share out their surprises, and one big company has nobody to share with.",
+     "correct": true
+    },
+    {
+     "text": "Three small companies",
+     "reply": "Three are calmer than one. With so few, though, one bad surprise still hits a third of your money. Prof. Damodaran would want 20 or 25.",
+     "correct": false
+    },
+    {
+     "text": "One big company",
+     "reply": "One big company is calmer than one small one. But if something goes badly wrong there, nothing else you own can make up for it.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

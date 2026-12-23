@@ -1,0 +1,491 @@
+{
+ "session_id": "session.2_00_preview",
+ "steps": [
+  {
+   "step": 1,
+   "title": "It worked for your uncle. Will it work for you?",
+   "concept_ids": [
+    "concept.sampling_and_bias"
+   ],
+   "opening": [
+    "Your uncle drank ginger tea for a month, and his sore knee got better. Your neighbor paid for an exercise class, and hers didn't. Now your own knee hurts, and you can only afford one.",
+    "One story tells you something can happen. It can't tell you how often. For that, you ask more people and count. Counting, and making sense of the count, is called **statistics**."
+   ],
+   "simpler": "The phone always rings when you're in the shower. It did yesterday, and you had to run. So you keep count for a month. You take 30 showers, and it rings twice. It only felt like always, because those two are the ones you remember.",
+   "scene": {
+    "title": "How many knees got better?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "n",
+      "label": "People you ask about each one",
+      "min": 1.0,
+      "max": 100.0,
+      "step": 1.0,
+      "start": 1.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "tealist",
+      "formula": "[1,1,0,1,0,0,1,0,0,0,0,1,0,0,0,0,0,1,1,0,0,1,0,0,0,0,0,0,1,1,0,1,1,0,0,0,0,0,0,0,1,0,1,0,0,1,1,0,0,0,0,1,0,1,0,0,0,0,1,0,1,0,0,0,0,0,1,1,0,0,1,0,0,0,1,0,1,0,0,0,1,0,0,1,0,0,0,0,1,0,1,0,1,0,0,0,0,0,0,0]"
+     },
+     {
+      "id": "moveslist",
+      "formula": "[0,0,1,0,1,1,0,1,1,1,1,0,0,1,1,1,0,0,1,0,1,1,1,1,1,0,0,0,1,1,0,1,1,0,0,1,1,0,1,0,1,1,0,1,0,1,1,1,0,1,1,0,1,1,0,0,1,0,1,1,1,0,0,0,1,1,1,0,1,0,0,0,1,1,1,1,0,1,1,1,1,0,1,0,1,0,1,1,0,1,0,1,0,1,0,1,1,1,0,1]"
+     },
+     {
+      "id": "tea",
+      "formula": "sum(each(i,0,n-1,at(tealist,i)))"
+     },
+     {
+      "id": "moves",
+      "formula": "sum(each(i,0,n-1,at(moveslist,i)))"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Ginger tea",
+       "value": "tea/n",
+       "tone": "amber",
+       "note": "{tea} of {n}"
+      },
+      {
+       "label": "Exercises",
+       "value": "moves/n",
+       "tone": "blue",
+       "note": "{moves} of {n}"
+      }
+     ],
+     "fmt": "%",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "n==1",
+      "text": "One person each. The tea worked and the exercises didn't. **It looks like an easy choice.**"
+     },
+     {
+      "when": "tea>moves",
+      "text": "{n} people tried each one. The tea is still in front, **{tea} to {moves}**."
+     },
+     {
+      "when": "tea==moves",
+      "text": "{n} people tried each one, and now **it's a tie**. One story had made it look so clear."
+     },
+     {
+      "when": "n<100",
+      "text": "{n} people tried each one. **The exercises are in front now**, {moves} to {tea}."
+     },
+     {
+      "text": "The exercises helped **60 in 100**. The tea helped 30. Your uncle was one of the lucky ones."
+     }
+    ],
+    "task": {
+     "text": "Keep asking until the other choice looks better.",
+     "done": "moves>tea"
+    }
+   },
+   "question": {
+    "prompt": "A lamp is sold as a cure for the winter blues. Its website shows 20 happy buyers. What do you most need to know?",
+    "choices": [
+     {
+      "text": "How many people bought the lamp",
+      "reply": "Right. 20 happy people out of 25 would be impressive. 20 out of 5,000 is hardly anyone. Until you know what the 20 came out of, you've only heard 20 stories.",
+      "correct": true
+     },
+     {
+      "text": "Whether the 20 buyers are real",
+      "reply": "It's worth checking, and they may well be. But 20 real people can come out of 25 buyers, or out of 5,000. Those are two very different lamps.",
+      "correct": false
+     },
+     {
+      "text": "How much happier the 20 buyers feel",
+      "reply": "However happy they are, they're still the 20 who wrote in. Slide the picture back to one person. The tea looked perfect there too.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can hear a good story and notice what it leaves out: how many people it didn't work for.",
+   "notes": "The knee, the tea and the exercises are invented: tea helps 30 of 100, exercises 60 of 100, in an order arranged so the first person asked is misleading. His own examples: the odds of catching Covid, insurance, and medical treatment, which is chosen because studies show it works more often than another. He says our grasp of statistics is fleeting, so we lean on gut feeling and on anecdotes (single stories). A careful trial also asks how many get better with no treatment at all.",
+   "clip": {
+    "video_id": "t5pyFgnFn5E",
+    "start": 75,
+    "end": 147,
+    "title": "Statistics 101: A Class Preview"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "When three polls disagree, is somebody lying?",
+   "concept_ids": [
+    "concept.sampling_and_bias"
+   ],
+   "opening": [
+    "There's an election next week. This morning one poll gave Ana 49% of the vote. A second said 52%, a third 54%. They can't all be right.",
+    "That doesn't mean anyone is lying. Each poll asked a different 1,000 people, then guessed for everyone else. A guess worked out from numbers is called an **estimate**. Here are 100 honest polls, one dot each. Change how many voters really support Ana, and watch the dots."
+   ],
+   "simpler": "Check three weather apps for Saturday. One says rain at two, one says rain at four, and one says it'll stay dry. None of them is lying. Each measured a bit of sky and worked out a guess. So take an umbrella, and don't shout at the apps.",
+   "scene": {
+    "title": "100 honest polls, all taken on one day",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "real",
+      "label": "Voters who really support Ana",
+      "min": 0.5,
+      "max": 0.56,
+      "step": 0.01,
+      "start": 0.52,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "low",
+      "formula": "sum(each(i,1,100,if(real+0.0158*nq((i-0.5)/100)<0.5,1,0)))"
+     }
+    ],
+    "view": {
+     "kind": "dots",
+     "count": 100,
+     "value": "real+0.0158*nq((i-0.5)/100)",
+     "axis": {
+      "label": "Votes for Ana, says the poll",
+      "lo": "0.44",
+      "hi": "0.6",
+      "fmt": "%"
+     },
+     "split": "0.5",
+     "low_label": "{low|n} {if(low==1,\"poll says\",\"polls say\")|s} Ana loses",
+     "high_label": "{100-low|n} polls say Ana wins",
+     "low_tone": "amber",
+     "high_tone": "blue"
+    },
+    "say": [
+     {
+      "when": "real<0.505",
+      "text": "It's a dead heat. **Half the honest polls** say Ana wins, and half say she loses."
+     },
+     {
+      "when": "low>=25",
+      "text": "Ana really is ahead, yet **{low} honest polls in 100** say she'll lose."
+     },
+     {
+      "when": "low>=5",
+      "text": "{real|%} really support Ana. Most polls land close to that, and **{low} still pick the wrong winner**."
+     },
+     {
+      "when": "low==0",
+      "text": "With a lead this clear, **all 100 polls** pick the winner. Their numbers still don't match."
+     },
+     {
+      "text": "With a lead this clear, **{100-low} honest polls in 100** pick the winner. Their numbers still don't match."
+     }
+    ],
+    "task": {
+     "text": "Make the race so close that 25 honest polls get it wrong.",
+     "done": "low>=25"
+    }
+   },
+   "question": {
+    "prompt": "A shop asks 1,000 customers about its new logo, and 51% like it. \"Good,\" says the boss, \"most people like it.\" What would you tell her?",
+    "choices": [
+     {
+      "text": "It's too close to call. Ask again and it might be 49%.",
+      "reply": "Right. 51% is an estimate, and one like this can easily be a point or two out. If 70% had liked the logo, she could relax.",
+      "correct": true
+     },
+     {
+      "text": "It's useless. You'd have to ask every customer.",
+      "reply": "You rarely can, and you don't need to. A survey of 1,000 usually lands within about three points. That's plenty when the answer is 70%. At 51% it isn't enough.",
+      "correct": false
+     },
+     {
+      "text": "She's right. 51% is more than half.",
+      "reply": "It's more than half of the people they asked. For everyone else it's a guess. Set Ana's support to 51% in the picture, and count the polls that get it wrong.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can tell an estimate from a fact, and you won't mistake a tiny lead for a win.",
+   "notes": "Ana and the polls are invented. A poll of 1,000 typically lands within about 1.6 points of the truth and nearly always within about 3. The dots are spread evenly along that range, so the counts are the expected ones: 10 of 100 pick the wrong winner at 52% support, 26 at 51%, 3 at 53%. His puzzle: on one day, three polls can give three outcomes for the same contest. His wider point: there are very few facts out there, nearly everything we're given is an estimate, and many people treat estimates as facts. Proper names: margin of error, standard error. Both come up in the next lessons.",
+   "clip": {
+    "video_id": "t5pyFgnFn5E",
+    "start": 147,
+    "end": 196,
+    "title": "Statistics 101: A Class Preview"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "The scouts laughed at Leo. The numbers didn't.",
+   "concept_ids": [
+    "concept.sampling_and_bias"
+   ],
+   "opening": [
+    "You run a small baseball team with little money. Your scouts love Rick, who looks like a star. They laugh at Leo, who throws like a man swatting flies.",
+    "Billy Beane had this problem in Oakland. He stopped asking how players looked and counted what they did. It became the movie Moneyball. Prof. Damodaran wants you to look at companies that way, before you buy a piece of one. So count, and see who everyone missed."
+   ],
+   "simpler": "There are two alarm clocks in the shop. Everybody picks up the pretty one. You read what buyers say instead. The pretty one fails to ring one morning in ten. The ugly one has never let anybody down, and it costs half as much. You take the ugly one home.",
+   "scene": {
+    "title": "What the scouts saw, and what they missed",
+    "controls": [
+     {
+      "type": "switch",
+      "id": "count",
+      "label": "Count what they do on the field",
+      "start": false
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "map",
+     "x": {
+      "label": "What the scouts think",
+      "low": "Looks odd",
+      "high": "Looks like a star"
+     },
+     "y": {
+      "label": "What he does",
+      "low": "A little",
+      "high": "A lot"
+     },
+     "corners": [
+      "Overlooked",
+      "Worth paying for",
+      "No thanks",
+      "Overpriced"
+     ],
+     "points": [
+      {
+       "label": "Leo",
+       "x": "0.12",
+       "y": "if(count,0.63,0.5)",
+       "tone": "green"
+      },
+      {
+       "label": "Tom",
+       "x": "0.38",
+       "y": "if(count,0.24,0.5)",
+       "tone": "slate"
+      },
+      {
+       "label": "Sam",
+       "x": "0.63",
+       "y": "if(count,0.57,0.5)",
+       "tone": "slate"
+      },
+      {
+       "label": "Rick",
+       "x": "0.88",
+       "y": "if(count,0.2,0.5)",
+       "tone": "amber"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "count",
+      "text": "Leo does the most on the field, and **nobody else wants him**. Rick mostly looks good."
+     },
+     {
+      "text": "The scouts can only sort players **left to right**, by looks. Rick comes first and Leo last."
+     }
+    ],
+    "task": {
+     "text": "Find the good player that nobody else wants.",
+     "done": "count"
+    }
+   },
+   "question": {
+    "prompt": "You're hiring a driver. Nina is charming, and was late 15 times in her last 100 trips. Marco barely speaks, and was late 20 times in 500. Who do you hire?",
+    "choices": [
+     {
+      "text": "Nina. You can tell she's good at her job.",
+      "reply": "That's how the scouts picked Rick. Charm is nice to have around. You need someone who turns up on time, though, and you have the numbers for that.",
+      "correct": false
+     },
+     {
+      "text": "Marco. He's late far less often.",
+      "reply": "Right. Nina is late on 15 trips in every 100, and Marco on 4. Neither her charm nor his silence tells you that. The count does.",
+      "correct": true
+     },
+     {
+      "text": "Nina. 15 is fewer than 20.",
+      "reply": "It is fewer. But Marco made five times as many trips. For every 100 trips he was late 4 times, against her 15.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can look past a good impression and compare people by what they've done.",
+   "notes": "The four players are invented. Billy Beane ran the Oakland A's, and Moneyball is one of Prof. Damodaran's favorite movies. His point: statistics let Beane make better decisions than gut feeling or rules of thumb, and investors now have more data and better tools than ever to do the same. His slide says statistics is what 'lets us play Moneyball with data'. Two cautions for a curious learner: which numbers you count matters a lot (later classes cover that), and a company everyone loves can still be a good one. The question is whether its price already says so.",
+   "clip": {
+    "video_id": "t5pyFgnFn5E",
+    "start": 306,
+    "end": 356,
+    "title": "Statistics 101: A Class Preview"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "How an insurer sets your price",
+   "text": "Nobody can say who'll fall ill next year. An insurer doesn't need to know. It works out how many people in every 100 usually do, and what their care costs. Then it shares that bill among everyone it insures. That share, more or less, is the price on your policy.",
+   "clip": {
+    "video_id": "t5pyFgnFn5E",
+    "start": 113,
+    "end": 147,
+    "title": "Statistics 101: A Class Preview"
+   }
+  },
+  {
+   "title": "An election is a sample too",
+   "text": "Not everybody votes, so a result depends on who turns up that day. If one side's fans stay home in the rain, the other side can win, even if fewer people prefer it. An election is a sample: some people, speaking for everyone. The next lessons show how samples go right, and how they go wrong.",
+   "clip": {
+    "video_id": "t5pyFgnFn5E",
+    "start": 169,
+    "end": 196,
+    "title": "Statistics 101: A Class Preview"
+   }
+  },
+  {
+   "title": "This isn't the class you dreaded",
+   "text": "Prof. Damodaran says most statistics classes seem designed to take all the joy out of the subject. He learned it another way. He kept running into problems, and statistics kept solving them. This class is the part he has found useful in 35 to 40 years of investing. He leaves out the rest on purpose.",
+   "clip": {
+    "video_id": "t5pyFgnFn5E",
+    "start": 270,
+    "end": 306,
+    "title": "Statistics 101: A Class Preview"
+   }
+  },
+  {
+   "title": "Somebody will use this on you",
+   "text": "You may never work out a number yourself. Other people will still use numbers on you, to sell you something or to win an argument. One of Prof. Damodaran's three aims for this class is that you'll know the right question to ask them, and notice when you're being misled.",
+   "clip": {
+    "video_id": "t5pyFgnFn5E",
+    "start": 473,
+    "end": 503,
+    "title": "Statistics 101: A Class Preview"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Your aunt smoked all her life and lived to 95. \"See?\" says your cousin. \"It can't be that bad.\" What's missing?",
+   "choices": [
+    {
+     "text": "How many smokers live that long, and how many don't",
+     "reply": "Right. One aunt shows it can happen. Only a count of many smokers shows how often it does.",
+     "correct": true
+    },
+    {
+     "text": "Nothing. A real person beats a statistic.",
+     "reply": "She's real, and her story sticks in your mind. A statistic is made of real people too, thousands of them, including those who aren't around to tell theirs.",
+     "correct": false
+    },
+    {
+     "text": "Her other illnesses, which nobody talks about",
+     "reply": "She may have had some. But even if she never had a cough, she's one person. Her story can't tell you what usually happens.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "On one team, 8 of 40 players got hurt this season. They always warm up. On another, 8 of 20 got hurt, and they never do. What do the numbers say?",
+   "choices": [
+    {
+     "text": "The team that warms up got hurt half as often.",
+     "reply": "Right. 8 in 40 is one player in five. 8 in 20 is two in five. You'd want to see more teams before you were sure, but it's a start.",
+     "correct": true
+    },
+    {
+     "text": "Warming up doesn't work, because 8 players still got hurt.",
+     "reply": "It didn't protect everyone. But two in five got hurt on the other team, against one in five here.",
+     "correct": false
+    },
+    {
+     "text": "Warming up makes no difference. Each team had 8 injuries.",
+     "reply": "The 8s match, but the teams don't. One has twice as many players. Ask what each 8 came out of.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "Thousands of people marched through town. One newspaper says 20,000. Another says 26,000. Nobody sold tickets. How should you read those numbers?",
+   "choices": [
+    {
+     "text": "It was 23,000, because that's halfway between them.",
+     "reply": "The middle is a fair guess, and it's still a guess. Call it a fact, and you've made the mistake Prof. Damodaran warns about.",
+     "correct": false
+    },
+    {
+     "text": "Both are estimates. The real number is probably near them.",
+     "reply": "Right. Nobody could count every head, so each paper worked out a guess. Two honest guesses can differ a lot and still tell you something.",
+     "correct": true
+    },
+    {
+     "text": "One of the newspapers must have made its number up.",
+     "reply": "It could happen. But two people can look at the same crowd, do their honest best, and land thousands apart.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A poll of 1,000 people says 70% want a new park. \"It's only an estimate,\" says the mayor. \"The real number could easily be 45%.\" Is she right?",
+   "choices": [
+    {
+     "text": "Yes. Nobody knows until everyone has been asked.",
+     "reply": "Nobody knows the exact number, that's true. But look at the 100 dots. Honest polls crowd around the truth, and none lands 25 points away.",
+     "correct": false
+    },
+    {
+     "text": "No. An honest poll of 1,000 lands far closer than that.",
+     "reply": "Right. It's usually within about three points. You can't treat an estimate as a fact, but a good one still tells you a lot.",
+     "correct": true
+    },
+    {
+     "text": "Yes. Polls get elections wrong all the time.",
+     "reply": "They can pick the wrong winner when it's close, as in Ana's race. At 70% it isn't close, and three points either way change nothing.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A friend says, \"Buy a piece of that new coffee chain. Everybody's talking about it.\" What would Billy Beane ask?",
+   "choices": [
+    {
+     "text": "What has the chain done so far, in numbers?",
+     "reply": "Right. Talk tells you how a company looks. He'd want to know what it sells, what it keeps, and how much people are paying for that piece.",
+     "correct": true
+    },
+    {
+     "text": "How many people are talking about it?",
+     "reply": "That's a number, but it only counts the noise around the company. The scouts all talked about Rick too.",
+     "correct": false
+    },
+    {
+     "text": "Would I enjoy having my coffee there?",
+     "reply": "That's how the chain looks to you, and looks are what the scouts went by. He'd count what it does.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

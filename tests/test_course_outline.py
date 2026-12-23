@@ -14,6 +14,8 @@ from pathlib import Path
 import pytest
 
 import scripts.generate_ts_types as ts_gen
+from core.lesson_checks.report import Report
+from core.lesson_checks.wording import check_wording
 from core.loader import CurriculumCatalog, load_curriculum
 from scripts.course_outline_ts import build_course_outline, render_course_outline_ts
 
@@ -22,16 +24,13 @@ COMMITTED_OUTLINE = REPO_ROOT / "web" / "src" / "generated" / "courseOutline.ts"
 
 EXPECTED_TRACKS = 7
 EXPECTED_LESSONS = 163
-EXPECTED_TESTS = 136
 
-TOTALS_RE = re.compile(
-    r"^export const COURSE_TOTALS = \{ tracks: (\d+), lessons: (\d+), tests: (\d+) \} as const;$",
-    re.MULTILINE,
-)
-LESSON_RE = re.compile(r'^      \{ id: ("[^"]+"), title: ("(?:[^"\\]|\\.)*"), hasTest: (true|false) \},$', re.MULTILINE)
+TOTALS_RE = re.compile(r"^export const COURSE_TOTALS = \{ tracks: (\d+), lessons: (\d+) \} as const;$", re.MULTILINE)
+TEXT = r'("(?:[^"\\]|\\.)*")'
+LESSON_RE = re.compile(rf'^      \{{ id: ("[^"]+"), name: {TEXT}, title: {TEXT} \}},$', re.MULTILINE)
 TRACK_ID_RE = re.compile(r'^    id: ("[^"]+"),$', re.MULTILINE)
 TRACK_PURPOSE_RE = re.compile(r'^    purpose: ("(?:[^"\\]|\\.)*"),$', re.MULTILINE)
-TRACK_COUNTS_RE = re.compile(r"^    lessonCount: (\d+),\n    testCount: (\d+),$", re.MULTILINE)
+TRACK_COUNTS_RE = re.compile(r"^    lessonCount: (\d+),$", re.MULTILINE)
 
 
 @pytest.fixture(scope="module")
@@ -47,14 +46,10 @@ def rendered(catalog: CurriculumCatalog) -> str:
 def test_totals_match_catalog_and_course_shape(catalog: CurriculumCatalog, rendered: str) -> None:
     match = TOTALS_RE.search(rendered)
     assert match is not None, "COURSE_TOTALS line missing from the rendered outline"
-    tracks, lessons, tests = (int(group) for group in match.groups())
+    tracks, lessons = (int(group) for group in match.groups())
 
-    assert (tracks, lessons, tests) == (
-        len(catalog.tracks),
-        len(catalog.sessions),
-        sum(1 for session in catalog.sessions if session.has_test),
-    )
-    assert (tracks, lessons, tests) == (EXPECTED_TRACKS, EXPECTED_LESSONS, EXPECTED_TESTS)
+    assert (tracks, lessons) == (len(catalog.tracks), len(catalog.sessions))
+    assert (tracks, lessons) == (EXPECTED_TRACKS, EXPECTED_LESSONS)
 
 
 def test_tracks_appear_in_curriculum_order_with_their_counts(catalog: CurriculumCatalog, rendered: str) -> None:
@@ -64,29 +59,38 @@ def test_tracks_appear_in_curriculum_order_with_their_counts(catalog: Curriculum
     purposes = [json.loads(raw) for raw in TRACK_PURPOSE_RE.findall(rendered)]
     assert purposes == [track.purpose for track in catalog.tracks]
 
-    counts = [(int(lessons), int(tests)) for lessons, tests in TRACK_COUNTS_RE.findall(rendered)]
-    expected = [
-        (
-            sum(1 for s in catalog.sessions if s.track_id == track.track_id),
-            sum(1 for s in catalog.sessions if s.track_id == track.track_id and s.has_test),
-        )
-        for track in catalog.tracks
-    ]
-    assert counts == expected
-    assert sum(lessons for lessons, _ in counts) == EXPECTED_LESSONS
-    assert sum(tests for _, tests in counts) == EXPECTED_TESTS
+    counts = [int(lessons) for lessons in TRACK_COUNTS_RE.findall(rendered)]
+    assert counts == [sum(1 for s in catalog.sessions if s.track_id == track.track_id) for track in catalog.tracks]
+    assert sum(counts) == EXPECTED_LESSONS
 
 
 def test_every_session_appears_exactly_once_in_order(catalog: CurriculumCatalog, rendered: str) -> None:
-    rows = [
-        (json.loads(raw_id), json.loads(raw_title), flag == "true")
-        for raw_id, raw_title, flag in LESSON_RE.findall(rendered)
-    ]
+    rows = [tuple(map(json.loads, raw)) for raw in LESSON_RE.findall(rendered)]
     assert [row[0] for row in rows] == [session.session_id for session in catalog.sessions]
     assert len({row[0] for row in rows}) == len(rows) == EXPECTED_LESSONS
-    assert rows == [(s.session_id, s.title, s.has_test) for s in catalog.sessions]
+    assert rows == [(s.session_id, s.name, s.title) for s in catalog.sessions]
     for session in catalog.sessions:
         assert rendered.count(json.dumps(session.session_id)) == 1, session.session_id
+
+
+def test_every_lesson_has_a_name_a_beginner_understands(catalog: CurriculumCatalog) -> None:
+    """The list of lessons is the first thing a new learner reads. The professor's own titles stay small, below."""
+    names = [session.name for session in catalog.sessions]
+    assert len(set(names)) == len(names)
+    assert not {step.title for _, step in catalog.lessons.all_steps()} & set(names)
+    report = Report()
+    check_wording(names, report.about("lesson names"))
+    assert report.errors == []
+    lecture_words = (
+        r"\d+[A-Z]?\.|Preview|Overview|Hurdle|Valuation|Equity|Beta|Premium|Multiple|Ratio|Leverage|Terminal"
+    )
+    assert [name for name in names if re.search(rf"\b(?:{lecture_words})", name, re.IGNORECASE)] == []
+    assert [name for name in names if name.endswith(".") or not name[0].isupper()] == []
+
+
+def test_the_outline_keeps_no_record_of_which_lessons_have_a_test(rendered: str) -> None:
+    """The lesson's own file decides that. A second record here could only ever disagree with it."""
+    assert not re.search(r"hasTest|testCount|tests:", rendered)
 
 
 def test_committed_file_matches_fresh_render(rendered: str) -> None:
@@ -110,20 +114,11 @@ def test_render_is_deterministic(catalog: CurriculumCatalog, rendered: str) -> N
     assert "scripts/generate_ts_types.py" in rendered.splitlines()[1]
 
 
-def test_no_beat_text_or_template_sentences_leak(catalog: CurriculumCatalog, rendered: str) -> None:
-    assert "Key Takeaways" not in rendered
-    assert "post-class" not in rendered.lower()
+def test_nothing_but_ids_names_and_titles_leaves_the_outline(catalog: CurriculumCatalog, rendered: str) -> None:
     assert '"beat.' not in rendered
     assert '"obj.' not in rendered
-    allowed_titles = {s.title for s in catalog.sessions} | {t.title for t in catalog.tracks}
     for session in catalog.sessions:
         assert session.summary not in rendered, f"summary of {session.session_id} leaked"
-        for beat in catalog.get_lesson(session.session_id).beats:
-            assert beat.beat_id not in rendered, f"beat id {beat.beat_id} leaked"
-            if beat.title not in allowed_titles:
-                assert json.dumps(beat.title) not in rendered, f"beat title {beat.title!r} leaked"
-            for paragraph in beat.paragraphs:
-                assert paragraph.text not in rendered, f"beat text from {beat.beat_id} leaked"
 
 
 def test_track_without_lessons_fails_loudly(catalog: CurriculumCatalog) -> None:

@@ -13,8 +13,9 @@ __pycache__/
 .coverage.*
 coverage.xml
 
-# local sqlite state (optional RAGBOT_STATE_DB)
+# local SQLite databases
 *.sqlite3
+data/*.db*
 
 # editor
 .vscode/
@@ -38,9 +39,9 @@ assets
 eval/*.json
 !eval/retrieval_eval.json
 !eval/beginner_unseen.json
+!eval/beginner_questions.json
 !eval/tier2_calibration.json
 eval/*.md
-eval/live-pytest-junit.xml
 
 # local pipeline intermediates (regenerated deterministically via `retrieval.cli ingest`)
 data/pipeline/

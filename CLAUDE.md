@@ -5,7 +5,7 @@
    - `core/domain/` imports ONLY Python stdlib + `pydantic`. Zero framework, DB, provider, or web imports.
    - `core/finance/` imports ONLY Python stdlib. Every numeric calculation runs in Python or a parity-tested TS mirror — never inside an LLM prompt.
    - `visuals/` imports ONLY Python stdlib, `pydantic`, `core.domain`, and `core.finance`. Zero persistence, agent, labs, retrieval, FastAPI, or `a2ui-agent-sdk` imports.
-   - `labs/` interacts with LLM/retrieval strictly via protocol ports (`agent.ports`, `retrieval.ports`) and NEVER imports `assessment`, `pinecone`, or provider SDKs. Lab filings stay strictly out of Pinecone.
+   - `labs/` reaches the LLM and retrieval only through `classroom/` and protocol ports (`agent.ports`, `retrieval.ports`), and NEVER imports `assessment`, `pinecone`, or provider SDKs. Lab filings stay strictly out of Pinecone.
    - `pinecone` is imported ONLY in `retrieval/adapters/pinecone_store.py`.
    - Provider SDKs (`openai`, `anthropic`, `pydantic_ai.providers`, `pydantic_ai.models`) appear ONLY in `agent/adapters/` or `retrieval/adapters/`.
    - Assessment runtime (`assessment/runtime.py`, `assessment/sampler.py`, `assessment/grader.py`, `assessment/remediation.py`, `assessment/submission.py`, `api/assessment.py`) NEVER imports `agent`, `retrieval`, or `labs`.

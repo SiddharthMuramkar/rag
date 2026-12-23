@@ -1,0 +1,532 @@
+{
+ "session_id": "session.4_06_hurdle_rates_erp_basics",
+ "steps": [
+  {
+   "step": 1,
+   "title": "What would it take to get you off a safe 3%?",
+   "concept_ids": [
+    "concept.equity_risk_premium"
+   ],
+   "opening": [
+    "Your savings earn a sure 3% a year. Someone offers you a bit of America's 500 biggest companies instead. They could soar or sink. What's the least they'd have to earn, on average, before you moved your money?",
+    "The extra above 3% is your price for the risk. When it's for owning shares, it's called the **equity risk premium**. A company's owners want it too, so its projects must earn it. Set yours."
+   ],
+   "simpler": "At the fair you can take three tokens and walk away. Or you can spin a wheel that pays none, a few, or a lot. Hardly anyone spins if it pays three on average. Your bold cousin would spin for four. You might want six. Your shy aunt wouldn't go near it for less than ten.",
+   "scene": {
+    "title": "The least you'd accept, on average, to own shares",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "want",
+      "label": "The least you'd accept in a year",
+      "min": 0.02,
+      "max": 0.14,
+      "step": 0.01,
+      "start": 0.03,
+      "fmt": "%"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "The safe account",
+       "parts": [
+        {
+         "label": "For sure",
+         "value": "0.03",
+         "tone": "slate"
+        }
+       ]
+      },
+      {
+       "label": "Shares",
+       "parts": [
+        {
+         "label": "Your extra",
+         "value": "max(want-0.03,0)",
+         "tone": "amber"
+        },
+        {
+         "label": "Same as safe",
+         "value": "min(want,0.03)",
+         "tone": "slate"
+        }
+       ]
+      }
+     ],
+     "fmt": "%",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "want<0.03",
+      "text": "That's less than the safe account pays. Prof. Damodaran says **it's the only answer that's wrong**."
+     },
+     {
+      "when": "want<0.035",
+      "text": "You'd take the ups and downs for the same 3%. **The risk would pay you nothing.**"
+     },
+     {
+      "when": "want<0.055",
+      "text": "Only {want-0.03|%} extra. **You're bolder than nearly everyone** Prof. Damodaran has asked."
+     },
+     {
+      "when": "want<0.065",
+      "text": "You'd want {want-0.03|%} extra. **You're calmer about risk than most people.**"
+     },
+     {
+      "when": "want<0.095",
+      "text": "{want-0.03|%} extra puts you **right in the middle** of the people Prof. Damodaran has asked. There's no right answer."
+     },
+     {
+      "text": "You'd want {want-0.03|%} extra. **You're more careful than most**, and there's nothing wrong with that."
+     }
+    ],
+    "task": {
+     "text": "Set your own answer. Then find the middle of everyone Prof. Damodaran has asked.",
+     "done": "want>0.065 and want<0.095"
+    }
+   },
+   "question": {
+    "prompt": "Your café needs money from your sister and your brother. A safe account pays 3%. She won't move for less than 9% a year. He'd settle for 6%. What does the café have to earn, on average, to get them both?",
+    "choices": [
+     {
+      "text": "6%. That's double what's safe.",
+      "reply": "It's double, and it's enough for him. She feels the same risk more, so she wants more for it. Slide to your own answer. Someone you know would stop at another place.",
+      "correct": false
+     },
+     {
+      "text": "7.5%. That's fair to both of them.",
+      "reply": "It splits the difference, and she'd still say no. She isn't bargaining. It's how the risk feels to her. He'd be pleased, and you'd still be short of her money.",
+      "correct": false
+     },
+     {
+      "text": "9%. Below that, your sister stays out.",
+      "reply": "Right. Her price for this risk is 6% extra, and his is 3%. Neither is a mistake. But you need her money too, so hers is the price your café has to meet.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can say how much extra you'd want for a risk, and why someone else's number is different.",
+   "notes": "His classroom question: you have a safe 3%; what would a fund of the 500 largest US stocks have to offer? Below 3% is the one wrong answer. 3 to 5% makes you one of the boldest, 5 to 7% fairly bold, 7 to 9% the middle of the thousands he has asked, 9 to 11% more careful, over 11% among the most careful. So the middle premium is 4 to 6%. His name for how you feel is risk aversion. He says it rises with age, and that men are a little less risk averse than women on average. The premium is for an average-risk investment; riskier or calmer companies scale it with beta. It should never be expected to be below zero.",
+   "clip": {
+    "video_id": "laJkrov4nqk",
+    "start": 125,
+    "end": 245,
+    "title": "Session 6: Estimating Hurdle Rates - Equity Risk Premiums - Historical & Survey"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Everyone wants different pay for risk. Whose answer counts?",
+   "concept_ids": [
+    "concept.equity_risk_premium"
+   ],
+   "opening": [
+    "Ask four people what extra they'd want for owning shares, and you get four answers. Your aunt wants 10%. A pension fund with millions to look after is happy with 3%.",
+    "A company can't use four answers. It needs one for everybody together, the market's number.",
+    "\"This isn't a democracy,\" says Prof. Damodaran. The more money you have, the more your answer counts. Switch how they're counted, then make share prices crash."
+   ],
+   "simpler": "The corner shop stocks what people buy. Ten children want licorice and have a coin each. The school cook wants rice, and she buys forty sacks. So the shelves fill up with rice. The shop hears everyone, but it listens to money. When the school closes for the summer, the shelves change again.",
+   "scene": {
+    "title": "The extra each one wants for owning shares",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "by",
+      "label": "How to count their answers",
+      "options": [
+       {
+        "value": "heads",
+        "label": "One vote each"
+       },
+       {
+        "value": "money",
+        "label": "By their money"
+       }
+      ],
+      "start": "heads"
+     },
+     {
+      "type": "switch",
+      "id": "crash",
+      "label": "Share prices drop by a quarter",
+      "start": false
+     }
+    ],
+    "values": [
+     {
+      "id": "market",
+      "formula": "if(by==\"heads\",(if(crash,0.06,0.08)+if(crash,0.12,0.07)+if(crash,0.05,0.03)+if(crash,0.15,0.1))/4,(if(crash,0.06,0.08)*40+if(crash,0.12,0.07)*10+if(crash,0.05,0.03)*9900+if(crash,0.15,0.1)*20)/9970)"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Shopkeeper",
+       "value": "if(crash,0.06,0.08)",
+       "tone": "slate",
+       "note": "has $40,000"
+      },
+      {
+       "label": "You",
+       "value": "if(crash,0.12,0.07)",
+       "tone": "blue",
+       "note": "$10,000"
+      },
+      {
+       "label": "Pension fund",
+       "value": "if(crash,0.05,0.03)",
+       "tone": "slate",
+       "note": "$9.9 million"
+      },
+      {
+       "label": "Your aunt",
+       "value": "if(crash,0.15,0.1)",
+       "tone": "slate",
+       "note": "$20,000"
+      }
+     ],
+     "fmt": "%",
+     "line": {
+      "value": "market",
+      "label": "{if(by==\"heads\",\"Average\",\"Market\")|s}: {market|%1}"
+     },
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "by==\"money\" and crash",
+      "text": "Prices fell and people got nervous. **The market now wants {market|%1}, up from 3.0%**, so every company's projects must earn more."
+     },
+     {
+      "when": "by==\"money\"",
+      "text": "The fund has nearly all the money, so **the market wants what the fund wants**. Your aunt hardly counts."
+     },
+     {
+      "when": "crash",
+      "text": "Most want more now. The shopkeeper sees a bargain and **wants less**. The average rises to {market|%1}."
+     },
+     {
+      "text": "One vote each, and the average is {market|%1} extra. **But a market doesn't count heads.**"
+     }
+    ],
+    "task": {
+     "text": "Count answers the market's way. Then make prices crash.",
+     "done": "by==\"money\" and crash"
+    }
+   },
+   "question": {
+    "prompt": "A town wants to build a market hall, and it needs investors. Nine hundred people say the risk isn't worth it. Ten say it is, and those ten have most of the town's money. Will the hall get built?",
+    "choices": [
+     {
+      "text": "Probably, because the people with the money say yes",
+      "reply": "Right. In a vote, the nine hundred win easily. Here it only matters who can put money in, and the ten can. The price of risk gets set the same way.",
+      "correct": true
+     },
+     {
+      "text": "Only if the ten can change the others' minds",
+      "reply": "It'd be nice to have everyone on board. They don't need it, though. If the ten put in enough, the hall gets built.",
+      "correct": false
+     },
+     {
+      "text": "No, because nine hundred people are against it",
+      "reply": "They'd win any vote. But the hall needs money, and the nine hundred don't have much of it. Switch the picture from votes to money and see how far the number moves.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can explain why a few big investors matter more than a crowd of small ones.",
+   "notes": "The four people are invented. Calm: 8, 7, 3 and 10%. One vote each gives 7.0%; weighted by money it's 3.0%. After a fall of a quarter: 6, 12, 5 and 15%, so 9.5% by votes and 5.0% by money. He asks the crash question himself, with a 25% drop: some want a larger premium because it feels riskier, and some a smaller one because prices look like a bargain. His point is that the number keeps moving, so an old one is no use. He wants an estimate that looks forward and changes when the world does. Nobody can ask every investor, so in practice people use surveys, the past, or today's prices. The last is the next lesson.",
+   "clip": {
+    "video_id": "laJkrov4nqk",
+    "start": 245,
+    "end": 344,
+    "title": "Session 6: Estimating Hurdle Rates - Equity Risk Premiums - Historical & Survey"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "86 years of share prices, and it's still a rough guess",
+   "concept_ids": [
+    "concept.equity_risk_premium",
+    "concept.sampling_and_bias"
+   ],
+   "opening": [
+    "You could stop asking people and look at what happened. From 1928 to 2013, American shares made about 4.6% a year more than safe loans to the government, called bonds.",
+    "But shares jump around so much that even 86 years leaves you guessing. The hill shows where the real number could hide.",
+    "That guess from the past is a **historical premium**, the number most companies use. Ten recent years feel fresher, and tell you less."
+   ],
+   "simpler": "When does the mail cart come up the hill? This week it came at ten, and then at two. That's fresh news, and it tells you almost nothing. The innkeeper has written down eighty deliveries. Her book says noon, give or take a quarter of an hour. Trust the book. It still can't promise you anything about tomorrow.",
+   "scene": {
+    "title": "How much more do shares really pay than safe loans?",
+    "controls": [
+     {
+      "type": "pick",
+      "id": "since",
+      "label": "Start counting in",
+      "options": [
+       {
+        "value": "y1928",
+        "label": "1928"
+       },
+       {
+        "value": "y1964",
+        "label": "1964"
+       },
+       {
+        "value": "y2004",
+        "label": "2004"
+       }
+      ],
+      "start": "y1928"
+     }
+    ],
+    "values": [
+     {
+      "id": "mid",
+      "formula": "pick(since,\"y1928\",0.0462,\"y1964\",0.0333,\"y2004\",0.0307)"
+     },
+     {
+      "id": "err",
+      "formula": "pick(since,\"y1928\",0.0234,\"y1964\",0.0275,\"y2004\",0.0866)"
+     }
+    ],
+    "view": {
+     "kind": "hill",
+     "axis": {
+      "label": "Extra a year from shares",
+      "lo": "-0.16",
+      "hi": "0.24",
+      "fmt": "%"
+     },
+     "hills": [
+      {
+       "mean": "mid",
+       "sd": "err",
+       "tone": "blue"
+      }
+     ],
+     "shade": {
+      "lo": "mid-2*err",
+      "hi": "mid+2*err",
+      "label": "Probably in here",
+      "tone": "violet"
+     },
+     "marks": [
+      {
+       "value": "mid",
+       "label": "Best guess {mid|%1}"
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "since==\"y1928\"",
+      "text": "Shares made {mid|%1} a year more. **The true extra could still be anything from {mid-2*err|%} to {mid+2*err|%}.**"
+     },
+     {
+      "when": "since==\"y1964\"",
+      "text": "Fifty years, and the guess gets wider: **anything from {mid-2*err|%} to {mid+2*err|%}**."
+     },
+     {
+      "text": "Ten recent years feel up to date. **They could mean anything from {mid-2*err|%} to {mid+2*err|%}**, so they tell you nothing."
+     }
+    ],
+    "task": {
+     "text": "Find the start year that tells you the least.",
+     "done": "since==\"y2004\""
+    }
+   },
+   "question": {
+    "prompt": "Your boss wants to know how much extra shares pay. \"Use the last five years,\" she says. \"Everything older is out of date.\" What do you tell her?",
+    "choices": [
+     {
+      "text": "Use the last year. It's even more up to date.",
+      "reply": "It's as fresh as you can get. It's also a single year, and shares can gain 30% in one and lose 30% in the next.",
+      "correct": false
+     },
+     {
+      "text": "Five years of shares could show almost anything.",
+      "reply": "Right. A couple of great or awful years would decide the answer. More years don't make it exact, but they keep luck from running the show.",
+      "correct": true
+     },
+     {
+      "text": "Good idea. The newest numbers are the best ones.",
+      "reply": "For lots of things they are. Shares jump around too much for that. Start the picture in 2004 and see how wide the guess gets, even with ten years.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can look at an average from the past and ask how wide the guess around it is.",
+   "notes": "His table for the US, January 2014, shares over ten-year government bonds, compounded averages: 4.62% from 1928, 3.33% from 1964, 3.07% from 2004. Standard errors: 2.34, 2.75 and 8.66%. 'Probably' is two standard errors either side, about 95 times in 100: -0.1 to 9.3%, -2.2 to 8.8%, -14.3 to 20.4%. He says that from 1928 you can't rule out zero or nine percent, and that for ten years you might as well not tell him the number. A standard error is roughly how much shares swing in a year (about 20%) divided by the square root of the number of years, so four times the years only halves it. If forced he'd use 4.62%, and he trusts the method less every year.",
+   "clip": {
+    "video_id": "laJkrov4nqk",
+    "start": 582,
+    "end": 639,
+    "title": "Session 6: Estimating Hurdle Rates - Equity Risk Premiums - Historical & Survey"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "Ask people, and you hear about yesterday",
+   "text": "Some groups send out surveys about the extra. When Prof. Damodaran recorded this, people who run big funds said 3.5% to 5%. Professors and analysts said 5% to 6%. He doesn't trust any of them. After good years the answers go up, and after bad years they go down. People think they're looking ahead, and they're describing last year.",
+   "clip": {
+    "video_id": "laJkrov4nqk",
+    "start": 385,
+    "end": 487,
+    "title": "Session 6: Estimating Hurdle Rates - Equity Risk Premiums - Historical & Survey"
+   }
+  },
+  {
+   "title": "Twelve answers from the same history",
+   "text": "One stretch of American history can give you twelve different answers, from 3% to 8%. It depends on the year you start, which safe loan you compare with, and how you take the average. Prof. Damodaran starts in 1928, compares with ten-year government bonds, and uses the average that lets gains build on gains. That gives 4.6%.",
+   "clip": {
+    "video_id": "laJkrov4nqk",
+    "start": 515,
+    "end": 582,
+    "title": "Session 6: Estimating Hurdle Rates - Equity Risk Premiums - Historical & Survey"
+   }
+  },
+  {
+   "title": "What if a country has no long history?",
+   "text": "India, China and Brazil don't have enough years to look back on. So Prof. Damodaran starts with America's extra, and adds what lenders ask of that country's government because they have doubts. For India in November 2013, that meant about 2.3% on top. It's rough, and most professionals do the same. The next lesson uses it to price a garage.",
+   "clip": {
+    "video_id": "laJkrov4nqk",
+    "start": 715,
+    "end": 827,
+    "title": "Session 6: Estimating Hurdle Rates - Equity Risk Premiums - Historical & Survey"
+   }
+  },
+  {
+   "title": "Owning is bumpier than lending",
+   "text": "Lenders ask a doubtful country's government for extra. Owners of companies there have a rougher ride than lenders, so Prof. Damodaran makes that extra bigger. In Brazil in 2013, share prices swung one and a half times as much as government bonds. So he turned the lenders' 2% into 3%, and added that to what shares in America have to pay.",
+   "clip": {
+    "video_id": "laJkrov4nqk",
+    "start": 827,
+    "end": 930,
+    "title": "Session 6: Estimating Hurdle Rates - Equity Risk Premiums - Historical & Survey"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Last year shares lost 10% while a safe account paid 3%. What does that tell you about the extra people want for owning shares?",
+   "choices": [
+    {
+     "text": "It fell to 13% below zero, because shares did that badly.",
+     "reply": "That's what happened, and it hurts. The extra is about what people want before they buy. Nobody bought shares hoping to lose 10%.",
+     "correct": false
+    },
+    {
+     "text": "It's gone. After a year like that, nobody wants shares.",
+     "reply": "Some people will be put off. The ones who still buy will want to be paid for the risk, and probably more than before.",
+     "correct": false
+    },
+    {
+     "text": "Nothing. They wanted more from shares, and didn't get it.",
+     "reply": "Right. What you expect and what you get are different things. Nobody would buy shares expecting less than a safe account pays.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "A company worked out the market's extra for owning shares five years ago. It still uses that number for every new project. What's the trouble?",
+   "choices": [
+    {
+     "text": "None. An average of so many people stays steady.",
+     "reply": "It feels as if it should. But news reaches everyone at once, so lots of people change their minds together. Switch on the crash in step 2 and watch.",
+     "correct": false
+    },
+    {
+     "text": "It should have used its own managers' answers.",
+     "reply": "They know the company well. The money comes from investors, though, so the investors' price for risk is the one that counts.",
+     "correct": false
+    },
+    {
+     "text": "People's price for risk has probably moved since then.",
+     "reply": "Right. One bad month can move it. An old number may let weak projects through, or turn good ones away.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Nine small savers each want 8% extra for owning shares. One fund wants 3%, and it holds 99% of all the money. About what extra does the market want?",
+   "choices": [
+    {
+     "text": "About 5.5%",
+     "reply": "That's halfway between the two answers. It would only be right if both sides had the same amount of money.",
+     "correct": false
+    },
+    {
+     "text": "About 3%",
+     "reply": "Right. The nine have an opinion each, and hardly any money to back it. The fund's answer is nearly the market's answer.",
+     "correct": true
+    },
+    {
+     "text": "About 8%",
+     "reply": "That's what most of the people want. The market listens to money, though, and the fund has almost all of it.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Someone looks at 12 years of share prices in a fast-growing country, and uses the average as the extra that shares pay there. What should worry you most?",
+   "choices": [
+    {
+     "text": "Twelve years is too few, so luck could explain it all.",
+     "reply": "Right. Even America's 86 years leave a wide guess. With twelve, the true number could be nearly anything.",
+     "correct": true
+    },
+    {
+     "text": "Fast-growing countries always do better than America.",
+     "reply": "They sometimes do, for a while. Over only twelve years you can't tell a good country from a good stretch.",
+     "correct": false
+    },
+    {
+     "text": "The country will have changed since those years.",
+     "reply": "It will have, and that matters. The bigger trouble comes first: with twelve years, you don't even know what was normal back then.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "An island has sixty years of records. Its shares beat safe loans by 5% a year, and that guess could be off by 5% either way. What's the most honest thing to say?",
+   "choices": [
+    {
+     "text": "5% extra, because sixty years is plenty of time.",
+     "reply": "It's a long time, and 5% is the best guess. But shares swing so hard that sixty years still leave you 5% either way.",
+     "correct": false
+    },
+    {
+     "text": "About 5% extra, but it could be nothing, or 10%.",
+     "reply": "Right. Give the best guess and say how wide it is. A number that hides its doubt gets trusted too much.",
+     "correct": true
+    },
+    {
+     "text": "Nothing. With that much doubt, the number is useless.",
+     "reply": "It's rough, but it isn't empty. You know shares probably paid more, and that 20% extra a year would be a silly thing to expect.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

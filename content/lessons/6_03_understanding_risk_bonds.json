@@ -1,0 +1,543 @@
+{
+ "session_id": "session.6_03_understanding_risk_bonds",
+ "steps": [
+  {
+   "step": 1,
+   "title": "The safest kind of loan can still lose you money",
+   "concept_ids": [
+    "concept.bond_price_yield_inverse"
+   ],
+   "opening": [
+    "You lend the US government $10,000 for ten years. It'll pay you $400 every year and then give the $10,000 back. Nobody doubts it.",
+    "Then new loans start paying $500 a year, and you need your money early. You can sell yours, but who'd give you the full $10,000 for it?",
+    "A loan you can sell to someone else is called a **bond**. Push up what new loans pay, and compare selling early with waiting."
+   ],
+   "simpler": "You lend a camper your stove for four chocolate bars a week, all summer. The next day, others are offering six. He'll keep his word and bring your four. But if you go home early and pass your deal to a friend, she'll want something extra for the missing bars. Stay all summer, and you get everything you were promised.",
+   "scene": {
+    "title": "Your $10,000 safe loan: sell early, or wait?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "rate",
+      "label": "What new loans pay a year",
+      "min": 0.02,
+      "max": 0.07,
+      "step": 0.005,
+      "start": 0.05,
+      "fmt": "%1"
+     }
+    ],
+    "values": [
+     {
+      "id": "same",
+      "formula": "abs(rate-0.04)<0.001"
+     },
+     {
+      "id": "gap",
+      "formula": "abs(rate-0.04)*10000"
+     },
+     {
+      "id": "early",
+      "formula": "annuity(400,rate,10-1)+pv(10000,rate,10-1)"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "Years since you lent it",
+      "lo": "0",
+      "hi": "10",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "What it sells for",
+      "lo": "7500",
+      "hi": "12000",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "your loan",
+       "y": "annuity(400,rate,10-x)+pv(10000,rate,10-x)",
+       "tone": "blue",
+       "dashed": false,
+       "fill": true
+      },
+      {
+       "label": "what you lent",
+       "y": "10000",
+       "tone": "slate",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "1",
+       "line": 0,
+       "label": "Sell early: {early|$}"
+      },
+      {
+       "x": "10",
+       "line": 0,
+       "label": "Wait: $10,000"
+      }
+     ],
+     "zones": []
+    },
+    "say": [
+     {
+      "when": "early<8500",
+      "text": "The borrower never missed a payment. Yet in a hurry you'd get only {early|$}. **With patience, all $10,000.**"
+     },
+     {
+      "when": "same",
+      "text": "New loans pay the same 4% as yours, so yours sells for the full **$10,000** whenever you like."
+     },
+     {
+      "when": "rate>0.04",
+      "text": "New loans pay {gap|$} a year more, and a buyer wants that made up. Sell early, and you'd get **{10000-early|$} less** than you lent."
+     },
+     {
+      "text": "New loans pay {gap|$} a year less, so yours is the good deal. Sell early and a buyer **pays {early-10000|$} extra**."
+     }
+    ],
+    "task": {
+     "text": "Make an early sale bring in less than $8,500.",
+     "done": "early<8500"
+    }
+   },
+   "question": {
+    "prompt": "Gina and Paul own the same safe ten-year government bond. Gina needs her money next spring. Paul won't touch his until it ends. Interest rates could go anywhere. Who is more likely to get back less than they paid?",
+    "choices": [
+     {
+      "text": "Neither. The government always pays.",
+      "reply": "It pays everything it promised, if you stay to the end. Gina can't. Push the rate up in the picture and see what an early sale brings in.",
+      "correct": false
+     },
+     {
+      "text": "Gina. She can't choose when to sell hers.",
+      "reply": "Right. If rates go up before spring, she sells at a loss. Paul can ignore the price, because he'll get every payment and all his money back. The same bond is riskier for someone in a hurry.",
+      "correct": true
+     },
+     {
+      "text": "Paul. More can go wrong in ten years.",
+      "reply": "Ten years is a long time, and for most things that would matter. But this borrower always pays, so Paul gets what he was promised. The price only matters to someone who has to sell.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can explain why a loan that always pays can still sell for less than you lent, and who should worry.",
+   "notes": "His example, times ten. A ten-year bond paying 4% sells for $11,797 when new ones pay 2%, $10,000 at 4% and $8,528 at 6% (he uses $1,000: 1,180, 1,000 and 853). Our dot is a sale after one year: $9,289 when new loans pay 5%, $8,640 at 6%, $8,045 at 7%. The prices leave out the $400 you've had by then. His summary: a bond that can't default can still be risky to a short-term investor. Hold on and you get every dollar, but you're stuck with the old rate. Names: the yearly payment is the coupon, the sum paid back is the face value, the danger is interest rate risk. Longer loans, and ones that pay less along the way, swing more.",
+   "clip": {
+    "video_id": "X8rLxfoZ4JU",
+    "start": 99,
+    "end": 227,
+    "title": "Session 3 (of 42): Understanding Risk II: The Risk in Bonds"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "A bad loan hurts more than a good one helps",
+   "concept_ids": [
+    "concept.default_spread"
+   ],
+   "opening": [
+    "This time you lend to companies. The most one can do is pay what it promised, however well it does. The worst is pay nothing.",
+    "So lending is lopsided, and you'd want extra interest to make up for the ones that fail. That extra is called the **default spread**. Here your $10,000 is split between 100 companies. Let one go bust, and count how many good loans it takes to cover it."
+   ],
+   "simpler": "You lend out ten headlamps at $2 a night. Nine come back. The tenth is at the bottom of a lake, and a new one costs $20. That's everything you earned, gone on one lamp. So next time, the clumsy camper pays more.",
+   "scene": {
+    "title": "You lend $100 to each of 100 companies",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "bust",
+      "label": "Companies that go bust",
+      "min": 0.0,
+      "max": 8.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "n"
+     },
+     {
+      "type": "slider",
+      "id": "extra",
+      "label": "Extra interest they all pay",
+      "min": 0.0,
+      "max": 0.1,
+      "step": 0.005,
+      "start": 0.0,
+      "fmt": "%1"
+     }
+    ],
+    "values": [
+     {
+      "id": "pays",
+      "formula": "4+100*extra"
+     },
+     {
+      "id": "cover",
+      "formula": "min(100-bust,ceil(100*bust/pays-0.000001))"
+     },
+     {
+      "id": "keep",
+      "formula": "(100-bust)*pays-100*bust"
+     }
+    ],
+    "view": {
+     "kind": "people",
+     "total": 100,
+     "groups": [
+      {
+       "label": "went bust",
+       "count": "bust",
+       "tone": "red"
+      },
+      {
+       "label": "cover the loss",
+       "count": "cover",
+       "tone": "amber"
+      },
+      {
+       "label": "earn for you",
+       "count": "100-bust-cover",
+       "tone": "green"
+      }
+     ],
+     "icon": "shop"
+    },
+    "say": [
+     {
+      "when": "bust==0 and extra==0",
+      "text": "All 100 pay you 4%. You earn **$400**, the same as lending to the government."
+     },
+     {
+      "when": "bust==0",
+      "text": "All 100 pay, so the extra is a bonus: **{keep|$}** instead of $400. It won't always go this well."
+     },
+     {
+      "when": "keep<0",
+      "text": "The good loans can't cover {bust|n} failures. You've **lost {-keep|$}**, though {100-bust|n} companies paid you in full."
+     },
+     {
+      "when": "bust==1 and extra==0",
+      "text": "One company fails, and it takes the interest from **25 good loans** to make up for it."
+     },
+     {
+      "when": "keep>=400",
+      "text": "{bust|n} failed, and you still earned **{keep|$}**. The extra that the others paid has covered the losses."
+     },
+     {
+      "text": "{cover|n} good loans go on covering the {bust|n} that failed. You earn **{keep|$}**. The government would've paid $400."
+     }
+    ],
+    "task": {
+     "text": "Let 4 companies go bust, and still earn $400 or more.",
+     "done": "bust==4 and keep>=400"
+    }
+   },
+   "question": {
+    "prompt": "A small airline offers you 12% a year for a loan. The government pays 4%. What is the 12% telling you?",
+    "choices": [
+     {
+      "text": "You'll be 8% better off every year.",
+      "reply": "You would be, in the years it pays. The extra is there to cover the years it doesn't. Let a few companies go bust in the picture and watch what happens to it.",
+      "correct": false
+     },
+     {
+      "text": "It's doing so well that it can afford more.",
+      "reply": "A company doing that well could borrow for much less. And however well it does, you'd never get more than your 12%. High rates are what shaky borrowers have to pay.",
+      "correct": false
+     },
+     {
+      "text": "Lenders see a real chance it won't pay.",
+      "reply": "Right. Nobody pays 8% extra to be kind. It has to, because lenders worry about getting nothing back. If all goes well you get your 12%. If it goes badly, you could lose it all.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can say what a high interest rate is warning you about.",
+   "notes": "Invented set-up: $100 to each of 100 companies at the government's 4%, and a company that goes bust pays nothing. One failure loses $100, the interest on 25 loans. With four failures the rate has to be about 8.3% to earn $400, so the extra is close to the share that fail. In real life lenders often get some money back. His chart for January 2025: 0.45% extra for the safest companies, 1.2% for one graded BBB, over 10% for the weakest. He says a lender's upside is limited and the downside is large, so with bonds we look only at the bad side. The danger depends on how much cash a company makes, how steady it is, and what else it owes.",
+   "clip": {
+    "video_id": "X8rLxfoZ4JU",
+    "start": 370,
+    "end": 422,
+    "title": "Session 3 (of 42): Understanding Risk II: The Risk in Bonds"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Would you lend this company your $10,000?",
+   "concept_ids": [
+    "concept.default_spread"
+   ],
+   "opening": [
+    "Agencies grade companies the way a bank checks you before a loan. AAA is the safest. D means it stopped paying. That's a **bond rating**.",
+    "Plenty of companies have no grade. This one makes $3.5 billion and owes $700 million a year in interest.",
+    "So Prof. Damodaran works out a grade with one division: profit divided by interest. Each row of coins is one year's interest. Shrink the profit and see what you'd ask for."
+   ],
+   "simpler": "Two hikers want to borrow your spare water. One carries two bottles and needs half of one to get home. The other carries six and needs five. She has far more water. But if she spills a little or loses the way, she's dry, and you won't see yours again.",
+   "scene": {
+    "title": "Each coin is $100 million of a company's profit",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "profit",
+      "label": "A year's profit, before interest",
+      "min": 300000000.0,
+      "max": 4900000000.0,
+      "step": 100000000.0,
+      "start": 3500000000.0,
+      "fmt": "$big"
+     }
+    ],
+    "values": [
+     {
+      "id": "coins",
+      "formula": "round(profit/1e8)"
+     },
+     {
+      "id": "grade",
+      "formula": "if((coins/7)>=8.5,\"AAA\",if((coins/7)>=6.5,\"AA\",if((coins/7)>=5.5,\"A+\",if((coins/7)>=4.25,\"A\",if((coins/7)>=3,\"A−\",if((coins/7)>=2.5,\"BBB\",if((coins/7)>=2.25,\"BB+\",if((coins/7)>=2,\"BB\",if((coins/7)>=1.75,\"B+\",if((coins/7)>=1.5,\"B\",if((coins/7)>=1.25,\"B−\",if((coins/7)>=0.8,\"CCC\",if((coins/7)>=0.65,\"CC\",if((coins/7)>=0.2,\"C\",\"D\"))))))))))))))"
+     },
+     {
+      "id": "ask",
+      "formula": "10000*(if((coins/7)>=8.5,0.0054,if((coins/7)>=6.5,0.0072,if((coins/7)>=5.5,0.009,if((coins/7)>=4.25,0.0099,if((coins/7)>=3,0.0113,if((coins/7)>=2.5,0.0127,if((coins/7)>=2.25,0.0198,if((coins/7)>=2,0.0238,if((coins/7)>=1.75,0.0298,if((coins/7)>=1.5,0.0357,if((coins/7)>=1.25,0.0437,if((coins/7)>=0.8,0.0864,if((coins/7)>=0.65,0.1063,if((coins/7)>=0.2,0.1395,0.186)))))))))))))))"
+     }
+    ],
+    "view": {
+     "kind": "people",
+     "total": 49,
+     "groups": [
+      {
+       "label": "pay the interest",
+       "count": "min(coins,7)",
+       "tone": "red"
+      },
+      {
+       "label": "are left over",
+       "count": "max(coins-7,0)",
+       "tone": "blue"
+      }
+     ],
+     "icon": "coin"
+    },
+    "say": [
+     {
+      "when": "coins<7",
+      "text": "It can't even pay the interest. Grade **{grade|s}**. You'd ask for **{ask|$} a year** extra, if you lent at all."
+     },
+     {
+      "when": "coins<9",
+      "text": "One slow month and it can't pay. Grade **{grade|s}**, and now you'd ask for **{ask|$} a year** extra."
+     },
+     {
+      "when": "coins==18",
+      "text": "Nearly half the profit is gone, and you'd still ask for only **{ask|$}** extra. Keep going."
+     },
+     {
+      "when": "coins<18",
+      "text": "The cushion is getting thin. Grade **{grade|s}**. You'd ask for **{ask|$} a year** extra."
+     },
+     {
+      "when": "coins>=46",
+      "text": "It could lose most of its profit and still pay. Grade **{grade|s}**, so **{ask|$} a year** extra would do."
+     },
+     {
+      "text": "It can pay its interest about **{coins/7|n} times over**. That's grade **{grade|s}**, so you'd ask for **{ask|$} a year** extra."
+     }
+    ],
+    "task": {
+     "text": "Shrink the profit until you'd ask for over $500 a year extra.",
+     "done": "ask>500"
+    }
+   },
+   "question": {
+    "prompt": "A safe loan pays 4% a year. A ferry company offers you 5%, and it could pay its interest six times over. A café chain offers 6%, and its profit barely covers its interest. Who's paying you enough for the risk?",
+    "choices": [
+     {
+      "text": "Both of them, because they both beat 4%",
+      "reply": "They do beat it. But the extra has to match the danger. The ferry company could lose most of its profit and still pay you. One poor summer, and the café chain can't.",
+      "correct": false
+     },
+     {
+      "text": "Only the ferry company",
+      "reply": "Right. Six times over is about a grade A, and lenders ask for about 1% extra there. The café chain has no cushion. One poor summer and it can't pay, so you'd want far more than 2% extra.",
+      "correct": true
+     },
+     {
+      "text": "Only the café chain",
+      "reply": "It does pay the most. But it has nothing to fall back on. Shrink the picture until one blue coin is left, and see how much extra you'd ask for.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can judge whether a company can keep paying its lenders, and whether it's paying you enough.",
+   "notes": "His example: $3.5 billion before interest and tax, divided by $700 million of interest, is 5. His table for large companies makes that an A, with 0.99% extra: $99 a year on $10,000. The rest of it: 6.5 is AA, 0.72%; 5.5 A+, 0.90%; 3 A-, 1.13%; 2.5 BBB, 1.27%; 2 BB, 2.38%; 1.5 B, 3.57%; 1.25 B-, 4.37%; 0.8 CCC, 8.64%; below that 10.6% and up. In the lecture he calls this 'a smaller company', but uses the large-company table, and with $3.5 billion of profit that's the right one. On his table for small companies a 5 is A-, 1.13%, and a 6 is A. Names: interest coverage, synthetic rating. Agencies look at other ratios too, nearly all from public information. He finds they mostly get it right.",
+   "clip": {
+    "video_id": "X8rLxfoZ4JU",
+    "start": 655,
+    "end": 736,
+    "title": "Session 3 (of 42): Understanding Risk II: The Risk in Bonds"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "It happened in 2022",
+   "text": "Interest rates in America went from under 2% to close to 4% in one year. New government loans suddenly paid far more than old ones. So anyone holding an old ten-year one saw its price drop by roughly a fifth, on about the safest kind of loan there is.",
+   "clip": {
+    "video_id": "X8rLxfoZ4JU",
+    "start": 221,
+    "end": 248,
+    "title": "Session 3 (of 42): Understanding Risk II: The Risk in Bonds"
+   }
+  },
+  {
+   "title": "Which loans swing the most?",
+   "text": "Long ones, because a buyer would be stuck with the old rate for years. And ones that pay little along the way, because most of your money comes at the very end. Investors squeeze both into one number, called duration. The higher it is, the more the price jumps when rates move.",
+   "clip": {
+    "video_id": "X8rLxfoZ4JU",
+    "start": 248,
+    "end": 317,
+    "title": "Session 3 (of 42): Understanding Risk II: The Risk in Bonds"
+   }
+  },
+  {
+   "title": "You can insure a loan",
+   "text": "If you've lent to a company and you're worried, you can pay someone else to cover you in case it stops paying. The yearly cost of that insurance is useful even if you never buy it. When it goes up, people are getting nervous about the company.",
+   "clip": {
+    "video_id": "X8rLxfoZ4JU",
+    "start": 538,
+    "end": 579,
+    "title": "Session 3 (of 42): Understanding Risk II: The Risk in Bonds"
+   }
+  },
+  {
+   "title": "The same grade costs more in scary times",
+   "text": "Take a company graded BBB, about the middle of the scale. In 2021, lenders wanted 1.7% extra from it. In 2023 they wanted 2%. By the start of 2025 it was down to 1.2%. The grade never changed. What changed was how nervous lenders were.",
+   "clip": {
+    "video_id": "X8rLxfoZ4JU",
+    "start": 603,
+    "end": 638,
+    "title": "Session 3 (of 42): Understanding Risk II: The Risk in Bonds"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "You buy a safe 20-year government bond that pays 2% a year. A year later, new ones pay 3%. Counting what it would sell for now, how did you do?",
+   "choices": [
+    {
+     "text": "3%. That's what bonds like it pay now.",
+     "reply": "New buyers get 3%. Yours is stuck at 2%, so people will only take it at a lower price.",
+     "correct": false
+    },
+    {
+     "text": "Worse than 2%. Its price has dropped.",
+     "reply": "Right. You got your 2%. But nobody wants 2% when 3% is on offer, so the bond now sells for about 14% less. If you had to sell, you'd be down, even after the 2%.",
+     "correct": true
+    },
+    {
+     "text": "2%. That's what it promised to pay.",
+     "reply": "You did get the 2%. But if you sold it today, you'd find the price has dropped a long way, and that's part of how you did.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "You want a safe loan whose price hardly moves, whatever interest rates do. Which do you choose?",
+   "choices": [
+    {
+     "text": "One that ends in ten years",
+     "reply": "Ten years is a long time to be stuck with the old rate. When new loans go from 4% to 6%, a ten-year one loses about 15%.",
+     "correct": false
+    },
+    {
+     "text": "One that ends next year",
+     "reply": "Right. A buyer would be stuck with the old rate for only a year, so there's little to take off. After that you get your money back and can lend it at the new rate.",
+     "correct": true
+    },
+    {
+     "text": "One that ends in thirty years",
+     "reply": "It's as safe as the others, if you stay to the end. But a buyer would miss out on the better rate for thirty years, so its price drops the most.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "You lent money to a drinks company at 6%. This year its profit tripled. What happens to your interest?",
+   "choices": [
+    {
+     "text": "It triples too.",
+     "reply": "That's closer to what it's like to own part of the company. You lent to it, so your deal is 6% whatever happens.",
+     "correct": false
+    },
+    {
+     "text": "It goes up a little, to share the good news.",
+     "reply": "It'd be nice. But a loan is a fixed deal. If the company did badly you'd expect your 6%, and it works the same the other way.",
+     "correct": false
+    },
+    {
+     "text": "Nothing. You still get 6%.",
+     "reply": "Right. A lender gets what was promised and no more. The rest goes to the owners. The good news for you is that it's now more likely to keep paying.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A safe bond pays 3% a year. For a company this risky, lenders want 2.5% more. Its $1,000 bond pays 5%. What will people give for it?",
+   "choices": [
+    {
+     "text": "Less than $1,000",
+     "reply": "Right. Lenders want 5.5% and it pays 5%, so they'll only take it at a lower price. For a ten-year one that comes to about $960.",
+     "correct": true
+    },
+    {
+     "text": "More than $1,000",
+     "reply": "People pay more when a bond beats what they could get elsewhere. This one falls short: they want 5.5% and it pays 5%.",
+     "correct": false
+    },
+    {
+     "text": "$1,000",
+     "reply": "That would be the price if it paid what lenders want. They want 3% plus 2.5%, and this pays 5%.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "A phone company makes $4 billion a year and pays $500 million in interest. Then it borrows a lot more, and its interest goes up to $2 billion. What happens to its grade?",
+   "choices": [
+    {
+     "text": "It drops. There's less room for a bad year.",
+     "reply": "Right. Its profit used to cover the interest eight times over, and now it's twice. The phones sell as well as ever. The cushion is what shrank.",
+     "correct": true
+    },
+    {
+     "text": "It stays the same. The profit hasn't changed.",
+     "reply": "The business is as good as it was. But a grade compares profit with interest, and the interest is now four times as big.",
+     "correct": false
+    },
+    {
+     "text": "It goes up. Lenders trusted it with more.",
+     "reply": "They did hand over more money. They'd want a higher rate for it too, because one bad year could now leave them unpaid.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

@@ -1,14 +1,15 @@
 # Diversified
 
-A beginner-first, desktop-first finance curriculum built around Prof. Aswath Damodaran's 7-Class syllabus — lectures, slides, verified public-company exhibits, isolated Mastery Tests, and Real-World Labs.
+Finance for people who have never studied it, built on Prof. Aswath Damodaran's seven courses. His syllabus, his order and his reasoning, in lessons that take about eight minutes on a phone.
 
-- **Guided Lessons & Native Visuals** walk beginners through 7 Classes and 163 Lessons (76 concepts, 148 prerequisite edges). Each Lesson pairs interactive left-pane Visuals (`visuals/` A2UI v1.0 wire contracts rendered by native React 19 + SVG in `web/src/components/visuals/`, with frozen `widgets/` fallback for Classes 2–7) with a plain-English Tutor streaming over 7-frame SSE.
-- **Isolated Mastery Tests** sit on `/test/:assessmentId`, drawing from Damodaran post-class items across 136 testable Lessons (plus 27 exercise-only Lessons), with non-demoting interleaved recall and deterministic + isolated rubric grading. Only passing an isolated Mastery Test promotes a concept to `solid`.
-- **Real-World Labs & Anchor Company** ground learning in frozen audited US GAAP SEC EDGAR 10-K filings for the Core-8 company library (`content/datasets/real_world_lab_library.json`, strictly outside Pinecone) with 24 Class 1 Trap Cards and persistent Decision Briefs.
-- **Concept Map & Progress** track mastery (`unseen → introduced → working → solid`) with expanding spaced-recall decay, a calm Refresh Queue, and chronological Anchor Company Decision Briefs across `/map` and `/progress`.
-- **Valuation Workbench** remains runnable at `/learn/beta` alongside Damodaran's valuation workflow until absorbed by Class 5 Lab 5.1 in Phase v2.6.
+- **163 lessons.** Each is three steps, and each step has one idea, one picture to play with, one question, and the minute of the lecture where the professor explains it.
+- **A tutor beside every step.** It sees the picture, the question and the answer that was picked, and it answers anything in plain words.
+- **A short test at the end of each lesson.** Nobody has to take it. The result explains every question and leads back to the step that teaches it.
+- **Practice on real companies.** After two of the lessons in course 1, a learner can pick one of eight real companies, look at its filed figures and make a decision. No lesson waits for it.
+- **Progress** in words: what someone can do now, what they decided in practice, and what is worth another look.
+- **Value a business yourself** at `/value`: a clinic, or your own business, in four plain steps. `/value/full` is the advanced version, which follows the professor's ten-year spreadsheet.
 
-| # | Class | Lessons |
+| # | Course | Lessons |
 | --- | --- | ---: |
 | 1 | Accounting | 12 |
 | 2 | Statistics | 14 |
@@ -19,160 +20,94 @@ A beginner-first, desktop-first finance curriculum built around Prof. Aswath Dam
 | 7 | The Corporate Life Cycle | 21 |
 | | **Total** | **163** |
 
-```text
-browser ──> Next.js 16 WorkOS BFF (web/src/app/api/bff/[...path]/route.ts)
-        ──> FastAPI (app:app via api/app.py)
-        ──> Bounded packages: core/ · agent/ · visuals/ · widgets/ · labs/ · retrieval/ · assessment/ · mastery/
-        ──> SQLite locally / Neon PostgreSQL in production (persistence/)
-```
+[SPEC.md](SPEC.md) says what it should be. [ARCHITECTURE.md](ARCHITECTURE.md) says how it is built. [CHANGE-RECIPES.md](CHANGE-RECIPES.md) says how to change it.
 
-See [SPEC.md](SPEC.md), [ARCHITECTURE.md](ARCHITECTURE.md), [GLOSSARY.md](GLOSSARY.md), and [docs/adr/](docs/adr/) for canonical contracts and architecture decisions.
+## Run it on your own machine
 
-## Requirements
-
-- Python 3.12+ with [uv](https://docs.astral.sh/uv/)
-- Node.js 20.9+ (CI uses Node 24) with pnpm 12
-
-## Offline dev mode (no keys, no network)
-
-Offline mode runs the entire app on deterministic local adapters and an in-memory search index over `prepared/` with zero external network calls. All Tier 1 CI checks and Playwright E2E suites run this way.
+You need Python 3.12 or later with [uv](https://docs.astral.sh/uv/), and Node.js 20.9 or later with pnpm 12. No keys and no network: a stand-in tutor answers, and search runs on a local index.
 
 ```bash
-# 1. Build the local retrieval index (once)
+# Once: build the local search index
 RAGBOT_OFFLINE=1 uv run python -m retrieval.cli ingest
 
-# 2. Backend on :8000
+# The backend, on port 8000
 RAGBOT_OFFLINE=1 uv run uvicorn app:app --host 127.0.0.1 --port 8000 --reload
 
-# 3. Web app on :3000 (RAGBOT_OFFLINE=1 skips WorkOS sign-in locally)
+# The website, on port 3000
 pnpm --dir web install
-RAGBOT_OFFLINE=1 pnpm --dir web dev
+RAGBOT_OFFLINE=1 RAGBOT_OFFLINE_MOCK_USER=1 pnpm --dir web dev
 ```
 
-Open `http://localhost:3000/learn`. A new learner starts with Class 1 Lesson 1 open. The **Unlock all / Jump ahead** switch opens every Lesson and persists via `PUT /api/curriculum/preferences`.
+Open `http://localhost:3000`. `RAGBOT_OFFLINE_MOCK_USER=1` signs a pretend learner in. Leave it out to see the site as a visitor.
 
-To test signed-in flows locally with a mock learner, run `RAGBOT_OFFLINE=1 RAGBOT_OFFLINE_MOCK_USER=1 pnpm --dir web dev` and visit `/map`, `/progress`, or `/learn/beta`.
+## Run it for real
 
-## Live mode
+Unset `RAGBOT_OFFLINE`, put the settings below in `.env`, and the website's in its own env file (see `web/.env.example`). Nothing is guessed: a missing setting is an error, not a quiet switch to something else.
 
-Unset `RAGBOT_OFFLINE` and configure credentials in `.env` (backend) and your local web env file (see `web/.env.example`). Routing is explicit (`provider:model` or `RAGBOT_PROVIDER`) with zero silent `OPENAI_API_KEY` sniffing or silent `offline` production fallback:
-
-| Variable | Required | Purpose |
+| Setting | Needed for | What it does |
 | --- | --- | --- |
-| `LITHOSAI_API_KEY` | LithosAI (primary) | Authenticates 5-call-site LithosAI requests (`DeepSeek-V4.1-Flash-ultra`, `Kimi-K3.1-Pro-ultra`) |
-| `AI_GATEWAY_API_KEY` | Vercel AI Gateway | Optional model routing via Vercel AI Gateway (`VERCEL_AI_GATEWAY_API_KEY` or `VERCEL_OIDC_TOKEN`) |
-| `OPENAI_API_KEY` | OpenAI / embeddings | Direct OpenAI models and `OpenAIEmbeddings` |
-| `ANTHROPIC_API_KEY` | Anthropic | Direct Anthropic models |
-| `RAGBOT_PROVIDER` | no | Selects `lithosai`, `vercel`, `openai`, `anthropic`, or `auto` |
-| `TUTOR_MODEL` | no | Overrides routine `tutor` call site |
-| `TUTOR_DEEP_MODEL` | no | Overrides escalated `tutor_deep` call site |
-| `CHECK_GRADING_MODEL` | no | Overrides in-lesson `check_grading` call site |
-| `GRADING_MODEL` | no | Overrides isolated Mastery Test `rubric_grading` call site |
-| `ITEM_GEN_MODEL` | no | Overrides offline `item_generation` call site |
-| `FALLBACK_MODEL` | no | Optional explicit last-resort fallback logged to `model_calls` |
-| `PINECONE_API_KEY` | live search | Vector search & reranking via `retrieval/adapters/pinecone_store.py` |
-| `DIVERSIFIED_VECTOR_STORE` | no | `pinecone` or `memory` |
-| `DIVERSIFIED_EMBEDDINGS` | no | `pinecone`, `openai`, or `local` |
-| `DIVERSIFIED_RERANKER` | no | `pinecone` or `local` |
-| `DATABASE_URL` | live DB | Neon PostgreSQL DSN (`psycopg` 3); locally defaults to SQLite (`DIVERSIFIED_DB_DSN`) |
-| `RAGBOT_BFF_HMAC_SECRET` | live auth | Shared HMAC-SHA256 secret signing `x-learner-id` between Next.js BFF and FastAPI |
-| `WORKOS_CLIENT_ID`, `WORKOS_COOKIE_PASSWORD`, `NEXT_PUBLIC_WORKOS_REDIRECT_URI` | live web | WorkOS AuthKit sign-in for the Next.js app |
-| `RAGBOT_MAINTAINER_IDS` | maintainer | Comma-separated learner IDs allowed to access `/api/dev/*` and `/dev/*` |
-| `LOGFIRE_TOKEN` | no | Sends traces to Logfire (`LOGFIRE_API_KEY` also supported) |
-| `RAGBOT_API_URL` | no | Backend URL reached by the Next.js BFF (default `http://127.0.0.1:8000`) |
-| `RAGBOT_OFFLINE` | no | `1` selects offline deterministic mode (local dev & tests only) |
+| `RAGBOT_PROVIDER` | The tutor | `lithosai`, `vercel_gateway`, `moonshotai` or `openai` |
+| `LITHOSAI_API_KEY` | The tutor | The usual provider |
+| `VERCEL_AI_GATEWAY_API_KEY` or `AI_GATEWAY_API_KEY`, `MOONSHOTAI_API_KEY`, `OPENAI_API_KEY` | Another provider | Its key |
+| `TUTOR_MODEL`, `TUTOR_DEEP_MODEL` | No | Another model for quick or careful answers, as `provider:model`. Each also has `_REASONING_EFFORT`, `_MAX_TOKENS` and `_TIMEOUT_S`. |
+| `FALLBACK_MODEL` | No | The last model to try, as `provider:model` |
+| `DATABASE_URL` | Saving anything | Neon Postgres. Without it, a file on your machine. |
+| `DIVERSIFIED_PREVIEW_DATABASE_URL` | Previews | A Neon branch for preview deployments. Without it a preview uses a temporary file. It never opens `DATABASE_URL`. |
+| `PINECONE_API_KEY`, `PINECONE_INDEX_NAME`, `PINECONE_INDEX_HOST` | Hosted search | Pinecone. The host saves one call on the first search. |
+| `DIVERSIFIED_VECTOR_STORE`, `DIVERSIFIED_EMBEDDINGS`, `DIVERSIFIED_RERANKER` | Hosted search | `pinecone` for each. Without them, search runs on the local index. |
+| `DIVERSIFIED_SEARCH_BUDGET_S`, `DIVERSIFIED_SEARCH_COOLDOWN_S` | No | How long a hosted search may take before the local index answers (1.2), and how long to leave a failed one alone (60) |
+| `RAGBOT_BFF_HMAC_SECRET` | Signing in | The secret the website signs learner ids with. The same on both sides. |
+| `WORKOS_CLIENT_ID`, `WORKOS_COOKIE_PASSWORD`, `WORKOS_API_KEY`, `NEXT_PUBLIC_WORKOS_REDIRECT_URI` | Signing in | WorkOS, for the website |
+| `RAGBOT_API_URL` | The website | Where the backend is. `http://127.0.0.1:8000` without it. |
+| `RAGBOT_MAINTAINER_IDS` | No | Who may open `/dev`, by learner id, separated by commas |
+| `LOGFIRE_TOKEN` | No | Sends traces to Logfire |
 
 ```bash
-# Ingest corpus chunks and verify retrieval recall
-uv run python -m retrieval.cli ingest
-uv run python -m retrieval.cli eval
+# See what an ingest would change and how many tokens it would cost, then run it
+uv run python -m retrieval.cli ingest --dry-run
+uv run python -m retrieval.cli ingest        # --yes above 200,000 tokens
 uv run uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-`GET /health` reports database dialect and live catalog counts.
-
-## Architecture & Core Contracts
-
-- **Curriculum, Math & DAG (`core/`):** `content/curriculum/tracks.json`, `content/concepts/*.json`, and `content/sessions/*.json` hold the 7 Classes, 163 Lessons, 76 concepts, and 148 prerequisite edges. `core/finance/` is stdlib-only deterministic math (`adjustments.py`, `statements.py`, `lab_checks.py`, `lab_screen.py`, etc.).
-- **Tutor & Inference (`agent/`):** `agent/service.py`, `agent/turn_planner.py`, `agent/decomposition.py`, `agent/tutor.py`, `agent/tutor_stream.py`, and `agent/memory_envelope.py` drive structured replies and 7-frame SSE streaming. Provider SDKs stay strictly inside `agent/adapters/`.
-- **Native Visuals (`visuals/` & `web/src/components/visuals/`):** Pure A2UI v1.0 wire contracts, cognitive caps (`visuals/validator.py`), Class 1 + Lab `@macro` builders (`visuals/builders/`), and `core/finance/` dispatch (`visuals/calculators.py`, `api/finance.py`). Frozen legacy `widgets/` & `web/widgets/` remain as Classes 2–7 fallback.
-- **Real-World Labs (`labs/`):** Isolated Core-8 SEC EDGAR 10-K loader (`labs/library.py`, `content/datasets/real_world_lab_library.json`), Lab syllabus firewall (`labs/firewall.py`), and Decision Brief persistence (`persistence/lab_repo.py`, `api/labs.py`).
-- **Retrieval (`retrieval/`):** Five-stage ingestion pipeline (`retrieval/pipeline/`), corpus coverage ratchet (`retrieval/pipeline/corpus_coverage_baseline.json`), and `retrieval/service.py` backed by `memory_store.py` or `pinecone_store.py`. `postclass/` tests and Lab filings are strictly excluded.
-- **Isolated Mastery Tests (`assessment/` & `api/assessment.py`):** Never imports `agent`, `retrieval`, or `labs`. Samples frozen tests from `content/items/*.json`, supports non-demoting interleaved recall and `misconception_ledger` writes, and enforces `100%` on critical objectives plus the canonical **two-thirds (`>= 2/3`)** pass mark (`PASS_THRESHOLD_FRACTION` in `assessment/remediation.py`).
-- **Persistence (`persistence/` & `migrations/`):** Dialect-normalized SQLite/PostgreSQL storage (`migrations/001_initial_schema.sql` through `migrations/008_v2_labs_and_briefs.sql`).
-- **Generated TypeScript contracts (`scripts/generate_ts_types.py`):** Compiles Pydantic schemas into `web/src/generated/domain.ts`, `web/src/generated/api.ts`, `web/src/generated/visuals.ts`, `web/src/generated/widgets.ts`, `web/src/generated/widgetRegistry.ts`, and `web/src/generated/courseOutline.ts`.
-
-## Verification & Tiered Benchmarks
+## Check it
 
 ```bash
 pnpm --dir web exec playwright install chromium   # once
-./scripts/verify.sh                               # Tier 1 locked offline checks, TS codegen, coverage, build, smoke, Playwright E2E
-
-# Tier 3 v2 Tutor & Lab benchmark CLI (offline smoke at $0 or --live with LithosAI keys)
-uv run python -m eval.v2_tutor_benchmark.cli --help
+./scripts/verify.sh                               # everything below, offline, for nothing
 ```
 
-Tests marked `@pytest.mark.live` (e.g., `tests/test_live_tutor.py`) and `--live` Tier 2/3 benchmark commands call external providers and are excluded from offline CI. Run them intentionally with provider credentials and a turn budget.
+That runs the guardrails and the lesson checks, lint and types for both sides, the search questions, every test, a full build, the backend over HTTP (`scripts/smoke_backend.py`), and the site in a real browser (`web/e2e/`). `SKIP_E2E=1` leaves the browser out.
 
-## Layout
+### The tutor's exam, before each release
 
-| Path | What it owns |
+Sixty conversations, typed the way learners type, go through the real lesson code to the live tutor. Rules check every reply, a model from another family marks it, and one page says whether the tutor passed.
+
+```bash
+uv run python -m eval.tutor_exam --rehearse   # tests the exam itself, for nothing
+uv run python -m eval.tutor_exam --quick      # 12 of the 60, for a few cents
+uv run python -m eval.tutor_exam              # all 60, for about $2. It stops at $3.
+```
+
+It needs `LITHOSAI_API_KEY`, in the environment or in `.env`. How it works, and how to add a question: [eval/tutor_exam/ARCHITECTURE.md](eval/tutor_exam/ARCHITECTURE.md).
+
+## Where things are
+
+| Folder | What is in it |
 | --- | --- |
-| `app.py` | Uvicorn & Vercel backend entrypoint (`app = create_app()`) |
-| `core/` | Pure domain models (`core/domain/`), stdlib finance math (`core/finance/`), loader, progression, DAG |
-| `persistence/` | SQLite/PostgreSQL adapter, migration runner, seeding, typed repositories (`misconception_repo.py`, `lab_repo.py`, etc.) |
-| `migrations/` | Ordered SQLite + PostgreSQL DDL migrations (`001`–`008`) |
-| `retrieval/` | Corpus ingestion pipeline, coverage ratchet, `RetrievalService`, Pinecone/memory adapters, eval |
-| `visuals/` | Pure A2UI v1.0 wire contracts, cognitive caps, `@macro` builders, `core/finance/` calculator dispatch |
-| `widgets/` | Frozen legacy widget schemas, central registry, fixture builders (Classes 2–7 fallback) |
-| `labs/` | Isolated Real-World Lab Core-8 filing loader, Trap Card models, syllabus firewall |
-| `agent/` | Structured Tutor agent, 7-frame SSE streaming, 5-call-site LithosAI adapters, 3-layer memory envelope |
-| `assessment/` | Isolated Mastery Test runtime, frozen sampler, deterministic & rubric graders, remediation |
-| `mastery/` | Expanding decay schedule, Refresh Queue, `ConceptMap` projections |
-| `api/` | Thin FastAPI routers (`api/app.py`, `api/lesson.py`, `api/lesson_visual_state.py`, `api/finance.py`, `api/labs.py`, `api/assessment.py`, `api/curriculum.py`, `api/mastery.py`, `api/widgets.py`, `api/entitlements.py`, `api/history.py`, `api/dev*.py`) |
-| `eval/v2_tutor_benchmark/` | SHA-256-locked 12-persona Tier 3 SSE runner, Layer A contracts, Kimi Layer B judge, owner calibration CLI, SLA gates |
-| `web/src/app/api/bff/[...path]/route.ts` | WorkOS BFF proxy signing `x-learner-id` and streaming SSE/JSON responses |
-| `web/src/components/visuals/` | Thin native React 19 + SVG A2UI v1.0 renderer and 10 primitives |
-| `web/src/components/lesson/` | Desktop two-pane Lesson workspace (`LessonShell.tsx`, `useLessonSession.ts`, `ChatPane.tsx`, `VisualPane.tsx`) |
-| `web/src/components/assessment/` | Isolated Mastery Test surface (`AssessmentSurface.tsx`, `QuestionCard.tsx`, `AssessmentResultView.tsx`) |
-| `web/widgets/` | Frozen legacy React + SVG teaching widgets |
-| `web/e2e/` | Offline Playwright browser E2E suite |
+| `content/lessons/` | The lessons, one file each. [docs/writing-lessons.md](docs/writing-lessons.md) says how to change one. |
+| `content/` | The course outline, the ideas and how they connect, the word list, and the datasets |
+| `core/` | What the course is, in which order it is learned, and the sums |
+| `classroom/` | A lesson's backend: progress, answers, finishing, and the tutor |
+| `assessment/` | The short test |
+| `mastery/` | Which ideas are due for another look |
+| `labs/`, `content/labs/` | The practice labs, and their words |
+| `agent/` | Talking to AI models |
+| `retrieval/` | Search over the lectures and slides |
+| `persistence/`, `migrations/` | The database |
+| `api/` | The backend's addresses |
+| `eval/` | The questions search is judged on, and the exam the tutor takes |
+| `web/` | The website |
+| `scripts/` | Publishing lessons and labs, generating types, and the checks |
+| `transcripts/`, `prepared/` | The professor's lectures and slides as text |
 
-## HTTP Surface
-
-All routes live under `/api` (except `GET /health`). Payloads are snake_case JSON (plus 7-frame SSE on streaming turns). See `api/ARCHITECTURE.md` for full parameter contracts.
-
-| Method and path | Purpose |
-| --- | --- |
-| `GET /health` | Database dialect and catalog counts |
-| `GET /api/curriculum` | 7 Classes, modules, 163 Lessons, unlock/completion state, `unlock_all` |
-| `PUT /api/curriculum/preferences` | Persist `unlock_all` preference |
-| `GET /api/curriculum/concepts/{concept_id}` | Concept drawer card with plain definition, prerequisites, mastery |
-| `POST /api/lesson/{session_id}/start` | Start or restore a Lesson (`LessonState`) |
-| `POST /api/lesson/{session_id}/turn` | Thin synchronous learner turn endpoint for offline tests |
-| `POST /api/lesson/{session_id}/turn/stream` | 7-frame SSE streaming Lesson turn (`ack`/`status`/`visual`/`delta`/`reset`/`final`/`error`) |
-| `GET/POST /api/lesson/{lesson_id}/visual-state` | Local-first debounced A2UI Visual checkpoint persistence (zero LLM) |
-| `POST /api/lesson/{session_id}/progress` | Save beat/rung position and widget states |
-| `POST /api/lesson/{session_id}/complete` | Complete an exercise-only Lesson (`has_test=False`) |
-| `POST /api/finance/compute` | Non-LLM deterministic `core/finance/` computation RPC returning `/computed/*` entries |
-| `GET /api/labs` | Active Anchor Company, Core-8 company cards, and client-safe Lab catalog |
-| `POST /api/labs/anchor` | Select or switch the learner's persistent Anchor Company |
-| `GET /api/labs/briefs` | Signed-in learner's Anchor Company and chronological Decision Briefs timeline |
-| `POST /api/labs/{lab_id}/skip` | Record a neutral baseline snapshot when skipping an optional Lab |
-| `POST /api/labs/{lab_id}/start` | Start or resume a Real-World Lab workspace for the active Anchor Company |
-| `POST /api/labs/{lab_id}/checkpoint` | Save Phase 1 Lab inputs or reopen Phase 1 from Phase 2 (`Revise Brief`) |
-| `POST /api/labs/{lab_id}/commit` | Lock Phase 1 verdict, evidence pills, and falsifier into Phase 2 defense |
-| `POST /api/labs/{lab_id}/turn/stream` | Stream a Phase 1 hint or Phase 2 Lab defense turn over 7-frame SSE |
-| `POST /api/assessment/create` | Sample and freeze a Mastery Test (or resume `in_progress`) |
-| `GET /api/assessment/session/{session_id}` | List attempts for a Lesson |
-| `GET /api/assessment/{assessment_id}` | Fetch answer-key-stripped items and draft answers |
-| `POST /api/assessment/{assessment_id}/save` | Append-only draft answer save while `in_progress` |
-| `POST /api/assessment/{assessment_id}/discard` | Discard an active attempt cleanly |
-| `POST /api/assessment/{assessment_id}/submit` | Seal attempt, grade deterministically + rubric, write mastery evidence & misconceptions |
-| `GET /api/assessment/{assessment_id}/result` | Fetch immutable per-concept diagnostic result |
-| `POST /api/assessment/{assessment_id}/review-handoff` | Record Review-with-Tutor handoff for a missed concept without leaking answer keys |
-| `GET /api/mastery` · `GET /api/mastery/{concept_id}` | Mastery overview, Refresh Queue, `ConceptMap`, and evidence ledger |
-| `GET /api/widgets/catalog` · `POST /api/widgets/events` | Legacy widget schemas and typed learner interaction events |
-| `GET /api/course/history` | Read-only prior-course history for signed-in learners |
-| `GET /api/entitlements/me` | Sanitized entitlement status (`DIVERSIFIED_BILLING_ENABLED`) |
-| `GET/POST /api/dev/*` | Maintainer-only retrieval playground, A2UI macro preview (`/api/dev/visuals/macros`), widget gallery, item pool, and `/api/dev/calls` + session traces with §10 operational telemetry gates |
+Each of the packages has an `ARCHITECTURE.md` that says what it does and which file to edit.

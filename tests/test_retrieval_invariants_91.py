@@ -5,16 +5,14 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import pytest
 from pydantic import ValidationError
 
-from agent.prefetch import _LESSON_PREFETCH_SOURCE_KINDS, prefetch_turn_context
-from agent.tools import tool_retrieve_source
-from core.domain import Beat, Chunk, Hit, Paragraph, Query, RemediationPath, RemediationStep
+from classroom.passages import SearchScope, find_passages
+from core.domain import Chunk, Hit, Query
 from core.loader import load_concept_graph, load_curriculum
 from retrieval.adapters.local_embeddings import (
     LocalHashEmbeddings,
@@ -114,7 +112,7 @@ def _make_chunk(
 
 
 # ---------------------------------------------------------------------------
-# 1. Lab-guide corpus existence & routine lesson prefetch exclusion
+# 1. The lab guides exist, and lessons never quote them
 # ---------------------------------------------------------------------------
 
 
@@ -150,170 +148,52 @@ def test_all_39_lab_guide_sources_exist_and_ingest_cleanly(enriched_corpus: _Cor
     assert all(len(chunk.concept_ids) >= 1 for chunk in lg_chunks)
 
 
-def test_lab_guides_strictly_excluded_from_routine_lesson_prefetch() -> None:
-    """Routine lesson prefetch never surfaces lab_guide chunks across actions, remediation, or fallback."""
-    assert "lab_guide" not in _LESSON_PREFETCH_SOURCE_KINDS
-    assert set(_LESSON_PREFETCH_SOURCE_KINDS) == {"lecture", "slide", "sheet", "post"}
-
+def test_a_question_in_a_lesson_is_never_answered_from_a_lab_guide() -> None:
+    """A lab guide shows how to work through a real report. A learner's question never surfaces one."""
     emb = LocalHashEmbeddings()
-    target_session = "session.1_02a_income_statements_illustrations"
-    fallback_session = "session.1_03_balance_sheets"
-    concept_id = "concept.income_statement"
-
-    decoy_text = "Reading a 10-K guide for Coca-Cola FY2019 revenue operating income line by line walkthrough."
-    lesson_chunk = _make_chunk(
-        "chunk.t1_slide_ko_legit",
-        source_kind="slide",
-        session_id=target_session,
-        concept_ids=[concept_id],
+    lesson, guide_only_lesson = "session.1_02a_income_statements_illustrations", "session.1_03_balance_sheets"
+    question = "Reading a 10-K guide for Coca-Cola FY2019 revenue operating income line by line walkthrough."
+    slide = _make_chunk(
+        "chunk.t1_slide_ko",
+        session_id=lesson,
         text="Coca-Cola FY2019 income statement shows revenue, gross profit, and operating income.",
     )
-    track_fallback_chunk = _make_chunk(
-        "chunk.t1_lec_track_fallback",
+    elsewhere = _make_chunk(
+        "chunk.t1_lec_elsewhere",
         source_kind="lecture",
-        session_id="session.1_02_income_statements",
-        concept_ids=[concept_id],
         text="Income statement revenue recognition and operating income across FY2019 statements.",
     )
-    lab_decoy_target = _make_chunk(
-        "chunk.lg_decoy_target",
-        source_id="src.lg_reading_10k",
-        source_kind="lab_guide",
-        session_id=target_session,
-        concept_ids=[concept_id],
-        locator="Valuation Tools Webcast: Reading a 10-K · ~01:00-02:00",
-        pedagogical_rung="exhibit",
-        text=decoy_text,
-    )
-    lab_decoy_only_session = _make_chunk(
-        "chunk.lg_decoy_fallback_only",
-        source_id="src.lg_reading_10k_bs",
-        source_kind="lab_guide",
-        session_id=fallback_session,
-        concept_ids=[concept_id],
-        locator="Valuation Tools Webcast: Reading a 10-K · ~03:00-04:00",
-        pedagogical_rung="exhibit",
-        text=decoy_text,
-    )
-
-    store = InMemoryVectorStore(
-        [
-            VectorRecord(chunk=c, vector=emb.embed_query(c.text))
-            for c in (lesson_chunk, track_fallback_chunk, lab_decoy_target, lab_decoy_only_session)
-        ]
-    )
-    service = RetrievalService(embeddings=emb, store=store, reranker=LexicalHybridReranker())
-    catalog = load_curriculum()
-    session = catalog.get_session(target_session)
-    beat = Beat(
-        beat_id="beat.test_prefetch_exclusion",
-        session_id=session.session_id,
-        order=1,
-        title="Income Statement Illustration",
-        concept_id=concept_id,
-        paragraphs=[Paragraph(text="Review Coca-Cola FY2019 revenue.")],
-    )
-
-    # 1. All routine user actions must exclude lab_guide decoys.
-    for action in ("start", "continue", "message", "jump_beat"):
-        prefetched = prefetch_turn_context(
-            retrieval=service,
-            session=session,
-            beat=beat,
-            concept_graph=catalog.concept_graph,
-            active_concept_id=concept_id,
-            max_difficulty=3,
-            user_action=action,
-            user_message=decoy_text,
-            active_remediation=None,
-            widget_states={},
-            recent_widget_events=[],
+    guide, other_guide = (
+        _make_chunk(
+            f"chunk.lg_{session_id}",
+            source_id="src.lg_reading_10k",
+            source_kind="lab_guide",
+            session_id=session_id,
+            locator="Valuation Tools Webcast: Reading a 10-K · ~01:00-02:00",
+            pedagogical_rung="exhibit",
+            text=question,
         )
-        assert prefetched.retrieve_result.found is True
-        assert all(ref.source_kind != "lab_guide" for ref in prefetched.retrieve_result.source_refs)
-        assert all(ref.chunk_id != "chunk.lg_decoy_target" for ref in prefetched.retrieve_result.source_refs)
+        for session_id in (lesson, guide_only_lesson)
+    )
 
-    # 2. Remediation prefetch must also exclude lab_guide decoys.
-    remediation = RemediationPath(
-        path_id="remed.test_lg_excl",
-        user_id="user.test_invariants",
-        session_id=session.session_id,
-        target_concept_id=concept_id,
-        frontier_concept_id=concept_id,
-        steps=[RemediationStep(concept_id=concept_id)],
-        created_at=datetime.now(UTC),
-    )
-    remed_prefetched = prefetch_turn_context(
-        retrieval=service,
-        session=session,
-        beat=beat,
-        concept_graph=catalog.concept_graph,
-        active_concept_id=concept_id,
-        max_difficulty=3,
-        user_action="message",
-        user_message=decoy_text,
-        active_remediation=remediation,
-        widget_states={},
-        recent_widget_events=[],
-    )
-    assert remed_prefetched.retrieve_result.found is True
-    assert all(ref.source_kind != "lab_guide" for ref in remed_prefetched.retrieve_result.source_refs)
+    def search_over(*chunks: Chunk) -> RetrievalService:
+        records = [VectorRecord(chunk=c, vector=emb.embed_query(c.text)) for c in chunks]
+        return RetrievalService(embeddings=emb, store=InMemoryVectorStore(records), reranker=LexicalHybridReranker())
 
-    # 3. Session with ONLY a lab_guide chunk must fall back to non-lab_guide track chunk, never the decoy.
-    fallback_sess_obj = catalog.get_session(fallback_session)
-    fallback_beat = Beat(
-        beat_id="beat.test_prefetch_fallback",
-        session_id=fallback_session,
-        order=1,
-        title="Fallback Check",
-        concept_id=concept_id,
-        paragraphs=[Paragraph(text="Check track fallback.")],
-    )
-    fallback_prefetched = prefetch_turn_context(
-        retrieval=service,
-        session=fallback_sess_obj,
-        beat=fallback_beat,
-        concept_graph=catalog.concept_graph,
-        active_concept_id=concept_id,
-        max_difficulty=3,
-        user_action="message",
-        user_message=decoy_text,
-        active_remediation=None,
-        widget_states={},
-        recent_widget_events=[],
-    )
-    assert fallback_prefetched.retrieve_result.found is True
-    assert all(ref.source_kind != "lab_guide" for ref in fallback_prefetched.retrieve_result.source_refs)
+    def found_in(search: RetrievalService, session_id: str) -> list[str]:
+        scope = SearchScope(session_id=session_id, track_id="track.1_accounting")
+        return [passage.source.chunk_id for passage in find_passages(search, question, scope)]
 
-    # 4. Store containing ONLY lab_guide chunks must return found=False on routine prefetch.
-    lg_only_store = InMemoryVectorStore([VectorRecord(chunk=lab_decoy_target, vector=emb.embed_query(decoy_text))])
-    lg_only_service = RetrievalService(embeddings=emb, store=lg_only_store, reranker=LexicalHybridReranker())
-    empty_prefetched = prefetch_turn_context(
-        retrieval=lg_only_service,
-        session=session,
-        beat=beat,
-        concept_graph=catalog.concept_graph,
-        active_concept_id=concept_id,
-        max_difficulty=3,
-        user_action="message",
-        user_message=decoy_text,
-        active_remediation=None,
-        widget_states={},
-        recent_widget_events=[],
-    )
-    assert empty_prefetched.retrieve_result.found is False
-    assert empty_prefetched.retrieve_result.source_refs == []
+    search = search_over(slide, elsewhere, guide, other_guide)
+    assert found_in(search, lesson)[0] == slide.chunk_id
+    assert not {guide.chunk_id, other_guide.chunk_id} & set(found_in(search, lesson))
+    # A lesson with nothing but a guide of its own is answered from the rest of the course.
+    assert set(found_in(search, guide_only_lesson)) == {slide.chunk_id, elsewhere.chunk_id}
+    assert found_in(search_over(guide), lesson) == []
 
-    # 5. Explicit Query(source_kinds=["lab_guide"]) still retrieves lab guides cleanly.
-    explicit_lg_hits = service.search(
-        Query(
-            text=decoy_text,
-            session_ids=[target_session],
-            source_kinds=["lab_guide"],
-            k=5,
-        )
-    )
-    assert [hit.chunk.chunk_id for hit in explicit_lg_hits] == ["chunk.lg_decoy_target"]
+    # Asking for guides by name still finds them: the labs do.
+    asked_for = search.search(Query(text=question, session_ids=[lesson], source_kinds=["lab_guide"], k=5))
+    assert [hit.chunk.chunk_id for hit in asked_for] == [guide.chunk_id]
 
 
 # ---------------------------------------------------------------------------
@@ -404,11 +284,11 @@ def test_retrieval_eval_cases_reference_valid_non_lab_guide_chunks(enriched_corp
 def test_zero_assessment_companies_or_postclass_keys_leak_into_corpus_and_datasets(
     enriched_corpus: _CorpusFixture,
 ) -> None:
-    """Google/Alphabet/Navistar and postclass answer keys never leak into prefetch datasets or corpus sources."""
+    """Google/Alphabet/Navistar and postclass answer keys never leak into the datasets or corpus sources."""
     assessment_tokens = ("google", "alphabet", "navistar")
     postclass_tokens = ("postclass", "answer_key", "answer key", "soln.md", "test.md")
 
-    # 1. Verified prefetch datasets must contain zero assessment-only companies or postclass keys.
+    # 1. The company datasets must contain zero assessment-only companies or postclass keys.
     for rel_dataset in (
         "content/datasets/real_statements.json",
         "content/datasets/damodaran_2026.json",
@@ -542,9 +422,9 @@ def test_adapters_handle_empty_whitespace_and_punctuation_only_queries(raw_query
         trace = service.search_with_trace(Query(text=raw_query, concepts=["concept.income_statement"], k=5))
         assert all(math.isfinite(h.score) for h in trace.hits)
 
-    # Tutor retrieval tool safely falls back on empty/whitespace text without crashing.
-    tool_res = tool_retrieve_source(service, text=raw_query, concepts=["concept.income_statement"], k=3)
-    assert isinstance(tool_res.found, bool)
+    # A learner who sends only marks gets no passages, and no error.
+    scope = SearchScope(session_id="session.1_02_income_statements", track_id="track.1_accounting")
+    assert find_passages(service, raw_query, scope) == []
 
 
 def test_adapters_handle_long_queries_cleanly() -> None:

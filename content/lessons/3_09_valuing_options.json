@@ -1,0 +1,554 @@
+{
+ "session_id": "session.3_09_valuing_options",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Pay $5,000 now for the right to change your mind",
+   "concept_ids": [
+    "concept.risk_and_diversification"
+   ],
+   "opening": [
+    "A field near you is for sale at $50,000. There's talk of a new road. If it comes, the field could be worth twice that. If it doesn't, maybe half.",
+    "The owner makes you an offer. Pay $5,000 today, and a year from now you can buy it for $50,000. Or you can walk away.",
+    "A right you can use or ignore is called an **option**. Drag the dot to try different endings."
+   ],
+   "simpler": "In May you give a farmer $2 for the right to pick one of her pear trees in September for $10. If it's a good summer, there are $30 worth of pears, so you pay and pick. If it's a bad one, there's nothing worth picking, so you stay home. You've lost $2 and no more.",
+   "scene": {
+    "title": "A $5,000 option on a $50,000 field",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "worth",
+      "label": "What the field ends up worth",
+      "min": 0.0,
+      "max": 100000.0,
+      "step": 5000.0,
+      "start": 70000.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "net",
+      "formula": "max(worth-50000,0)-5000"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "What the field is worth in a year",
+      "lo": "-4500",
+      "hi": "100000",
+      "fmt": "$"
+     },
+     "y": {
+      "label": "You gain or lose",
+      "lo": "-50000",
+      "hi": "50000",
+      "fmt": "$"
+     },
+     "lines": [
+      {
+       "label": "With the option",
+       "y": "max(x-50000,0)-5000",
+       "tone": "blue",
+       "dashed": false,
+       "fill": false
+      },
+      {
+       "label": "Buying it now",
+       "y": "x-50000",
+       "tone": "slate",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "worth",
+       "line": 0,
+       "label": "{if(worth>50000,\"Buy it: up \",\"Walk away: down \")|s}{abs(net)|$}"
+      }
+     ],
+     "zones": [
+      {
+       "lo": "0",
+       "hi": "50000",
+       "label": "",
+       "tone": "slate"
+      },
+      {
+       "lo": "50000",
+       "hi": "100000",
+       "label": "",
+       "tone": "green"
+      }
+     ],
+     "drag": "worth"
+    },
+    "say": [
+     {
+      "when": "worth==0",
+      "text": "The field is worthless, and you've lost **only the $5,000**. Buying it today would have cost you all $50,000."
+     },
+     {
+      "when": "worth<50000",
+      "text": "You wouldn't pay $50,000 for a field worth {worth|$}. You walk away, **down $5,000 and no more**."
+     },
+     {
+      "when": "worth==50000",
+      "text": "It's worth what you'd pay for it, so there's nothing to gain. You're **down your $5,000**."
+     },
+     {
+      "when": "worth==55000",
+      "text": "You buy at $50,000 and win back your $5,000. **You're even.**"
+     },
+     {
+      "text": "You pay $50,000 for a field worth {worth|$}. After the $5,000 for the option, you're **up {net|$}**."
+     }
+    ],
+    "task": {
+     "text": "Make the field worthless and see how much you lose.",
+     "done": "worth==0"
+    }
+   },
+   "question": {
+    "prompt": "You paid a shop $20 to hold a $300 sofa for a week. On Friday you see the same sofa elsewhere for $220. What's your best move?",
+    "choices": [
+     {
+      "text": "Buy the $300 one, since you made a deal",
+      "reply": "You did make a deal: the shop has to sell at $300 if you want it. You never promised to buy. That freedom is what your $20 paid for.",
+      "correct": false
+     },
+     {
+      "text": "Buy the $300 one so the $20 isn't wasted",
+      "reply": "Nobody likes wasting $20. But it's gone whichever sofa you pick. From here the choice is $300 or $220. In the picture, you're on the \"Walk away\" side.",
+      "correct": false
+     },
+     {
+      "text": "Buy the $220 one and forget the $20",
+      "reply": "Right. $220 plus the lost $20 is still far less than $300. You paid for a right, and sometimes the smart way to use a right is to ignore it.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can say when to use an option, when to walk away, and the most you can lose.",
+   "notes": "The field is ours; the shape is his. His example is the right to buy a share at $50: use it only if the share is above $50, and if it falls you lose only what you paid. His names: the fixed price is the strike price, using the right is exercising it, the last day is the expiration, the thing you can buy is the underlying asset, and this kind of picture is a payoff diagram. An option you can use any day is called American, one you can use only on the last day is called European. It has nothing to do with places.",
+   "clip": {
+    "video_id": "GbpHHt08obE",
+    "start": 13,
+    "end": 101,
+    "title": "Session 9:  Introduction to Option Valuation"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "With an option, wilder is better",
+   "concept_ids": [
+    "concept.risk_and_diversification"
+   ],
+   "opening": [
+    "Here's a gift: the option to buy a share, a slice of a company, for $60 next year. Choose from two, both $50 today. The soap maker's price hardly moves. The rocket maker's could soar or crash. Which do you want?",
+    "Take the rocket maker's. If it crashes, you walk away, so a big crash hurts no more than a small dip. If it soars, you still pay $60. Make the share wilder and watch."
+   ],
+   "simpler": "Pay $1 today, and after the cake contest you may buy one baker's cake for $5. Which baker? One always makes a decent cake, worth about $5, so there's nothing to gain. The other's cakes collapse or win first prize. Pick that baker. If the cake collapses, you don't buy. If it wins, it's yours for $5.",
+   "scene": {
+    "title": "100 endings for the option to buy at $60",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "swing",
+      "label": "A typical swing in a year",
+      "min": 2.0,
+      "max": 20.0,
+      "step": 1.0,
+      "start": 5.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "up",
+      "formula": "sum(each(i,1,100,if(max(50+swing*nq((i-0.5)/100),0)>=60,1,0)))"
+     },
+     {
+      "id": "pays",
+      "formula": "avg(each(i,1,100,max(max(50+swing*nq((i-0.5)/100),0)-60,0)))"
+     }
+    ],
+    "view": {
+     "kind": "dots",
+     "count": 100,
+     "value": "max(50+swing*nq((i-0.5)/100),0)",
+     "axis": {
+      "label": "Share price next year",
+      "lo": "0",
+      "hi": "110",
+      "fmt": "$"
+     },
+     "split": "60",
+     "low_label": "Walk away: {100-up|n}",
+     "high_label": "Buy at $60: {up|n}",
+     "low_tone": "slate",
+     "high_tone": "green"
+    },
+    "say": [
+     {
+      "when": "up==0",
+      "text": "This share never reaches $60, so the option is **worth nothing**. Calm is no help here."
+     },
+     {
+      "when": "swing>=15",
+      "text": "The average ending hasn't moved from $50. Yet the option now pays **{pays|$2}** on average, up from 4 cents."
+     },
+     {
+      "when": "swing>=10",
+      "text": "More crashes, and you walk away from all of them. More big winners too: **{up|n} in 100** pay."
+     },
+     {
+      "text": "A calm share. Only **{up|n} in 100** endings pass $60, so the option is worth very little."
+     }
+    ],
+    "task": {
+     "text": "Make the option pay in at least 25 of the 100 endings.",
+     "done": "up>=25"
+    }
+   },
+   "question": {
+    "prompt": "You hold an option to buy a drug company's shares at today's price. Next month a trial result will send them sharply up or sharply down. How should you feel?",
+    "choices": [
+     {
+      "text": "Worried. A crash would cost you a lot.",
+      "reply": "It would if you owned the shares. You only hold the right to buy them. After a crash you walk away, and you've lost what the option cost you.",
+      "correct": false
+     },
+     {
+      "text": "Pleased. You gain if it soars and skip the crash.",
+      "reply": "Right. If the trial fails, you don't buy. If it works, you buy at the old price. With shares you own, more risk usually makes them worth less. With an option, it's the other way around.",
+      "correct": true
+     },
+     {
+      "text": "Neither. The big ups and downs cancel out.",
+      "reply": "They do cancel out for someone who owns the shares. You only join in on the ups. Slide the swing higher and watch how many endings turn green.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can explain why a wilder future makes an option worth more.",
+   "notes": "The 100 endings are invented: average $50, 'typical swing' is the standard deviation. At $5, 2 endings pay (4 cents on average); at $10, 16 (82 cents); at $20, 31 ($3.94). He calls the swing 'variance' and says it's 'now your friend because you're protected on the downside'. For ordinary shares and bonds, more risk makes them worth less. More time helps for the same reason: more room to move. It's true of a right to sell as well.",
+   "clip": {
+    "video_id": "GbpHHt08obE",
+    "start": 174,
+    "end": 214,
+    "title": "Session 9:  Introduction to Option Valuation"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "You can price a bet without guessing who'll win",
+   "concept_ids": [
+    "concept.risk_and_diversification",
+    "concept.discounting_compounding"
+   ],
+   "opening": [
+    "A ticket pays $10 if your team wins and $4 if it loses. What's it worth? You could argue all night about who'll win.",
+    "Or you could copy it. A box of leeks and carrots is worth what those cost loose, and a bet works the same way. Fill an envelope with cash and small bets until it pays what the ticket pays. Then both are worth the same. Prof. Damodaran prices options like that."
+   ],
+   "simpler": "A friend sells party bags for $5. Each holds a $2 toy, a $1 candy bar and a $1 balloon. Buy those yourself and you've made the same bag for $4. So a bag is worth $4, whether your kid loves it or not.",
+   "scene": {
+    "title": "Fill an envelope that pays what the ticket pays",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "bets",
+      "label": "$1 bets that pay $3 for a win",
+      "min": 0.0,
+      "max": 3.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "n"
+     },
+     {
+      "type": "slider",
+      "id": "cash",
+      "label": "Cash in the envelope",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "win",
+      "formula": "3*bets+cash"
+     },
+     {
+      "id": "hint",
+      "formula": "if(cash==4,\"Right for a loss, too little for a win\",if(win==10,\"Right for a win, too little for a loss\",if(win>10,\"Too much for a win, too little for a loss\",if(cash>4,\"Too much for a loss, too little for a win\",\"Still too little, win or lose\"))))"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "The ticket",
+       "value": "10",
+       "tone": "slate"
+      },
+      {
+       "label": "Your envelope",
+       "value": "win",
+       "tone": "blue"
+      },
+      {
+       "label": "The ticket",
+       "value": "4",
+       "tone": "slate"
+      },
+      {
+       "label": "Your envelope",
+       "value": "cash",
+       "tone": "blue"
+      },
+      {
+       "label": "You've spent",
+       "value": "bets+cash",
+       "tone": "red"
+      }
+     ],
+     "fmt": "$",
+     "groups": [
+      {
+       "label": "If your team wins",
+       "count": 2
+      },
+      {
+       "label": "If it loses",
+       "count": 2
+      },
+      {
+       "label": "Today",
+       "count": 1
+      }
+     ]
+    },
+    "say": [
+     {
+      "when": "win==10 and cash==4",
+      "text": "**A perfect copy, for {bets+cash|$}.** So that's what the ticket is worth, and nobody had to guess who'd win."
+     },
+     {
+      "when": "bets+cash==0",
+      "text": "The ticket pays $10 for a win and $4 for a loss. **Your envelope is empty.** Put something in."
+     },
+     {
+      "when": "cash==0",
+      "text": "A bet pays only if they win, so you'd get {win|$} or nothing. **You need something for a loss too.**"
+     },
+     {
+      "when": "bets==0",
+      "text": "Cash pays {cash|$} whoever wins. **You need something extra for a win.**"
+     },
+     {
+      "when": "win>=10 and cash>=4",
+      "text": "Now it pays {win|$} for a win and {cash|$} for a loss. **That's more than the ticket, so you've put in too much.**"
+     },
+     {
+      "text": "It pays {win|$} for a win and {cash|$} for a loss. **{hint|s}.**"
+     }
+    ],
+    "task": {
+     "text": "Make your envelope pay the same as the ticket, win or lose.",
+     "done": "win==10 and cash==4"
+    }
+   },
+   "question": {
+    "prompt": "A ticket pays $50 if it rains on Saturday, and $20 if it doesn't. You could get the same from $20 in an envelope and a rain bet that costs $12. What's the ticket worth?",
+    "choices": [
+     {
+      "text": "$32, what it costs to copy",
+      "reply": "Right. The copy pays what the ticket pays, rain or shine. So nobody should give more for the ticket than the copy costs. And you never had to guess the weather.",
+      "correct": true
+     },
+     {
+      "text": "$35, halfway between the two",
+      "reply": "That's a fair guess if rain is as likely as not. You don't need to guess, though. Add up what the copy costs.",
+      "correct": false
+     },
+     {
+      "text": "Nobody can say without a forecast",
+      "reply": "The forecast matters, and it's already inside the $12 that the rain bet costs. Your team's ticket was like that. You priced it without knowing who'd win.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can put a price on a gamble without guessing the odds, by building a copy of it.",
+   "notes": "The ticket is invented: two $1 bets pay $6 for a win, and $4 in cash makes it $10 or $4, for $6 in all. The odds are already in the price of the bets. The proper name for the copy is a replicating portfolio. His example is one corner of a two-step tree: a share at $70 goes to $100 or $50, the option lets you buy at $40, and interest is 11%. It pays $60 or $10. One share with a $36.04 loan (owe $40) pays the same, so it's worth $33.96. That beats $70 less $40, because you pay the $40 only next year. For the whole tree his slide says $19.42; his own figures make $19.78.",
+   "clip": {
+    "video_id": "GbpHHt08obE",
+    "start": 447,
+    "end": 567,
+    "title": "Session 9:  Introduction to Option Valuation"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "There's a right to sell, too",
+   "text": "A right to buy is known as a call. A right to sell at a fixed price is a put, and it pays when the price falls. Say you can sell a share at $50 and it drops to $30. You still get $50. If it climbs to $80, you ignore the right and sell for $80.",
+   "clip": {
+    "video_id": "GbpHHt08obE",
+    "start": 102,
+    "end": 140,
+    "title": "Session 9:  Introduction to Option Valuation"
+   }
+  },
+  {
+   "title": "Six things that move an option's price",
+   "text": "Three are about the share: its price today, how much it swings, and what it pays out to owners. Two are about the option: the fixed price, called the strike price, and the time left. The last is interest rates. A right to buy is worth more with a big swing, a low strike price and plenty of time.",
+   "clip": {
+    "video_id": "GbpHHt08obE",
+    "start": 141,
+    "end": 305,
+    "title": "Session 9:  Introduction to Option Valuation"
+   }
+  },
+  {
+   "title": "His example, number by number",
+   "text": "A share costs $70. Next year it's $100 or $50. Your option lets you buy it for $40, so it'll pay $60 or $10. To copy it, buy the share with $36 you've borrowed. Next year you owe $40, so you're left with $60 or $10 too. The copy costs you $34, so that's the price.",
+   "clip": {
+    "video_id": "GbpHHt08obE",
+    "start": 555,
+    "end": 593,
+    "title": "Session 9:  Introduction to Option Valuation"
+   }
+  },
+  {
+   "title": "The famous formula has your copy inside it",
+   "text": "Many people price options with a formula named after Black and Scholes. It looks frightening, and it needs only five facts: the share's price, the fixed price, the time left, the interest rate and the swing. Look inside and you'll find a copy like yours: buy some of the share, and borrow some of the money.",
+   "clip": {
+    "video_id": "GbpHHt08obE",
+    "start": 828,
+    "end": 863,
+    "title": "Session 9:  Introduction to Option Valuation"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "You hold the right to buy a share at $50. You've also sold someone the right to buy one from you at $60. The share ends at $65. What do you make, before any costs?",
+   "choices": [
+    {
+     "text": "$20",
+     "reply": "That adds the two together. The right you sold works against you, though. Its owner gains $5, and that $5 comes from you.",
+     "correct": false
+    },
+    {
+     "text": "$10",
+     "reply": "Right. Your own right makes $15. The other person uses theirs too, and pays you $60 for something worth $65. That costs you $5.",
+     "correct": true
+    },
+    {
+     "text": "$15",
+     "reply": "That's what your own right makes. But the person you sold to will use theirs as well, and buy a $65 share from you for $60.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "You paid $4 for an option to buy a share at $30. On the last day the share is worth $32. Do you use it?",
+   "choices": [
+    {
+     "text": "No. You'd still end up losing money.",
+     "reply": "You would end up $2 down. Walk away, though, and you're down the full $4. The $4 is gone either way, so take the $2.",
+     "correct": false
+    },
+    {
+     "text": "Yes. You get $2 of your $4 back.",
+     "reply": "Right. You end up $2 down instead of $4 down. Once the $4 is spent, all that matters is whether the share is worth more than the fixed price.",
+     "correct": true
+    },
+    {
+     "text": "Yes. That's $2 of profit.",
+     "reply": "Using it is the right call. But the option cost you $4, so after gaining $2 you're still $2 behind.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A share costs $50 today. You can have one of two options to buy it at $60. One runs out in a month, the other in two years. Which is worth more?",
+   "choices": [
+    {
+     "text": "The one-month one. You'd get your money sooner.",
+     "reply": "Sooner is usually better. But this share has to climb $10 before the option pays you anything, and a month isn't long for that.",
+     "correct": false
+    },
+    {
+     "text": "Neither. It's the same share and the same $60.",
+     "reply": "Those are the same. What's different is how far the share can move before time runs out, and you keep only the good moves.",
+     "correct": false
+    },
+    {
+     "text": "The two-year one. The share has time to climb.",
+     "reply": "Right. In two years the share can travel much further. It can also travel down, but you'd walk away from that. Time helps whoever holds the option.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Two options are for the same share, at the same fixed price, ending the same day. One can be used any day until then. The other can be used only on the last day. Which of these would make no sense?",
+   "choices": [
+    {
+     "text": "They both cost the same.",
+     "reply": "That can happen. If there's nothing to gain from using it early, the extra freedom is worth nothing and the prices match.",
+     "correct": false
+    },
+    {
+     "text": "The any-day one costs more.",
+     "reply": "That can happen. Sometimes it pays to use an option early, and then people will pay extra to be able to.",
+     "correct": false
+    },
+    {
+     "text": "The any-day one costs less.",
+     "reply": "Right. It lets you do everything the other one does, and more. You can always ignore the extra freedom, so it can't make the option worth less.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "An option pays $30 if a share rises and nothing if it falls. A mix of shares and a loan pays exactly the same, and costs $12 to put together. The option sells for $15. What do you do?",
+   "choices": [
+    {
+     "text": "Put the mix together yourself",
+     "reply": "Right. It does the same job for $3 less. If enough people did that, the option's price would drop toward $12.",
+     "correct": true
+    },
+    {
+     "text": "Buy the option, since $15 is half of $30",
+     "reply": "Half would be fair for a coin toss with nothing to compare it to. Here you can get the very same money for $12.",
+     "correct": false
+    },
+    {
+     "text": "Buy the option, since loans are risky",
+     "reply": "Loans often do add risk. But this mix pays exactly what the option pays, loan included. The risk is the same, and only the cost is different.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

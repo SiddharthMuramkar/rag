@@ -1,0 +1,8 @@
+/* The light and dark switch. html.dark is set before the first paint, so the right icon is there from the start and
+   only turns when somebody presses it. */
+.theme-toggle { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 12px; color: var(--ink-2); cursor: pointer; }
+@media (hover: hover) { .theme-toggle:hover { color: var(--ink); background: color-mix(in oklab, var(--ink) 7%, transparent); } }
+.theme-toggle svg { grid-area: 1 / 1; transition: opacity .3s, transform .3s var(--ease-out-expo); }
+.theme-toggle svg:last-child { opacity: 0; transform: rotate(-45deg) scale(.75); }
+html.dark .theme-toggle svg:first-child { opacity: 0; transform: rotate(45deg) scale(.75); }
+html.dark .theme-toggle svg:last-child { opacity: 1; transform: none; }

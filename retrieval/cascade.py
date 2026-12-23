@@ -1,4 +1,4 @@
-"""Defense-in-depth candidate filtering, trace models, and confidence-tiered cascade widening (§7.4)."""
+"""Defense-in-depth candidate filtering, trace models, and confidence-tiered cascade widening."""
 
 from __future__ import annotations
 
@@ -8,11 +8,15 @@ from typing import Literal, Protocol
 from pydantic import BaseModel, ConfigDict, Field
 
 from core.domain import ConceptId, Hit, Query, RetrievalCallRecord, SessionId, SourceKind, TrackId
-from retrieval.call_log import SessionScopedRetrieval, persist_retrieval_call, read_recent_calls
+from retrieval.budget import Deadline
+from retrieval.call_log import SessionScopedRetrieval, log_retrieval_call, persist_retrieval_call, read_recent_calls
 from retrieval.ports import ScoredRecord
 from retrieval.query_rewrite import QueryRewriteResult, RewriteTier, expand_query_with_llm
 
 CascadeTier = Literal["lesson", "class_widen", "tangent_preview", "direct"]
+ServedBy = Literal["primary", "local_fallback"]
+_LLM_REWRITE_LIMIT_S = 0.6
+_LLM_REWRITE_MIN_S = 0.15
 
 __all__ = [
     "CascadeTier",
@@ -20,6 +24,7 @@ __all__ = [
     "SessionScopedRetrieval",
     "StageRunner",
     "filter_safe_candidates",
+    "log_retrieval_call",
     "merge_reranked_hits",
     "persist_retrieval_call",
     "read_recent_calls",
@@ -67,6 +72,7 @@ class SearchTrace(BaseModel):
     hits: list[Hit]
     reranked_hits: list[Hit] = Field(default_factory=list)
     call_record: RetrievalCallRecord
+    served_by: ServedBy = "primary"
 
 
 def resolve_exclude_source_kinds(
@@ -89,7 +95,7 @@ def filter_safe_candidates(
     source_kinds: Sequence[SourceKind] | None = None,
     exclude_source_kinds: Sequence[SourceKind] | None = None,
 ) -> list[Hit]:
-    """Defense-in-depth metadata filter enforcement so no store adapter can ever violate §7.3/§7.4."""
+    """Defense-in-depth metadata filter enforcement so no store adapter can ever let a wrong passage through."""
     concept_set = set(concepts) if concepts else None
     session_set = set(session_ids) if session_ids else None
     track_set = set(tracks) if tracks else None
@@ -140,17 +146,32 @@ def run_cascade_widening(
     widen_concepts: Sequence[ConceptId] | None,
     run_stage: StageRunner,
     llm_rewriter: Callable[[str], str | None] | None,
+    deadline: Deadline | None = None,
 ) -> tuple[list[Hit], list[Hit], CascadeTier, QueryRewriteResult, int]:
-    """Run confidence-tiered widening (`tangent_preview`, `class_widen`, or LLM rewrite retry) when tier 1 is weak."""
+    """Run confidence-tiered widening (`tangent_preview`, `class_widen`, or LLM rewrite retry) when tier 1 is weak.
+
+    Every extra step is optional: when the time left would not cover another stage like the first one,
+    the hits found so far are returned instead of losing them to the deadline.
+    """
     top_score = reranked[0].score if reranked else 0.0
     if reranked and top_score >= widen_floor:
         return safe, reranked, cascade_tier, rewrite, 0
 
+    clock = deadline or Deadline()
+    stage_cost = clock.used()
     llm_ms = 0
     tier1_ids = {h.chunk.chunk_id for h in reranked}
+
+    def ask_llm(base: QueryRewriteResult) -> tuple[QueryRewriteResult, int]:
+        time_for_llm = min(_LLM_REWRITE_LIMIT_S, clock.left() - stage_cost)
+        if llm_rewriter is None or time_for_llm < _LLM_REWRITE_MIN_S:
+            return base, 0
+        return expand_query_with_llm(q.text, llm_rewriter=llm_rewriter, base_result=base, timeout_s=time_for_llm)
+
     if q.preview_only:
-        if llm_rewriter is not None:
-            rewrite, llm_ms = expand_query_with_llm(q.text, llm_rewriter=llm_rewriter, base_result=rewrite)
+        rewrite, llm_ms = ask_llm(rewrite)
+        if clock.left() < stage_cost:
+            return safe, reranked, cascade_tier, rewrite, llm_ms
         s2, r2 = run_stage(
             rewrite.rewritten_query,
             max_difficulty=q.max_difficulty,
@@ -164,56 +185,44 @@ def run_cascade_widening(
         return [*safe, *s2], merged, cascade_tier, rewrite, llm_ms
 
     if widen_tracks or widen_concepts:
-        widen_t = list(widen_tracks) if widen_tracks else None
-        widen_c = list(widen_concepts or ())
-        s2, r2 = run_stage(
-            rewrite.rewritten_query,
-            concepts=widen_c,
-            tracks=widen_t,
-            max_difficulty=q.max_difficulty,
-            source_kinds=q.source_kinds,
-            exclude_source_kinds=exclude_kinds,
-            preview_only=False,
-            k=q.k,
-        )
-        merged = merge_reranked_hits(reranked, r2, top_k=q.k)
-        if any(h.chunk.chunk_id not in tier1_ids for h in merged):
-            cascade_tier = "class_widen"
-        safe, reranked = [*safe, *s2], merged
-        top_after = reranked[0].score if reranked else 0.0
-        if top_after < widen_floor and llm_rewriter is not None:
-            rewrite, llm_ms = expand_query_with_llm(q.text, llm_rewriter=llm_rewriter, base_result=rewrite)
-            if rewrite.used_llm:
-                s3, r3 = run_stage(
-                    rewrite.rewritten_query,
-                    concepts=widen_c,
-                    tracks=widen_t,
-                    max_difficulty=q.max_difficulty,
-                    source_kinds=q.source_kinds,
-                    exclude_source_kinds=exclude_kinds,
-                    preview_only=False,
-                    k=q.k,
-                )
-                merged3 = merge_reranked_hits(reranked, r3, top_k=q.k)
-                if any(h.chunk.chunk_id not in tier1_ids for h in merged3):
-                    cascade_tier = "class_widen"
-                safe, reranked = [*safe, *s3], merged3
-        return safe, reranked, cascade_tier, rewrite, llm_ms
 
-    if llm_rewriter is not None:
-        rewrite, llm_ms = expand_query_with_llm(q.text, llm_rewriter=llm_rewriter, base_result=rewrite)
-        if rewrite.used_llm:
-            s2, r2 = run_stage(
-                rewrite.rewritten_query,
-                concepts=q.concepts,
-                session_ids=q.session_ids,
-                tracks=q.tracks,
+        def widen(text: str) -> tuple[list[Hit], list[Hit]]:
+            return run_stage(
+                text,
+                concepts=list(widen_concepts or ()),
+                tracks=list(widen_tracks) if widen_tracks else None,
                 max_difficulty=q.max_difficulty,
                 source_kinds=q.source_kinds,
                 exclude_source_kinds=exclude_kinds,
                 preview_only=False,
                 k=q.k,
             )
-            return [*safe, *s2], merge_reranked_hits(reranked, r2, top_k=q.k), cascade_tier, rewrite, llm_ms
 
+        if clock.left() < stage_cost:
+            return safe, reranked, cascade_tier, rewrite, llm_ms
+        s2, r2 = widen(rewrite.rewritten_query)
+        safe, reranked = [*safe, *s2], merge_reranked_hits(reranked, r2, top_k=q.k)
+        if (reranked[0].score if reranked else 0.0) < widen_floor:
+            rewrite, llm_ms = ask_llm(rewrite)
+            if rewrite.used_llm:
+                s3, r3 = widen(rewrite.rewritten_query)
+                safe, reranked = [*safe, *s3], merge_reranked_hits(reranked, r3, top_k=q.k)
+        if any(h.chunk.chunk_id not in tier1_ids for h in reranked):
+            cascade_tier = "class_widen"
+        return safe, reranked, cascade_tier, rewrite, llm_ms
+
+    rewrite, llm_ms = ask_llm(rewrite)
+    if rewrite.used_llm:
+        s2, r2 = run_stage(
+            rewrite.rewritten_query,
+            concepts=q.concepts,
+            session_ids=q.session_ids,
+            tracks=q.tracks,
+            max_difficulty=q.max_difficulty,
+            source_kinds=q.source_kinds,
+            exclude_source_kinds=exclude_kinds,
+            preview_only=False,
+            k=q.k,
+        )
+        return [*safe, *s2], merge_reranked_hits(reranked, r2, top_k=q.k), cascade_tier, rewrite, llm_ms
     return safe, reranked, cascade_tier, rewrite, llm_ms

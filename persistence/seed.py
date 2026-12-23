@@ -1,4 +1,4 @@
-"""Idempotent baseline seeding of tracks, concepts, edges, Damodaran sessions, users, and dev sandbox."""
+"""Puts the course into the database: its courses, ideas, links between ideas and lessons. Running it again is safe."""
 
 from __future__ import annotations
 
@@ -10,13 +10,6 @@ from core.domain import Track
 from core.loader import CurriculumCatalog
 from persistence.db import Connection, Database
 from persistence.seed_catalog import seed_catalog_rows
-
-DEV_WIDGETS_MODULE_ID = "module.dev_widgets"
-DEV_WIDGETS_SESSION_ID = "session.dev_widgets"
-DEV_WIDGETS_LESSON_ID = "lesson.dev_widgets"
-DEV_WIDGETS_BEAT_ID = "beat.dev_widgets"
-DEV_WIDGETS_TRACK_ID = "track.1_accounting"
-DEV_WIDGETS_CONCEPT_ID = "concept.three_statement_links"
 
 _UPSERT_TRACK_SQL = """
 INSERT INTO tracks (track_id, number, title, purpose, module_ids_json)
@@ -103,47 +96,13 @@ def _reconcile_tracks_and_concepts(conn: Connection, tracks: list[Track], concep
             conn.execute(_UPSERT_CONCEPT_EDGE_SQL, (pre_id, dep_id, reason))
 
 
-def _seed_dev_sandbox(conn: Connection) -> None:
-    """Ensure the /dev/widgets telemetry sandbox module, session, and beat exist."""
-    conn.execute(
-        "INSERT INTO modules (module_id, track_id, sort_order, title, summary, session_ids_json) "
-        "VALUES (?, ?, 99, ?, ?, ?) ON CONFLICT (module_id) DO NOTHING",
-        (
-            DEV_WIDGETS_MODULE_ID,
-            DEV_WIDGETS_TRACK_ID,
-            "Maintainer Widget Gallery Sandbox",
-            "Fixture session backing live widget event telemetry on /dev/widgets.",
-            json.dumps([DEV_WIDGETS_SESSION_ID]),
-        ),
-    )
-    conn.execute(
-        "INSERT INTO sessions (session_id, module_id, track_id, sort_order, title, summary, "
-        "lesson_id, objective_ids_json, callbacks_json, has_test, is_capstone) "
-        "VALUES (?, ?, ?, 99, ?, ?, ?, '[]', '[]', 0, 0) ON CONFLICT (session_id) DO NOTHING",
-        (
-            DEV_WIDGETS_SESSION_ID,
-            DEV_WIDGETS_MODULE_ID,
-            DEV_WIDGETS_TRACK_ID,
-            "Widget Gallery Verification Session",
-            "Interactive sandbox verifying typed WidgetEvent round-trips on /dev/widgets.",
-            DEV_WIDGETS_LESSON_ID,
-        ),
-    )
-    conn.execute(
-        "INSERT INTO beats (beat_id, session_id, sort_order, concept_id, title, "
-        "paragraphs_json, widgets_json, check_json) "
-        "VALUES (?, ?, 1, ?, ?, '[]', '[]', NULL) ON CONFLICT (beat_id) DO NOTHING",
-        (DEV_WIDGETS_BEAT_ID, DEV_WIDGETS_SESSION_ID, DEV_WIDGETS_CONCEPT_ID, "Widget Gallery Inspection Beat"),
-    )
-
-
 def seed_baseline_rows(
     db: Database,
     tracks: list[Track],
     concept_graph: ConceptGraph,
     catalog: CurriculumCatalog | None = None,
 ) -> None:
-    """Seed canonical tracks, concepts, edges, authored sessions, and /dev/widgets sandbox idempotently."""
+    """Bring the course rows up to date with the course files. Learner rows are never touched."""
     with db.transaction() as conn:
         _reconcile_tracks_and_concepts(conn, tracks, concept_graph)
         if catalog is not None:
@@ -159,4 +118,3 @@ def seed_baseline_rows(
                         "UPDATE concepts SET introduced_in_session_id = ? WHERE concept_id = ?",
                         (target, c.concept_id),
                     )
-        _seed_dev_sandbox(conn)

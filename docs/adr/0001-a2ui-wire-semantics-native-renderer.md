@@ -13,3 +13,9 @@ Diversified v2 adopts A2UI v1.0 wire semantics (`createSurface`, `updateComponen
 - Native React 19 rendering works cleanly with Next.js 16 `cacheComponents: true`, `<Activity mode="hidden">` route preservation, Tailwind 4 Liquid Glass tokens, and `<Abbrev />` auto-expansion.
 - Because the wire envelope and `@path` semantics match A2UI v1.0, Diversified can still adopt a future GA `@a2ui/react` or native mobile renderer without rewriting the **Tutor** protocol if multi-platform or external A2A agents are ever needed.
 - The team owns ~250 LOC of JSON Pointer resolution, surface state reduction, and primitive catalog dispatch in exchange for full SSR, styling, and schema control.
+
+## Amendment (December 2026): version 3 of the lessons
+
+Lessons no longer use this. A lesson's picture is now written in the lesson's own file and drawn by `web/src/components/scene/`, and the server works out the same numbers with `core/scene/`. The tutor points at a picture or moves its control. It never builds one.
+
+What still stands: the ban on `@a2ui/*`, on `a2ui-agent-sdk` and on chart and state libraries, and the rule that a model never works out a number the learner sees. The renderer and its server half are gone: the practice labs now use the lessons' own pictures too.

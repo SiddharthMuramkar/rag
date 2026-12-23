@@ -1,0 +1,482 @@
+{
+ "session_id": "session.5_13_distress_dilution_illiquidity",
+ "steps": [
+  {
+   "step": 1,
+   "title": "What does it cost to change your mind?",
+   "concept_ids": [
+    "concept.intrinsic_value_foundation",
+    "concept.trading_costs_and_taxes"
+   ],
+   "opening": [
+    "You buy an apartment for $200,000. The next morning you wish you hadn't. You can sell it, but the agent, the lawyer and the waiting will cost $15,000.",
+    "Investments have this cost too. This $1,000 slice of a business loses $20 at every sale. Buyers know they'll lose it too, so they pay less today.",
+    "Something slow or expensive to sell is called **illiquid**. It hurts most when you have to sell soon."
+   ],
+   "simpler": "You buy jeans for $30, get bored of them, and sell them for $25. That's $5 gone. Do it once and you won't notice. Do it every month and you've lost $60 in a year, twice what the jeans cost. Wear one pair for years and you lose the $5 once.",
+   "scene": {
+    "title": "A $1,000 investment that loses $20 at every sale",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "keep",
+      "label": "Each owner keeps it for",
+      "min": 1.0,
+      "max": 10.0,
+      "step": 1.0,
+      "start": 10.0,
+      "fmt": "yr"
+     }
+    ],
+    "values": [
+     {
+      "id": "off",
+      "formula": "sum(each(i,1,floor(40/keep),20/1.1^(i*keep)))"
+     }
+    ],
+    "view": {
+     "kind": "timeline",
+     "count": "floor(40/keep)",
+     "first": 1,
+     "value": "20",
+     "rate": "1.1^keep-1",
+     "tone": "red",
+     "fmt": "$",
+     "unit": "Sale",
+     "total_label": "Comes off today's price"
+    },
+    "say": [
+     {
+      "when": "keep==1",
+      "text": "Sold every year, the lost $20s add up to **{off|$}** off today's price. That's about a fifth of it."
+     },
+     {
+      "when": "keep>=8",
+      "text": "Only {floor(40/keep)|n} sales in 40 years, and the far-off ones count for less today. They take **{off|$}** off the price."
+     },
+     {
+      "text": "A sale every {keep|yr}. Later ones count for less, and together they take **{off|$}** off today's price."
+     }
+    ],
+    "task": {
+     "text": "Get more than $150 to come off today's price.",
+     "done": "off>150"
+    }
+   },
+   "question": {
+    "prompt": "You and a friend both want to buy the same small workshop. It'll be slow and costly to sell. You'd keep it for 20 years. She'll need her money back in two. Who can afford to offer more?",
+    "choices": [
+     {
+      "text": "She can. She'll have her money back sooner.",
+      "reply": "She will, minus the cost of selling, and that hits her almost straight away. Slide the picture to two years and then to ten, and see who loses more.",
+      "correct": false
+     },
+     {
+      "text": "You. You won't pay to get out for a long time.",
+      "reply": "Right. Her cost of selling comes in two years, and yours comes in twenty. Money that far off counts for much less today. The same workshop is worth more to a patient owner.",
+      "correct": true
+     },
+     {
+      "text": "Neither. It's the same workshop for both.",
+      "reply": "The workshop's the same. The cost of leaving it isn't. She'll pay that soon, and you won't for twenty years. That's worth something to you today.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say why something that's hard to sell should cost less, and who should mind the most.",
+   "notes": "His numbers: a trade costs 2% of value. Trade every year forever, at 10% a year, and 2%/10% = 20% comes off the value. Every three years, he divides by three: 6.67%. The picture adds up 40 years of $20 costs one by one, so it shows $196 for every year and $59 for every third year. The apartment's costs are invented. He calls illiquidity 'the cost of buyer's remorse'. The argument is Amihud and Mendelson's (slide 7). It matters most to owners who won't stay long, and for things that are costly to trade.",
+   "clip": {
+    "video_id": "Ae3iitQA9Ms",
+    "start": 543,
+    "end": 626,
+    "title": "Session 13: Loose Ends - Distress, Dilution and Illiquidity"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "A promise of cheap shares isn't free",
+   "concept_ids": [
+    "concept.operating_to_equity_bridge",
+    "concept.intrinsic_value_foundation"
+   ],
+   "opening": [
+    "Your best nurse wants to leave, and you can't afford a raise. So you make her a promise. For ten years, she can buy 25 new shares in your clinic at today's price of $12,000 each. You own the other 100.",
+    "The promise feels free. But she'll buy only if the clinic does well. A right like that is called an **option**, and some companies give out millions. Slide your clinic's worth up, then down."
+   ],
+   "simpler": "You sew dresses and sell them for $50. You tell a friend she can have one for $50 whenever she likes. If they still sell for $50 next year, your promise cost nothing. If everyone wants them at $90, she pays $50 and you've lost $40. If nobody wants them, she stays away.",
+   "scene": {
+    "title": "A clinic that promised its nurse cheap shares",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "v",
+      "label": "The clinic is worth, in ten years",
+      "min": 300000.0,
+      "max": 3600000.0,
+      "step": 300000.0,
+      "start": 1200000.0,
+      "fmt": "$big"
+     }
+    ],
+    "values": [
+     {
+      "id": "hers",
+      "formula": "max(0.2*(v-1200000),0)"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "Without the promise",
+       "parts": [
+        {
+         "label": "Yours",
+         "value": "v",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "With the promise",
+       "parts": [
+        {
+         "label": "Nurse",
+         "value": "hers",
+         "tone": "amber"
+        },
+        {
+         "label": "Yours",
+         "value": "v-hers",
+         "tone": "blue"
+        }
+       ]
+      }
+     ],
+     "fmt": "$big",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "v==1200000",
+      "text": "The nurse would pay $12,000 for a share worth $12,000. Today the promise **looks free**."
+     },
+     {
+      "when": "v>=3300000",
+      "text": "The better the clinic does, the more it costs you. That's **{hers|$}** that would have been yours."
+     },
+     {
+      "when": "v==2400000",
+      "text": "The clinic doubled, and the nurse still pays the old price. **{hers|$} of your gain goes to her.**"
+     },
+     {
+      "when": "v>1200000",
+      "text": "The nurse buys at the old price and is {hers|$} ahead. **It comes out of your part.**"
+     },
+     {
+      "when": "v<=300000",
+      "text": "You're {1200000-v|$} down, and the nurse has lost nothing. **A promise that can only cost you was never free.**"
+     },
+     {
+      "text": "The clinic is worth {1200000-v|$} less, and **the whole loss is yours**. The nurse doesn't buy, so she loses nothing."
+     }
+    ],
+    "task": {
+     "text": "Make the promise cost you over $200,000.",
+     "done": "hers>200000"
+    }
+   },
+   "question": {
+    "prompt": "A software company is worth $600 million and has 100 million shares. Its staff also have the right to buy 20 million new ones at $6 each, any time in the next ten years. What's one share worth to you?",
+    "choices": [
+     {
+      "text": "A bit less than $6. That right is worth something.",
+      "reply": "Right. It can only ever cost you, so it's worth something today. Prof. Damodaran prices it first and takes that off the $600 million. Then he divides the rest by the 100 million shares that exist now.",
+      "correct": true
+     },
+     {
+      "text": "$6. The staff would have to pay the full price.",
+      "reply": "Today they would. But they can wait ten years, and they'll buy only if a share is worth more than $6 by then. Slide the clinic up and see who pays for that.",
+      "correct": false
+     },
+     {
+      "text": "$5. It'll be split among 120 million shares.",
+      "reply": "You're right to count them. But each new share brings $6 into the company, and splitting $600 million into 120 million pieces forgets that money. So $5 is too low.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can explain why a promise of shares costs the owners something from the day it's made.",
+   "notes": "The clinic is worth $1.2 million here, what lesson 11 left its owner with: 100 shares at $12,000. If it reaches $2.4 million, she pays $300,000 for 25 shares: (2,400,000 + 300,000) / 125 = $21,600 a share, not $24,000. So she gains $240,000 and your 100 shares lose it. She gets a fifth of every dollar above $1.2 million and none of the losses. His test example has the same shape: $500 million, 100 million shares, 25 million options at $5. Sharing among all 125 million gives $4, too low. Adding the $5 each first gives $5, too high. Pricing each option at $1 and taking that off first gives $4.75, his answer. Proper names: dilution, fully diluted approach, treasury stock approach.",
+   "clip": {
+    "video_id": "Ae3iitQA9Ms",
+    "start": 700,
+    "end": 841,
+    "title": "Session 13: Loose Ends - Distress, Dilution and Illiquidity"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Worth $8, selling for $4.25. Is it a bargain?",
+   "concept_ids": [
+    "concept.intrinsic_value_foundation",
+    "concept.default_spread"
+   ],
+   "opening": [
+    "In February 2009, Prof. Damodaran worked out that a share of Las Vegas Sands, a big casino company, was worth about $8. You could buy one for $4.25.",
+    "But his number assumed the company would survive. It had borrowed so much that it might not. Say you buy a share in each of 100 like it.",
+    "When one goes under, its share is worth nothing. That danger is called **distress**. Slide how many go under."
+   ],
+   "simpler": "You bake ten cakes in an old oven. Each costs you $4, and one that rises sells for $8. It looks like easy money. But nobody buys a cake that sinks. If five sink, you only get your $40 back. If seven sink, you're left with $24, however good the other three taste.",
+   "scene": {
+    "title": "One share in each of 100 casino companies",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "fail",
+      "label": "How many of the 100 go under",
+      "min": 0.0,
+      "max": 100.0,
+      "step": 1.0,
+      "start": 0.0,
+      "fmt": "n"
+     }
+    ],
+    "values": [
+     {
+      "id": "worth",
+      "formula": "8.12*(100-fail)"
+     }
+    ],
+    "view": {
+     "kind": "people",
+     "total": 100,
+     "groups": [
+      {
+       "label": "worth $8.12",
+       "count": "100-fail",
+       "tone": "blue"
+      },
+      {
+       "label": "worth nothing",
+       "count": "fail",
+       "tone": "red"
+      }
+     ],
+     "icon": "shop"
+    },
+    "say": [
+     {
+      "when": "fail==0",
+      "text": "All 100 survive, and you paid $425 for shares worth **$812**. The $8 value takes this for granted."
+     },
+     {
+      "when": "fail==100",
+      "text": "All 100 fail. Every share that looked worth $8 is worth **nothing**."
+     },
+     {
+      "when": "fail==77",
+      "text": "This is what the lenders expected. Your $425 of shares is worth **$187**, less than $2 each."
+     },
+     {
+      "when": "worth<425",
+      "text": "You paid $425 and you have **{worth|$}**. The bargain is gone, and the lenders expected **77** to fail."
+     },
+     {
+      "text": "{100-fail|n} shares are worth $8.12 and the rest nothing. That's **{worth|$}** for your $425."
+     }
+    ],
+    "task": {
+     "text": "Find where your bargain turns into a loss.",
+     "done": "worth<425"
+    }
+   },
+   "question": {
+    "prompt": "A clothing chain is deep in debt. If it survives, a share is worth $10. If it doesn't, it's worth nothing. You think it's a coin toss. The share costs $6. Do you buy?",
+    "choices": [
+     {
+      "text": "No. On average you'd get $5 for your $6.",
+      "reply": "Right. Half the time you'd have $10 and half the time nothing. At $4 the same share would be worth the risk. Here it's the price that's too high.",
+      "correct": true
+     },
+     {
+      "text": "No. Never buy a company that could go bust.",
+      "reply": "It's sensible to be careful. But even a shaky company can be worth buying if it's cheap enough. At $3, this one would give you $5 back on average.",
+      "correct": false
+     },
+     {
+      "text": "Yes. You'd get a $10 share for $6.",
+      "reply": "You would in the good half. In the other half your $6 is gone. Slide the picture to 50 and see what 100 shares come to when half of them fail.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can take what a share is worth if the company survives, and adjust it for the chance that it won't.",
+   "notes": "Las Vegas Sands, February 2009: $8.12 a share if it survives, price $4.25. Its $1,000 bond (6.375% a year) traded at $529, which points to a 13.54% chance of failing each year, or 76.66% over ten years. If it fails, a forced sale brings in less than the debt, so shares get nothing. 23.34% of $8.12 is about $1.90; his slide prints $1.92. The bargain ends at 48 failures in 100. He does this mostly for very young companies and old ones with heavy debt. Asking for a higher return doesn't handle it well; he calls that 'a blunt weapon'. His name for the danger is 'truncation risk': the cash might stop altogether.",
+   "clip": {
+    "video_id": "Ae3iitQA9Ms",
+    "start": 246,
+    "end": 398,
+    "title": "Session 13: Loose Ends - Distress, Dilution and Illiquidity"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "How did he get to 77 in 100?",
+   "text": "He looked at what its lenders thought. Las Vegas Sands had borrowed with IOUs called bonds, each promising to pay back $1,000. By then people were selling them for $529. You'd only do that if you doubted you'd be paid. From that price he worked out the chance of the company failing within ten years.",
+   "clip": {
+    "video_id": "Ae3iitQA9Ms",
+    "start": 291,
+    "end": 369,
+    "title": "Session 13: Loose Ends - Distress, Dilution and Illiquidity"
+   }
+  },
+  {
+   "title": "Nothing is perfectly easy to sell",
+   "text": "Buying and selling a share in a giant company might cost you 10 cents on $120. With a small company you could lose 5, 10 or 15% of the price. A private business has no market at all, so it's harder still. He sees it as one long line, with everything somewhere on it.",
+   "clip": {
+    "video_id": "Ae3iitQA9Ms",
+    "start": 420,
+    "end": 504,
+    "title": "Session 13: Loose Ends - Distress, Dilution and Illiquidity"
+   }
+  },
+  {
+   "title": "Or you could ask for a higher return",
+   "text": "There's another way to allow for being stuck. Leave the price alone, and ask to earn more each year. Look at how much extra hard-to-sell investments have paid in the past, maybe 2% a year, and add that on. He says it isn't clever, but it gets the job done. Pick one way or the other.",
+   "clip": {
+    "video_id": "Ae3iitQA9Ms",
+    "start": 626,
+    "end": 700,
+    "title": "Session 13: Loose Ends - Distress, Dilution and Illiquidity"
+   }
+  },
+  {
+   "title": "What about promises it hasn't made yet?",
+   "text": "Some companies pay their staff with new promises every year. He uses Cisco as an example. Those belong with wages. Work out what they'll cost each year and take it off the profit, like any other pay. Accounting rules now make companies do this, so check before you take it off a second time.",
+   "clip": {
+    "video_id": "Ae3iitQA9Ms",
+    "start": 841,
+    "end": 873,
+    "title": "Session 13: Loose Ends - Distress, Dilution and Illiquidity"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "Your aunt is pricing a hotel that would be hard to sell again. So she asks for a bigger return, which brings her price down. Then she takes a fifth off, in case she ever has to sell in a hurry. What's wrong?",
+   "choices": [
+    {
+     "text": "A fifth isn't enough for a whole hotel.",
+     "reply": "It might take more than a fifth, or less. But her bigger return has already brought the price down once, and for the same worry.",
+     "correct": false
+    },
+    {
+     "text": "Nothing. It's better to be too careful.",
+     "reply": "Being careful is good. Here she's counted one worry two times over, and she could lose a good hotel because of it.",
+     "correct": false
+    },
+    {
+     "text": "She's charged for the same problem twice.",
+     "reply": "Right. A hotel that's hard to sell is why she wanted the bigger return. The fifth is for the same worry. Either one works by itself. Do both, and she might walk away from a fair price.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": true
+  },
+  {
+   "prompt": "A rental cabin on a small island and a share in a giant company each bring in $4,000 a year. You think they're equally risky. You may need your money back at any moment. Which should cost less?",
+   "choices": [
+    {
+     "text": "Neither. They bring in the same money.",
+     "reply": "They do, for as long as you stay. You may need to leave, though, and leaving the cabin costs thousands more.",
+     "correct": false
+    },
+    {
+     "text": "The share. Its price jumps around every day.",
+     "reply": "You can watch it jump, and that feels scary. But you've judged the two equally risky. What's different is what it costs to leave.",
+     "correct": false
+    },
+    {
+     "text": "The cabin. Getting out takes months and fees.",
+     "reply": "Right. If you have to leave in a hurry, it'll hurt. So you'd only buy it at a lower price. If you meant to keep it for thirty years, it would matter much less.",
+     "correct": true
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A company is worth $500 million and has 100 million shares. Its managers hold a promise of cheap shares, and that promise is worth $25 million today. What's one of today's shares worth?",
+   "choices": [
+    {
+     "text": "$5.00",
+     "reply": "That's the answer if the promise costs nothing. But $25 million of the company belongs to the managers, so take it off before you share out the rest.",
+     "correct": false
+    },
+    {
+     "text": "$5.25",
+     "reply": "That adds the $25 million on. It's something the owners have given away, so it has to come off.",
+     "correct": false
+    },
+    {
+     "text": "$4.75",
+     "reply": "Right. $25 million of the company is already spoken for. That leaves $475 million for 100 million shares.",
+     "correct": true
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "A company's boss has the right to buy shares at $20, any time in the next ten years. Then the price drops to $12. Who has lost money?",
+   "choices": [
+    {
+     "text": "The owners. The boss won't use her right.",
+     "reply": "Right. She can leave it in the drawer and wait. If the price ever passes $20, she'll share in the gain. She never shares in the loss.",
+     "correct": true
+    },
+    {
+     "text": "The boss. She has to pay $20 for a $12 share.",
+     "reply": "She'd lose $8 a share if she had to buy. She doesn't have to. It's a right, so she'll wait.",
+     "correct": false
+    },
+    {
+     "text": "Both of them, by the same amount.",
+     "reply": "It feels fair to share the pain. But the owners hold shares that dropped. The boss holds a right she can ignore.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "An airline is drowning in debt. If it survives, its share is worth $6. If it fails, the share is worth nothing. Its lenders seem to expect a one-in-three chance of that. What's a fair price?",
+   "choices": [
+    {
+     "text": "$2",
+     "reply": "That's a third of $6, and a third is the chance of losing. You keep the $6 in the other two thirds.",
+     "correct": false
+    },
+    {
+     "text": "$4",
+     "reply": "Right. Two times out of three you'd have $6, and one time nothing. Over many tries that averages out at $4.",
+     "correct": true
+    },
+    {
+     "text": "$6",
+     "reply": "That's fair only if it's certain to survive. One time in three you'd be left with nothing, so you should pay less.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  }
+ ]
+}

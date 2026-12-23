@@ -1,0 +1,515 @@
+{
+ "session_id": "session.5_18_revenue_multiples",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Two shops sell the same. One is worth five times as much.",
+   "concept_ids": [
+    "concept.companion_variables_mismatch",
+    "concept.peer_group_comparables"
+   ],
+   "opening": [
+    "You spend $100 on groceries, and the same on perfume next door. After its bills, the grocery store has $3 of yours left. The perfume shop has $15.",
+    "Both sell $1 million a year, yet a buyer pays five times as much for the second.",
+    "What a shop keeps is its **profit margin**. Price divided by sales is the **price-to-sales ratio**, and the margin is its partner. Slide it up, and watch the last bar."
+   ],
+   "simpler": "Two people each sell $100 of clothes at the weekend market. One bought T-shirts for $95, so he has $5 left. The other sewed scarves from scraps that cost her $20, so she has $80 left. They sold the same. Whose stall would you rather own?",
+   "scene": {
+    "title": "A shop that sells $1 million a year",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "k",
+      "label": "Kept from every $100 it sells",
+      "min": 1.0,
+      "max": 15.0,
+      "step": 1.0,
+      "start": 3.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Sells in a year",
+       "value": "1000000",
+       "tone": "slate"
+      },
+      {
+       "label": "Keeps",
+       "value": "10000*k",
+       "tone": "green",
+       "note": "{k|$} of every $100"
+      },
+      {
+       "label": "A buyer pays",
+       "value": "100000*k",
+       "tone": "blue",
+       "note": "10 times that"
+      }
+     ],
+     "fmt": "$",
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "k<=3",
+      "text": "Keep {k|$} of every $100, as a grocery store might, and a buyer pays **{10*k|n} cents** for each $1 of sales."
+     },
+     {
+      "when": "k==10",
+      "text": "Keep $10 of every $100, and a buyer pays **as much as the shop sells in a whole year**."
+     },
+     {
+      "when": "k>=14",
+      "text": "Keep {k|$} of every $100, as a perfume shop might, and the same sales are worth **{100000*k|$big}**."
+     },
+     {
+      "when": "k>10",
+      "text": "Now the shop is worth **{100000*k|$big}**, more than it sells in a year. The sales never moved."
+     },
+     {
+      "text": "The shop still sells $1 million. It keeps {k|$} of every $100 now, so a buyer pays **{100000*k|$}**."
+     }
+    ],
+    "task": {
+     "text": "Make the shop worth more than it sells in a year.",
+     "done": "k>10"
+    }
+   },
+   "question": {
+    "prompt": "You could buy an electronics chain for 10 cents for each $1 it sells. A software company costs you $5 for each $1 it sells. Is the electronics chain 50 times cheaper?",
+    "choices": [
+     {
+      "text": "Yes. You get far more sales for your money.",
+      "reply": "You do get more sales. But most of each dollar goes on buying the televisions, and you can't live on what's been spent. Slide the margin down to $1 and look at what a buyer pays.",
+      "correct": false
+     },
+     {
+      "text": "No. Software companies are always overpriced.",
+      "reply": "Some are. You can't tell from this, though. A company that keeps a lot of each sale can be worth many times its sales and still be fairly priced.",
+      "correct": false
+     },
+     {
+      "text": "No. It may keep hardly anything from each $1.",
+      "reply": "Right. If the chain keeps a cent of each dollar and the software company keeps 30, both prices could be fair. A price-to-sales ratio means little until you've seen the margin.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can look at two companies with the same sales and say which is worth more.",
+   "notes": "The shops are invented, and both are priced at ten times what they keep: 10 x $30,000 = $300,000 and 10 x $150,000 = $1.5 million. In real life the multiple of profit would differ too, because of growth and risk. His formula: price-to-sales = profit margin x the part paid out x (1 + growth) / (cost of equity - growth). His range, 10% of sales to 5 times sales, is where the question's numbers come from. He calls the margin the companion variable for this ratio. For the whole company's price (enterprise value) over sales, use the operating margin; for the owners' price over sales, use the net margin.",
+   "clip": {
+    "video_id": "_ECSqmEppqA",
+    "start": 212,
+    "end": 273,
+    "title": "Session 18: Revenue Multiples"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "The margin halved. The price fell far more than half.",
+   "concept_ids": [
+    "concept.companion_variables_mismatch",
+    "concept.growth_from_reinvestment"
+   ],
+   "opening": [
+    "A sandal brand keeps $10 of every $100 it sells. Then a rival shows up, and it has to cut its prices. Now it keeps $5. So it's worth half, right?",
+    "It's worse than that. A business grows by putting some of its profit back in. With half the profit, it also grows more slowly, so it gets hit twice. Slide what it keeps down to $5, and look for both hits."
+   ],
+   "simpler": "You clear $4 on each jar of jam. $2 is for you, and $2 buys fruit for the next batch. Then prices drop, and you clear only $2. That's $1 for you and $1 for fruit. You're poorer today, and you'll have fewer jars to sell next month.",
+   "scene": {
+    "title": "What a sandal brand is worth, for each $1 it sells",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "k",
+      "label": "What it keeps of every $100 now",
+      "min": 2.0,
+      "max": 10.0,
+      "step": 1.0,
+      "start": 10.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "now",
+      "formula": "(k/100*0.5*(1+0.006*k)/(0.1-0.006*k))"
+     },
+     {
+      "id": "lost",
+      "formula": "1-now/1.325"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "Before the rival",
+       "parts": [
+        {
+         "label": "Worth",
+         "value": "1.325",
+         "tone": "blue"
+        }
+       ]
+      },
+      {
+       "label": "After the rival",
+       "parts": [
+        {
+         "label": "Slower growth",
+         "value": "1.325*k/10-now",
+         "tone": "red"
+        },
+        {
+         "label": "Thinner margin",
+         "value": "1.325*(1-k/10)",
+         "tone": "red"
+        },
+        {
+         "label": "Worth now",
+         "value": "now",
+         "tone": "blue"
+        }
+       ]
+      }
+     ],
+     "fmt": "$2",
+     "show_total": false,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "k==10",
+      "text": "The brand keeps $10 of every $100. Each $1 of its sales is worth **$1.33**."
+     },
+     {
+      "when": "k==5",
+      "text": "Half the margin, and the brand is worth **{lost|%} less**. The thinner margin hit it once, and slower growth hit it again."
+     },
+     {
+      "when": "k<=3",
+      "text": "It still sells sandals, and it still makes a profit. But **{lost|%}** of what it was worth is gone."
+     },
+     {
+      "text": "The margin is down {1-k/10|%}. What the brand is worth is down **{lost|%}**."
+     }
+    ],
+    "task": {
+     "text": "Halve the margin. Is the brand still worth half?",
+     "done": "k<=5"
+    }
+   },
+   "question": {
+    "prompt": "A headphone maker keeps $25 of every $100 it sells, and its shares cost 4 times its sales. You're thinking of buying. Which news would worry you most?",
+    "choices": [
+     {
+      "text": "It sold slightly fewer headphones this month.",
+      "reply": "That would hurt a little. A thinner margin hurts every sale, this month and all the months after. Slide down what the sandal brand keeps, and see how quickly its worth falls.",
+      "correct": false
+     },
+     {
+      "text": "Its shares cost more than most, next to its sales.",
+      "reply": "They do, and that can be fair for a company that keeps $25 of every $100. The danger is that one day it won't.",
+      "correct": false
+     },
+     {
+      "text": "A rival is selling the same thing for half the price.",
+      "reply": "Right. To keep up, it may have to cut its own prices, and then that $25 shrinks. The margin is what you're paying for. If it goes, the price falls further than the margin does.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can say what happens to a company's price when its margin comes under attack.",
+   "notes": "The brand is invented; the two hits are his (slide 5). Price-to-sales = margin x payout x (1 + growth) / (cost of equity - growth), and growth = the part put back x margin x sales per dollar of book value. We use half paid out, half put back, $1.20 of sales per dollar of book value, and a 10% cost of equity. At 10%: growth 6%, worth $1.33 per $1 of sales. At 5%: growth 3%, worth $0.37, which is 72% less. With growth unchanged it would be $0.66, so the thinner margin takes $0.66 and the slower growth another $0.29. His advice when you buy a company with a fat margin and a high price: 'pray and hope' the margin stays. His word for the second hit is indirect.",
+   "clip": {
+    "video_id": "_ECSqmEppqA",
+    "start": 273,
+    "end": 312,
+    "title": "Session 18: Revenue Multiples"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "What is the name Coca-Cola worth?",
+   "concept_ids": [
+    "concept.companion_variables_mismatch",
+    "concept.intrinsic_value_foundation"
+   ],
+   "opening": [
+    "Prof. Damodaran once valued Coca-Cola at about $80 billion. A store brand sells much the same drink for less. How much of that is the name on the can?",
+    "Coca-Cola kept almost $16 of every $100 it sold. Cott, which makes store brands, kept about $5. So Prof. Damodaran gave Coca-Cola Cott's margin, and valued it again. Fade the name, and watch what goes with it."
+   ],
+   "simpler": "Two white T-shirts come off the same machine. One sells for $10. The other has a famous logo on it and sells for $40. The cloth and the stitching are the same, so the extra $30 is all logo. Sell a million of them, and that little logo has earned $30 million.",
+   "scene": {
+    "title": "Coca-Cola: the plain drink, and what the name adds",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "name",
+      "label": "How much of the name is left",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.1,
+      "start": 1.0,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "m",
+      "formula": "0.0528+name*0.1029"
+     },
+     {
+      "id": "v",
+      "formula": "0.99846*21962e6*(m)*(growing(0.5*(1+0.67*(m)),0.67*(m),7.65%,10)+(1+0.67*(m))^10*1.04*0.4772/3.65%/1.0765^10)"
+     },
+     {
+      "id": "low",
+      "formula": "0.99846*21962e6*(0.0528)*(growing(0.5*(1+0.67*(0.0528)),0.67*(0.0528),7.65%,10)+(1+0.67*(0.0528))^10*1.04*0.4772/3.65%/1.0765^10)"
+     },
+     {
+      "id": "full",
+      "formula": "0.99846*21962e6*(0.1557)*(growing(0.5*(1+0.67*(0.1557)),0.67*(0.1557),7.65%,10)+(1+0.67*(0.1557))^10*1.04*0.4772/3.65%/1.0765^10)"
+     },
+     {
+      "id": "start",
+      "formula": "1e8*round(low/1e8)"
+     },
+     {
+      "id": "keeps",
+      "formula": "1e8*round((low*m/0.0528-low)/1e8)"
+     }
+    ],
+    "view": {
+     "kind": "bridge",
+     "start": {
+      "label": "Without the name",
+      "value": "start",
+      "tone": "auto"
+     },
+     "moves": [
+      {
+       "label": "Keeps more",
+       "value": "keeps",
+       "tone": "auto"
+      },
+      {
+       "label": "Grows faster",
+       "value": "1e8*round(v/1e8)-start-keeps",
+       "tone": "auto"
+      }
+     ],
+     "end_label": "Coca-Cola",
+     "fmt": "$big"
+    },
+    "say": [
+     {
+      "when": "name==1",
+      "text": "With its name, Coca-Cola keeps almost $16 of every $100 it sells. It's worth about **$80 billion**."
+     },
+     {
+      "when": "name==0",
+      "text": "The same drinks and the same sales, with no name: **$15 billion**. The other $64 billion was the name."
+     },
+     {
+      "text": "It keeps {100*m|$2} of every $100 now. **{full-v|$big}** of what it was worth has gone."
+     }
+    ],
+    "task": {
+     "text": "Take the name away completely. What's left?",
+     "done": "name==0"
+    }
+   },
+   "question": {
+    "prompt": "A banker values Coca-Cola at $80 billion, going by the profit it makes. Then he says, \"Now we add something for the famous name.\" What do you tell him?",
+    "choices": [
+     {
+      "text": "Leave it out. A name isn't worth real money.",
+      "reply": "This name is worth more than everything else in the company. You can see it in what Coca-Cola keeps from each can. Fade it in the picture and look at what's left.",
+      "correct": false
+     },
+     {
+      "text": "Add it. A name like that is worth billions.",
+      "reply": "It is worth billions: about $64 billion of the $80 billion. That's why you can't add it. It's inside the number, so adding it would count it twice.",
+      "correct": false
+     },
+     {
+      "text": "No need. The name earns that profit already.",
+      "reply": "Right. The name lets it charge more, so every dollar of that profit has the name in it. Add something on top and you've counted it twice.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can work out what a brand is worth by taking it away and seeing what's left.",
+   "notes": "His slide 10, in $ millions: sales 21,962; after-tax margin 15.57% with the name, 5.28% with Cott's (he says 5.23%); $1.34 of sales per dollar of capital; half the profit put back for ten years; cost of capital 7.65%; 4% growth after that. Value 79,611 against 15,371, so the name is worth 64,240. The picture runs his model again at every stop and lands on both his ends. The split into two steps is ours. Taking the margin first: at Cott's growth of 3.5% a year, the higher margin alone adds $30 billion; growing 10.4% a year adds the other $34 billion. An older valuation of his, with an 18.56% margin, came to 6.1 times sales.",
+   "clip": {
+    "video_id": "_ECSqmEppqA",
+    "start": 515,
+    "end": 584,
+    "title": "Session 18: Revenue Multiples"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "You can't escape the accountants",
+   "text": "Profit depends on choices that accountants make. Sales leave them much less room. So people who don't trust the accounts like to start with sales. It only helps so far. To know what those sales are worth you need the margin, and to get the margin you need the profit again.",
+   "clip": {
+    "video_id": "_ECSqmEppqA",
+    "start": 620,
+    "end": 654,
+    "title": "Session 18: Revenue Multiples"
+   }
+  },
+  {
+   "title": "A ratio that doesn't match itself",
+   "text": "Price-to-sales puts the owners' shares on top and the whole company's sales underneath. Lenders helped to pay for those sales. So a company with big debts can look cheap when it isn't. People got away with it in technology, where few borrowed, and in stores, where most borrowed about the same.",
+   "clip": {
+    "video_id": "_ECSqmEppqA",
+    "start": 104,
+    "end": 178,
+    "title": "Session 18: Revenue Multiples"
+   }
+  },
+  {
+   "title": "From 10 cents to $5",
+   "text": "With profit or book value, most companies bunch together. With sales, they're spread all over the place. Some cost 10 cents for each $1 they sell, and others cost $5. So there's no single number you can call cheap. Compare a company with others that keep about as much of each sale.",
+   "clip": {
+    "video_id": "_ECSqmEppqA",
+    "start": 187,
+    "end": 219,
+    "title": "Session 18: Revenue Multiples"
+   }
+  },
+  {
+   "title": "It's harder with Apple or Sony",
+   "text": "With Coca-Cola, you could argue that the name is the whole difference. With Apple or Sony, the product is different too, and so is the service. Part of the higher price pays for those. So he finds it much harder to say how much of their worth comes from the name alone.",
+   "clip": {
+    "video_id": "_ECSqmEppqA",
+    "start": 584,
+    "end": 620,
+    "title": "Session 18: Revenue Multiples"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A supermarket chain sells $10 billion a year and keeps $2 of every $100. A watch maker sells $1 billion and keeps $25 of every $100. Buyers pay ten times what's kept. Which is worth more?",
+   "choices": [
+    {
+     "text": "The watch maker, by a little",
+     "reply": "Right. The supermarkets keep $200 million a year, and the watch maker keeps $250 million. It has a tenth of the sales, and it's still worth more.",
+     "correct": true
+    },
+    {
+     "text": "The supermarkets, by a lot",
+     "reply": "They sell ten times as much, and that's a lot of milk. But they keep only $200 million of it. The watch maker keeps $250 million.",
+     "correct": false
+    },
+    {
+     "text": "The watch maker, by a lot",
+     "reply": "It does keep far more of each $100. It also sells far less. Work out what each one keeps in a year, and they're close: $250 million against $200 million.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A company's shares cost only a tenth of what it sells in a year. Which of these would best explain it?",
+   "choices": [
+    {
+     "text": "The things it sells are cheap.",
+     "reply": "Cheap things can leave plenty behind. A $1 pencil that costs 20 cents to make keeps 80 cents of every dollar. What counts is the part that's kept.",
+     "correct": false
+    },
+    {
+     "text": "It keeps hardly anything from each sale.",
+     "reply": "Right. Huge sales with nothing left over aren't worth much. Many low price-to-sales ratios are low for this reason.",
+     "correct": true
+    },
+    {
+     "text": "It sells far more than most companies do.",
+     "reply": "Big sales make it a big company. They don't make each dollar of sales worth less. Look at what's left from each one.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A shampoo brand cuts its prices to sell more bottles. What's most likely to happen to its price-to-sales ratio?",
+   "choices": [
+    {
+     "text": "It falls, because it keeps less of each sale.",
+     "reply": "Right. The company could still end up worth more, if it sells enough extra bottles. Each dollar of its sales is worth less, though.",
+     "correct": true
+    },
+    {
+     "text": "It stays the same, because it's the same shampoo.",
+     "reply": "The shampoo's the same. What's left after each sale isn't, and that's what buyers of the company pay for.",
+     "correct": false
+    },
+    {
+     "text": "It rises, because it's selling more bottles.",
+     "reply": "It'll sell more, and that may be a good plan. But this ratio is about what each dollar of sales is worth, and it now keeps less of each one.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": true
+  },
+  {
+   "prompt": "A famous soap company sells $1 billion a year and is worth $2.5 billion. Companies that make plain soap are worth 1.5 times their sales. About how much is the famous name worth?",
+   "choices": [
+    {
+     "text": "$2.5 billion",
+     "reply": "That's the whole company. Even without the name, it would still sell soap and be worth something.",
+     "correct": false
+    },
+    {
+     "text": "$1.5 billion",
+     "reply": "That's what it would be worth without the name. Take it away from $2.5 billion to see what the name adds.",
+     "correct": false
+    },
+    {
+     "text": "$1 billion",
+     "reply": "Right. With plain soap, its $1 billion of sales would be worth $1.5 billion. The name explains the rest.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": true
+  },
+  {
+   "prompt": "A famous brand and a store brand get their jeans from the same factory, at the same cost. The famous ones sell for three times as much. Where does the name show up in the famous brand's accounts?",
+   "choices": [
+    {
+     "text": "In how much it keeps from each pair",
+     "reply": "Right. The cost is the same and the price is higher, so the name goes straight into the margin. That's where you'd look for it.",
+     "correct": true
+    },
+    {
+     "text": "In what each pair costs to make",
+     "reply": "They come from the same factory at the same cost. The difference appears after that, in the price.",
+     "correct": false
+    },
+    {
+     "text": "In how many pairs it sells",
+     "reply": "It might sell more or fewer. What the name does for certain is let it charge three times as much for the same pair.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}

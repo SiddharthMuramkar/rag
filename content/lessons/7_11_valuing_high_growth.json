@@ -1,0 +1,559 @@
+{
+ "session_id": "session.7_11_valuing_high_growth",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Both lost $10 million. Only one is in trouble.",
+   "concept_ids": [
+    "concept.life_cycle_valuation_and_aging"
+   ],
+   "opening": [
+    "Two bus companies each lost $10 million last year. One runs half-empty buses. The other runs packed ones and pours money into new routes. Should you worry about both?",
+    "Part of what they spent carried this year's riders. The rest was to win next year's. Leave that out and you see the business underneath. What a company keeps from each $100 of sales is its profit margin. Cut the new routes and watch both."
+   ],
+   "simpler": "Two neighbors each end the month $50 short. Nora paid $80 for a course that should get her a better job. Gil bought nothing special. It was rent and food, like every month. Leave out the course and Nora is $30 ahead. Gil is still $50 short.",
+   "scene": {
+    "title": "What did each bus company spend its money on?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "cut",
+      "label": "Cut the spending on new routes by",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.1,
+      "start": 0.0,
+      "fmt": "%"
+     }
+    ],
+    "values": [
+     {
+      "id": "packed",
+      "formula": "round(40*cut-20)"
+     },
+     {
+      "id": "empty",
+      "formula": "round(6*cut-20)"
+     }
+    ],
+    "view": {
+     "kind": "towers",
+     "towers": [
+      {
+       "label": "Each took in",
+       "parts": [
+        {
+         "label": "Fares",
+         "value": "50e6",
+         "tone": "green"
+        }
+       ]
+      },
+      {
+       "label": "Packed",
+       "parts": [
+        {
+         "label": "New routes",
+         "value": "20e6*(1-cut)",
+         "tone": "violet"
+        },
+        {
+         "label": "Today's riders",
+         "value": "40e6",
+         "tone": "red"
+        }
+       ]
+      },
+      {
+       "label": "Half-empty",
+       "parts": [
+        {
+         "label": "New routes",
+         "value": "3e6*(1-cut)",
+         "tone": "violet"
+        },
+        {
+         "label": "Today's riders",
+         "value": "57e6",
+         "tone": "red"
+        }
+       ]
+      }
+     ],
+     "fmt": "$big",
+     "show_total": true,
+     "balance": false
+    },
+    "say": [
+     {
+      "when": "cut==0",
+      "text": "Each one loses **$20 on every $100** of fares. From the outside, they look the same."
+     },
+     {
+      "when": "cut>0.95",
+      "text": "The packed one keeps $20 of every $100, so **its loss was a choice**. The half-empty one still loses $14."
+     },
+     {
+      "when": "cut>0.55",
+      "text": "The packed one now keeps **{packed|$} of every $100**. The half-empty one is still losing {0-empty|$}."
+     },
+     {
+      "when": "cut>0.45",
+      "text": "The packed one has **stopped losing money**. Its riders were paying their way all along."
+     },
+     {
+      "text": "The packed one is down to losing {0-packed|$} on every $100. The half-empty one still loses {0-empty|$}. It **hardly moves**."
+     }
+    ],
+    "task": {
+     "text": "Cut the new routes until one company stops losing money.",
+     "done": "cut>=0.5"
+    }
+   },
+   "question": {
+    "prompt": "A company sells electric toothbrushes online. The parts and the postage for each one cost $5 more than people pay. \"Don't worry,\" says the boss. \"We'll fix that by growing.\" What do you think?",
+    "choices": [
+     {
+      "text": "He's right. Young companies lose money as they grow.",
+      "reply": "Many do, and it can be fine when the money is spent on finding tomorrow's customers. Here it's spent on the toothbrushes he sells today. That's like the half-empty buses.",
+      "correct": false
+     },
+     {
+      "text": "If he stops advertising, the loss will go away.",
+      "reply": "That works when a loss comes from chasing new customers. This one doesn't. Cut the new routes in the picture and see how little it helps the half-empty buses.",
+      "correct": false
+     },
+     {
+      "text": "Growing won't help. He'd only lose $5 more often.",
+      "reply": "Right. The loss is in the toothbrushes he sells today, so selling more makes it bigger. To fix it, he has to make one for less or charge more. Growing helps once each sale pays its way.",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can look at a loss and say whether it comes from today's customers or from chasing tomorrow's.",
+   "notes": "Both companies are invented ($ millions): fares 50; the packed one spends 40 on today's riders and 20 on new routes; the half-empty one 57 and 3. Without new routes: +10 and -7, so margins of 20% and -14%. Nobody is saying the packed one should stop growing. We take the spending out to see what's underneath. His three reasons a young company's margin can rise: big costs paid up front, costs that are really for future customers (his example: salespeople who spend 80% of their time on them), and a delay between spending and sales, as with research. The rarer opposite: a company with a tiny market to itself, whose margin falls as it grows. Proper name: operating margin.",
+   "clip": {
+    "video_id": "rioTguFIH3U",
+    "start": 629,
+    "end": 702,
+    "title": "Chapter/Session 11: Valuing Growth Firms"
+   },
+   "sources": []
+  },
+  {
+   "step": 2,
+   "title": "Can a company grow itself poorer?",
+   "concept_ids": [
+    "concept.growth_from_reinvestment",
+    "concept.excess_return_spread"
+   ],
+   "opening": [
+    "The packed bus company wants more routes. Each costs $1 million to set up. The boss promises profit will rise every year. Who'd say no to that? Its owners might. Elsewhere, that $1 million could earn them about 10% a year.",
+    "So a route is only worth it if it adds more than $100,000 a year to profit. Putting money back in to grow is called **reinvestment**. Slide down what a route adds."
+   ],
+   "simpler": "Your brother-in-law takes a $10 taxi across town because groceries there are $6 cheaper. He tells everyone about the $6. Each trip leaves him $4 poorer. If he goes twice as often, he'll have twice as much to boast about, and he'll be twice as far behind.",
+   "scene": {
+    "title": "New bus routes lift profit. Do the owners gain?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "routes",
+      "label": "New routes",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 1.0,
+      "start": 5.0,
+      "fmt": "n"
+     },
+     {
+      "type": "slider",
+      "id": "earn",
+      "label": "Profit each route adds in a year",
+      "min": 25000.0,
+      "max": 200000.0,
+      "step": 25000.0,
+      "start": 150000.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "gain",
+      "formula": "routes*(earn-100000)"
+     }
+    ],
+    "view": {
+     "kind": "curve",
+     "x": {
+      "label": "New routes",
+      "lo": "0",
+      "hi": "10",
+      "fmt": "n"
+     },
+     "y": {
+      "label": "Each year",
+      "lo": "-1e6",
+      "hi": "2e6",
+      "fmt": "$big"
+     },
+     "lines": [
+      {
+       "label": "Owners' gain",
+       "y": "x*(earn-100000)",
+       "tone": "blue",
+       "dashed": false,
+       "fill": true
+      },
+      {
+       "label": "Extra profit",
+       "y": "x*earn",
+       "tone": "green",
+       "dashed": true,
+       "fill": false
+      }
+     ],
+     "dots": [
+      {
+       "x": "routes",
+       "line": 0,
+       "label": "{gain|+$bigs}"
+      }
+     ],
+     "zones": [],
+     "drag": "routes"
+    },
+    "say": [
+     {
+      "when": "routes==0",
+      "text": "No new routes, so nothing has changed yet. **Open a few.**"
+     },
+     {
+      "when": "earn>100000",
+      "text": "Profit is up {routes*earn|$}. The money could have earned {routes*100000|$} elsewhere, so the owners really gain **{gain|$}** a year."
+     },
+     {
+      "when": "earn==100000",
+      "text": "Each route earns what its money could have earned anyway. Profit climbs, and the owners gain **nothing**."
+     },
+     {
+      "when": "routes>=9",
+      "text": "Profit is up {routes*earn|$} a year, and the boss is proud. The owners are **{0-gain|$} a year worse off**."
+     },
+     {
+      "text": "Profit is still up, by {routes*earn|$}. That money could have earned {routes*100000|$}, so the owners are **{0-gain|$} behind**."
+     }
+    ],
+    "task": {
+     "text": "Open ten routes, raise profit, and leave the owners worse off.",
+     "done": "routes==10 and earn<100000"
+    }
+   },
+   "question": {
+    "prompt": "A supermarket chain spends $50 million on new stores. Profit goes up by $3 million a year, and the boss wants a bonus for it. The owners could earn 10% a year elsewhere. Has he earned it?",
+    "choices": [
+     {
+      "text": "Yes. Profit is $3 million a year higher than it was.",
+      "reply": "It is higher, and that's the number he'll show you. But it took $50 million to get there. Ask what 10% of that would have been.",
+      "correct": false
+     },
+     {
+      "text": "No. That money could have made $5 million a year.",
+      "reply": "Right. Profit grew, and the owners are $2 million a year behind where they could have been. Prof. Damodaran says growth like this destroys value. Pay a boss for growth alone and you'll get more of it.",
+      "correct": true
+     },
+     {
+      "text": "Not yet. First it has to earn back the $50 million.",
+      "reply": "That sounds careful, and it would take nearly 17 years. Even then, the same money could have brought in more. Compare each year's $3 million with the $5 million given up.",
+      "correct": false
+     }
+    ]
+   },
+   "goal": "You can say when growth makes a company's owners richer, and when it makes them poorer.",
+   "notes": "The bus numbers are invented. 10% is roughly what money costs throughout this course. Proper names: the cost of capital (what the money costs) and return on invested capital (what it earns). Growth adds value only when the second beats the first. His other way to judge growth is how many dollars of new sales each dollar put in brings. For Tesla that was about $1.70 over its whole history and about $3 lately, and he used $5 for the first years because a new factory in Shanghai was already built. Companies that need heavy equipment often get less than $1. He says a company that talks about growth and never says what it will cost is telling half a story.",
+   "clip": {
+    "video_id": "rioTguFIH3U",
+    "start": 2275,
+    "end": 2326,
+    "title": "Chapter/Session 11: Valuing Growth Firms"
+   },
+   "sources": []
+  },
+  {
+   "step": 3,
+   "title": "Tesla at $1,200. What would you have to believe?",
+   "concept_ids": [
+    "concept.narrative_and_numbers",
+    "concept.value_vs_price"
+   ],
+   "opening": [
+    "In November 2021, one Tesla share cost about $1,200. Was it worth that? Prof. Damodaran skipped ahead ten years and asked what success would look like. How much would Tesla sell, and how much of that would it keep?",
+    "Prof. Damodaran's story: the world's biggest carmaker, keeping twice what most carmakers keep. That made a share worth $571. So turn it around. What story would be worth $1,200?"
+   ],
+   "simpler": "A gym pass costs $60 a month. A single visit costs $6. Is the pass worth it? Turn it around: you'd have to go ten times. Last month you went twice. So before you pay, ask yourself whether you believe in ten.",
+   "scene": {
+    "title": "What would Tesla have to do to be worth $1,200?",
+    "controls": [
+     {
+      "type": "slider",
+      "id": "sales",
+      "label": "Tesla's sales in ten years",
+      "min": 200000000000.0,
+      "max": 1000000000000.0,
+      "step": 200000000000.0,
+      "start": 200000000000.0,
+      "fmt": "$big"
+     },
+     {
+      "type": "slider",
+      "id": "keep",
+      "label": "What it keeps from each $100",
+      "min": 8.0,
+      "max": 24.0,
+      "step": 4.0,
+      "start": 8.0,
+      "fmt": "$"
+     }
+    ],
+    "values": [
+     {
+      "id": "worth",
+      "formula": "round(571*sales/1e9*keep/(420*16)/10)*10"
+     },
+     {
+      "id": "sells",
+      "formula": "pick(sales/2e11,1,\"becomes a big carmaker\",2,\"gets as big as Toyota\",3,\"sells a quarter of all cars\",4,\"sells over a third of all cars\",5,\"sells half of all cars\")"
+     },
+     {
+      "id": "keeps",
+      "formula": "pick(keep/4,2,\"most carmakers\",3,\"a typical company\",4,\"the best factories\",5,\"a top household brand\",6,\"a tech giant\")"
+     }
+    ],
+    "view": {
+     "kind": "bars",
+     "items": [
+      {
+       "label": "Your story",
+       "value": "worth",
+       "tone": "violet"
+      },
+      {
+       "label": "The professor's story",
+       "value": "571",
+       "tone": "slate"
+      }
+     ],
+     "fmt": "$",
+     "line": {
+      "value": "1200",
+      "label": "The price: $1,200"
+     },
+     "groups": []
+    },
+    "say": [
+     {
+      "when": "sales>9e11 and keep==24",
+      "text": "Half of all the world's cars, and margins like a tech giant: about {worth|$} a share. **Possible. Is it likely?**"
+     },
+     {
+      "when": "worth>=1200",
+      "text": "$1,200 makes sense **if you believe this**: Tesla {sells|s}, with margins like {keeps|s}."
+     },
+     {
+      "when": "sales==4e11 and keep==16",
+      "text": "This is close to Prof. Damodaran's own story. He got $571 a share, **less than half the price**."
+     },
+     {
+      "text": "If Tesla {sells|s}, with margins like {keeps|s}, a share is worth about **{worth|$}**."
+     }
+    ],
+    "task": {
+     "text": "Find a story that makes a share worth $1,200.",
+     "done": "worth>=1200"
+    }
+   },
+   "question": {
+    "prompt": "An apartment building is for sale at $2 million. Buildings like it sell for about ten times a year's rent. This one takes in $100,000 a year. What does the price ask you to believe?",
+    "choices": [
+     {
+      "text": "That its rent will hold steady.",
+      "reply": "At $100,000 a year, it would be worth about $1 million. The price is double that, so it's counting on something that hasn't happened yet.",
+      "correct": false
+     },
+     {
+      "text": "That its rent will rise by $1 million.",
+      "reply": "That's the gap between the price and what today's rent supports. At ten times the rent, you'd close it with $100,000 more a year.",
+      "correct": false
+     },
+     {
+      "text": "That its rent will double.",
+      "reply": "Right. At ten times the rent, $2 million needs $200,000 a year. Now you know what to go and check: could those apartments really bring in twice as much?",
+      "correct": true
+     }
+    ]
+   },
+   "goal": "You can take a price and work out what you'd have to believe to pay it.",
+   "notes": "His story, November 2021: sales grow from about $45 billion to $420 billion in ten years, and Tesla keeps 16%: $571 a share. The picture is our shortcut, not his model: it scales his $571 by sales times the share kept, and leaves out the extra factories a bigger Tesla needs. It passes $1,200 exactly where his own list does: $600 billion at 24%, $800 billion at 20%, $1 trillion at 16%. His markers: $200 billion is a mass-market carmaker, $400 billion Toyota, $600 billion a quarter of all cars, $1 trillion half ('over a third' is ours). Carmakers keep 8-9%, a typical US company 12%, the best factories 16%, household brands 20%, drug and tech giants 24%. He didn't buy, or bet against it. Proper name: a break-even.",
+   "clip": {
+    "video_id": "rioTguFIH3U",
+    "start": 2504,
+    "end": 2561,
+    "title": "Chapter/Session 11: Valuing Growth Firms"
+   },
+   "sources": []
+  }
+ ],
+ "more": [
+  {
+   "title": "50% growth turns into 33%, and nothing went wrong",
+   "text": "A company's sales go from $10 million to $15 million. That's 50% growth. Next year it adds another $5 million, which is as good a year as the last one. But now it's only 33%. So Prof. Damodaran looks at the dollars a company adds each year, and is wary of the percentage.",
+   "clip": {
+    "video_id": "rioTguFIH3U",
+    "start": 478,
+    "end": 531,
+    "title": "Chapter/Session 11: Valuing Growth Firms"
+   }
+  },
+  {
+   "title": "How long can fast growth last?",
+   "text": "Prof. Damodaran looked back at fast-growing US companies. A typical one kept it up for three to five years. One that lasted ten years outlasted nine in ten of the others. So he usually stops counting on fast growth after ten years. People call him a pessimist for it.",
+   "clip": {
+    "video_id": "rioTguFIH3U",
+    "start": 989,
+    "end": 1034,
+    "title": "Chapter/Session 11: Valuing Growth Firms"
+   }
+  },
+  {
+   "title": "When the professor bought Tesla",
+   "text": "Prof. Damodaran has valued Tesla again and again since 2013, and nearly always found it too expensive. In June 2019, the company was in trouble and its price had almost halved, to $31 billion. He thought it was worth about $35 billion, so he bought. Months later the price had more than tripled, and it was too expensive again.",
+   "clip": {
+    "video_id": "rioTguFIH3U",
+    "start": 1394,
+    "end": 1445,
+    "title": "Chapter/Session 11: Valuing Growth Firms"
+   }
+  },
+  {
+   "title": "Most companies don't earn enough",
+   "text": "Each year Prof. Damodaran checks tens of thousands of companies around the world. Does the money inside them earn more than it could elsewhere? In 2021, 57% of them fell short. It's been more than half every year for over a decade. So when you hear a growth story, ask what the growth will earn.",
+   "clip": {
+    "video_id": "rioTguFIH3U",
+    "start": 2332,
+    "end": 2385,
+    "title": "Chapter/Session 11: Valuing Growth Firms"
+   }
+  }
+ ],
+ "test": [
+  {
+   "prompt": "A software company lost $4 million. Its sales team cost $10 million, and spent four-fifths of its time on customers who start next year. Leave that part out. How did this year's business do?",
+   "choices": [
+    {
+     "text": "It made $4 million.",
+     "reply": "Right. $8 million of the sales team's cost was for next year. Take it out, and a $4 million loss becomes a $4 million profit.",
+     "correct": true
+    },
+    {
+     "text": "It still lost $4 million.",
+     "reply": "That's what the accounts say. But $8 million of the cost was spent on next year's customers, and you're looking at this year's business.",
+     "correct": false
+    },
+    {
+     "text": "It made $6 million.",
+     "reply": "That takes out the whole sales team. A fifth of its time went to this year's customers, so $2 million of the cost has to stay.",
+     "correct": false
+    }
+   ],
+   "step": 1,
+   "his_own": false
+  },
+  {
+   "prompt": "A soda company has $20 million to spare. It could buy a rival that would earn 4% a year on that money. Or it could hand the money to its owners, who can get 10%. What should it do?",
+   "choices": [
+    {
+     "text": "Hand it over, and stay the size it is.",
+     "reply": "Right. The rival would make the company bigger and its owners poorer. Every year they'd have $800,000, when they could have had $2 million.",
+     "correct": true
+    },
+    {
+     "text": "Do half of each, to be on the safe side.",
+     "reply": "It sounds balanced. The half that goes on the rival would still earn 4%, where the owners could have had 10%.",
+     "correct": false
+    },
+    {
+     "text": "Buy the rival. A bigger company is worth more.",
+     "reply": "It would sell more soda, and profit would go up. But $20 million at 4% is $800,000 a year, and the owners could have had $2 million.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "Two bakery chains each raise their profit by $2 million a year. Rye spends $10 million to do it. Oat spends $40 million. The money could earn 10% elsewhere. Whose owners are richer for it?",
+   "choices": [
+    {
+     "text": "Only Oat's. It made the bigger investment.",
+     "reply": "A bigger investment has to earn more to be worth it. Oat's $40 million could have made $4 million a year elsewhere, and it only makes $2 million.",
+     "correct": false
+    },
+    {
+     "text": "Only Rye's",
+     "reply": "Right. Rye's money could have earned $1 million elsewhere and it earns $2 million. Oat's could have earned $4 million, so Oat's owners are $2 million a year behind.",
+     "correct": true
+    },
+    {
+     "text": "Both. Profit grew by the same amount.",
+     "reply": "It did, and that's what both bosses will boast about. Now ask what each chain's money could have earned elsewhere at 10%.",
+     "correct": false
+    }
+   ],
+   "step": 2,
+   "his_own": false
+  },
+  {
+   "prompt": "A scooter company's price only makes sense if most adults in the country ride one every day. \"It's possible,\" says your friend. What's your best reply?",
+   "choices": [
+    {
+     "text": "Then the price is fair, so go ahead.",
+     "reply": "It would be fair if that story were sure to come true. The price shows you what has to happen. You still have to judge the odds.",
+     "correct": false
+    },
+    {
+     "text": "Possible isn't enough. How likely is it?",
+     "reply": "Right. Prof. Damodaran calls \"possible\" a weak word. He thought a $1,200 Tesla was possible too, and he didn't buy it.",
+     "correct": true
+    },
+    {
+     "text": "Then the price is wrong, so stay away.",
+     "reply": "It could turn out right, if the story comes true. Working back from the price tells you what has to happen. Then you ask how likely that is.",
+     "correct": false
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  },
+  {
+   "prompt": "You work out that a company is worth $40 a share. It costs $100. What do you do first?",
+   "choices": [
+    {
+     "text": "Buy it. That many people can't all be wrong.",
+     "reply": "They can. Crowds get carried away. But they might also know something, so find out what story they're paying for before you decide.",
+     "correct": false
+    },
+    {
+     "text": "Bet all your savings that the price will fall.",
+     "reply": "You could be right about it. Prof. Damodaran felt that way about Tesla, and still didn't bet against it. A price can stay too high for longer than you can wait.",
+     "correct": false
+    },
+    {
+     "text": "Find out what buyers at $100 believe that you don't.",
+     "reply": "Right. Prof. Damodaran starts by assuming he's missed something, and goes looking for it. If he finds nothing, he sticks with his own number.",
+     "correct": true
+    }
+   ],
+   "step": 3,
+   "his_own": false
+  }
+ ]
+}
