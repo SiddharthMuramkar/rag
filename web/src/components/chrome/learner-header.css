@@ -10,7 +10,13 @@
   .learner-nav-pill::after {
     content: "";
     position: absolute;
-    inset-block: -6px;
-    inset-inline: -6px;
+    inset-block: -8px;
+    inset-inline: 0;
+  }
+
+  @media (max-width: 459px) {
+    .learner-nav-pill:not([aria-current="page"])::after {
+      inset-inline: -3px;
+    }
   }
 }

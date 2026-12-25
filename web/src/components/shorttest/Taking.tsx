@@ -91,7 +91,7 @@ export function Taking({ room, test }: { room: ShortTest; test: AssessmentAttemp
   const primaryIsReady = last || picked !== undefined;
 
   return (
-    <main id="main-content" tabIndex={-1} className="st-main outline-none">
+    <div className="st-main outline-none">
       <div className="space-y-4">
         <div className="lg-glass-card st-shell flex min-w-0 flex-col gap-5 p-4 sm:p-6">
           <div className="space-y-3.5">
@@ -293,6 +293,6 @@ export function Taking({ room, test }: { room: ShortTest; test: AssessmentAttemp
           <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">{T.calm}</p>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

@@ -14,14 +14,14 @@ import { useStart } from "./useStart";
 /** Calm Liquid Glass loading card shown while the test loads. */
 export function Loading() {
   return (
-    <main id="main-content" tabIndex={-1} className="st-main st-main-solo outline-none" aria-busy="true">
+    <div className="st-main st-main-solo outline-none" aria-busy="true">
       <div className="lg-glass-card flex items-center gap-3 rounded-[20px] p-6">
         <Loader2 aria-hidden="true" className="size-5 shrink-0 animate-spin text-[var(--blue)]" />
         <p role="status" className="text-[15.5px] font-medium text-[var(--ink-2)]">
           {T.loading}
         </p>
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -29,7 +29,7 @@ export function Loading() {
 export function MissingTest() {
   const { title, text } = T.trouble.missing;
   return (
-    <main id="main-content" tabIndex={-1} className="st-main st-main-solo outline-none">
+    <div className="st-main st-main-solo outline-none">
       <div className="lg-glass-card flex flex-col gap-5 rounded-[20px] border border-fin-risk-border/60 bg-fin-risk-bg/35 p-6">
         <div role="alert" className="flex items-start gap-3">
           <AlertCircle aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-fin-risk-ink" />
@@ -48,7 +48,7 @@ export function MissingTest() {
           </Link>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -61,7 +61,7 @@ export function InTheWay({ room }: { room: ShortTest }) {
   const isErrorSurface = trouble === "unreachable" || trouble === "missing";
 
   return (
-    <main id="main-content" tabIndex={-1} className="st-main st-main-solo outline-none">
+    <div className="st-main st-main-solo outline-none">
       <div
         className={cn(
           "lg-glass-card pl-in flex flex-col gap-5 rounded-[20px] p-6",
@@ -140,6 +140,6 @@ export function InTheWay({ room }: { room: ShortTest }) {
           </p>
         ) : null}
       </div>
-    </main>
+    </div>
   );
 }

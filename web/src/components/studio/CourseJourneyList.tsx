@@ -138,7 +138,7 @@ const PILL_CLASS =
   "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11.5px] font-medium leading-[1.3]";
 
 const LESSON_ROW_CLASS =
-  "flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[12px] px-3 py-2.5 text-left text-[14px] leading-snug sm:flex-nowrap";
+  "flex min-h-[44px] w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[12px] px-3 py-2.5 text-left text-[14px] leading-snug sm:flex-nowrap";
 
 const CATALOG_LESSON_BY_ID: ReadonlyMap<string, CourseOutlineLesson> = new Map(
   COURSE_CATALOG.flatMap((course) => course.lessons.map((lesson) => [lesson.id, lesson])),
@@ -942,7 +942,7 @@ function JourneyLessonItem({
                         <LessonLink
                           href={lesson.previousHref}
                           tabIndex={tabIndex}
-                          className="lg-btn-glass inline-flex h-7 items-center gap-1.5 px-3 text-[12px] font-medium"
+                          className="lg-btn-glass relative inline-flex h-8 items-center gap-1.5 px-3 text-[12px] font-medium after:absolute after:-inset-y-[8px] after:inset-x-0 after:content-['']"
                         >
                           <span>{LESSONS.goThere}</span>
                         </LessonLink>
@@ -953,7 +953,7 @@ function JourneyLessonItem({
                           tabIndex={tabIndex}
                           disabled={unlockPending}
                           onClick={onUnlockAll}
-                          className="lg-btn-glass inline-flex h-7 items-center gap-1.5 px-3 text-[12px] font-medium"
+                          className="lg-btn-glass relative inline-flex h-8 items-center gap-1.5 px-3 text-[12px] font-medium after:absolute after:-inset-y-[8px] after:inset-x-0 after:content-['']"
                         >
                           <LockOpen aria-hidden="true" className="size-3" />
                           <span>{JOURNEY_COPY.unlockAllLabel}</span>
@@ -996,7 +996,7 @@ function JourneyLessonItem({
             <Link
               href={testHref(lesson.inProgressAssessmentId!)}
               tabIndex={tabIndex}
-              className="lg-btn-glass inline-flex h-7 items-center gap-1.5 px-3 text-[12px] font-medium text-[var(--blue)]"
+              className="lg-btn-glass relative inline-flex h-8 items-center gap-1.5 px-3 text-[12px] font-medium text-[var(--blue)] after:absolute after:-inset-y-[8px] after:inset-x-0 after:content-['']"
             >
               <FileCheck2 aria-hidden="true" className="size-3.5" />
               <span>{LESSON_ROW.finishTest}</span>
@@ -1323,7 +1323,7 @@ function CourseCard({
           aria-expanded={open}
           aria-controls={panelId}
           onClick={onToggle}
-          className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-[13px] font-medium text-[var(--ink-2)] transition-colors duration-150 hover:bg-[var(--fill-soft)] hover:text-[var(--ink)] motion-reduce:transition-none sm:px-5"
+          className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-[13px] font-medium text-[var(--ink-2)] transition-colors duration-150 hover:bg-[var(--fill-soft)] hover:text-[var(--ink)] motion-reduce:transition-none sm:px-5"
         >
           <span className="inline-flex items-center gap-2">
             <span className="sr-only" data-course-content="">
@@ -1388,7 +1388,7 @@ function CourseCard({
                                 tabIndex={open ? undefined : -1}
                                 disabled={unlockPending}
                                 onClick={onUnlockAll}
-                                className="lg-btn-glass inline-flex h-7 shrink-0 items-center gap-1.5 px-3 text-[12px] font-medium"
+                                className="lg-btn-glass relative inline-flex h-8 shrink-0 items-center gap-1.5 px-3 text-[12px] font-medium after:absolute after:-inset-y-[8px] after:inset-x-0 after:content-['']"
                               >
                                 <LockOpen aria-hidden="true" className="size-3" />
                                 <span>{JOURNEY_COPY.unlockAllLabel}</span>
@@ -1527,7 +1527,7 @@ export function CourseJourneyList({
                     type="button"
                     disabled={unlockPending}
                     onClick={onUnlockAll}
-                    className="lg-btn-glass inline-flex h-8 shrink-0 items-center gap-1.5 px-3.5 text-[12.5px] font-medium text-[var(--ink)]"
+                    className="lg-btn-glass relative inline-flex h-8 shrink-0 items-center gap-1.5 px-3.5 text-[12.5px] font-medium text-[var(--ink)] after:absolute after:-inset-y-[8px] after:inset-x-0 after:content-['']"
                   >
                     <LockOpen aria-hidden="true" className="size-3.5" />
                     <span>{JOURNEY_COPY.unlockAllLabel}</span>

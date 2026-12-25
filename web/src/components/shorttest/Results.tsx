@@ -528,9 +528,7 @@ export function Results({ result }: { result: AssessmentResultView }) {
   const missedSteps = uniqueMissedSteps(result.questions, missedSummary.start);
 
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
+    <div
       data-testid="test-result"
       className="mx-auto w-full max-w-[780px] flex-1 space-y-6 px-4 py-8 outline-none sm:px-6 sm:py-10"
     >
@@ -612,6 +610,6 @@ export function Results({ result }: { result: AssessmentResultView }) {
           </div>
         </section>
       ) : null}
-    </main>
+    </div>
   );
 }

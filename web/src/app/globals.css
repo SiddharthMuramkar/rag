@@ -2219,7 +2219,7 @@ html[data-theme="dark"],
 /* Phone touch targets: the public header's compact controls and icon buttons get a 44px hit area (invisible, ::after) without changing how they look. */
 @media (max-width: 899px) {
   header :is(.lg-btn-icon, .theme-toggle):not(.account-button),
-  header > div > a[href="/"],
+  header a[href="/"],
   .lg-btn-icon:not(.account-button) {
     position: relative;
   }
@@ -2228,13 +2228,13 @@ html[data-theme="dark"],
   .lg-btn-icon:not(.account-button):not([class*="h-11"])::after {
     content: "";
     position: absolute;
-    inset: -6px;
+    inset: -5px;
     border-radius: inherit;
   }
 
-  header > div > a[href="/"]::after {
+  header a[href="/"]::after {
     content: "";
     position: absolute;
-    inset: -6px 0;
+    inset: -8px 0;
   }
 }

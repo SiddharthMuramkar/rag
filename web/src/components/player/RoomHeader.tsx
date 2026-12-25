@@ -382,7 +382,7 @@ export function RoomHeader({
         <Link
           href={back.href}
           aria-label={back.label}
-          className="lg-btn-ghost lg-pill relative h-8 min-w-[40px] shrink-0 gap-1.5 px-2 text-[13px] font-medium after:absolute after:-inset-x-[2px] after:-inset-y-[8px] after:content-[''] sm:min-w-0 sm:px-2.5 sm:after:inset-x-0"
+          className="lg-btn-ghost lg-pill relative h-8 min-w-[40px] shrink-0 gap-1.5 px-2 text-[13px] font-medium after:absolute after:-inset-x-[4px] after:-inset-y-[8px] after:content-[''] sm:min-w-0 sm:px-2.5 sm:after:inset-x-0"
         >
           <ArrowLeftIcon className="h-3.5 w-3.5 shrink-0" />
           <span className="hidden sm:inline">{back.text}</span>
@@ -402,7 +402,7 @@ export function RoomHeader({
               onClick={handleToggleSyllabus}
               onKeyDown={handleBreadcrumbKeyDown}
               className={cx(
-                "lg-glass-pill lg-pill relative inline-flex h-8 min-w-0 max-w-full cursor-pointer items-center gap-1.5 px-2.5 text-left text-[13px] tracking-[-0.01em] text-[var(--ink)] transition-[background-color,transform] duration-150 after:absolute after:-inset-y-[6px] after:inset-x-0 after:content-[''] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 sm:px-3",
+                "lg-glass-pill lg-pill relative inline-flex h-8 min-w-0 max-w-full cursor-pointer items-center gap-1.5 px-2.5 text-left text-[13px] tracking-[-0.01em] text-[var(--ink)] transition-[background-color,transform] duration-150 after:absolute after:-inset-y-[8px] after:inset-x-0 after:content-[''] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 sm:px-3",
                 isSyllabusOpen && "ring-1 ring-[var(--line-strong)]",
               )}
             >

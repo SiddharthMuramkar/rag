@@ -29,7 +29,7 @@ export function SiteFooter() {
               <Link
                 href="/"
                 aria-label={BRAND.homeLabel}
-                className="inline-flex min-h-[28px] w-fit items-center rounded-full"
+                className="inline-flex min-h-[28px] max-[899px]:min-h-11 w-fit items-center rounded-full"
               >
                 <DiversifiedLogo compact />
               </Link>
@@ -142,7 +142,7 @@ export function SiteFooter() {
                   </Link>
                   <Link
                     href="/terms"
-                    className="inline-flex min-h-[26px] max-[899px]:min-h-11 items-center transition-colors hover:text-[var(--ink)]"
+                    className="inline-flex min-h-[26px] max-[899px]:min-h-11 max-[899px]:min-w-11 max-[899px]:justify-center items-center transition-colors hover:text-[var(--ink)]"
                   >
                     {FOOTER.terms}
                   </Link>

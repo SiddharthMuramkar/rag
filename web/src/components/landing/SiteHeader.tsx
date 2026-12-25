@@ -348,7 +348,7 @@ export function SiteHeader({ at, activeNav }: SiteHeaderProps = {}) {
               href="/"
               aria-label={BRAND.homeLabel}
               onClick={closeMenu}
-              className="inline-flex shrink-0 items-center rounded-full py-1"
+              className="inline-flex min-h-[44px] shrink-0 items-center rounded-full py-1"
             >
               <DiversifiedLogo compact />
             </Link>
@@ -376,7 +376,7 @@ export function SiteHeader({ at, activeNav }: SiteHeaderProps = {}) {
               })}
             </nav>
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2.5">
               {isSignedIn ? (
                 <AuthOrThemeSlot
                   variant="header"
@@ -454,7 +454,7 @@ export function SiteHeader({ at, activeNav }: SiteHeaderProps = {}) {
                   href="/"
                   aria-label={BRAND.homeLabel}
                   onClick={closeMenu}
-                  className="inline-flex shrink-0 items-center rounded-full py-1"
+                  className="inline-flex min-h-[44px] shrink-0 items-center rounded-full py-1"
                 >
                   <DiversifiedLogo compact />
                 </Link>

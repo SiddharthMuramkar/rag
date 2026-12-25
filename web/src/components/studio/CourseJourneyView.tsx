@@ -460,7 +460,7 @@ export function CourseJourneyView() {
                     type="button"
                     disabled={openAllBusy}
                     onClick={toggleOpenAll}
-                    className="lg-btn-glass relative h-7 px-2.5 text-[11.5px] font-medium before:absolute before:-inset-y-2 before:inset-x-0"
+                    className="lg-btn-glass relative h-7 px-2.5 text-[11.5px] font-medium after:absolute after:-inset-y-[9px] after:inset-x-0 after:content-['']"
                   >
                     Guided order
                   </button>
@@ -690,7 +690,7 @@ export function CourseJourneyView() {
                       setCourseFilter(option.id);
                     }}
                     className={cn(
-                      "relative inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-[background,border-color,color,box-shadow] duration-150 before:absolute before:-inset-y-1.5 before:inset-x-0 motion-reduce:transition-none",
+                      "relative inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-[background,border-color,color,box-shadow] duration-150 after:absolute after:-inset-y-[6px] after:inset-x-0 after:content-[''] motion-reduce:transition-none",
                       active
                         ? "lg-glass-segment-active text-[var(--ink)]"
                         : "border border-transparent text-[var(--muted)] hover:text-[var(--ink)]",

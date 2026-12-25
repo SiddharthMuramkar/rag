@@ -58,18 +58,20 @@ export function Frame({ lesson, title = T.title, sessionTitle = null, returnTo, 
         </div>
       </header>
 
-      {sessionTitle ? (
-        <div className="st-heading-wrap">
-          <h1 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.025em] text-[var(--ink)] sm:text-[32px]">
-            {TEST_COPY.headingPrefix}
-            <span data-course-content="">{sessionTitle}</span>
-          </h1>
-        </div>
-      ) : (
-        <h1 className="sr-only">{title}</h1>
-      )}
+      <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+        {sessionTitle ? (
+          <div className="st-heading-wrap">
+            <h1 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.025em] text-[var(--ink)] sm:text-[32px]">
+              {TEST_COPY.headingPrefix}
+              <span data-course-content="">{sessionTitle}</span>
+            </h1>
+          </div>
+        ) : (
+          <h1 className="sr-only">{title}</h1>
+        )}
 
-      {children}
+        {children}
+      </main>
     </div>
   );
 }

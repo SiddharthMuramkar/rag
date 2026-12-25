@@ -154,23 +154,6 @@ export function DecisionBriefTimeline({
                 ) : null}
               </div>
 
-              {row.evidencePills.length > 0 ? (
-                <ul className="flex flex-wrap gap-2">
-                  {row.evidencePills.map((pill) => (
-                    <li
-                      key={`${row.key}-${pill.label}`}
-                      data-course-content=""
-                      className="inline-flex items-center gap-1.5 rounded-[10px] border border-[var(--rule)] bg-[var(--paper)] px-2.5 py-1 text-[13px]"
-                    >
-                      <span className="text-[var(--ink-2)]">{pill.label}</span>
-                      <strong className="font-mono font-semibold text-[var(--ink)]">
-                        {pill.value}
-                      </strong>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-
               {row.falsifier.length > 0 ? (
                 <div className="rounded-[12px] border border-[var(--rule)] bg-[var(--paper)]/70 px-3.5 py-2.5">
                   <p className="text-[12px] font-medium text-[var(--ink-2)]">
