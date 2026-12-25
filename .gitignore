@@ -20,6 +20,9 @@ data/*.db*
 # editor
 .vscode/
 
+# worktrees
+.claude/worktrees/
+
 # web app (Next.js + pnpm + Playwright)
 web/node_modules/
 web/.next/

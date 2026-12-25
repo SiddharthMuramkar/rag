@@ -15,6 +15,7 @@
 4. **Heavy verification**: Always run full verification through `./scripts/verify.sh` (automatically serialized via `lockf`/`flock` with zero live API spend).
 5. **Anti-requirements**: No streaks, badges, points, leaderboards, or countdown timers anywhere. No silent fallbacks, implicit `OPENAI_API_KEY` sniffing, or placeholder `foo`/`bar` data.
 6. **Reporting**: When reporting to me: be extremely concise. Sacrifice grammar for the sake of concision.
+7. **Worktrees**: Place every git worktree at `.claude/worktrees/<name>` inside the repo root (`.claude/worktrees/` is gitignored).
 
 ## Agent skills
 
