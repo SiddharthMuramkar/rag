@@ -1,11 +1,23 @@
-import { act, configure, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COURSE_QUESTIONS } from "@/copy/courses";
+import { LESSON_STATUS_LABELS, TEST_LABELS } from "@/copy/glass/labels";
+import { JOURNEY_COPY, LESSON_ROW, opensAfter } from "@/copy/glass/lessons";
 import { LAB_TITLES, LESSONS } from "@/copy/lessons";
-import { COURSE_CATALOG } from "@/lib/curriculum/courseCatalog";
-import { lessonHref } from "@/lib/links";
+import {
+  CourseJourneyList,
+  buildJourneyCourses,
+  buildJourneyCoursesFromProgress,
+  isCourseInProgress,
+} from "@/components/studio/CourseJourneyList";
+import type { CurriculumOverviewResponse } from "@/generated/api";
+import { COURSE_CATALOG, COURSE_TRACK_GROUPS, testHref } from "@/lib/curriculum/courseCatalog";
+import { PRACTICE_LABS, labHref } from "@/lib/curriculum/practiceLabs";
 import { forgetProgress } from "@/lib/keptProgress";
-import { LESSON_ORDER } from "@/lib/progress";
+import { EMPTY, storeKey } from "@/lib/lessonMemory";
+import { lessonHref } from "@/lib/links";
+import { LESSON_ORDER, readProgress } from "@/lib/progress";
+import { assertNoJargon } from "@/test/assertNoJargon";
 import { fakeBackend, firstLessons, lessonAt, type Learner } from "@/test/learner";
 import { renderSignedIn } from "@/test/signedIn";
 import { LessonsPage } from "./LessonsPage";
@@ -33,6 +45,12 @@ async function open(learner: Learner = {}) {
   return { backend, ...page };
 }
 
+async function fetchCurriculum(learner: Learner = {}): Promise<CurriculumOverviewResponse> {
+  fakeBackend(learner);
+  const response = await fetch("/api/bff/api/curriculum");
+  return (await response.json()) as CurriculumOverviewResponse;
+}
+
 beforeEach(() => {
   window.localStorage.clear();
   forgetProgress();
@@ -48,7 +66,14 @@ describe("the seven courses", () => {
     const { container } = await open({ openAll: true });
     expect(container.querySelectorAll("a.row")).toHaveLength(LESSON_ORDER.length + 2);
     expect(screen.getByText(LAB_TITLES["lab.1_1"]).closest("a")).toHaveAttribute("href", "/learn/lab/lab.1_1");
-    COURSE_CATALOG.forEach((c, n) => expect(course(n)).toHaveTextContent(COURSE_QUESTIONS[c.slug]));
+    COURSE_CATALOG.forEach((c, n) => {
+      expect(course(n)).toHaveTextContent(COURSE_QUESTIONS[c.slug]);
+      expect(course(n)).toHaveClass("lg-glass-card");
+    });
+    for (const group of COURSE_TRACK_GROUPS) {
+      expect(container).toHaveTextContent(group.label);
+    }
+    assertNoJargon(container);
   });
 
   it("opens the course someone is in, folds the rest, and says how far they are in each", async () => {
@@ -166,5 +191,135 @@ describe("finding a lesson", () => {
     fireEvent.keyDown(box(), { key: "Escape" });
     expect(box()).toHaveValue("");
     expect(course(0)).toBeInTheDocument();
+  });
+});
+
+describe("CourseJourneyList", () => {
+  it("renders all 7 Liquid Glass course cards, 3 track groups, plain titles, 3-step & short-test indicators, and inline optional labs", async () => {
+    const data = await fetchCurriculum({
+      finished: firstLessons(2),
+      begun: { [lessonAt(2)]: 2 },
+      halfTest: { lesson: lessonAt(1), test: "asmt.42" },
+    });
+    // Include a disabled stub lab to prove disabled labs never leak into the UI.
+    data.tracks[1].labs.push({
+      lab_id: "lab.2_1",
+      track_id: "track.2_statistics",
+      class_number: 2,
+      after_session_id: COURSE_CATALOG[1].lessons[0].id,
+      title: "Unpublished lab",
+      summary: "Should stay hidden",
+      enabled: false,
+      unlocked: false,
+      completed: false,
+      locked_reason: null,
+    });
+
+    const courses = buildJourneyCourses(data);
+    expect(courses).toHaveLength(7);
+    expect(courses.reduce((sum, c) => sum + c.totalCount, 0)).toBe(LESSON_ORDER.length);
+    expect(courses.reduce((sum, c) => sum + c.testCount, 0)).toBe(LESSON_ORDER.length);
+    expect(isCourseInProgress(courses[0])).toBe(true);
+    expect(courses[1].locked).toBe(true);
+    expect(courses[1].labs).toHaveLength(0);
+
+    const onUnlockAll = vi.fn();
+    const { container } = render(
+      <CourseJourneyList
+        courses={courses}
+        recommendedSessionId={lessonAt(2)}
+        unlockAll={false}
+        onUnlockAll={onUnlockAll}
+      />,
+    );
+
+    // 7 Liquid Glass cards and 3 track group headers.
+    expect(container.querySelectorAll("li.lg-glass-card")).toHaveLength(7);
+    for (const group of COURSE_TRACK_GROUPS) {
+      expect(container).toHaveTextContent(group.label);
+    }
+
+    // Course 1 expanded by default with progressbar and plain lesson titles.
+    const firstCard = screen.getByTestId(`journey-course-${COURSE_CATALOG[0].slug}`);
+    expect(within(firstCard).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
+    expect(screen.getByTestId(`journey-toggle-${COURSE_CATALOG[0].slug}`)).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByTestId(`journey-toggle-${COURSE_CATALOG[1].slug}`)).toHaveAttribute("aria-expanded", "false");
+
+    // Lesson 1: done, plain title, 3 steps filled, short test pill.
+    const doneRow = screen.getByTestId(`journey-lesson-${lessonAt(0)}`);
+    expect(doneRow).toHaveAttribute("data-state", "completed");
+    expect(doneRow).toHaveTextContent(titleOf(lessonAt(0)));
+    expect(doneRow).toHaveTextContent(LESSON_STATUS_LABELS.done);
+    expect(doneRow).toHaveTextContent(TEST_LABELS.shortTest);
+    expect(doneRow.querySelector("[data-steps]")).toHaveAttribute("data-steps", "3");
+
+    // Lesson 2: done + in-progress short test link.
+    const halfTestRow = screen.getByTestId(`journey-lesson-${lessonAt(1)}`);
+    expect(within(halfTestRow).getByRole("link", { name: LESSON_ROW.finishTest })).toHaveAttribute("href", testHref("asmt.42"));
+
+    // Lesson 3: in progress at step 2 of 3 + Up next.
+    const activeRow = screen.getByTestId(`journey-lesson-${lessonAt(2)}`);
+    expect(activeRow).toHaveAttribute("data-state", "in_progress");
+    expect(activeRow).toHaveTextContent("In progress · Step 2 of 3");
+    expect(activeRow).toHaveTextContent(LESSON_STATUS_LABELS.next);
+    expect(activeRow.querySelector("[data-steps]")).toHaveAttribute("data-steps", "2");
+
+    // Lesson 4: locked preview expands with plain prerequisite message & unlock-all action.
+    const lockedRow = screen.getByTestId(`journey-lesson-${lessonAt(3)}`);
+    expect(lockedRow).toHaveAttribute("data-state", "locked");
+    const lockedButton = within(lockedRow).getByRole("button");
+    fireEvent.click(lockedButton);
+    expect(lockedRow).toHaveTextContent(opensAfter(titleOf(lessonAt(2))));
+    expect(within(lockedRow).getByRole("link", { name: LESSONS.goThere })).toHaveAttribute("href", lessonHref(lessonAt(2)));
+    fireEvent.click(within(lockedRow).getByRole("button", { name: JOURNEY_COPY.unlockAllLabel }));
+    expect(onUnlockAll).toHaveBeenCalledTimes(1);
+
+    // Optional practice labs appear inline after their anchor lesson, labeled Optional lab, never blocking.
+    for (const lab of PRACTICE_LABS) {
+      const labItem = screen.getByTestId(`journey-lab-${lab.id}`);
+      expect(labItem).toHaveAttribute("data-optional", "true");
+      expect(labItem).toHaveAttribute("data-gate", "false");
+      expect(labItem).toHaveTextContent(LAB_TITLES[lab.id]);
+      expect(labItem).toHaveTextContent(JOURNEY_COPY.optionalLabBadge);
+      expect(labItem.previousElementSibling).toHaveAttribute("data-testid", `journey-lesson-${lab.after}`);
+    }
+    expect(screen.queryByTestId("journey-lab-lab.2_1")).toBeNull();
+
+    // Expand/collapse toggle works cleanly.
+    fireEvent.click(screen.getByTestId(`journey-toggle-${COURSE_CATALOG[1].slug}`));
+    expect(screen.getByTestId(`journey-toggle-${COURSE_CATALOG[1].slug}`)).toHaveAttribute("aria-expanded", "true");
+
+    assertNoJargon(container);
+  });
+
+  it("merges local lessonMemory step progress and opens optional labs once their anchor lesson finishes", async () => {
+    const anchorCount = LESSON_ORDER.indexOf(PRACTICE_LABS[0].after) + 1;
+    const nextLesson = lessonAt(anchorCount);
+    const data = await fetchCurriculum({ finished: firstLessons(anchorCount) });
+    const progress = readProgress(data);
+    // Simulate a learner who reached step 3 locally on the next lesson before backend sync.
+    window.localStorage.setItem(storeKey(nextLesson), JSON.stringify({ ...EMPTY, place: 3, furthest: 3 }));
+
+    const courses = buildJourneyCoursesFromProgress(progress);
+    const { container } = render(
+      <CourseJourneyList
+        courses={courses}
+        recommendedSessionId={nextLesson}
+        unlockAll={false}
+        progressSteps={progress.steps}
+      />,
+    );
+
+    const localStepRow = screen.getByTestId(`journey-lesson-${nextLesson}`);
+    expect(localStepRow).toHaveAttribute("data-state", "in_progress");
+    expect(localStepRow).toHaveTextContent("In progress · Step 3 of 3");
+    expect(localStepRow.querySelector("[data-steps]")).toHaveAttribute("data-steps", "3");
+
+    // Anchor lesson for lab.1_1 is finished, so lab.1_1 is open and links cleanly.
+    const openLab = screen.getByTestId("journey-lab-lab.1_1");
+    expect(openLab).toHaveAttribute("data-locked", "false");
+    expect(within(openLab).getByRole("link")).toHaveAttribute("href", labHref("lab.1_1"));
+
+    assertNoJargon(container);
   });
 });
