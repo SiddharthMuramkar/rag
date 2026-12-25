@@ -338,16 +338,6 @@ export function RoomHeader({
     });
   }, [busy, hasPages, loadStepPopover]);
 
-  const handleDirectStep = useCallback(
-    (place: Place) => {
-      if (busy) return;
-      setStepOpen(false);
-      setSyllabusOpenState(false);
-      onGo(place);
-    },
-    [busy, onGo],
-  );
-
   const handleAccountOpenChange = useCallback((open: boolean) => {
     if (!open) return;
     setStepOpen(false);
@@ -392,7 +382,7 @@ export function RoomHeader({
         <Link
           href={back.href}
           aria-label={back.label}
-          className="lg-btn-ghost lg-pill relative h-8 min-w-[40px] shrink-0 gap-1.5 px-2 text-[13px] font-medium after:absolute after:-inset-x-[2px] after:-inset-y-[6px] after:content-[''] sm:min-w-0 sm:px-2.5 sm:after:inset-x-0"
+          className="lg-btn-ghost lg-pill relative h-8 min-w-[40px] shrink-0 gap-1.5 px-2 text-[13px] font-medium after:absolute after:-inset-x-[2px] after:-inset-y-[8px] after:content-[''] sm:min-w-0 sm:px-2.5 sm:after:inset-x-0"
         >
           <ArrowLeftIcon className="h-3.5 w-3.5 shrink-0" />
           <span className="hidden sm:inline">{back.text}</span>
@@ -473,22 +463,13 @@ export function RoomHeader({
         {hasPages ? (
           <>
             <div className="hidden shrink-0 items-center md:flex">
-              <nav className="pl-steps flex items-center" aria-label={pagesLabel}>
+              {/* Look only: the "Steps in this lesson" pill is the one control for moving between steps. */}
+              <div className="pl-steps flex items-center" aria-hidden="true">
                 {pages.map((page) => {
                   const isCurrent = at === page.place;
                   return (
-                    <button
-                      key={page.place}
-                      type="button"
-                      aria-label={page.label}
-                      aria-current={isCurrent ? "step" : undefined}
-                      data-done={page.done}
-                      disabled={Boolean(page.disabled || busy)}
-                      onClick={() => handleDirectStep(page.place)}
-                      className="relative grid h-5 w-11 cursor-pointer place-items-center after:absolute after:-inset-y-3 after:inset-x-0 after:content-[''] disabled:cursor-not-allowed disabled:opacity-45"
-                    >
+                    <span key={page.place} data-done={page.done} className="grid h-5 w-11 place-items-center">
                       <i
-                        aria-hidden="true"
                         className={cx(
                           "block h-[5px] w-[30px] rounded-full transition-colors duration-200",
                           isCurrent
@@ -498,10 +479,10 @@ export function RoomHeader({
                               : "bg-[var(--line)]",
                         )}
                       />
-                    </button>
+                    </span>
                   );
                 })}
-              </nav>
+              </div>
             </div>
 
             <button
@@ -516,7 +497,7 @@ export function RoomHeader({
               onClick={handleToggleStepPopover}
               onKeyDown={handleStepTriggerKeyDown}
               className={cx(
-                "lg-btn-glass lg-pill relative h-8 shrink-0 gap-1.5 px-2.5 text-[12.5px] font-medium tabular-nums text-[var(--ink-2)] hover:text-[var(--ink)] after:absolute after:-inset-y-[6px] after:inset-x-0 after:content-[''] motion-reduce:transition-none sm:px-3",
+                "lg-btn-glass lg-pill relative h-8 shrink-0 gap-1.5 px-2.5 text-[12.5px] font-medium tabular-nums text-[var(--ink-2)] hover:text-[var(--ink)] after:absolute after:-inset-y-[8px] after:inset-x-0 after:content-[''] motion-reduce:transition-none sm:px-3",
                 isStepOpen && "text-[var(--ink)] ring-1 ring-[var(--line-strong)]",
               )}
             >

@@ -117,13 +117,13 @@ describe("RoomHeader & StudioHeader", () => {
     expect(breadcrumb).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("heading", { level: 1 })).toContainElement(breadcrumb);
 
-    const stepNav = screen.getByRole("navigation", { name: PLAYER.steps });
-    const navButtons = within(stepNav).getAllByRole("button");
-    expect(navButtons).toHaveLength(3);
-    expect(navButtons[0]).toHaveAttribute("data-done", "true");
-    expect(navButtons[1]).toHaveAttribute("aria-current", "step");
-    fireEvent.click(navButtons[2]);
-    expect(onGo).toHaveBeenCalledWith(3);
+    // The three bars are a look only: one pill is the control for moving between steps.
+    expect(screen.queryByRole("navigation", { name: PLAYER.steps })).not.toBeInTheDocument();
+    const bars = container.querySelectorAll(".pl-steps > span");
+    expect(bars).toHaveLength(3);
+    expect(bars[0]).toHaveAttribute("data-done", "true");
+    expect(container.querySelector(".pl-steps")).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelectorAll(".pl-steps button")).toHaveLength(0);
 
     const stepPill = screen.getByTestId("step-pill");
     expect(stepPill.className).toContain("lg-pill");
@@ -303,11 +303,8 @@ describe("RoomHeader & StudioHeader", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Costco2025");
     expect(screen.getByTestId("practice-header-year")).toHaveTextContent("2025");
 
-    // Four-page practices show "Step 4 of 4" on step 4 and keep 4 buttons in the step nav.
-    const navButtons = within(screen.getByRole("navigation", { name: LABS.steps })).getAllByRole(
-      "button",
-    );
-    expect(navButtons).toHaveLength(4);
+    // Four-page practices show "Step 4 of 4" on step 4 and draw 4 bars (a look only).
+    expect(container.querySelectorAll(".pl-steps > span")).toHaveLength(4);
     expect(screen.getByTestId("step-pill")).toHaveTextContent("Step 4 of 4");
 
     // Signed-out slot shows Sign in link.

@@ -101,7 +101,7 @@ export function AskBar({ room, step, ready, onNext }: AskBarProps) {
       onClick={() => {
         if (!busy) room.ask(kind);
       }}
-      className="lg-btn-glass lg-pill relative inline-flex min-h-[38px] max-w-full shrink-0 items-center justify-center rounded-full px-3.5 text-[13px] font-medium whitespace-nowrap text-[var(--ink-2)] aria-[disabled=false]:hover:text-[var(--ink)] after:absolute after:-inset-y-[3px] after:inset-x-0 after:content-[''] motion-reduce:transition-none"
+      className="lg-btn-glass lg-pill relative inline-flex min-h-[38px] max-w-full shrink-0 items-center justify-center rounded-full px-3.5 text-[13px] font-medium whitespace-nowrap text-[var(--ink-2)] aria-[disabled=false]:hover:text-[var(--ink)] after:absolute after:-inset-y-[5px] after:inset-x-0 after:content-[''] motion-reduce:transition-none"
     >
       <span className="hidden sm:inline" aria-hidden="true">
         {long}
@@ -129,7 +129,7 @@ export function AskBar({ room, step, ready, onNext }: AskBarProps) {
             onClick={() => onNext(row.current!)}
             className={[
               ready ? "lg-btn-primary" : "lg-btn-glass text-[var(--blue-deep)]",
-              "relative inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-[13.5px] font-semibold whitespace-nowrap after:absolute after:-inset-y-[3px] after:inset-x-0 after:content-[''] motion-reduce:transition-none",
+              "relative inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-[13.5px] font-semibold whitespace-nowrap after:absolute after:-inset-y-[5px] after:inset-x-0 after:content-[''] motion-reduce:transition-none",
             ].join(" ")}
           >
             <span>{PLAYER.next}</span>

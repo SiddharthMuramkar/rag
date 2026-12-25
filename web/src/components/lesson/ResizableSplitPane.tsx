@@ -257,7 +257,7 @@ export function ResizableSplitPane({
         }}
         onKeyDown={handleKeyDown}
         className={cx(
-          "group relative hidden w-[var(--pane-gap)] shrink-0 cursor-col-resize select-none items-center justify-center before:absolute before:inset-y-0 before:-inset-x-2 before:content-[''] focus-visible:outline-none",
+          "group relative hidden w-[var(--pane-gap)] shrink-0 cursor-col-resize select-none items-center justify-center before:absolute before:inset-y-0 before:-inset-x-2 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]",
           hideHandleDesktop ? "min-[900px]:hidden" : "min-[900px]:flex",
         )}
       >

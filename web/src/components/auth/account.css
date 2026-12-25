@@ -26,28 +26,28 @@
   button.account-button-sm::after {
     content: "";
     position: absolute;
-    inset: -7px;
+    inset: -8px;
     border-radius: 9999px;
   }
 
   button.account-button-md::after {
     content: "";
     position: absolute;
-    inset: -4px;
+    inset: -5px;
     border-radius: 9999px;
   }
 
   .account-tap-round::after {
     content: "";
     position: absolute;
-    inset: -6px;
+    inset: -7px;
     border-radius: 9999px;
   }
 
   .account-tap-pill::after {
     content: "";
     position: absolute;
-    inset: -6px 0;
+    inset: -8px 0;
     border-radius: 9999px;
   }
 
@@ -67,7 +67,7 @@
   .account-light-orb::after {
     content: "";
     position: absolute;
-    inset: -4px;
+    inset: -5px;
     border-radius: 9999px;
   }
 

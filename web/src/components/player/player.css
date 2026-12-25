@@ -172,7 +172,8 @@
     }
 
     .pl-room[data-step="4"]:not([data-clip="true"]) .pl-picture {
-      display: none;
+      /* Important: this sheet sits in a lower cascade layer than the Tailwind flex on the pane. */
+      display: none !important;
     }
 
     .pl-room[data-step="4"] .pl-title {
