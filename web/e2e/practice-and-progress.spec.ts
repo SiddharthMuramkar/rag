@@ -5,8 +5,9 @@
 import { DatabaseSync } from "node:sqlite";
 
 import { OFFLINE_MOCK_USER } from "../src/lib/auth/config";
+import { JOURNEY_COPY } from "../src/copy/glass/lessons";
+import { PROGRESS_COPY } from "../src/copy/glass/progress";
 import { LAB_TITLES, LESSONS } from "../src/copy/lessons";
-import { PROGRESS } from "../src/copy/progress";
 import { expect, resetLearner, test, URLS } from "./fixtures";
 import { expectNoJargon, expectQuietHeader } from "./helpers/chrome";
 import { requireEnv } from "./support/env";
@@ -107,15 +108,16 @@ test.describe("the practice labs outside their own pages", () => {
     });
 
     await signedInPage.goto("/progress");
-    const decided = signedInPage.locator(".so-far li");
-    await expect(signedInPage.getByRole("heading", { name: PROGRESS.decided })).toBeVisible();
+    const briefs = signedInPage.getByTestId("progress-decision-briefs");
+    const decided = briefs.getByTestId("decision-brief-card");
+    await expect(briefs.getByRole("heading", { name: PROGRESS_COPY.briefsHeading })).toBeVisible();
     await expect(decided).toHaveCount(2);
     await expect(decided.nth(0)).toContainText(/You looked at Costco.* and decided it's safe to lend to, and you'd keep an eye on it\./);
     await expect(decided.nth(0)).toContainText("Operating margin falling below 2.5% for two straight quarters.");
     await expect(decided.nth(1)).toContainText(/You looked at Costco.* and decided its profit is backed by real cash\./);
     await expect(decided.nth(1).getByRole("link")).toHaveAttribute("href", /^\/learn\/lab\/lab\.1_1/);
     // No evidence figures, dates or codes come with them.
-    expect(await signedInPage.locator(".so-far").innerText()).not.toMatch(/28\.4x|\$11\.3B|202[56]|COST|NVDA/);
+    expect(await briefs.innerText()).not.toMatch(/28\.4x|\$11\.3B|202[56]|COST|NVDA/);
 
     await expectQuietHeader(signedInPage, { signedIn: true, label: "populated /progress" });
     await expectNoJargon(signedInPage, "populated /progress");
@@ -139,10 +141,12 @@ test.describe("the practice labs outside their own pages", () => {
 
     await signedInPage.goto("/learn");
     for (const lab of ["lab.1_1", "lab.1_2"]) {
-      const row = signedInPage.getByRole("button", { name: `${LESSONS.notOpen} ${LAB_TITLES[lab]}` });
-      await expect(row).toContainText(LESSONS.practice);
-      await row.click();
-      await expect(row.locator("xpath=following-sibling::div")).toContainText("This one opens after you finish");
+      const row = signedInPage.getByTestId(`journey-lab-${lab}`);
+      await expect(row).toHaveAttribute("data-locked", "true");
+      await expect(row).toContainText(LAB_TITLES[lab]);
+      await expect(row).toContainText(JOURNEY_COPY.optionalLabBadge);
+      await expect(row).toContainText(LESSONS.notOpen);
+      await expect(row).toContainText("Opens after you finish");
     }
 
     await expectQuietHeader(signedInPage, { signedIn: true, label: "/learn with labs" });

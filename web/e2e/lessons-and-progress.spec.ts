@@ -29,7 +29,7 @@ const courses = (page: Page) => page.locator('[data-testid^="journey-course-"]')
 /** The list stays alive, hidden, behind the lesson it opened, so this looks inside the lesson. */
 const stepTitle = (page: Page) => page.locator(".pl-room h2.pl-title");
 const row = (page: Page, id: string) => page.getByTestId(`journey-lesson-${id}`);
-const stepButton = (page: Page) => page.getByRole("button", { name: /^(Go to )?step/i }).and(page.locator('[aria-current="step"]'));
+const stepButton = (page: Page) => page.getByTestId("step-pill");
 const known = (page: Page) => page.getByRole("region", { name: PROGRESS_COPY.whatYouKnow });
 
 test.beforeEach(() => void resetLearner());
@@ -53,7 +53,7 @@ test.describe("the lesson list", () => {
     await cta(page).click();
     await expect(page).toHaveURL(new RegExp(`${lessonPath(SECOND)}$`));
     await expect(stepTitle(page)).toBeVisible();
-    await expect(stepButton(page)).toHaveCount(1);
+    await expect(stepButton(page)).toHaveAccessibleName(/Step 2 of 3/i);
   });
 
   test("answers a tap straight away, even when the lesson takes seconds to arrive", async ({ signedInPage: page }) => {
@@ -134,7 +134,7 @@ test.describe("the progress page", () => {
     await lines.nth(1).getByRole("link").click();
     // The step leaves the address once the lesson has opened there.
     await expect(page).toHaveURL(new RegExp(`${lessonPath(FIRST)}$`));
-    await expect(stepButton(page)).toHaveAccessibleName(/step 2/i);
+    await expect(stepButton(page)).toHaveAccessibleName(/Step 2 of 3/i);
   });
 });
 
@@ -144,7 +144,7 @@ for (const [name, size] of Object.entries(VIEWPORTS)) {
       await page.setViewportSize(size);
       await page.emulateMedia({ colorScheme });
       await reach(page, FIRST, 3, true);
-      for (const [path, ready] of [["/learn", "[data-testid=journey-hero]"], ["/progress", "[aria-label=\"What you know\"]"]] as const) {
+      for (const [path, ready] of [["/learn", "[data-testid=journey-hero]"], ["/progress", "[data-testid=progress-know]"]] as const) {
         await page.goto(path);
         await expect(page.locator(ready).first()).toBeVisible();
         await assertNoHorizontalOverflow(page, path);

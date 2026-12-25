@@ -6,7 +6,9 @@
  * are filtered to visible elements.
  */
 
-import { LESSONS as COPY } from "../src/copy/lessons";
+import { LESSON_STATUS_LABELS } from "../src/copy/glass/labels";
+import { JOURNEY_COPY } from "../src/copy/glass/lessons";
+import { PROGRESS_COPY } from "../src/copy/glass/progress";
 import { HISTORY } from "../src/copy/history";
 import { PLAYER } from "../src/copy/player";
 import { PROGRESS } from "../src/copy/progress";
@@ -33,7 +35,6 @@ import {
   type Page,
   type PageDiagnostics,
 } from "./fixtures";
-import { SITE } from "../src/copy/landing";
 import { ACCOUNT_MENU_LABEL } from "./helpers/chrome";
 
 const LESSONS = orderedLessons();
@@ -50,7 +51,7 @@ function lessonUrl(lesson: ContentLesson): RegExp {
 }
 
 function journeyLessonRow(page: Page, lesson: ContentLesson): Locator {
-  return page.locator(`.course-lessons a[href="${lessonPath(lesson.sessionId)}"]`).filter({ visible: true });
+  return page.getByTestId(`journey-lesson-${lesson.sessionId}`).filter({ visible: true });
 }
 
 async function openAccountMenu(page: Page): Promise<Locator> {
@@ -85,14 +86,16 @@ test.describe("golden learner journey", () => {
   test("home sends a signed-in learner to the lesson list, which starts lesson 1", async () => {
     await page.goto("/");
     await expect(page).toHaveURL(/\/$/);
-    await page.getByRole("main").getByRole("link", { name: SITE.back }).first().click();
+    const menu = await openAccountMenu(page);
+    await menu.getByRole("menuitem", { name: "Go to Lessons" }).click();
     await expect(page).toHaveURL(/\/learn$/);
 
-    await expect(page.getByRole("heading", { level: 2, name: COPY.hello })).toBeVisible();
-    await expect(journeyLessonRow(page, LESSON_1)).toContainText(COPY.startHere);
-    await expect(journeyLessonRow(page, LESSON_2)).toHaveCount(0);
+    await expect(page.getByTestId("journey-hero").getByRole("heading", { level: 1, name: JOURNEY_COPY.heading })).toBeVisible();
+    await expect(journeyLessonRow(page, LESSON_1)).toHaveAttribute("data-locked", "false");
+    await expect(journeyLessonRow(page, LESSON_1)).toContainText(LESSON_STATUS_LABELS.next);
+    await expect(journeyLessonRow(page, LESSON_2)).toHaveAttribute("data-locked", "true");
 
-    await page.getByRole("link", { name: COPY.start }).click();
+    await page.getByTestId("journey-primary-cta").click();
     await expect(page).toHaveURL(lessonUrl(LESSON_1));
   });
 
@@ -139,16 +142,20 @@ test.describe("golden learner journey", () => {
     browser,
   }) => {
     await page.goto("/learn");
-    await expect(journeyLessonRow(page, LESSON_2).getByRole("img", { name: COPY.done })).toBeVisible();
-    await expect(journeyLessonRow(page, LESSON_3)).toContainText(COPY.next);
+    await expect(journeyLessonRow(page, LESSON_2)).toHaveAttribute("data-completed", "true");
+    await expect(journeyLessonRow(page, LESSON_2)).toContainText(LESSON_STATUS_LABELS.done);
+    await expect(journeyLessonRow(page, LESSON_3)).toHaveAttribute("data-locked", "false");
+    await expect(journeyLessonRow(page, LESSON_3)).toContainText(LESSON_STATUS_LABELS.next);
 
     const fresh = await browser.newContext({ baseURL: URLS.signedIn, viewport: VIEWPORTS.desktop });
     try {
       const freshPage = await fresh.newPage();
       const freshDiagnostics = attachPageDiagnostics(freshPage);
       await freshPage.goto("/learn");
-      await expect(journeyLessonRow(freshPage, LESSON_2).getByRole("img", { name: COPY.done })).toBeVisible();
-      await expect(journeyLessonRow(freshPage, LESSON_3)).toContainText(COPY.next);
+      await expect(journeyLessonRow(freshPage, LESSON_2)).toHaveAttribute("data-completed", "true");
+      await expect(journeyLessonRow(freshPage, LESSON_2)).toContainText(LESSON_STATUS_LABELS.done);
+      await expect(journeyLessonRow(freshPage, LESSON_3)).toHaveAttribute("data-locked", "false");
+      await expect(journeyLessonRow(freshPage, LESSON_3)).toContainText(LESSON_STATUS_LABELS.next);
       assertCleanDiagnostics(freshDiagnostics, "fresh context /learn");
     } finally {
       await fresh.close();
@@ -157,15 +164,17 @@ test.describe("golden learner journey", () => {
 
   test("the progress page says what they can do now", async () => {
     await page.goto("/progress");
-    await expect(page.getByRole("heading", { name: PROGRESS.title, level: 1 })).toBeVisible();
-    await expect(page.locator(".can-lesson .can").first()).toContainText("You can");
-    await expect(page.locator(".so-far")).toContainText(PROGRESS.lessonsDone(2));
+    await expect(page.getByRole("heading", { name: PROGRESS_COPY.title, level: 1 })).toBeVisible();
+    const know = page.getByTestId("progress-know");
+    await expect(know).toContainText("You can");
+    await expect(know).toContainText(PROGRESS.lessonsDone(2));
+    await expect(page.getByTestId("progress-hero")).toContainText("2 of");
     const text = await page.getByRole("main").innerText();
     expect(text, "no internal ids on the progress page").not.toMatch(RAW_ID_RE);
   });
 
   test("the earlier course isn't mentioned to someone new, and its address says there's nothing there", async () => {
-    await expect(page.locator(".so-far")).toBeVisible();
+    await expect(page.getByTestId("progress-know")).toBeVisible();
     await expect(page.getByRole("link", { name: HISTORY.title })).toHaveCount(0);
     await page.goto("/history");
     const main = page.getByRole("main");
@@ -176,12 +185,13 @@ test.describe("golden learner journey", () => {
   });
 
   test("the logo leads home, and a lesson leads back to the list", async () => {
-    await page.locator("header.learner-head").filter({ visible: true }).getByRole("link", { name: "Diversified home", exact: true }).click();
+    await page.locator("header.lg-glass-bar").filter({ visible: true }).getByRole("link", { name: "Diversified home", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
 
-    await page.getByRole("main").getByRole("link", { name: SITE.back }).first().click();
+    const menu = await openAccountMenu(page);
+    await menu.getByRole("menuitem", { name: "Go to Lessons" }).click();
     await expect(page).toHaveURL(/\/learn$/);
-    const journeyHeader = page.locator("header.learner-head").filter({ visible: true });
+    const journeyHeader = page.locator("header.lg-glass-bar").filter({ visible: true });
     await expect(journeyHeader).toBeVisible();
     await journeyHeader.getByRole("link", { name: "Diversified home", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
@@ -198,7 +208,7 @@ test.describe("golden learner journey", () => {
     await menu.getByRole("menuitem", { name: "Sign out" }).click();
     await expect(page).toHaveURL(new RegExp(`^${escapeRegex(URLS.signedIn)}/?$`));
     await expect(page.getByRole("button", { name: ACCOUNT_MENU_LABEL, exact: true })).toHaveCount(0);
-    await expect(page.getByRole("main").getByRole("link", { name: SITE.start }).first()).toBeVisible();
+    await expect(page.getByRole("main").getByRole("link", { name: "Start Course 1: Accounting" }).first()).toBeVisible();
     await page.reload();
     await expect(page.getByRole("button", { name: ACCOUNT_MENU_LABEL, exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Sign in", exact: true }).first()).toBeVisible();

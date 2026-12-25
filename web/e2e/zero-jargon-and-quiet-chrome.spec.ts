@@ -2,7 +2,8 @@
  * Plain words and a quiet header on every page a learner can open: signed out, signed in, through a whole lesson and a
  * talk with the tutor, and in a short test and its result.
  */
-import { COURSES_PAGE, HOME } from "../src/copy/landing";
+import { JOURNEY_COPY } from "../src/copy/glass/lessons";
+import { PROGRESS_COPY } from "../src/copy/glass/progress";
 import { HISTORY } from "../src/copy/history";
 import { LESSONS } from "../src/copy/lessons";
 import { PROGRESS } from "../src/copy/progress";
@@ -55,13 +56,13 @@ interface AppPage {
 const firstHeading = (page: Page) => page.locator("h1").first();
 
 const SIGNED_IN_PAGES: readonly AppPage[] = [
-  { path: "/", heading: HOME.title.join(" "), settled: firstHeading, content: firstHeading },
-  { path: "/curriculum", heading: COURSES_PAGE.title(163), settled: firstHeading, content: firstHeading },
+  { path: "/", heading: /Understand money,?\s*business, and value\./, settled: firstHeading, content: firstHeading },
+  { path: "/curriculum", heading: /Seven courses, in order\./, settled: firstHeading, content: firstHeading },
   {
     path: "/learn",
-    heading: LESSONS.heading,
-    settled: (page) => page.locator(".now .scene"),
-    content: (page) => page.locator(".now .pl-go"),
+    heading: JOURNEY_COPY.heading,
+    settled: (page) => page.getByTestId("journey-hero"),
+    content: (page) => page.getByTestId("journey-primary-cta"),
   },
   ...[1, 2, 3, 4].map((step) => ({
     path: `/value?step=${step}`,
@@ -73,9 +74,9 @@ const SIGNED_IN_PAGES: readonly AppPage[] = [
   { path: "/value/full", heading: WORKBOOK.title, settled: firstHeading, content: firstHeading },
   {
     path: "/progress",
-    heading: PROGRESS.title,
-    settled: (page) => page.locator(".first-lines, .can-lesson").first(),
-    content: (page) => page.locator(".first-lines"),
+    heading: PROGRESS_COPY.title,
+    settled: (page) => page.getByRole("region", { name: PROGRESS_COPY.whatYouKnow }),
+    content: (page) => page.getByRole("region", { name: PROGRESS_COPY.whatYouKnow }).getByRole("listitem").first(),
   },
   {
     path: "/history",

@@ -72,7 +72,8 @@ test("their place and their answers are there on another device, and one step ha
   try {
     const other = await elsewhere.newPage();
     await openLesson(other, FIRST, 2);
-    await other.getByRole("navigation", { name: PLAYER.steps }).getByRole("button").first().click();
+    await other.getByTestId("step-pill").click();
+    await other.getByTestId("step-popover").locator('button[data-step-place="1"]').click();
     await expectStep(other, FIRST, 1);
     await expect(lessonWords(other).getByRole("button", { pressed: true })).toHaveCount(1);
   } finally {
@@ -132,7 +133,8 @@ test("finishing one lesson opens the next, whoever asks first", async ({ signedI
   await finishLesson(page, FIRST);
   await page.goto(lessonPath(SECOND));
   await expectStep(page, SECOND, 1);
-  await expect(page.getByRole("navigation", { name: PLAYER.steps }).getByRole("button")).toHaveCount(STEPS.length);
+  await page.getByTestId("step-pill").click();
+  await expect(page.getByTestId("step-popover").locator("button[data-step-place]")).toHaveCount(STEPS.length);
 });
 
 test("a tab left open from the older version is asked to refresh", async ({ signedInPage: page }) => {
