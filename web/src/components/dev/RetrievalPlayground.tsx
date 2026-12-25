@@ -304,29 +304,35 @@ export function RetrievalPlayground() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[var(--paper)] text-[var(--ink)]">
-      <header className="sticky top-0 z-40 min-h-[56px] w-full border-b border-[var(--rule)] bg-[var(--paper)]">
+    <div className="flex min-h-dvh flex-col bg-[var(--canvas)] text-[var(--ink)]">
+      <header className="lg-glass-bar sticky top-0 z-40 min-h-[56px] w-full">
         <div className="mx-auto flex min-h-[56px] w-full max-w-[1160px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-2">
           <div className="flex items-center gap-3">
             <Link href="/" className="inline-flex items-center">
               <DiversifiedLogo compact />
             </Link>
-            <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--muted)]">
+            <span className="rounded-full border border-[var(--rule)] bg-[var(--pane)] px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
               /dev/retrieval
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/"
-              className="rounded-full border border-[var(--rule)] px-3 py-1 text-[12px] text-[var(--ink-2)] hover:bg-[var(--pane)]"
+              className="lg-btn-glass px-3 py-1 text-[12px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)]"
             >
               Curriculum
             </Link>
             <Link
               href="/dev/traces"
-              className="rounded-full border border-[var(--rule)] px-3 py-1 font-mono text-[11.5px] text-[var(--ink-2)] hover:border-[var(--blue)] hover:text-[var(--blue)]"
+              className="lg-btn-glass px-3 py-1 font-mono text-[11.5px] text-[var(--ink-2)] hover:text-[var(--ink)]"
             >
               /dev/traces
+            </Link>
+            <Link
+              href="/dev/pictures"
+              className="lg-btn-glass px-3 py-1 font-mono text-[11.5px] text-[var(--ink-2)] hover:text-[var(--ink)]"
+            >
+              /dev/pictures
             </Link>
             <ThemeToggle />
             <AuthNavControl variant="header" />
@@ -344,65 +350,80 @@ export function RetrievalPlayground() {
             <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
               Maintainer inspection surface
             </p>
-            <h1 className="font-display text-[28px] font-semibold tracking-[-0.025em]">
+            <h1 className="font-display text-[28px] font-semibold tracking-[-0.025em] text-[var(--ink)]">
               Retrieval Playground
             </h1>
             <p className="text-[14px] leading-[1.55] text-[var(--ink-2)]">
               Inspect hybrid dense+sparse recall, confidence-tiered lesson/class cascade,
               plain-English &amp; LLM query rewrites, difficulty ceilings, and{" "}
-              <code className="font-mono text-[12.5px]">retrieval_calls</code> logs.
+              <code className="rounded border border-[var(--rule)] bg-[var(--pane)] px-1.5 py-0.5 font-mono text-[12px] text-[var(--ink)]">
+                retrieval_calls
+              </code>{" "}
+              logs.
             </p>
           </div>
 
           <dl
             aria-label="Active retrieval adapters"
-            className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6"
+            className="grid w-full grid-cols-2 gap-2.5 sm:grid-cols-3 lg:w-auto lg:grid-cols-6"
           >
-            <div className="rounded-[10px] border border-[var(--rule)] bg-[var(--pane)] px-3 py-2">
+            <div className="lg-glass-tile rounded-[12px] px-3 py-2">
               <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]">
                 Chunks
               </dt>
-              <dd className="mt-0.5 font-mono text-[14px] font-semibold">
+              <dd className="mt-0.5 font-mono text-[14px] font-semibold tabular-nums text-[var(--ink)]">
                 {metaLoading ? "..." : (meta?.indexed_chunks ?? "—")}
               </dd>
             </div>
-            <div className="rounded-[10px] border border-[var(--rule)] bg-[var(--pane)] px-3 py-2">
+            <div className="lg-glass-tile rounded-[12px] px-3 py-2">
               <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]">
                 Store
               </dt>
-              <dd className="mt-0.5 truncate font-mono text-[12px]">
+              <dd
+                title={meta?.vector_store ?? undefined}
+                className="mt-0.5 truncate font-mono text-[12px] text-[var(--ink)]"
+              >
                 {meta?.vector_store ?? "—"}
               </dd>
             </div>
-            <div className="rounded-[10px] border border-[var(--rule)] bg-[var(--pane)] px-3 py-2">
+            <div className="lg-glass-tile rounded-[12px] px-3 py-2">
               <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]">
                 Dense
               </dt>
-              <dd className="mt-0.5 truncate font-mono text-[12px]">
+              <dd
+                title={meta?.embeddings ?? undefined}
+                className="mt-0.5 truncate font-mono text-[12px] text-[var(--ink)]"
+              >
                 {meta?.embeddings ?? "—"}
               </dd>
             </div>
-            <div className="rounded-[10px] border border-[var(--rule)] bg-[var(--pane)] px-3 py-2">
+            <div className="lg-glass-tile rounded-[12px] px-3 py-2">
               <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]">
                 Sparse
               </dt>
-              <dd className="mt-0.5 truncate font-mono text-[12px]">
+              <dd
+                title={meta?.sparse_embeddings ?? "disabled"}
+                className="mt-0.5 truncate font-mono text-[12px] text-[var(--ink)]"
+              >
                 {meta?.sparse_embeddings ?? "disabled"}
               </dd>
             </div>
-            <div className="rounded-[10px] border border-[var(--rule)] bg-[var(--pane)] px-3 py-2">
+            <div className="lg-glass-tile rounded-[12px] px-3 py-2">
               <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]">
                 Reranker
               </dt>
-              <dd className="mt-0.5 truncate font-mono text-[12px]">
+              <dd
+                title={meta?.reranker ?? undefined}
+                className="mt-0.5 truncate font-mono text-[12px] text-[var(--ink)]"
+              >
                 {meta?.reranker ?? "—"}
               </dd>
             </div>
-            <div className="rounded-[10px] border border-[var(--rule)] bg-[var(--pane)] px-3 py-2">
+            <div className="lg-glass-tile rounded-[12px] px-3 py-2">
               <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]">
                 Cascade floor
               </dt>
-              <dd className="mt-0.5 truncate font-mono text-[12px]">
+              <dd className="mt-0.5 truncate font-mono text-[12px] tabular-nums text-[var(--ink)]">
                 {meta ? meta.cascade_widen_floor.toFixed(2) : "—"}
               </dd>
             </div>
@@ -418,10 +439,7 @@ export function RetrievalPlayground() {
           </div>
         )}
 
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-5 rounded-[16px] border border-[var(--rule)] bg-[var(--pane)] p-5"
-        >
+        <form onSubmit={handleSubmit} className="lg-glass-card space-y-5 p-5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
               Presets:
@@ -431,7 +449,7 @@ export function RetrievalPlayground() {
                 key={preset.label}
                 type="button"
                 onClick={() => applyPreset(preset)}
-                className="rounded-full border border-[var(--line)] bg-[var(--paper)] px-3 py-1 text-[12px] text-[var(--ink-2)] hover:border-[var(--blue)] hover:text-[var(--blue)]"
+                className="lg-btn-glass px-3 py-1 text-[12px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)]"
               >
                 {preset.label}
               </button>
@@ -452,12 +470,12 @@ export function RetrievalPlayground() {
                 value={queryText}
                 onChange={(event) => setQueryText(event.target.value)}
                 placeholder="Ask a finance question (e.g., why did my bank balance drop despite profit)"
-                className="flex-1 rounded-[10px] border border-[var(--line)] bg-[var(--paper)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] outline-none focus:border-[var(--blue)]"
+                className="lg-glass-input min-w-0 flex-1 px-3.5 py-2.5 text-[14px] text-[var(--ink)] placeholder:text-[var(--muted)] outline-none"
               />
               <button
                 type="submit"
                 disabled={searching}
-                className="rounded-[10px] bg-[var(--blue)] px-5 py-2.5 text-[13.5px] font-medium text-[var(--on-blue)] transition-opacity hover:opacity-95 disabled:opacity-60"
+                className="lg-btn-primary shrink-0 px-5 py-2.5 text-[13.5px] font-semibold"
               >
                 {searching ? "Searching..." : "Run retrieval"}
               </button>
@@ -473,11 +491,17 @@ export function RetrievalPlayground() {
                 aria-label="Track filter"
                 value={selectedTrack}
                 onChange={(event) => setSelectedTrack(event.target.value)}
-                className="w-full rounded-[10px] border border-[var(--line)] bg-[var(--paper)] px-3 py-2 text-[13px] text-[var(--ink)]"
+                className="lg-glass-input w-full px-3 py-2 text-[13px] text-[var(--ink)] outline-none"
               >
-                <option value="">All tracks</option>
+                <option value="" className="bg-[var(--paper)] text-[var(--ink)]">
+                  All tracks
+                </option>
                 {(meta?.tracks ?? []).map((track) => (
-                  <option key={track.track_id} value={track.track_id}>
+                  <option
+                    key={track.track_id}
+                    value={track.track_id}
+                    className="bg-[var(--paper)] text-[var(--ink)]"
+                  >
                     Track {track.number}: {track.title}
                   </option>
                 ))}
@@ -492,11 +516,17 @@ export function RetrievalPlayground() {
                 aria-label="Lesson filter"
                 value={selectedSessionId}
                 onChange={(event) => setSelectedSessionId(event.target.value)}
-                className="w-full rounded-[10px] border border-[var(--line)] bg-[var(--paper)] px-3 py-2 text-[13px] text-[var(--ink)]"
+                className="lg-glass-input w-full px-3 py-2 text-[13px] text-[var(--ink)] outline-none"
               >
-                <option value="">All lessons</option>
+                <option value="" className="bg-[var(--paper)] text-[var(--ink)]">
+                  All lessons
+                </option>
                 {filteredSessions.map((session) => (
-                  <option key={session.session_id} value={session.session_id}>
+                  <option
+                    key={session.session_id}
+                    value={session.session_id}
+                    className="bg-[var(--paper)] text-[var(--ink)]"
+                  >
                     {session.title}
                   </option>
                 ))}
@@ -513,14 +543,26 @@ export function RetrievalPlayground() {
                 onChange={(event) =>
                   setMaxDifficulty(event.target.value ? Number(event.target.value) : null)
                 }
-                className="w-full rounded-[10px] border border-[var(--line)] bg-[var(--paper)] px-3 py-2 text-[13px] text-[var(--ink)]"
+                className="lg-glass-input w-full px-3 py-2 text-[13px] text-[var(--ink)] outline-none"
               >
-                <option value="">No ceiling</option>
-                <option value="1">Level 1 (Foundational)</option>
-                <option value="2">Level 2 (Core)</option>
-                <option value="3">Level 3 (Applied)</option>
-                <option value="4">Level 4 (Advanced)</option>
-                <option value="5">Level 5 (Mastery)</option>
+                <option value="" className="bg-[var(--paper)] text-[var(--ink)]">
+                  No ceiling
+                </option>
+                <option value="1" className="bg-[var(--paper)] text-[var(--ink)]">
+                  Level 1 (Foundational)
+                </option>
+                <option value="2" className="bg-[var(--paper)] text-[var(--ink)]">
+                  Level 2 (Core)
+                </option>
+                <option value="3" className="bg-[var(--paper)] text-[var(--ink)]">
+                  Level 3 (Applied)
+                </option>
+                <option value="4" className="bg-[var(--paper)] text-[var(--ink)]">
+                  Level 4 (Advanced)
+                </option>
+                <option value="5" className="bg-[var(--paper)] text-[var(--ink)]">
+                  Level 5 (Mastery)
+                </option>
               </select>
             </label>
 
@@ -532,22 +574,26 @@ export function RetrievalPlayground() {
                 aria-label="Top k hits"
                 value={String(k)}
                 onChange={(event) => setK(Number(event.target.value))}
-                className="w-full rounded-[10px] border border-[var(--line)] bg-[var(--paper)] px-3 py-2 text-[13px] text-[var(--ink)]"
+                className="lg-glass-input w-full px-3 py-2 text-[13px] text-[var(--ink)] outline-none"
               >
                 {[3, 5, 10, 20].map((value) => (
-                  <option key={value} value={String(value)}>
+                  <option
+                    key={value}
+                    value={String(value)}
+                    className="bg-[var(--paper)] text-[var(--ink)]"
+                  >
                     k = {value}
                   </option>
                 ))}
               </select>
             </label>
 
-            <label className="flex items-center gap-2 self-end rounded-[10px] border border-[var(--line)] bg-[var(--paper)] px-3 py-2 text-[12.5px] text-[var(--ink-2)]">
+            <label className="lg-glass-tile flex cursor-pointer items-center gap-2.5 self-end rounded-[12px] px-3 py-2 text-[12.5px] font-medium text-[var(--ink)]">
               <input
                 type="checkbox"
                 checked={previewOnly}
                 onChange={(event) => setPreviewOnly(event.target.checked)}
-                className="h-4 w-4 accent-[var(--blue)]"
+                className="h-4 w-4 shrink-0 accent-[var(--blue)]"
               />
               <span>Preview-only tangent</span>
             </label>
@@ -568,8 +614,8 @@ export function RetrievalPlayground() {
                     onClick={() => toggleSourceKind(kind)}
                     className={`rounded-full border px-2.5 py-1 font-mono text-[11px] transition-colors ${
                       active
-                        ? "border-[var(--blue)] bg-[var(--blue-wash)] text-[var(--blue-deep)]"
-                        : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink-2)]"
+                        ? "border-[var(--fin-equity-border)] bg-[var(--blue-wash)] font-semibold text-[var(--blue-deep)]"
+                        : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink-2)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]"
                     }`}
                   >
                     {kind}
@@ -593,7 +639,7 @@ export function RetrievalPlayground() {
                       setSelectedSessionId("");
                       setSelectedTrack("");
                     }}
-                    className="font-mono text-[11px] text-[var(--blue)] underline"
+                    className="font-mono text-[11.5px] font-medium text-[var(--blue-deep)] underline underline-offset-2 hover:text-[var(--blue)]"
                   >
                     Clear
                   </button>
@@ -605,11 +651,11 @@ export function RetrievalPlayground() {
                 value={conceptFilterText}
                 onChange={(event) => setConceptFilterText(event.target.value)}
                 placeholder="Filter concepts..."
-                className="rounded-[8px] border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1 text-[12px] text-[var(--ink)] outline-none focus:border-[var(--blue)]"
+                className="lg-glass-input w-full px-2.5 py-1 text-[12px] text-[var(--ink)] placeholder:text-[var(--muted)] outline-none sm:w-56"
               />
             </div>
 
-            <div className="flex max-h-[156px] flex-wrap gap-1.5 overflow-y-auto pr-1">
+            <div className="studio-scroll flex max-h-[168px] flex-wrap gap-1.5 overflow-y-auto pr-1">
               {filteredConcepts.map((concept) => {
                 const selected = selectedConcepts.includes(concept.concept_id);
                 return (
@@ -621,12 +667,16 @@ export function RetrievalPlayground() {
                     title={concept.concept_id}
                     className={`rounded-full border px-2.5 py-1 text-[12px] transition-colors ${
                       selected
-                        ? "border-[var(--blue)] bg-[var(--blue)] text-[var(--on-blue)]"
-                        : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink-2)] hover:border-[var(--blue)]"
+                        ? "border-[var(--btn-primary-solid)] bg-[var(--btn-primary-solid)] font-medium text-white"
+                        : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink-2)] hover:border-[var(--blue)] hover:text-[var(--ink)]"
                     }`}
                   >
                     <span>{concept.name}</span>
-                    <span className="ml-1.5 font-mono text-[10px] opacity-80">
+                    <span
+                      className={`ml-1.5 font-mono text-[10px] ${
+                        selected ? "text-white/90" : "text-[var(--muted)]"
+                      }`}
+                    >
                       D{concept.difficulty}
                     </span>
                   </button>
@@ -655,11 +705,11 @@ export function RetrievalPlayground() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2
                 id="results-heading"
-                className="font-display text-[20px] font-semibold tracking-[-0.02em]"
+                className="font-display text-[20px] font-semibold tracking-[-0.02em] text-[var(--ink)]"
               >
                 Returned hits ({result.hits.length})
               </h2>
-              <div className="flex flex-wrap items-center gap-2 font-mono text-[11.5px] text-[var(--muted)]">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11.5px] tabular-nums text-[var(--muted)]">
                 <span>candidates={result.candidate_count}</span>
                 <span>·</span>
                 <span>
@@ -682,99 +732,96 @@ export function RetrievalPlayground() {
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
-              <span className="rounded-md bg-[var(--blue-wash)] px-2 py-0.5 font-mono font-semibold text-[var(--blue-deep)]">
+              <span className="rounded-md border border-[var(--fin-equity-border)] bg-[var(--blue-wash)] px-2 py-0.5 font-mono font-semibold text-[var(--blue-deep)]">
                 cascade: {result.cascade_tier}
               </span>
-              <span className="rounded-md border border-[var(--rule)] bg-[var(--pane)] px-2 py-0.5 font-mono text-[var(--ink-2)]">
+              <span className="rounded-md border border-[var(--rule)] bg-[var(--paper)] px-2 py-0.5 font-mono text-[var(--ink-2)]">
                 {result.hybrid_used ? "hybrid dense+sparse" : "dense-only"}
               </span>
-              <span className="rounded-md border border-[var(--rule)] bg-[var(--pane)] px-2 py-0.5 font-mono text-[var(--ink-2)]">
+              <span className="rounded-md border border-[var(--rule)] bg-[var(--paper)] px-2 py-0.5 font-mono text-[var(--ink-2)]">
                 rewrite: {result.rewrite_tier}
               </span>
               {result.llm_rewrite_used && (
-                <span className="rounded-md bg-[var(--fin-equity-bg)] px-2 py-0.5 font-mono font-semibold text-[var(--fin-equity-ink)]">
+                <span className="rounded-md border border-[var(--fin-equity-border)] bg-[var(--fin-equity-bg)] px-2 py-0.5 font-mono font-semibold tabular-nums text-[var(--fin-equity-ink)]">
                   LLM rewrite · {result.llm_rewrite_ms}ms
                 </span>
               )}
               {result.query.concepts.length > 0 && (
-                <span className="rounded-md bg-[var(--pane)] px-2 py-0.5 font-mono text-[var(--muted)]">
+                <span className="rounded-md border border-[var(--rule)] bg-[var(--paper)] px-2 py-0.5 font-mono text-[var(--muted)]">
                   concepts: {result.query.concepts.join(", ")}
                 </span>
               )}
               {result.query.session_ids && result.query.session_ids.length > 0 && (
-                <span className="rounded-md bg-[var(--pane)] px-2 py-0.5 font-mono text-[var(--muted)]">
+                <span className="rounded-md border border-[var(--rule)] bg-[var(--paper)] px-2 py-0.5 font-mono text-[var(--muted)]">
                   sessions: {result.query.session_ids.join(", ")}
                 </span>
               )}
               {result.query.max_difficulty !== null &&
                 result.query.max_difficulty !== undefined && (
-                  <span className="rounded-md bg-[var(--pane)] px-2 py-0.5 font-mono text-[var(--muted)]">
+                  <span className="rounded-md border border-[var(--rule)] bg-[var(--paper)] px-2 py-0.5 font-mono text-[var(--muted)]">
                     max_difficulty &lt;= {result.query.max_difficulty}
                   </span>
                 )}
               {result.query.tracks && result.query.tracks.length > 0 && (
-                <span className="rounded-md bg-[var(--pane)] px-2 py-0.5 font-mono text-[var(--muted)]">
+                <span className="rounded-md border border-[var(--rule)] bg-[var(--paper)] px-2 py-0.5 font-mono text-[var(--muted)]">
                   tracks: {result.query.tracks.join(", ")}
                 </span>
               )}
               {result.query.source_kinds && result.query.source_kinds.length > 0 && (
-                <span className="rounded-md bg-[var(--pane)] px-2 py-0.5 font-mono text-[var(--muted)]">
+                <span className="rounded-md border border-[var(--rule)] bg-[var(--paper)] px-2 py-0.5 font-mono text-[var(--muted)]">
                   kinds: {result.query.source_kinds.join(", ")}
                 </span>
               )}
             </div>
 
             {result.rewritten_query && (
-              <div className="rounded-[10px] border border-[var(--rule)] bg-[var(--pane)] px-3.5 py-2 text-[12.5px] text-[var(--ink-2)]">
+              <div className="lg-glass-tile rounded-[12px] px-3.5 py-2.5 text-[12.5px] text-[var(--ink-2)]">
                 <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]">
                   Rewritten query:{" "}
                 </span>
-                <span className="font-mono text-[12px] text-[var(--ink)]">
+                <span className="break-words font-mono text-[12px] text-[var(--ink)]">
                   {result.rewritten_query}
                 </span>
               </div>
             )}
 
             {result.hits.length === 0 ? (
-              <div className="rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] p-5 text-[13.5px] text-[var(--ink-2)]">
+              <div className="lg-glass-card p-5 text-[13.5px] leading-[1.6] text-[var(--ink-2)]">
                 No chunks cleared the relevance floor ({result.relevance_floor.toFixed(2)}).
                 Per grounding rules, the tutor must declare a coverage gap rather than improvising.
               </div>
             ) : (
               <ol className="space-y-3">
                 {result.hits.map((hit, idx) => (
-                  <li
-                    key={hit.chunk.chunk_id}
-                    className="space-y-2.5 rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-4"
-                  >
+                  <li key={hit.chunk.chunk_id} className="lg-glass-card space-y-2.5 p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-md bg-[var(--blue-wash)] px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[var(--blue-deep)]">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-md border border-[var(--fin-equity-border)] bg-[var(--blue-wash)] px-2 py-0.5 font-mono text-[11.5px] font-semibold tabular-nums text-[var(--blue-deep)]">
                           #{idx + 1} · {hit.score.toFixed(4)}
                         </span>
-                        <span className="rounded-md border border-[var(--rule)] bg-[var(--pane)] px-2 py-0.5 font-mono text-[11px] text-[var(--ink-2)]">
+                        <span className="rounded-md border border-[var(--rule)] bg-[var(--paper)] px-2 py-0.5 font-mono text-[11px] text-[var(--ink-2)]">
                           {hit.stage}
                         </span>
-                        <span className="rounded-md border border-[var(--rule)] bg-[var(--pane)] px-2 py-0.5 font-mono text-[11px] text-[var(--ink-2)]">
+                        <span className="rounded-md border border-[var(--rule)] bg-[var(--paper)] px-2 py-0.5 font-mono text-[11px] text-[var(--ink-2)]">
                           {hit.chunk.source_kind}
                         </span>
-                        <span className="rounded-md border border-[var(--rule)] bg-[var(--pane)] px-2 py-0.5 font-mono text-[11px] text-[var(--ink-2)]">
+                        <span className="rounded-md border border-[var(--rule)] bg-[var(--paper)] px-2 py-0.5 font-mono text-[11px] text-[var(--ink-2)]">
                           D{hit.chunk.difficulty}
                         </span>
-                        <span className="rounded-md border border-[var(--rule)] bg-[var(--pane)] px-2 py-0.5 font-mono text-[11px] text-[var(--ink-2)]">
+                        <span className="rounded-md border border-[var(--rule)] bg-[var(--paper)] px-2 py-0.5 font-mono text-[11px] text-[var(--ink-2)]">
                           {hit.chunk.pedagogical_rung}
                         </span>
                       </div>
-                      <span className="font-mono text-[11.5px] text-[var(--muted)]">
+                      <span className="break-all font-mono text-[11.5px] text-[var(--muted)]">
                         {hit.chunk.chunk_id}
                       </span>
                     </div>
 
-                    <p className="font-mono text-[12px] text-[var(--ink)]">
+                    <p className="break-words font-mono text-[12px] font-medium text-[var(--ink)]">
                       {hit.chunk.locator}
                     </p>
 
-                    <p className="whitespace-pre-line text-[13.5px] leading-[1.6] text-[var(--ink-2)]">
+                    <p className="break-words whitespace-pre-line text-[13.5px] leading-[1.6] text-[var(--ink-2)]">
                       {hit.chunk.text}
                     </p>
 
@@ -782,7 +829,7 @@ export function RetrievalPlayground() {
                       {hit.chunk.concept_ids.map((cid) => (
                         <span
                           key={cid}
-                          className="rounded-full bg-[var(--fin-equity-bg)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--fin-equity-ink)]"
+                          className="rounded-full border border-[var(--fin-equity-border)] bg-[var(--fin-equity-bg)] px-2 py-0.5 font-mono text-[10.5px] font-medium text-[var(--fin-equity-ink)]"
                         >
                           {cid}
                         </span>
@@ -790,7 +837,7 @@ export function RetrievalPlayground() {
                       {hit.chunk.session_ids.map((sid) => (
                         <span
                           key={sid}
-                          className="rounded-full border border-[var(--rule)] bg-[var(--pane)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--muted)]"
+                          className="rounded-full border border-[var(--rule)] bg-[var(--paper)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--muted)]"
                         >
                           {sid}
                         </span>
@@ -805,19 +852,19 @@ export function RetrievalPlayground() {
 
         <section
           aria-labelledby="logs-heading"
-          className="space-y-3 border-t border-[var(--rule)] pt-6"
+          className="lg-glass-card space-y-3 p-5"
         >
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <h2
               id="logs-heading"
-              className="font-display text-[18px] font-semibold tracking-[-0.015em]"
+              className="font-display text-[18px] font-semibold tracking-[-0.015em] text-[var(--ink)]"
             >
               Recent retrieval calls ({logs.length})
             </h2>
             <button
               type="button"
               onClick={() => void loadLogs()}
-              className="rounded-full border border-[var(--line)] px-3 py-1 font-mono text-[11px] text-[var(--ink-2)] hover:border-[var(--blue)]"
+              className="lg-btn-glass px-3.5 py-1 font-mono text-[11.5px] font-medium text-[var(--ink)]"
             >
               Refresh logs
             </button>
@@ -837,33 +884,39 @@ export function RetrievalPlayground() {
               No retrieval calls recorded yet. Run a search above to inspect live SQL logs.
             </p>
           ) : (
-            <div className="overflow-x-auto rounded-[12px] border border-[var(--rule)]">
+            <div className="studio-scroll overflow-x-auto rounded-[12px] border border-[var(--rule)] bg-[var(--paper)]">
               <table className="w-full border-collapse text-left text-[12.5px]">
                 <thead className="bg-[var(--pane)] font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]">
-                  <tr>
-                    <th className="px-3 py-2">Query</th>
-                    <th className="px-3 py-2">Concepts</th>
-                    <th className="px-3 py-2">Candidates</th>
-                    <th className="px-3 py-2">Hits</th>
-                    <th className="px-3 py-2">Top score</th>
-                    <th className="px-3 py-2">Latency</th>
+                  <tr className="border-b border-[var(--rule)]">
+                    <th className="whitespace-nowrap px-3 py-2.5">Query</th>
+                    <th className="whitespace-nowrap px-3 py-2.5">Concepts</th>
+                    <th className="whitespace-nowrap px-3 py-2.5">Candidates</th>
+                    <th className="whitespace-nowrap px-3 py-2.5">Hits</th>
+                    <th className="whitespace-nowrap px-3 py-2.5">Top score</th>
+                    <th className="whitespace-nowrap px-3 py-2.5">Latency</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--rule)]">
+                <tbody className="divide-y divide-[var(--rule)] tabular-nums">
                   {logs.map((call) => (
-                    <tr key={call.call_id}>
+                    <tr key={call.call_id} className="transition-colors hover:bg-[var(--wash)]">
                       <td className="max-w-[320px] truncate px-3 py-2 text-[var(--ink)]">
                         {call.query_text}
                       </td>
                       <td className="px-3 py-2 font-mono text-[11px] text-[var(--ink-2)]">
                         {call.concept_filters.join(", ")}
                       </td>
-                      <td className="px-3 py-2 font-mono">{call.candidate_count}</td>
-                      <td className="px-3 py-2 font-mono">{call.hit_chunk_ids.length}</td>
-                      <td className="px-3 py-2 font-mono">
+                      <td className="whitespace-nowrap px-3 py-2 font-mono text-[var(--ink)]">
+                        {call.candidate_count}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2 font-mono text-[var(--ink)]">
+                        {call.hit_chunk_ids.length}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2 font-mono text-[var(--ink)]">
                         {call.top_score !== null ? call.top_score.toFixed(4) : "—"}
                       </td>
-                      <td className="px-3 py-2 font-mono">{call.latency_ms}ms</td>
+                      <td className="whitespace-nowrap px-3 py-2 font-mono text-[var(--ink)]">
+                        {call.latency_ms}ms
+                      </td>
                     </tr>
                   ))}
                 </tbody>
