@@ -106,7 +106,7 @@ export function GoldenLoopStrip({ id }: GoldenLoopStripProps = {}) {
 
           <Link
             href={HOW_IT_WORKS_HREF}
-            className="lg-btn-glass group h-[38px] gap-2 px-4 text-[13.5px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)] after:content-[''] after:absolute after:-inset-y-[4px] after:inset-x-0"
+            className="lg-btn-glass group h-[38px] max-[899px]:h-11 gap-2 px-4 text-[13.5px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)] after:content-[''] after:absolute after:-inset-y-[4px] after:inset-x-0"
           >
             <span>See inside a guided lesson</span>
             <ArrowRight

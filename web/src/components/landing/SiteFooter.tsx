@@ -53,7 +53,7 @@ export function SiteFooter() {
                       <Link
                         href={courseJourneyHref(course.slug)}
                         data-course-content=""
-                        className="inline-flex min-h-[26px] items-center transition-colors hover:text-[var(--ink)]"
+                        className="inline-flex min-h-[26px] max-[899px]:min-h-11 items-center transition-colors hover:text-[var(--ink)]"
                       >
                         {course.title}
                       </Link>
@@ -72,7 +72,7 @@ export function SiteFooter() {
                       <Link
                         href={courseJourneyHref(course.slug)}
                         data-course-content=""
-                        className="inline-flex min-h-[26px] items-center transition-colors hover:text-[var(--ink)]"
+                        className="inline-flex min-h-[26px] max-[899px]:min-h-11 items-center transition-colors hover:text-[var(--ink)]"
                       >
                         {course.title}
                       </Link>
@@ -87,7 +87,7 @@ export function SiteFooter() {
                   <li>
                     <Link
                       href={CURRICULUM_HREF}
-                      className="inline-flex min-h-[26px] items-center transition-colors hover:text-[var(--ink)]"
+                      className="inline-flex min-h-[26px] max-[899px]:min-h-11 items-center transition-colors hover:text-[var(--ink)]"
                     >
                       Full Curriculum
                     </Link>
@@ -95,7 +95,7 @@ export function SiteFooter() {
                   <li>
                     <Link
                       href={HOW_IT_WORKS_HREF}
-                      className="inline-flex min-h-[26px] items-center transition-colors hover:text-[var(--ink)]"
+                      className="inline-flex min-h-[26px] max-[899px]:min-h-11 items-center transition-colors hover:text-[var(--ink)]"
                     >
                       How It Works
                     </Link>
@@ -103,7 +103,7 @@ export function SiteFooter() {
                   <li>
                     <Link
                       href={BETA_VALUATOR_HREF}
-                      className="inline-flex min-h-[26px] items-center transition-colors hover:text-[var(--ink)]"
+                      className="inline-flex min-h-[26px] max-[899px]:min-h-11 items-center transition-colors hover:text-[var(--ink)]"
                     >
                       Valuation Workbench
                     </Link>
@@ -111,7 +111,7 @@ export function SiteFooter() {
                   <li>
                     <Link
                       href={JOURNEY_HREF}
-                      className="inline-flex min-h-[26px] items-center transition-colors hover:text-[var(--ink)]"
+                      className="inline-flex min-h-[26px] max-[899px]:min-h-11 items-center transition-colors hover:text-[var(--ink)]"
                     >
                       All Lessons
                     </Link>
@@ -136,13 +136,13 @@ export function SiteFooter() {
                   <FooterSignInLink />
                   <Link
                     href="/privacy"
-                    className="inline-flex min-h-[26px] items-center transition-colors hover:text-[var(--ink)]"
+                    className="inline-flex min-h-[26px] max-[899px]:min-h-11 items-center transition-colors hover:text-[var(--ink)]"
                   >
                     {FOOTER.privacy}
                   </Link>
                   <Link
                     href="/terms"
-                    className="inline-flex min-h-[26px] items-center transition-colors hover:text-[var(--ink)]"
+                    className="inline-flex min-h-[26px] max-[899px]:min-h-11 items-center transition-colors hover:text-[var(--ink)]"
                   >
                     {FOOTER.terms}
                   </Link>

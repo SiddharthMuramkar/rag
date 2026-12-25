@@ -162,7 +162,7 @@ export const VALUE = {
   mine: "Your own business",
   steps: "The four steps",
   step: (n: number) => `Step ${n} of 4`,
-  goTo: (n: number, title: string) => `Go to step ${n}: ${title}`,
+  goTo: (n: number, title: string) => `Go to step ${n} ${title}`,
 
   titles: ["How much cash does it make?", "What happens after that?", "How sure is that cash?", "So what is it worth?"],
   text: [

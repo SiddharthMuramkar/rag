@@ -2215,3 +2215,26 @@ html[data-theme="dark"],
     scroll-behavior: auto !important;
   }
 }
+
+/* Phone touch targets: the public header's compact controls and icon buttons get a 44px hit area (invisible, ::after) without changing how they look. */
+@media (max-width: 899px) {
+  header :is(.lg-btn-icon, .theme-toggle):not(.account-button),
+  header > div > a[href="/"],
+  .lg-btn-icon:not(.account-button) {
+    position: relative;
+  }
+
+  header :is(.lg-btn-icon, .theme-toggle):not(.account-button)::after,
+  .lg-btn-icon:not(.account-button):not([class*="h-11"])::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border-radius: inherit;
+  }
+
+  header > div > a[href="/"]::after {
+    content: "";
+    position: absolute;
+    inset: -6px 0;
+  }
+}

@@ -161,7 +161,7 @@ export function HeroStoryShowcase({
                 onClick={() => autoScroll.selectChapter(index)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
                 className={cn(
-                  "shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-[background,border-color,box-shadow,color] duration-[180ms] motion-reduce:transition-none",
+                  "shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 max-[899px]:min-h-11 text-[13px] font-medium transition-[background,border-color,box-shadow,color] duration-[180ms] motion-reduce:transition-none",
                   active
                     ? "lg-glass-segment-active text-[var(--ink)]"
                     : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]",
@@ -500,7 +500,7 @@ export function HeroStoryShowcase({
         </p>
         <Link
           href={FIRST_LESSON_HREF}
-          className="group inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[var(--ink)] transition-opacity hover:opacity-80"
+          className="group inline-flex max-[899px]:min-h-11 items-center gap-1.5 text-[13.5px] font-semibold text-[var(--ink)] transition-opacity hover:opacity-80"
         >
           <span>Try Lesson 1</span>
           <ArrowRight

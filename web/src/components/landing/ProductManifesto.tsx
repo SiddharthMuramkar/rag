@@ -202,7 +202,7 @@ export function HonestyDemo({
                   {showHowItWorksLink ? (
                     <Link
                       href={HOW_IT_WORKS_HREF}
-                      className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-fin-equity-ink transition-colors hover:underline"
+                      className="inline-flex max-[899px]:min-h-11 items-center gap-1.5 text-[13.5px] font-medium text-fin-equity-ink transition-colors hover:underline"
                     >
                       <span>See how lessons work</span>
                       <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
@@ -238,7 +238,7 @@ export function HonestyDemo({
                   {showHowItWorksLink ? (
                     <Link
                       href={HOW_IT_WORKS_HREF}
-                      className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-fin-equity-ink transition-colors hover:underline"
+                      className="inline-flex max-[899px]:min-h-11 items-center gap-1.5 text-[13.5px] font-medium text-fin-equity-ink transition-colors hover:underline"
                     >
                       <span>See how lessons work</span>
                       <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />

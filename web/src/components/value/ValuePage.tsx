@@ -93,7 +93,7 @@ function StepBars({ at, reach, onGo }: { at: number; reach: number; onGo: (step:
               )}
             >
               {done ? <Check className="size-3" strokeWidth={2.5} /> : n + 1}
-            </span>
+            </span>{" "}
             <span className="min-w-0 flex-1 text-pretty">{title}</span>
           </button>
         );
