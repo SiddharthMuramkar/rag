@@ -1,114 +1,600 @@
-/* Value a business yourself: a picture that stays in view, and one question at a time. Shared pieces are in look.css. */
-.value { min-height: 100dvh; }
+/* Value a business yourself: Liquid Glass Valuation Workbench shell with a sticky picture pane and guided steps. */
+.value {
+  min-height: 100dvh;
+}
+
 /* Whatever gets the focus stays clear of the header, and of the bar with Back and Continue. */
-html:has(.value) { scroll-padding-block: 74px 104px; }
-.value-main { max-width: 1180px; margin: 0 auto; padding: 22px 30px 110px; outline: none; }
-.value-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
-.value-top h1 { font-size: 19px; font-weight: 640; letter-spacing: -0.016em; }
-.who { display: grid; grid-auto-flow: column; padding: 4px; border-radius: 99px; background: var(--pl-soft); }
-.who label { display: grid; place-items: center; min-height: 44px; padding: 0 20px; border-radius: 99px; font-size: 15.5px; font-weight: 560; text-align: center; color: var(--ink-2); cursor: pointer; transition: background .16s, color .16s; }
-.who label:has(:checked) { color: var(--ink); background: var(--pl-card); box-shadow: 0 0 0 1px var(--pl-line), 0 3px 10px -4px rgb(0 0 0 / .35); }
-html.dark .who label:has(:checked), html[data-theme="dark"] .who label:has(:checked) { background: #383d3f; }
-.who label:has(:focus-visible) { outline: 3px solid color-mix(in oklab, var(--pl-blue) 65%, transparent); outline-offset: 2px; }
+html:has(.value) {
+  scroll-padding-block: 74px 104px;
+}
 
-.value-steps { display: flex; gap: 6px; margin-bottom: 10px; }
-.value-steps button { display: grid; align-items: center; width: 52px; height: 44px; margin: -12px 0; cursor: pointer; }
-.value-steps button:disabled { cursor: default; }
-.value-steps i { width: 100%; height: 5px; border-radius: 9px; background: var(--pl-line); transition: background .3s; }
-.value-steps button[data-done="true"] i { background: color-mix(in oklab, var(--pl-blue) 48%, transparent); }
-.value-steps button[aria-current="step"] i { background: var(--pl-blue); }
+.value-main {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 20px 24px 96px;
+  outline: none;
+}
 
-.value-picture { min-width: 0; outline: none; animation: pl-fade .3s both; }
-.value-empty { display: grid; place-items: center; height: 100%; padding: 24px; border-radius: 24px; font-size: 17px; line-height: 1.5; text-align: center; text-wrap: balance; color: var(--muted); background: var(--pl-soft); }
-.value-words > :not(.value-bar) { animation: pl-in .26s var(--ease-out-expo) both; }
+/* Liquid Glass left visual stage pane wrapping live SceneView or status message. */
+@layer components {
+  .lg-glass-pane {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    border-radius: 26px;
+    padding: 8px;
+    background: var(--glass-bg-subtle);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate))
+      brightness(var(--glass-brightness));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate))
+      brightness(var(--glass-brightness));
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-inner-glow), var(--glass-shadow-md);
+  }
 
-/* The numbers behind the picture. A line that's being changed opens where it is. */
-.numbers { margin-top: 30px; }
-.numbers h3 { font-size: 18.5px; font-weight: 640; line-height: 1.3; letter-spacing: -0.014em; }
-.numbers > p { margin-top: 3px; font-size: 15.5px; line-height: 1.5; color: var(--muted); }
-.numbers ul { margin-top: 8px; }
-.numbers li + li { border-top: 1px solid var(--pl-line); }
-.line { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; width: calc(100% + 24px); min-height: 50px; margin: 0 -12px; padding: 13px 12px; border-radius: 13px; font-size: 16.5px; line-height: 1.4; text-align: left; cursor: pointer; transition: background .14s; }
-.line b { flex: none; max-width: 62%; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; color: var(--pl-link); }
-@media (hover: hover) { .line:hover { background: var(--pl-soft); } }
+  .lg-glass-pane::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    padding: 1px;
+    background: var(--glass-rim);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+}
 
-.ask { display: grid; justify-items: start; gap: 14px; padding: 20px 0 24px; }
-.numbers > .ask { margin-top: 8px; border-top: 1px solid var(--pl-line); } .numbers > .sr-only + .ask { margin-top: 0; }
-.ask .pl-eyebrow { margin-bottom: -8px; }
-.ask h4 { font-size: 22px; line-height: 1.26; font-weight: 640; letter-spacing: -0.054em; text-wrap: balance; outline: none; }
-.ask > p:not(.pl-eyebrow) { font-size: 16.5px; line-height: 1.52; color: var(--pl-body); text-wrap: pretty; }
-.ask > p > span { display: block; margin-top: 8px; color: var(--muted); }
-.ask .pl-go { min-height: 50px; margin: 4px 0 0; padding: 0 25px; }
-.ask select, .ask-text, .blank-box { width: min(100%, 290px); height: 56px; border: 0; border-radius: 16px; font-size: 20px; font-weight: 600; color: var(--ink); background: var(--pl-card); box-shadow: inset 0 0 0 1.5px var(--pl-line); transition: box-shadow .16s; }
-.ask-list { position: relative; width: min(100%, 340px); } .ask-list svg { position: absolute; right: 17px; top: 19px; color: var(--muted); pointer-events: none; }
-.ask select { width: 100%; padding: 0 44px 0 17px; font-size: 17px; font-weight: 560; text-overflow: ellipsis; cursor: pointer; appearance: none; }
-.ask select option { color: var(--ink); background: var(--pl-card); }
-.ask-text { width: min(100%, 340px); padding: 0 17px; font-size: 17px; font-weight: 560; }
-.ask select:focus-visible, .ask-text:focus, .blank-box:focus-within { outline: none; box-shadow: inset 0 0 0 2px var(--pl-blue); }
-.blank { width: 100%; }
-.blank-label { display: block; margin-bottom: 7px; font-size: 15px; font-weight: 560; color: var(--ink-2); }
-.blank-row { display: flex; align-items: center; gap: 8px; }
-.blank-row .pl-chip { min-width: 68px; min-height: 56px; font-size: 15.5px; }
-.blank-box { display: flex; align-items: center; gap: 5px; padding: 0 17px; }
-.blank-box[data-pressed="true"] { width: 116px; }
-.blank-box i { flex: none; font-style: normal; color: var(--muted); }
-.blank-box input { width: 100%; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font: inherit; font-variant-numeric: tabular-nums; color: inherit; }
-.blank-box[data-pressed="true"] input { text-align: center; }
-.blank-box input::placeholder { color: var(--muted); opacity: .7; }
-.blank-box:has([aria-invalid="true"]) { box-shadow: inset 0 0 0 2px var(--pl-amber); }
-.blank-wrong { margin-top: 8px; font-size: 15.5px; line-height: 1.45; color: var(--pl-amber); }
-.ask-picks { display: flex; flex-wrap: wrap; gap: 8px; }
-.ask-picks button { min-height: 44px; padding: 0 16px; border-radius: 99px; font-size: 15px; font-weight: 560; color: var(--ink-2); background: var(--pl-soft); cursor: pointer; }
-.ask-picks button[aria-pressed="true"] { color: var(--pl-on-blue); background: var(--pl-blue); }
-.ask-again { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 16.5px; cursor: pointer; }
-.ask-again input { width: 24px; height: 24px; accent-color: var(--pl-blue); }
-.ask-said { display: none; }
+/* Top glass header band: title, segmented Clinic / Your own business toggle, and step progress pills. */
+.value-header {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+}
 
-.value :is(.numbers details, .sums) { margin-top: 10px; border-top: 1px solid var(--pl-line); }
-.value summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 52px; padding: 10px 0; border-radius: 10px; font-size: 16.5px; font-weight: 560; line-height: 1.3; text-wrap: pretty; cursor: pointer; list-style: none; }
-.value summary::-webkit-details-marker { display: none; }
-.value summary svg { flex: none; color: var(--muted); transition: transform .24s var(--ease-out-expo); }
-.value details[open] > summary svg { transform: rotate(45deg); }
-.numbers details ul { margin: 0 0 10px; }
+.value-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
 
-.sums table { width: 100%; margin-bottom: 26px; border-collapse: collapse; font-size: 15px; line-height: 1.35; font-variant-numeric: tabular-nums; }
-.sums caption { padding: 8px 0; font-size: 16.5px; font-weight: 620; text-align: left; }
-.sums :is(th, td) { padding: 9px 0 9px 12px; font-weight: 440; text-align: right; vertical-align: baseline; border-top: 1px solid var(--pl-line); }
-.sums thead :is(th, td) { border-top: 0; color: var(--muted); }
-.sums tbody th { padding-left: 0; text-align: left; text-wrap: pretty; color: var(--pl-body); }
-.sums td { white-space: nowrap; }
-.sums [data-total="true"] > * { font-weight: 640; color: var(--ink); }
-.sums-frame { overflow-x: auto; }
+.value-heading {
+  min-width: 0;
+  flex: 1 1 280px;
+}
 
-.value-lesson { margin-top: 22px; font-size: 15.5px; line-height: 1.5; color: var(--muted); }
-.value :is(.value-lesson, .value-further) a, .value-further button { padding: 11px 0; font-weight: 580; color: var(--pl-link); text-decoration: underline 1.5px color-mix(in oklab, var(--pl-link) 35%, transparent); text-underline-offset: 4px; cursor: pointer; }
-/* The way on stays in sight. While a question is open it steps aside, because the question has its own button. */
-.value-bar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 10px; margin: 12px 0 0; padding: 20px 0 18px; background: linear-gradient(transparent, var(--canvas) 20px); }
-.value-words:has(.ask) .value-bar { display: none; }
-.value-bar .pl-go { min-height: 50px; padding: 0 25px; } .value-bar .pl-chip { min-height: 50px; padding: 0 20px; }
-.value-further { margin-top: 22px; padding-top: 26px; border-top: 1px solid var(--pl-line); font-size: 15.5px; line-height: 1.55; color: var(--muted); text-wrap: pretty; }
-.value-further h2 { margin-top: 26px; font-size: 17px; font-weight: 640; letter-spacing: -0.012em; color: var(--ink); }
-.value-further h2 + p { margin-top: 4px; }
+.value-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.who {
+  display: inline-grid;
+  grid-auto-flow: column;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.value-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 768px) {
+  .value-steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Left sticky picture pane */
+.value-picture {
+  min-width: 0;
+  outline: none;
+  animation: pl-fade 0.3s both;
+}
+
+.value-picture.lg-glass-pane .scene {
+  flex: 1 1 auto;
+  min-height: 0;
+  border-radius: 20px;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--glass-inner-glow), inset 0 0 0 1px var(--glass-divider-color);
+}
+
+.value-picture.lg-glass-pane .scene::before {
+  display: none;
+}
+
+.value-empty {
+  display: grid;
+  place-items: center;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 220px;
+  padding: 24px;
+  border-radius: 20px;
+  font-size: 16px;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--ink-3);
+  background: var(--glass-tile-bg);
+  border: 1px solid var(--glass-tile-border);
+}
+
+.value-empty[role="alert"] {
+  color: var(--fin-risk-ink);
+  background: var(--fin-risk-bg);
+  border-color: var(--fin-risk-border);
+  font-weight: 500;
+}
+
+/* Right pane: guided narrative & inputs inside a Liquid Glass card */
+.value-words {
+  min-width: 0;
+}
+
+.value-words > :not(.value-bar) {
+  animation: pl-in 0.26s var(--ease-out-expo) both;
+}
+
+.value-panel {
+  padding: 22px 24px 20px;
+}
+
+.value-lead {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.value-step-eyebrow {
+  margin: 0;
+}
+
+.value-narrative {
+  margin-top: 12px;
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.value-callout {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 13px 15px;
+  border-radius: 14px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+/* Step inner glass cards inside the outer .value-panel card down to subtle inset tiles without double blur. */
+.value-panel .lg-glass-card {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--glass-tile-bg);
+  border: 1px solid var(--glass-tile-border);
+  box-shadow: var(--glass-tile-shadow);
+}
+
+.value-panel .lg-glass-card::before {
+  display: none;
+}
+
+.value-panel .ask .lg-glass-card {
+  background: var(--glass-bg-elevated);
+  border-color: var(--glass-tile-active-border);
+  box-shadow: var(--glass-tile-active-shadow);
+}
+
+/* Shared helpers kept for WorkbookPage (/value/full) and Numbers/Lines compatibility */
+.numbers {
+  margin-top: 24px;
+}
+.numbers h3 {
+  font-size: 18px;
+  font-weight: 640;
+  line-height: 1.3;
+  letter-spacing: -0.014em;
+}
+.numbers > p {
+  margin-top: 3px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.numbers ul {
+  margin-top: 8px;
+}
+.numbers li + li {
+  border-top: 1px solid var(--pl-line);
+}
+.line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px;
+  width: calc(100% + 24px);
+  min-height: 50px;
+  margin: 0 -12px;
+  padding: 13px 12px;
+  border-radius: 13px;
+  font-size: 16px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s;
+}
+.line b {
+  flex: none;
+  max-width: 62%;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--pl-link);
+}
+@media (hover: hover) {
+  .line:hover {
+    background: var(--pl-soft);
+  }
+}
+
+.ask-list {
+  position: relative;
+  width: min(100%, 340px);
+}
+.ask-list svg {
+  position: absolute;
+  right: 17px;
+  top: 19px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.value :is(.numbers details, .sums) {
+  margin-top: 10px;
+  border-top: 1px solid var(--pl-line);
+}
+.value summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 52px;
+  padding: 10px 0;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 560;
+  line-height: 1.3;
+  text-wrap: pretty;
+  cursor: pointer;
+  list-style: none;
+}
+.value summary::-webkit-details-marker {
+  display: none;
+}
+.value summary svg {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.24s var(--ease-out-expo);
+}
+.value details[open] > summary svg {
+  transform: rotate(45deg);
+}
+.numbers details ul {
+  margin: 0 0 10px;
+}
+
+.value-lesson {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--glass-divider-color);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+
+.value-lesson a {
+  padding: 11px 0;
+  font-weight: 580;
+  color: var(--blue-deep);
+  text-decoration: underline 1.5px color-mix(in oklab, var(--blue) 40%, transparent);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.value-lesson a:hover {
+  text-decoration-color: var(--blue-deep);
+}
+
+/* Docked Liquid Glass step nav bar. Kept as .value-bar for globals.css prefers-reduced-transparency. */
+.value-bar {
+  position: sticky;
+  bottom: 16px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-radius: 9999px;
+  background: var(--glass-bg-elevated);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate))
+    brightness(var(--glass-brightness));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate))
+    brightness(var(--glass-brightness));
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-inner-glow), var(--glass-shadow-md);
+}
+
+.value-bar-primary {
+  margin-left: auto;
+}
+
+.value-words:has(.ask) .value-bar {
+  display: none;
+}
+
+/* Full workbook glass card */
+.value-further {
+  padding: 20px 22px;
+  text-wrap: pretty;
+}
+
+/* Loading skeleton card while auth state settles on ?own=1 */
+.value-loading {
+  display: grid;
+  gap: 12px;
+  padding: 24px;
+}
+
+.value-skeleton-line {
+  height: 14px;
+  width: 100%;
+  border-radius: 9999px;
+  background: var(--fill-soft);
+}
+
+.value-skeleton-short {
+  width: 96px;
+  height: 22px;
+}
+
+.value-skeleton-title {
+  width: 68%;
+  height: 26px;
+}
+
+.value-skeleton-mid {
+  width: 82%;
+}
 
 @media (min-width: 900px) {
-  .value-main { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); grid-template-rows: repeat(3, auto) 1fr; column-gap: 54px; }
-  .value-top { grid-column: 1 / -1; margin-bottom: 26px; }
-  .value-picture { grid-area: 2 / 1 / span 3; position: sticky; top: 78px; height: min(560px, calc(100dvh - 172px)); min-height: 400px; }
-  .value-lead, .value-words, .value-further { grid-column: 2; }
+  .value-main {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: 28px;
+    row-gap: 20px;
+    align-items: start;
+  }
+
+  .value-header {
+    grid-column: 1 / -1;
+  }
+
+  .value-picture {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+    position: sticky;
+    top: 72px;
+    height: min(580px, calc(100dvh - 104px));
+    min-height: 420px;
+  }
+
+  .value-words {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .value-further {
+    grid-column: 2;
+    grid-row: 3;
+  }
+
+  .value-loading {
+    grid-column: 1 / -1;
+  }
 }
+
 @media (max-width: 899px) {
-  .value-main { padding: 14px 18px 120px; }
-  .value-top { display: grid; }
-  .who label { padding: 0 8px; }
-  .value-lead { margin-top: 26px; } .value-steps button { flex: 1; }
-  .value-picture { max-width: 680px; margin: 16px -6px 0; } .value-picture[data-waiting="true"] { display: none; }
-  .value-empty { min-height: 180px; }
-  .value-words .pl-text { margin-top: 18px; }
-  .ask h4 { font-size: 20.5px; }
-  .ask .pl-go { width: 100%; }
-  .ask-said { display: block; padding-top: 14px; border-top: 1px solid var(--pl-line); } .ask-said strong { color: var(--pl-link); }
-  .blank-box { width: 100%; } .blank-box[data-pressed="true"] { flex: 1; width: auto; }
-  .sums table { font-size: 14px; } .sums :is(th, td) { padding-left: 8px; }
-  .value-bar { position: fixed; inset: auto 0 0; z-index: 15; margin: 0; padding: 10px 18px max(12px, env(safe-area-inset-bottom)); background: color-mix(in oklab, var(--canvas) 90%, transparent); backdrop-filter: blur(16px); box-shadow: 0 -1px 0 var(--pl-line); }
-  .value-bar .pl-go { flex: 1; padding: 0 12px; }
+  .value-main {
+    padding: 12px 12px 104px;
+  }
+
+  .value:not(.workbook) .value-main {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .value-header {
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .value-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .value-heading {
+    flex: none;
+  }
+
+  .who {
+    display: grid;
+    grid-auto-flow: initial;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+    width: 100%;
+  }
+
+  .value-steps {
+    gap: 6px;
+  }
+
+  .value-picture {
+    max-width: 680px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .value-picture.lg-glass-pane {
+    padding: 6px;
+    border-radius: 22px;
+  }
+
+  .value-picture.lg-glass-pane .scene {
+    border-radius: 18px;
+  }
+
+  .value-picture[data-waiting="true"] {
+    display: none;
+  }
+
+  .value-empty {
+    min-height: 180px;
+    border-radius: 18px;
+  }
+
+  .value-panel {
+    padding: 16px 14px;
+  }
+
+  .value-further {
+    padding: 16px 14px;
+  }
+
+  .value-bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 15;
+    margin: 0;
+    border-radius: 0;
+    border-inline: 0;
+    border-bottom: 0;
+    padding: 10px 14px max(12px, env(safe-area-inset-bottom));
+    background: var(--glass-bg-bar);
+    -webkit-backdrop-filter: blur(22px) saturate(var(--glass-saturate))
+      brightness(var(--glass-brightness));
+    backdrop-filter: blur(22px) saturate(var(--glass-saturate))
+      brightness(var(--glass-brightness));
+    border-top: 1px solid var(--glass-border);
+    box-shadow: 0 -1px 0 var(--glass-border), 0 -10px 28px -16px rgb(0 0 0 / 0.18);
+  }
+
+  .value-bar-primary {
+    flex: 1;
+    margin-left: 0;
+    min-width: 0;
+    padding-inline: 14px;
+  }
+}
+
+/* Accessibility fallbacks for .lg-glass-pane & .value-bar (matching globals.css discipline). */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lg-glass-pane,
+  .value-bar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--glass-fallback-surface);
+    border-color: var(--line-strong);
+  }
+
+  .lg-glass-pane::before {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .lg-glass-pane {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--glass-fallback-surface) !important;
+    border-color: var(--line-strong) !important;
+    box-shadow: 0 0 0 1px var(--line-strong), var(--shadow-soft) !important;
+  }
+
+  .lg-glass-pane::before {
+    display: none !important;
+  }
+
+  .value-bar {
+    border-color: var(--line-strong) !important;
+    box-shadow: 0 0 0 1px var(--line-strong) !important;
+  }
+
+  .value-panel .lg-glass-card,
+  .value-panel .ask .lg-glass-card {
+    background: var(--glass-fallback-surface) !important;
+    border-color: var(--line-strong) !important;
+    box-shadow: none !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .lg-glass-pane,
+  .value-bar {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--glass-fallback-surface) !important;
+    border: 1.5px solid var(--ink) !important;
+    box-shadow: none !important;
+  }
+
+  .lg-glass-pane::before {
+    display: none !important;
+  }
+
+  .value-panel .lg-glass-card,
+  .value-panel .ask .lg-glass-card {
+    background: var(--glass-fallback-surface) !important;
+    border: 1.5px solid var(--ink) !important;
+    box-shadow: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .lg-glass-pane,
+  .value-bar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 1.5px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .lg-glass-pane::before {
+    display: none;
+  }
 }
