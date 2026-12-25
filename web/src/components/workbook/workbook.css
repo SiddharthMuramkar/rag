@@ -47,7 +47,7 @@
 /* Empty & invalid model alert card in Liquid Glass */
 .workbook .value-empty {
   min-height: 240px;
-  background: var(--glass-bg-card);
+  background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow-md);
   color: var(--ink-2);

@@ -118,7 +118,10 @@ export function LessonPlayer({
     window.scrollTo({ top: 0, behavior: "instant" });
     go(asked);
   }, [go]);
-  useEffect(() => () => setStartAt(null), []);
+  useEffect(() => {
+    if (startAt === null) return;
+    return () => setStartAt(null);
+  }, [startAt]);
 
   const header = (
     <LessonHeader

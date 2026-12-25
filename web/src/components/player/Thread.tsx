@@ -56,7 +56,7 @@ export function LearnerBubble({ children }: { children: string }) {
   return (
     <p
       data-testid="learner-message"
-      className="pl-mine lg-glass-tint max-w-[85%] justify-self-end whitespace-pre-wrap break-words rounded-[18px] rounded-br-[6px] px-4 py-2.5 text-[15px] leading-[1.52] text-[var(--ink)] shadow-[var(--glass-inner-glow),var(--glass-shadow-sm)] [--pl-blue:var(--glass-tint-bg)] [--pl-on-blue:var(--ink)]"
+      className="pl-mine lg-glass-tint max-w-[85%] justify-self-end whitespace-pre-wrap break-words rounded-[18px] rounded-br-[6px] px-4 py-2.5 text-[15px] leading-[1.52] text-[var(--ink)] shadow-[var(--glass-inner-glow),var(--glass-shadow-sm)]"
     >
       <span className="sr-only">{PLAYER.youAsked}</span>
       <span data-course-content="">{children}</span>
@@ -217,7 +217,7 @@ export function Thread({ room, step, own, onClip, onLook, onSay }: ThreadProps) 
             <p data-course-content="">{trouble.simpler}</p>
           </article>
           <p
-            className="pl-note lg-glass-tint rounded-[16px] shadow-[var(--glass-inner-glow),var(--glass-shadow-sm)] [--glass-tint:var(--fin-debt)] [--pl-amber-bg:var(--glass-tint-bg)]"
+            className="pl-note lg-glass-tint rounded-[16px] shadow-[var(--glass-inner-glow),var(--glass-shadow-sm)] [--glass-tint:var(--fin-debt)] [--glass-tint-ink:var(--fin-debt-ink)]"
             role="alert"
           >
             {trouble.message}

@@ -866,6 +866,7 @@ html[data-theme="dark"],
   .lg-glass-card::before,
   .lg-glass-popover::before,
   .lg-glass-sheet::before,
+  .lg-glass-pane::before,
   .lg-btn-glass::before,
   .lg-btn-icon::before {
     content: "";
@@ -952,6 +953,23 @@ html[data-theme="dark"],
     backdrop-filter: blur(var(--glass-blur-thick)) saturate(var(--glass-saturate-thick))
       brightness(var(--glass-brightness));
     box-shadow: var(--glass-inner-glow), var(--glass-shadow-lg);
+  }
+
+  /* Liquid Glass stage pane (used by /value and /value/full visual stage) */
+  .lg-glass-pane {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    border-radius: 26px;
+    padding: 8px;
+    background: var(--glass-bg-subtle);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate))
+      brightness(var(--glass-brightness));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate))
+      brightness(var(--glass-brightness));
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-inner-glow), var(--glass-shadow-md);
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -1769,6 +1787,7 @@ html[data-theme="dark"],
   .lg-glass-card,
   .lg-glass-popover,
   .lg-glass-sheet,
+  .lg-glass-pane,
   .lg-btn-glass,
   .lg-btn-icon,
   .lg-btn-ghost,
@@ -1793,6 +1812,7 @@ html[data-theme="dark"],
   .lg-glass-card::before,
   .lg-glass-popover::before,
   .lg-glass-sheet::before,
+  .lg-glass-pane::before,
   .lg-btn-glass::before,
   .lg-btn-icon::before,
   .rex-glass-nav::before,
@@ -1844,6 +1864,7 @@ html[data-theme="dark"],
   .lg-glass-card,
   .lg-glass-popover,
   .lg-glass-sheet,
+  .lg-glass-pane,
   .lg-btn-glass,
   .lg-btn-icon,
   .lg-btn-ghost,
@@ -1884,6 +1905,7 @@ html[data-theme="dark"],
   .lg-glass-card::before,
   .lg-glass-popover::before,
   .lg-glass-sheet::before,
+  .lg-glass-pane::before,
   .lg-btn-glass::before,
   .lg-btn-icon::before,
   .rex-glass-nav::before,
@@ -2009,6 +2031,7 @@ html[data-theme="dark"],
   .lg-glass-card,
   .lg-glass-popover,
   .lg-glass-sheet,
+  .lg-glass-pane,
   .lg-btn-glass,
   .lg-btn-icon,
   .lg-btn-ghost,
@@ -2033,6 +2056,7 @@ html[data-theme="dark"],
   .lg-glass-card::before,
   .lg-glass-popover::before,
   .lg-glass-sheet::before,
+  .lg-glass-pane::before,
   .lg-btn-glass::before,
   .lg-btn-icon::before,
   .rex-glass-nav::before,
@@ -2130,6 +2154,17 @@ html[data-theme="dark"],
 }
 
 @media (forced-colors: active) {
+  .lg-glass-pane {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 1.5px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .lg-glass-pane::before {
+    display: none;
+  }
+
   .lg-btn-primary:focus-visible,
   .lg-btn-glass:focus-visible,
   .lg-btn-ink:focus-visible,

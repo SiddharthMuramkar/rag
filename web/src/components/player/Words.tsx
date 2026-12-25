@@ -3,24 +3,13 @@
 // Paragraphs whose finance words can be tapped for a one-line Liquid Glass meaning popover.
 
 import Link from "next/link";
-import { Fragment, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { PLAYER } from "@/copy/player";
 import { lessonHref } from "@/lib/links";
 import { findWords, loadWords, type TaughtWord } from "@/lib/words";
 
 const EDGE = 12;
 const WIDTH = 300;
-
-const WORD_STYLE = {
-  "--pl-blue": "var(--blue)",
-  "--pl-link": "var(--blue-deep)",
-} as CSSProperties;
-
-const POPOVER_STYLE = {
-  background: "var(--glass-bg-elevated)",
-  boxShadow: "var(--glass-inner-glow), var(--glass-shadow-lg)",
-  "--pl-link": "var(--blue-deep)",
-} as CSSProperties;
 
 function Tappable({ text, word }: { text: string; word: TaughtWord }) {
   const id = useId();
@@ -41,7 +30,6 @@ function Tappable({ text, word }: { text: string; word: TaughtWord }) {
         ref={button}
         type="button"
         className="pl-word inline cursor-pointer rounded-[4px] font-inherit text-inherit underline decoration-dotted decoration-[1.5px] decoration-[color-mix(in_srgb,var(--blue)_70%,transparent)] underline-offset-[4px] transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--blue)_10%,transparent)] hover:text-[var(--blue-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] motion-reduce:transition-none"
-        style={WORD_STYLE}
         popoverTarget={id}
       >
         {text}
@@ -51,7 +39,6 @@ function Tappable({ text, word }: { text: string; word: TaughtWord }) {
         id={id}
         popover="auto"
         className="pl-meaning lg-glass-popover fixed inset-auto m-0 w-[min(300px,calc(100vw-24px))] overflow-hidden rounded-[16px] border-0 p-4 text-[var(--ink)] [&:popover-open]:grid [&:popover-open]:gap-1.5"
-        style={POPOVER_STYLE}
         onToggle={(e) => {
           if (e.newState === "open") place();
         }}

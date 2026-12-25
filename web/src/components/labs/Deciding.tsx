@@ -89,9 +89,8 @@ function Choose({
               className={cx(
                 "pl-choice fin-option-card block min-h-[44px] w-full rounded-[14px]! px-4 py-3.5 text-left text-[15.5px] leading-[1.45] motion-reduce:transition-none",
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] focus-visible:ring-4 focus-visible:ring-[var(--blue)]/20",
-                "[--pl-card:var(--paper)] [--pl-line:var(--line)]",
                 isPicked
-                  ? "fin-option-card-selected border-[var(--fin-equity)]! bg-[var(--fin-equity-bg)]! hover:border-[var(--fin-equity)]! hover:bg-[var(--fin-equity-bg)]! [--pl-blue:var(--fin-equity)] [--pl-card:var(--fin-equity-bg)] [--pl-link:var(--fin-equity-ink)]"
+                  ? "fin-option-card-selected border-[var(--fin-equity)]! bg-[var(--fin-equity-bg)]! hover:border-[var(--fin-equity)]! hover:bg-[var(--fin-equity-bg)]!"
                   : "hover:border-[var(--blue)]",
               )}
             >

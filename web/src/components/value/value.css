@@ -15,44 +15,6 @@ html:has(.value) {
   outline: none;
 }
 
-/* Liquid Glass left visual stage pane wrapping live SceneView or status message. */
-@layer components {
-  .lg-glass-pane {
-    position: relative;
-    isolation: isolate;
-    display: flex;
-    flex-direction: column;
-    border-radius: 26px;
-    padding: 8px;
-    background: var(--glass-bg-subtle);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate))
-      brightness(var(--glass-brightness));
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate))
-      brightness(var(--glass-brightness));
-    border: 1px solid var(--glass-border);
-    box-shadow: var(--glass-inner-glow), var(--glass-shadow-md);
-  }
-
-  .lg-glass-pane::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    border-radius: inherit;
-    padding: 1px;
-    background: var(--glass-rim);
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    mask-composite: exclude;
-    pointer-events: none;
-  }
-}
-
 /* Top glass header band: title, segmented Clinic / Your own business toggle, and step progress pills. */
 .value-header {
   display: flex;
@@ -204,102 +166,104 @@ html:has(.value) {
   box-shadow: var(--glass-tile-active-shadow);
 }
 
-/* Shared helpers kept for WorkbookPage (/value/full) and Numbers/Lines compatibility */
-.numbers {
-  margin-top: 24px;
-}
-.numbers h3 {
-  font-size: 18px;
-  font-weight: 640;
-  line-height: 1.3;
-  letter-spacing: -0.014em;
-}
-.numbers > p {
-  margin-top: 3px;
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--muted);
-}
-.numbers ul {
-  margin-top: 8px;
-}
-.numbers li + li {
-  border-top: 1px solid var(--pl-line);
-}
-.line {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 18px;
-  width: calc(100% + 24px);
-  min-height: 50px;
-  margin: 0 -12px;
-  padding: 13px 12px;
-  border-radius: 13px;
-  font-size: 16px;
-  line-height: 1.4;
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.14s;
-}
-.line b {
-  flex: none;
-  max-width: 62%;
-  font-weight: 600;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  color: var(--pl-link);
-}
-@media (hover: hover) {
-  .line:hover {
-    background: var(--pl-soft);
+/* Shared helpers kept for WorkbookPage (/value/full) and Numbers/Lines compatibility (layered so Liquid Glass utilities win). */
+@layer base {
+  .numbers {
+    margin-top: 24px;
   }
-}
 
-.ask-list {
-  position: relative;
-  width: min(100%, 340px);
-}
-.ask-list svg {
-  position: absolute;
-  right: 17px;
-  top: 19px;
-  color: var(--muted);
-  pointer-events: none;
-}
+  .numbers h3 {
+    font-size: 18px;
+    font-weight: 640;
+    line-height: 1.3;
+    letter-spacing: -0.014em;
+  }
 
-.value :is(.numbers details, .sums) {
-  margin-top: 10px;
-  border-top: 1px solid var(--pl-line);
-}
-.value summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  min-height: 52px;
-  padding: 10px 0;
-  border-radius: 10px;
-  font-size: 16px;
-  font-weight: 560;
-  line-height: 1.3;
-  text-wrap: pretty;
-  cursor: pointer;
-  list-style: none;
-}
-.value summary::-webkit-details-marker {
-  display: none;
-}
-.value summary svg {
-  flex: none;
-  color: var(--muted);
-  transition: transform 0.24s var(--ease-out-expo);
-}
-.value details[open] > summary svg {
-  transform: rotate(45deg);
-}
-.numbers details ul {
-  margin: 0 0 10px;
+  .numbers > p {
+    margin-top: 3px;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .numbers ul {
+    margin-top: 8px;
+  }
+
+  .numbers li + li {
+    border-top: 1px solid var(--glass-divider-color);
+  }
+
+  .line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 18px;
+    width: calc(100% + 24px);
+    min-height: 50px;
+    margin: 0 -12px;
+    padding: 13px 12px;
+    border-radius: 13px;
+    font-size: 16px;
+    line-height: 1.4;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.14s;
+  }
+
+  .line b {
+    flex: none;
+    max-width: 62%;
+    font-weight: 600;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--blue-deep);
+  }
+
+  @media (hover: hover) {
+    .line:hover {
+      background: var(--fill-soft);
+    }
+  }
+
+  .value :is(.numbers details, .sums) {
+    margin-top: 10px;
+    border-top: 1px solid var(--glass-divider-color);
+  }
+
+  .value summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 52px;
+    padding: 10px 0;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 560;
+    line-height: 1.3;
+    text-wrap: pretty;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .value summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .value summary svg {
+    flex: none;
+    color: var(--muted);
+    transition: transform 0.24s var(--ease-out-expo);
+  }
+
+  .value details[open] > summary svg {
+    transform: rotate(45deg);
+  }
+
+  .numbers details ul {
+    margin: 0 0 10px;
+  }
 }
 
 .value-lesson {
@@ -522,34 +486,17 @@ html:has(.value) {
   }
 }
 
-/* Accessibility fallbacks for .lg-glass-pane & .value-bar (matching globals.css discipline). */
+/* Accessibility fallbacks for .value-bar & nested cards (.lg-glass-pane lives in globals.css). */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .lg-glass-pane,
   .value-bar {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: var(--glass-fallback-surface);
     border-color: var(--line-strong);
   }
-
-  .lg-glass-pane::before {
-    display: none;
-  }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .lg-glass-pane {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-    background: var(--glass-fallback-surface) !important;
-    border-color: var(--line-strong) !important;
-    box-shadow: 0 0 0 1px var(--line-strong), var(--shadow-soft) !important;
-  }
-
-  .lg-glass-pane::before {
-    display: none !important;
-  }
-
   .value-bar {
     border-color: var(--line-strong) !important;
     box-shadow: 0 0 0 1px var(--line-strong) !important;
@@ -564,17 +511,12 @@ html:has(.value) {
 }
 
 @media (prefers-contrast: more) {
-  .lg-glass-pane,
   .value-bar {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     background: var(--glass-fallback-surface) !important;
     border: 1.5px solid var(--ink) !important;
     box-shadow: none !important;
-  }
-
-  .lg-glass-pane::before {
-    display: none !important;
   }
 
   .value-panel .lg-glass-card,
@@ -586,15 +528,10 @@ html:has(.value) {
 }
 
 @media (forced-colors: active) {
-  .lg-glass-pane,
   .value-bar {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     border: 1.5px solid CanvasText;
     box-shadow: none;
-  }
-
-  .lg-glass-pane::before {
-    display: none;
   }
 }

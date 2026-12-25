@@ -16,24 +16,25 @@ Sign-in is WorkOS (`web/src/lib/auth/`). On your own computer, `RAGBOT_OFFLINE=1
 
 | Address | Where it comes from |
 | --- | --- |
-| `/` | `web/src/app/(public-home)/page.tsx`, `LandingPage.tsx`. A visitor does step 1 of a real lesson (`TryStep.tsx`), then sees what a lesson holds, the seven courses by the question each answers, where the material comes from, and five short answers. |
-| `/curriculum` | `AllLessons.tsx`: all seven courses and 163 lessons in order, each opening to its three step titles |
+| `/` | `web/src/app/(public-home)/page.tsx`, `LandingPage.tsx`, `hero/HeroStoryShowcase.tsx` (`TryStep.tsx`), `ProductManifesto.tsx`, `GoldenLoopStrip.tsx`, `ClosingCtaBand.tsx`. A visitor tries step 1 of real lessons inside the hero showcase, then sees what a lesson holds, the seven courses by the question each answers, where the material comes from, and how to begin. |
+| `/curriculum` | `web/src/app/curriculum/page.tsx`, `CurriculumExplorer.tsx`: all seven courses and 163 lessons in order, filterable by course or keyword, each opening to its three step titles |
+| `/how-it-works` | `web/src/app/how-it-works/page.tsx`, `ClinicPaymentDemo.tsx`: an interactive walkthrough following the neighbourhood clinic from one unpaid invoice to valuing the business |
 | `/login` | `web/src/app/login/page.tsx`, `web/src/components/auth/`. `/sign-in`, `/sign-up`, `/auth/callback` and `/api/auth/google` do the work behind it. |
 | `/privacy`, `/terms` | `LegalPage.tsx`, words in `web/src/copy/legal.ts`. Every sentence is a promise about what the code does, so change the two together. `web/src/copy/landing.test.ts` fails when the browser keeps something the privacy page doesn't name. |
 | no such page, or one that broke | `web/src/app/not-found.tsx`, `error.tsx` and `global-error.tsx`, words in `web/src/copy/lost.ts`. `error.tsx` offers another try, then the lessons if the page breaks again straight away. `global-error.tsx` stands in when the root layout itself broke, so it brings its own styles. |
-| `/robots.txt`, `/sitemap.xml`, `/opengraph-image` | Files of the same name in `web/src/app/`. The picture for a shared link is drawn when the site is built (`sharePicture.tsx`). |
+| `/robots.txt`, `/sitemap.xml`, `/opengraph-image` | Files of the same name in `web/src/app/`. Shared-link images are drawn directly in `web/src/app/(public-home)/opengraph-image.tsx` and `web/src/app/curriculum/opengraph-image.tsx` using `next/og` and `web/src/app/fonts/inter-tight-latin-680.ttf`. |
 
 **For someone signed in.** `/learn`, `/progress`, `/history`, `/value`, `/value/full` share `LearnerHeader` (`web/src/components/chrome/`): the name, Lessons, Progress and the account menu. `/value` is linked from the bottom of the lesson list, `/value/full` from `/value`, and `/history` from `/progress` for someone who has results there. A lesson and a short test have a header of their own, with the same account menu.
 
 | Address | Where it comes from | What it does |
 | --- | --- | --- |
-| `/learn` (`?course=<course>`) | `web/src/components/lessons/` | The lesson list. Carry on with one tap, find a lesson by any word in its titles, or open one of the seven courses. What this device remembers shows first, and the page stays usable when the backend is slow or down. |
-| `/learn/[sessionId]` (`?step=1..3`) | `web/src/components/player/` | A lesson. See below. |
+| `/learn` (`?course=<course>`) | `web/src/components/lessons/`, `web/src/components/studio/` | The lesson list (`LessonsPage.tsx` -> `CourseJourneyView.tsx`, `CourseJourneyList.tsx`, `UnlockAllToggle.tsx`). Carry on with one tap, find a lesson by any word in its titles, or open one of the seven courses. What this device remembers shows first, and the page stays usable when the backend is slow or down. |
+| `/learn/[sessionId]` (`?step=1..3`) | `web/src/components/player/`, `web/src/components/lesson/`, `web/src/components/studio/` | A lesson. See below. |
 | `/learn/lab/[labId]`, `/learn/lab/[labId]/[company]` | `web/src/components/labs/` | A practice lab. The first page says what they'll find out and suggests a company. The second has three steps that work like a lesson's, and then a decision. Both are built beforehand (`web/src/generated/labs/`). `GET /api/bff/api/labs/{id}` brings back what was decided, `PUT .../decision` saves it, and `POST .../ask` reaches the tutor. |
 | `/value` (`?step=2..4`, `?own=1..4`) | `web/src/components/value/` | Value a business in four steps, with a clinic that is filled in or a business of their own. Each step has one question, one picture and the numbers behind it. The step is in the address, so Back goes back a step. Their own numbers never leave the browser. |
 | `/value/full` | `web/src/components/workbook/` | The advanced version: the professor's ten-year spreadsheet with every setting, next to real companies in the same industry. Kept in the browser too, and saved as a spreadsheet file. |
 | `/test/[assessmentId]` | `web/src/components/shorttest/` | The short test of a lesson: one question per screen, then every question explained, each with a link back to its step |
-| `/progress` | `web/src/components/progress/` | What the learner can do now, in words, newest first. Beside it, what they decided in the practice labs and a few lessons worth another look. No scores, percentages or dates. |
+| `/progress` | `web/src/components/progress/` | `ProgressPage.tsx` -> `ProgressDashboard.tsx` (`ClassProgress.tsx`, `WhatYouKnow.tsx`, `DecisionBriefTimeline.tsx`, `RefreshList.tsx`). What the learner can do now, in words, newest first. Beside it, what they decided in the practice labs and a few lessons worth another look. No scores, percentages or dates. |
 | `/history` | `web/src/components/progress/HistoryPage.tsx` | "From the earlier course": what someone did before the course was rewritten, read-only. Only linked for someone who has something there (`earlier.ts`). |
 | `/dev/lesson`, `/dev/pictures`, `/dev/retrieval`, `/dev/traces` | `web/src/components/dev/` | For maintainers: a lesson before it's published, every picture, search with its scores, and every call to a model. `RAGBOT_MAINTAINER_IDS` says who may see them. Everyone else gets a 404, from `proxy.ts` and again from `web/src/app/dev/layout.tsx`. |
 
@@ -42,7 +43,7 @@ Sign-in is WorkOS (`web/src/lib/auth/`). On your own computer, `RAGBOT_OFFLINE=1
 | Address | Leads to | Why |
 | --- | --- | --- |
 | `/lessons` | `/curriculum` | Not permanent |
-| `/how-it-works`, `/widgets` | `/#how-it-works` | Now a part of the home page |
+| `/widgets` | `/how-it-works` | Replaced by the interactive walkthrough |
 | `/map` and everything under it | `/progress` | The progress page says what someone can do |
 | `/learn/beta` | `/value` | Its first address |
 | `/learn/<course>`, such as `/learn/accounting` | `/learn?course=<course>` | The list opens at that course |
@@ -53,6 +54,8 @@ Sign-in is WorkOS (`web/src/lib/auth/`). On your own computer, `RAGBOT_OFFLINE=1
 
 ```
 LessonPlayer.tsx      the page: header with the three steps, picture on one side, words on the other
+├─ Room.tsx           two-pane desktop split (ResizableSplitPane + VisualPane in lesson/) and phone stack
+├─ RoomHeader.tsx     single-row glass header: back, course/lesson breadcrumb (lazy SyllabusDrawer), step bars + lazy StepPopover, account/theme menu
 ├─ SceneView          (scene/) the picture, the line under it, and its one or two controls
 │  or Clip.tsx        the professor, at the moment he explains this idea
 ├─ Words.tsx          the explanation, with finance words you can tap for their meaning
@@ -74,17 +77,19 @@ The page has to open fast on a phone, so it may need at most 200 KB of JavaScrip
 | Folder | What's in it |
 | --- | --- |
 | `player/` | The lesson page, as above |
+| `lesson/` | Desktop split and overlays shared by lessons: `ResizableSplitPane.tsx`, `VisualPane.tsx`, `StepPopover.tsx`, `ConceptSheet.tsx`, `TutorMessage.tsx` |
+| `studio/` | Course journey list and lazy drawers/sheets: `CourseJourneyView.tsx`, `CourseJourneyList.tsx`, `UnlockAllToggle.tsx`, `SyllabusDrawer.tsx`, `SourcesSheet.tsx`, `StudioHeader.tsx` |
 | `scene/` | Every lesson picture. `SceneView.tsx` (title, drawing, the line underneath, the thing to try, and how tall it is on a phone), `Controls.tsx`, `icons.tsx`, `scene.css` (colors, light and dark). The 16 kinds are in `views/`, with their styles in `views.css`. They share `kit.tsx` (labels, pills, gliding numbers), `measure.ts` (how much room words take), `place.ts` (where a label hides nothing) and `domain.ts` (scales that hold still while a control moves). |
-| `lessons/` | The lesson list. `useProgress.ts` shows what the device remembers, then the backend's answer. `LessonLink.tsx` fetches a lesson early and says "Opening…" from the tap until it's on screen. |
+| `lessons/` | The lesson list data and fallback rows. `useProgress.ts` shows what the device remembers, then the backend's answer. `LessonLink.tsx` fetches a lesson early and says "Opening…" from the tap until it's on screen. |
 | `shorttest/` | The short test. `useShortTest.ts` has all its state and saving, `kept.ts` the answers kept on the device until they're saved, `start.ts` opens a test, and `afterwards.ts` says where a result leads. |
-| `progress/` | The progress page: `ProgressPage.tsx`, `abilities.ts` (which goals to show and which lessons are worth another look), `HistoryPage.tsx` and `earlier.ts` (what came before the rewrite) |
-| `landing/` | The public pages, their header and footer, and the one button that starts a lesson (`StartButton.tsx`) |
+| `progress/` | The progress page: `ProgressPage.tsx`, `ProgressDashboard.tsx`, `ClassProgress.tsx`, `WhatYouKnow.tsx`, `DecisionBriefTimeline.tsx`, `RefreshList.tsx`, `abilities.ts` (which goals to show and which lessons are worth another look), `HistoryPage.tsx` and `earlier.ts` (what came before the rewrite) |
+| `landing/` | The public pages (`LandingPage.tsx`, `hero/HeroStoryShowcase.tsx`, `CurriculumExplorer.tsx`, `ClinicPaymentDemo.tsx`, `LegalPage.tsx`) and their shared header and footer (`SiteHeader.tsx`, `SiteFooter.tsx`) |
 | `labs/` | The practice labs: `ChooseCompany.tsx`, `PracticePage.tsx`, `Deciding.tsx` (the last page), `usePractice.ts` (what the device keeps, saving the decision, the talk with the tutor). Everything else on the page comes from `player/` and `scene/`. |
 | `value/` | Value a business yourself (`/value`): `ValuePage.tsx`, `questions.ts` (what each step asks and where the answer goes), `Numbers.tsx`, `pictures.ts` (the four pictures, as lesson scenes), `sums.ts` and `SumsTable.tsx` (every step of the sums), `useBusiness.ts`, `usePlace.ts`. `asking.ts`, `Ask.tsx`, `Lines.tsx` and `NumberIn.tsx` ask any list of questions about any set of numbers, and `/value/full` uses them too. |
 | `workbook/` | The full version (`/value/full`): `WorkbookPage.tsx`, `settings.ts` (every setting as data), `pictures.ts`, `Compared.tsx`, `TwoAtOnce.tsx`, `Folded.tsx`, `saved.ts` (the spreadsheet file), `useCompany.ts` |
 | `auth/` | The sign-in card, the account menu (`AuthNavControl.tsx`), and who is signed in (`AuthProvider.tsx`) |
-| `chrome/` | `LearnerHeader.tsx`, and the "Open every lesson" setting |
-| `look/` | `look.css`: the colors, type and buttons that every page shares, light and dark |
+| `chrome/` | `LearnerHeader.tsx`, `AccountMenu.tsx`, `AppHeader.tsx`, and the "Open every lesson" preference (`useUnlockAllPreference.ts`) |
+| `look/` | `look.css`: layered base styles and `--pl-*` aliases mapped onto the Liquid Glass tokens in `web/src/app/globals.css` |
 | `theme/`, `brand/` | Light and dark, and the logo |
 | `dev/` | The pages for maintainers |
 
@@ -109,6 +114,7 @@ The page has to open fast on a phone, so it may need at most 200 KB of JavaScrip
 | `useDraft.ts` | Keeps what someone is typing to the tutor in `sessionStorage` across reloads and sign-in trips. |
 | `useOffline.ts` | Catches link taps while offline and shows an inline notice instead of the browser's error page. |
 | `useUnhurried.ts` | Ignores an accidental double tap right after a press or a step change. |
+| `cn.ts`, `glassAdapters.ts` | Tailwind class merging (outside the lesson initial bundle) and view-model adapters for the Liquid Glass surfaces. |
 | `auth/` | WorkOS settings, sessions, and which address someone may return to |
 
 ## Written by scripts, never by hand
@@ -125,7 +131,7 @@ Types only. Nothing in them runs in the browser.
 
 ## Words
 
-Every word the app itself says lives in `web/src/copy/`, so it can be read and checked in one place: `landing.ts` (home, every lesson, sign-in), `legal.ts` (privacy and terms), `courses.ts` (the question each course answers), `lessons.ts` (`/learn`), `player.ts` (a lesson), `labs.ts`, `shortTest.ts`, `progress.ts`, `history.ts`, `value.ts`, `workbook.ts` (`/value/full`) and `lost.ts` (no such page, or one that broke). `strings.ts` has what every page shares.
+Every word the app itself says lives in `web/src/copy/`, so it can be read and checked in one place: `landing.ts` (home, every lesson, sign-in), `legal.ts` (privacy and terms), `courses.ts` (the question each course answers), `lessons.ts` (`/learn`), `player.ts` (a lesson), `labs.ts`, `shortTest.ts`, `progress.ts`, `history.ts`, `value.ts`, `workbook.ts` (`/value/full`), `lost.ts` (no such page, or one that broke), and `web/src/copy/glass/` (copy for the Liquid Glass surfaces). `strings.ts` has what every page shares.
 
 - Learners read "lesson", "step", "picture", "short test" and "course". `bannedJargon.json` lists the words they must never see, some only in our own text and some anywhere. `web/src/copy/jargon.test.ts` and the browser tests check it, and `agent/plain_language.py` keeps the same list out of the tutor's replies.
 - Text that comes from a lesson sits inside `data-course-content`, so the checks know the professor's words from ours.
@@ -164,9 +170,9 @@ pnpm --dir web test:e2e                 # add a file, or -- --grep "<title>", to
 | To change | Edit |
 | --- | --- |
 | A lesson's words, picture or questions | `content/lessons/<name>.json`, then run `uv run python scripts/publish_lessons.py` (see `docs/writing-lessons.md`) |
-| The lesson page | `web/src/components/player/` and `web/src/copy/player.ts` |
+| The lesson page | `web/src/components/player/`, `web/src/components/lesson/`, `web/src/components/studio/`, and `web/src/copy/player.ts` |
 | How a kind of picture is drawn | `web/src/components/scene/views/`. Words are measured with `measure.ts` before anything is drawn and placed with `place.ts`; sizes are always true to scale. Then run the picture test, and look at `/dev/pictures` on a phone and a laptop, in light and in dark |
-| The lesson list | `web/src/components/lessons/` and `web/src/copy/lessons.ts` |
+| The lesson list | `web/src/components/lessons/`, `web/src/components/studio/`, and `web/src/copy/lessons.ts` |
 | The short test | `web/src/components/shorttest/` and `web/src/copy/shortTest.ts` |
 | The progress page | `web/src/components/progress/` and `web/src/copy/progress.ts` |
 | What someone did in the earlier course | `web/src/components/progress/HistoryPage.tsx`, `web/src/copy/history.ts` |
@@ -177,7 +183,7 @@ pnpm --dir web test:e2e                 # add a file, or -- --grep "<title>", to
 | Where an old address leads, or a build setting | `web/next.config.ts` |
 | Which pages need someone signed in | `web/src/proxy.ts` |
 | What is passed on to the backend | `web/src/app/api/bff/[...path]/route.ts` |
-| Colors, type, light and dark | `web/src/components/look/look.css`, then `web/src/app/globals.css` for what the look doesn't cover |
+| Colors, type, light and dark | `web/src/app/globals.css` (Liquid Glass tokens and primitives), `web/src/app/rex-fusion.css` (public landing surface styles), and `web/src/components/look/look.css` (layered learner aliases) |
 
 ## Rules that must stay true
 

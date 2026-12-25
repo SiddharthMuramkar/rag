@@ -87,16 +87,6 @@
       display: none;
     }
   }
-
-  /* Compensate for .site-head .pl-tools negative optical margin and match OLD 8px gap. */
-  .site-head .pl-tools > .account-in,
-  .site-head .pl-tools > .account-light-orb:last-child {
-    margin-right: 12px;
-  }
-
-  .site-head .pl-tools > .account-light-orb:not(:last-child) {
-    margin-right: 4px;
-  }
 }
 
 /* One frosted line under the header when a request discovers the learner is signed out. */
@@ -116,12 +106,12 @@
   font-size: 15px;
   line-height: 1.4;
   color: var(--ink);
-  background: var(--glass-bg-elevated, var(--pl-card));
+  background: var(--glass-bg-elevated, var(--raised));
   -webkit-backdrop-filter: blur(var(--glass-blur-popover, 28px)) saturate(var(--glass-saturate-thick, 1.9))
     brightness(var(--glass-brightness, 1.01));
   backdrop-filter: blur(var(--glass-blur-popover, 28px)) saturate(var(--glass-saturate-thick, 1.9))
     brightness(var(--glass-brightness, 1.01));
-  box-shadow: var(--glass-inner-glow, 0 0 0 1px var(--pl-line)), var(--glass-shadow-lg, 0 24px 54px -20px rgb(0 0 0 / 0.5));
+  box-shadow: var(--glass-inner-glow, 0 0 0 1px var(--line)), var(--glass-shadow-lg, 0 24px 54px -20px rgb(0 0 0 / 0.5));
   animation: pl-in 0.2s var(--ease-out-expo) both;
 }
 
@@ -144,7 +134,7 @@ body:has([data-signed-out]) .signed-out {
   .pl.signed-out {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    background: var(--glass-fallback-surface, var(--pl-card));
-    box-shadow: 0 0 0 1px var(--line-strong, var(--pl-line)), var(--shadow-soft, 0 24px 54px -20px rgb(0 0 0 / 0.3));
+    background: var(--glass-fallback-surface, var(--raised));
+    box-shadow: 0 0 0 1px var(--line-strong, var(--line)), var(--shadow-soft, 0 24px 54px -20px rgb(0 0 0 / 0.3));
   }
 }
