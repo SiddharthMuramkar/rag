@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { swissButtonClass } from "@/components/brand/BrandMark";
-import { SiteFooter } from "@/components/landing/SiteFooter";
-import { SiteHeader } from "@/components/landing/SiteHeader";
+import { swissButtonClass } from "@/components/brand/Logo";
+import { SiteFooterWhenShown, SiteHeaderWhenShown } from "@/components/landing/WhenShown";
 import { LOST } from "@/copy/lost";
 import { BRAND } from "@/copy/strings";
 import { CURRICULUM_HREF, JOURNEY_HREF } from "@/lib/curriculum/courseCatalog";
@@ -16,7 +14,7 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--paper)] text-[var(--ink)]">
-      <SiteHeader />
+      <SiteHeaderWhenShown />
 
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         <div className="rex-pane-stack">
@@ -33,25 +31,26 @@ export default function NotFound() {
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Link href={JOURNEY_HREF} className={swissButtonClass("primary-lg")}>
+                <a href={JOURNEY_HREF} className={swissButtonClass("primary-lg")}>
                   {LOST.lessons}
-                </Link>
-                <Link href={CURRICULUM_HREF} className={swissButtonClass("quiet-lg")}>
+                </a>
+                <a href={CURRICULUM_HREF} className={swissButtonClass("quiet-lg")}>
                   Explore Curriculum
-                </Link>
-                <Link
+                </a>
+                {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- next/link here would go with every route */}
+                <a
                   href="/"
                   className="inline-flex min-h-[44px] items-center px-3 text-[14px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
                 >
                   Back to Home
-                </Link>
+                </a>
               </div>
             </div>
           </section>
         </div>
       </main>
 
-      <SiteFooter />
+      <SiteFooterWhenShown />
     </div>
   );
 }

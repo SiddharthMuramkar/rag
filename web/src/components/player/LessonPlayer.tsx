@@ -6,6 +6,7 @@ import "@/components/look/look.css";
 import "./player.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { SceneView } from "@/components/scene/SceneView";
+import { loadView } from "@/components/scene/views";
 import type { StepLesson, StepNumber } from "@/generated/lesson-steps";
 import { PLAYER } from "@/copy/player";
 import { lessonHref, LESSONS_HREF, lessonSlug } from "@/lib/links";
@@ -111,6 +112,9 @@ export function LessonPlayer({
 
   // A link to ?step=2 also has to work on a lesson that's still open behind another page, where nothing starts afresh.
   // The step then leaves the address, so coming back later returns to where they were.
+  // The other steps' drawings, so that they show at once and still work if the connection drops.
+  useEffect(() => lesson.steps.forEach((s) => void loadView(s.scene.view.kind).catch(() => undefined)), [lesson]);
+
   useEffect(() => {
     const asked = stepFromUrl();
     if (asked === null) return;

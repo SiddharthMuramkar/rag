@@ -5,7 +5,7 @@
 // ChunkLoadError from a fresh deploy reloads once automatically so work kept on the device stays intact.
 
 import { useEffect, useState } from "react";
-import { DiversifiedLogo, swissButtonClass } from "@/components/brand/BrandMark";
+import { DiversifiedLogo, swissButtonClass } from "@/components/brand/Logo";
 import { LOST } from "@/copy/lost";
 import { BRAND } from "@/copy/strings";
 import { CURRICULUM_HREF, LESSONS_HREF } from "@/lib/links";

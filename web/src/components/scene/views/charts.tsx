@@ -9,6 +9,7 @@ import { useReach } from "../domain";
 import { box, clamp, Label, Pill, toneClass, useGlide, type ViewProps } from "../kit";
 import { linesOf, longestWord, rowsOf, textWidth } from "../measure";
 import { around, best, follow, hides, LEAD, middle, nearest, pieces, PILL, placeAlong, placeLabels, steps, trace, type Around, type Box, type Point } from "../place";
+import { dotHeights } from "./heights";
 import { acrossTicks, Axes, footOf, frame, path, range, tickWidths, type Frame } from "./axes";
 
 /** Points per line: close enough that a narrow peak stays round and a jump looks upright. */
@@ -28,12 +29,6 @@ export function strokesOf(lines: CurveView["lines"]): Stroke[] {
   }
   return out;
 }
-
-/** How far up the plot the dots are, from 0 to 1. Their labels need room above them there. */
-export const dotHeights = (view: CurveView, r: SceneReader): number[] => {
-  const [lo, hi] = range(view.y, r);
-  return (view.dots ?? []).map((d) => (r.num(view.lines[d.line ?? 0].y, { x: r.num(d.x) }) - lo) / (hi - lo || 1));
-};
 
 /** A thin line from a dot to its label, when the nearest free spot for the label was some way off. */
 function Leader({ now, x, y, wide }: { now: Point; x: number; y: number; wide: number }) {
