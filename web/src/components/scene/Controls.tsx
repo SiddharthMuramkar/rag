@@ -2,7 +2,7 @@
 
 // The one or two things a learner can change in a picture.
 
-import { useId, type CSSProperties } from "react";
+import { useId, type CSSProperties, type KeyboardEvent } from "react";
 import type { Scene, SceneControl } from "@/generated/lesson-steps";
 import type { SceneReader } from "@/lib/scene/state";
 
@@ -24,9 +24,9 @@ function OneControl({ control: c, r, onSet }: ControlProps) {
     const fill = `${((at - lo) / (hi - lo || 1)) * 100}%`;
     const said = r.write(value, c.fmt);
     return (
-      <div className="sc-slider">
+      <div className="sc-slider" data-control="slider">
         <label htmlFor={id}>{c.label}</label>
-        <output htmlFor={id}>{said}</output>
+        <output className="sc-output" htmlFor={id} translate="no">{said}</output>
         <input
           id={id} className="sc-range" type="range" min={lo} max={hi} step={step} value={at}
           aria-valuetext={said} style={{ "--fill": fill } as CSSProperties}
@@ -38,18 +38,34 @@ function OneControl({ control: c, r, onSet }: ControlProps) {
   }
   if (c.type === "switch") {
     return (
-      <button type="button" role="switch" aria-checked={Boolean(now)} className="sc-switch" onClick={() => onSet(c.id, !now)}>
+      <button
+        type="button" role="switch" aria-checked={Boolean(now)} data-control="switch"
+        className="sc-switch" onClick={() => onSet(c.id, !now)}
+      >
         <span>{c.label}</span>
-        <i aria-hidden="true" />
+        <i className="sc-switch-track" aria-hidden="true" />
       </button>
     );
   }
+  const onPickKey = (index: number, e: KeyboardEvent<HTMLButtonElement>) => {
+    const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = (index + step + c.options.length) % c.options.length;
+    onSet(c.id, c.options[next].value);
+    const radios = e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]');
+    radios?.[next]?.focus();
+  };
   return (
-    <div role="radiogroup" aria-labelledby={id}>
+    <div role="radiogroup" aria-labelledby={id} data-control="pick" className="sc-group-pick">
       <div id={id} className="sc-legend">{c.label}</div>
       <div className="sc-pick">
-        {c.options.map((o) => (
-          <button key={o.value} type="button" role="radio" aria-checked={now === o.value} onClick={() => onSet(c.id, o.value)}>
+        {c.options.map((o, index) => (
+          <button
+            key={o.value} type="button" role="radio" aria-checked={now === o.value}
+            className="sc-pick-option" onClick={() => onSet(c.id, o.value)}
+            onKeyDown={(e) => onPickKey(index, e)}
+          >
             {o.label}
           </button>
         ))}
