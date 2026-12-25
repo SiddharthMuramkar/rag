@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { AuthNavControl } from "@/components/auth/AuthNavControl";
 import { DiversifiedLogo } from "@/components/brand/BrandMark";
 import { SceneView } from "@/components/scene/SceneView";
+import { ALL_KINDS, loadView } from "@/components/scene/views";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import type { Scene, StepLesson } from "@/generated/lesson-steps";
 import { LESSON_SLUGS, loadLesson } from "@/lib/lessons";
@@ -73,9 +74,15 @@ export function PictureGallery() {
   const [lessons, setLessons] = useState<StepLesson[] | null>(null);
   useEffect(() => {
     if (!live) return;
+    let cancelled = false;
     window.__show = (next, at) => { setLessons(next); setShown((s) => ({ at, turn: s.turn + 1 })); };
-    document.documentElement.dataset.galleryLive = "";
-    return () => { delete window.__show; };
+    void Promise.all(ALL_KINDS.map(loadView)).then(() => {
+      if (!cancelled) document.documentElement.dataset.galleryLive = "";
+    });
+    return () => {
+      cancelled = true;
+      delete window.__show;
+    };
   }, [live]);
   useEffect(() => {
     if (live) return;

@@ -222,7 +222,7 @@ export function LandingPage({ tried, showcaseLessons }: LandingPageProps = {}) {
                 </div>
                 <Link
                   href={FIRST_LESSON_HREF}
-                  className="group inline-flex max-[899px]:min-h-11 shrink-0 items-center gap-1.5 text-[13.5px] font-semibold text-[var(--ink)] transition-opacity hover:opacity-75"
+                  className="group relative inline-flex max-[899px]:min-h-11 shrink-0 items-center gap-1.5 text-[13.5px] font-semibold text-[var(--ink)] transition-opacity hover:opacity-75 after:content-[''] after:absolute after:-inset-y-3 after:inset-x-0"
                 >
                   <span>Try Lesson 1</span>
                   <ArrowRight
@@ -261,7 +261,7 @@ export function LandingPage({ tried, showcaseLessons }: LandingPageProps = {}) {
 
                 <Link
                   href={CURRICULUM_HREF}
-                  className="lg-btn-glass group h-[38px] max-[899px]:h-11 gap-2 px-4 text-[13.5px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)]"
+                  className="lg-btn-glass group h-[38px] max-[899px]:h-11 gap-2 px-4 text-[13.5px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)] after:content-[''] after:absolute after:-inset-y-1.5 after:inset-x-0"
                 >
                   <span>Explore all {COURSE_STATS.lessons} lessons</span>
                   <ArrowRight

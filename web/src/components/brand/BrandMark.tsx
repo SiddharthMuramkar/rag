@@ -187,7 +187,9 @@ export function VisionPill({
 }) {
   const pillClass = joinClasses(
     "rex-vision-pill group max-w-full min-h-[26px] max-[899px]:min-h-11",
-    href ? "cursor-pointer pr-2.5" : undefined,
+    href
+      ? "relative cursor-pointer pr-2.5 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0"
+      : undefined,
     className,
   );
 

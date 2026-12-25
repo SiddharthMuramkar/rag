@@ -142,7 +142,7 @@ export function HeroStoryShowcase({
         <div
           role="tablist"
           aria-label="Preview chapters"
-          className="lg-glass-segment no-scrollbar flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full p-1"
+          className="lg-glass-segment no-scrollbar flex max-w-full items-center gap-0.5 overflow-x-auto sm:overflow-visible rounded-full p-1"
         >
           {HERO_CHAPTERS.map((chapter, index) => {
             const active = index === autoScroll.activeIndex;
@@ -161,7 +161,7 @@ export function HeroStoryShowcase({
                 onClick={() => autoScroll.selectChapter(index)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
                 className={cn(
-                  "shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 max-[899px]:min-h-11 text-[13px] font-medium transition-[background,border-color,box-shadow,color] duration-[180ms] motion-reduce:transition-none",
+                  "relative shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 max-[899px]:min-h-11 text-[13px] font-medium transition-[background,border-color,box-shadow,color] duration-[180ms] motion-reduce:transition-none after:content-[''] after:absolute after:-inset-y-1.5 after:inset-x-0",
                   active
                     ? "lg-glass-segment-active text-[var(--ink)]"
                     : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]",
@@ -184,7 +184,7 @@ export function HeroStoryShowcase({
               : "Pause automatic story preview"
           }
           title={autoScroll.isPaused ? "Resume tour" : "Pause tour"}
-          className="lg-btn-icon relative h-[34px] w-[34px] shrink-0 text-[var(--ink)]"
+          className="lg-btn-icon relative h-11 w-11 shrink-0 text-[var(--ink)]"
         >
           <svg
             aria-hidden="true"
@@ -500,7 +500,7 @@ export function HeroStoryShowcase({
         </p>
         <Link
           href={FIRST_LESSON_HREF}
-          className="group inline-flex max-[899px]:min-h-11 items-center gap-1.5 text-[13.5px] font-semibold text-[var(--ink)] transition-opacity hover:opacity-80"
+          className="group relative inline-flex max-[899px]:min-h-11 items-center gap-1.5 text-[13.5px] font-semibold text-[var(--ink)] transition-opacity hover:opacity-80 after:content-[''] after:absolute after:-inset-y-3 after:inset-x-0"
         >
           <span>Try Lesson 1</span>
           <ArrowRight

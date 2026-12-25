@@ -91,17 +91,17 @@ export function LearnerHeader({
 
   return (
     <header className={cn("lg-glass-bar sticky top-0 z-30 w-full", className)}>
-      <div className="mx-auto flex h-[52px] w-full max-w-[1200px] items-center justify-between gap-1.5 px-2.5 sm:gap-2.5 sm:px-6">
+      <div className="mx-auto flex h-[52px] w-full max-w-[1200px] items-center justify-between gap-1 px-2 min-[380px]:gap-2.5 min-[380px]:px-2.5 sm:px-6">
         <Link
           href="/"
           aria-label={BRAND.homeLabel}
-          className="inline-flex min-h-[44px] shrink-0 items-center rounded-full py-0.5 max-[360px]:[&_span.font-display]:text-[15.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] sm:px-1"
+          className="inline-flex min-h-[44px] shrink-0 items-center rounded-full py-0.5 max-[360px]:[&_span.font-display]:text-[14px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] sm:px-1"
         >
           <DiversifiedLogo compact />
         </Link>
 
-        <div className="flex shrink-0 items-center gap-1.5 min-[380px]:gap-2">
-          <nav aria-label={NAV.mainLabel} className="flex shrink-0 items-center gap-1 min-[380px]:gap-1.5">
+        <div className="flex shrink-0 items-center gap-1 min-[380px]:gap-2">
+          <nav aria-label={NAV.mainLabel} className="flex shrink-0 items-center gap-0.5 min-[380px]:gap-1.5">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = current === item.id;
@@ -114,7 +114,9 @@ export function LearnerHeader({
                     "learner-nav-pill inline-flex h-8 items-center justify-center gap-1.5 text-[12.5px] font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] sm:px-3 sm:text-[13px]",
                     active
                       ? "lg-glass-pill lg-glass-tint px-2 text-[var(--ink)] min-[380px]:px-2.5"
-                      : "lg-btn-ghost min-w-[30px] px-1.5 text-[var(--ink-2)] hover:text-[var(--ink)] min-[380px]:min-w-[40px] min-[380px]:px-2 min-[460px]:min-w-0",
+                      : navItems.length > 3
+                        ? "lg-btn-ghost min-w-[34px] px-1 text-[var(--ink-2)] hover:text-[var(--ink)] min-[460px]:min-w-0 min-[460px]:px-2"
+                        : "lg-btn-ghost min-w-[34px] px-1.5 text-[var(--ink-2)] hover:text-[var(--ink)] min-[336px]:min-w-[44px] min-[380px]:px-2 min-[460px]:min-w-0",
                   )}
                 >
                   <Icon

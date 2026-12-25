@@ -366,7 +366,7 @@ export function SiteHeader({ at, activeNav }: SiteHeaderProps = {}) {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "rex-route-link h-full px-3.5 py-0 text-[13.5px]",
+                      "rex-route-link h-full px-3.5 py-0 text-[13.5px] after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0",
                       active && "lg-glass-segment-active",
                     )}
                   >
@@ -393,7 +393,10 @@ export function SiteHeader({ at, activeNav }: SiteHeaderProps = {}) {
               ) : null}
               <Link
                 href={JOURNEY_HREF}
-                className={swissButtonClass("primary-sm", "hidden md:inline-flex")}
+                className={swissButtonClass(
+                  "primary-sm",
+                  "hidden md:inline-flex relative after:content-[''] after:absolute after:-inset-y-1.5 after:inset-x-0",
+                )}
               >
                 Start Learning
               </Link>

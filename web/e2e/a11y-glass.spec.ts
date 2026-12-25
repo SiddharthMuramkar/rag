@@ -3,6 +3,7 @@
  * and dark themes: WCAG AA contrast via axe-core, real translucent backdrop-filter blur + saturate
  * on glass surfaces, and `prefers-reduced-transparency: reduce` fallback removing blur cleanly.
  */
+import type { CDPSession } from "@playwright/test";
 import {
   createAttempt,
   expect,
@@ -48,20 +49,26 @@ const GLASS_SELECTOR = [
 
 const [FIRST_LESSON] = firstLessonIds(1);
 
+const cdpSessions = new WeakMap<Page, CDPSession>();
+
 async function setEmulatedPreferences(
   page: Page,
   scheme: Theme,
   reducedTransparency: "no-preference" | "reduce",
 ): Promise<void> {
   await page.emulateMedia({ colorScheme: scheme });
-  const cdp = await page.context().newCDPSession(page);
+  let cdp = cdpSessions.get(page);
+  if (!cdp) {
+    cdp = await page.context().newCDPSession(page);
+    cdpSessions.set(page, cdp);
+  }
   await cdp.send("Emulation.setEmulatedMedia", {
     features: [
       { name: "prefers-color-scheme", value: scheme },
       { name: "prefers-reduced-transparency", value: reducedTransparency },
     ],
   });
-  await cdp.detach();
+  await page.waitForTimeout(250);
 }
 
 interface GlassProbe {
@@ -130,6 +137,10 @@ async function assertGlassAndFallback(
   }
 
   await setEmulatedPreferences(page, scheme, "reduce");
+  const reducedMatches = await page.evaluate(
+    () => window.matchMedia("(prefers-reduced-transparency: reduce)").matches,
+  );
+  expect(reducedMatches, `${label} (${scheme}): prefers-reduced-transparency media feature active`).toBe(true);
   const reducedSurfaces = await probeVisibleGlass(page);
   expect(reducedSurfaces.length, `${label} (${scheme}, reduced-transparency): glass surfaces present`).toBeGreaterThan(0);
   const stillBlurred = reducedSurfaces.filter((s) => /blur\(/i.test(s.backdropFilter));

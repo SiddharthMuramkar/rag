@@ -47,7 +47,7 @@ function ClassRow({ bar }: { bar: ClassProgressBar }) {
           <Link
             id={titleId}
             href={href}
-            className="group inline-flex items-center gap-1.5 rounded-sm text-[17px] font-semibold text-[var(--ink)] transition-colors hover:text-[var(--blue)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] after:absolute after:inset-0 after:rounded-[14px]"
+            className="group -my-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-sm py-2 text-[17px] font-semibold text-[var(--ink)] transition-colors hover:text-[var(--blue)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] after:absolute after:inset-0 after:rounded-[14px]"
           >
             <span>{`${classLabel(bar.number)} · `}</span>
             <span data-course-content="">{bar.title}</span>

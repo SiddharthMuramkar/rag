@@ -29,7 +29,7 @@ export function SiteFooter() {
               <Link
                 href="/"
                 aria-label={BRAND.homeLabel}
-                className="inline-flex min-h-[28px] max-[899px]:min-h-11 w-fit items-center rounded-full"
+                className="relative inline-flex min-h-[28px] max-[899px]:min-h-11 w-fit items-center rounded-full after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0"
               >
                 <DiversifiedLogo compact />
               </Link>
@@ -47,13 +47,13 @@ export function SiteFooter() {
             >
               <div>
                 <h3 className="text-[14px] font-semibold text-[var(--ink)]">Foundations</h3>
-                <ul className="mt-3.5 space-y-1.5 text-[14px] text-[var(--muted)]">
+                <ul className="mt-2.5 space-y-0 text-[14px] text-[var(--muted)]">
                   {foundationCourses.map((course) => (
                     <li key={course.slug}>
                       <Link
                         href={courseJourneyHref(course.slug)}
                         data-course-content=""
-                        className="inline-flex min-h-[26px] max-[899px]:min-h-11 items-center transition-colors hover:text-[var(--ink)]"
+                        className="inline-flex min-h-11 items-center transition-colors hover:text-[var(--ink)]"
                       >
                         {course.title}
                       </Link>
@@ -66,13 +66,13 @@ export function SiteFooter() {
                 <h3 className="text-[14px] font-semibold text-[var(--ink)]">
                   Business &amp; Value
                 </h3>
-                <ul className="mt-3.5 space-y-1.5 text-[14px] text-[var(--muted)]">
+                <ul className="mt-2.5 space-y-0 text-[14px] text-[var(--muted)]">
                   {businessCourses.map((course) => (
                     <li key={course.slug}>
                       <Link
                         href={courseJourneyHref(course.slug)}
                         data-course-content=""
-                        className="inline-flex min-h-[26px] max-[899px]:min-h-11 items-center transition-colors hover:text-[var(--ink)]"
+                        className="inline-flex min-h-11 items-center transition-colors hover:text-[var(--ink)]"
                       >
                         {course.title}
                       </Link>
@@ -83,11 +83,11 @@ export function SiteFooter() {
 
               <div>
                 <h3 className="text-[14px] font-semibold text-[var(--ink)]">Explore</h3>
-                <ul className="mt-3.5 space-y-1.5 text-[14px] text-[var(--muted)]">
+                <ul className="mt-2.5 space-y-0 text-[14px] text-[var(--muted)]">
                   <li>
                     <Link
                       href={CURRICULUM_HREF}
-                      className="inline-flex min-h-[26px] max-[899px]:min-h-11 items-center transition-colors hover:text-[var(--ink)]"
+                      className="inline-flex min-h-11 items-center transition-colors hover:text-[var(--ink)]"
                     >
                       Full Curriculum
                     </Link>
@@ -95,7 +95,7 @@ export function SiteFooter() {
                   <li>
                     <Link
                       href={HOW_IT_WORKS_HREF}
-                      className="inline-flex min-h-[26px] max-[899px]:min-h-11 items-center transition-colors hover:text-[var(--ink)]"
+                      className="inline-flex min-h-11 items-center transition-colors hover:text-[var(--ink)]"
                     >
                       How It Works
                     </Link>
@@ -103,7 +103,7 @@ export function SiteFooter() {
                   <li>
                     <Link
                       href={BETA_VALUATOR_HREF}
-                      className="inline-flex min-h-[26px] max-[899px]:min-h-11 items-center transition-colors hover:text-[var(--ink)]"
+                      className="inline-flex min-h-11 items-center transition-colors hover:text-[var(--ink)]"
                     >
                       Valuation Workbench
                     </Link>
@@ -111,7 +111,7 @@ export function SiteFooter() {
                   <li>
                     <Link
                       href={JOURNEY_HREF}
-                      className="inline-flex min-h-[26px] max-[899px]:min-h-11 items-center transition-colors hover:text-[var(--ink)]"
+                      className="inline-flex min-h-11 items-center transition-colors hover:text-[var(--ink)]"
                     >
                       All Lessons
                     </Link>
@@ -136,13 +136,13 @@ export function SiteFooter() {
                   <FooterSignInLink />
                   <Link
                     href="/privacy"
-                    className="inline-flex min-h-[26px] max-[899px]:min-h-11 items-center transition-colors hover:text-[var(--ink)]"
+                    className="relative inline-flex min-h-[26px] max-[899px]:min-h-11 items-center transition-colors hover:text-[var(--ink)] after:content-[''] after:absolute after:-inset-y-2.5 after:-inset-x-1.5"
                   >
                     {FOOTER.privacy}
                   </Link>
                   <Link
                     href="/terms"
-                    className="inline-flex min-h-[26px] max-[899px]:min-h-11 max-[899px]:min-w-11 max-[899px]:justify-center items-center transition-colors hover:text-[var(--ink)]"
+                    className="relative inline-flex min-h-[26px] max-[899px]:min-h-11 max-[899px]:min-w-11 max-[899px]:justify-center items-center transition-colors hover:text-[var(--ink)] after:content-[''] after:absolute after:-inset-y-2.5 after:-inset-x-1.5"
                   >
                     {FOOTER.terms}
                   </Link>

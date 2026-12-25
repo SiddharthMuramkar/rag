@@ -720,7 +720,7 @@ export function SyllabusDrawer({
                   if (!unlocked) {
                     return (
                       <li key={sessionId}>
-                        <div className="lg-glass-tile flex flex-col gap-1 rounded-[14px] px-3 py-2.5 opacity-60">
+                        <div className="lg-glass-tile flex flex-col gap-1 rounded-[14px] px-3 py-2.5">
                           <span className="flex items-center justify-between gap-2 text-[11.5px] text-[var(--muted)]">
                             <span>Lesson {idx + 1}</span>
                             <span className="inline-flex items-center gap-1">

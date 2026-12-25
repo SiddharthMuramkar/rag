@@ -467,7 +467,7 @@ export function CurriculumExplorer() {
           <div className="lg-glass z-20 mt-6 rounded-[20px] p-3.5 sm:p-4 md:sticky md:top-[64px]">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               {/* Recessed Optical Glass Search Capsule */}
-              <div className="lg-glass-input relative flex h-[40px] flex-1 items-center rounded-full px-3.5 lg:max-w-[420px]">
+              <label className="lg-glass-input relative flex min-h-[44px] flex-1 cursor-text items-center rounded-full px-3.5 lg:max-w-[420px]">
                 <Search aria-hidden="true" className="mr-2 size-4 shrink-0 text-[var(--muted)]" />
                 <input
                   type="search"
@@ -482,12 +482,12 @@ export function CurriculumExplorer() {
                     type="button"
                     onClick={() => setQuery("")}
                     aria-label="Clear search"
-                    className="ml-1 inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)]"
+                    className="relative ml-1 inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] after:content-[''] after:absolute after:-inset-2.5"
                   >
                     <X aria-hidden="true" className="size-3.5" />
                   </button>
                 ) : null}
-              </div>
+              </label>
 
               {/* Track Segmented Control */}
               <div
@@ -500,7 +500,7 @@ export function CurriculumExplorer() {
                   onClick={() => setSelectedTrack("all")}
                   aria-pressed={selectedTrack === "all"}
                   className={cn(
-                    "inline-flex h-8 cursor-pointer items-center rounded-full px-3 text-[12.5px] font-medium transition-[background,border-color,color,box-shadow] duration-150 motion-reduce:transition-none",
+                    "relative inline-flex min-h-[44px] md:min-h-0 md:h-8 cursor-pointer items-center rounded-full px-3 text-[12.5px] font-medium transition-[background,border-color,color,box-shadow] duration-150 motion-reduce:transition-none after:content-[''] after:absolute after:-inset-y-2 after:inset-x-0",
                     selectedTrack === "all"
                       ? "lg-glass-segment-active text-[var(--ink)]"
                       : "border border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]",
@@ -517,7 +517,7 @@ export function CurriculumExplorer() {
                       onClick={() => setSelectedTrack(track.id)}
                       aria-pressed={active}
                       className={cn(
-                        "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium transition-[background,border-color,color,box-shadow] duration-150 motion-reduce:transition-none",
+                        "relative inline-flex min-h-[44px] md:min-h-0 md:h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium transition-[background,border-color,color,box-shadow] duration-150 motion-reduce:transition-none after:content-[''] after:absolute after:-inset-y-2 after:inset-x-0",
                         active
                           ? "lg-glass-segment-active text-[var(--ink)]"
                           : "border border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]",
@@ -547,7 +547,7 @@ export function CurriculumExplorer() {
                   onClick={() => setSelectedLevel("all")}
                   aria-pressed={selectedLevel === "all"}
                   className={cn(
-                    "inline-flex h-7 cursor-pointer items-center rounded-full px-2.5 text-[12px] font-medium transition-[background,border-color,color,box-shadow] duration-150 motion-reduce:transition-none",
+                    "relative inline-flex min-h-[44px] md:min-h-0 md:h-7 cursor-pointer items-center rounded-full px-2.5 text-[12px] font-medium transition-[background,border-color,color,box-shadow] duration-150 motion-reduce:transition-none after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0",
                     selectedLevel === "all"
                       ? "lg-glass-segment-active text-[var(--ink)]"
                       : "border border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]",
@@ -564,7 +564,7 @@ export function CurriculumExplorer() {
                       onClick={() => setSelectedLevel(level)}
                       aria-pressed={active}
                       className={cn(
-                        "inline-flex h-7 cursor-pointer items-center rounded-full px-2.5 text-[12px] font-medium transition-[background,border-color,color,box-shadow] duration-150 motion-reduce:transition-none",
+                        "relative inline-flex min-h-[44px] md:min-h-0 md:h-7 cursor-pointer items-center rounded-full px-2.5 text-[12px] font-medium transition-[background,border-color,color,box-shadow] duration-150 motion-reduce:transition-none after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0",
                         active
                           ? "lg-glass-segment-active text-[var(--ink)]"
                           : "border border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]",
@@ -590,7 +590,7 @@ export function CurriculumExplorer() {
                   <button
                     type="button"
                     onClick={handleToggleAllCourses}
-                    className="lg-btn-ghost h-7 px-2.5 text-[12px] font-medium"
+                    className="lg-btn-ghost relative min-h-[44px] md:min-h-0 md:h-7 px-2.5 text-[12px] font-medium after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0"
                   >
                     {allVisibleExpanded ? "Collapse all" : "Expand all"}
                   </button>
@@ -600,7 +600,7 @@ export function CurriculumExplorer() {
                   <button
                     type="button"
                     onClick={clearFilters}
-                    className="lg-btn-glass h-7 gap-1.5 px-3 text-[12px] font-medium"
+                    className="lg-btn-glass relative min-h-[44px] md:min-h-0 md:h-7 gap-1.5 px-3 text-[12px] font-medium after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0"
                   >
                     <RotateCcw aria-hidden="true" className="size-3" />
                     <span>Clear filters</span>
@@ -635,7 +635,7 @@ export function CurriculumExplorer() {
                       setSelectedLevel("all");
                       setQuery(term);
                     }}
-                    className="lg-btn-glass h-8 px-3.5 text-[13px] font-medium"
+                    className="lg-btn-glass relative min-h-[44px] md:min-h-0 md:h-8 px-3.5 text-[13px] font-medium after:content-[''] after:absolute after:-inset-y-2 after:inset-x-0"
                   >
                     {term}
                   </button>
@@ -645,7 +645,7 @@ export function CurriculumExplorer() {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="lg-btn-primary mt-6 h-9 gap-2 px-4 text-[13.5px] font-medium"
+                className="lg-btn-primary relative mt-6 min-h-[44px] md:min-h-0 md:h-9 gap-2 px-4 text-[13.5px] font-medium after:content-[''] after:absolute after:-inset-y-1.5 after:inset-x-0"
               >
                 <RotateCcw aria-hidden="true" className="size-3.5" />
                 <span>Clear filters</span>
@@ -759,11 +759,11 @@ export function CurriculumExplorer() {
                         </div>
                       </div>
 
-                      <div className="flex shrink-0 flex-wrap items-center gap-2 lg:flex-col lg:items-end lg:pt-0.5">
+                      <div className="flex shrink-0 flex-wrap items-center gap-2 lg:flex-col lg:items-end lg:gap-3 lg:pt-0.5">
                         <Link
                           href={entryHref}
                           className={cn(
-                            "h-9 gap-1.5 px-4 text-[13.5px] font-medium",
+                            "relative min-h-[44px] md:min-h-0 md:h-9 gap-1.5 px-4 text-[13.5px] font-medium after:content-[''] after:absolute after:-inset-y-[5px] after:inset-x-0",
                             completed || course.order > 1 ? "lg-btn-glass" : "lg-btn-primary",
                           )}
                         >
@@ -783,7 +783,7 @@ export function CurriculumExplorer() {
                             onClick={() => toggleCourse(course.slug)}
                             aria-expanded={isCourseExpanded}
                             aria-controls={coursePanelId}
-                            className="lg-btn-ghost h-8 gap-1.5 px-3 text-[12.5px] font-medium"
+                            className="lg-btn-ghost relative min-h-[44px] md:min-h-0 md:h-8 gap-1.5 px-3 text-[12.5px] font-medium after:content-[''] after:absolute after:-inset-y-[7px] after:inset-x-0"
                           >
                             <span>
                               {isCourseExpanded
@@ -893,7 +893,7 @@ export function CurriculumExplorer() {
                                       href={lessonHref(lesson.id)}
                                       tabIndex={isCourseExpanded ? undefined : -1}
                                       className={cn(
-                                        "h-[34px] gap-1.5 px-3.5 text-[13px] font-medium",
+                                        "relative min-h-[44px] md:min-h-0 md:h-[34px] gap-1.5 px-3.5 text-[13px] font-medium after:content-[''] after:absolute after:-inset-y-2 after:inset-x-0",
                                         isStarted ? "lg-btn-primary" : "lg-btn-glass",
                                       )}
                                     >

@@ -118,7 +118,7 @@ export function PageHeroBand({
           >
             <Link
               href="/"
-              className="relative transition-colors hover:text-[var(--ink)] after:content-[''] after:absolute after:-inset-x-2.5 after:-inset-y-3.5"
+              className="relative z-10 -my-3 inline-flex min-h-[44px] min-w-[44px] items-center transition-colors hover:text-[var(--ink)]"
             >
               Home
             </Link>

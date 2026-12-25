@@ -98,7 +98,7 @@ function LearnedCourseCard({
                   <li key={`${id}-${stepIdx}`}>
                     <LessonLink
                       href={stepHref(id, stepIdx + 1)}
-                      className="-mx-2.5 flex items-center justify-between gap-3 rounded-[10px] px-2.5 py-1.5 text-[16px] leading-snug text-[var(--ink)] transition-colors hover:bg-[var(--glass-tile-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+                      className="-mx-2.5 flex min-h-[44px] items-center justify-between gap-3 rounded-[10px] px-2.5 py-2 text-[16px] leading-snug text-[var(--ink)] transition-colors hover:bg-[var(--glass-tile-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
                     >
                       <span data-course-content="">
                         <GoalText goal={goal} />

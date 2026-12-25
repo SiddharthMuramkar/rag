@@ -2216,8 +2216,8 @@ html[data-theme="dark"],
   }
 }
 
-/* Phone touch targets: the public header's compact controls and icon buttons get a 44px hit area (invisible, ::after) without changing how they look. */
-@media (max-width: 899px) {
+/* Touch targets: compact header controls and icon buttons get a 44px hit area (invisible, ::after) without changing how they look. Layered under components so utility after:-inset-* overrides cleanly win. */
+@layer components {
   header :is(.lg-btn-icon, .theme-toggle):not(.account-button),
   header a[href="/"],
   .lg-btn-icon:not(.account-button) {

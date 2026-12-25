@@ -46,7 +46,8 @@ test("1. double tap on Continue moves one step, not two", async ({ signedInPage:
   await expectStep(page, FIRST, 2);
   await answerStep(page, FIRST, 2);
 
-  await page.getByRole("navigation", { name: PLAYER.steps }).getByRole("button").first().click();
+  await page.getByTestId("step-pill").click();
+  await page.getByTestId("step-popover").locator('button[data-step-place="1"]').click();
   await expectStep(page, FIRST, 1);
   await beat(page);
 
@@ -194,10 +195,12 @@ test("4. a typed question survives leaving the step and coming back", async ({ s
       (res.request().postDataJSON() as { step?: number } | null)?.step === 2 &&
       res.ok(),
   );
-  await page.getByRole("navigation", { name: PLAYER.steps }).getByRole("button").nth(1).click();
+  await page.getByTestId("step-pill").click();
+  await page.getByTestId("step-popover").locator('button[data-step-place="2"]').click();
   await expectStep(page, FIRST, 2);
   await stepTwoSaved;
-  await page.getByRole("navigation", { name: PLAYER.steps }).getByRole("button").first().click();
+  await page.getByTestId("step-pill").click();
+  await page.getByTestId("step-popover").locator('button[data-step-place="1"]').click();
   await expectStep(page, FIRST, 1);
   await expect(ask).toHaveValue(draft);
 

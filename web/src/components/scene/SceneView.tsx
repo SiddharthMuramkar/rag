@@ -44,11 +44,7 @@ export interface SceneViewProps {
   bare?: boolean;
 }
 
-export function SceneView(props: SceneViewProps) {
-  return <Suspense fallback={<div className="scene" />}><Picture {...props} /></Suspense>;
-}
-
-function Picture({ scene, positions, onPositions, movedNote = null, bare = false }: SceneViewProps) {
+export function SceneView({ scene, positions, onPositions, movedNote = null, bare = false }: SceneViewProps) {
   const [own, setOwn] = useState<Positions>(positions ?? {});
   const at = onPositions ? (positions ?? own) : own;
   const [live, setLive] = useState(false);
@@ -89,17 +85,19 @@ function Picture({ scene, positions, onPositions, movedNote = null, bare = false
       <LiveContext.Provider value={live}>
         <SamplesContext.Provider value={samples}>
           <div ref={canvas} className="scene-canvas">
-            {size ? (
-              <div className="sc-zoom" style={{ width: size.w / zoom, height: size.h / zoom, transform: zoom > 1 ? `scale(${zoom})` : undefined }}>
-                <Drawing key={kind} kind={kind} view={scene.view} r={r} w={size.w / zoom} h={size.h / zoom} onSet={onSet} />
-              </div>
-            ) : (
-              // The page arrives before it can measure itself, so it carries a narrow and a wide drawing and CSS shows the one that fits.
-              <div className="scene-first">
-                <div data-fit="narrow"><Drawing key={kind} kind={kind} view={scene.view} r={r} w={338} h={phone} onSet={onSet} /></div>
-                <div data-fit="wide"><Drawing key={kind} kind={kind} view={scene.view} r={r} w={560} h={300} onSet={onSet} /></div>
-              </div>
-            )}
+            <Suspense fallback={null}>
+              {size ? (
+                <div className="sc-zoom" style={{ width: size.w / zoom, height: size.h / zoom, transform: zoom > 1 ? `scale(${zoom})` : undefined }}>
+                  <Drawing key={kind} kind={kind} view={scene.view} r={r} w={size.w / zoom} h={size.h / zoom} onSet={onSet} />
+                </div>
+              ) : (
+                // The page arrives before it can measure itself, so it carries a narrow and a wide drawing and CSS shows the one that fits.
+                <div className="scene-first">
+                  <div data-fit="narrow"><Drawing key={kind} kind={kind} view={scene.view} r={r} w={338} h={phone} onSet={onSet} /></div>
+                  <div data-fit="wide"><Drawing key={kind} kind={kind} view={scene.view} r={r} w={560} h={300} onSet={onSet} /></div>
+                </div>
+              )}
+            </Suspense>
           </div>
         </SamplesContext.Provider>
       </LiveContext.Provider>

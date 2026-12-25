@@ -170,10 +170,10 @@ test("pictures meet screen-reader, dashed-line, sort-focus, translation, and BiD
   await page.getByRole("button", { name: PLAYER.send, exact: true }).click();
   const mine = page.locator(".pl-mine").first();
   await expect(mine).toBeVisible();
-  await expect(page.locator(".pl-tutor p").first()).toBeVisible();
-  expect(await mine.evaluate((el) => getComputedStyle(el).unicodeBidi)).toBe("plaintext");
-  expect(await mine.locator(".sr-only").evaluate((el) => getComputedStyle(el).unicodeBidi)).toBe("isolate");
-  expect(await page.locator(".pl-tutor p").first().evaluate((el) => getComputedStyle(el).unicodeBidi)).toBe("plaintext");
+  await expect(page.locator('[data-testid="tutor-message"] p').first()).toBeVisible();
+  await expect(mine).toHaveCSS("unicode-bidi", "plaintext");
+  await expect(mine.locator(".sr-only")).toHaveCSS("unicode-bidi", "isolate");
+  await expect(page.locator(".pl-tutor p").first()).toHaveCSS("unicode-bidi", "plaintext");
 
   // Gauge name-before-amount + multi-line Curve & Hill dashed strokes + translate="no" on axis numbers.
   await page.goto(`${lessonPath("6_17_intro_growth_investing")}?step=1`);
@@ -185,6 +185,7 @@ test("pictures meet screen-reader, dashed-line, sort-focus, translation, and BiD
 
   for (const step of [2, 3] as const) {
     await page.goto(`${lessonPath("6_17_intro_growth_investing")}?step=${step}`);
+    await expect(page.locator(".scene path.sc-line").first()).toBeVisible();
     const strokes = await page.locator(".scene path.sc-line").evaluateAll((els) => els.map((el) => el.getAttribute("stroke-dasharray")));
     expect(strokes.length, `6_17 step ${step} line count`).toBeGreaterThanOrEqual(2);
     expect(strokes.some((d) => !d), `6_17 step ${step} has a solid line`).toBe(true);
