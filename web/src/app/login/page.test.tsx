@@ -1,9 +1,45 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cloneElement, isValidElement, type ReactNode } from "react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LoginCardActions } from "@/components/auth/LoginCardActions";
+import LoginPage, { metadata as loginMetadata } from "./page";
+import { LoginCardActions, plainLoginError } from "@/components/auth/LoginCardActions";
 import { SignInCard } from "@/components/auth/SignInCard";
 import { LOGIN } from "@/copy/landing";
+import { BRAND } from "@/copy/strings";
 import { assertNoJargon } from "@/test/assertNoJargon";
+
+const { getServerAuthSessionMock, redirectMock } = vi.hoisted(() => ({
+  getServerAuthSessionMock: vi.fn(),
+  redirectMock: vi.fn(),
+}));
+
+vi.mock("@/lib/auth/session", () => ({
+  getServerAuthSession: getServerAuthSessionMock,
+}));
+
+vi.mock("next/navigation", () => ({
+  redirect: redirectMock,
+}));
+
+async function resolveServerElements(node: ReactNode): Promise<ReactNode> {
+  if (Array.isArray(node)) {
+    return Promise.all(node.map((child) => resolveServerElements(child)));
+  }
+  if (!isValidElement<{ children?: ReactNode }>(node)) {
+    return node;
+  }
+  if (typeof node.type === "function" && node.type.constructor.name === "AsyncFunction") {
+    const asyncComponent = node.type as (props: Record<string, unknown>) => Promise<ReactNode>;
+    return resolveServerElements(await asyncComponent(node.props));
+  }
+  if (node.props.children === undefined) {
+    return node;
+  }
+  const resolvedChildren = await resolveServerElements(node.props.children);
+  return Array.isArray(resolvedChildren)
+    ? cloneElement(node, undefined, ...resolvedChildren)
+    : cloneElement(node, undefined, resolvedChildren);
+}
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -24,12 +60,13 @@ describe("LoginCardActions (WorkOS Google OAuth)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("renders the Continue with Google button with Google logo and zero internal jargon", () => {
+  it("renders the Continue with Google Liquid Glass button with Google logo and zero internal jargon", () => {
     const { container } = render(<LoginCardActions />);
 
     const button = screen.getByRole("button", { name: "Continue with Google" });
     expect(button).toBeEnabled();
     expect(button).toHaveAttribute("aria-busy", "false");
+    expect(button).toHaveClass("lg-btn-glass");
     expect(screen.getByTestId("google-logo")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(container.textContent).not.toMatch(/WorkOS|AuthKit|WORKOS_/i);
@@ -133,11 +170,20 @@ describe("LoginCardActions (WorkOS Google OAuth)", () => {
     rerender(<LoginCardActions error="missing_pkce_cookie" />);
     expect(screen.getByRole("alert")).toHaveTextContent(LOGIN.errors.session_expired);
 
+    rerender(<LoginCardActions error="oauth_state_mismatch" />);
+    expect(screen.getByRole("alert")).toHaveTextContent(LOGIN.errors.session_expired);
+
+    rerender(<LoginCardActions error="oauth_failed" />);
+    expect(screen.getByRole("alert")).toHaveTextContent(LOGIN.errors.oauth_failed);
+
     rerender(<LoginCardActions error="auth_failed" />);
     expect(screen.getByRole("alert")).toHaveTextContent(LOGIN.errors.auth_failed);
 
     rerender(<LoginCardActions error="something_unknown" />);
     expect(screen.getByRole("alert")).toHaveTextContent(LOGIN.errors.auth_failed);
+
+    expect(plainLoginError(null)).toBeNull();
+    expect(plainLoginError("   ")).toBeNull();
   });
 
   it("exits loading state and displays friendly error on API failure or network error", async () => {
@@ -221,18 +267,25 @@ describe("LoginCardActions (WorkOS Google OAuth)", () => {
 });
 
 describe("SignInCard", () => {
-  it("renders centered card with app name, welcome copy, Google button, and Terms & Privacy links", () => {
+  it("renders centered Liquid Glass sheet with app mark, welcome copy, Google button, and Terms & Privacy links", () => {
     const { container } = render(
       <SignInCard>
         <LoginCardActions />
       </SignInCard>,
     );
 
+    const card = container.querySelector("section.lg-glass-sheet");
+    expect(card).not.toBeNull();
+    expect(card?.querySelector('[data-brand-mark="vertical-app-mark"]')).not.toBeNull();
+    expect(card?.querySelector("hr.lg-glass-divider")).not.toBeNull();
+
     expect(
       screen.getByRole("heading", { level: 1, name: /Sign in to Diversified/i }),
     ).toBeInTheDocument();
     expect(screen.getByText(LOGIN.welcome)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toHaveClass(
+      "lg-btn-glass",
+    );
     expect(screen.getByTestId("google-logo")).toBeInTheDocument();
 
     const termsLink = screen.getByRole("link", { name: "Terms" });
@@ -243,5 +296,74 @@ describe("SignInCard", () => {
 
     expect(container.textContent).not.toMatch(/WorkOS|AuthKit|WORKOS_/i);
     assertNoJargon(container);
+  });
+});
+
+describe("LoginPage", () => {
+  beforeEach(() => {
+    getServerAuthSessionMock.mockReset();
+    redirectMock.mockReset();
+    getServerAuthSessionMock.mockResolvedValue({ user: null });
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("sets noindex metadata and renders minimal Liquid Glass header with centered SignInCard", async () => {
+    expect(loginMetadata.title).toBe(`Sign in · ${BRAND.name}`);
+    expect(loginMetadata.description).toBe(LOGIN.metaDescription);
+    expect(loginMetadata.robots).toEqual({ index: false, follow: false });
+
+    const tree = await resolveServerElements(
+      LoginPage({ searchParams: Promise.resolve({ returnTo: "/progress" }) }),
+    );
+    const { container } = render(tree);
+
+    const banner = screen.getByRole("banner");
+    expect(banner).toHaveClass("lg-glass-bar");
+    expect(within(banner).getByRole("link", { name: BRAND.homeLabel })).toHaveAttribute("href", "/");
+    expect(within(banner).getByRole("button", { name: "Dark mode" })).toBeInTheDocument();
+
+    const main = screen.getByRole("main");
+    expect(main).toHaveAttribute("id", "main-content");
+    expect(main.querySelector("section.lg-glass-sheet")).not.toBeNull();
+    expect(
+      within(main).getByRole("heading", { level: 1, name: LOGIN.heading }),
+    ).toBeInTheDocument();
+    expect(
+      within(main).getByRole("button", { name: "Continue with Google" }),
+    ).toBeInTheDocument();
+    expect(redirectMock).not.toHaveBeenCalled();
+    assertNoJargon(container);
+  });
+
+  it("redirects signed-in visitors to sanitized returnTo unless an error query param is present", async () => {
+    getServerAuthSessionMock.mockResolvedValue({
+      user: { id: "user_1", email: "a@example.com" },
+    });
+    redirectMock.mockImplementation(() => {
+      throw new Error("NEXT_REDIRECT");
+    });
+
+    await expect(
+      resolveServerElements(
+        LoginPage({ searchParams: Promise.resolve({ returnTo: ["//evil.example", "/ignored"] }) }),
+      ),
+    ).rejects.toThrow("NEXT_REDIRECT");
+    expect(redirectMock).toHaveBeenCalledWith("/learn");
+
+    redirectMock.mockReset();
+    const errorTree = await resolveServerElements(
+      LoginPage({ searchParams: Promise.resolve({ error: "oauth_cancelled" }) }),
+    );
+    render(errorTree);
+    expect(redirectMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent(LOGIN.errors.oauth_cancelled);
   });
 });
