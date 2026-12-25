@@ -29,14 +29,22 @@ export function Lines<B, Id extends string>({ questions, words, open, onOpen, b,
     onOpen(null);
   };
   return (
-    <ul>
+    <ul className="my-3! flex list-none flex-col gap-2 p-0!">
       {questions.filter((q) => q.shown?.(b) ?? true).map((q) => (
-        <li key={q.id}>
+        <li key={q.id} className="border-t-0!">
           {open === q.id ? (
             <Ask question={q} words={words[q.id]} b={b} {...rest} onDone={() => close(q.id)} />
           ) : (
-            <button type="button" className="line" ref={(el) => { if (el) lines.current.set(q.id, el); else lines.current.delete(q.id); }} onClick={() => onOpen(q.id)}>
-              <span>{words[q.id].short}</span> <b>{answerTo(q, b, rest.writing, VALUE.then)}</b>
+            <button
+              type="button"
+              className="line lg-glass-tile m-0! flex! min-h-[48px]! w-full! cursor-pointer items-center! justify-between! gap-3! rounded-xl! px-3.5! py-2.5! text-left! text-sm! leading-snug! text-[var(--ink)] hover:bg-[var(--glass-tile-hover)]!"
+              ref={(el) => { if (el) lines.current.set(q.id, el); else lines.current.delete(q.id); }}
+              onClick={() => onOpen(q.id)}
+            >
+              <span className="min-w-0 font-medium text-[var(--ink-2)]">{words[q.id].short}</span>{" "}
+              <b className="max-w-[60%] shrink-0 break-words text-right font-mono! text-sm! font-semibold! tabular-nums text-[var(--blue-deep)]!">
+                {answerTo(q, b, rest.writing, VALUE.then)}
+              </b>
             </button>
           )}
         </li>

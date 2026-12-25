@@ -5,6 +5,7 @@
 
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { VALUE } from "@/copy/value";
+import { cn } from "@/lib/cn";
 import type { Blank, Writing } from "./asking";
 import { inBox, nudged, readNumber } from "./money";
 
@@ -63,15 +64,38 @@ export function NumberIn<B>({ blank, value, onChange, writing, question, about, 
     onChange(Math.min(Math.max(nudged(wrong === null && read !== null ? read : value, by!, up), blank.min), blank.max));
   };
   const presser = (up: boolean) => (
-    <button type="button" className="pl-chip" aria-label={label ? `${up ? VALUE.more : VALUE.less}, ${label}` : undefined} onClick={() => press(up)}>{up ? VALUE.more : VALUE.less}</button>
+    <button
+      type="button"
+      className="lg-btn-glass h-12 min-h-[48px] min-w-[54px] shrink-0 px-2.5 text-sm font-medium text-[var(--ink-2)] hover:text-[var(--ink)] sm:min-w-[64px] sm:px-3.5"
+      aria-label={label ? `${up ? VALUE.more : VALUE.less}, ${label}` : undefined}
+      onClick={() => press(up)}
+    >
+      {up ? VALUE.more : VALUE.less}
+    </button>
   );
+  const invalid = told && wrong !== null;
   return (
-    <div className="blank">
-      {label ? <span id={`${id}l`} className="blank-label">{label}</span> : null}
-      <div className="blank-row">
+    <div className="flex w-full flex-col gap-1.5">
+      {label ? (
+        <span id={`${id}l`} className="block text-xs font-medium text-[var(--ink-3)]">
+          {label}
+        </span>
+      ) : null}
+      <div className="flex w-full items-center gap-1.5 sm:gap-2">
         {by ? presser(false) : null}
-        <span className="blank-box" data-pressed={by !== undefined}>
-          {before ? <i aria-hidden="true">{before}</i> : null}
+        <span
+          data-pressed={by !== undefined}
+          className={cn(
+            "lg-glass-input flex h-12 min-h-[48px] items-center gap-1.5 rounded-xl px-3",
+            by !== undefined ? "min-w-[80px] flex-1 sm:w-[136px] sm:flex-none" : "w-full max-w-[290px]",
+            invalid && "border-[var(--fin-risk)] ring-2 ring-[var(--fin-risk)]/20",
+          )}
+        >
+          {before ? (
+            <i aria-hidden="true" className="shrink-0 font-mono text-sm not-italic text-[var(--ink-3)]">
+              {before}
+            </i>
+          ) : null}
           <input
             ref={box}
             type="text"
@@ -80,8 +104,8 @@ export function NumberIn<B>({ blank, value, onChange, writing, question, about, 
             enterKeyHint="next"
             autoComplete="off"
             aria-labelledby={label ? `${question} ${id}l` : question}
-            aria-describedby={told && wrong ? `${id}w ${about}` : about}
-            aria-invalid={told && wrong !== null}
+            aria-describedby={invalid ? `${id}w ${about}` : about}
+            aria-invalid={invalid}
             placeholder="0"
             value={typed ?? write(value)}
             onFocus={(e) => e.currentTarget.select()}
@@ -97,12 +121,24 @@ export function NumberIn<B>({ blank, value, onChange, writing, question, about, 
               setTold(true);
               if (e.currentTarget.form?.querySelector(":invalid") === e.currentTarget) e.currentTarget.focus();
             }}
+            className={cn(
+              "h-full w-full min-w-0 border-0 bg-transparent font-mono text-base font-semibold tabular-nums text-[var(--ink)] outline-none placeholder:text-[var(--ink-3)]/70 focus-visible:outline-none",
+              by !== undefined && "text-center",
+            )}
           />
-          {after ? <i aria-hidden="true">{after}</i> : null}
+          {after ? (
+            <i aria-hidden="true" className="shrink-0 font-mono text-sm not-italic text-[var(--ink-3)]">
+              {after}
+            </i>
+          ) : null}
         </span>
         {by ? presser(true) : null}
       </div>
-      {told && wrong ? <p id={`${id}w`} className="blank-wrong" role="alert">{wrong}</p> : null}
+      {invalid ? (
+        <p id={`${id}w`} className="text-sm font-medium leading-snug text-[var(--fin-risk-ink)]" role="alert">
+          {wrong}
+        </p>
+      ) : null}
     </div>
   );
 }
