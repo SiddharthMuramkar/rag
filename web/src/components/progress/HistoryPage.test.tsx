@@ -54,6 +54,9 @@ describe("what someone did before the course was rewritten", () => {
     expect(within(tests[0]).getByText(/2026/)).toHaveAttribute("datetime", "2026-11-02T15:04:00Z");
     expect(screen.getByRole("heading", { level: 1, name: "From the earlier course" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: HISTORY.now })).toHaveAttribute("href", "/progress");
+    expect(screen.getByRole("banner")).toHaveClass("lg-glass-bar", "learner-head");
+    expect(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { current: "page" })).toHaveAttribute("href", "/history");
+    expect(container.querySelectorAll(".lg-glass-card").length).toBeGreaterThanOrEqual(4);
     expect(container.textContent).not.toMatch(/acc-|asmt\.|attempt|mastered|failed/i);
     assertNoJargon(container);
   });
