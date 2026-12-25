@@ -1,8 +1,77 @@
-/* The light and dark switch. html.dark is set before the first paint, so the right icon is there from the start and
-   only turns when somebody presses it. */
-.theme-toggle { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 12px; color: var(--ink-2); cursor: pointer; }
-@media (hover: hover) { .theme-toggle:hover { color: var(--ink); background: color-mix(in oklab, var(--ink) 7%, transparent); } }
-.theme-toggle svg { grid-area: 1 / 1; transition: opacity .3s, transform .3s var(--ease-out-expo); }
-.theme-toggle svg:last-child { opacity: 0; transform: rotate(-45deg) scale(.75); }
-html.dark .theme-toggle svg:first-child { opacity: 0; transform: rotate(45deg) scale(.75); }
-html.dark .theme-toggle svg:last-child { opacity: 1; transform: none; }
+/* Circular Liquid Glass theme orb (.lg-btn-icon) with zero-flash Sun/Moon spring rotation.
+ * Placed in @layer components so caller size/visibility utilities (e.g. h-8 w-8, hidden sm:inline-flex)
+ * cleanly override the 36px default without requiring tailwind-merge in the lesson bundle. */
+@layer components {
+  .theme-toggle {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+  }
+
+  .theme-toggle-icon {
+    position: relative;
+    display: block;
+    width: 17px;
+    height: 17px;
+  }
+
+  .theme-toggle-sun,
+  .theme-toggle-moon {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    width: 17px;
+    height: 17px;
+    transition: none;
+  }
+
+  .theme-toggle-sun {
+    opacity: 0;
+    transform: rotate(-45deg) scale(0.75);
+  }
+
+  .theme-toggle-moon {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+
+  :is(html.dark, html[data-theme="dark"]) .theme-toggle-sun {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+
+  :is(html.dark, html[data-theme="dark"]) .theme-toggle-moon {
+    opacity: 0;
+    transform: rotate(45deg) scale(0.75);
+  }
+
+  @media (hover: hover) {
+    .theme-toggle:not(:disabled):not([aria-disabled="true"]):hover .theme-toggle-sun {
+      color: var(--fin-debt);
+    }
+
+    .theme-toggle:not(:disabled):not([aria-disabled="true"]):hover .theme-toggle-moon {
+      color: var(--blue);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .theme-toggle[data-ready="true"] .theme-toggle-sun,
+    .theme-toggle[data-ready="true"] .theme-toggle-moon {
+      transition:
+        transform 320ms var(--ease-spring),
+        opacity 320ms var(--ease-spring),
+        color 320ms var(--ease-spring);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .theme-toggle .theme-toggle-sun,
+    .theme-toggle .theme-toggle-moon,
+    :is(html.dark, html[data-theme="dark"]) .theme-toggle-sun,
+    :is(html.dark, html[data-theme="dark"]) .theme-toggle-moon {
+      transition: none;
+      transform: none;
+    }
+  }
+}
