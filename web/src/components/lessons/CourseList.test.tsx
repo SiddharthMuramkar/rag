@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { act, configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COURSE_QUESTIONS } from "@/copy/courses";
@@ -10,6 +11,7 @@ import {
   buildJourneyCoursesFromProgress,
   isCourseInProgress,
 } from "@/components/studio/CourseJourneyList";
+import { UnlockAllToggle } from "@/components/studio/UnlockAllToggle";
 import type { CurriculumOverviewResponse } from "@/generated/api";
 import { COURSE_CATALOG, COURSE_TRACK_GROUPS, testHref } from "@/lib/curriculum/courseCatalog";
 import { PRACTICE_LABS, labHref } from "@/lib/curriculum/practiceLabs";
@@ -20,11 +22,28 @@ import { LESSON_ORDER, readProgress } from "@/lib/progress";
 import { assertNoJargon } from "@/test/assertNoJargon";
 import { fakeBackend, firstLessons, lessonAt, type Learner } from "@/test/learner";
 import { renderSignedIn } from "@/test/signedIn";
-import { LessonsPage } from "./LessonsPage";
-import { LESSON_TITLES } from "./listInfo";
+import { CourseList } from "./CourseList";
+import { FindLesson, FoundLessons } from "./FindLesson";
+import { LESSON_TITLES, useListInfo } from "./listInfo";
+import { useProgress } from "./useProgress";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./LessonPicture", () => ({ LessonPicture: () => null }));
+
+function CourseListHarness() {
+  const [typed, setTyped] = useState("");
+  const view = useProgress();
+  const info = useListInfo(view);
+  return (
+    <main>
+      <FindLesson typed={typed} onType={setTyped} />
+      {typed.trim() ? <FoundLessons typed={typed} info={info} /> : <CourseList info={info} />}
+      <div className="open-all">
+        <UnlockAllToggle openAll={info.openAll} />
+      </div>
+    </main>
+  );
+}
 
 const titleOf = (id: string) => LESSON_TITLES.get(id)!;
 // The whole course is a lot of page for jsdom, so a busy machine gets more time, and these look only where they need to.
@@ -40,7 +59,7 @@ const openAllSwitch = () => within(document.querySelector<HTMLElement>(".open-al
 
 async function open(learner: Learner = {}) {
   const backend = fakeBackend(learner);
-  const page = renderSignedIn(<LessonsPage />);
+  const page = renderSignedIn(<CourseListHarness />);
   await waitFor(() => expect(openAllSwitch()).toBeEnabled());
   return { backend, ...page };
 }

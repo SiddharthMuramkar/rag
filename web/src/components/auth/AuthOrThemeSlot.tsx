@@ -214,6 +214,7 @@ export function AuthOrThemeSlot({
   variant = "studio",
   returnTo,
   className,
+  themeButtonClassName,
   extraMenuItems,
   extraMenuContent,
   overflowLabel = "More navigation",
@@ -239,7 +240,7 @@ export function AuthOrThemeSlot({
 
   return (
     <div className={cx("flex shrink-0 items-center gap-1.5", className)}>
-      <ThemeToggle />
+      <ThemeToggle className={themeButtonClassName} />
       {extraMenuItems && extraMenuItems.length > 0 ? (
         <FallbackOverflowMenu
           items={extraMenuItems}

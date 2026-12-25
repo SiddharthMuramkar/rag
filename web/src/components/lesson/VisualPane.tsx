@@ -225,7 +225,7 @@ export function VisualPane({
   }, []);
 
   const paneClassName = cx(
-    "lg-glass-card relative flex h-full min-h-[240px] w-full flex-1 flex-col overflow-hidden rounded-[14px] border border-[var(--rule)] forced-colors:border-[CanvasText] lg:min-h-0",
+    "lg-glass-card relative flex h-full min-h-[240px] w-full flex-1 flex-col overflow-hidden rounded-[14px] border border-[var(--rule)] forced-colors:border-[CanvasText] min-[900px]:min-h-0",
     className,
   );
 
@@ -236,7 +236,7 @@ export function VisualPane({
           data-testid="visual-pane-bar"
           className={cx(
             "lg-glass-divider shrink-0 items-center justify-between gap-2 border-b bg-[var(--pane)]/80 px-4 py-2 backdrop-blur-sm forced-colors:border-[CanvasText]",
-            hasHeading || showSources ? "flex" : "hidden lg:flex",
+            hasHeading || showSources ? "flex" : "hidden min-[900px]:flex",
           )}
         >
           <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -281,7 +281,7 @@ export function VisualPane({
               aria-label={maximized ? "Restore split view" : "Expand visual stage"}
               aria-pressed={maximized}
               onClick={onToggleMaximize}
-              className="lg-btn-icon hidden h-8 w-8 shrink-0 after:absolute after:-inset-2 after:content-[''] forced-colors:border forced-colors:border-[ButtonText] lg:inline-flex"
+              className="lg-btn-icon hidden h-8 w-8 shrink-0 after:absolute after:-inset-2 after:content-[''] forced-colors:border forced-colors:border-[ButtonText] min-[900px]:inline-flex"
             >
               {maximized ? <MinimizeIcon /> : <MaximizeIcon />}
             </button>

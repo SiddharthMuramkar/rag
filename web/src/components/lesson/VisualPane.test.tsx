@@ -80,7 +80,7 @@ describe("VisualPane", () => {
     expect(maxButton).toHaveAttribute("aria-label", "Expand visual stage");
     expect(maxButton).toHaveAttribute("aria-pressed", "false");
     expect(maxButton.className).toContain("hidden");
-    expect(maxButton.className).toContain("lg:inline-flex");
+    expect(maxButton.className).toContain("min-[900px]:inline-flex");
     expect(screen.getByTestId("visual-pane-bar").className).not.toContain("absolute");
 
     fireEvent.click(maxButton);
