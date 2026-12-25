@@ -7,6 +7,7 @@ import type { StepLesson } from "@/generated/lesson-steps";
 import { PLAYER } from "@/copy/player";
 import { BffError } from "@/lib/bff";
 import { readStored } from "@/lib/lessonMemory";
+import { assertNoJargon } from "@/test/assertNoJargon";
 import { flipped, saidAt } from "@/test/pictureWords";
 import { takeTime } from "@/test/takeTime";
 import { LessonPlayer } from "./LessonPlayer";
@@ -249,5 +250,84 @@ describe("LessonPlayer", () => {
     net.get.mockResolvedValue(saved());
     fireEvent.click(screen.getByRole("button", { name: "Open every lesson" }));
     await waitFor(() => expect(heading(one.title)).toBeInTheDocument());
+  });
+
+  it("renders the two-pane Liquid Glass room with courseTitle, VisualPane, draggable separator, and zero mobile tabs", () => {
+    const { container } = render(
+      <LessonPlayer
+        lesson={lesson}
+        title="Financial statements"
+        courseTitle="Accounting"
+        trackId="track.accounting"
+        next={{ id: "session.1_02_income_statements", title: "Income statements" }}
+      />,
+    );
+
+    const breadcrumb = screen.getByTestId("lesson-breadcrumb-trigger");
+    expect(breadcrumb).toHaveTextContent("Accounting");
+    expect(breadcrumb).toHaveTextContent("Financial statements");
+
+    const visualPane = screen.getByTestId("visual-pane");
+    expect(visualPane).toHaveClass("lg-glass-card");
+
+    const separator = screen.getByRole("separator");
+    expect(separator).toHaveAttribute("aria-valuenow", "58");
+    expect(separator.textContent).toBe("");
+
+    // Single-column phone flow without Lesson/Visual tablist.
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.queryByTestId("sources-trigger")).toBeNull();
+
+    // Maximize toggle expands the visual stage and hides the right pane on desktop.
+    const maxToggle = screen.getByTestId("stage-maximize-toggle");
+    expect(maxToggle).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(maxToggle);
+    expect(maxToggle).toHaveAttribute("aria-pressed", "true");
+    expect(container.querySelector('section[data-pane="right"]')?.className).toContain("min-[900px]:hidden!");
+    expect(container.querySelector('section[data-pane="left"]')?.className).toContain("min-[900px]:flex-1");
+
+    fireEvent.click(maxToggle);
+    expect(maxToggle).toHaveAttribute("aria-pressed", "false");
+    expect(container.querySelector('section[data-pane="right"]')?.className).not.toContain("min-[900px]:hidden!");
+
+    assertNoJargon(container);
+  });
+
+  it("surfaces cited tutor sources in VisualPane once turns include sources", async () => {
+    net.get.mockResolvedValue(
+      saved({
+        turns: [
+          {
+            turn_id: "cturn.src1",
+            client_turn_id: "c1",
+            step: 1,
+            kind: "ask",
+            question: "Where is this in the lecture?",
+            answer: {
+              say: ["Prof. Damodaran introduces the balance sheet here."],
+              moves: [],
+              picture: null,
+              next_questions: [],
+              cited_chunk_ids: ["chunk.1"],
+            },
+            sources: [
+              {
+                chunk_id: "chunk.1",
+                source_id: "src.1",
+                source_kind: "lecture",
+                title: "Accounting Session 1",
+                locator: "04:12",
+              },
+            ],
+            clip: null,
+            created_at: "2026-12-22T00:00:00Z",
+          },
+        ],
+      }),
+    );
+
+    show();
+    const sourcesPill = await screen.findByTestId("sources-trigger");
+    expect(sourcesPill).toHaveTextContent("Sources (1)");
   });
 });

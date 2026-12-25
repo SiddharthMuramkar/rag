@@ -31,6 +31,7 @@ export default async function LessonPage({ params }: Props) {
   const at = ORDER.findIndex((l) => l.id === id);
   const lesson = await loadLesson(id);
   if (!lesson) notFound();
+  const course = COURSE_CATALOG.find((c) => c.lessons.some((l) => l.id === id));
   const following = at >= 0 ? ORDER[at + 1] : undefined;
   const practice = PRACTICE_LABS.find((lab) => lab.after === id);
   return (
@@ -38,6 +39,8 @@ export default async function LessonPage({ params }: Props) {
       key={id}
       lesson={lesson}
       title={ORDER[at]?.name ?? lesson.steps[0].title}
+      courseTitle={course?.title}
+      trackId={course?.trackId}
       next={following ? { id: following.id, title: following.name } : null}
       practice={practice ? { id: practice.id, title: practice.title, minutes: practice.minutes } : null}
     />
