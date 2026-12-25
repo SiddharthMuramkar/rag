@@ -1,10 +1,11 @@
 "use client";
 
-// The way into a practice: what they'll find out, one company we suggest, and seven more a tap away.
+// The way into a practice: a Liquid Glass intro hero, a spotlight glass card for our suggested company,
+// and a seven-company glass card grid a tap away.
 
 import "@/components/look/look.css";
 import "./labs.css";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, FlaskConical } from "lucide-react";
 import { useEffect, useState } from "react";
 import { LearnerHeader } from "@/components/chrome/LearnerHeader";
 import { LessonLink, useOpening } from "@/components/lessons/LessonLink";
@@ -15,6 +16,7 @@ import { LABS } from "@/copy/labs";
 import type { LessonLocked } from "@/generated/classroom";
 import type { LabView } from "@/generated/labs";
 import { bffGet } from "@/lib/bff";
+import { cn } from "@/lib/cn";
 import { COMPANIES, labHref, type Company, type PracticeLab } from "@/lib/curriculum/practiceLabs";
 import { readPractice } from "@/lib/practiceMemory";
 
@@ -54,46 +56,121 @@ function useSeen(lab: PracticeLab) {
   return { ...seen, locked, lookAgain: () => setVisit((n) => n + 1) };
 }
 
-function About({ company, done }: { company: Company; done: boolean }) {
+function About({
+  company,
+  done,
+  featured = false,
+}: {
+  company: Company;
+  done: boolean;
+  featured?: boolean;
+}) {
   return (
     <>
-      <span className="choose-icon"><SceneIcon name={company.icon} size={23} /></span>
-      <b>{company.name}{done ? <em><Check size={16} strokeWidth={2.4} aria-hidden="true" />{LABS.done}</em> : null}</b>
-      <small>{company.about}</small>
+      <span className={cn("choose-icon", featured && "choose-icon-featured")} aria-hidden="true">
+        <SceneIcon name={company.icon} size={featured ? 24 : 21} />
+      </span>
+      <span className="choose-body">
+        <span className="choose-head-row">
+          <b className="choose-name">{company.name}</b>
+          <span className="choose-ticker">{company.ticker}</span>
+          {done ? (
+            <em className="choose-done">
+              <Check size={13} strokeWidth={2.6} aria-hidden="true" />
+              <span>{LABS.done}</span>
+            </em>
+          ) : null}
+        </span>
+        <small className="choose-about">{company.about}</small>
+      </span>
     </>
   );
 }
 
 function StartLabel({ children }: { children: string }) {
-  return <>{useOpening() ? LABS.opening : children}<ArrowRight size={19} aria-hidden="true" /></>;
+  return (
+    <>
+      <span>{useOpening() ? LABS.opening : children}</span>
+      <ArrowRight size={18} className="choose-arrow" aria-hidden="true" />
+    </>
+  );
 }
 
 export function ChooseCompany({ lab }: { lab: PracticeLab }) {
   const { done, last, locked, lookAgain } = useSeen(lab);
   const open = COMPANIES.filter((c) => !done.includes(c.ticker));
   const suggested = open.find((c) => c.ticker === last) ?? open[0] ?? COMPANIES[0];
+  const suggestedLabel = done.length ? LABS.suggestedNext : LABS.suggested;
+
   return (
     <div className="pl choose">
       <LearnerHeader current="lessons" returnTo={labHref(lab.id)} />
-      {locked ? <main id="main-content" tabIndex={-1} className="outline-none"><NotOpenYet why={locked} title={LABS.lockedTitle} onOpened={lookAgain} /></main> : (
+      {locked ? (
+        <main id="main-content" tabIndex={-1} className="outline-none">
+          <NotOpenYet why={locked} title={LABS.lockedTitle} onOpened={lookAgain} />
+        </main>
+      ) : (
         <main id="main-content" tabIndex={-1} className="choose-main">
-          <div>
-            <p className="pl-eyebrow">{LABS.kind}</p>
-            <h1 className="pl-title">{lab.title}</h1>
-            <p className="pl-text">{LABS.intro(lab.minutes, lab.findOut)}</p>
-            <section className="choose-first" aria-label={done.length ? LABS.suggestedNext : LABS.suggested}>
-              <p className="pl-eyebrow">{done.length ? LABS.suggestedNext : LABS.suggested}</p>
-              <div className="choose-company"><About company={suggested} done={done.includes(suggested.ticker)} /></div>
-              <LessonLink className="pl-go" data-ready="true" href={labHref(lab.id, suggested.ticker)} eager><StartLabel>{LABS.startWith(suggested.name)}</StartLabel></LessonLink>
-            </section>
-            <p className="choose-notes">{LABS.source} {LABS.optional}</p>
-          </div>
+          <header className="choose-hero lg-glass-card">
+            <div className="choose-glow" aria-hidden="true" />
+            <p className="choose-kind">
+              <span className="lg-glass-pill lg-glass-tint inline-flex items-center gap-1.5 px-3 py-1 text-[12px] font-semibold tracking-[0.01em]">
+                <FlaskConical className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>{LABS.kind}</span>
+              </span>
+            </p>
+            <h1 className="choose-title font-display">{lab.title}</h1>
+            <p className="choose-intro">{LABS.intro(lab.minutes, lab.findOut)}</p>
+            <p className="choose-notes lg-glass-divider">
+              {LABS.source} {LABS.optional}
+            </p>
+          </header>
+
+          <section className="choose-first lg-glass-card" aria-label={suggestedLabel}>
+            <div className="choose-spotlight-glow" aria-hidden="true" />
+            <p className="choose-eyebrow">{suggestedLabel}</p>
+            <div className="choose-spotlight-body">
+              <div className="choose-company choose-company-featured">
+                <About company={suggested} done={done.includes(suggested.ticker)} featured />
+              </div>
+              <LessonLink
+                className="choose-start lg-btn-primary"
+                data-ready="true"
+                href={labHref(lab.id, suggested.ticker)}
+                eager
+              >
+                <StartLabel>{LABS.startWith(suggested.name)}</StartLabel>
+              </LessonLink>
+            </div>
+          </section>
+
           <section className="choose-others" aria-labelledby="others">
-            <h2 id="others">{LABS.others}</h2>
-            <ul>
-              {COMPANIES.filter((c) => c !== suggested).map((c) => (
-                <li key={c.ticker}><LessonLink className="choose-company" href={labHref(lab.id, c.ticker)}><About company={c} done={done.includes(c.ticker)} /></LessonLink></li>
-              ))}
+            <h2 id="others" className="choose-others-heading font-display">
+              {LABS.others}
+            </h2>
+            <ul className="choose-grid">
+              {COMPANIES.filter((c) => c !== suggested).map((c) => {
+                const isDone = done.includes(c.ticker);
+                return (
+                  <li key={c.ticker}>
+                    <LessonLink
+                      className={cn(
+                        "choose-company choose-card lg-glass-tile",
+                        isDone && "choose-card-done",
+                      )}
+                      href={labHref(lab.id, c.ticker)}
+                    >
+                      <About company={c} done={isDone} />
+                      <ChevronRight
+                        size={17}
+                        strokeWidth={2}
+                        className="choose-chevron"
+                        aria-hidden="true"
+                      />
+                    </LessonLink>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         </main>
