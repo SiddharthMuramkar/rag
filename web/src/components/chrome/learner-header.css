@@ -11,6 +11,6 @@
     content: "";
     position: absolute;
     inset-block: -6px;
-    inset-inline: 0;
+    inset-inline: -6px;
   }
 }
