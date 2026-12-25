@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/landing/LegalPage";
+import { FOOTER } from "@/copy/glass/landing";
+import { BRAND } from "@/copy/glass/strings";
 import { PRIVACY } from "@/copy/legal";
-import { BRAND } from "@/copy/strings";
 
-const PAGE_TITLE = `${PRIVACY.title} · ${BRAND.name}`;
+const PAGE_TITLE = `${PRIVACY.title} — ${BRAND.name}`;
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
@@ -25,5 +26,5 @@ export const metadata: Metadata = {
 };
 
 export default function PrivacyPage() {
-  return <LegalPage text={PRIVACY} />;
+  return <LegalPage text={PRIVACY} crumb={FOOTER.privacy} />;
 }
