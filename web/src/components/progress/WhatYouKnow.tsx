@@ -156,7 +156,7 @@ function FirstLessonEmptyState({ preview }: { preview: FirstLessonPreview }) {
                   "mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full",
                   earned
                     ? "border border-[var(--fin-cash-border)] bg-[var(--fin-cash-bg)] text-[var(--fin-cash-ink)]"
-                    : "border-2 border-[var(--blue)]/50",
+                    : "border border-[var(--glass-border)] bg-[var(--glass-tile-bg)]",
                 )}
               >
                 {earned ? (
@@ -166,7 +166,12 @@ function FirstLessonEmptyState({ preview }: { preview: FirstLessonPreview }) {
                     role="img"
                     strokeWidth={3}
                   />
-                ) : null}
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 rounded-full bg-[var(--ink-3)]/45"
+                  />
+                )}
               </span>
               <p
                 data-course-content=""

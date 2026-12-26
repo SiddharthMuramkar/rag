@@ -107,7 +107,7 @@ export default async function HowItWorksPage() {
 
           <section
             aria-labelledby="clinic-payment-heading"
-            className="rex-pane px-[var(--pane-inset)] py-[clamp(1.75rem,3vw,2.5rem)]"
+            className="rex-pane px-[var(--pane-inset)] py-[clamp(1.25rem,2.2vw,2rem)]"
           >
             <div className="mx-auto w-full max-w-[1240px] space-y-4">
               <h2

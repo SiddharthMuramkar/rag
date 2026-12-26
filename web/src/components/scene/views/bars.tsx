@@ -101,7 +101,7 @@ function Standing(props: ViewProps<BarsView>) {
   const yOf = (x: number) => 30 + ((ghi - x) / span) * plot;
   // The line's name goes between the only two bars, if slimmer ones make that possible.
   const slim = slot - Math.max(...useReach(r, (s) => [view.line ? pillWidth(s.text(view.line.label)) : 0])) - 4;
-  const bw = Math.min(104, slot * 0.6, view.line && n === 2 && slim > slot * 0.3 ? slim : Infinity);
+  const bw = Math.min(74, slot * 0.6, view.line && n === 2 && slim > slot * 0.3 ? slim : Infinity);
   const top = slot > 96 ? 19 : 16;
   const fmt = fitFormat(all, view.fmt, slot, top, r.write);
   const size = clamp((slot - 6) / Math.max(...all.map((x) => textWidth(r.write(x, fmt), 1, 660))), 12, top);

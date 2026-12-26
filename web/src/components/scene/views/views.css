@@ -11,7 +11,7 @@
 .sc-side > span { font-size: 11.5px; color: var(--sc-faint); }
 .sc-first { text-align: left; line-height: 1.22; font-weight: 480; } .sc-first[data-whole="true"] { font-weight: 640; }
 
-.sc-block { position: absolute; border-radius: 11px; background: linear-gradient(180deg, color-mix(in oklab, var(--t) var(--sc-lit), white), color-mix(in oklab, var(--t) var(--sc-deep), black)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.40), inset 0 -0.5px 0 rgb(0 0 0 / 0.16), 0 1px 2px rgb(0 0 0 / 0.14); color: var(--on); overflow: hidden; }
+.sc-block { position: absolute; border-radius: 11px; background: linear-gradient(180deg, color-mix(in oklab, var(--t) var(--sc-lit), white), color-mix(in oklab, var(--t) var(--sc-deep), black)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.32), inset 0 -0.5px 0 rgb(0 0 0 / 0.12); color: var(--on); overflow: hidden; }
 .sc-block *, .sc-pill, .sc-inside, .scene button *, .sc-paper *, .sc-card * { text-shadow: none; }
 .sc-inside { color: var(--on); }
 .sc-ghost { position: absolute; border-radius: 11px; background: color-mix(in oklab, var(--t) 13%, transparent); box-shadow: inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.32)), inset 0 0 0 1.5px color-mix(in oklab, var(--t) 42%, transparent); }

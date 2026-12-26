@@ -78,7 +78,7 @@
   /* The range picture stays sticky beside the collapsible input groups, then releases before lower tables. */
   .workbook .value-main {
     display: block;
-    padding-top: 8px;
+    padding-top: 16px;
   }
 
   .workbook-now {

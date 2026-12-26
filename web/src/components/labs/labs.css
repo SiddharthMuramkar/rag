@@ -239,7 +239,7 @@
     font-size: 13px;
     line-height: 1.4;
     color: var(--ink-2);
-    text-wrap: pretty;
+    text-wrap: balance;
   }
 
   .choose-company-featured .choose-about {

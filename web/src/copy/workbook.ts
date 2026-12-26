@@ -126,9 +126,9 @@ export const WORKBOOK = {
 /** Titles, labels and sentences of the pictures. `**` marks the part that matters. */
 export const WORKBOOK_PICTURES = {
   range: (currency: string | null) => `What one share might be worth${currency ? `, in ${currency}` : ""}`,
-  low: "If you're too hopeful",
+  low: "If you're too careful",
   middle: "On your guesses",
-  high: "If you're too careful",
+  high: "If you're too hopeful",
   price: "Price today",
   between: (low: string, high: string) => `Somewhere between **${low} and ${high}** a share, on these guesses.`,
   about: (amount: string) => `About **${amount}** a share, on these guesses.`,

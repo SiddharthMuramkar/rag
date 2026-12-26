@@ -410,6 +410,11 @@ export function CourseJourneyView() {
               Start with Accounting — no finance background needed. Every lesson has 3 short steps
               and a 5-question short test.
             </p>
+          ) : awaitingInitial ? (
+            <div
+              aria-hidden="true"
+              className="mt-1.5 h-[20px] w-72 max-w-full animate-pulse rounded bg-[var(--rule)]/60 motion-reduce:animate-none"
+            />
           ) : null}
 
           {/* One calm progress line */}
@@ -603,7 +608,7 @@ export function CourseJourneyView() {
             <div
               role="group"
               aria-label="Filter courses"
-              className="lg-glass-segment inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-full p-1"
+              className="lg-glass-segment flex w-full items-center gap-1 rounded-full p-1 sm:inline-flex sm:w-fit sm:max-w-full"
             >
               {filterOptions.map((option) => {
                 const active = !finding && courseFilter === option.id;
@@ -617,7 +622,7 @@ export function CourseJourneyView() {
                       setCourseFilter(option.id);
                     }}
                     className={cn(
-                      "relative inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-[background,border-color,color,box-shadow] duration-150 after:absolute after:-inset-y-[6px] after:inset-x-0 after:content-[''] motion-reduce:transition-none",
+                      "relative inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[13px] font-medium transition-[background,border-color,color,box-shadow] duration-150 after:absolute after:-inset-y-[6px] after:inset-x-0 after:content-[''] motion-reduce:transition-none sm:flex-none sm:px-3.5",
                       active
                         ? "lg-glass-segment-active text-[var(--ink)]"
                         : "border border-transparent text-[var(--muted)] hover:text-[var(--ink)]",

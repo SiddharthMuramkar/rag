@@ -142,7 +142,7 @@ export function ClinicPaymentDemo({
         <div
           role="tablist"
           aria-label="Clinic interactive pictures"
-          className="lg-glass-segment inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-full p-1"
+          className="lg-glass-segment grid w-full grid-cols-2 items-center gap-0.5 rounded-full p-1 sm:inline-flex sm:w-auto sm:max-w-full"
         >
           {items.map((item, index) => {
             const active = index === safeIndex;
@@ -161,7 +161,7 @@ export function ClinicPaymentDemo({
                 onClick={() => setActiveIndex(index)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
                 className={cn(
-                  "cursor-pointer rounded-full border px-3.5 py-1.5 max-[899px]:min-h-11 text-[13px] font-medium transition-[background,border-color,box-shadow,color] duration-[180ms] motion-reduce:transition-none",
+                  "cursor-pointer whitespace-nowrap rounded-full border px-2.5 py-1.5 text-center max-[899px]:min-h-11 text-[13px] font-medium transition-[background,border-color,box-shadow,color] duration-[180ms] motion-reduce:transition-none sm:px-3.5",
                   active
                     ? "lg-glass-segment-active text-[var(--ink)]"
                     : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]",
