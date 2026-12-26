@@ -143,9 +143,9 @@
   );
   --glass-bg-elevated: linear-gradient(
     160deg,
-    rgb(255 255 253 / 0.88) 0%,
-    rgb(252 252 250 / 0.80) 52%,
-    rgb(246 247 244 / 0.85) 100%
+    rgb(255 255 253 / 0.96) 0%,
+    rgb(252 252 250 / 0.94) 52%,
+    rgb(247 248 245 / 0.95) 100%
   );
   --glass-bg-hover: linear-gradient(
     158deg,
@@ -490,8 +490,8 @@ html[data-theme="dark"],
   );
   --glass-bg-elevated: linear-gradient(
     165deg,
-    rgb(36 41 35 / 0.84) 0%,
-    rgb(24 27 23 / 0.78) 100%
+    rgb(36 41 35 / 0.96) 0%,
+    rgb(24 27 23 / 0.94) 100%
   );
   --glass-bg-hover: linear-gradient(
     160deg,
@@ -784,6 +784,24 @@ html[data-theme="dark"],
     border-color: var(--rule);
   }
 
+  /* Word spacing floor. Inter Tight's space is only ~0.19em wide and, at 13-16px with
+     negative tracking (and in hinted/integer-advance renderers), Inter's medium/semibold
+     space collapses to ~3px ("StartLearning"). em resolves per element, so apply it on
+     every element via a custom property that display faces raise. Pictures keep their own. */
+  * {
+    word-spacing: var(--ws, 0.05em);
+  }
+
+  .font-display,
+  .pl-title {
+    --ws: 0.09em;
+  }
+
+  svg,
+  svg * {
+    word-spacing: normal;
+  }
+
   html {
     background: var(--paper);
     color: var(--ink);
@@ -980,8 +998,8 @@ html[data-theme="dark"],
     }
 
     @starting-style {
+      /* Surface never fades in: a half-opaque menu lets page text collide with its rows. */
       .lg-glass-popover {
-        opacity: 0;
         transform: translateY(-4px) scale(0.98);
       }
 

@@ -76,8 +76,8 @@ export function Room({
           leftRef={pictureBox}
           leftRegionLabel={pictureLabel}
           leftSurface="none"
-          leftClassName="pl-picture min-[900px]:static! min-[900px]:top-auto! min-[900px]:mt-0!"
-          leftAlign="center"
+          leftClassName="pl-picture min-[900px]:static! min-[900px]:top-auto! min-[900px]:mt-0! min-[900px]:px-2"
+          leftAlign="start"
           rightRegionLabel={null}
           rightScrollRef={rightScrollRef}
           lead={
@@ -100,7 +100,7 @@ export function Room({
               onToggleMaximize={() =>
                 setMaximize((prev) => (prev === "left" ? "split" : "left"))
               }
-              className="min-[900px]:min-h-0"
+              className="min-[900px]:mx-auto min-[900px]:min-h-0 min-[900px]:max-w-[720px]"
             >
               <div
                 key={`picture ${pictureKey}`}

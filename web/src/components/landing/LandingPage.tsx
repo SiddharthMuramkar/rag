@@ -111,10 +111,10 @@ export function LandingPage({ tried, showcaseLessons }: LandingPageProps = {}) {
             <div className="mx-auto w-full max-w-[1240px]">
               <VisionPill href={HOW_IT_WORKS_HREF}>{HERO.eyebrow}</VisionPill>
 
-              <div className="mt-4 grid grid-cols-1 gap-y-6 min-[1101px]:grid-cols-12 min-[1101px]:items-end min-[1101px]:gap-x-10">
-                <div className="min-w-0 min-[1101px]:col-span-7">
+              <div className="mt-4 grid grid-cols-1 gap-y-6 min-[1101px]:grid-cols-12 min-[1101px]:items-start min-[1101px]:gap-x-10">
+                <div className="min-w-0 min-[1101px]:col-span-6">
                   <h1
-                    className="rex-stagger-in font-display text-[clamp(2.25rem,3.8vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-[var(--ink)]"
+                    className="rex-stagger-in font-display text-[clamp(2rem,3.8vw,3.5rem)] font-semibold leading-[1.04] tracking-[-0.035em] text-[var(--ink)] [text-wrap:balance]"
                     style={staggerStyle(0)}
                   >
                     <span className="block">{HERO.titleLines[0]}</span>
@@ -122,9 +122,9 @@ export function LandingPage({ tried, showcaseLessons }: LandingPageProps = {}) {
                   </h1>
                 </div>
 
-                <div className="flex flex-col items-start min-[1101px]:col-span-5">
+                <div className="flex flex-col items-start min-[1101px]:col-span-6">
                   <p
-                    className="rex-stagger-in max-w-[48ch] text-[15.5px] leading-[1.55] tracking-[-0.01em] text-[var(--ink-2)] min-[761px]:text-[16px]"
+                    className="rex-stagger-in max-w-[62ch] text-[15.5px] leading-[1.55] tracking-[-0.006em] [text-wrap:balance] text-[var(--ink-2)] min-[761px]:text-[16px]"
                     style={staggerStyle(1)}
                   >
                     Step-by-step interactive courses built on Prof. Aswath Damodaran&apos;s public

@@ -42,6 +42,25 @@ function CheckIcon({ className }: { className?: string }) {
   );
 }
 
+/** macOS-style switch drawn inside a menuitemcheckbox row (the row carries the semantics). */
+function SwitchGlyph({ on }: { on: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-state={on ? "on" : "off"}
+      className={`relative inline-flex h-[18px] w-[30px] shrink-0 items-center rounded-full transition-colors duration-150 motion-reduce:transition-none ${
+        on ? "bg-[var(--blue)]" : "bg-[color-mix(in_srgb,var(--ink)_22%,transparent)]"
+      }`}
+    >
+      <span
+        className={`absolute left-[2px] h-[14px] w-[14px] rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.3)] transition-transform duration-150 motion-reduce:transition-none ${
+          on ? "translate-x-[12px]" : "translate-x-0"
+        }`}
+      />
+    </span>
+  );
+}
+
 export function AccountMenuItem({
   item,
   onClose,
@@ -57,6 +76,8 @@ export function AccountMenuItem({
         ? "cursor-pointer text-[var(--fin-risk-ink)] hover:bg-[var(--fin-risk-bg)] focus-visible:bg-[var(--fin-risk-bg)]"
         : "cursor-pointer text-[var(--ink)] hover:bg-[var(--glass-tile-hover)] focus-visible:bg-[var(--glass-tile-hover)]",
   ].join(" ");
+
+  const isSetting = typeof item.active === "boolean" && !(item.href && !item.disabled);
 
   const inside = (
     <>
@@ -76,7 +97,9 @@ export function AccountMenuItem({
           </span>
         ) : null}
       </span>
-      {item.active ? (
+      {isSetting ? (
+        <SwitchGlyph on={item.active === true} />
+      ) : item.active ? (
         <CheckIcon className="h-3.5 w-3.5 shrink-0 text-[var(--blue)]" />
       ) : null}
     </>
@@ -109,7 +132,7 @@ export function AccountMenuItem({
     );
   }
 
-  const setting = typeof item.active === "boolean";
+  const setting = isSetting;
   return (
     <button
       type="button"

@@ -52,8 +52,8 @@ describe("AskBar (Liquid Glass actions & composer)", () => {
     expect(sendBtn).toHaveAttribute("aria-disabled", "true");
     expect(sendBtn).not.toBeDisabled();
 
-    expect(screen.getByRole("button", { name: PLAYER.simpler })).toHaveClass("lg-btn-glass");
-    expect(screen.getByRole("button", { name: PLAYER.example })).toHaveClass("lg-btn-glass");
+    expect(screen.getByRole("button", { name: PLAYER.simpler })).toHaveClass("lg-btn-ghost");
+    expect(screen.getByRole("button", { name: PLAYER.example })).toHaveClass("lg-btn-ghost");
 
     const nextBtn = screen.getByRole("button", { name: PLAYER.next });
     expect(nextBtn).toHaveAttribute("data-ready", "false");

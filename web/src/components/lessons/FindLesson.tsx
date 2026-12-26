@@ -61,7 +61,7 @@ export function FindLesson({ typed, onType, className }: FindLessonProps) {
             clear();
           }
         }}
-        className="h-[42px] min-w-0 flex-1 appearance-none bg-transparent text-[16px] text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none sm:text-[15px] [&::-webkit-search-cancel-button]:hidden"
+        className="h-11 min-w-0 flex-1 appearance-none bg-transparent text-[16px] text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none sm:text-[15px] [&::-webkit-search-cancel-button]:hidden"
       />
       {typed ? (
         <button

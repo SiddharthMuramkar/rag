@@ -10,7 +10,7 @@ import { box, clamp, Label, Pill, toneClass, useGlide, type ViewProps } from "..
 import { linesOf, longestWord, rowsOf, textWidth } from "../measure";
 import { around, best, follow, hides, LEAD, middle, nearest, pieces, PILL, placeAlong, placeLabels, steps, trace, type Around, type Box, type Point } from "../place";
 import { dotHeights } from "./heights";
-import { acrossTicks, Axes, footOf, frame, path, range, tickWidths, type Frame } from "./axes";
+import { acrossTicks, Axes, footOf, frame, path, range, tickWidths, upTicks, type Frame } from "./axes";
 
 /** Points per line: close enough that a narrow peak stays round and a jump looks upright. */
 const SAMPLES = 160;
@@ -101,7 +101,9 @@ export function CurvePic({ view, r, w, h, onSet }: ViewProps<CurveView>) {
   taken.push(...zoneNames);
   /** The shaded stretches a dot isn't in. One on the edge between two is in both. */
   const elsewhere = ([x]: Point) => zones.filter((z) => x < z.a - 3 || x > z.b + 3).map((z): Box => ({ x: z.a, y: 0, w: z.b - z.a, h }));
-  const tags = placeLabels(dots.map(({ label, tone }, k) => ({ label, tone, at: dotAt(goal, k), now: dotAt(v, k), elsewhere: elsewhere(dotAt(goal, k)) })), near);
+  // Dot and level names also keep off the lines across the plot.
+  const clear = { ...near, lines: [...lines, ...upTicks(f.ylo, f.yhi, view.y, h).map((t) => trace([[f.x0, f.py(t)], [f.x1, f.py(t)]]))] };
+  const tags = placeLabels(dots.map(({ label, tone }, k) => ({ label, tone, at: dotAt(goal, k), now: dotAt(v, k), elsewhere: elsewhere(dotAt(goal, k)) })), clear);
   return (
     <div
       className="sc-drag" data-drag={Boolean(drag)}
@@ -144,7 +146,7 @@ export function CurvePic({ view, r, w, h, onSet }: ViewProps<CurveView>) {
         })}
       </svg>
       {named.map((z, i) => <Label key={i} x={middle(zoneNames[i]).x} y={zoneNames[i].y} w={z.wide + 4} className={`sc-label sc-zone-name ${toneClass(z.tone)}`}>{z.label}</Label>)}
-      {view.line ? <Pill {...follow(placeAlong(levelName, level, [f.x1, level[1]], near), level, levelNow)} w={w} tone="violet">{levelName}</Pill> : null}
+      {view.line ? <Pill {...follow(placeAlong(levelName, level, [f.x1, level[1]], clear), level, levelNow)} w={w} tone="violet">{levelName}</Pill> : null}
       {tags.map(({ x, y, tone, label }, k) => <Pill key={k} x={x} y={y} w={w} tone={tone}>{label}</Pill>)}
       <div className="sc-legend-row">
         <span>{view.y.label}</span>
@@ -178,7 +180,8 @@ export function ScatterPic({ view, r, w, h }: ViewProps<ScatterView>) {
   // An axis without numbers leaves room for a label right under a low dot.
   const misses = view.fit?.misses ? all.map((_, i) => { const [x, y] = pointAt(goal, i); return trace([[x, y], [x, f.py(goal[goal.length - 1] + goal[goal.length - 2] * goal[2 * i])]]); }) : [];
   const near = { area: { x: f.x0 - 5, y: f.y1 - 14, w: w - f.x0 + 3, h: f.y0 - f.y1 + (acrossTicks(f, view.x, w, r).length ? 12 : 42) }, lines: [aim, ...misses], taken };
-  const tags = placeLabels(all.flatMap((p, i) => (p.label && inside(i) ? [{ label: p.label, tone: p.tone, at: pointAt(goal, i), now: pointAt(v, i) }] : [])), near);
+  const clear = { ...near, lines: [...near.lines, ...upTicks(f.ylo, f.yhi, view.y, h).map((t) => trace([[f.x0, f.py(t)], [f.x1, f.py(t)]]))] };
+  const tags = placeLabels(all.flatMap((p, i) => (p.label && inside(i) ? [{ label: p.label, tone: p.tone, at: pointAt(goal, i), now: pointAt(v, i) }] : [])), clear);
   const onFit = (x: number) => f.py(v[v.length - 1] + v[v.length - 2] * x);
   const dot = (p: (typeof all)[number], i: number) => inside(i) ? <circle key={i} className={toneClass(p.tone)} cx={f.px(v[2 * i])} cy={f.py(v[2 * i + 1])} r={p.label ? 8 : small} fill="var(--t)" fillOpacity={p.label ? 1 : 0.72} stroke="var(--sc-bg)" strokeWidth="1.5" /> : null;
   const fitName = view.fit?.label && aim.length > 1 && line.length > 1 ? r.text(view.fit.label) : null;
@@ -195,7 +198,7 @@ export function ScatterPic({ view, r, w, h }: ViewProps<ScatterView>) {
         {all.map((p, i) => p.label ? dot(p, i) : null)}
       </svg>
       {tags.map(({ x, y, tone, label }, i) => <Pill key={i} x={x} y={y} w={w} tone={tone}>{label}</Pill>)}
-      {fitName ? <Pill {...follow(placeAlong(fitName, aim[0], aim[aim.length - 1], near), aim[0], line[0])} w={w} tone="blue">{fitName}</Pill> : null}
+      {fitName ? <Pill {...follow(placeAlong(fitName, aim[0], aim[aim.length - 1], clear), aim[0], line[0])} w={w} tone="blue">{fitName}</Pill> : null}
     </>
   );
 }

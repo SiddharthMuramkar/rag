@@ -41,9 +41,9 @@ export function Numbers({ step, mine, business, writing, said }: NumbersProps) {
     onOpen: (next: QuestionId | null) => { setOpen(next); setBegun(true); },
   };
   return (
-    <section className="numbers mt-6! space-y-3" aria-labelledby={id}>
+    <section className="numbers mt-4! space-y-2.5" aria-labelledby={id}>
       {known.length > 0 ? (
-        <div className="lg-glass-card px-3.5 py-4 sm:p-5">
+        <div className="lg-glass-card px-3.5 py-3.5 sm:px-4 sm:py-3.5">
           <h3 id={id} className="font-display text-base! leading-snug! font-semibold! tracking-tight! text-[var(--ink)] sm:text-lg!">
             {mine ? VALUE.numbers.mine : VALUE.numbers.clinic}
           </h3>
@@ -75,8 +75,8 @@ export function Numbers({ step, mine, business, writing, said }: NumbersProps) {
         />
       ) : null}
       {waiting || folded.length === 0 ? null : (
-        <details className="group lg-glass-card mt-3! overflow-hidden border-t-0!">
-          <summary className="flex! min-h-[52px]! w-full cursor-pointer list-none items-center justify-between gap-3 rounded-none! px-4! py-3! text-left text-sm! font-medium! text-[var(--blue-deep)] transition-colors hover:bg-[var(--fill-soft)] sm:px-5! [&::-webkit-details-marker]:hidden">
+        <details className="group lg-glass-card mt-2.5! overflow-hidden border-t-0!">
+          <summary className="flex! min-h-[46px]! w-full cursor-pointer list-none items-center justify-between gap-3 rounded-none! px-4! py-2! text-left text-sm! font-medium! text-[var(--blue-deep)] transition-colors hover:bg-[var(--fill-soft)] sm:px-5! [&::-webkit-details-marker]:hidden">
             <span>{mine && step === 0 ? VALUE.finerOwn : VALUE.finer[step]}</span>
             <Plus
               className="size-4 shrink-0 text-[var(--ink-3)] transition-transform duration-200 group-open:rotate-45"

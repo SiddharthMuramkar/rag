@@ -257,7 +257,7 @@ export function ProgressDashboard() {
       ) : !model ? (
         <LoadingSkeleton />
       ) : (
-        <div className="grid items-stretch gap-4 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
+        <div className="grid items-start gap-4 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
           <div className="lg-glass-card rounded-[18px] p-4 sm:p-5">
             <ClassProgress bars={model.classBars} />
           </div>

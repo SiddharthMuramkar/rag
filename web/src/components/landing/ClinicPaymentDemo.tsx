@@ -10,11 +10,11 @@ import { ACCOUNTING_OVERVIEW_HREF } from "@/lib/curriculum/courseCatalog";
 
 /**
  * Unlayered scene.css gives `.scene` height: 100% and `.scene-canvas` flex: 1 above 900px.
- * Inside a flowing page pane, pin the drawing canvas to its 300px wide height from 640px up
+ * Inside a flowing page pane, pin the drawing canvas to its 244px tall from 640px up
  * while keeping scene.css's per-kind `--phone-h` on narrow phones.
  */
 const SCENE_FRAME_CLASS =
-  "min-[640px]:[&_.scene]:h-auto! min-[640px]:[&_.scene-canvas]:flex-none! min-[640px]:[&_.scene-canvas]:h-[272px]!";
+  "min-[640px]:[&_.scene]:h-auto! min-[640px]:[&_.scene-canvas]:flex-none! min-[640px]:[&_.scene-canvas]:h-[244px]!";
 
 /** Fallback clinic profit-vs-cash picture matching Course 1's overview lesson when no scene prop is supplied. */
 const DEFAULT_CLINIC_SCENE: Scene = {
@@ -186,7 +186,7 @@ export function ClinicPaymentDemo({
             <span>{activeItem.badge}</span>
           </span>
 
-          <div className="space-y-3 text-[15px] leading-relaxed text-[var(--ink-2)]">
+          <div className="space-y-3.5 text-[16px] leading-[1.6] text-[var(--ink-2)]">
             {activeItem.description.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}

@@ -9,9 +9,9 @@ html:has(.value) {
 }
 
 .value-main {
-  max-width: 1200px;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 14px 24px 64px;
+  padding: 12px 26px 64px;
   outline: none;
 }
 
@@ -139,7 +139,7 @@ html:has(.value) {
 }
 
 .value-panel {
-  padding: 18px 20px 16px;
+  padding: 16px 20px 14px;
 }
 
 .value-lead {
@@ -153,9 +153,9 @@ html:has(.value) {
 }
 
 .value-narrative {
-  margin-top: 8px;
+  margin-top: 6px;
   font-size: 14.5px;
-  line-height: 1.55;
+  line-height: 1.5;
   color: var(--ink-2);
 }
 
@@ -293,8 +293,8 @@ html:has(.value) {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  margin-top: 12px;
-  padding-top: 8px;
+  margin-top: 6px;
+  padding-top: 2px;
   border-top: 1px solid var(--glass-divider-color);
   font-size: 13px;
   line-height: 1.5;
@@ -320,7 +320,7 @@ html:has(.value) {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   padding: 0;
 }
 

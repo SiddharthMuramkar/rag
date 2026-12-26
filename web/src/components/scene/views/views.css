@@ -8,7 +8,7 @@
 .sc-group { font-size: 13.5px; font-weight: 620; color: var(--ink); }
 .sc-plain { color: var(--ink); }
 .sc-side { position: absolute; display: flex; flex-direction: column; justify-content: center; text-align: right; text-wrap: balance; font-size: 13px; line-height: 1.16; color: var(--ink); }
-.sc-side > span { font-size: 11.5px; color: var(--sc-faint); }
+.sc-side > span { font-size: 12.5px; color: var(--sc-faint); }
 .sc-first { text-align: left; line-height: 1.22; font-weight: 480; } .sc-first[data-whole="true"] { font-weight: 640; }
 
 .sc-block { position: absolute; border-radius: 11px; background: linear-gradient(180deg, color-mix(in oklab, var(--t) var(--sc-lit), white), color-mix(in oklab, var(--t) var(--sc-deep), black)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.40), inset 0 -0.5px 0 rgb(0 0 0 / 0.16), 0 1px 2px rgb(0 0 0 / 0.14); color: var(--on); overflow: hidden; }
@@ -16,6 +16,9 @@
 .sc-inside { color: var(--on); }
 .sc-ghost { position: absolute; border-radius: 11px; background: color-mix(in oklab, var(--t) 13%, transparent); box-shadow: inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.32)), inset 0 0 0 1.5px color-mix(in oklab, var(--t) 42%, transparent); }
 .sc-fade { mask-image: none; }
+/* Light bars sit about a tenth calmer. A saturate filter keeps luminance, so the words in them keep their contrast. */
+.sc-block { filter: saturate(0.9); }
+:is(html.dark, html[data-theme="dark"], .scoped-dark, .scoped-obsidian, .scoped-capsules, .rex-glass-window) .sc-block { filter: none; }
 .sc-part { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0 5px; text-align: center; }
 .sc-part[data-row="true"] { flex-direction: row; gap: 6px; white-space: nowrap; }
 .sc-part > span { line-height: 1.1; font-weight: 570; text-wrap: balance; }
@@ -34,7 +37,7 @@
 .sc-pill { position: absolute; transform: translate(-50%, -50%); padding: 4px 10px; border-radius: 99px; font-size: 13px; line-height: 1.2; font-weight: 620; white-space: nowrap; color: var(--ti, var(--ink)); background: color-mix(in oklab, var(--t, var(--ink)) 15%, var(--sc-card)); box-shadow: inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.5)), 0 0 0 1px color-mix(in oklab, var(--t, var(--ink)) 32%, transparent), 0 1px 3px -1px var(--sc-halo); font-variant-numeric: tabular-nums; }
 .sc-pill[data-wraps="true"] { width: max-content; white-space: normal; text-align: center; text-wrap: balance; border-radius: 14px; }
 .sc-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.sc-tick { font-size: 12.5px; fill: var(--sc-faint); font-variant-numeric: tabular-nums; }
+.sc-tick { font-size: 13px; fill: var(--sc-faint); font-variant-numeric: tabular-nums; }
 .sc-line { fill: none; stroke: var(--t); stroke-linecap: round; stroke-linejoin: round; }
 .sc-mark { stroke: var(--ink); stroke-opacity: 0.55; stroke-width: 1.5; stroke-dasharray: 4 5; }
 
@@ -76,7 +79,9 @@
 .sc-cards[data-lying="true"] > div > div:first-of-type { flex: 1; min-width: 0; } .sc-cards[data-lying="true"] .sc-icon { padding: .53em; } .sc-cards[data-lying="true"] > div > .sc-value { flex: none; }
 
 /* Torn off at the bottom. */
-.sc-paper { position: absolute; padding: 14px 22px 18px; border-radius: 14px 14px 0 0; clip-path: polygon(0 0,100% 0,100% calc(100% - 8px),95% 100%,90% calc(100% - 8px),85% 100%,80% calc(100% - 8px),75% 100%,70% calc(100% - 8px),65% 100%,60% calc(100% - 8px),55% 100%,50% calc(100% - 8px),45% 100%,40% calc(100% - 8px),35% 100%,30% calc(100% - 8px),25% 100%,20% calc(100% - 8px),15% 100%,10% calc(100% - 8px),5% 100%,0% calc(100% - 8px)); color: #1c211a; background: linear-gradient(180deg, #fffefa, #f6f3ea); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.92); }
+/* The wrap carries a hairline and a faint shadow that follow the torn edge, which the paper's own clip-path would cut off. */
+.sc-paper-wrap { position: absolute; filter: drop-shadow(0 0 0.6px rgb(24 29 22 / 0.55)) drop-shadow(0 1px 2px rgb(24 29 22 / 0.16)); }
+.sc-paper { position: relative; padding: 14px 22px 18px; border-radius: 14px 14px 0 0; clip-path: polygon(0 0,100% 0,100% calc(100% - 8px),95% 100%,90% calc(100% - 8px),85% 100%,80% calc(100% - 8px),75% 100%,70% calc(100% - 8px),65% 100%,60% calc(100% - 8px),55% 100%,50% calc(100% - 8px),45% 100%,40% calc(100% - 8px),35% 100%,30% calc(100% - 8px),25% 100%,20% calc(100% - 8px),15% 100%,10% calc(100% - 8px),5% 100%,0% calc(100% - 8px)); color: #1c211a; background: linear-gradient(180deg, #fffefa, #f6f3ea); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.92); }
 .sc-paper-head { padding-bottom: 6px; border-bottom: 2px dotted #b9b5a6; text-align: center; font-size: 14px; font-weight: 660; }
 .sc-paper-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; line-height: 1.17; font-weight: 480; }
 .sc-paper-line[data-role="sub"] { font-weight: 640; border-top: 1px solid #cdc8b8; } .sc-paper-line[data-role="total"] { font-weight: 720; border-top: 2px solid #1c211a; }
@@ -90,8 +95,8 @@
 
 .sc-sort { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; }
 .sc-sort-card { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; text-wrap: balance; font-size: 15px; line-height: 1.36; }
-.sc-sort-card > small { font-size: 13px; line-height: 17px; color: var(--sc-faint); } .sc-sort-card > span { max-width: 440px; } .sc-sort-card > [data-soft="true"] { color: var(--sc-faint); }
-.sc-sort-card > b { max-width: 440px; border-radius: 20px; line-height: 1.24; letter-spacing: -0.014em; font-weight: 640; background: var(--sc-card); box-shadow: var(--fin-card-catchlight, inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.65))), 0 0 0 1px var(--sc-line), 0 4px 12px -8px var(--sc-halo); animation: sc-pop .3s var(--ease-out-expo) both; transition: box-shadow .2s, background .2s; }
+.sc-sort-card > small { font-size: 13px; line-height: 17px; color: var(--sc-faint); } .sc-sort-card > span { max-width: 460px; } .sc-sort-card > [data-soft="true"] { color: var(--sc-faint); }
+.sc-sort-card > b { max-width: 460px; border-radius: 20px; line-height: 1.24; letter-spacing: -0.014em; font-weight: 640; background: var(--sc-card); box-shadow: var(--fin-card-catchlight, inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.65))), 0 0 0 1px var(--sc-line), 0 4px 12px -8px var(--sc-halo); animation: sc-pop .3s var(--ease-out-expo) both; transition: box-shadow .2s, background .2s; }
 .sc-sort-card > [data-tried="true"] { background: color-mix(in oklab, var(--t) 18%, var(--sc-card)); box-shadow: inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.5)), 0 0 0 2.5px var(--t); }
 .sc-next { flex: none; min-height: 44px; padding: 0 22px; border-radius: 99px; font-weight: 620; color: var(--sc-on-primary, #fff); background: var(--btn-primary-bg, var(--sc-blue)); box-shadow: var(--btn-primary-shadow, none), inset 0 0 0 1px var(--btn-primary-border, transparent); cursor: pointer; transition: background .16s var(--ease-spring), box-shadow .16s var(--ease-spring), transform .16s var(--ease-spring); }
 .sc-next:hover { background: var(--btn-primary-bg-hover, var(--sc-blue)); box-shadow: var(--btn-primary-shadow-hover, none), inset 0 0 0 1px var(--btn-primary-border, transparent); }
@@ -102,7 +107,7 @@
 .sc-places > button:not(:disabled):hover { background: color-mix(in oklab, var(--t) 17%, var(--sc-card)); box-shadow: inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.6)), inset 0 0 0 1.5px color-mix(in oklab, var(--t) 62%, transparent), 0 3px 10px -6px var(--sc-halo); }
 .sc-places > [data-wide="true"] { padding: 12px; }
 .sc-places b { font-size: 15px; line-height: 1.18; font-weight: 660; color: var(--ti); } .sc-places > [data-wide="true"] > b { font-size: 16px; }
-.sc-places small { margin-top: 3px; font-size: 12.5px; line-height: 1.22; color: var(--sc-faint); } .sc-places b, .sc-places small { width: 100%; text-align: center; }
+.sc-places small { margin-top: 3px; font-size: 13.5px; line-height: 1.22; color: var(--sc-faint); } .sc-places b, .sc-places small { width: 100%; text-align: center; }
 .sc-chips { display: grid; gap: 6px; width: 100%; margin-top: 10px; line-height: 1.24; }
 .sc-chips > span { padding: 7px 9px; border-radius: 10px; font-weight: 480; text-wrap: balance; color: var(--ink); background: var(--sc-card); box-shadow: inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.6)), 0 0 0 1px color-mix(in oklab, var(--t) 34%, transparent); animation: sc-pop .3s both; }
 .sc-places > [data-listed="true"] { justify-content: center; padding: 8px 14px; border-radius: 14px; } .sc-places > [data-listed="true"] > b { text-align: left; }
@@ -150,6 +155,8 @@
   .sc-card, .sc-sort-card > b, .sc-chips > span { border: 1.5px solid CanvasText; box-shadow: none; }
   .sc-icon { border: 1px solid CanvasText; color: CanvasText; box-shadow: none; }
   .sc-cards > [data-wins="true"], .sc-sort-card > [data-tried="true"] { border: 3px solid Highlight; box-shadow: none; }
+  .sc-paper-wrap { filter: none; }
+  .sc-block { filter: none; }
   .sc-paper { color: CanvasText; background: Canvas; border: 1.5px solid CanvasText; clip-path: none; box-shadow: none; }
   .sc-paper-head, .sc-paper-line[data-role="sub"], .sc-paper-line[data-role="total"] { border-color: CanvasText; }
   .sc-paper-line small, .sc-paper-line > [data-off="true"], .sc-paper-line > [data-gain="true"] { color: CanvasText; }

@@ -36,11 +36,11 @@ const COFFEE_TONE_BADGE = {
 
 /**
  * Unlayered scene.css gives `.scene` height: 100% and `.scene-canvas` flex: 1 above 900px.
- * Inside a flexible showcase card, pin the drawing canvas to its 272px tall from 640px up
+ * Inside a flexible showcase card, pin the drawing canvas to its 244px tall from 640px up
  * (while keeping scene.css's per-kind `--phone-h` on narrow phones) and keep YouTube clips 16/11.
  */
 const SCENE_FRAME_CLASS =
-  "min-[640px]:[&_.scene]:h-auto! min-[640px]:[&_.scene-canvas]:flex-none! min-[640px]:[&_.scene-canvas]:h-[272px]! [&_.pl-video]:h-auto! [&_.pl-video]:aspect-[16/11]!";
+  "min-[640px]:[&_.scene]:h-auto! min-[640px]:[&_.scene-canvas]:flex-none! min-[640px]:[&_.scene-canvas]:h-[244px]! [&_.pl-video]:h-auto! [&_.pl-video]:aspect-[16/11]!";
 
 export interface HeroStoryShowcaseProps {
   /** Primary lesson for visitors to explore (e.g. Accounting Lesson 1). */
@@ -184,7 +184,7 @@ export function HeroStoryShowcase({
               : "Pause automatic story preview"
           }
           title={autoScroll.isPaused ? "Resume tour" : "Pause tour"}
-          className="lg-btn-icon relative h-9 w-9 shrink-0 text-[var(--ink)] after:content-[''] after:absolute after:-inset-1"
+          className="lg-btn-icon relative h-9 w-9 shrink-0 text-[var(--ink)] after:content-[''] after:absolute after:-inset-2"
         >
           <svg
             aria-hidden="true"

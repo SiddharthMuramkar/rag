@@ -1,7 +1,7 @@
 /* The full version (/value/full): Liquid Glass hero card, collapsible input groups, and lower workbench sections. */
 
 .workbook .value-main {
-  max-width: 1200px;
+  max-width: 1240px;
 }
 
 /* Override unlayered value.css details/summary chrome so Liquid Glass cards keep their own framing. */

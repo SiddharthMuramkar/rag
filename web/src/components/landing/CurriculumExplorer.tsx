@@ -423,7 +423,7 @@ export function CurriculumExplorer() {
                       </div>
                       <p
                         data-course-content=""
-                        className="mt-1.5 font-display text-[14px] font-semibold leading-[1.22] tracking-[-0.015em] text-[var(--ink)]"
+                        className="mt-1.5 font-display text-[14px] font-semibold leading-[1.22] tracking-[-0.006em] text-[var(--ink)]"
                       >
                         {course.title}
                       </p>
@@ -499,14 +499,14 @@ export function CurriculumExplorer() {
           <div className="lg-glass z-20 mt-4 rounded-[18px] p-2 min-[1180px]:sticky min-[1180px]:top-[62px]">
             <div className="flex flex-col gap-2 min-[1180px]:flex-row min-[1180px]:items-center min-[1180px]:gap-3">
               {/* Recessed Optical Glass Search Capsule */}
-              <label className="lg-glass-input relative flex min-h-[44px] flex-1 cursor-text items-center rounded-full px-3.5 min-[1180px]:max-w-[280px]">
+              <label className="lg-glass-input relative flex min-h-[44px] flex-1 cursor-text items-center rounded-full px-3.5 min-[1180px]:min-w-[240px] min-[1180px]:max-w-[440px]">
                 <Search aria-hidden="true" className="mr-2 size-4 shrink-0 text-[var(--muted)]" />
                 <input
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   aria-label="Search courses and lesson topics"
-                  placeholder="Search balance sheet, cash flow, valuation, risk..."
+                  placeholder="Search topics, e.g. cash flow or risk"
                   className="h-full w-full min-w-0 bg-transparent text-[14px] text-[var(--ink)] placeholder:text-[var(--muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] [&::-webkit-search-cancel-button]:hidden"
                 />
                 {query ? (
@@ -849,7 +849,7 @@ export function CurriculumExplorer() {
                                       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                                         <h4
                                           data-course-content=""
-                                          className="font-display text-[15px] font-semibold leading-[1.3] tracking-[-0.015em] text-[var(--ink)]"
+                                          className="font-display text-[15px] font-semibold leading-[1.3] tracking-[-0.006em] text-[var(--ink)]"
                                         >
                                           {lesson.name}
                                         </h4>

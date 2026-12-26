@@ -29,7 +29,6 @@ import {
   GraduationCap,
   History,
   LockOpen,
-  Sparkles,
 } from "lucide-react";
 import type { AuthMenuItem } from "@/components/auth/AccountMenuItem";
 import { useDiversifiedAuth } from "@/components/auth/authContext";
@@ -390,16 +389,14 @@ export function CourseJourneyView() {
           </div>
 
           {confirmedUnlockAll ? (
-            <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[12.5px] font-medium text-[var(--blue-deep)]">
-              <span className="inline-flex items-center gap-1.5">
-                <Sparkles aria-hidden="true" className="size-3.5 shrink-0" />
-                <span>Free-explore mode · All {totalLessons} lessons open</span>
-              </span>
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[12.5px] text-[var(--muted)]">
+              <span>Free-explore mode · All {totalLessons} lessons open</span>
+              <span aria-hidden="true">·</span>
               <button
                 type="button"
                 disabled={openAllBusy}
                 onClick={toggleOpenAll}
-                className="relative cursor-pointer font-medium underline underline-offset-[3px] after:absolute after:-inset-x-2 after:-inset-y-[14px] after:content-[''] disabled:cursor-progress disabled:opacity-70"
+                className="relative cursor-pointer text-[var(--ink-2)] underline underline-offset-[3px] hover:text-[var(--ink)] after:absolute after:-inset-x-2 after:-inset-y-[14px] after:content-[''] disabled:cursor-progress disabled:opacity-70"
               >
                 Guided order
               </button>
@@ -738,7 +735,8 @@ export function CourseJourneyView() {
           </section>
         ) : null}
 
-        {/* Quiet page-bottom Liquid Glass Unlock All switch */}
+        {/* Quiet page-bottom Liquid Glass Unlock All switch (not while search results are showing) */}
+        {!finding ? (
         <footer className="lg-glass-divider mt-8 flex flex-col items-center gap-3 border-t pt-5 text-center">
           <UnlockAllToggle
             openAll={info.openAll}
@@ -752,6 +750,7 @@ export function CourseJourneyView() {
             showInlineError={false}
           />
         </footer>
+        ) : null}
       </main>
 
       <LostContact {...view} />

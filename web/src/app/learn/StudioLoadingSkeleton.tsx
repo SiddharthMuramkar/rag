@@ -1,6 +1,6 @@
 import { LESSON_PAGE } from "@/copy/glass/lesson";
 
-/** Deterministic viewport-locked two-pane skeleton mirroring the 52px Liquid Glass header and split panes. */
+/** Deterministic viewport-locked two-pane skeleton mirroring the 50px Liquid Glass header and split panes. */
 export function StudioLoadingSkeleton() {
   return (
     <div
@@ -11,10 +11,10 @@ export function StudioLoadingSkeleton() {
     >
       <span className="sr-only">{LESSON_PAGE.opening}</span>
 
-      {/* Single 52px Liquid Glass top bar skeleton */}
+      {/* Single 50px Liquid Glass top bar skeleton */}
       <div
         aria-hidden="true"
-        className="lg-glass-bar flex h-[52px] shrink-0 items-center justify-between gap-3 px-3 lg:px-4"
+        className="lg-glass-bar flex h-[50px] shrink-0 items-center justify-between gap-3 px-3 lg:px-4"
       >
         <div className="flex min-w-0 items-center gap-2">
           <div className="h-7 w-20 shrink-0 animate-pulse rounded-full bg-[var(--rule)] motion-reduce:animate-none" />
@@ -26,7 +26,7 @@ export function StudioLoadingSkeleton() {
         </div>
       </div>
 
-      {/* Two solid canvas panes immediately below the 52px header */}
+      {/* Two solid canvas panes immediately below the 50px header */}
       <main
         id="main-content"
         tabIndex={-1}
@@ -39,7 +39,7 @@ export function StudioLoadingSkeleton() {
           {/* Left pane (desktop): interactive visual stage skeleton */}
           <div
             data-skeleton-pane="visual"
-            className="hidden min-h-0 flex-col overflow-hidden rounded-[16px] border border-[var(--rule)] bg-[var(--pane)] lg:flex lg:basis-[58%] lg:shrink-0"
+            className="hidden min-h-0 flex-col overflow-hidden rounded-[16px] border border-[var(--rule)] bg-[var(--pane)] lg:flex lg:basis-[50%] lg:shrink-0"
           >
             <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden p-5">
               <div className="flex min-h-0 flex-1 flex-col gap-4 rounded-[16px] border border-[var(--rule)] bg-[var(--raised)] p-5">

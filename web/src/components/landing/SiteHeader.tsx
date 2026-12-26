@@ -556,7 +556,7 @@ export function SiteHeader({ at, activeNav }: SiteHeaderProps = {}) {
             >
               <Link
                 href={JOURNEY_HREF}
-                className="lg-btn-ink h-[46px] w-full gap-2 px-5 text-[15px] font-medium leading-none tracking-[-0.015em]"
+                className="lg-btn-ink h-[46px] w-full gap-2 px-5 text-[15px] font-medium leading-none tracking-[-0.006em]"
               >
                 <DiversifiedBarsIcon size={16} />
                 <span>Start Learning</span>

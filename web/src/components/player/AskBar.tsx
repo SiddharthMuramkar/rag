@@ -101,7 +101,7 @@ export function AskBar({ room, step, ready, onNext }: AskBarProps) {
       onClick={() => {
         if (!busy) room.ask(kind);
       }}
-      className="lg-btn-glass lg-pill relative inline-flex min-h-[30px] max-w-full shrink-0 items-center justify-center rounded-full px-3 text-[12.5px] font-medium whitespace-nowrap text-[var(--ink-2)] aria-[disabled=false]:hover:text-[var(--ink)] after:absolute after:-inset-y-[7px] after:inset-x-0 after:content-[''] motion-reduce:transition-none"
+      className="lg-btn-ghost relative inline-flex min-h-[30px] max-w-full shrink-0 items-center justify-center rounded-full px-2.5 text-[13px] font-medium whitespace-nowrap text-[var(--muted)] aria-[disabled=false]:hover:text-[var(--ink)] after:absolute after:-inset-y-[7px] after:inset-x-0 after:content-[''] motion-reduce:transition-none"
     >
       <span className="hidden sm:inline" aria-hidden="true">
         {long}
@@ -119,7 +119,7 @@ export function AskBar({ room, step, ready, onNext }: AskBarProps) {
       className="pl-bar grid grid-cols-1 gap-1.5"
     >
       {onNext ? (
-        <div className="pl-row flex flex-wrap items-center justify-end gap-1.5 px-0.5">
+        <div className="pl-row relative z-[1] flex flex-wrap items-center justify-end gap-1.5 px-0.5">
           {quick("simpler", PLAYER.simpler, PLAYER.simplerShort)}
           {quick("example", PLAYER.example, PLAYER.exampleShort)}
           <button

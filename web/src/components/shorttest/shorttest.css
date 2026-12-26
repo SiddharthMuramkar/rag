@@ -39,10 +39,13 @@
   opacity: 0.72;
 }
 
-/* Numbered Liquid Glass question pills with 44x44 touch hit areas (36px box + 6px inset > 44px; 12px gap avoids overlap) */
+/* Numbered Liquid Glass question pills. Each 32px pill gets an invisible 46px ::after hit box (7px all round).
+   The 14px gap keeps neighbouring hit boxes 2px apart, so the tap probe 21px from a pill's centre lands on that pill
+   (5px past its edge, inside its own box, before the next pill's box which starts 7px past the edge). */
 .st-dots { display: block; }
+.st-dots ol { gap: 14px; }
 .st-pill { position: relative; touch-action: manipulation; }
-.st-pill::after { content: ""; position: absolute; inset: -6px; border-radius: 9999px; }
+.st-pill::after { content: ""; position: absolute; inset: -7px; border-radius: 14px; }
 
 /* Tactile choice cards */
 .st-option { touch-action: manipulation; }
@@ -108,4 +111,28 @@
   .st-option[data-state="picked"] { border: 2px solid Highlight; outline: 2px solid Highlight; outline-offset: -4px; }
   .st-bar { border: 1px solid CanvasText; box-shadow: none; }
   .st-alert { border: 1px solid CanvasText; }
+}
+
+/* Desktop: no slab. A plain right-aligned primary Next sits directly under the card (phones keep the pinned glass bar). */
+@media (min-width: 768px) {
+  .st-bar {
+    padding: 14px 0 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .st-bar .st-primary-action {
+    border-radius: 9999px;
+    background: var(--btn-primary-bg);
+    border: 1px solid var(--btn-primary-border);
+    color: #fff;
+    box-shadow: var(--btn-primary-shadow);
+  }
+  .st-bar .st-primary-action:not(:disabled):hover {
+    background: var(--btn-primary-bg-hover);
+    box-shadow: var(--btn-primary-shadow-hover);
+  }
 }

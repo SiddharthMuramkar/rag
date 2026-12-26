@@ -15,20 +15,20 @@ const NARROW = 278;
 const columnsOf = (view: SortView, w: number): number => (view.buckets.length === 4 && w < 720 ? 2 : view.buckets.length);
 
 /** Type size of the places' names: smaller only where the longest word needs it. */
-const nameSize = (view: SortView, column: number): number => Math.min(column > 150 ? 16 : 15, (column - 16) / Math.max(...view.buckets.map((b) => longestWord(b.label, 1, 660))));
+const nameSize = (view: SortView, column: number): number => Math.min(column > 150 ? 17 : 15, (column - 16) / Math.max(...view.buckets.map((b) => longestWord(b.label, 1, 660))));
 
 /** Text sizes for one width, and the height that fits the longest card with its reason, so nothing jumps while sorting. */
 function cardLayout(view: SortView, w: number): { wide: boolean; card: number; why: number; area: number } {
   const wide = w / columnsOf(view, w) > 150;
-  const [card, why] = w > 440 ? [20, 15.5] : [18, 14.5];
-  const inner = Math.min(w, 440);
-  const tall = view.cards.map((c) => NAME + 3 * GAP + BUTTON + linesOf(c.text, inner - (wide ? 52 : 40), card, 640) * card * 1.24 + (wide ? 34 : 26) + linesOf(c.why, inner, why, 480) * why * 1.36);
+  const [card, why] = w > 440 ? [21, 16] : [18, 14.5];
+  const inner = Math.min(w, 460);
+  const tall = view.cards.map((c) => NAME + 3 * GAP + BUTTON + linesOf(c.text, inner - (wide ? 56 : 40), card, 640) * card * 1.24 + (wide ? 38 : 26) + linesOf(c.why, inner, why, 480) * why * 1.36);
   return { wide, card, why, area: Math.ceil(Math.max(...tall)) };
 }
 
 /** Height one place needs for its name and hint, before any card is in it. */
 const placeHeight = (b: SortView["buckets"][number], w: number, size: number): number =>
-  22 + linesOf(b.label, w - 16, size, 660) * size * 1.18 + (b.hint ? 3 + linesOf(b.hint, w - 16, 12.5, 400) * 15.4 : 0);
+  22 + linesOf(b.label, w - 16, size, 660) * size * 1.18 + (b.hint ? 3 + linesOf(b.hint, w - 16, 13.5, 400) * 16.5 : 0);
 
 /** Heights of the rows once every card is in, at one type size: side by side, or listed one place below the other. */
 function filled(view: SortView, w: number, columns: number, size: number): number[] {
@@ -91,7 +91,7 @@ export function SortPic({ view, r, w, h }: ViewProps<SortView>) {
       {card ? (
         <div className="sc-sort-card" aria-live="polite" style={{ height: Math.min(area, h - 88 * rows), gap: GAP }}>
           <small>{placed + 1} of {view.cards.length}</small>
-          <b ref={cardRef} tabIndex={-1} key={placed} className={tried === null ? "" : right ? "t-green" : "t-amber"} data-tried={tried !== null} style={{ padding: wide ? "17px 26px" : "13px 20px", fontSize: size }}>{together(r.text(card.text))}</b>
+          <b ref={cardRef} tabIndex={-1} key={placed} className={tried === null ? "" : right ? "t-green" : "t-amber"} data-tried={tried !== null} style={{ padding: wide ? "19px 28px" : "13px 20px", fontSize: size }}>{together(r.text(card.text))}</b>
           {right ? (
             <>
               <span id={whyId} style={{ fontSize: why }}>{together(r.text(card.why))}</span>

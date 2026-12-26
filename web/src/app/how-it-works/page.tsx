@@ -30,7 +30,7 @@ const CLINIC_LESSON_ID = "1_01_financial_statements_overview";
 const VALUATION_CLINIC_LESSON_ID = "5_03_risk_free_rate";
 
 const SCENE_FRAME_CLASS =
-  "min-[640px]:[&_.scene]:h-auto! min-[640px]:[&_.scene-canvas]:flex-none! min-[640px]:[&_.scene-canvas]:h-[272px]!";
+  "min-[640px]:[&_.scene]:h-auto! min-[640px]:[&_.scene-canvas]:flex-none! min-[640px]:[&_.scene-canvas]:h-[244px]!";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
@@ -112,7 +112,7 @@ export default async function HowItWorksPage() {
             <div className="mx-auto w-full max-w-[1240px] space-y-4">
               <h2
                 id="clinic-payment-heading"
-                className="font-display text-[clamp(1.5rem,2.4vw,1.875rem)] font-semibold tracking-tight"
+                className="font-display text-[clamp(1.5rem,2.4vw,1.875rem)] font-semibold tracking-[-0.02em] [text-wrap:balance]"
               >
                 Try the invoice
               </h2>
@@ -128,7 +128,7 @@ export default async function HowItWorksPage() {
               <div className="max-w-prose space-y-3">
                 <h2
                   id="tutor-practice-heading"
-                  className="font-display text-[clamp(1.5rem,2.4vw,1.875rem)] font-semibold tracking-tight"
+                  className="font-display text-[clamp(1.5rem,2.4vw,1.875rem)] font-semibold tracking-[-0.02em] [text-wrap:balance]"
                 >
                   Get help where you get stuck
                 </h2>
@@ -181,7 +181,7 @@ export default async function HowItWorksPage() {
 
                 <h2
                   id="clinic-valuation-heading"
-                  className="font-display text-[clamp(1.5rem,2.4vw,1.875rem)] font-semibold tracking-tight"
+                  className="font-display text-[clamp(1.5rem,2.4vw,1.875rem)] font-semibold tracking-[-0.02em] [text-wrap:balance]"
                 >
                   Work out what the clinic could be worth
                 </h2>

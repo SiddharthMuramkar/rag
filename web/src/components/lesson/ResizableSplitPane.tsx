@@ -95,8 +95,8 @@ export interface ResizableSplitPaneProps {
   leftClassName?: string;
   /** Surface styling for the left pane (`"pane"` draws a 14px Liquid Glass card; `"none"` lets a child like VisualPane own it). */
   leftSurface?: "pane" | "none";
-  /** Desktop vertical alignment of the left pane: `stretch` fills the height, `center` hugs its content and sits mid-height. */
-  leftAlign?: "stretch" | "center";
+  /** Desktop vertical alignment of the left pane: `stretch` fills the height, `center` hugs its content and sits mid-height, `start` hugs its content and sits at the top (level with the right pane). */
+  leftAlign?: "stretch" | "center" | "start";
   /** Ref forwarded to the right pane's scrollable content area on desktop. */
   rightScrollRef?: Ref<HTMLDivElement>;
   /** Extra classes on the outer split container. */
@@ -231,7 +231,9 @@ export function ResizableSplitPane({
                   "min-[900px]:flex! min-[900px]:min-h-0 min-[900px]:w-auto! min-[900px]:shrink-0 min-[900px]:grow-0 min-[900px]:basis-[var(--left-pane-width)] min-[900px]:overflow-hidden",
                   leftAlign === "center"
                     ? "min-[900px]:h-auto! min-[900px]:max-h-full min-[900px]:self-center"
-                    : "min-[900px]:h-full!",
+                    : leftAlign === "start"
+                      ? "min-[900px]:h-auto! min-[900px]:max-h-full min-[900px]:self-start"
+                      : "min-[900px]:h-full!",
                 ),
           leftClassName,
         )}

@@ -88,11 +88,6 @@
     margin-top: 16px;
   }
 
-  .pl-q:not(.lg-glass-card) {
-    padding-top: 16px;
-    border-top: 1px solid var(--pl-line);
-  }
-
   .pl-q h3 {
     font-size: 15.5px;
     line-height: 1.38;

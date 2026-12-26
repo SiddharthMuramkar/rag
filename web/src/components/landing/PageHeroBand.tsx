@@ -142,27 +142,29 @@ export function PageHeroBand({
         </div>
 
         {/* 12-Col Editorial Headline + Pitch Row */}
-        <div className="mt-5 grid grid-cols-1 gap-y-4 min-[1024px]:grid-cols-12 min-[1024px]:items-end min-[1024px]:gap-x-10">
-          <div className="min-w-0 min-[1024px]:col-span-7">
+        <div className="mt-5 grid grid-cols-1 gap-y-4 min-[1024px]:grid-cols-12 min-[1024px]:items-start min-[1024px]:gap-x-10">
+          <div className={cn("min-w-0", compact ? "min-[1024px]:col-span-5" : "min-[1024px]:col-span-7")}>
             <h1
               className={cn(
-                "rex-stagger-in font-display font-semibold leading-[1.04] tracking-[-0.034em] text-[var(--ink)]",
+                "rex-stagger-in font-display font-semibold tracking-[-0.034em] text-[var(--ink)] [text-wrap:balance]",
                 compact
                   ? "text-[clamp(2rem,3.1vw,2.75rem)]"
-                  : "text-[clamp(2.25rem,3.8vw,3.5rem)]",
+                  : "text-[clamp(2.125rem,3.8vw,3.5rem)]",
+                // After the size: tailwind-merge drops an earlier leading-* when a text-[size] follows.
+                "leading-[1.1]",
               )}
               style={staggerStyle(0)}
             >
               <span className="block">{title}</span>
               {titleAccent ? (
-                <span className="mt-1 block text-[var(--muted)]">{titleAccent}</span>
+                <span className="mt-1 block leading-[1.1] text-[var(--muted)]">{titleAccent}</span>
               ) : null}
             </h1>
           </div>
 
-          <div className="flex flex-col items-start min-[1024px]:col-span-5">
+          <div className={cn("flex flex-col items-start", compact ? "min-[1024px]:col-span-7" : "min-[1024px]:col-span-5")}>
             <p
-              className="rex-stagger-in max-w-[52ch] text-[15.5px] leading-[1.55] tracking-[-0.01em] text-[var(--ink-2)] min-[761px]:text-[16px]"
+              className="rex-stagger-in max-w-[52ch] text-[15.5px] leading-[1.55] tracking-[-0.006em] [text-wrap:balance] text-[var(--ink-2)] min-[761px]:text-[16px]"
               style={staggerStyle(1)}
             >
               {lead}
@@ -183,7 +185,7 @@ export function PageHeroBand({
                   secondaryAction.icon ? (
                     <ActionLink
                       href={secondaryAction.href}
-                      className="lg-btn-glass h-[44px] gap-2 px-5 text-[14.5px] font-medium tracking-[-0.015em]"
+                      className="lg-btn-glass h-[44px] gap-2 px-5 text-[14.5px] font-medium tracking-[-0.006em]"
                     >
                       {secondaryAction.icon}
                       <span>{secondaryAction.label}</span>
@@ -197,7 +199,7 @@ export function PageHeroBand({
                 {tertiaryAction ? (
                   <ActionLink
                     href={tertiaryAction.href}
-                    className="lg-btn-ghost relative h-[40px] px-3.5 text-[14px] font-medium after:content-[''] after:absolute after:-inset-y-1 after:inset-x-0"
+                    className="lg-btn-ghost relative h-[40px] px-3.5 text-[14px] font-medium max-[639px]:basis-full max-[639px]:justify-start max-[639px]:px-0 after:content-[''] after:absolute after:-inset-y-1 after:inset-x-0"
                   >
                     {tertiaryAction.label}
                   </ActionLink>

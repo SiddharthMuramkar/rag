@@ -451,3 +451,17 @@
 .pl-room[data-step="decide"] .lg-glass-card .lg-glass-card::before {
   display: none;
 }
+
+/* Desktop: the header's "Step N of 4" menu is the one step indicator; the eyebrow repeats it, so it stays for screen readers only. */
+@media (min-width: 900px) {
+  .pl-room:has([data-testid="practice-header-year"]) .pl-eyebrow {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+  }
+}

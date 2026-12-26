@@ -52,7 +52,7 @@ function Lying(props: ViewProps<BarsView>) {
   const y0 = head + (h - head - groups.length * 24 - row * n) / 2;
   const yAt = (i: number) => y0 + i * row + groups.filter((g) => g.from <= i).length * 24;
   // Names and amounts take what they need at every position of the controls, and the bars get the rest.
-  const wide = Math.max(...useReach(r, (s) => words(view, s).map((t) => Math.max(textWidth(t.name, 13, 400), textWidth(t.note, 11.5, 400)))));
+  const wide = Math.max(...useReach(r, (s) => words(view, s).map((t) => Math.max(textWidth(t.name, 13, 400), textWidth(t.note, 12.5, 400)))));
   const x0 = Math.min(w * 0.4, wide + 14);
   const fmt = fitFormat(all, view.fmt, 76, 15, r.write);
   const tail = Math.max(...all.map((x) => textWidth(r.write(x, fmt), 15, 660)));

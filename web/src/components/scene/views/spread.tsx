@@ -9,7 +9,7 @@ import type { SceneReader } from "@/lib/scene/state";
 import { useDomain, useReach } from "../domain";
 import { box, clamp, Label, Pill, toneClass, total, useGlide, type ViewProps } from "../kit";
 import { linesOf, textWidth } from "../measure";
-import { around, best, overlap, PILL, pillWidth, placeLabels, steps, type Box, type Point } from "../place";
+import { around, best, overlap, PILL, pillWidth, placeLabels, steps, trace, type Box, type Point } from "../place";
 import { Axes, footOf, frame, path, range } from "./axes";
 
 /** Line patterns when two or more hills share one chart, so color is never the only difference. */
@@ -68,7 +68,7 @@ export function DotsPic({ view, r, w, h }: ViewProps<DotsView>) {
   const values = r.along(view.value, "i", Array.from({ length: view.count }, (_, i) => i + 1));
   const room = f.y0 - f.y1;
   const cut = f.px(clamp(split, f.xlo, f.xhi));
-  let size = Math.min(26, Math.sqrt(((f.x1 - f.x0) * room * 0.5) / view.count));
+  let size = Math.min(30, Math.sqrt(((f.x1 - f.x0) * room * 0.6) / view.count));
   let place: Point[] = [];
   for (let tries = 0; tries < 14; tries += 1) {
     const stacks = new Map<number, number>();
@@ -117,7 +117,10 @@ export function MapPic({ view, r, w, h }: ViewProps<MapView>) {
     const name = best(corners.map(([right, low]) => ({ x: at.left + (right ? half - 11 - wide : 11), y: at.top + (low ? tall - 9 - high : 9), w: wide, h: high })), (b) => total(dots.map((d) => overlap(b, d))));
     return { at, text, name };
   });
-  const near = { area: { x: x0, y: y1, w: x1 - x0, h: y0 - y1 }, taken: [...dots, ...squares.filter((s) => s.text).map((s) => ({ ...s.name, y: s.name.y - 2, h: s.name.h + 4 }))] };
+  // Names stay a little inside the squares' outer edges and off the gap between the squares.
+  const [midX, midY] = [(x0 + x1) / 2, (y0 + y1) / 2];
+  const dividers = [trace([[midX, y1], [midX, y0]]), trace([[x0, midY], [x1, midY]])];
+  const near = { area: { x: x0 + 6, y: y1 + 4, w: x1 - x0 - 12, h: y0 - y1 - 8 }, lines: dividers, taken: [...dots, ...squares.filter((s) => s.text).map((s) => ({ ...s.name, y: s.name.y - 2, h: s.name.h + 4 }))] };
   const spots = [goal, v].map((list) => view.points.map((_, i): Point => [list[2 * i], list[2 * i + 1]]));
   /** The squares a dot isn't in. One on a line between them is in the square where its middle is. */
   const elsewhere = ([x, y]: Point) => squares.filter((_, q) => q !== (y > (y0 + y1) / 2 ? 2 : 0) + (x > (x0 + x1) / 2 ? 1 : 0)).map(({ at }): Box => ({ x: at.left, y: at.top, w: at.width, h: at.height }));

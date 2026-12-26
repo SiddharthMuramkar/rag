@@ -701,7 +701,7 @@ function JourneyLessonItem({
             aria-expanded={previewOpen}
             aria-controls={previewId}
             onClick={() => setPreviewOpen((prev) => !prev)}
-            className={cn(LESSON_ROW_CLASS, "cursor-pointer")}
+            className={cn(LESSON_ROW_CLASS, "group cursor-pointer")}
           >
             <span className="w-6 shrink-0 font-mono text-[12px] tabular-nums text-[var(--muted)]">
               <span className="sr-only">Lesson</span> {lesson.displayIndex}
@@ -721,8 +721,10 @@ function JourneyLessonItem({
                 <ChevronDown
                   aria-hidden="true"
                   className={cn(
-                    "size-3.5 text-[var(--faint)] transition-transform duration-200 ease-[var(--ease-spring)] motion-reduce:transition-none",
-                    previewOpen && "rotate-180 text-[var(--ink)]",
+                    "size-3.5 text-[var(--faint)] transition-[transform,opacity] duration-200 ease-[var(--ease-spring)] motion-reduce:transition-none [@media(hover:none)]:opacity-100",
+                    previewOpen
+                      ? "rotate-180 text-[var(--ink)]"
+                      : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
                   )}
                 />
               </span>

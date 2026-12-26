@@ -107,7 +107,7 @@ export function HonestyDemo({
             />
             <HeadingTag
               id={headingId}
-              className="text-[13px] font-semibold tracking-[-0.01em] text-[var(--ink)]"
+              className="text-[13px] font-semibold tracking-[-0.006em] text-[var(--ink)]"
             >
               The Honesty Promise
             </HeadingTag>
