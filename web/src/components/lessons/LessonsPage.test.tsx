@@ -23,7 +23,8 @@ configure({ asyncUtilTimeout: 8000 });
 
 const hero = () => screen.getByTestId("journey-hero");
 const primaryCta = () => screen.getByTestId("journey-primary-cta");
-const toast = () => document.querySelector<HTMLElement>(".lost")!;
+const banner = () => screen.queryByTestId("journey-connection-banner");
+const findBanner = () => screen.findByTestId("journey-connection-banner");
 const keepWork = (id: string, work: object) =>
   window.localStorage.setItem(storeKey(id), JSON.stringify({ ...EMPTY, ...work }));
 
@@ -185,7 +186,7 @@ describe("a lesson finished on this device that the backend hasn't counted", () 
     expect(backend.calls.some((c) => c.includes("/finish"))).toBe(false);
 
     backend.state = "up";
-    fireEvent.click(await within(toast()).findByRole("button", { name: LESSONS.tryAgain }));
+    fireEvent.click(await within(await findBanner()).findByRole("button", { name: LESSONS.tryAgain }));
     await waitFor(() => expect(backend.learner.finished).toEqual([lessonAt(0)]));
   });
 });
@@ -202,10 +203,12 @@ describe("a backend that is slow, down or wants a sign-in", () => {
     await act(() => vi.advanceTimersByTimeAsync(1100));
     expect(primaryCta()).toHaveTextContent("Start learning");
     expect(primaryCta()).toHaveAttribute("href", lessonHref(lessonAt(0)));
-    expect(toast()).toBeEmptyDOMElement();
+    expect(banner()).toBeNull();
 
     await act(() => vi.advanceTimersByTimeAsync(5000));
-    expect(toast()).toHaveTextContent(LESSONS.lostNew);
+    expect(banner()).toHaveAttribute("role", "alert");
+    expect(banner()).toHaveTextContent(LESSONS.lostNew);
+    expect(document.querySelector(".lost")).toBeNull();
   });
 
   it("shows where they were last time before a silent backend answers", async () => {
@@ -237,14 +240,21 @@ describe("a backend that is slow, down or wants a sign-in", () => {
 
     backend.state = "down";
     const { container } = renderSignedIn(<LessonsPage />);
-    const again = await within(toast()).findByRole("button", { name: LESSONS.tryAgain });
-    expect(toast()).toHaveTextContent(LESSONS.lost);
+    const shownBanner = await findBanner();
+    expect(shownBanner).toHaveAttribute("role", "alert");
+    expect(shownBanner).toHaveTextContent(LESSONS.lost);
+    const courseList = screen.getByRole("list", { name: "Courses in order" });
+    expect(
+      Boolean(shownBanner.compareDocumentPosition(courseList) & Node.DOCUMENT_POSITION_FOLLOWING),
+    ).toBe(true);
+    expect(document.querySelector(".lost")).toBeNull();
+    const again = within(shownBanner).getByRole("button", { name: LESSONS.tryAgain });
     expect(lockedCourses()).toHaveLength(0);
     assertNoJargon(container);
 
     backend.state = "up";
     fireEvent.click(again);
-    await waitFor(() => expect(toast()).toBeEmptyDOMElement());
+    await waitFor(() => expect(banner()).toBeNull());
     await waitFor(() => expect(lockedCourses()).toHaveLength(COURSE_STATS.courses - 1));
   });
 
@@ -252,10 +262,11 @@ describe("a backend that is slow, down or wants a sign-in", () => {
     fakeBackend({}, "signedOut");
     renderSignedIn(<LessonsPage />);
 
-    expect(await within(toast()).findByRole("link", { name: LESSONS.signIn })).toHaveAttribute(
+    expect(await within(await findBanner()).findByRole("link", { name: LESSONS.signIn })).toHaveAttribute(
       "href",
       expect.stringMatching(/^\/login\?returnTo=/),
     );
+    expect(document.querySelector(".lost")).toBeNull();
   });
 });
 

@@ -33,7 +33,7 @@ export const ACCOUNT_MENU = {
   auto: "Auto",
   home: "Home",
   history: "History",
-  unlockAll: "Unlock all lessons",
+  unlockAll: "Open every lesson",
   signOut: "Sign out",
   signedOut: "You've been signed out. Your answers are safe. Sign in and you'll come straight back here.",
   dismiss: "Dismiss",

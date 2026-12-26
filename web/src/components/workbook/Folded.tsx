@@ -62,11 +62,11 @@ export function TenYears({ output }: Pick<Worked, "output">) {
           <caption id={id} className="sr-only">
             {T.caption}
           </caption>
-          <thead className="sticky top-0 z-20 shadow-[inset_0_-1px_0_var(--glass-divider-color)] backdrop-blur-md [background:var(--glass-bg-bar)]">
+          <thead className="sticky top-0 z-20 shadow-[inset_0_-1px_0_var(--glass-divider-color)] [background:var(--glass-fallback-surface)]">
             <tr>
               <th
                 scope="col"
-                className="sticky left-0 z-30 whitespace-nowrap border-r border-[var(--glass-divider-color)] px-4 py-3 text-left align-bottom font-sans text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-2)] backdrop-blur-md [background:var(--glass-bg-thick)]"
+                className="sticky left-0 z-30 whitespace-nowrap border-r border-[var(--glass-divider-color)] px-4 py-3 text-left align-bottom font-sans text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-2)] [background:var(--glass-fallback-surface)]"
               >
                 {T.year}
               </th>

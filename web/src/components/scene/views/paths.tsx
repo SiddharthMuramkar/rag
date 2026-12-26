@@ -63,14 +63,14 @@ export function TreePic({ view, r, w, h }: ViewProps<TreeView>) {
   const root = view.branches.every((b) => b.chance != null) ? total(view.branches.map((b, bi) => r.num(b.chance!) * worth[bi])) : null;
   const rootW = clamp(w * 0.25, 88, 138);
   const branchW = nested ? 86 : 146;
-  const [fmt, small] = [fitFormat([...worth, root ?? 0], view.fmt, Math.min(rootW, branchW) - 14, 17, r.write), fitFormat(rows.map((x) => x.value), view.fmt, 82, 15, r.write)];
+  const [fmt, small] = [fitFormat([...worth, root ?? 0], view.fmt, Math.min(rootW, branchW) - 22, 17, r.write), fitFormat(rows.map((x) => x.value), view.fmt, 70, 15, r.write)];
   const [ox, oy] = [rootW + 4, h / 2];
   const midX = nested ? w * 0.5 : w - 148;
   const link = (x1: number, y1: number, x2: number, y2: number) => `M${x1} ${y1}C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2} ${y2}`;
   const leaf = (label: string, amount: string | null, left: number, top: number, width: number, size: number) => (
     <div className="sc-card sc-leaf" style={{ left, top, width }}>
       <b>{label}</b>
-      {amount === null ? null : <div className="sc-value" style={{ fontSize: Math.min(size, (width - 14) / textWidth(amount, 1, 660)) }}>{amount}</div>}
+      {amount === null ? null : <div className="sc-value" style={{ fontSize: Math.min(size, (width - 22) / textWidth(amount, 1, 660)) }}>{amount}</div>}
     </div>
   );
   return (

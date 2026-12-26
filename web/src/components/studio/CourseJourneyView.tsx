@@ -3,7 +3,7 @@
 // The /learn 7-course journey home: signed-in Liquid Glass header, translucent hero card with
 // SVG progress ring, sculpted progress bar, Up next row & primary CTA, segmented course filters
 // alongside live lesson search, 3-track expandable course cards, Valuation Workbench card,
-// bottom Unlock All toggle, and calm offline/sign-in recovery toast.
+// bottom Unlock All toggle, and calm inline offline/sign-in recovery banner.
 
 import "@/components/look/look.css";
 import "@/components/lessons/lessons.css";
@@ -18,7 +18,6 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type CSSProperties,
 } from "react";
 import {
   ArrowRight,
@@ -30,7 +29,9 @@ import {
   GraduationCap,
   History,
   LockOpen,
-  Sparkles,
+  LogIn,
+  RotateCw,
+  WifiOff,
 } from "lucide-react";
 import type { AuthMenuItem } from "@/components/auth/AccountMenuItem";
 import { useDiversifiedAuth } from "@/components/auth/authContext";
@@ -38,7 +39,6 @@ import { LearnerHeader } from "@/components/chrome/LearnerHeader";
 import { FindLesson, FoundLessons } from "@/components/lessons/FindLesson";
 import { LessonLink, useOpening } from "@/components/lessons/LessonLink";
 import { useListInfo } from "@/components/lessons/listInfo";
-import { LostContact } from "@/components/lessons/LostContact";
 import { useLessonMemory } from "@/components/lessons/useLesson";
 import { useProgress } from "@/components/lessons/useProgress";
 import { ErrorBanner } from "@/components/workspace/ErrorBanner";
@@ -90,59 +90,6 @@ function readUrlCourseParam(): string | null {
   return new URLSearchParams(window.location.search).get("course");
 }
 
-function HeroMiniProgressRing({
-  percent,
-  completed,
-}: {
-  percent: number;
-  completed: boolean;
-}) {
-  const radius = 19;
-  const circumference = 2 * Math.PI * radius;
-  const clamped = Math.max(0, Math.min(100, percent));
-  const dashOffset = circumference * (1 - clamped / 100);
-
-  return (
-    <div
-      aria-hidden="true"
-      className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--glass-tile-bg)] shadow-[var(--glass-tile-shadow)]"
-    >
-      <svg
-        width="48"
-        height="48"
-        viewBox="0 0 48 48"
-        fill="none"
-        className="absolute inset-0 -rotate-90"
-      >
-        <circle
-          cx="24"
-          cy="24"
-          r={radius}
-          stroke="var(--glass-progress-track-bg)"
-          strokeWidth="3"
-        />
-        {clamped > 0 ? (
-          <circle
-            cx="24"
-            cy="24"
-            r={radius}
-            stroke={completed ? "var(--fin-cash)" : "var(--blue)"}
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeDasharray={circumference}
-            strokeDashoffset={dashOffset}
-            style={{ "--ring-length": circumference } as CSSProperties}
-            className="animate-ring-draw transition-[stroke-dashoffset] duration-500 ease-[var(--ease-spring)] motion-reduce:animate-none motion-reduce:transition-none"
-          />
-        ) : null}
-      </svg>
-      <span className="relative font-mono text-[11.5px] font-semibold tabular-nums text-[var(--ink)]">
-        {clamped}%
-      </span>
-    </div>
-  );
-}
-
 function PrimaryCtaLabel({ label }: { label: string }) {
   const opening = useOpening();
   return (
@@ -184,7 +131,7 @@ export function CourseJourneyView() {
   const initialCourseSlug = searchParams?.get("course") ?? urlCourse ?? null;
 
   const view = useProgress();
-  const { progress, contact } = view;
+  const { progress, contact, retry } = view;
   const info = useListInfo(view);
 
   const [courseFilter, setCourseFilter] = useState<JourneyFilter>("all");
@@ -363,7 +310,7 @@ export function CourseJourneyView() {
     () => [
       {
         id: "browse-curriculum",
-        label: "Browse Curriculum",
+        label: "Browse curriculum",
         description: `Search all ${totalLessons} lessons by topic`,
         href: CURRICULUM_HREF,
         icon: <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />,
@@ -384,7 +331,7 @@ export function CourseJourneyView() {
       },
       {
         id: "valuation-workbench",
-        label: "Valuation Workbench",
+        label: "Valuation workbench",
         description: "Interactive valuation model",
         href: VALUE_HREF,
         icon: <Calculator className="h-3.5 w-3.5" aria-hidden="true" />,
@@ -426,257 +373,242 @@ export function CourseJourneyView() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-[960px] flex-1 px-4 pb-24 pt-7 outline-none sm:px-6 sm:pt-9"
+        className="mx-auto w-full max-w-[960px] flex-1 px-4 pb-16 pt-5 outline-none sm:px-6 sm:pt-7"
       >
-        {/* Liquid Glass Journey Hero Card */}
+        {/* Calm journey hero: title, one progress line, one primary action */}
         <section
           aria-label="Course journey summary"
           data-testid="journey-hero"
-          className="lg-glass-card relative overflow-hidden rounded-[22px] p-6 sm:p-8"
+          className="lg-glass-card rounded-[18px] px-5 py-5 sm:px-6"
         >
-          {/* Ambient radial accent glow behind hero glass */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-60 blur-3xl"
-            style={{
-              background:
-                "radial-gradient(circle, color-mix(in srgb, var(--blue) 22%, transparent) 0%, color-mix(in srgb, var(--fin-cash) 12%, transparent) 55%, transparent 75%)",
-            }}
-          />
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h1 className="font-display text-[26px] font-semibold leading-[1.15] tracking-[-0.024em] text-[var(--ink)] sm:text-[29px]">
+              {JOURNEY_COPY.heading}
+            </h1>
+            <p className="text-[12.5px] text-[var(--muted)]">
+              {totalCourses} courses · {totalLessons} lessons · {totalTests} short tests
+            </p>
+          </div>
 
-          <div className="relative">
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <p className="text-[13px] font-medium text-[var(--muted)]">
-                {totalCourses} courses · {totalLessons} lessons · {totalTests} short tests
+          {confirmedUnlockAll ? (
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[12.5px] text-[var(--muted)]">
+              <span>Free-explore mode · All {totalLessons} lessons open</span>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                disabled={openAllBusy}
+                onClick={toggleOpenAll}
+                className="relative cursor-pointer text-[var(--ink-2)] underline underline-offset-[3px] hover:text-[var(--ink)] after:absolute after:-inset-x-2 after:-inset-y-[14px] after:content-[''] disabled:cursor-progress disabled:opacity-70"
+              >
+                Guided order
+              </button>
+            </p>
+          ) : null}
+
+          {isNewLearner && !awaitingInitial ? (
+            <p className="mt-1.5 text-[14px] leading-snug text-[var(--ink-2)]">
+              Start with Accounting — no finance background needed. Every lesson has 3 short steps
+              and a <span className="whitespace-nowrap">5-question</span> short test.
+            </p>
+          ) : awaitingInitial ? (
+            <div
+              aria-hidden="true"
+              className="mt-1.5 h-[20px] w-72 max-w-full animate-pulse rounded bg-[var(--rule)]/60 motion-reduce:animate-none"
+            />
+          ) : null}
+
+          {/* One calm progress line */}
+          <div className="mt-3.5">
+            <p
+              data-testid="journey-summary"
+              className="text-[13px] leading-snug text-[var(--ink-2)]"
+            >
+              {completedLessons} of {totalLessons} lessons complete · {completedCourses} of{" "}
+              {totalCourses} courses complete
+            </p>
+
+            <div
+              role="progressbar"
+              aria-label="Overall course journey progress"
+              aria-valuemin={0}
+              aria-valuemax={totalLessons}
+              aria-valuenow={completedLessons}
+              aria-valuetext={`${overallPercent}% complete`}
+              className="lg-glass-progress-track mt-2 h-1.5 w-full"
+            >
+              <div
+                className={cn(
+                  "lg-glass-progress-fill motion-reduce:transition-none",
+                  allComplete && "!bg-fin-cash",
+                )}
+                style={{ width: `${overallPercent}%` }}
+              />
+              {courseTickPercents.map((tick) => (
+                <span
+                  key={tick}
+                  aria-hidden="true"
+                  style={{ left: `${tick}%` }}
+                  className="pointer-events-none absolute inset-y-0 w-px bg-[var(--paper)]/70 dark:bg-[var(--paper)]/45"
+                />
+              ))}
+            </div>
+          </div>
+
+          {openAllError ? (
+            <ErrorBanner
+              title="Couldn't update that setting"
+              message={openAllError}
+              onRetry={toggleOpenAll}
+              className="mt-4"
+            />
+          ) : null}
+
+          {/* Up next + the one primary action */}
+          {awaitingInitial ? (
+            <div className="mt-4 flex flex-wrap items-center gap-3" aria-busy="true">
+              <p
+                role="status"
+                className="inline-flex items-center gap-2 text-[13px] font-medium text-[var(--muted)]"
+              >
+                <i
+                  className="lessons-wait inline-block size-2 shrink-0 rounded-full bg-[var(--blue)]"
+                  aria-hidden="true"
+                />
+                <span>{LESSONS.finding}</span>
+              </p>
+              <div
+                aria-hidden="true"
+                className="ml-auto h-11 w-36 animate-pulse rounded-full bg-[var(--rule)]/75 motion-reduce:animate-none"
+              />
+            </div>
+          ) : allComplete ? (
+            <section
+              aria-label="Journey complete"
+              data-testid="journey-complete"
+              className="lg-glass-divider mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 border-t pt-4"
+            >
+              <GraduationCap
+                aria-hidden="true"
+                className="size-6 shrink-0 text-fin-cash-ink"
+                strokeWidth={1.6}
+              />
+              <div className="min-w-0 flex-1">
+                <p className="font-display text-[17px] font-semibold leading-tight tracking-[-0.016em] text-[var(--ink)]">
+                  All {totalCourses} courses complete
+                </p>
+                <p className="mt-0.5 text-[13px] leading-snug text-[var(--ink-2)]">
+                  You finished every one of the {totalLessons} lessons. Each stays open to revisit
+                  anytime.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href={PROGRESS_HREF}
+                  data-testid="journey-complete-action"
+                  className="lg-btn-primary inline-flex min-h-[44px] items-center gap-2 px-4 text-[14px] font-medium"
+                >
+                  <span>See your progress</span>
+                  <ArrowRight aria-hidden="true" className="size-4" />
+                </Link>
+                <LessonLink
+                  href={firstLessonHref}
+                  className="lg-btn-glass inline-flex min-h-[44px] items-center gap-2 px-4 text-[14px] font-medium text-[var(--ink)]"
+                >
+                  <span>Review from Course 1</span>
+                </LessonLink>
+                {halfTest ? (
+                  <Link
+                    href={testHref(halfTest.test)}
+                    data-testid="journey-finish-test"
+                    className="lg-btn-glass inline-flex min-h-[44px] items-center gap-2 px-4 text-[14px] font-medium text-[var(--ink)]"
+                  >
+                    <FileCheck2 aria-hidden="true" className="size-4 shrink-0 text-[var(--blue)]" />
+                    <span>{LESSON_ROW.finishTest}</span>
+                  </Link>
+                ) : null}
+              </div>
+            </section>
+          ) : resumeTarget ? (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+              <p
+                id={ctaDetailId}
+                data-testid="journey-up-next"
+                className="min-w-0 flex-1 basis-[260px] text-[13px] leading-snug text-[var(--muted)]"
+              >
+                <span className="font-semibold text-[var(--ink)]">{LESSON_STATUS_LABELS.next}</span>
+                <span aria-hidden="true"> · </span>
+                <span>Course {resumeTarget.course.order}</span>
+                <span aria-hidden="true"> · </span>
+                <span data-course-content="">{resumeTarget.course.title}</span>
+                <span aria-hidden="true"> · </span>
+                <span data-course-content="" className="font-medium text-[var(--ink-2)]">
+                  {resumeTarget.lesson.title}
+                </span>
+                {resumeStepText ? (
+                  <>
+                    <span aria-hidden="true"> · </span>
+                    <span>{resumeStepText}</span>
+                  </>
+                ) : null}
               </p>
 
-              {confirmedUnlockAll ? (
-                <div className="lg-glass-pill lg-glass-tint inline-flex flex-wrap items-center gap-2 py-1 pl-3 pr-1.5 text-[12px] font-medium">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Sparkles aria-hidden="true" className="size-3.5 shrink-0" />
-                    <span>Free-explore mode · All {totalLessons} lessons open</span>
-                  </span>
-                  <button
-                    type="button"
-                    disabled={openAllBusy}
-                    onClick={toggleOpenAll}
-                    className="lg-btn-glass relative h-7 px-2.5 text-[11.5px] font-medium after:absolute after:-inset-y-[9px] after:inset-x-0 after:content-['']"
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                {halfTest ? (
+                  <Link
+                    href={testHref(halfTest.test)}
+                    data-testid="journey-finish-test"
+                    className="lg-btn-glass inline-flex min-h-[44px] items-center gap-2 px-4 text-[14px] font-medium text-[var(--ink)]"
                   >
-                    Guided order
-                  </button>
+                    <FileCheck2 aria-hidden="true" className="size-4 shrink-0 text-[var(--blue)]" />
+                    <span>{LESSON_ROW.finishTest}</span>
+                  </Link>
+                ) : null}
+                <LessonLink
+                  href={resumeTarget.lesson.href}
+                  eager
+                  data-testid="journey-primary-cta"
+                  aria-describedby={ctaDetailId}
+                  className="lg-btn-primary inline-flex min-h-[44px] max-w-full items-center gap-2 px-5 text-left text-[14.5px] font-medium leading-snug tracking-[-0.012em]"
+                >
+                  <PrimaryCtaLabel
+                    label={isNewLearner ? "Start learning" : RESUME_CARD.continueAction}
+                  />
+                </LessonLink>
+              </div>
+
+              {optionalPractice ? (
+                <div
+                  data-testid="journey-practice-offer"
+                  className="flex basis-full flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[var(--ink-2)]"
+                >
+                  <FlaskConical
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-[var(--muted)]"
+                  />
+                  <span>{LESSONS.practiceFirst}</span>
+                  <Link
+                    href={labHref(optionalPractice.id)}
+                    data-course-content=""
+                    className="font-semibold text-[var(--blue-deep)] underline decoration-[color-mix(in_srgb,var(--blue)_45%,transparent)] underline-offset-[3px]"
+                  >
+                    {LAB_TITLES[optionalPractice.id] ?? optionalPractice.title}
+                  </Link>
+                  <span className="text-[12px] text-[var(--muted)]">
+                    {JOURNEY_COPY.optionalLabBadge}
+                  </span>
                 </div>
               ) : null}
             </div>
-
-            <h1 className="mt-2.5 font-display text-[clamp(30px,5vw,44px)] font-semibold leading-[1.06] tracking-[-0.03em] text-[var(--ink)]">
-              {JOURNEY_COPY.heading}
-            </h1>
-
-            {isNewLearner && !awaitingInitial ? (
-              <p className="mt-2.5 max-w-2xl text-[15px] leading-relaxed text-[var(--ink-2)]">
-                Start with Accounting — no finance background needed. Every lesson has 3 short
-                steps and a 5-question short test.
-              </p>
-            ) : null}
-
-            {/* Mini progress ring + sculpted groove with proportional course-boundary dividers */}
-            <div className="mt-5 flex items-center gap-4">
-              <HeroMiniProgressRing percent={overallPercent} completed={allComplete} />
-              <div className="min-w-0 flex-1">
-                <p
-                  data-testid="journey-summary"
-                  className="text-[14.5px] font-medium leading-[1.45] text-[var(--ink-2)]"
-                >
-                  {completedLessons} of {totalLessons} lessons complete · {completedCourses} of{" "}
-                  {totalCourses} courses complete
-                </p>
-
-                <div
-                  role="progressbar"
-                  aria-label="Overall course journey progress"
-                  aria-valuemin={0}
-                  aria-valuemax={totalLessons}
-                  aria-valuenow={completedLessons}
-                  aria-valuetext={`${overallPercent}% complete`}
-                  className="lg-glass-progress-track mt-2.5 h-2.5 w-full"
-                >
-                  <div
-                    className={cn(
-                      "lg-glass-progress-fill motion-reduce:transition-none",
-                      allComplete && "!bg-fin-cash",
-                    )}
-                    style={{ width: `${overallPercent}%` }}
-                  />
-                  {courseTickPercents.map((tick) => (
-                    <span
-                      key={tick}
-                      aria-hidden="true"
-                      style={{ left: `${tick}%` }}
-                      className="pointer-events-none absolute inset-y-0 w-px bg-[var(--paper)]/70 dark:bg-[var(--paper)]/45"
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {openAllError ? (
-              <ErrorBanner
-                title="Couldn't update that setting"
-                message={openAllError}
-                onRetry={toggleOpenAll}
-                className="mt-4"
-              />
-            ) : null}
-
-            {/* Primary Sapphire Liquid Glass CTA & Up Next row */}
-            {awaitingInitial ? (
-              <div className="mt-6 flex flex-col items-start gap-2.5" aria-busy="true">
-                <p
-                  role="status"
-                  className="inline-flex items-center gap-2 text-[13px] font-medium text-[var(--muted)]"
-                >
-                  <i
-                    className="lessons-wait inline-block size-2 shrink-0 rounded-full bg-[var(--blue)]"
-                    aria-hidden="true"
-                  />
-                  <span>{LESSONS.finding}</span>
-                </p>
-                <div
-                  aria-hidden="true"
-                  className="h-[46px] w-44 animate-pulse rounded-full bg-[var(--rule)]/75 motion-reduce:animate-none"
-                />
-              </div>
-            ) : allComplete ? (
-              <section
-                aria-label="Journey complete"
-                data-testid="journey-complete"
-                className="lg-glass-tile mt-6 flex flex-wrap items-center gap-x-5 gap-y-4 rounded-[16px] border-fin-cash-border bg-fin-cash-bg/85 px-5 py-4"
-              >
-                <GraduationCap
-                  aria-hidden="true"
-                  className="size-7 shrink-0 text-fin-cash-ink"
-                  strokeWidth={1.6}
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="font-display text-[20px] font-semibold leading-tight tracking-[-0.018em] text-[var(--ink)]">
-                    All {totalCourses} courses complete
-                  </p>
-                  <p className="mt-1 text-[14px] leading-snug text-[var(--ink-2)]">
-                    You finished every one of the {totalLessons} lessons. Each stays open to revisit
-                    anytime.
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <Link
-                    href={PROGRESS_HREF}
-                    data-testid="journey-complete-action"
-                    className="lg-btn-primary inline-flex min-h-[44px] items-center gap-2 px-4 text-[14px] font-medium"
-                  >
-                    <span>See your progress</span>
-                    <ArrowRight aria-hidden="true" className="size-4" />
-                  </Link>
-                  <LessonLink
-                    href={firstLessonHref}
-                    className="lg-btn-glass inline-flex min-h-[44px] items-center gap-2 px-4 text-[14px] font-medium text-[var(--ink)]"
-                  >
-                    <span>Review from Course 1</span>
-                  </LessonLink>
-                  {halfTest ? (
-                    <Link
-                      href={testHref(halfTest.test)}
-                      data-testid="journey-finish-test"
-                      className="lg-btn-glass inline-flex min-h-[44px] items-center gap-2 px-4 text-[14px] font-medium text-[var(--ink)]"
-                    >
-                      <FileCheck2 aria-hidden="true" className="size-4 shrink-0 text-[var(--blue)]" />
-                      <span>{LESSON_ROW.finishTest}</span>
-                    </Link>
-                  ) : null}
-                </div>
-              </section>
-            ) : resumeTarget ? (
-              <div className="mt-6 flex flex-col items-start gap-3">
-                <p
-                  id={ctaDetailId}
-                  data-testid="journey-up-next"
-                  className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] leading-snug text-[var(--muted)]"
-                >
-                  <span className="lg-glass-pill lg-glass-tint inline-flex items-center px-2.5 py-0.5 text-[11.5px] font-semibold">
-                    {LESSON_STATUS_LABELS.next}
-                  </span>
-                  <span>Course {resumeTarget.course.order}</span>
-                  <span aria-hidden="true">·</span>
-                  <span data-course-content="">{resumeTarget.course.title}</span>
-                  <span aria-hidden="true">·</span>
-                  <span data-course-content="" className="font-medium text-[var(--ink-2)]">
-                    {resumeTarget.lesson.title}
-                  </span>
-                  {resumeStepText ? (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span>{resumeStepText}</span>
-                    </>
-                  ) : null}
-                </p>
-
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <LessonLink
-                    href={resumeTarget.lesson.href}
-                    eager
-                    data-testid="journey-primary-cta"
-                    aria-describedby={ctaDetailId}
-                    className="lg-btn-primary inline-flex min-h-[46px] max-w-full items-center gap-2.5 px-5 py-2.5 text-left text-[15px] font-medium leading-snug tracking-[-0.012em]"
-                  >
-                    <PrimaryCtaLabel
-                      label={isNewLearner ? "Start learning" : RESUME_CARD.continueAction}
-                    />
-                  </LessonLink>
-
-                  {halfTest ? (
-                    <Link
-                      href={testHref(halfTest.test)}
-                      data-testid="journey-finish-test"
-                      className="lg-btn-glass inline-flex min-h-[46px] items-center gap-2 px-4 py-2.5 text-[14px] font-medium text-[var(--ink)]"
-                    >
-                      <FileCheck2 aria-hidden="true" className="size-4 shrink-0 text-[var(--blue)]" />
-                      <span>{LESSON_ROW.finishTest}</span>
-                    </Link>
-                  ) : null}
-                </div>
-
-                {optionalPractice ? (
-                  <div
-                    data-testid="journey-practice-offer"
-                    className="lg-glass-tile mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-[14px] px-3.5 py-2.5 text-[13.5px] text-[var(--ink-2)]"
-                  >
-                    <FlaskConical
-                      aria-hidden="true"
-                      className="size-4 shrink-0 text-[var(--blue)]"
-                    />
-                    <span>{LESSONS.practiceFirst}</span>
-                    <Link
-                      href={labHref(optionalPractice.id)}
-                      data-course-content=""
-                      className="font-semibold text-[var(--blue)] underline decoration-[color-mix(in_srgb,var(--blue)_45%,transparent)] underline-offset-[3px] hover:text-[var(--blue-deep)]"
-                    >
-                      {LAB_TITLES[optionalPractice.id] ?? optionalPractice.title}
-                    </Link>
-                    <span className="lg-glass-pill inline-flex items-center px-2 py-0.5 text-[11px] font-medium text-[var(--muted)]">
-                      {JOURNEY_COPY.optionalLabBadge}
-                    </span>
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
+          ) : null}
         </section>
 
         {/* Controls bar: Segmented Liquid Glass Filter Pills + Lesson Search */}
-        <section ref={catalogRef} aria-label="All courses and search" className="mt-7">
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <section ref={catalogRef} aria-label="All courses and search" className="mt-5">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <div
               role="group"
               aria-label="Filter courses"
-              className="lg-glass-segment inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-full p-1"
+              className="lg-glass-segment flex w-full flex-wrap items-center gap-1 rounded-2xl p-1 min-[375px]:flex-nowrap min-[375px]:rounded-full sm:inline-flex sm:w-fit sm:max-w-full"
             >
               {filterOptions.map((option) => {
                 const active = !finding && courseFilter === option.id;
@@ -690,18 +622,14 @@ export function CourseJourneyView() {
                       setCourseFilter(option.id);
                     }}
                     className={cn(
-                      "relative inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-[background,border-color,color,box-shadow] duration-150 after:absolute after:-inset-y-[6px] after:inset-x-0 after:content-[''] motion-reduce:transition-none",
+                      "relative inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 text-[13px] font-medium transition-[background,border-color,color,box-shadow] duration-150 after:absolute after:-inset-y-[6px] after:inset-x-0 after:content-[''] motion-reduce:transition-none min-[375px]:px-2.5 sm:flex-none sm:px-3.5",
                       active
                         ? "lg-glass-segment-active text-[var(--ink)]"
                         : "border border-transparent text-[var(--muted)] hover:text-[var(--ink)]",
                     )}
                   >
                     <span>{option.label}</span>
-                    {option.id === "all" ? (
-                      <span className="font-mono text-[11px] tabular-nums text-[var(--muted)]">
-                        ({option.count})
-                      </span>
-                    ) : option.count > 0 ? (
+                    {option.id === "all" || option.count > 0 ? (
                       <span className="font-mono text-[11px] tabular-nums text-[var(--muted)]">
                         {option.count}
                       </span>
@@ -722,13 +650,60 @@ export function CourseJourneyView() {
             </p>
           ) : null}
 
+          {contact === "lost" ? (
+            <div
+              data-testid="journey-connection-banner"
+              role="alert"
+              className="lg-glass-card mt-3 flex flex-col gap-3 rounded-[16px] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+            >
+              <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
+                <span
+                  aria-hidden="true"
+                  className="lg-glass-pill flex size-8 shrink-0 items-center justify-center text-[var(--ink-2)]"
+                >
+                  <WifiOff className="size-4" />
+                </span>
+                <p className="min-w-0 text-[14px] leading-snug text-[var(--ink-2)]">
+                  {progress ? LESSONS.lost : LESSONS.lostNew}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={retry}
+                className="lg-btn-glass inline-flex min-h-[44px] w-fit shrink-0 cursor-pointer items-center gap-1.5 self-start px-4 text-[13.5px] font-medium text-[var(--ink)] sm:self-auto"
+              >
+                <RotateCw aria-hidden="true" className="size-3.5 shrink-0" />
+                <span>{LESSONS.tryAgain}</span>
+              </button>
+            </div>
+          ) : contact === "signedOut" ? (
+            <div
+              data-testid="journey-connection-banner"
+              data-signed-out=""
+              role="alert"
+              className="lg-glass-card mt-3 flex flex-col gap-3 rounded-[16px] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+            >
+              <p className="min-w-0 flex-1 text-[14px] leading-snug text-[var(--ink-2)]">
+                {LESSONS.signedOut}
+              </p>
+              {/* A plain link: a prefetch must never start the sign-in flow early. */}
+              <a
+                href={`/login?returnTo=${encodeURIComponent(JOURNEY_HREF)}`}
+                className="lg-btn-primary inline-flex min-h-[44px] w-fit shrink-0 items-center gap-1.5 self-start px-4 text-[13.5px] font-medium text-white no-underline sm:self-auto"
+              >
+                <LogIn aria-hidden="true" className="size-3.5 shrink-0" />
+                <span>{LESSONS.signIn}</span>
+              </a>
+            </div>
+          ) : null}
+
           {/* Search results OR 7-Course Journey List OR Calm Filtered Empty State */}
           {finding ? (
             <FoundLessons typed={searched} info={info} className="mt-4" />
           ) : visibleCourses.length === 0 ? (
             <div
               role="status"
-              className="lg-glass-card mt-5 flex flex-col items-center rounded-[18px] px-6 py-10 text-center"
+              className="lg-glass-card mt-4 flex flex-col items-center rounded-[16px] px-6 py-8 text-center"
             >
               <p className="font-display text-[19px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
                 {courseFilter === "completed"
@@ -771,7 +746,7 @@ export function CourseJourneyView() {
                 !confirmedUnlockAll && openAllOn === false ? handleEnableUnlockAll : undefined
               }
               unlockPending={openAllBusy}
-              className="mt-4"
+              className="mt-3"
             />
           )}
         </section>
@@ -781,12 +756,12 @@ export function CourseJourneyView() {
           <section
             aria-labelledby={workbenchHeadingId}
             data-testid="valuation-workbench-card"
-            className="lg-glass-card mt-8 flex flex-col items-start justify-between gap-4 rounded-[20px] p-5 sm:flex-row sm:items-center sm:p-6"
+            className="lg-glass-card mt-6 flex flex-col items-start justify-between gap-3 rounded-[16px] px-5 py-4 sm:flex-row sm:items-center"
           >
-            <div className="flex items-start gap-3.5">
+            <div className="flex items-start gap-3">
               <span
                 aria-hidden="true"
-                className="lg-glass-pill lg-glass-tint flex size-10 shrink-0 items-center justify-center text-[var(--blue)]"
+                className="flex size-6 shrink-0 items-center justify-center text-[var(--muted)]"
               >
                 <Calculator className="size-[18px]" />
               </span>
@@ -794,11 +769,11 @@ export function CourseJourneyView() {
                 <p className="text-[12px] font-medium text-[var(--muted)]">{LESSONS.further}</p>
                 <h2
                   id={workbenchHeadingId}
-                  className="mt-0.5 font-display text-[19px] font-semibold leading-snug tracking-[-0.018em] text-[var(--ink)]"
+                  className="mt-0.5 font-display text-[17px] font-semibold leading-snug tracking-[-0.016em] text-[var(--ink)]"
                 >
                   Valuation Workbench
                 </h2>
-                <p className="mt-1 max-w-xl text-[14px] leading-relaxed text-[var(--muted)]">
+                <p className="mt-0.5 max-w-xl text-[13px] leading-snug text-[var(--muted)]">
                   {LESSONS.valueText}
                 </p>
               </div>
@@ -814,8 +789,9 @@ export function CourseJourneyView() {
           </section>
         ) : null}
 
-        {/* Quiet page-bottom Liquid Glass Unlock All switch */}
-        <footer className="lg-glass-divider mt-10 flex flex-col items-center gap-4 border-t pt-7 text-center">
+        {/* Quiet page-bottom Liquid Glass Unlock All switch (not while search results are showing) */}
+        {!finding ? (
+        <footer className="lg-glass-divider mt-8 flex flex-col items-center gap-3 border-t pt-5 text-center">
           <UnlockAllToggle
             openAll={info.openAll}
             totalLessons={totalLessons}
@@ -828,9 +804,8 @@ export function CourseJourneyView() {
             showInlineError={false}
           />
         </footer>
+        ) : null}
       </main>
-
-      <LostContact {...view} />
     </div>
   );
 }

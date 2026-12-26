@@ -10,11 +10,11 @@ import { ACCOUNTING_OVERVIEW_HREF } from "@/lib/curriculum/courseCatalog";
 
 /**
  * Unlayered scene.css gives `.scene` height: 100% and `.scene-canvas` flex: 1 above 900px.
- * Inside a flowing page pane, pin the drawing canvas to its 300px wide height from 640px up
+ * Inside a flowing page pane, pin the drawing canvas to its 244px tall from 640px up
  * while keeping scene.css's per-kind `--phone-h` on narrow phones.
  */
 const SCENE_FRAME_CLASS =
-  "min-[640px]:[&_.scene]:h-auto! min-[640px]:[&_.scene-canvas]:flex-none! min-[640px]:[&_.scene-canvas]:h-[300px]!";
+  "min-[640px]:[&_.scene]:h-auto! min-[640px]:[&_.scene-canvas]:flex-none! min-[640px]:[&_.scene-canvas]:h-[244px]!";
 
 /** Fallback clinic profit-vs-cash picture matching Course 1's overview lesson when no scene prop is supplied. */
 const DEFAULT_CLINIC_SCENE: Scene = {
@@ -137,12 +137,12 @@ export function ClinicPaymentDemo({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {hasTabs ? (
         <div
           role="tablist"
           aria-label="Clinic interactive pictures"
-          className="lg-glass-segment inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-full p-1"
+          className="lg-glass-segment grid w-full grid-cols-2 items-center gap-0.5 rounded-full p-1 sm:inline-flex sm:w-auto sm:max-w-full"
         >
           {items.map((item, index) => {
             const active = index === safeIndex;
@@ -161,7 +161,7 @@ export function ClinicPaymentDemo({
                 onClick={() => setActiveIndex(index)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
                 className={cn(
-                  "cursor-pointer rounded-full border px-3.5 py-1.5 max-[899px]:min-h-11 text-[13px] font-medium transition-[background,border-color,box-shadow,color] duration-[180ms] motion-reduce:transition-none",
+                  "cursor-pointer rounded-full border px-2 py-1.5 text-center leading-tight max-[899px]:min-h-11 text-[13px] font-medium transition-[background,border-color,box-shadow,color] duration-[180ms] motion-reduce:transition-none min-[375px]:whitespace-nowrap min-[375px]:px-2.5 sm:px-3.5",
                   active
                     ? "lg-glass-segment-active text-[var(--ink)]"
                     : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]",
@@ -178,15 +178,15 @@ export function ClinicPaymentDemo({
         id={hasTabs ? `${tabBaseId}-panel-${activeItem.id}` : undefined}
         role={hasTabs ? "tabpanel" : undefined}
         aria-labelledby={hasTabs ? `${tabBaseId}-tab-${activeItem.id}` : undefined}
-        className="grid gap-6 lg:grid-cols-12 lg:items-start"
+        className="grid gap-5 lg:grid-cols-12 lg:items-start"
       >
         <div className="space-y-4 lg:col-span-5">
-          <span className="lg-glass-pill inline-flex items-center gap-2 px-3 py-1 text-[12px] font-medium text-[var(--ink)]">
+          <span className="inline-flex items-center gap-2 text-[12px] font-medium text-[var(--muted)]">
             <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--fin-cash)]" />
             <span>{activeItem.badge}</span>
           </span>
 
-          <div className="space-y-3 text-[15px] leading-relaxed text-[var(--ink-2)]">
+          <div className="space-y-3.5 text-[16px] leading-[1.6] text-[var(--ink-2)]">
             {activeItem.description.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}

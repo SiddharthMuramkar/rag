@@ -58,8 +58,8 @@
 
   /* Pane geometry & derived surface tints */
   --pane-gap: 6px;
-  --pane-inset: 65px;
-  --pane-radius: 14px;
+  --pane-inset: clamp(24px, 3.2vw, 48px);
+  --pane-radius: 12px;
   --copy-muted: color-mix(in oklab, var(--ink) 64%, var(--canvas));
   --rex-ink-2: color-mix(in srgb, var(--ink) 68%, transparent);
   --fill-soft: color-mix(in srgb, var(--ink) 5%, transparent);
@@ -143,9 +143,9 @@
   );
   --glass-bg-elevated: linear-gradient(
     160deg,
-    rgb(255 255 253 / 0.88) 0%,
-    rgb(252 252 250 / 0.80) 52%,
-    rgb(246 247 244 / 0.85) 100%
+    rgb(255 255 253) 0%,
+    rgb(252 252 250) 52%,
+    rgb(248 249 246) 100%
   );
   --glass-bg-hover: linear-gradient(
     158deg,
@@ -192,15 +192,15 @@
   --glass-shadow-sm:
     0 0 0 0.5px var(--glass-hairline),
     0 1px 2px rgb(24 29 22 / 0.05),
-    0 4px 12px -4px rgb(24 29 22 / 0.10);
+    0 4px 10px -4px rgb(24 29 22 / 0.08);
   --glass-shadow-md:
     0 0 0 0.5px var(--glass-hairline),
     0 4px 12px -2px rgb(24 29 22 / 0.08),
-    0 16px 36px -12px rgb(24 29 22 / 0.16);
+    0 14px 30px -12px rgb(24 29 22 / 0.13);
   --glass-shadow-lg:
     0 0 0 0.5px var(--glass-hairline),
     0 8px 20px -4px rgb(24 29 22 / 0.10),
-    0 24px 56px -14px rgb(24 29 22 / 0.22);
+    0 20px 48px -14px rgb(24 29 22 / 0.18);
   --glass-shadow: var(--glass-shadow-md);
   --glass-blur-thin: 14px;
   --glass-blur: 22px;
@@ -275,8 +275,8 @@
   --btn-primary-solid: #1c46b5;
   --btn-primary-bg: linear-gradient(
     180deg,
-    rgb(30 82 200 / 0.95) 0%,
-    rgb(23 64 166 / 0.97) 100%
+    rgb(28 72 184 / 0.98) 0%,
+    rgb(24 64 166 / 0.99) 100%
   );
   --btn-primary-bg-hover: linear-gradient(
     180deg,
@@ -285,15 +285,13 @@
   );
   --btn-primary-border: rgb(23 64 166 / 0.55);
   --btn-primary-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.42),
-    inset 0 -0.5px 0 rgb(15 40 112 / 0.28),
-    0 1px 2px rgb(23 64 166 / 0.24),
-    0 6px 18px -6px rgb(30 82 200 / 0.42);
+    inset 0 1px 0 rgb(255 255 255 / 0.24),
+    inset 0 -0.5px 0 rgb(15 40 112 / 0.22),
+    0 1px 2px rgb(15 23 42 / 0.16);
   --btn-primary-shadow-hover:
-    inset 0 1px 0 rgb(255 255 255 / 0.50),
-    inset 0 -0.5px 0 rgb(15 40 112 / 0.30),
-    0 2px 4px rgb(23 64 166 / 0.26),
-    0 10px 24px -6px rgb(30 82 200 / 0.50);
+    inset 0 1px 0 rgb(255 255 255 / 0.30),
+    inset 0 -0.5px 0 rgb(15 40 112 / 0.24),
+    0 2px 5px rgb(15 23 42 / 0.22);
 
   --btn-ink-bg: linear-gradient(
     180deg,
@@ -352,14 +350,14 @@
   /* Layout metrics */
   --wrap-max: 1240px;
   --gutter: 20px;
-  --section: 150px;
+  --section: clamp(72px, 7.5vw, 108px);
   --header: 89px;
   --button-large-height: 54px;
   --radius: 8px;
-  --radius-frame: 12px;
-  --shadow-frame: 0 0 0 1px var(--rule), 0 1px 2px rgba(24, 29, 22, 0.05),
-    0 40px 80px -48px rgba(24, 29, 22, 0.3);
-  --shadow-soft: 0 24px 40px -24px rgba(24, 29, 22, 0.18);
+  --radius-frame: 11px;
+  --shadow-frame: 0 0 0 1px var(--rule), 0 1px 2px rgba(24, 29, 22, 0.04),
+    0 28px 56px -40px rgba(24, 29, 22, 0.22);
+  --shadow-soft: 0 16px 32px -22px rgba(24, 29, 22, 0.14);
 
   /* Semantic aliases for Tailwind utilities and widgets */
   --background: var(--paper);
@@ -453,9 +451,9 @@ html[data-theme="dark"] {
   --fin-structure-border: #115e59;
   --fin-structure-ink: #2dd4bf;
 
-  --shadow-frame: 0 0 0 1px var(--rule), 0 1px 2px rgba(0, 0, 0, 0.4),
-    0 40px 80px -48px rgba(0, 0, 0, 0.78);
-  --shadow-soft: 0 24px 40px -24px rgba(0, 0, 0, 0.58);
+  --shadow-frame: 0 0 0 1px var(--rule), 0 1px 2px rgba(0, 0, 0, 0.36),
+    0 28px 56px -40px rgba(0, 0, 0, 0.62);
+  --shadow-soft: 0 16px 32px -22px rgba(0, 0, 0, 0.46);
 
   --background: var(--paper);
   --foreground: var(--ink);
@@ -490,8 +488,8 @@ html[data-theme="dark"],
   );
   --glass-bg-elevated: linear-gradient(
     165deg,
-    rgb(36 41 35 / 0.84) 0%,
-    rgb(24 27 23 / 0.78) 100%
+    rgb(34 38 33) 0%,
+    rgb(24 27 23) 100%
   );
   --glass-bg-hover: linear-gradient(
     160deg,
@@ -541,11 +539,11 @@ html[data-theme="dark"],
   --glass-shadow-md:
     0 0 0 0.5px var(--glass-hairline),
     0 3px 10px -2px rgb(0 0 0 / 0.44),
-    0 18px 42px -14px rgb(0 0 0 / 0.66);
+    0 16px 36px -14px rgb(0 0 0 / 0.56);
   --glass-shadow-lg:
     0 0 0 0.5px var(--glass-hairline),
     0 8px 20px -4px rgb(0 0 0 / 0.52),
-    0 26px 60px -16px rgb(0 0 0 / 0.78);
+    0 22px 50px -16px rgb(0 0 0 / 0.66);
   --glass-shadow: var(--glass-shadow-md);
   --glass-blur-thin: 14px;
   --glass-blur: 22px;
@@ -614,8 +612,8 @@ html[data-theme="dark"],
   --btn-primary-solid: #1d4ed8;
   --btn-primary-bg: linear-gradient(
     180deg,
-    rgb(45 104 232 / 0.94) 0%,
-    rgb(29 78 196 / 0.96) 100%
+    rgb(34 90 218 / 0.98) 0%,
+    rgb(29 78 196 / 0.99) 100%
   );
   --btn-primary-bg-hover: linear-gradient(
     180deg,
@@ -624,15 +622,13 @@ html[data-theme="dark"],
   );
   --btn-primary-border: rgb(122 170 255 / 0.40);
   --btn-primary-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.40),
-    inset 0 -0.5px 0 rgb(10 24 72 / 0.45),
-    0 1px 3px rgb(0 0 0 / 0.42),
-    0 8px 22px -6px rgb(45 104 232 / 0.48);
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    inset 0 -0.5px 0 rgb(10 24 72 / 0.36),
+    0 1px 3px rgb(0 0 0 / 0.36);
   --btn-primary-shadow-hover:
-    inset 0 1px 0 rgb(255 255 255 / 0.48),
-    inset 0 -0.5px 0 rgb(10 24 72 / 0.45),
-    0 2px 6px rgb(0 0 0 / 0.46),
-    0 12px 28px -6px rgb(56 116 244 / 0.56);
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    inset 0 -0.5px 0 rgb(10 24 72 / 0.38),
+    0 2px 6px rgb(0 0 0 / 0.44);
 
   --btn-ink-bg: linear-gradient(
     180deg,
@@ -688,12 +684,6 @@ html[data-theme="dark"],
   --glass-fallback-segment-active: var(--raised);
 }
 
-@media (max-width: 1100px) {
-  :root {
-    --section: 120px;
-  }
-}
-
 @media (width < 56rem) {
   :root {
     --pane-inset: 1.5rem;
@@ -703,7 +693,7 @@ html[data-theme="dark"],
 @media (max-width: 760px) {
   :root {
     --gutter: 16px;
-    --section: 88px;
+    --section: 64px;
   }
 }
 
@@ -788,6 +778,29 @@ html[data-theme="dark"],
   ::before,
   ::after {
     border-color: var(--rule);
+  }
+
+  /* Word spacing floor. Inter Tight's space is only ~0.19em wide and, at 13-16px with
+     negative tracking (and in hinted/integer-advance renderers), Inter's medium/semibold
+     space collapses to ~3px ("StartLearning"). em resolves per element, so apply it on
+     every element via a custom property that display faces raise. Pictures keep their own. */
+  * {
+    word-spacing: var(--ws, 0.05em);
+  }
+
+  .font-display,
+  .pl-title {
+    --ws: 0.09em;
+  }
+
+  svg,
+  svg * {
+    word-spacing: normal;
+  }
+
+  .scene-canvas,
+  .scene-canvas * {
+    --ws: normal;
   }
 
   html {
@@ -887,7 +900,7 @@ html[data-theme="dark"],
     pointer-events: none;
   }
 
-  /* Docked 52px studio/page header bar (clean top hairline, no floating halo) */
+  /* Docked 50px studio/page header bar (clean top hairline, no floating halo) */
   .lg-glass-bar {
     position: relative;
     isolation: isolate;
@@ -986,8 +999,8 @@ html[data-theme="dark"],
     }
 
     @starting-style {
+      /* Surface never fades in: a half-opaque menu lets page text collide with its rows. */
       .lg-glass-popover {
-        opacity: 0;
         transform: translateY(-4px) scale(0.98);
       }
 
@@ -1997,9 +2010,30 @@ html[data-theme="dark"],
   }
 
   .pl-head,
-  .pl-bar,
-  .st-bar,
-  .st-next,
+  .pl-bar {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--canvas) !important;
+  }
+
+  /* Tailwind backdrop-blur utility used on BrandMark. */
+  .backdrop-blur-md {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+/* Mobile-only pinned glass bar; desktop .st-bar is already transparent with no slab or blur. */
+@media (prefers-reduced-transparency: reduce) and (max-width: 767px) {
+  .st-bar {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--canvas) !important;
+  }
+}
+
+/* Mobile-only pinned glass bar; desktop .value-bar is already transparent with no slab or blur. */
+@media (prefers-reduced-transparency: reduce) and (max-width: 899px) {
   .value-bar {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;

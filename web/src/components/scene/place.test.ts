@@ -55,10 +55,22 @@ describe("where a dot's label goes", () => {
     // placing the pill above the zone label would draw a leader straight through the zone text.
     const area: Box = { x: 40, y: 13, w: 280, h: 170 };
     const zone: Box = { x: 225, y: 39, w: 84, h: 16 };
-    const box = placeLabel("Exxon Mobil", 269, 72.4, { area, taken: [zone] });
+    const box = placeLabel("Exxon Mobil", 269, 72.4, { area, taken: [zone], words: [zone] });
     expect(overlap(box, zone)).toBe(0);
     // Must not sit above the zone label with its leader line crossing through `zone`.
     expect(box.y + box.h).toBeGreaterThan(zone.y);
+  });
+  it("penalizes crossing transparent words (40) more strongly than taken boxes (5)", () => {
+    // Walls block left/right corridors so the pill must sit either above (y<=50, crossing top) or below (y>=140, crossing bottom).
+    const area: Box = { x: 40, y: 10, w: 240, h: 180 };
+    const leftWall: Box = { x: 40, y: 10, w: 90, h: 180 };
+    const rightWall: Box = { x: 190, y: 10, w: 90, h: 180 };
+    const topBox: Box = { x: 120, y: 50, w: 80, h: 14 };
+    const bottomBox: Box = { x: 120, y: 126, w: 80, h: 14 };
+    const base = [leftWall, rightWall, topBox, bottomBox];
+    expect(placeLabel("Go", 160, 95, { area, taken: base, words: [topBox] }).y).toBeGreaterThanOrEqual(139);
+    const flipped = placeLabel("Go", 160, 95, { area, taken: base, words: [bottomBox] });
+    expect(flipped.y + flipped.h).toBeLessThanOrEqual(51);
   });
 });
 

@@ -65,7 +65,7 @@ export default function AppError({ error, retry, reset }: AppErrorProps) {
 
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--paper)] text-[var(--ink)]">
-      <header className="rex-glass-nav sticky top-0 z-40 h-[54px] w-full">
+      <header className="rex-glass-nav sticky top-0 z-40 h-[50px] w-full">
         <div className="mx-auto flex h-full w-full max-w-[1380px] items-center justify-between px-4 sm:px-6">
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a full page load clears whatever broke */}
           <a href="/" aria-label={BRAND.homeLabel} className="inline-flex min-h-[44px] items-center">

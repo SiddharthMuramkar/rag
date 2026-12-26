@@ -121,7 +121,7 @@ function getServerScrollSnapshot(): boolean {
 }
 
 /**
- * Floating 54px Liquid Glass navigation bar with calm, minimal links,
+ * Floating 50px Liquid Glass navigation bar with calm, minimal links,
  * quiet signed-in account chrome, and an accessible Liquid Glass mobile drawer.
  */
 export function SiteHeader({ at, activeNav }: SiteHeaderProps = {}) {
@@ -340,7 +340,7 @@ export function SiteHeader({ at, activeNav }: SiteHeaderProps = {}) {
     <>
       <header
         data-scrolled={scrolled ? "true" : "false"}
-        className="rex-glass-nav lg-glass-bar sticky top-0 z-40 h-[54px] w-full"
+        className="rex-glass-nav lg-glass-bar sticky top-0 z-40 h-[50px] w-full"
       >
         <div className="h-full w-full px-[calc(var(--pane-gap)+var(--pane-inset))]">
           <div className="mx-auto flex h-full w-full max-w-[1240px] items-center justify-between gap-4">
@@ -393,10 +393,7 @@ export function SiteHeader({ at, activeNav }: SiteHeaderProps = {}) {
               ) : null}
               <Link
                 href={JOURNEY_HREF}
-                className={swissButtonClass(
-                  "primary-sm",
-                  "hidden md:inline-flex relative after:content-[''] after:absolute after:-inset-y-1.5 after:inset-x-0",
-                )}
+                className={swissButtonClass("primary-sm", "hidden md:inline-flex")}
               >
                 Start Learning
               </Link>
@@ -450,7 +447,7 @@ export function SiteHeader({ at, activeNav }: SiteHeaderProps = {}) {
           >
             <div className="flex flex-col">
               <div
-                className="rex-stagger-in flex h-[54px] shrink-0 items-center justify-between gap-4 border-b lg-glass-divider px-5"
+                className="rex-stagger-in flex h-[50px] shrink-0 items-center justify-between gap-4 border-b lg-glass-divider px-5"
                 style={staggerStyle(0, "0.28s")}
               >
                 <Link
@@ -556,7 +553,7 @@ export function SiteHeader({ at, activeNav }: SiteHeaderProps = {}) {
             >
               <Link
                 href={JOURNEY_HREF}
-                className="lg-btn-ink h-[46px] w-full gap-2 px-5 text-[15px] font-medium leading-none tracking-[-0.015em]"
+                className="lg-btn-ink h-[46px] w-full gap-2 px-5 text-[15px] font-medium leading-none tracking-[-0.006em]"
               >
                 <DiversifiedBarsIcon size={16} />
                 <span>Start Learning</span>

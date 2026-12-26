@@ -121,6 +121,14 @@ function Marked({ text, words }: { text: string; words: readonly string[] }) {
   return words.length ? markWords(text, words).map((p, i) => (p.hit ? <mark key={i}>{p.text}</mark> : p.text)) : text;
 }
 
+// A second line earns its place only when it says something the title does not.
+const squash = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+function repeatsTitle(title: string, line: string): boolean {
+  const a = squash(title);
+  const b = squash(line);
+  return b === "" || a.includes(b) || b.includes(a);
+}
+
 function Inside({
   id,
   title,
@@ -136,6 +144,9 @@ function Inside({
   const completed = mark === "done" || local.finished;
   const last = opening ? LESSONS.opening : mark === "here" ? info.hereLabel : tag;
   const showSteps = !opening && !isLab && mark !== "closed" && (completed || local.step !== null);
+  const subline = line && !repeatsTitle(title, line) ? line : null;
+  // Underline the match once: in the title when it is there, otherwise in the line that explains it.
+  const titleHit = words.length > 0 && markWords(title, words).some((p) => p.hit);
 
   return (
     <>
@@ -148,9 +159,9 @@ function Inside({
       </span>
       <span className="row-text min-w-0" data-course-content="">
         <Marked text={title} words={words} />
-        {line ? (
+        {subline ? (
           <small>
-            <Marked text={line} words={words} />
+            <Marked text={subline} words={titleHit ? [] : words} />
           </small>
         ) : null}
       </span>
@@ -160,10 +171,8 @@ function Inside({
             opening
               ? "inline-flex shrink-0 items-center"
               : mark === "here"
-                ? "lg-glass-pill lg-glass-tint inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-0.5 !text-[12px] !font-semibold !leading-[1.35]"
-                : isLab
-                  ? "lg-glass-pill inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-2.5 py-0.5 !text-[11.5px] !font-medium !leading-[1.35] !text-[var(--ink-2)]"
-                  : "lg-glass-pill inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-0.5 !text-[12px] !font-medium !leading-[1.35] !text-[var(--muted)]",
+                ? "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap !text-[12px] !font-semibold !leading-[19.7px] !text-[var(--blue-deep)]"
+                : "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap !text-[12px] !font-medium !leading-[19.7px] !text-[var(--muted)]",
           )}
         >
           {showSteps ? <MiniSteps completed={completed} step={local.step} /> : null}
@@ -193,12 +202,8 @@ export function LessonRow(props: LessonRowProps) {
 
   const rowSurfaceClass =
     mark === "here"
-      ? "row lg-glass-tile-active relative !mx-0 !w-full !rounded-[12px] !bg-[var(--glass-tile-active-bg)] !border !border-[var(--glass-tile-active-border)] !pl-4 !pr-3 !py-2.5 before:pointer-events-none before:absolute before:inset-y-2 before:left-1.5 before:w-[3px] before:rounded-full before:bg-[var(--blue)]"
-      : isLab && mark !== "closed"
-        ? "row lg-glass-tile !mx-0 !w-full !rounded-[12px] !bg-[var(--glass-tile-bg)] !border !border-[var(--glass-tile-border)] !px-3 !py-2.5 hover:!border-[var(--blue)]/50 hover:!bg-[var(--glass-tile-hover)]"
-        : isLab && mark === "closed"
-          ? "row !mx-0 !w-full !rounded-[12px] !border !border-dashed !border-[var(--rule)] !bg-[var(--pane)]/60 !px-3 !py-2.5"
-          : "row !mx-0 !w-full !rounded-[12px] !border !border-transparent !px-3 !py-2.5 hover:!border-[var(--glass-tile-border)] hover:!bg-[var(--glass-tile-hover)]";
+      ? "row !mx-0 !w-full !rounded-[10px] !border !border-transparent !bg-[var(--glass-tile-active-bg)] !px-3 !py-2"
+      : "row !mx-0 !w-full !rounded-[10px] !border !border-transparent !px-3 !py-2 hover:!bg-[var(--glass-tile-hover)]";
 
   if (mark !== "closed") {
     return (
@@ -242,7 +247,7 @@ export function LessonRow(props: LessonRowProps) {
         <div className="flex flex-wrap items-center gap-2">
           {first?.href ? (
             <LessonLink
-              className="lg-btn-glass inline-flex min-h-9 items-center px-3.5 text-[13px] font-medium"
+              className="lg-btn-glass inline-flex min-h-11 items-center px-3.5 text-[13px] font-medium"
               href={first.href}
             >
               {LESSONS.goThere}
@@ -250,7 +255,7 @@ export function LessonRow(props: LessonRowProps) {
           ) : null}
           <button
             type="button"
-            className="lg-btn-glass inline-flex min-h-9 items-center gap-1.5 px-3.5 text-[13px] font-medium"
+            className="lg-btn-glass inline-flex min-h-11 items-center gap-1.5 px-3.5 text-[13px] font-medium"
             disabled={info.openAll.busy}
             onClick={() => {
               opened.current = true;

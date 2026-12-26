@@ -55,117 +55,92 @@ export function DecisionBriefTimeline({
     <section
       aria-labelledby="progress-briefs-heading"
       data-testid="progress-decision-briefs"
-      className={cn("space-y-4", className)}
+      className={cn("space-y-3", className)}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h2
-            id="progress-briefs-heading"
-            className="font-display text-[22px] font-semibold text-[var(--ink)]"
-          >
-            {PROGRESS_COPY.briefsHeading}
-          </h2>
-          <p className="text-[16px] text-[var(--ink-2)]">
-            {items.length > 0 ? PROGRESS_COPY.briefsIntro : PROGRESS_COPY.briefsEmpty}
-          </p>
-        </div>
-
-        {resolvedAnchor ? (
-          <span className="lg-glass-pill inline-flex h-8 items-center gap-1.5 px-3 text-[13px] font-medium text-[var(--ink)]">
-            <span className="text-[var(--ink-2)]">{PROGRESS_COPY.anchorCompanyLabel}</span>
-            <strong data-course-content="" className="font-semibold text-[var(--ink)]">
-              {companyName(resolvedAnchor)}
-            </strong>
-          </span>
-        ) : null}
+      <div className="space-y-1">
+        <h2
+          id="progress-briefs-heading"
+          className="font-display text-[17px] font-semibold text-[var(--ink)]"
+        >
+          {PROGRESS_COPY.briefsHeading}
+        </h2>
+        <p className="text-[14px] text-[var(--ink-2)]">
+          {items.length > 0 ? PROGRESS_COPY.briefsIntro : PROGRESS_COPY.briefsEmpty}
+          {resolvedAnchor ? (
+            <>
+              {" "}
+              <span className="text-[var(--muted)]">{PROGRESS_COPY.anchorCompanyLabel}</span>{" "}
+              <strong data-course-content="" className="font-medium text-[var(--ink-2)]">
+                {companyName(resolvedAnchor)}
+              </strong>
+            </>
+          ) : null}
+        </p>
       </div>
 
       {items.length > 0 ? (
-        <ol className="space-y-3">
+        <ol className="space-y-2.5">
           {items.map((row) => (
             <li
               key={row.key}
               data-testid="decision-brief-card"
-              className="lg-glass-tile space-y-3 rounded-[16px] p-4 sm:p-5"
+              className="lg-glass-tile space-y-1.5 rounded-[12px] px-3.5 py-3"
             >
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="space-y-0.5">
-                  <p className="text-[13px] font-medium text-[var(--ink-2)]">
-                    {classLabel(row.classNumber)}
-                  </p>
-                  <h3
-                    data-course-content=""
-                    className="font-display text-[17px] font-semibold text-[var(--ink)]"
-                  >
-                    <Link
-                      href={row.href}
-                      className="inline-flex items-center gap-1.5 rounded-sm underline-offset-4 transition-colors hover:text-[var(--blue)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-                    >
-                      <span>{row.labTitle}</span>
-                      <ArrowUpRight
-                        aria-hidden="true"
-                        className="h-4 w-4 shrink-0 text-[var(--muted)]"
-                      />
-                    </Link>
-                  </h3>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span
-                    data-course-content=""
-                    className="rounded-full border border-[var(--rule)] bg-[var(--paper)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--ink)]"
-                  >
-                    {row.peerCompanyName
-                      ? `${row.companyName} ${PROGRESS_COPY.versusLabel} ${row.peerCompanyName}`
-                      : row.companyName}
-                  </span>
-                  <span className="rounded-full border border-[var(--rule)] bg-[var(--pane)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--ink-2)]">
-                    {row.isBaselineSnapshot
-                      ? PROGRESS_COPY.baselineLabel
-                      : revisionsLabel(row.revisionCount)}
-                  </span>
-                </div>
-              </div>
-
+              <p className="text-[12.5px] text-[var(--ink-2)]">
+                {classLabel(row.classNumber)}
+                {" · "}
+                <span data-course-content="">
+                  {row.peerCompanyName
+                    ? `${row.companyName} ${PROGRESS_COPY.versusLabel} ${row.peerCompanyName}`
+                    : row.companyName}
+                </span>
+                {" · "}
+                {row.isBaselineSnapshot
+                  ? PROGRESS_COPY.baselineLabel
+                  : revisionsLabel(row.revisionCount)}
+              </p>
+              <h3
+                data-course-content=""
+                className="font-display text-[15px] font-semibold text-[var(--ink)]"
+              >
+                <Link
+                  href={row.href}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm underline-offset-4 transition-colors hover:text-[var(--blue)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+                >
+                  <span>{row.labTitle}</span>
+                  <ArrowUpRight
+                    aria-hidden="true"
+                    className="h-4 w-4 shrink-0 text-[var(--muted)]"
+                  />
+                </Link>
+              </h3>
               <p
                 data-course-content=""
-                className="text-[15.5px] leading-relaxed text-[var(--ink)]"
+                className="text-[14px] leading-snug text-[var(--ink)]"
               >
                 {row.decisionSummary}
               </p>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[13px] font-medium text-[var(--ink-2)]">
-                  {PROGRESS_COPY.verdictLabel}:
-                </span>
-                <span
-                  data-course-content=""
-                  className="rounded-full border border-[var(--fin-cash-border)] bg-[var(--fin-cash-bg)] px-2.5 py-0.5 text-[13px] font-semibold text-[var(--fin-cash-ink)]"
-                >
+              <p className="text-[13px] text-[var(--ink-2)]">
+                {PROGRESS_COPY.verdictLabel}:{" "}
+                <span data-course-content="" className="font-semibold text-[var(--ink)]">
                   {row.primaryCall}
                 </span>
                 {row.secondaryCall ? (
-                  <span
-                    data-course-content=""
-                    className="rounded-full border border-[var(--fin-equity-border)] bg-[var(--fin-equity-bg)] px-2.5 py-0.5 text-[13px] font-medium text-[var(--fin-equity-ink)]"
-                  >
-                    {row.secondaryCall}
-                  </span>
+                  <>
+                    {" · "}
+                    <span data-course-content="" className="font-medium text-[var(--ink)]">
+                      {row.secondaryCall}
+                    </span>
+                  </>
                 ) : null}
-              </div>
-
+              </p>
               {row.falsifier.length > 0 ? (
-                <div className="rounded-[12px] border border-[var(--rule)] bg-[var(--paper)]/70 px-3.5 py-2.5">
-                  <p className="text-[12px] font-medium text-[var(--ink-2)]">
-                    {PROGRESS_COPY.falsifierLabel}
-                  </p>
-                  <p
-                    data-course-content=""
-                    className="mt-1 text-[14.5px] leading-relaxed text-[var(--ink)]"
-                  >
+                <p className="text-[13px] leading-snug text-[var(--ink-2)]">
+                  {PROGRESS_COPY.falsifierLabel}{" "}
+                  <span data-course-content="" className="text-[var(--ink)]">
                     {`“${row.falsifier}”`}
-                  </p>
-                </div>
+                  </span>
+                </p>
               ) : null}
             </li>
           ))}

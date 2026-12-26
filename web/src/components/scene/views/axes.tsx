@@ -31,13 +31,13 @@ export function frame(w: number, h: number, xr: Point, yr: Point, left: number, 
 /** Round numbers get short labels on an axis: $20K rather than $20,000. */
 const tickText = (v: number, { fmt = "n" }: Axis, r: SceneReader): string => r.write(v, fmt === "$big" || (fmt === "$" && Math.abs(v) >= 10000) ? "$bigs" : fmt);
 
-const upTicks = (lo: number, hi: number, axis: Axis, h: number) => ticks(lo, hi, h < 230 ? 3 : 4, finest(axis.fmt ?? "n"));
+export const upTicks = (lo: number, hi: number, axis: Axis, h: number) => ticks(lo, hi, h < 230 ? 3 : 4, finest(axis.fmt ?? "n"));
 
 /** The numbers along the bottom and where they stand: all of them, or every second or third one where they would touch. */
 export function acrossTicks(f: Frame, axis: Axis, w: number, r: SceneReader): Array<{ said: string; x: number }> {
   const all = ticks(f.xlo, f.xhi, w < 420 ? 4 : 5, finest(axis.fmt ?? "n")).map((t) => {
     const said = tickText(t, axis, r);
-    const half = textWidth(said, 12.5, 400) / 2;
+    const half = textWidth(said, 13, 400) / 2;
     // The first and the last one may stick out a little, but not as far as the edge of the card.
     return { said, half, x: clamp(f.px(t), Math.max(f.x0 + 8, half - 10), Math.min(f.x1 - 8, w + 10 - half)) };
   });
@@ -52,7 +52,7 @@ export const range = (axis: Axis, r: SceneReader): Point => [r.num(axis.lo), r.n
 export const footOf = (axis: Axis, width: number, gap = 11): number => 31 + gap + 16 * (linesOf(axis.label, width * 0.97, 13, 400) - 1);
 
 /** Widths of the numbers left of a chart. The chart keeps room for the widest it ever shows. */
-export const tickWidths = (axis: Axis, r: SceneReader, h: number): number[] => upTicks(...range(axis, r), axis, h).map((t) => textWidth(tickText(t, axis, r), 12.5, 400));
+export const tickWidths = (axis: Axis, r: SceneReader, h: number): number[] => upTicks(...range(axis, r), axis, h).map((t) => textWidth(tickText(t, axis, r), 13, 400));
 
 /** The lines across the plot stop short of any `names` that stand in it. */
 export function Axes({ f, r, x, y, w, h, names = [] }: { f: Frame; r: SceneReader; x: Axis; y?: Axis; w: number; h: number; names?: readonly Box[] }) {

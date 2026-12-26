@@ -194,7 +194,9 @@ export function VisualPane({
   const hasContent = children !== undefined && children !== null && children !== false;
   const showSources = normalizedSources.length > 0;
   const showMaximize = Boolean(onToggleMaximize) && (hasContent || maximized);
-  const showHeaderBar = hasHeading || showSources || showMaximize;
+  // A bar only when there is something to say; the lone Expand control floats in the corner instead.
+  const showHeaderBar = hasHeading || showSources;
+  const floatMaximize = showMaximize && !showHeaderBar;
 
   const isControlledSources = Boolean(onOpenSources);
   const isSheetOpen = isControlledSources ? Boolean(sourcesOpen) : sheetOpen && showSources;
@@ -235,8 +237,7 @@ export function VisualPane({
         <div
           data-testid="visual-pane-bar"
           className={cx(
-            "lg-glass-divider shrink-0 items-center justify-between gap-2 border-b bg-[var(--pane)]/80 px-4 py-2 backdrop-blur-sm forced-colors:border-[CanvasText]",
-            hasHeading || showSources ? "flex" : "hidden min-[900px]:flex",
+            "lg-glass-divider flex shrink-0 items-center justify-between gap-2 border-b bg-[var(--pane)]/80 px-3.5 py-1.5 forced-colors:border-[CanvasText]",
           )}
         >
           <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -289,11 +290,24 @@ export function VisualPane({
         </div>
       ) : null}
 
-      <div className="studio-scroll flex min-h-0 flex-1 flex-col overflow-y-auto p-3 sm:p-4 lg:p-5">
+      {floatMaximize ? (
+        <button
+          type="button"
+          data-testid="stage-maximize-toggle"
+          aria-label={maximized ? "Restore split view" : "Expand visual stage"}
+          aria-pressed={maximized}
+          onClick={onToggleMaximize}
+          className="lg-btn-icon absolute top-2 right-2 z-10 hidden h-8 w-8 shrink-0 after:absolute after:-inset-2 after:content-[''] forced-colors:border forced-colors:border-[ButtonText] min-[900px]:inline-flex"
+        >
+          {maximized ? <MinimizeIcon /> : <MaximizeIcon />}
+        </button>
+      ) : null}
+
+      <div className="studio-scroll flex min-h-0 flex-1 flex-col overflow-y-auto p-3 sm:p-3.5 lg:p-4">
         {hasContent ? (
           <div
             className={cx(
-              "mx-auto flex min-h-full w-full flex-1 flex-col",
+              "mx-auto flex min-h-full w-full flex-1 flex-col min-[900px]:my-auto min-[900px]:min-h-0 min-[900px]:flex-none",
               maximized ? "max-w-[960px]" : "max-w-[760px]",
             )}
           >

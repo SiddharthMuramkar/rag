@@ -93,16 +93,16 @@ export function Taking({ room, test }: { room: ShortTest; test: AssessmentAttemp
   return (
     <div className="st-main outline-none">
       <div className="space-y-4">
-        <div className="lg-glass-card st-shell flex min-w-0 flex-col gap-5 p-4 sm:p-6">
-          <div className="space-y-3.5">
+        <div className="lg-glass-card st-shell flex min-w-0 flex-col gap-4 p-4 sm:p-5">
+          <div className="space-y-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="space-y-0.5">
-                <p className="font-display text-[16px] font-semibold tracking-[-0.01em] text-[var(--ink)]">
+                <p className="font-display text-[15px] font-semibold tracking-[-0.01em] text-[var(--ink)]">
                   {T.question(at + 1, total)}
                 </p>
-                <p className="text-[14px] leading-relaxed text-[var(--ink-2)]">{TEST_COPY.calmLine}</p>
+                <p className="text-[13px] leading-relaxed text-[var(--ink-2)]">{TEST_COPY.calmLine}</p>
               </div>
-              <span className="fin-pill-glass shrink-0 border-[var(--glass-border)] px-2.5 py-1 font-mono text-[11.5px] font-medium tabular-nums text-[var(--muted)]">
+              <span className="fin-pill-glass shrink-0 border-[var(--glass-border)] px-2.5 py-0.5 font-mono text-[11.5px] font-medium tabular-nums text-[var(--muted)]">
                 {answeredCount} of {total} {TEST_COPY.answered}
               </span>
             </div>
@@ -126,7 +126,7 @@ export function Taking({ room, test }: { room: ShortTest; test: AssessmentAttemp
                         data-state={isCurrent ? "current" : isAnswered ? "answered" : "open"}
                         onClick={() => move(n)}
                         className={cn(
-                          "fin-pill-glass st-pill inline-flex h-9 min-w-9 cursor-pointer items-center justify-center gap-1 border px-2.5 font-mono text-[12.5px] font-semibold tabular-nums transition-all duration-[140ms]",
+                          "fin-pill-glass st-pill inline-flex h-8 min-w-8 cursor-pointer items-center justify-center gap-1 border px-2 font-mono text-[12px] font-semibold tabular-nums transition-all duration-[140ms]",
                           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]",
                           isCurrent && isAnswered
                             ? "border-fin-cash-border bg-fin-cash-bg text-fin-cash-ink ring-2 ring-[var(--blue)]/45"
@@ -153,34 +153,28 @@ export function Taking({ room, test }: { room: ShortTest; test: AssessmentAttemp
             key={item.item_id}
             aria-labelledby="st-prompt"
             data-testid="test-question"
-            className="fin-metric-tile pl-in flex min-w-0 flex-col gap-5 p-4 sm:p-6"
+            className="pl-in flex min-w-0 flex-col gap-4"
           >
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="fin-pill-glass border-fin-growth-border bg-fin-growth-bg px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-[0.04em] text-fin-growth-ink tabular-nums"
-              >
-                Q{at + 1}
-              </span>
-              {item.his_own ? (
+            {item.his_own ? (
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="fin-pill-glass border-fin-debt-border bg-fin-debt-bg px-2.5 py-0.5 text-[11.5px] font-medium text-fin-debt-ink">
                   {T.hisOwn}
                 </span>
-              ) : null}
-            </div>
+              </div>
+            ) : null}
 
             <h2
               id="st-prompt"
               ref={heading}
               tabIndex={-1}
               data-course-content=""
-              className="font-display text-[18px] font-semibold leading-[1.48] tracking-[-0.015em] text-[var(--ink)] outline-none sm:text-[19.5px]"
+              className="font-display text-[17px] font-semibold leading-[1.42] tracking-[-0.015em] text-[var(--ink)] outline-none sm:text-[18px]"
             >
               {item.prompt}
             </h2>
 
-            <div className="min-w-0 space-y-2.5">
-              <p className="text-[13.5px] font-medium text-[var(--ink-2)]">{ANSWER_COPY.choiceLegend}</p>
+            <div className="min-w-0 space-y-2">
+              <p className="text-[12.5px] font-medium text-[var(--ink-2)]">{ANSWER_COPY.choiceLegend}</p>
               <div
                 className="flex flex-col gap-2"
                 ref={answers}
@@ -201,7 +195,7 @@ export function Taking({ room, test }: { room: ShortTest; test: AssessmentAttemp
                       aria-pressed={on}
                       onClick={() => pick(item.item_id, option.option_id)}
                       className={cn(
-                        "fin-option-card st-option relative flex min-h-11 w-full items-start gap-3 px-3.5 py-3 text-left text-[15px] text-[var(--ink)]",
+                        "fin-option-card st-option relative flex min-h-11 w-full items-start gap-3 px-3.5 py-2.5 text-left text-[14.5px] text-[var(--ink)]",
                         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]",
                         on && "fin-option-card-selected",
                       )}
@@ -209,7 +203,7 @@ export function Taking({ room, test }: { room: ShortTest; test: AssessmentAttemp
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-[7px] border font-mono text-[11.5px] font-semibold tabular-nums transition-colors duration-150",
+                          "mt-px inline-flex size-6 shrink-0 items-center justify-center rounded-[7px] border font-mono text-[11.5px] font-semibold tabular-nums transition-colors duration-150",
                           on
                             ? "border-fin-equity bg-fin-equity text-[var(--on-blue)]"
                             : "border-[var(--line)] bg-[var(--paper)] text-[var(--muted)]",
@@ -217,7 +211,7 @@ export function Taking({ room, test }: { room: ShortTest; test: AssessmentAttemp
                       >
                         {letter}
                       </span>
-                      <span className="min-w-0 flex-1 break-words text-[15px] leading-[1.55] text-[var(--ink)]">
+                      <span className="min-w-0 flex-1 break-words text-[14.5px] leading-[1.45] text-[var(--ink)]">
                         {option.label}
                       </span>
                       {on ? (
@@ -287,10 +281,6 @@ export function Taking({ room, test }: { room: ShortTest; test: AssessmentAttemp
               {navigator.onLine ? T.notSaved : T.offline}
             </p>
           ) : null}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-          <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">{T.calm}</p>
         </div>
       </div>
     </div>

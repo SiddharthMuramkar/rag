@@ -103,7 +103,7 @@ export function ClipFrame({ clip, onClose }: { clip: StepClip; onClose: () => vo
           className="h-full w-full border-0"
         />
       </div>
-      <div className="lg-glass-divider flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-t bg-[var(--pane)]/80 px-3.5 py-2.5 backdrop-blur-sm forced-colors:border-[CanvasText]">
+      <div className="lg-glass-divider flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-t bg-[var(--pane)]/80 px-3.5 py-2.5 forced-colors:border-[CanvasText]">
         <button
           type="button"
           onClick={onClose}

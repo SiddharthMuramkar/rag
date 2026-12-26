@@ -165,7 +165,7 @@ describe("findJargon — chrome tier", () => {
       "Progress",
       "Sign in",
       "Step 3 of 8",
-      "Unlock all lessons",
+      "Open every lesson",
       "Something went wrong. Please try again.",
       "We couldn't reach the lesson service. Please try again in a moment.",
       "Ends with a short test",

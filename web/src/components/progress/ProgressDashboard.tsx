@@ -62,28 +62,19 @@ function HeroCard({
   return (
     <section
       data-testid="progress-hero"
-      className="lg-glass-card relative overflow-hidden rounded-[22px] p-6 sm:p-8"
+      className="lg-glass-card relative overflow-hidden rounded-[18px] p-4 sm:px-5 sm:py-4"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full opacity-[0.14] blur-3xl"
-        style={{
-          background:
-            "radial-gradient(circle, var(--blue) 0%, var(--fin-cash) 60%, transparent 100%)",
-        }}
-      />
-
-      <div className="relative space-y-6">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-2">
-            <h1 className="font-display text-[clamp(1.75rem,3.6vw,2.25rem)] font-semibold leading-[1.12] tracking-[-0.03em] text-[var(--ink)]">
+      <div className="relative space-y-3.5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <h1 className="font-display text-[clamp(1.4rem,2.6vw,1.75rem)] font-semibold leading-[1.15] tracking-[-0.02em] text-[var(--ink)]">
               {PROGRESS_COPY.title}
             </h1>
-            <p className="max-w-[58ch] text-[15.5px] leading-relaxed text-[var(--ink-2)]">
+            <p className="max-w-[58ch] text-[14px] leading-snug text-[var(--ink-2)]">
               {PROGRESS_COPY.intro}
             </p>
             {model && model.completedLessons > 0 && nextLessonTitle ? (
-              <p className="text-[14px] text-[var(--muted)]">
+              <p className="text-[13px] text-[var(--muted)]">
                 Up next:{" "}
                 <span data-course-content="" className="font-medium text-[var(--ink-2)]">
                   {nextLessonTitle}
@@ -97,14 +88,14 @@ function HeroCard({
               <LessonLink
                 href={lessonHref(nextLessonId)}
                 eager
-                className="lg-btn-primary inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 self-start px-5 text-[15px] font-medium sm:self-auto"
+                className="lg-btn-primary inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 self-start px-4 text-[14px] font-medium sm:self-auto"
               >
                 <NextLessonLabel label={nextIsBegun ? LESSONS.carryOn : LESSONS.startNext} />
               </LessonLink>
             ) : (
               <Link
                 href={JOURNEY_HREF}
-                className="lg-btn-glass inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 self-start px-4 text-[14.5px] font-medium text-[var(--ink)] sm:self-auto"
+                className="lg-btn-glass inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 self-start px-4 text-[14px] font-medium text-[var(--ink)] sm:self-auto"
               >
                 <span>{PROGRESS_COPY.goToLessons}</span>
                 <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-[var(--muted)]" />
@@ -114,37 +105,37 @@ function HeroCard({
         </div>
 
         {model ? (
-          <div className="space-y-3">
-            <div className="grid grid-cols-1 gap-3 min-[460px]:grid-cols-3">
-              <div className="lg-glass-tile rounded-[14px] px-4 py-3">
-                <p className="text-[13px] font-medium text-[var(--ink-2)]">Lessons</p>
-                <p className="mt-1 flex items-baseline gap-1.5 tabular-nums">
-                  <span className="font-display text-[24px] font-semibold leading-tight text-[var(--ink)]">
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-1 gap-2 min-[460px]:grid-cols-3">
+              <div className="lg-glass-tile rounded-[12px] px-3.5 py-2">
+                <p className="text-[12.5px] font-medium text-[var(--ink-2)]">Lessons</p>
+                <p className="mt-0.5 flex items-baseline gap-1.5 tabular-nums">
+                  <span className="font-display text-[20px] font-semibold leading-tight text-[var(--ink)]">
                     {model.completedLessons}
                   </span>{" "}
-                  <span className="text-[14px] text-[var(--ink-2)]">
+                  <span className="text-[13px] text-[var(--ink-2)]">
                     {`of ${model.totalLessons}`}
                   </span>
                 </p>
               </div>
 
-              <div className="lg-glass-tile rounded-[14px] px-4 py-3">
-                <p className="text-[13px] font-medium text-[var(--ink-2)]">Short tests</p>
-                <p className="mt-1 flex items-baseline gap-1.5 tabular-nums">
-                  <span className="font-display text-[24px] font-semibold leading-tight text-[var(--ink)]">
+              <div className="lg-glass-tile rounded-[12px] px-3.5 py-2">
+                <p className="text-[12.5px] font-medium text-[var(--ink-2)]">Short tests</p>
+                <p className="mt-0.5 flex items-baseline gap-1.5 tabular-nums">
+                  <span className="font-display text-[20px] font-semibold leading-tight text-[var(--ink)]">
                     {model.testsTaken}
                   </span>{" "}
-                  <span className="text-[14px] text-[var(--ink-2)]">taken</span>
+                  <span className="text-[13px] text-[var(--ink-2)]">taken</span>
                 </p>
               </div>
 
-              <div className="lg-glass-tile rounded-[14px] px-4 py-3">
-                <p className="text-[13px] font-medium text-[var(--ink-2)]">Courses</p>
-                <p className="mt-1 flex items-baseline gap-1.5 tabular-nums">
-                  <span className="font-display text-[24px] font-semibold leading-tight text-[var(--ink)]">
+              <div className="lg-glass-tile rounded-[12px] px-3.5 py-2">
+                <p className="text-[12.5px] font-medium text-[var(--ink-2)]">Courses</p>
+                <p className="mt-0.5 flex items-baseline gap-1.5 tabular-nums">
+                  <span className="font-display text-[20px] font-semibold leading-tight text-[var(--ink)]">
                     {coursesStarted}
                   </span>{" "}
-                  <span className="text-[14px] text-[var(--ink-2)]">
+                  <span className="text-[13px] text-[var(--ink-2)]">
                     {`of ${model.classBars.length} started`}
                   </span>
                 </p>
@@ -159,7 +150,7 @@ function HeroCard({
                 aria-valuemax={model.totalLessons}
                 aria-valuenow={model.completedLessons}
                 aria-valuetext={overallText}
-                className="lg-glass-progress-track h-2 w-full"
+                className="lg-glass-progress-track h-1.5 w-full"
               >
                 <div
                   className="lg-glass-progress-fill motion-reduce:transition-none"
@@ -178,9 +169,9 @@ function LoadingSkeleton() {
   return (
     <div
       aria-busy="true"
-      className="lg-glass-card rounded-[20px] p-5 sm:p-7"
+      className="lg-glass-card rounded-[18px] p-4 sm:p-5"
     >
-      <p role="status" className="text-[16px] font-medium text-[var(--ink-2)]">
+      <p role="status" className="text-[15px] font-medium text-[var(--ink-2)]">
         {PROGRESS_COPY.loading}
       </p>
       <div aria-hidden="true" className="mt-5 space-y-4">
@@ -200,18 +191,18 @@ function LoadingSkeleton() {
 
 function SignedOutCard() {
   return (
-    <section className="lg-glass-card rounded-[20px] p-6 sm:p-7">
+    <section className="lg-glass-card rounded-[18px] p-4 sm:p-5">
       <p
         role="alert"
         data-signed-out=""
-        className="max-w-[54ch] text-[16px] leading-relaxed text-[var(--ink-2)]"
+        className="max-w-[54ch] text-[15px] leading-relaxed text-[var(--ink-2)]"
       >
         {LESSONS.signedOut}
       </p>
       {/* Plain anchor: a prefetch must never trigger the sign-in flow early. */}
       <a
         href={SIGN_IN_HREF}
-        className="lg-btn-primary mt-4 inline-flex min-h-[44px] items-center justify-center px-5 text-[15px] font-medium"
+        className="lg-btn-primary mt-3 inline-flex min-h-[44px] items-center justify-center px-4 text-[14px] font-medium"
       >
         {LESSONS.signIn}
       </a>
@@ -257,12 +248,12 @@ export function ProgressDashboard() {
       ) : !model ? (
         <LoadingSkeleton />
       ) : (
-        <div className="space-y-6">
-          <div className="lg-glass-card rounded-[20px] p-5 sm:p-7">
+        <div className="grid items-start gap-4 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
+          <div className="lg-glass-card rounded-[18px] p-4 sm:p-5">
             <ClassProgress bars={model.classBars} />
           </div>
 
-          <div className="lg-glass-card rounded-[20px] p-5 sm:p-7">
+          <div className="lg-glass-card rounded-[18px] p-4 sm:p-5">
             <WhatYouKnow
               courses={model.learnedCourses}
               firstLesson={model.firstLesson}
@@ -271,34 +262,33 @@ export function ProgressDashboard() {
           </div>
 
           {showRefresh ? (
-            <div className="lg-glass-card rounded-[20px] p-5 sm:p-7">
+            <div className="lg-glass-card rounded-[18px] p-4 sm:p-5">
               <RefreshList rows={model.refreshRows} />
             </div>
           ) : null}
 
           {showBriefs ? (
-            <div className="lg-glass-card rounded-[20px] p-5 sm:p-7">
+            <div className="lg-glass-card rounded-[18px] p-4 sm:p-5">
               <DecisionBriefTimeline
                 rows={model.decisionBriefRows}
                 anchorTicker={model.anchorTicker}
               />
             </div>
           ) : null}
-
-          {extras?.hasLegacyHistory ? (
-            <p className="pt-2 text-[14px] text-[var(--muted)]">
-              Looking for results from an earlier version of the course?{" "}
-              <Link
-                href={HISTORY_HREF}
-                className="font-medium text-[var(--ink-2)] underline underline-offset-4 transition-colors hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-              >
-                {HISTORY.title}
-              </Link>
-            </p>
-          ) : null}
         </div>
       )}
 
+      {model && extras?.hasLegacyHistory ? (
+        <p className="pt-1 text-[13px] text-[var(--muted)]">
+          Looking for results from an earlier version of the course?{" "}
+          <Link
+            href={HISTORY_HREF}
+            className="font-medium text-[var(--ink-2)] underline underline-offset-4 transition-colors hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+          >
+            {HISTORY.title}
+          </Link>
+        </p>
+      ) : null}
       {progress ? <LostContact progress={progress} contact={contact} retry={retry} /> : null}
     </>
   );

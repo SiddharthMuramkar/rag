@@ -73,7 +73,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 40;
-  height: 54px;
+  height: 50px;
   background: var(--ge-bar-bg);
   -webkit-backdrop-filter: blur(22px) saturate(1.75);
   backdrop-filter: blur(22px) saturate(1.75);

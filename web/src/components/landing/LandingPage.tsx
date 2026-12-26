@@ -89,6 +89,8 @@ export interface LandingPageProps {
 
 export function LandingPage({ tried, showcaseLessons }: LandingPageProps = {}) {
   const firstCourse = COURSE_CATALOG[0];
+  const [eyebrowLead, ...eyebrowRest] = HERO.eyebrow.split(" · ");
+  const eyebrowSuffix = eyebrowRest.length > 0 ? `· ${eyebrowRest.join(" · ")}` : "";
 
   const includedHighlights = [
     `All ${COURSE_STATS.courses} structured finance courses in clear order`,
@@ -106,15 +108,23 @@ export function LandingPage({ tried, showcaseLessons }: LandingPageProps = {}) {
           {/* ── PANE 1: HERO PITCH + AUTO-SCROLLING LIQUID GLASS STORY ───── */}
           <section
             aria-label="Diversified overview"
-            className="rex-pane px-[var(--pane-inset)] py-[clamp(2rem,3.6vw,3.25rem)]"
+            className="rex-pane px-[var(--pane-inset)] py-[clamp(1rem,1.4vw,1.25rem)]"
           >
             <div className="mx-auto w-full max-w-[1240px]">
-              <VisionPill href={HOW_IT_WORKS_HREF}>{HERO.eyebrow}</VisionPill>
+              <VisionPill href={HOW_IT_WORKS_HREF}>
+                {eyebrowLead}
+                {eyebrowSuffix ? (
+                  <>
+                    {" "}
+                    <span className="max-[479px]:sr-only">{eyebrowSuffix}</span>
+                  </>
+                ) : null}
+              </VisionPill>
 
-              <div className="mt-6 grid grid-cols-1 gap-y-6 min-[1101px]:grid-cols-12 min-[1101px]:items-end min-[1101px]:gap-x-8">
-                <div className="min-w-0 min-[1101px]:col-span-7">
+              <div className="mt-3 grid grid-cols-1 gap-y-6 min-[1101px]:grid-cols-12 min-[1101px]:items-start min-[1101px]:gap-x-10">
+                <div className="min-w-0 min-[1101px]:col-span-6">
                   <h1
-                    className="rex-stagger-in font-display text-[clamp(2.5rem,5.2vw,5.25rem)] font-semibold leading-[0.96] tracking-[-0.04em] text-[var(--ink)]"
+                    className="rex-stagger-in font-display text-[clamp(2rem,3.8vw,3.5rem)] font-semibold leading-[1.04] tracking-[-0.035em] text-[var(--ink)] [text-wrap:balance]"
                     style={staggerStyle(0)}
                   >
                     <span className="block">{HERO.titleLines[0]}</span>
@@ -122,9 +132,9 @@ export function LandingPage({ tried, showcaseLessons }: LandingPageProps = {}) {
                   </h1>
                 </div>
 
-                <div className="flex flex-col items-start min-[1101px]:col-span-5">
+                <div className="flex flex-col items-start min-[1101px]:col-span-6">
                   <p
-                    className="rex-stagger-in text-[17px] leading-[1.54] tracking-[-0.012em] text-[var(--ink-2)] min-[761px]:text-[18.5px]"
+                    className="rex-stagger-in max-w-[62ch] text-[15.5px] leading-[1.55] tracking-[-0.006em] [text-wrap:balance] text-[var(--ink-2)] min-[761px]:text-[16px]"
                     style={staggerStyle(1)}
                   >
                     Step-by-step interactive courses built on Prof. Aswath Damodaran&apos;s public
@@ -133,7 +143,7 @@ export function LandingPage({ tried, showcaseLessons }: LandingPageProps = {}) {
                     background needed.
                   </p>
 
-                  <div className="rex-cta-group rex-stagger-in mt-6" style={staggerStyle(2)}>
+                  <div className="rex-cta-group rex-stagger-in mt-3" style={staggerStyle(2)}>
                     <StudioPillLink href={FIRST_LESSON_HREF} variant="primary" showBars>
                       Start Course 1:{" "}
                       <span data-course-content="">{firstCourse?.title ?? "Accounting"}</span>
@@ -144,7 +154,7 @@ export function LandingPage({ tried, showcaseLessons }: LandingPageProps = {}) {
                   </div>
 
                   <p
-                    className="rex-stagger-in mt-4 text-[13.5px] font-medium text-[var(--muted)]"
+                    className="rex-stagger-in mt-2 text-[13px] font-medium text-[var(--muted)]"
                     style={staggerStyle(3)}
                   >
                     {COURSE_STATS.courses} courses · {COURSE_STATS.lessons} lessons of{" "}
@@ -155,36 +165,36 @@ export function LandingPage({ tried, showcaseLessons }: LandingPageProps = {}) {
             </div>
           </section>
 
-          <div className="rex-pane rex-wallpaper-hero px-3 py-6 sm:px-6 sm:py-10 lg:px-[var(--pane-inset)] lg:py-12">
+          <div className="rex-pane rex-wallpaper-hero px-3 py-4 sm:px-6 sm:py-6 lg:px-[var(--pane-inset)] lg:py-4">
             <HeroStoryShowcase tried={tried} showcaseLessons={showcaseLessons} />
           </div>
 
           {/* ── PANE 2: WHY LEARN FINANCE & EVERYDAY SKILLS ──────────────── */}
           <section
             aria-labelledby="why-finance-heading"
-            className="rex-pane px-[var(--pane-inset)] py-[clamp(2.5rem,4.5vw,4rem)]"
+            className="rex-pane px-[var(--pane-inset)] py-[clamp(2rem,3.4vw,3rem)]"
           >
             <div className="mx-auto w-full max-w-[1240px]">
               <div className="max-w-[48rem]">
                 <p className="text-[12.5px] font-medium text-[var(--muted)]">Why Learn Finance</p>
                 <h2
                   id="why-finance-heading"
-                  className="mt-2.5 font-display text-[clamp(28px,3.8vw,46px)] font-semibold leading-[1.06] tracking-[-0.032em] text-[var(--ink)]"
+                  className="mt-2.5 font-display text-[clamp(26px,3vw,38px)] font-semibold leading-[1.06] tracking-[-0.032em] text-[var(--ink)]"
                 >
                   Finance isn&apos;t just for Wall Street. It&apos;s how the world around you works.
                 </h2>
-                <p className="mt-3 text-[16.5px] leading-[1.58] text-[var(--ink-2)]">
+                <p className="mt-3 text-[15.5px] leading-[1.58] text-[var(--ink-2)]">
                   Whether you run a business, invest your savings, manage a team budget, or simply
                   want to read financial news without feeling lost — knowing how money, risk, and
                   value work sharpens decisions you make every day.
                 </p>
               </div>
 
-              <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {EVERYDAY_SKILLS.map(({ title, body, icon: Icon, tone }) => (
                   <article
                     key={title}
-                    className="flex items-start gap-4 rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)] sm:p-6"
+                    className="flex items-start gap-4 rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)] sm:p-5"
                   >
                     <span
                       aria-hidden="true"
@@ -243,7 +253,7 @@ export function LandingPage({ tried, showcaseLessons }: LandingPageProps = {}) {
           {/* ── PANE 5: 7-COURSE ROADMAP & GRADUATION COMPETENCIES ───────── */}
           <section
             aria-labelledby="roadmap-heading"
-            className="rex-pane px-[var(--pane-inset)] py-[clamp(2.5rem,4.5vw,4rem)]"
+            className="rex-pane px-[var(--pane-inset)] py-[clamp(2rem,3.4vw,3rem)]"
           >
             <div className="mx-auto w-full max-w-[1240px]">
               <div className="flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-end">
@@ -253,7 +263,7 @@ export function LandingPage({ tried, showcaseLessons }: LandingPageProps = {}) {
                   </p>
                   <h2
                     id="roadmap-heading"
-                    className="mt-2.5 font-display text-[clamp(28px,3.6vw,44px)] font-semibold leading-[1.06] tracking-[-0.032em] text-[var(--ink)]"
+                    className="mt-2.5 font-display text-[clamp(26px,3vw,38px)] font-semibold leading-[1.06] tracking-[-0.032em] text-[var(--ink)]"
                   >
                     Seven courses, in order. From day one to real fluency.
                   </h2>
@@ -272,7 +282,7 @@ export function LandingPage({ tried, showcaseLessons }: LandingPageProps = {}) {
                 </Link>
               </div>
 
-              <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+              <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
                 {/* 7-Course Numbered Roadmap — Course 7 spans full width as capstone */}
                 <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-8">
                   {COURSE_CATALOG.map((course, index) => {

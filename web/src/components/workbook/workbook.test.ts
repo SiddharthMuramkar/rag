@@ -80,7 +80,15 @@ describe("what a share might be worth", () => {
 
   it("leaves the price to the sentence when a line for it would flatten the bars", () => {
     expect(drawn(household).view).toMatchObject({ line: { value: "92" } });
-    expect(drawn(almarai).view).toMatchObject({ line: null, fmt: "n1" });
+    expect(drawn(almarai).view).toMatchObject({
+      line: null,
+      fmt: "n1",
+      items: [
+        expect.objectContaining({ label: "Low end" }),
+        expect.objectContaining({ label: "On your guesses" }),
+        expect.objectContaining({ label: "High end" }),
+      ],
+    });
     expect(sentence(almarai)).toContain("Today it sells for SAR 72.28.");
     expect(sentence({ ...almarai, currentStockPrice: 0 })).not.toContain("Today");
   });

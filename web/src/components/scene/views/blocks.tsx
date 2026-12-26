@@ -18,7 +18,7 @@ export function BridgePic({ view, r, w, h }: ViewProps<BridgeView>) {
   const moves = view.moves.map((m) => r.num(m.value));
   const n = moves.length + 2;
   const { lo, hi } = useDomain(levelsOf, levels);
-  // When every level sits high above zero the walk would be hard to see, so the tall bars fade out at the bottom instead.
+  // When every level sits high above zero the walk would be hard to see, so the baseline is raised above zero (.sc-fade keeps flat solid bars).
   // Without any walk at all there is still a strip to show, or everything would collapse onto one line.
   const floor = Math.min(...levels, lo < 0 ? lo : Infinity);
   const base = floor > hi * 0.55 ? floor - Math.max(hi - floor, hi * 0.08) * 0.7 : Math.min(0, lo);
@@ -59,7 +59,7 @@ export function BridgePic({ view, r, w, h }: ViewProps<BridgeView>) {
       return (
         <div key={i} className={c.tone}>
           <div className="sc-side sc-first" data-whole={c.whole} style={box(0, row * i, w * 0.37 - 8, row)}>{c.label}</div>
-          <div className="sc-block" style={{ left: left(a), width: `max(3px, ${long * 63}% - ${long * side}px)`, top: row * (i + 0.16), height: row * 0.68, borderRadius: 7, maskImage: c.whole && cut ? "linear-gradient(270deg,#000 55%,transparent)" : undefined }} />
+          <div className={`sc-block ${c.whole && cut ? "sc-fade" : ""}`} style={{ left: left(a), width: `max(3px, ${long * 63}% - ${long * side}px)`, top: row * (i + 0.16), height: row * 0.68, borderRadius: 7 }} />
           <div className="sc-value" style={{ right: 0, top: row * (i + 0.5) - 8, fontSize: 14.5 }}>{c.said}</div>
         </div>
       );

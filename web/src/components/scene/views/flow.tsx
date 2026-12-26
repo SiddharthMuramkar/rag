@@ -56,8 +56,10 @@ export function FlowPic({ view, r, w, h }: ViewProps<FlowView>) {
   // Three in a row only when what passes between them can be read in the gaps; otherwise the middle one moves up.
   const roomy = w * 0.37 - nw > Math.max(...view.arrows.map((a) => pillWidth(r.text(a.label)))) + 34;
   const spots = places(view.nodes.length, !roomy, view.arrows.some((a) => Math.abs(at(a.start) - at(a.end)) === 2));
+  // Cards standing in one row grow taller when the picture has the height, so no empty band is left above and below them.
+  const grow = w >= 480 && spots.every((s) => s[1] === 0.5) ? clamp((h - 240) * 0.6, 0, 64) : 0;
   const cards = view.nodes.map((n, i): Box => {
-    const tall = 64 + linesOf(n.label, nw - 12, 13.5, 600) * 16 + (n.big ? 22 : 0);
+    const tall = 64 + grow + linesOf(n.label, nw - 12, 13.5, 600) * 16 + (n.big ? 22 : 0);
     return around(clamp(spots[i][0] * w, nw / 2 + 2, w - nw / 2 - 2), clamp(spots[i][1] * h, tall / 2 + 1, h - tall / 2 - 1), nw, tall);
   });
   const wrap = Math.max(76, w - 2 * nw - 12);
@@ -98,7 +100,7 @@ export function FlowPic({ view, r, w, h }: ViewProps<FlowView>) {
       </svg>
       {view.nodes.map((n, i) => (
         <div key={n.id} className={`sc-card sc-node ${toneClass(n.tone)}`} style={box(cards[i].x, cards[i].y, cards[i].w, cards[i].h)}>
-          <span className="sc-icon"><SceneIcon name={n.icon} size={22} /></span>
+          <span className="sc-icon"><SceneIcon name={n.icon} size={22 + Math.round(grow / 4)} /></span>
           <b>{n.label}</b>
           {n.big ? <div className="sc-value">{r.text(n.big)}</div> : null}
         </div>

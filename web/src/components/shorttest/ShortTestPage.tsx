@@ -1,6 +1,6 @@
 "use client";
 
-// The short test: a 52px Liquid Glass header bar, centered title, and whichever of its four
+// The short test: a 50px Liquid Glass header bar, centered title, and whichever of its four
 // states fits (loading, something in the way, taking it, or results).
 
 import "@/components/look/look.css";
@@ -31,7 +31,7 @@ export interface FrameProps {
 export function Frame({ lesson, title = T.title, sessionTitle = null, returnTo, children }: FrameProps) {
   return (
     <div className="pl st-page">
-      <header className="lg-glass-bar sticky top-0 z-30 h-[52px] shrink-0">
+      <header className="lg-glass-bar sticky top-0 z-30 h-[50px] shrink-0">
         <div className="mx-auto flex h-full w-full max-w-[1160px] items-center justify-between gap-3 px-4 sm:px-6">
           <nav aria-label={NAV.mainLabel} className="flex min-w-0 items-center gap-3">
             <Link
@@ -61,7 +61,7 @@ export function Frame({ lesson, title = T.title, sessionTitle = null, returnTo, 
       <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
         {sessionTitle ? (
           <div className="st-heading-wrap">
-            <h1 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.025em] text-[var(--ink)] sm:text-[32px]">
+            <h1 className="font-display text-[22px] font-semibold leading-tight tracking-[-0.025em] text-[var(--ink)] sm:text-[24px]">
               {TEST_COPY.headingPrefix}
               <span data-course-content="">{sessionTitle}</span>
             </h1>

@@ -87,7 +87,7 @@ export function GoldenLoopStrip({ id }: GoldenLoopStripProps = {}) {
     <section
       id={id}
       aria-labelledby={headingId}
-      className="rex-pane px-[var(--pane-inset)] py-[clamp(2.25rem,4.2vw,3.75rem)]"
+      className="rex-pane px-[var(--pane-inset)] py-[clamp(1.75rem,3vw,2.75rem)]"
     >
       <div className="mx-auto w-full max-w-[1240px]">
         {/* Header Row */}
@@ -98,7 +98,7 @@ export function GoldenLoopStrip({ id }: GoldenLoopStripProps = {}) {
             </p>
             <h2
               id={headingId}
-              className="mt-2.5 font-display text-[clamp(26px,3.2vw,40px)] font-semibold leading-[1.08] tracking-[-0.03em] text-[var(--ink)]"
+              className="mt-2.5 font-display text-[clamp(24px,2.8vw,34px)] font-semibold leading-[1.08] tracking-[-0.03em] text-[var(--ink)]"
             >
               Active learning from minute one. Tested at every step.
             </h2>

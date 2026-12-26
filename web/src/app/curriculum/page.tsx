@@ -41,7 +41,7 @@ const HERO_STATS: readonly PageHeroStat[] = [
   {
     label: "Courses",
     value: String(COURSE_STATS.courses),
-    detail: "From Accounting to The Corporate Life Cycle",
+    detail: "Accounting to The Corporate Life Cycle",
   },
   {
     label: "Lessons",
@@ -71,8 +71,9 @@ export default function CurriculumPage() {
           eyebrow="One Guided Path · Zero Prerequisites"
           title="Seven courses, in order."
           titleAccent="From reading a balance sheet to valuing a business."
-          lead="Preview every course, lesson, and hands-on topic before you begin. Start at Course 1 with zero finance background, or unlock all lessons anytime if you already know the basics."
+          lead="Preview every course, lesson, and hands-on topic before you begin. Start at Course 1 with zero finance background, or open every lesson anytime if you already know the basics."
           ambientGlow
+          compact
           statsVariant="glass"
           stats={HERO_STATS}
           primaryAction={{
@@ -96,7 +97,7 @@ export default function CurriculumPage() {
         {/* Dark Liquid Glass Progression Guide */}
         <section
           aria-labelledby="progression-guide-heading"
-          className="rex-pane scoped-dark relative overflow-hidden px-[var(--pane-inset)] py-12 lg:py-16"
+          className="rex-pane scoped-dark relative overflow-hidden px-[var(--pane-inset)] py-9 lg:py-11"
         >
           <div
             aria-hidden="true"
@@ -117,11 +118,11 @@ export default function CurriculumPage() {
               </VisionPill>
               <h2
                 id="progression-guide-heading"
-                className="mt-4 font-display text-[clamp(28px,3.6vw,44px)] font-semibold leading-[1.06] tracking-[-0.032em] text-[var(--ink)]"
+                className="mt-4 font-display text-[clamp(24px,2.7vw,34px)] font-semibold leading-[1.08] tracking-[-0.03em] text-[var(--ink)]"
               >
                 Start gently from Course 1 — or jump ahead anytime.
               </h2>
-              <p className="mt-3 text-[16px] leading-[1.58] text-[var(--ink-2)]">
+              <p className="mt-2.5 text-[15px] leading-[1.58] text-[var(--ink-2)]">
                 {BRAND.name} organizes Prof. Aswath Damodaran&apos;s public finance curriculum into{" "}
                 {COURSE_STATS.courses} calm, self-paced courses ({COURSE_STATS.lessons} guided
                 lessons of {COURSE_STATS.stepsPerLesson} steps, {COURSE_STATS.pictures} interactive
@@ -130,17 +131,17 @@ export default function CurriculumPage() {
               </p>
             </div>
 
-            <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="lg-glass-card rounded-[18px] p-5 sm:p-6">
+            <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div className="lg-glass-card rounded-[16px] p-4 sm:p-5">
                 <div className="flex items-center gap-3">
                   <span className="lg-glass-pill inline-flex h-9 w-9 shrink-0 items-center justify-center text-[var(--positive)]">
                     <Target aria-hidden="true" className="size-4" />
                   </span>
-                  <h3 className="font-display text-[18px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
+                  <h3 className="font-display text-[16.5px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
                     Beginner-friendly order by default
                   </h3>
                 </div>
-                <p className="mt-3 text-[14px] leading-[1.6] text-[var(--ink-2)]">
+                <p className="mt-2.5 text-[13.5px] leading-[1.6] text-[var(--ink-2)]">
                   Begin with{" "}
                   <strong className="font-medium text-[var(--ink)]">Course 1 · Accounting</strong>{" "}
                   with zero prerequisites. Each lesson builds through {COURSE_STATS.stepsPerLesson}{" "}
@@ -149,16 +150,16 @@ export default function CurriculumPage() {
                 </p>
               </div>
 
-              <div className="lg-glass-card rounded-[18px] p-5 sm:p-6">
+              <div className="lg-glass-card rounded-[16px] p-4 sm:p-5">
                 <div className="flex items-center gap-3">
                   <span className="lg-glass-pill inline-flex h-9 w-9 shrink-0 items-center justify-center text-[var(--blue)]">
                     <Compass aria-hidden="true" className="size-4" />
                   </span>
-                  <h3 className="font-display text-[18px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
+                  <h3 className="font-display text-[16.5px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
                     Review only what you missed
                   </h3>
                 </div>
-                <p className="mt-3 text-[14px] leading-[1.6] text-[var(--ink-2)]">
+                <p className="mt-2.5 text-[13.5px] leading-[1.6] text-[var(--ink-2)]">
                   Miss a question on a short test and {BRAND.name} points you straight back to that
                   exact topic. Whenever an idea feels heavy, tap{" "}
                   <strong className="font-medium text-[var(--ink)]">
@@ -168,18 +169,18 @@ export default function CurriculumPage() {
                 </p>
               </div>
 
-              <div className="lg-glass-card rounded-[18px] p-5 sm:p-6">
+              <div className="lg-glass-card rounded-[16px] p-4 sm:p-5">
                 <div className="flex items-center gap-3">
                   <span className="lg-glass-pill inline-flex h-9 w-9 shrink-0 items-center justify-center text-[var(--ink)]">
                     <LockOpen aria-hidden="true" className="size-4" />
                   </span>
-                  <h3 className="font-display text-[18px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
+                  <h3 className="font-display text-[16.5px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
                     Jump ahead whenever you want
                   </h3>
                 </div>
-                <p className="mt-3 text-[14px] leading-[1.6] text-[var(--ink-2)]">
+                <p className="mt-2.5 text-[13.5px] leading-[1.6] text-[var(--ink-2)]">
                   Already comfortable with accounting or financial basics? Turn on{" "}
-                  <strong className="font-medium text-[var(--ink)]">Unlock all lessons</strong>{" "}
+                  <strong className="font-medium text-[var(--ink)]">Open every lesson</strong>{" "}
                   inside{" "}
                   <Link
                     href={JOURNEY_HREF}
@@ -192,23 +193,23 @@ export default function CurriculumPage() {
                 </p>
               </div>
 
-              <div className="lg-glass-card rounded-[18px] p-5 sm:p-6">
+              <div className="lg-glass-card rounded-[16px] p-4 sm:p-5">
                 <div className="flex items-center gap-3">
                   <span className="lg-glass-pill inline-flex h-9 w-9 shrink-0 items-center justify-center text-[var(--positive)]">
                     <Cloud aria-hidden="true" className="size-4" />
                   </span>
-                  <h3 className="font-display text-[18px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
+                  <h3 className="font-display text-[16.5px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
                     Progress saved automatically
                   </h3>
                 </div>
-                <p className="mt-3 text-[14px] leading-[1.6] text-[var(--ink-2)]">
+                <p className="mt-2.5 text-[13.5px] leading-[1.6] text-[var(--ink-2)]">
                   Sign in with Google and your completed lessons and short test results stay
                   automatically synced across all your devices.
                 </p>
               </div>
             </div>
 
-            <div className="lg-glass-divider mt-8 flex flex-wrap items-center justify-between gap-4 border-t pt-7">
+            <div className="lg-glass-divider mt-6 flex flex-wrap items-center justify-between gap-4 border-t pt-5">
               <div className="rex-cta-group">
                 <StudioPillLink href={FIRST_LESSON_HREF} variant="primary" showBars>
                   Start Course 1: Accounting

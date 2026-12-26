@@ -66,23 +66,23 @@ function groupPreview(id: GroupId, { company, output, writing }: Worked): string
 function Top({ own }: { own: Own | null }) {
   const id = useId();
   return (
-    <div className="workbook-top mb-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 max-w-[680px]">
-          <p className="lg-glass-pill inline-flex items-center px-3 py-1 text-xs font-semibold tracking-[0.04em] uppercase text-[var(--ink-2)]">
+    <div className="workbook-top mb-3 sm:mb-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0 max-w-[720px]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-2)]">
             {W.level}
           </p>
-          <h1 className="font-display mt-3 text-3xl font-semibold leading-[1.1] tracking-[-0.03em] text-[var(--ink)] sm:text-[38px]">
+          <h1 className="font-display mt-0.5 text-2xl font-semibold leading-[1.15] tracking-[-0.02em] text-[var(--ink)] sm:text-[26px]">
             {W.title}
           </h1>
-          <p className="mt-2.5 text-[15.5px] leading-relaxed text-[var(--ink-2)] sm:text-base">
+          <p className="mt-1 text-[13.5px] leading-snug text-[var(--ink-2)]">
             {W.intro}
           </p>
         </div>
 
         <Link
           href={VALUE_HREF}
-          className="lg-btn-glass inline-flex min-h-[44px] max-w-full items-center gap-2 px-4 py-2 text-sm font-medium text-[var(--ink)] no-underline"
+          className="lg-btn-glass inline-flex min-h-[44px] max-w-full items-center gap-2 px-4 py-2 text-[13.5px] font-medium text-[var(--ink)] no-underline"
         >
           <span>{W.short}</span>
           <ArrowUpRight className="size-4 shrink-0 text-[var(--ink-3)]" aria-hidden="true" />
@@ -90,16 +90,16 @@ function Top({ own }: { own: Own | null }) {
       </div>
 
       {own ? (
-        <div className="lg-glass-card mt-5 flex flex-wrap items-center gap-3 p-3.5 sm:px-5 sm:py-3.5">
+        <div className="lg-glass-card mt-3 flex flex-wrap items-center gap-3 rounded-[18px] px-3 py-2 sm:mt-2 sm:px-4 sm:py-1.5">
           <label htmlFor={id} className="shrink-0 text-sm font-semibold text-[var(--ink)]">
             {W.start}
           </label>
-          <span className="lg-glass-input relative flex h-12 min-h-[46px] min-w-0 flex-1 basis-[210px] items-center rounded-xl sm:max-w-[420px]">
+          <span className="lg-glass-input relative flex h-11 min-h-[44px] min-w-0 flex-1 basis-[210px] items-center rounded-xl sm:max-w-[380px]">
             <select
               id={id}
               value={own.start}
               onChange={(e) => own.startFrom(e.currentTarget.value)}
-              className="workbook-start-select h-full min-h-[46px] w-full cursor-pointer appearance-none rounded-xl border-0 bg-transparent pl-3.5 pr-10 text-[15px] font-medium text-ellipsis text-[var(--ink)] outline-none"
+              className="workbook-start-select h-full min-h-[44px] w-full cursor-pointer appearance-none rounded-xl border-0 bg-transparent pl-3.5 pr-10 text-[14px] font-medium text-ellipsis text-[var(--ink)] outline-none"
             >
               {STARTING_COMPANIES.map((c) => (
                 <option key={c.id} value={c.id} className="bg-[var(--paper)] text-[var(--ink)]">
@@ -116,7 +116,7 @@ function Top({ own }: { own: Own | null }) {
             <button
               type="button"
               onClick={own.putBack}
-              className="lg-btn-glass inline-flex min-h-[46px] max-w-full items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-[var(--ink)]"
+              className="lg-btn-glass inline-flex min-h-[44px] max-w-full items-center justify-center gap-2 px-4 py-2 text-[13.5px] font-medium text-[var(--ink)]"
             >
               <RotateCcw className="size-4 shrink-0 text-[var(--ink-3)]" aria-hidden="true" />
               <span>{W.putBack}</span>
@@ -156,13 +156,6 @@ function ValuationHero({ worked, range }: { worked: Worked; range: Range | null 
           ? "risk"
           : "equity";
 
-  const glowColor =
-    gapTone === "cash"
-      ? "var(--fin-cash)"
-      : gapTone === "risk"
-        ? "var(--fin-risk)"
-        : "var(--fin-equity)";
-
   const GapIcon =
     gapTone === "cash" ? ArrowUpRight : gapTone === "risk" ? ArrowDownRight : Minus;
 
@@ -177,34 +170,27 @@ function ValuationHero({ worked, range }: { worked: Worked; range: Range | null 
     <section
       aria-labelledby={heroId}
       data-testid="workbook-hero"
-      className="lg-glass-card relative overflow-hidden p-4 sm:p-6"
+      className="lg-glass-card relative overflow-hidden p-3.5 sm:px-5 sm:py-3"
     >
-      {/* Subtle optical ambient wash */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full opacity-[0.14] blur-3xl dark:opacity-[0.22]"
-        style={{ background: glowColor }}
-      />
-
-      <div className="relative flex flex-col gap-5">
+      <div className="relative flex flex-col gap-3 sm:gap-2.5">
         {/* Top Row: Company identity, tabular estimated value, range & price gap */}
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-1">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+          <div className="min-w-0 sm:min-w-[260px] sm:flex-1">
             <p className="text-[11.5px] font-medium uppercase tracking-[0.07em] text-[var(--ink-3)]">
               {output.industry.name} · {output.country.name}
             </p>
             <h2
               id={heroId}
-              className="font-display mt-1 text-xl font-semibold leading-snug tracking-[-0.02em] text-[var(--ink)] sm:text-2xl"
+              className="font-display mt-0.5 text-lg font-semibold leading-snug tracking-[-0.02em] text-[var(--ink)] sm:text-[19px]"
             >
               {companyTitle}
             </h2>
-            <div className="mt-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
+            <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span
                 data-testid="workbook-hero-value"
                 className={cn(
-                  "font-mono text-3xl font-semibold tracking-tight tabular-nums sm:text-[40px] sm:leading-none",
-                  isValid ? "text-[var(--ink)]" : "text-[var(--fin-risk-ink)]",
+                  "font-mono text-2xl font-semibold tracking-tight tabular-nums sm:text-[30px] sm:leading-none",
+                  isValid ? "whitespace-nowrap text-[var(--ink)]" : "text-[var(--fin-risk-ink)]",
                 )}
               >
                 {isValid ? writing.price.said(output.estimatedValuePerShare) : SAVED.none}
@@ -213,7 +199,7 @@ function ValuationHero({ worked, range }: { worked: Worked; range: Range | null 
             </div>
           </div>
 
-          <div className="flex flex-col items-start gap-2 sm:items-end">
+          <div className="flex max-w-full flex-col items-start gap-2 sm:shrink-0 sm:items-end">
             {rangeLabel ? (
               <div
                 data-testid="workbook-hero-range"
@@ -263,10 +249,10 @@ function ValuationHero({ worked, range }: { worked: Worked; range: Range | null 
         </div>
 
         {/* 4 Key Valuation Summary Tiles */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="lg-glass-tile min-w-0 rounded-xl p-3">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="lg-glass-tile min-w-0 rounded-xl px-3 py-2 sm:py-1.5">
             <p className="text-[11px] font-medium leading-snug text-[var(--ink-3)]">{SAVED.whole}</p>
-            <p className="mt-1 break-words font-mono text-[15px] font-semibold tabular-nums text-[var(--ink)] sm:text-lg">
+            <p className="mt-0.5 break-words font-mono text-[14.5px] font-semibold tabular-nums text-[var(--ink)] sm:text-[15.5px]">
               {isValid ? writing.about(output.valueOfOperatingAssets) : "—"}
             </p>
             <p className="mt-0.5 break-words font-mono text-[11px] tabular-nums text-[var(--ink-3)]">
@@ -274,11 +260,11 @@ function ValuationHero({ worked, range }: { worked: Worked; range: Range | null 
             </p>
           </div>
 
-          <div className="lg-glass-tile min-w-0 rounded-xl p-3">
+          <div className="lg-glass-tile min-w-0 rounded-xl px-3 py-2 sm:py-1.5">
             <p className="text-[11px] font-medium leading-snug text-[var(--ink-3)]">
               {SAVED.shareholders}
             </p>
-            <p className="mt-1 break-words font-mono text-[15px] font-semibold tabular-nums text-[var(--ink)] sm:text-lg">
+            <p className="mt-0.5 break-words font-mono text-[14.5px] font-semibold tabular-nums text-[var(--ink)] sm:text-[15.5px]">
               {isValid ? writing.about(output.valueOfCommonEquity) : "—"}
             </p>
             <p className="mt-0.5 break-words text-[11px] text-[var(--ink-3)]">
@@ -289,11 +275,11 @@ function ValuationHero({ worked, range }: { worked: Worked; range: Range | null 
             </p>
           </div>
 
-          <div className="lg-glass-tile min-w-0 rounded-xl p-3">
+          <div className="lg-glass-tile min-w-0 rounded-xl px-3 py-2 sm:py-1.5">
             <p className="text-[11px] font-medium leading-snug text-[var(--ink-3)]">
               {SAVED.tenYears}
             </p>
-            <p className="mt-1 break-words font-mono text-[15px] font-semibold tabular-nums text-[var(--fin-cash-ink)] sm:text-lg">
+            <p className="mt-0.5 break-words font-mono text-[14.5px] font-semibold tabular-nums text-[var(--fin-cash-ink)] sm:text-[15.5px]">
               {isValid ? writing.about(output.pvTenYearFcff) : "—"}
             </p>
             <p className="mt-0.5 font-mono text-[11px] tabular-nums text-[var(--ink-3)]">
@@ -301,9 +287,9 @@ function ValuationHero({ worked, range }: { worked: Worked; range: Range | null 
             </p>
           </div>
 
-          <div className="lg-glass-tile min-w-0 rounded-xl p-3">
+          <div className="lg-glass-tile min-w-0 rounded-xl px-3 py-2 sm:py-1.5">
             <p className="text-[11px] font-medium leading-snug text-[var(--ink-3)]">{SAVED.later}</p>
-            <p className="mt-1 break-words font-mono text-[15px] font-semibold tabular-nums text-[var(--fin-equity-ink)] sm:text-lg">
+            <p className="mt-0.5 break-words font-mono text-[14.5px] font-semibold tabular-nums text-[var(--fin-equity-ink)] sm:text-[15.5px]">
               {isValid ? writing.about(output.pvTerminalValue) : "—"}
             </p>
             <p className="mt-0.5 font-mono text-[11px] tabular-nums text-[var(--ink-3)]">
@@ -313,7 +299,7 @@ function ValuationHero({ worked, range }: { worked: Worked; range: Range | null 
         </div>
 
         {/* Value Split Bar: 10-Year Cash vs. Years After That */}
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[var(--ink-3)]">
             <span className="inline-flex items-center gap-1.5">
               <span
@@ -329,6 +315,10 @@ function ValuationHero({ worked, range }: { worked: Worked; range: Range | null 
               </span>
             </span>
             <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="inline-block size-2 shrink-0 rounded-full bg-[var(--fin-equity)]"
+              />
               <span>
                 {SAVED.later} (
                 <span className="font-mono tabular-nums text-[var(--ink-2)]">
@@ -336,10 +326,6 @@ function ValuationHero({ worked, range }: { worked: Worked; range: Range | null 
                 </span>
                 )
               </span>
-              <span
-                aria-hidden="true"
-                className="inline-block size-2 shrink-0 rounded-full bg-[var(--fin-equity)]"
-              />
             </span>
           </div>
           <div className="lg-glass-progress-track flex h-2 w-full overflow-hidden rounded-full">
@@ -370,12 +356,12 @@ function Settings({ own, said, worked }: { own: Own; said: string | null; worked
   const parts = workedOut(company);
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-2.5">
       {GROUPS.map(({ id, settings }) => {
         const GroupIcon = GROUP_ICONS[id];
         return (
           <details key={id} open={id === "future"} className="group lg-glass-card overflow-hidden">
-            <summary className="workbook-group-summary flex min-h-[60px] w-full cursor-pointer list-none items-center justify-between gap-3 text-left transition-colors hover:bg-[var(--fill-soft)] [&::-webkit-details-marker]:hidden">
+            <summary className="workbook-group-summary flex min-h-[48px] w-full cursor-pointer list-none items-center justify-between gap-3 text-left transition-colors hover:bg-[var(--fill-soft)] [&::-webkit-details-marker]:hidden">
               <span className="flex min-w-0 flex-1 items-center gap-3">
                 <span className="lg-glass-tile flex size-8 shrink-0 items-center justify-center rounded-lg text-[var(--ink-2)]">
                   <GroupIcon className="workbook-group-icon size-4" aria-hidden="true" />
@@ -459,7 +445,7 @@ function Everything({ own }: { own: Own }) {
     <>
       <ValuationHero worked={worked} range={range} />
 
-      <div className="workbook-now mt-6">
+      <div className="workbook-now mt-4 sm:mt-3">
         <div className="value-picture">
           <h2 className="sr-only">{W.range}</h2>
           {main ? (
@@ -473,13 +459,13 @@ function Everything({ own }: { own: Own }) {
 
         <div className="value-words">
           {range ? (
-            <p className="lg-glass-tile rounded-2xl px-4 py-3.5 text-sm leading-relaxed text-[var(--ink-2)]">
+            <p className="lg-glass-tile rounded-2xl px-3.5 py-2.5 text-[13.5px] leading-snug text-[var(--ink-2)]">
               {W.why}
               {company.currentStockPrice > 0 ? ` ${W.priceApart}` : null}
             </p>
           ) : null}
           <div className="numbers">
-            <h2 className="font-display mb-3.5 text-xl font-semibold tracking-[-0.02em] text-[var(--ink)]">
+            <h2 className="font-display mb-2.5 text-lg font-semibold tracking-[-0.02em] text-[var(--ink)]">
               {W.numbers}
             </h2>
             <Settings own={own} said={main?.say[0].text ?? null} worked={worked} />
@@ -492,7 +478,7 @@ function Everything({ own }: { own: Own }) {
           <section aria-labelledby={behindId} className="workbook-behind">
             <h2
               id={behindId}
-              className="font-display text-xl font-semibold tracking-[-0.02em] text-[var(--ink)] sm:text-2xl"
+              className="font-display text-lg font-semibold tracking-[-0.02em] text-[var(--ink)] sm:text-xl"
             >
               {W.behind}
             </h2>

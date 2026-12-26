@@ -173,7 +173,8 @@ describe("CurriculumExplorer", () => {
     expect(
       within(firstLesson).getByText("Preview: Why Accounting Matters in Finance"),
     ).toBeInTheDocument();
-    expect(within(firstLesson).getByText("Short test")).toBeInTheDocument();
+    // Every lesson has a short test, so the course header states the count once instead of a per-row pill.
+    expect(within(firstLesson).queryByText("Short test")).toBeNull();
     expect(within(firstLesson).getByRole("link", { name: "Start lesson" })).toHaveAttribute(
       "href",
       lessonHref("session.1_00_preview"),
@@ -207,8 +208,9 @@ describe("CurriculumExplorer", () => {
       expect(button).toHaveAttribute("aria-expanded", "true");
     }
 
-    // All 163 expanded lessons display a Short test pill.
-    expect(screen.getAllByText("Short test")).toHaveLength(163);
+    // All 163 lessons render as quiet rows without a repeated per-row "Short test" pill.
+    expect(screen.getAllByTestId(/^syllabus-lesson-/)).toHaveLength(163);
+    expect(screen.queryAllByText("Short test")).toHaveLength(0);
 
     fireEvent.click(screen.getByRole("button", { name: "Collapse all" }));
     expect(screen.getByRole("button", { name: "Expand all" })).toBeInTheDocument();

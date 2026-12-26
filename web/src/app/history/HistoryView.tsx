@@ -34,11 +34,11 @@ function troubleOf(error: unknown): Trouble {
 
 function Loading() {
   return (
-    <div aria-busy="true" className="lg-glass-card rounded-[20px] p-5 sm:p-7">
-      <p role="status" className="text-[16px] font-medium text-[var(--ink-2)]">
+    <div aria-busy="true" className="lg-glass-card rounded-[18px] p-4 sm:p-5">
+      <p role="status" className="text-[15px] font-medium text-[var(--ink-2)]">
         {HISTORY.loading}
       </p>
-      <div aria-hidden="true" className="mt-5 space-y-3">
+      <div aria-hidden="true" className="mt-4 space-y-2">
         {[0, 1, 2].map((index) => (
           <div key={index} className="flex items-center justify-between gap-4 py-1.5">
             <div className="min-w-0 flex-1 space-y-1.5">
@@ -57,17 +57,17 @@ function SignIn({ alert = false }: { alert?: boolean }) {
   return (
     <div
       data-signed-out=""
-      className="lg-glass-card max-w-[560px] space-y-4 rounded-[20px] p-6 sm:p-7"
+      className="lg-glass-card space-y-3 rounded-[18px] p-4 sm:p-5"
     >
       <p
         role={alert ? "alert" : undefined}
-        className="text-[16px] leading-relaxed text-[var(--ink-2)]"
+        className="text-[15px] leading-relaxed text-[var(--ink-2)]"
       >
         {HISTORY.signedOut}
       </p>
       {/* Plain anchor: Next Link prefetch must never start the sign-in flow early. */}
       <a
-        className="lg-btn-primary inline-flex h-11 items-center gap-2 px-5 text-[15px] font-medium"
+        className="lg-btn-primary inline-flex h-11 items-center gap-2 px-4 text-[14px] font-medium"
         href={SIGN_IN}
       >
         <span>{HISTORY.signIn}</span>
@@ -79,13 +79,13 @@ function SignIn({ alert = false }: { alert?: boolean }) {
 
 function EmptyHistory() {
   return (
-    <div className="lg-glass-card max-w-[640px] space-y-4 rounded-[20px] p-6 sm:p-7">
-      <p className="text-[16px] leading-relaxed text-[var(--ink-2)]">
+    <div className="lg-glass-card space-y-3 rounded-[18px] p-4 sm:p-5">
+      <p className="text-[15px] leading-relaxed text-[var(--ink-2)]">
         {HISTORY.empty}
       </p>
       <Link
         href={PROGRESS_HREF}
-        className="lg-btn-glass inline-flex h-11 items-center gap-2 px-5 text-[15px] font-medium"
+        className="lg-btn-glass inline-flex h-11 items-center gap-2 px-4 text-[14px] font-medium"
       >
         <span>{HISTORY.now}</span>
         <ArrowRight aria-hidden="true" className="size-4" />
@@ -209,14 +209,14 @@ function Earlier() {
   const showAttempts = found.attempts.length > 0 || showOlder !== null || trouble === "lost";
 
   return (
-    <div className="space-y-6">
-      <div className="lg-glass-card flex flex-wrap items-center justify-between gap-3 rounded-[20px] px-5 py-4 sm:px-6">
-        <p className="text-[15.5px] leading-relaxed text-[var(--ink-2)]">
+    <div className="space-y-4">
+      <div className="lg-glass-card flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 rounded-[18px] px-4 py-2.5 sm:px-5">
+        <p className="text-[14px] leading-snug text-[var(--ink-2)]">
           {HISTORY.intro}
         </p>
         <Link
           href={PROGRESS_HREF}
-          className="inline-flex min-h-[28px] shrink-0 items-center gap-1.5 text-[15.5px] font-medium text-[var(--blue)] underline underline-offset-4 hover:text-[var(--blue-deep)]"
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 text-[14px] font-medium text-[var(--blue)] underline underline-offset-4 hover:text-[var(--blue-deep)]"
         >
           <span>{HISTORY.now}</span>
           <ArrowRight aria-hidden="true" className="size-4" />

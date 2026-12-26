@@ -29,7 +29,7 @@ const LAST = 3;
 
 function Who({ mine, onPick }: { mine: boolean; onPick: (mine: boolean) => void }) {
   return (
-    <fieldset className="who lg-glass-segment rounded-full p-1">
+    <fieldset className="who lg-glass-segment rounded-full p-0.5 sm:p-1">
       <legend className="sr-only">{VALUE.who}</legend>
       {[false, true].map((own) => {
         const active = mine === own;
@@ -37,7 +37,7 @@ function Who({ mine, onPick }: { mine: boolean; onPick: (mine: boolean) => void 
           <label
             key={String(own)}
             className={cn(
-              "inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full px-3 py-2 text-center text-[13px] leading-tight font-medium transition-all select-none sm:px-5 sm:text-sm",
+              "inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full px-3 py-2 text-center text-[13px] leading-tight font-medium transition-all select-none sm:min-h-[32px] sm:px-4 sm:py-1",
               "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--blue)]",
               active
                 ? "lg-glass-segment-active font-semibold text-[var(--ink)]"
@@ -76,7 +76,7 @@ function StepBars({ at, reach, onGo }: { at: number; reach: number; onGo: (step:
             disabled={locked}
             onClick={() => onGo(n)}
             className={cn(
-              "value-step-pill min-h-[44px] w-full justify-start gap-2 rounded-2xl px-3 py-2 text-left text-[12.5px] leading-snug font-medium sm:rounded-full sm:px-3.5 sm:text-[13px]",
+              "value-step-pill min-h-[44px] w-full justify-start gap-2 rounded-2xl px-3 py-2 text-left text-[12.5px] leading-snug font-medium sm:min-h-[36px] sm:rounded-full sm:px-3 sm:py-1 sm:text-[13px]",
               active ? "lg-btn-primary text-white" : "lg-btn-glass text-[var(--ink)]",
               done && "value-step-done",
             )}
@@ -89,7 +89,7 @@ function StepBars({ at, reach, onGo }: { at: number; reach: number; onGo: (step:
                   ? "border border-white/40 text-white"
                   : done
                     ? "bg-[var(--fin-cash-bg)] text-[var(--fin-cash-ink)]"
-                    : "bg-[var(--fill-soft)] text-[var(--ink-2)]",
+                    : "border border-[var(--line)] bg-[var(--fill-soft)] text-[var(--ink)]",
               )}
             >
               {done ? <Check className="size-3" strokeWidth={2.5} /> : n + 1}
@@ -205,16 +205,11 @@ function Step({ step, mine, business, lesson, headingRef, bar }: StepProps) {
       <div className="value-words">
         <section className="value-panel lg-glass-card" aria-labelledby={headingId}>
           <div className="value-lead">
-            <p className="value-step-eyebrow">
-              <span className="lg-glass-pill lg-glass-tint inline-flex items-center px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums tracking-[0.02em]">
-                {VALUE.step(step + 1)}
-              </span>
-            </p>
             <h2
               id={headingId}
               ref={headingRef}
               tabIndex={-1}
-              className="font-display text-2xl leading-tight font-semibold tracking-tight text-[var(--ink)] outline-none sm:text-[28px]"
+              className="font-display text-xl leading-tight font-semibold tracking-tight text-[var(--ink)] outline-none sm:text-[22px]"
             >
               {VALUE.titles[step]}
             </h2>
@@ -272,7 +267,7 @@ function Further({ business, mine }: { business: Business; mine: boolean }) {
         ) : null}
       </div>
 
-      <hr className="lg-glass-divider my-4" />
+      <hr className="lg-glass-divider my-3" />
 
       <div className="value-workbook-promo">
         <div className="space-y-1">
@@ -280,15 +275,15 @@ function Further({ business, mine }: { business: Business; mine: boolean }) {
             <h2 className="font-display text-base font-semibold tracking-tight text-[var(--ink)] sm:text-[17px]">
               {VALUE.fullTitle}
             </h2>
-            <span className="lg-glass-pill inline-flex items-center px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink-2)]">
+            <span className="lg-glass-pill inline-flex items-center px-2 py-0.5 text-[11px] font-medium text-[var(--ink-2)]">
               Full workbook
             </span>
           </div>
-          <p className="text-sm leading-relaxed text-[var(--ink-2)]">{VALUE.fullText}</p>
+          <p className="text-[13.5px] leading-snug text-[var(--ink-2)]">{VALUE.fullText}</p>
         </div>
         <Link
           href={WORKBOOK_HREF}
-          className="lg-btn-glass mt-3.5 inline-flex min-h-[44px] items-center gap-2 px-4 text-sm font-medium text-[var(--ink)]"
+          className="lg-btn-glass mt-2.5 inline-flex min-h-[44px] items-center gap-2 px-4 text-[13.5px] font-medium text-[var(--ink)]"
         >
           <span>{VALUE.fullLink}</span>
           <ArrowUpRight className="size-4 shrink-0 text-[var(--blue)]" aria-hidden="true" />
@@ -323,7 +318,7 @@ export function ValuePage({ lessons }: { lessons: readonly LessonLink[] }) {
     const primary = waiting ? null : step < LAST ? (
       <button
         type="button"
-        className="lg-btn-primary value-bar-primary min-h-[48px] gap-2 px-5 text-sm font-semibold"
+        className="lg-btn-primary value-bar-primary min-h-[44px] gap-2 px-4 text-[13.5px] font-semibold"
         data-ready="true"
         onClick={() => go({ mine, step: step + 1 })}
       >
@@ -333,7 +328,7 @@ export function ValuePage({ lessons }: { lessons: readonly LessonLink[] }) {
     ) : !mine ? (
       <button
         type="button"
-        className="lg-btn-primary value-bar-primary min-h-[48px] gap-2 px-5 text-sm font-semibold"
+        className="lg-btn-primary value-bar-primary min-h-[44px] gap-2 px-4 text-[13.5px] font-semibold"
         data-ready="true"
         onClick={() => go({ mine: true, step: 0 })}
       >
@@ -343,7 +338,7 @@ export function ValuePage({ lessons }: { lessons: readonly LessonLink[] }) {
     ) : shown.result.issue === null ? (
       <button
         type="button"
-        className="lg-btn-primary value-bar-primary min-h-[48px] gap-2 px-5 text-sm font-semibold"
+        className="lg-btn-primary value-bar-primary min-h-[44px] gap-2 px-4 text-[13.5px] font-semibold"
         data-ready="true"
         onClick={() => saveText(asText(shown))}
       >
@@ -359,7 +354,7 @@ export function ValuePage({ lessons }: { lessons: readonly LessonLink[] }) {
         {hasBack ? (
           <button
             type="button"
-            className="lg-btn-glass min-h-[48px] gap-1.5 px-4 text-sm font-medium"
+            className="lg-btn-glass min-h-[44px] gap-1.5 px-4 text-[13.5px] font-medium"
             onClick={() => go({ mine, step: step - 1 })}
           >
             <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
@@ -379,14 +374,14 @@ export function ValuePage({ lessons }: { lessons: readonly LessonLink[] }) {
           <div className="value-top">
             <div className="value-heading">
               <div className="value-title-row">
-                <h1 className="font-display text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-[26px]">
+                <h1 className="font-display text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-[21px]">
                   {VALUE.title}
                 </h1>
-                <span className="lg-glass-pill hidden items-center px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink-2)] sm:inline-flex">
+                <span className="lg-glass-pill hidden items-center px-2 py-0.5 text-[11px] font-medium text-[var(--ink-2)] sm:inline-flex">
                   Valuation Workbench
                 </span>
               </div>
-              <p className="mt-1 hidden max-w-[60ch] text-sm leading-relaxed text-[var(--ink-3)] sm:block">
+              <p className="sr-only">
                 {VALUE.metaDescription}
               </p>
             </div>

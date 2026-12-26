@@ -36,11 +36,11 @@ const COFFEE_TONE_BADGE = {
 
 /**
  * Unlayered scene.css gives `.scene` height: 100% and `.scene-canvas` flex: 1 above 900px.
- * Inside a flexible showcase card, pin the drawing canvas to its 300px wide height from 640px up
+ * Inside a flexible showcase card, pin the drawing canvas to its 244px tall from 640px up
  * (while keeping scene.css's per-kind `--phone-h` on narrow phones) and keep YouTube clips 16/11.
  */
 const SCENE_FRAME_CLASS =
-  "min-[640px]:[&_.scene]:h-auto! min-[640px]:[&_.scene-canvas]:flex-none! min-[640px]:[&_.scene-canvas]:h-[300px]! [&_.pl-video]:h-auto! [&_.pl-video]:aspect-[16/11]!";
+  "min-[640px]:[&_.scene]:h-auto! min-[640px]:[&_.scene-canvas]:flex-none! min-[640px]:[&_.scene-canvas]:h-[244px]! [&_.pl-video]:h-auto! [&_.pl-video]:aspect-[16/11]!";
 
 export interface HeroStoryShowcaseProps {
   /** Primary lesson for visitors to explore (e.g. Accounting Lesson 1). */
@@ -135,14 +135,14 @@ export function HeroStoryShowcase({
       onFocusCapture={autoScroll.onFocusCapture}
       onBlurCapture={autoScroll.onBlurCapture}
       aria-label="Interactive learning story preview"
-      className="lg-glass mx-auto w-full max-w-[1160px] rounded-[22px] p-3 sm:p-4 lg:p-5"
+      className="lg-glass mx-auto w-full max-w-[1120px] rounded-[20px] p-2.5 sm:p-3 lg:p-2.5"
     >
       {/* Top Minimal Liquid Glass Segmented Chapter Switcher + Orbital Playback Control */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 sm:pb-4">
+      <div className="flex items-center justify-between gap-2.5 pb-2">
         <div
           role="tablist"
           aria-label="Preview chapters"
-          className="lg-glass-segment no-scrollbar flex max-w-full items-center gap-0.5 overflow-x-auto sm:overflow-visible rounded-full p-1"
+          className="lg-glass-segment grid min-w-0 flex-1 grid-cols-2 gap-1 rounded-[14px] p-1 sm:flex sm:w-auto sm:flex-none sm:max-w-full sm:items-center sm:gap-0.5 sm:rounded-full"
         >
           {HERO_CHAPTERS.map((chapter, index) => {
             const active = index === autoScroll.activeIndex;
@@ -161,7 +161,7 @@ export function HeroStoryShowcase({
                 onClick={() => autoScroll.selectChapter(index)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
                 className={cn(
-                  "relative shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 max-[899px]:min-h-11 text-[13px] font-medium transition-[background,border-color,box-shadow,color] duration-[180ms] motion-reduce:transition-none after:content-[''] after:absolute after:-inset-y-1.5 after:inset-x-0",
+                  "relative shrink-0 cursor-pointer rounded-[10px] border px-2.5 py-1.5 text-center max-[899px]:min-h-11 text-[13px] font-medium leading-tight transition-[background,border-color,box-shadow,color] duration-[180ms] motion-reduce:transition-none sm:rounded-full sm:px-3 sm:py-1 sm:leading-normal min-[900px]:after:content-[''] min-[900px]:after:absolute min-[900px]:after:-inset-y-2 min-[900px]:after:inset-x-0",
                   active
                     ? "lg-glass-segment-active text-[var(--ink)]"
                     : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]",
@@ -184,7 +184,7 @@ export function HeroStoryShowcase({
               : "Pause automatic story preview"
           }
           title={autoScroll.isPaused ? "Resume tour" : "Pause tour"}
-          className="lg-btn-icon relative h-11 w-11 shrink-0 text-[var(--ink)]"
+          className="lg-btn-icon relative h-9 w-9 shrink-0 text-[var(--ink)] after:content-[''] after:absolute after:-inset-2"
         >
           <svg
             aria-hidden="true"
@@ -268,8 +268,8 @@ export function HeroStoryShowcase({
             inert={autoScroll.activeIndex !== 0}
             className="w-full shrink-0"
           >
-            <div className="lg-glass-tile flex h-full flex-col justify-center rounded-[16px] p-5 sm:p-7">
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
+            <div className="flex h-full flex-col justify-center p-1 sm:p-2">
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-center">
                 <div className="flex flex-col gap-4 lg:col-span-5">
                   <div
                     data-course-content=""
@@ -289,7 +289,7 @@ export function HeroStoryShowcase({
                     ))}
                   </div>
 
-                  <p className="border-t lg-glass-divider pt-3 text-[12.5px] text-[var(--muted)]">
+                  <p className="border-t lg-glass-divider pt-3 text-[12.5px] text-[var(--ink-2)]">
                     Live picture from{" "}
                     <span data-course-content="">{content.plain.courseTitle}</span> · Step{" "}
                     {content.plain.step.step} of 3
@@ -319,8 +319,8 @@ export function HeroStoryShowcase({
             inert={autoScroll.activeIndex !== 1}
             className="w-full shrink-0"
           >
-            <div className="lg-glass-tile flex h-full flex-col justify-center rounded-[16px] p-5 sm:p-7">
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
+            <div className="flex h-full flex-col justify-center p-1 sm:p-2">
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-center">
                 <div className="flex flex-col gap-4 lg:col-span-4">
                   <p className="text-[12px] font-medium text-[var(--fin-cash-ink)]">
                     {modelPrompt}
@@ -341,7 +341,7 @@ export function HeroStoryShowcase({
                       </p>
                     ))}
                   </div>
-                  <p className="border-t lg-glass-divider pt-3 text-[12.5px] text-[var(--muted)]">
+                  <p className="border-t lg-glass-divider pt-3 text-[12.5px] text-[var(--ink-2)]">
                     Live picture from{" "}
                     <span data-course-content="">
                       {content.model.courseTitle} · {content.model.lessonName}
@@ -372,8 +372,8 @@ export function HeroStoryShowcase({
             inert={autoScroll.activeIndex !== 2}
             className="w-full shrink-0"
           >
-            <div className="lg-glass-tile flex h-full flex-col justify-center rounded-[16px] p-5 sm:p-7">
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
+            <div className="flex h-full flex-col justify-center p-1 sm:p-2">
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-center">
                 <div className="flex flex-col gap-4 lg:col-span-5">
                   <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-fin-debt-border bg-fin-debt-bg px-3 py-1 text-[12.5px] font-medium text-fin-debt-ink">
                     <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
@@ -457,11 +457,11 @@ export function HeroStoryShowcase({
             inert={autoScroll.activeIndex !== 3}
             className="w-full shrink-0"
           >
-            <div className="lg-glass-tile flex h-full flex-col justify-center rounded-[16px] p-5 sm:p-7">
+            <div className="flex h-full flex-col justify-center p-1 sm:p-2">
               <div
                 data-course-content=""
                 className={cn(
-                  "pl bg-transparent! grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start",
+                  "pl bg-transparent! grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start",
                   "[&>.home-picture]:m-0! [&>.home-picture]:min-w-0 [&>.home-picture]:lg:col-span-7",
                   "[&>div:not(.home-picture)]:min-w-0 [&>div:not(.home-picture)]:lg:col-span-5",
                   "[&_.pl-q]:mt-4! [&_.pl-q]:pt-4!",
@@ -494,7 +494,7 @@ export function HeroStoryShowcase({
       </div>
 
       {/* Single Quiet Footer Bar */}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t lg-glass-divider pt-3 sm:mt-3.5 sm:pt-3.5">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t lg-glass-divider pt-2.5 sm:mt-2.5">
         <p className="text-[12.5px] font-medium text-[var(--ink-2)]">
           Chapter {currentChapter.number} of {HERO_CHAPTERS.length} · {currentEyebrow}
         </p>

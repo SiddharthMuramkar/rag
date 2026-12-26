@@ -56,7 +56,8 @@ export function ReceiptPic({ view, r, w, h }: ViewProps<ReceiptView>) {
   const gain = view.lines.some((l) => l.role === "minus");
   const nothing = r.write(0, fmt);
   return (
-    <div className="sc-paper" style={{ left: (w - width) / 2, top: Math.max(0, (h - PAPER - tall - spare * lines.length) / 2.4), width, maxHeight: h }}>
+    <div className="sc-paper-wrap" style={{ left: (w - width) / 2, top: Math.max(0, (h - PAPER - tall - spare * lines.length) / 2.4), width }}>
+    <div className="sc-paper" style={{ maxHeight: h }}>
       <div className="sc-paper-head">{r.text(view.heading)}</div>
       {view.lines.map((l, i) => {
         const sum = l.role === "total";
@@ -73,6 +74,7 @@ export function ReceiptPic({ view, r, w, h }: ViewProps<ReceiptView>) {
           </div>
         );
       })}
+    </div>
     </div>
   );
 }

@@ -71,7 +71,7 @@ function Reply({ turn, last = false, own, onAsk, onClip, onLook }: TutorMessageP
   return (
     <article
       data-testid="tutor-message"
-      className="pl-tutor lg-glass-card min-w-0 rounded-[18px] p-4 sm:px-5 sm:py-4"
+      className="pl-tutor min-w-0 rounded-[14px] border border-[var(--rule)] bg-[var(--fill-soft)] p-3.5 forced-colors:border-[CanvasText] sm:px-4 sm:py-3.5"
     >
       <span className="sr-only">{PLAYER.tutorSaid}</span>
       <div data-course-content="" className="grid min-w-0 gap-2.5">
@@ -191,7 +191,7 @@ export function Thread({ room, step, own, onClip, onLook, onSay }: ThreadProps) 
           <LearnerBubble>{asking.question}</LearnerBubble>
           <article
             data-testid={asking.say.length ? "streaming-tutor-message" : undefined}
-            className="pl-tutor lg-glass-card min-w-0 rounded-[18px] p-4 sm:px-5 sm:py-4"
+            className="pl-tutor min-w-0 rounded-[14px] border border-[var(--rule)] bg-[var(--fill-soft)] p-3.5 forced-colors:border-[CanvasText] sm:px-4 sm:py-3.5"
           >
             {asking.say.length ? (
               <div data-course-content="" className="grid min-w-0 gap-2.5">
@@ -211,7 +211,7 @@ export function Thread({ room, step, own, onClip, onLook, onSay }: ThreadProps) 
           <LearnerBubble>{trouble.question}</LearnerBubble>
           <article
             data-testid="tutor-message"
-            className="pl-tutor lg-glass-card min-w-0 rounded-[18px] p-4 sm:px-5 sm:py-4"
+            className="pl-tutor min-w-0 rounded-[14px] border border-[var(--rule)] bg-[var(--fill-soft)] p-3.5 forced-colors:border-[CanvasText] sm:px-4 sm:py-3.5"
           >
             <span className="sr-only">{PLAYER.tutorSaid}</span>
             <p data-course-content="">{trouble.simpler}</p>

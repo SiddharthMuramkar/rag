@@ -95,20 +95,20 @@ export function Question({ question, answer, onAnswer, onSay }: QuestionProps) {
       ref={box}
       tabIndex={-1}
       data-testid="check-card"
-      className="pl-q lg-glass-card mt-6 space-y-3.5 rounded-[20px] p-4 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] sm:p-5"
+      className="pl-q mt-5 space-y-3 rounded-[14px] border border-[var(--rule)] bg-[var(--fill-soft)] p-3.5 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] forced-colors:border-[CanvasText] sm:p-4"
       aria-label={PLAYER.question}
       onKeyDown={onKey}
     >
-      <p className="text-[13px] font-semibold tracking-[-0.005em] text-[var(--blue)]">
+      <p className="text-[12.5px] font-semibold tracking-[-0.005em] text-[var(--blue)]">
         {CHECK.heading}
       </p>
       <h3
         data-course-content=""
-        className="text-[16.5px] font-semibold leading-[1.45] tracking-[-0.012em] text-[var(--ink)]"
+        className="text-[15.5px] font-semibold leading-[1.4] tracking-[-0.012em] text-[var(--ink)]"
       >
         {question.prompt}
       </h3>
-      <div className="pl-choices space-y-2">
+      <div className="pl-choices space-y-1.5">
         {question.choices.map((c, i) => {
           const picked = answer?.choice === i;
           const state = picked ? (c.correct ? "right" : "wrong") : solved || tried.includes(i) ? "past" : "open";
@@ -121,7 +121,7 @@ export function Question({ question, answer, onAnswer, onSay }: QuestionProps) {
               aria-pressed={picked}
               onClick={() => pick(i)}
               className={cx(
-                "pl-choice fin-option-card block min-h-[44px] w-full px-4 py-3 text-left text-[15px] leading-[1.45] motion-reduce:transition-none",
+                "pl-choice fin-option-card block min-h-[44px] w-full px-3.5 py-2.5 text-left text-[14.5px] leading-[1.42] motion-reduce:transition-none",
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] focus-visible:ring-4 focus-visible:ring-[var(--blue)]/20",
                 state === "open" && "hover:border-[var(--blue)]",
                 state === "right" &&
@@ -175,7 +175,7 @@ export function Question({ question, answer, onAnswer, onSay }: QuestionProps) {
               {picked ? (
                 <span
                   className={cx(
-                    "pl-reply mt-2.5 block border-t pt-2.5 text-[14.5px] leading-[1.52] text-[var(--ink-2)]",
+                    "pl-reply mt-2 block border-t pt-2 text-[14px] leading-[1.5] text-[var(--ink-2)]",
                     c.correct ? "border-fin-cash-border/60" : "border-fin-risk-border/60",
                   )}
                   data-course-content=""

@@ -165,14 +165,6 @@ function HistoryIcon({ className }: { className?: string }) {
   );
 }
 
-function CheckIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true" focusable="false">
-      <path d="M20 6 9 17l-5-5" />
-    </svg>
-  );
-}
-
 function LogOutIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.85} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true" focusable="false">
@@ -194,13 +186,13 @@ const THEME_OPTIONS = [
 }>;
 
 const ITEM_CLASS =
-  "flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13.5px] font-medium text-[var(--ink)] transition-colors duration-150 motion-reduce:transition-none hover:bg-[var(--glass-tile-hover)] focus-visible:bg-[var(--glass-tile-hover)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--blue)] aria-disabled:cursor-default aria-disabled:opacity-55";
+  "flex min-h-8 w-full cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 py-1.5 text-left text-[13px] font-medium text-[var(--ink)] transition-colors duration-150 motion-reduce:transition-none hover:bg-[var(--glass-tile-hover)] focus-visible:bg-[var(--glass-tile-hover)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--blue)] aria-disabled:cursor-default aria-disabled:opacity-55";
 
 const SEGMENT_CLASS =
-  "inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] px-2 text-[12.5px] font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--blue)]";
+  "inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-[7px] px-2 text-[12px] font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--blue)]";
 
 function Separator() {
-  return <div role="separator" className="my-1.5 border-t lg-glass-divider" />;
+  return <div role="separator" className="my-1 border-t lg-glass-divider" />;
 }
 
 export function AccountMenu({
@@ -352,8 +344,9 @@ export function AccountMenu({
         onClick={() => (open ? closeMenu(false) : openMenu("first"))}
         onKeyDown={handleTriggerKeyDown}
         className={cx(
-          "relative h-9 w-9 shrink-0 rounded-full text-[13.5px] font-semibold tracking-[-0.01em] after:absolute after:-inset-y-[6px] after:-inset-x-[5px] after:content-['']",
-          open ? "lg-btn-ink" : "lg-btn-icon text-[var(--ink)]",
+          "account-button relative h-8 w-8 shrink-0 rounded-full text-[12.5px] font-semibold tracking-[-0.01em] after:absolute after:-inset-[6px] after:content-['']",
+          "lg-btn-icon text-[var(--ink)]",
+          open && "account-button-open",
         )}
       >
         {initial ? (
@@ -372,16 +365,16 @@ export function AccountMenu({
                 role="menu"
                 aria-label={ACCOUNT_MENU.label}
                 onKeyDown={handleMenuKeyDown}
-                className="lg-glass-popover w-[256px] max-w-[calc(100vw-24px)] origin-top-right overflow-hidden rounded-[16px] p-1.5 text-[var(--ink)]"
+                className="lg-glass-popover w-[248px] max-w-[calc(100vw-24px)] origin-top-right overflow-hidden rounded-[14px] p-1 text-[var(--ink)]"
               >
-                <div role="group" aria-label={ACCOUNT_MENU.appearance} className="px-1.5 py-1.5">
+                <div role="group" aria-label={ACCOUNT_MENU.appearance} className="px-1.5 py-1">
                   <p
                     aria-hidden="true"
-                    className="mb-1.5 px-1 text-[12px] font-medium text-[var(--muted)]"
+                    className="mb-1 px-1 text-[12px] font-medium text-[var(--muted)]"
                   >
                     {ACCOUNT_MENU.appearance}
                   </p>
-                  <div className="lg-glass-segment grid grid-cols-3 gap-0.5 rounded-[10px] p-0.5">
+                  <div className="lg-glass-segment grid grid-cols-3 gap-0.5 rounded-[9px] p-0.5">
                     {THEME_OPTIONS.map(({ choice, label, Icon }) => (
                       <button
                         key={choice}
@@ -449,12 +442,25 @@ export function AccountMenu({
                       </span>
                     ) : null}
                   </span>
-                  <CheckIcon
+                  <span
+                    aria-hidden="true"
+                    data-state={unlock.value === true ? "on" : "off"}
                     className={cx(
-                      "h-4 w-4 shrink-0 text-[var(--blue)]",
-                      unlock.value === true ? "opacity-100" : "opacity-0",
+                      "relative inline-flex h-[18px] w-[30px] shrink-0 items-center rounded-full transition-colors duration-150 forced-colors:forced-color-adjust-none forced-colors:border motion-reduce:transition-none",
+                      unlock.value === true
+                        ? "bg-[var(--blue)] forced-colors:border-[Highlight] forced-colors:bg-[Highlight]"
+                        : "bg-[color-mix(in_srgb,var(--ink)_50%,transparent)] forced-colors:border-[ButtonText] forced-colors:bg-[Canvas]",
                     )}
-                  />
+                  >
+                    <span
+                      className={cx(
+                        "absolute left-[2px] h-[14px] w-[14px] rounded-full shadow-[0_1px_2px_rgb(0_0_0/0.3)] transition-transform duration-150 forced-colors:forced-color-adjust-none forced-colors:shadow-none motion-reduce:transition-none",
+                        unlock.value === true
+                          ? "translate-x-[12px] bg-[var(--on-blue)] forced-colors:bg-[HighlightText]"
+                          : "translate-x-0 bg-white forced-colors:bg-[ButtonText]",
+                      )}
+                    />
+                  </span>
                 </button>
 
                 {signOutAction ? (

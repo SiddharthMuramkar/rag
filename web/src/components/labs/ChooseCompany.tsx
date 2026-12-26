@@ -68,7 +68,7 @@ function About({
   return (
     <>
       <span className={cn("choose-icon", featured && "choose-icon-featured")} aria-hidden="true">
-        <SceneIcon name={company.icon} size={featured ? 24 : 21} />
+        <SceneIcon name={company.icon} size={featured ? 21 : 18} />
       </span>
       <span className="choose-body">
         <span className="choose-head-row">
@@ -76,7 +76,7 @@ function About({
           <span className="choose-ticker">{company.ticker}</span>
           {done ? (
             <em className="choose-done">
-              <Check size={13} strokeWidth={2.6} aria-hidden="true" />
+              <Check size={12} strokeWidth={2.6} aria-hidden="true" />
               <span>{LABS.done}</span>
             </em>
           ) : null}
@@ -91,7 +91,7 @@ function StartLabel({ children }: { children: string }) {
   return (
     <>
       <span>{useOpening() ? LABS.opening : children}</span>
-      <ArrowRight size={18} className="choose-arrow" aria-hidden="true" />
+      <ArrowRight size={16} className="choose-arrow" aria-hidden="true" />
     </>
   );
 }
@@ -112,9 +112,8 @@ export function ChooseCompany({ lab }: { lab: PracticeLab }) {
       ) : (
         <main id="main-content" tabIndex={-1} className="choose-main">
           <header className="choose-hero lg-glass-card">
-            <div className="choose-glow" aria-hidden="true" />
             <p className="choose-kind">
-              <span className="lg-glass-pill lg-glass-tint inline-flex items-center gap-1.5 px-3 py-1 text-[12px] font-semibold tracking-[0.01em]">
+              <span className="choose-kind-label">
                 <FlaskConical className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>{LABS.kind}</span>
               </span>
@@ -127,7 +126,6 @@ export function ChooseCompany({ lab }: { lab: PracticeLab }) {
           </header>
 
           <section className="choose-first lg-glass-card" aria-label={suggestedLabel}>
-            <div className="choose-spotlight-glow" aria-hidden="true" />
             <p className="choose-eyebrow">{suggestedLabel}</p>
             <div className="choose-spotlight-body">
               <div className="choose-company choose-company-featured">
@@ -162,7 +160,7 @@ export function ChooseCompany({ lab }: { lab: PracticeLab }) {
                     >
                       <About company={c} done={isDone} />
                       <ChevronRight
-                        size={17}
+                        size={15}
                         strokeWidth={2}
                         className="choose-chevron"
                         aria-hidden="true"

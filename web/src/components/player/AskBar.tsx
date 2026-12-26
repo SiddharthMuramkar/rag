@@ -26,8 +26,8 @@ export interface AskBarProps {
 function ArrowUpIcon() {
   return (
     <svg
-      width="17"
-      height="17"
+      width="15"
+      height="15"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -45,8 +45,8 @@ function ArrowUpIcon() {
 function ArrowRightIcon() {
   return (
     <svg
-      width="15"
-      height="15"
+      width="13"
+      height="13"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -101,7 +101,7 @@ export function AskBar({ room, step, ready, onNext }: AskBarProps) {
       onClick={() => {
         if (!busy) room.ask(kind);
       }}
-      className="lg-btn-glass lg-pill relative inline-flex min-h-[38px] max-w-full shrink-0 items-center justify-center rounded-full px-3.5 text-[13px] font-medium whitespace-nowrap text-[var(--ink-2)] aria-[disabled=false]:hover:text-[var(--ink)] after:absolute after:-inset-y-[5px] after:inset-x-0 after:content-[''] motion-reduce:transition-none"
+      className="lg-btn-ghost relative inline-flex min-h-[30px] max-w-full shrink-0 items-center justify-center rounded-full px-2.5 text-[13px] font-medium whitespace-nowrap text-[var(--muted)] aria-[disabled=false]:hover:text-[var(--ink)] after:absolute after:-inset-y-[9px] after:inset-x-0 after:content-[''] motion-reduce:transition-none"
     >
       <span className="hidden sm:inline" aria-hidden="true">
         {long}
@@ -119,7 +119,7 @@ export function AskBar({ room, step, ready, onNext }: AskBarProps) {
       className="pl-bar grid grid-cols-1 gap-2"
     >
       {onNext ? (
-        <div className="pl-row flex flex-wrap items-center justify-end gap-2 px-0.5">
+        <div className="pl-row relative z-[1] flex flex-wrap items-center justify-end gap-x-1.5 gap-y-4 px-0.5">
           {quick("simpler", PLAYER.simpler, PLAYER.simplerShort)}
           {quick("example", PLAYER.example, PLAYER.exampleShort)}
           <button
@@ -129,7 +129,7 @@ export function AskBar({ room, step, ready, onNext }: AskBarProps) {
             onClick={() => onNext(row.current!)}
             className={[
               ready ? "lg-btn-primary" : "lg-btn-glass text-[var(--blue-deep)]",
-              "relative inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-[13.5px] font-semibold whitespace-nowrap after:absolute after:-inset-y-[5px] after:inset-x-0 after:content-[''] motion-reduce:transition-none",
+              "relative inline-flex min-h-[30px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold whitespace-nowrap after:absolute after:-inset-y-[9px] after:inset-x-0 after:content-[''] motion-reduce:transition-none",
             ].join(" ")}
           >
             <span>{PLAYER.next}</span>
@@ -141,7 +141,7 @@ export function AskBar({ room, step, ready, onNext }: AskBarProps) {
       <form
         aria-busy={busy || undefined}
         onSubmit={send}
-        className="lg-glass flex items-end gap-2 rounded-[24px] p-1.5 pl-4 transition-[box-shadow,transform] duration-200 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-transparent focus-within:shadow-[0_0_0_1px_var(--blue),0_0_0_4px_color-mix(in_srgb,var(--blue)_16%,transparent),var(--glass-shadow-md)] forced-colors:border forced-colors:border-[ButtonText] forced-colors:focus-within:outline-[Highlight] motion-reduce:transition-none"
+        className="lg-glass flex items-end gap-2 rounded-[22px] p-1 pl-3.5 transition-[box-shadow,transform] duration-200 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-transparent focus-within:shadow-[0_0_0_1px_var(--blue),0_0_0_4px_color-mix(in_srgb,var(--blue)_16%,transparent),var(--glass-shadow-md)] forced-colors:border forced-colors:border-[ButtonText] forced-colors:focus-within:outline-[Highlight] motion-reduce:transition-none"
       >
         <textarea
           ref={textareaRef}
@@ -154,14 +154,14 @@ export function AskBar({ room, step, ready, onNext }: AskBarProps) {
           style={{ unicodeBidi: "plaintext" }}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onEnter}
-          className="studio-scroll max-h-32 min-h-[44px] min-w-0 flex-1 resize-none border-0 bg-transparent py-2.5 text-[16px] leading-[1.45] text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-2 focus:outline-transparent sm:text-[14.5px]"
+          className="studio-scroll max-h-32 min-h-[44px] min-w-0 flex-1 resize-none border-0 bg-transparent py-2.5 text-[16px] leading-[1.45] text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-2 focus:outline-transparent sm:text-[14px]"
         />
         <button
           type="submit"
           aria-label={PLAYER.send}
           aria-disabled={!canSend}
           className={[
-            "relative mb-[3px] inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full p-0 transition-[background,box-shadow,transform,opacity] duration-150 after:absolute after:-inset-[3px] after:content-[''] motion-reduce:transition-none",
+            "relative mb-[2px] inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full p-0 transition-[background,box-shadow,transform,opacity] duration-150 after:absolute after:-inset-[8px] after:content-[''] motion-reduce:transition-none",
             canSend
               ? "lg-btn-primary active:scale-[0.95] forced-colors:border forced-colors:border-[Highlight]"
               : "cursor-not-allowed bg-[var(--fill-soft)] text-[var(--muted)] opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] forced-colors:border forced-colors:border-[ButtonText]",

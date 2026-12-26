@@ -73,10 +73,16 @@ export function Room({
       >
         <ResizableSplitPane
           maximize={maximize}
+          className={
+            maximize === "split"
+              ? "min-[900px]:mx-auto min-[900px]:w-full min-[900px]:max-w-[1264px]"
+              : undefined
+          }
           leftRef={pictureBox}
           leftRegionLabel={pictureLabel}
           leftSurface="none"
-          leftClassName="pl-picture min-[900px]:static! min-[900px]:top-auto! min-[900px]:mt-0!"
+          leftClassName="pl-picture min-[900px]:static! min-[900px]:top-auto! min-[900px]:mt-0! min-[900px]:px-2"
+          leftAlign="start"
           rightRegionLabel={null}
           rightScrollRef={rightScrollRef}
           lead={
@@ -99,11 +105,11 @@ export function Room({
               onToggleMaximize={() =>
                 setMaximize((prev) => (prev === "left" ? "split" : "left"))
               }
-              className="min-[900px]:min-h-0"
+              className="min-[900px]:mx-auto min-[900px]:min-h-0 min-[900px]:max-w-[720px]"
             >
               <div
                 key={`picture ${pictureKey}`}
-                className="flex min-h-full w-full flex-1 flex-col"
+                className="flex min-h-full w-full flex-1 flex-col min-[900px]:min-h-0 min-[900px]:flex-none"
               >
                 {picture}
               </div>
@@ -113,7 +119,7 @@ export function Room({
             <section
               ref={words}
               tabIndex={-1}
-              className="pl-read pl-in outline-none min-[900px]:pb-6!"
+              className="pl-read pl-in outline-none min-[900px]:pb-4!"
               aria-label={wordsLabel}
               key={`words ${name}`}
             >

@@ -20,7 +20,7 @@ import {
 import { CHAT, PICTURE, SPLITTER } from "@/copy/glass/lesson";
 
 export const SPLIT_STORAGE_KEY = "diversified-split-ratio";
-export const SPLIT_DEFAULT = 58;
+export const SPLIT_DEFAULT = 50;
 export const SPLIT_RESET = 50;
 export const SPLIT_MIN = 25;
 export const SPLIT_MAX = 75;
@@ -95,6 +95,8 @@ export interface ResizableSplitPaneProps {
   leftClassName?: string;
   /** Surface styling for the left pane (`"pane"` draws a 14px Liquid Glass card; `"none"` lets a child like VisualPane own it). */
   leftSurface?: "pane" | "none";
+  /** Desktop vertical alignment of the left pane: `stretch` fills the height, `center` hugs its content and sits mid-height, `start` hugs its content and sits at the top (level with the right pane). */
+  leftAlign?: "stretch" | "center" | "start";
   /** Ref forwarded to the right pane's scrollable content area on desktop. */
   rightScrollRef?: Ref<HTMLDivElement>;
   /** Extra classes on the outer split container. */
@@ -114,6 +116,7 @@ export function ResizableSplitPane({
   leftRef,
   leftClassName,
   leftSurface = "pane",
+  leftAlign = "stretch",
   rightScrollRef,
   className,
 }: ResizableSplitPaneProps) {
@@ -191,7 +194,7 @@ export function ResizableSplitPane({
       className={cx(
         hasLead ? "max-[899px]:order-4" : "sticky bottom-0 z-20 shrink-0 pt-1",
         "min-[900px]:static min-[900px]:z-10 min-[900px]:shrink-0 min-[900px]:pt-0",
-        "min-[900px]:[&_.pl-bar]:static! min-[900px]:[&_.pl-bar]:bg-none! min-[900px]:[&_.pl-bar]:bg-transparent! min-[900px]:[&_.pl-bar]:px-4! min-[900px]:[&_.pl-bar]:pb-3.5! min-[900px]:[&_.pl-bar]:pt-2!",
+        "min-[900px]:[&_.pl-bar]:static! min-[900px]:[&_.pl-bar]:bg-none! min-[900px]:[&_.pl-bar]:bg-transparent! min-[900px]:[&_.pl-bar]:px-3.5! min-[900px]:[&_.pl-bar]:pb-3! min-[900px]:[&_.pl-bar]:pt-1.5!",
         hideFooterDesktop && "min-[900px]:hidden",
       )}
     >
@@ -224,7 +227,14 @@ export function ResizableSplitPane({
             ? "min-[900px]:hidden!"
             : maximize === "left"
               ? "min-[900px]:flex! min-[900px]:h-full! min-[900px]:min-h-0 min-[900px]:w-auto! min-[900px]:flex-1 min-[900px]:basis-auto min-[900px]:overflow-hidden"
-              : "min-[900px]:flex! min-[900px]:h-full! min-[900px]:min-h-0 min-[900px]:w-auto! min-[900px]:shrink-0 min-[900px]:grow-0 min-[900px]:basis-[var(--left-pane-width)] min-[900px]:overflow-hidden",
+              : cx(
+                  "min-[900px]:flex! min-[900px]:min-h-0 min-[900px]:w-auto! min-[900px]:shrink-0 min-[900px]:grow-0 min-[900px]:basis-[var(--left-pane-width)] min-[900px]:overflow-hidden",
+                  leftAlign === "center"
+                    ? "min-[900px]:h-auto! min-[900px]:max-h-full min-[900px]:self-center"
+                    : leftAlign === "start"
+                      ? "min-[900px]:h-auto! min-[900px]:max-h-full min-[900px]:self-start"
+                      : "min-[900px]:h-full!",
+                ),
           leftClassName,
         )}
       >

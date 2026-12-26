@@ -4,8 +4,8 @@ import { textWidth } from "./measure";
 
 export interface Box { x: number; y: number; w: number; h: number }
 export type Point = readonly [number, number];
-/** What a label has to stay clear of. `lines` are drawn lines as points a few pixels apart, see `trace`. */
-export interface Around { area: Box; lines?: ReadonlyArray<readonly Point[]>; taken?: readonly Box[] }
+/** What a label has to stay clear of. `lines` are drawn lines as points a few pixels apart, see `trace`. `faint` are soft guide lines preferred clear when room allows. `words` are transparent text boxes (e.g. zone names) that a leader line must not cross. */
+export interface Around { area: Box; lines?: ReadonlyArray<readonly Point[]>; faint?: ReadonlyArray<readonly Point[]>; taken?: readonly Box[]; words?: readonly Box[] }
 /** What a label names. `elsewhere` are the parts of the picture that its dot isn't in: standing there, the label would say something wrong. */
 export interface Named { label: string; at: Point; now: Point; elsewhere?: readonly Box[] }
 
@@ -48,10 +48,12 @@ const covered = (b: Box, line: readonly Point[]): number =>
     return mx > b.x - 4 && mx < b.x + b.w + 4 && my > b.y - 4 && my < b.y + b.h + 4 ? sum + Math.hypot(x - px, y - py) : sum;
   }, 0);
 
-/** How bad a spot is: leaving the picture counts most, then hiding words and dots, then hiding lines. */
-export const hides = (b: Box, { area, lines = [], taken = [] }: Around): number =>
+/** How bad a spot is: leaving the picture counts most, then hiding words and dots, then hiding lines, then faint guides. */
+export const hides = (b: Box, { area, lines = [], faint = [], taken = [] }: Around): number =>
   (Math.max(0, area.x - b.x) + Math.max(0, b.x + b.w - area.x - area.w) + Math.max(0, area.y - b.y) + Math.max(0, b.y + b.h - area.y - area.h)) * 3 +
-  taken.reduce((sum, t) => sum + overlap(b, t), 0) * 0.1 + lines.reduce((sum, l) => sum + covered(b, l), 0) * 0.5;
+  taken.reduce((sum, t) => sum + overlap(b, t), 0) * 0.1 +
+  lines.reduce((sum, l) => sum + covered(b, l), 0) * 0.5 +
+  faint.reduce((sum, l) => sum + covered(b, l), 0) * 0.03;
 
 /** The best of the spots on offer. The earlier ones are nicer, so a later one has to be better by `step` for each place it is further down. */
 export function best<B extends Box>(spots: readonly B[], cost: (b: B) => number, step = 0.5): B {
@@ -74,14 +76,16 @@ export function placeLabel(text: string, x: number, y: number, near: Around, r =
     const [nx, ny] = nearest({ x: b.x + 2, y: b.y + 1, w: Math.max(0, b.w - 4), h: Math.max(0, b.h - 2) }, [x, y]);
     return [nx - x, ny - y];
   };
-  /** Words and dots that the thin line to a label would run through. */
+  /** Transparent labels and taken boxes that the thin line to a label would run through. */
+  const hits = (boxes: readonly Box[], [dx, dy]: Point, long: number) =>
+    boxes.filter((t) => steps(14 / long, 1, 10).some((k) => overlap(t, around(x + k * dx, y + k * dy, 2, 2)) > 0)).length;
   const crossed = (b: Box) => {
-    const [dx, dy] = lead(b);
-    const long = Math.hypot(dx, dy);
-    return long <= LEAD ? 0 : taken.filter((t) => steps(14 / long, 1, 10).some((k) => overlap(t, around(x + k * dx, y + k * dy, 2, 2)) > 0)).length;
+    const vec = lead(b);
+    const long = Math.hypot(...vec);
+    return long <= LEAD ? 0 : hits(taken, vec, long) * 5 + hits(near.words ?? [], vec, long) * 40;
   };
   const lost = (b: Box) => elsewhere.reduce((sum, part) => sum + overlap(b, part), 0) / (b.w * b.h);
-  const cost = (b: Box) => hides(b, near) + overlap(b, around(x, y, 2 * r, 2 * r)) + crossed(b) * 5 + lost(b) * 12;
+  const cost = (b: Box) => hides(b, near) + overlap(b, around(x, y, 2 * r, 2 * r)) + crossed(b) + lost(b) * 12;
   const [up, side, shift] = [r + 21, w / 2 + r + 11, w / 2 - r];
   const nice: readonly Point[] = [[0, -up], [0, up], [-shift, -up], [shift, -up], [-shift, up], [shift, up], [-side, -18], [side, -18], [-side, 18], [side, 18], [-side, 0], [side, 0]];
   let found = best(nice.map(([dx, dy]) => at(dx, dy)), cost);

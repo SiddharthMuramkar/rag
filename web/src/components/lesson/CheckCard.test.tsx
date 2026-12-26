@@ -67,10 +67,11 @@ beforeEach(() => {
 });
 
 describe("Question (Liquid Glass check card)", () => {
-  it("renders a Liquid Glass card with .pl-q, sole h3 prompt, and .fin-option-card tiles", () => {
+  it("renders a flat inset card (no nested glass) with .pl-q, sole h3 prompt, and .fin-option-card tiles", () => {
     render(<StatefulQuestion />);
     const region = screen.getByRole("region", { name: PLAYER.question });
-    expect(region).toHaveClass("pl-q", "lg-glass-card");
+    expect(region).toHaveClass("pl-q");
+    expect(region).not.toHaveClass("lg-glass-card");
     expect(region).toHaveAttribute("data-testid", "check-card");
     expect(within(region).getByText(CHECK.heading)).toBeInTheDocument();
 

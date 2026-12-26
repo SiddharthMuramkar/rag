@@ -30,7 +30,7 @@ const CLINIC_LESSON_ID = "1_01_financial_statements_overview";
 const VALUATION_CLINIC_LESSON_ID = "5_03_risk_free_rate";
 
 const SCENE_FRAME_CLASS =
-  "min-[640px]:[&_.scene]:h-auto! min-[640px]:[&_.scene-canvas]:flex-none! min-[640px]:[&_.scene-canvas]:h-[300px]!";
+  "min-[640px]:[&_.scene]:h-auto! min-[640px]:[&_.scene-canvas]:flex-none! min-[640px]:[&_.scene-canvas]:h-[244px]!";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
@@ -107,12 +107,12 @@ export default async function HowItWorksPage() {
 
           <section
             aria-labelledby="clinic-payment-heading"
-            className="rex-pane px-[var(--pane-inset)] py-[clamp(2.25rem,4.5vw,3.5rem)]"
+            className="rex-pane px-[var(--pane-inset)] py-[clamp(1.25rem,2.2vw,2rem)]"
           >
-            <div className="mx-auto w-full max-w-[1240px] space-y-5">
+            <div className="mx-auto w-full max-w-[1240px] space-y-4">
               <h2
                 id="clinic-payment-heading"
-                className="font-display text-3xl font-semibold tracking-tight"
+                className="font-display text-[clamp(1.5rem,2.4vw,1.875rem)] font-semibold tracking-[-0.02em] [text-wrap:balance]"
               >
                 Try the invoice
               </h2>
@@ -122,17 +122,17 @@ export default async function HowItWorksPage() {
 
           <section
             aria-labelledby="tutor-practice-heading"
-            className="rex-pane px-[var(--pane-inset)] py-[clamp(2.25rem,4.5vw,3.5rem)]"
+            className="rex-pane px-[var(--pane-inset)] py-[clamp(1.75rem,3vw,2.5rem)]"
           >
             <div className="mx-auto grid w-full max-w-[1240px] gap-6 lg:grid-cols-2 lg:items-start">
               <div className="max-w-prose space-y-3">
                 <h2
                   id="tutor-practice-heading"
-                  className="font-display text-3xl font-semibold tracking-tight"
+                  className="font-display text-[clamp(1.5rem,2.4vw,1.875rem)] font-semibold tracking-[-0.02em] [text-wrap:balance]"
                 >
                   Get help where you get stuck
                 </h2>
-                <p className="text-[15px] leading-relaxed text-[var(--ink-2)]">
+                <p className="text-[14.5px] leading-relaxed text-[var(--ink-2)]">
                   Ask your question or tap &ldquo;I don&apos;t understand.&rdquo; The guided tutor
                   can walk through the numbers with an interactive picture, offer a simpler
                   explanation of a term, or take you back to an earlier idea. Then you try a quick
@@ -170,7 +170,7 @@ export default async function HowItWorksPage() {
 
           <section
             aria-labelledby="clinic-valuation-heading"
-            className="rex-pane px-[var(--pane-inset)] py-[clamp(2.25rem,4.5vw,3.5rem)]"
+            className="rex-pane px-[var(--pane-inset)] py-[clamp(1.75rem,3vw,2.5rem)]"
           >
             <div className="mx-auto grid w-full max-w-[1240px] gap-6 lg:grid-cols-12 lg:items-start">
               <div className="space-y-4 lg:col-span-5">
@@ -181,18 +181,18 @@ export default async function HowItWorksPage() {
 
                 <h2
                   id="clinic-valuation-heading"
-                  className="font-display text-3xl font-semibold tracking-tight"
+                  className="font-display text-[clamp(1.5rem,2.4vw,1.875rem)] font-semibold tracking-[-0.02em] [text-wrap:balance]"
                 >
                   Work out what the clinic could be worth
                 </h2>
 
-                <p className="max-w-prose text-[15px] leading-relaxed text-[var(--ink-2)]">
+                <p className="max-w-prose text-[14.5px] leading-relaxed text-[var(--ink-2)]">
                   Next, scale that same clinic scenario up to full annual estimates to see how much
                   cash it could earn and what those future payments are worth today. Try a range of
                   assumptions, then follow the same steps with your own numbers.
                 </p>
 
-                <p className="max-w-prose text-[15px] leading-relaxed text-[var(--ink-2)]">
+                <p className="max-w-prose text-[14.5px] leading-relaxed text-[var(--ink-2)]">
                   Move the safe rate slider in this live valuation picture to watch how a clinic
                   earning $90,000 a year changes fair value even when nothing inside the clinic
                   changes.
