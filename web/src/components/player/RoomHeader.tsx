@@ -1,6 +1,6 @@
 "use client";
 
-// Single 52px macOS Tahoe Liquid Glass header bar for lessons and practices.
+// Single 50px macOS Tahoe Liquid Glass header bar for lessons and practices.
 // Left: whisper back pill + Liquid Glass course/lesson breadcrumb pill (lazily opens SyllabusDrawer on first tap).
 // Center/Right: direct accessible step bars (md+) + "Step X of N" / "Wrap-up" pill (lazily opens StepPopover on first tap)
 // + AuthOrThemeSlot. Bottom edge: 2px continuous Liquid Glass hairline progress bar.

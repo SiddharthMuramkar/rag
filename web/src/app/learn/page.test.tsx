@@ -81,7 +81,7 @@ describe("/learn page (CourseJourneyView)", () => {
       "href",
       "/value",
     );
-    expect(within(accountMenu).getByRole("menuitemcheckbox", { name: /Unlock all lessons/i })).toBeInTheDocument();
+    expect(within(accountMenu).getByRole("menuitemcheckbox", { name: /Open every lesson/i })).toBeInTheDocument();
     expect(within(accountMenu).queryByRole("menuitem", { name: /Concept Map/i })).toBeNull();
     fireEvent.keyDown(document, { key: "Escape" });
 

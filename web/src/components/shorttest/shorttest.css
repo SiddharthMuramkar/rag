@@ -11,7 +11,7 @@
 
 /* Invisible 44px vertical touch target around compact 32px header glass pill without colliding with ::before specular rim. */
 .st-back { position: relative; touch-action: manipulation; }
-.st-back::after { content: ""; position: absolute; inset: -7px 0; border-radius: 9999px; }
+.st-back::after { content: ""; position: absolute; inset: -8px 0; border-radius: 9999px; }
 
 /* Centered page title above the glass test card */
 .st-heading-wrap { width: 100%; max-width: 720px; margin: 0 auto; padding: 20px 16px 0; }

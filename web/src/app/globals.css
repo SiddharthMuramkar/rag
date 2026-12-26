@@ -899,7 +899,7 @@ html[data-theme="dark"],
     pointer-events: none;
   }
 
-  /* Docked 52px studio/page header bar (clean top hairline, no floating halo) */
+  /* Docked 50px studio/page header bar (clean top hairline, no floating halo) */
   .lg-glass-bar {
     position: relative;
     isolation: isolate;

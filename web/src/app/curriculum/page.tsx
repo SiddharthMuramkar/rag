@@ -180,7 +180,7 @@ export default function CurriculumPage() {
                 </div>
                 <p className="mt-2.5 text-[13.5px] leading-[1.6] text-[var(--ink-2)]">
                   Already comfortable with accounting or financial basics? Turn on{" "}
-                  <strong className="font-medium text-[var(--ink)]">Unlock all lessons</strong>{" "}
+                  <strong className="font-medium text-[var(--ink)]">Open every lesson</strong>{" "}
                   inside{" "}
                   <Link
                     href={JOURNEY_HREF}

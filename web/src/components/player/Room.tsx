@@ -73,6 +73,11 @@ export function Room({
       >
         <ResizableSplitPane
           maximize={maximize}
+          className={
+            maximize === "split"
+              ? "min-[900px]:mx-auto min-[900px]:w-full min-[900px]:max-w-[1264px]"
+              : undefined
+          }
           leftRef={pictureBox}
           leftRegionLabel={pictureLabel}
           leftSurface="none"

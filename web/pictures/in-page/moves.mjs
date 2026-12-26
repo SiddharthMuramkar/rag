@@ -26,9 +26,10 @@ export function addMoves() {
     return [...document.querySelectorAll(".scene-foot :is(input, [aria-checked])")].map((el) => el.value || el.ariaChecked).join(" ");
   };
 
-  window.look.paint = (mode) => {
+  window.look.paint = async (mode) => {
     document.documentElement.classList.toggle("dark", mode === "dark");
     document.documentElement.dataset.theme = mode;
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   };
 
   /** In every sorting picture, taps one thing: a place for the card, or "Next card" once it is in the right one. False when all is sorted. */

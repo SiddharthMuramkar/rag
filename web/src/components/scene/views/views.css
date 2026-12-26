@@ -8,7 +8,7 @@
 .sc-group { font-size: 13.5px; font-weight: 620; color: var(--ink); }
 .sc-plain { color: var(--ink); }
 .sc-side { position: absolute; display: flex; flex-direction: column; justify-content: center; text-align: right; text-wrap: balance; font-size: 13px; line-height: 1.16; color: var(--ink); }
-.sc-side > span { font-size: 12.5px; color: var(--sc-faint); }
+.sc-side > span { font-size: 11.5px; color: var(--sc-faint); }
 .sc-first { text-align: left; line-height: 1.22; font-weight: 480; } .sc-first[data-whole="true"] { font-weight: 640; }
 
 .sc-block { position: absolute; border-radius: 11px; background: linear-gradient(180deg, color-mix(in oklab, var(--t) var(--sc-lit), white), color-mix(in oklab, var(--t) var(--sc-deep), black)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.40), inset 0 -0.5px 0 rgb(0 0 0 / 0.16), 0 1px 2px rgb(0 0 0 / 0.14); color: var(--on); overflow: hidden; }
@@ -107,7 +107,7 @@
 .sc-places > button:not(:disabled):hover { background: color-mix(in oklab, var(--t) 17%, var(--sc-card)); box-shadow: inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.6)), inset 0 0 0 1.5px color-mix(in oklab, var(--t) 62%, transparent), 0 3px 10px -6px var(--sc-halo); }
 .sc-places > [data-wide="true"] { padding: 12px; }
 .sc-places b { font-size: 15px; line-height: 1.18; font-weight: 660; color: var(--ti); } .sc-places > [data-wide="true"] > b { font-size: 16px; }
-.sc-places small { margin-top: 3px; font-size: 13.5px; line-height: 1.22; color: var(--sc-faint); } .sc-places b, .sc-places small { width: 100%; text-align: center; }
+.sc-places small { margin-top: 3px; font-size: 12.5px; line-height: 1.22; color: var(--sc-faint); } .sc-places b, .sc-places small { width: 100%; text-align: center; }
 .sc-chips { display: grid; gap: 6px; width: 100%; margin-top: 10px; line-height: 1.24; }
 .sc-chips > span { padding: 7px 9px; border-radius: 10px; font-weight: 480; text-wrap: balance; color: var(--ink); background: var(--sc-card); box-shadow: inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.6)), 0 0 0 1px color-mix(in oklab, var(--t) 34%, transparent); animation: sc-pop .3s both; }
 .sc-places > [data-listed="true"] { justify-content: center; padding: 8px 14px; border-radius: 14px; } .sc-places > [data-listed="true"] > b { text-align: left; }

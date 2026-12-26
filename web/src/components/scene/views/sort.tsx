@@ -28,7 +28,7 @@ function cardLayout(view: SortView, w: number): { wide: boolean; card: number; w
 
 /** Height one place needs for its name and hint, before any card is in it. */
 const placeHeight = (b: SortView["buckets"][number], w: number, size: number): number =>
-  22 + linesOf(b.label, w - 16, size, 660) * size * 1.18 + (b.hint ? 3 + linesOf(b.hint, w - 16, 13.5, 400) * 16.5 : 0);
+  22 + linesOf(b.label, w - 16, size, 660) * size * 1.18 + (b.hint ? 3 + linesOf(b.hint, w - 16, 12.5, 400) * 15.4 : 0);
 
 /** Heights of the rows once every card is in, at one type size: side by side, or listed one place below the other. */
 function filled(view: SortView, w: number, columns: number, size: number): number[] {

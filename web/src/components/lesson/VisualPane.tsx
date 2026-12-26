@@ -297,7 +297,7 @@ export function VisualPane({
           aria-label={maximized ? "Restore split view" : "Expand visual stage"}
           aria-pressed={maximized}
           onClick={onToggleMaximize}
-          className="lg-btn-icon absolute top-2 right-2 z-10 hidden h-7 w-7 shrink-0 after:absolute after:-inset-2 after:content-[''] forced-colors:border forced-colors:border-[ButtonText] min-[900px]:inline-flex"
+          className="lg-btn-icon absolute top-2 right-2 z-10 hidden h-8 w-8 shrink-0 after:absolute after:-inset-2 after:content-[''] forced-colors:border forced-colors:border-[ButtonText] min-[900px]:inline-flex"
         >
           {maximized ? <MinimizeIcon /> : <MaximizeIcon />}
         </button>

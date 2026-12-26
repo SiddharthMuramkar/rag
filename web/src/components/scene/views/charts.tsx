@@ -101,8 +101,8 @@ export function CurvePic({ view, r, w, h, onSet }: ViewProps<CurveView>) {
   taken.push(...zoneNames);
   /** The shaded stretches a dot isn't in. One on the edge between two is in both. */
   const elsewhere = ([x]: Point) => zones.filter((z) => x < z.a - 3 || x > z.b + 3).map((z): Box => ({ x: z.a, y: 0, w: z.b - z.a, h }));
-  // Dot and level names also keep off the lines across the plot.
-  const clear = { ...near, lines: [...lines, ...upTicks(f.ylo, f.yhi, view.y, h).map((t) => trace([[f.x0, f.py(t)], [f.x1, f.py(t)]]))] };
+  // Dot and level names also prefer spots off the faint lines across the plot, without fleeing onto curves or dots.
+  const clear = { ...near, faint: upTicks(f.ylo, f.yhi, view.y, h).map((t) => trace([[f.x0, f.py(t)], [f.x1, f.py(t)]])) };
   const tags = placeLabels(dots.map(({ label, tone }, k) => ({ label, tone, at: dotAt(goal, k), now: dotAt(v, k), elsewhere: elsewhere(dotAt(goal, k)) })), clear);
   return (
     <div
@@ -180,7 +180,7 @@ export function ScatterPic({ view, r, w, h }: ViewProps<ScatterView>) {
   // An axis without numbers leaves room for a label right under a low dot.
   const misses = view.fit?.misses ? all.map((_, i) => { const [x, y] = pointAt(goal, i); return trace([[x, y], [x, f.py(goal[goal.length - 1] + goal[goal.length - 2] * goal[2 * i])]]); }) : [];
   const near = { area: { x: f.x0 - 5, y: f.y1 - 14, w: w - f.x0 + 3, h: f.y0 - f.y1 + (acrossTicks(f, view.x, w, r).length ? 12 : 42) }, lines: [aim, ...misses], taken };
-  const clear = { ...near, lines: [...near.lines, ...upTicks(f.ylo, f.yhi, view.y, h).map((t) => trace([[f.x0, f.py(t)], [f.x1, f.py(t)]]))] };
+  const clear = { ...near, faint: upTicks(f.ylo, f.yhi, view.y, h).map((t) => trace([[f.x0, f.py(t)], [f.x1, f.py(t)]])) };
   const tags = placeLabels(all.flatMap((p, i) => (p.label && inside(i) ? [{ label: p.label, tone: p.tone, at: pointAt(goal, i), now: pointAt(v, i) }] : [])), clear);
   const onFit = (x: number) => f.py(v[v.length - 1] + v[v.length - 2] * x);
   const dot = (p: (typeof all)[number], i: number) => inside(i) ? <circle key={i} className={toneClass(p.tone)} cx={f.px(v[2 * i])} cy={f.py(v[2 * i + 1])} r={p.label ? 8 : small} fill="var(--t)" fillOpacity={p.label ? 1 : 0.72} stroke="var(--sc-bg)" strokeWidth="1.5" /> : null;

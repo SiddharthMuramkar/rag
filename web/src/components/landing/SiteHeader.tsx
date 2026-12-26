@@ -393,10 +393,7 @@ export function SiteHeader({ at, activeNav }: SiteHeaderProps = {}) {
               ) : null}
               <Link
                 href={JOURNEY_HREF}
-                className={swissButtonClass(
-                  "primary-sm",
-                  "hidden md:inline-flex relative after:content-[''] after:absolute after:-inset-y-1.5 after:inset-x-0",
-                )}
+                className={swissButtonClass("primary-sm", "hidden md:inline-flex")}
               >
                 Start Learning
               </Link>

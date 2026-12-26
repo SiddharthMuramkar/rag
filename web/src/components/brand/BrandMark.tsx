@@ -258,7 +258,7 @@ export function StudioPillLink({
 
   if (variant === "secondary") {
     const secondaryClass = joinClasses(
-      "lg-btn-glass group h-[40px] gap-2 px-5 text-[14px] after:absolute after:-inset-y-[2px] after:inset-x-0 after:content-[''] font-medium leading-none tracking-[-0.014em] text-[var(--ink-2)] whitespace-nowrap hover:text-[var(--ink)] max-[400px]:h-auto max-[400px]:min-h-[44px] max-[400px]:whitespace-normal max-[400px]:px-5 max-[400px]:py-2.5 max-[400px]:text-center",
+      "lg-btn-glass group h-[40px] gap-2 px-5 text-[14px] after:absolute after:-inset-y-[4px] after:inset-x-0 after:content-[''] font-medium leading-none tracking-[-0.014em] text-[var(--ink-2)] whitespace-nowrap hover:text-[var(--ink)] max-[400px]:h-auto max-[400px]:min-h-[44px] max-[400px]:whitespace-normal max-[400px]:px-5 max-[400px]:py-2.5 max-[400px]:text-center",
       className,
     );
 
@@ -281,7 +281,7 @@ export function StudioPillLink({
   }
 
   const primaryClass = joinClasses(
-    "lg-btn-ink group h-[40px] gap-2 px-5 text-[14px] after:absolute after:-inset-y-[2px] after:inset-x-0 after:content-[''] font-medium leading-none tracking-[-0.015em] whitespace-nowrap max-[400px]:h-auto max-[400px]:min-h-[44px] max-[400px]:whitespace-normal max-[400px]:px-5 max-[400px]:py-2.5 max-[400px]:text-center",
+    "lg-btn-ink group h-[40px] gap-2 px-5 text-[14px] after:absolute after:-inset-y-[4px] after:inset-x-0 after:content-[''] font-medium leading-none tracking-[-0.015em] whitespace-nowrap max-[400px]:h-auto max-[400px]:min-h-[44px] max-[400px]:whitespace-normal max-[400px]:px-5 max-[400px]:py-2.5 max-[400px]:text-center",
     className,
   );
 

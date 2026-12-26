@@ -101,7 +101,7 @@ export function AskBar({ room, step, ready, onNext }: AskBarProps) {
       onClick={() => {
         if (!busy) room.ask(kind);
       }}
-      className="lg-btn-ghost relative inline-flex min-h-[30px] max-w-full shrink-0 items-center justify-center rounded-full px-2.5 text-[13px] font-medium whitespace-nowrap text-[var(--muted)] aria-[disabled=false]:hover:text-[var(--ink)] after:absolute after:-inset-y-[7px] after:inset-x-0 after:content-[''] motion-reduce:transition-none"
+      className="lg-btn-ghost relative inline-flex min-h-[30px] max-w-full shrink-0 items-center justify-center rounded-full px-2.5 text-[13px] font-medium whitespace-nowrap text-[var(--muted)] aria-[disabled=false]:hover:text-[var(--ink)] after:absolute after:-inset-y-[9px] after:inset-x-0 after:content-[''] motion-reduce:transition-none"
     >
       <span className="hidden sm:inline" aria-hidden="true">
         {long}
@@ -116,10 +116,10 @@ export function AskBar({ room, step, ready, onNext }: AskBarProps) {
     <div
       ref={row}
       data-testid="lesson-actions"
-      className="pl-bar grid grid-cols-1 gap-1.5"
+      className="pl-bar grid grid-cols-1 gap-2"
     >
       {onNext ? (
-        <div className="pl-row relative z-[1] flex flex-wrap items-center justify-end gap-1.5 px-0.5">
+        <div className="pl-row relative z-[1] flex flex-wrap items-center justify-end gap-x-1.5 gap-y-4 px-0.5">
           {quick("simpler", PLAYER.simpler, PLAYER.simplerShort)}
           {quick("example", PLAYER.example, PLAYER.exampleShort)}
           <button
@@ -129,7 +129,7 @@ export function AskBar({ room, step, ready, onNext }: AskBarProps) {
             onClick={() => onNext(row.current!)}
             className={[
               ready ? "lg-btn-primary" : "lg-btn-glass text-[var(--blue-deep)]",
-              "relative inline-flex min-h-[30px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold whitespace-nowrap after:absolute after:-inset-y-[7px] after:inset-x-0 after:content-[''] motion-reduce:transition-none",
+              "relative inline-flex min-h-[30px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold whitespace-nowrap after:absolute after:-inset-y-[9px] after:inset-x-0 after:content-[''] motion-reduce:transition-none",
             ].join(" ")}
           >
             <span>{PLAYER.next}</span>
@@ -161,7 +161,7 @@ export function AskBar({ room, step, ready, onNext }: AskBarProps) {
           aria-label={PLAYER.send}
           aria-disabled={!canSend}
           className={[
-            "relative mb-[2px] inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full p-0 transition-[background,box-shadow,transform,opacity] duration-150 after:absolute after:-inset-[6px] after:content-[''] motion-reduce:transition-none",
+            "relative mb-[2px] inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full p-0 transition-[background,box-shadow,transform,opacity] duration-150 after:absolute after:-inset-[8px] after:content-[''] motion-reduce:transition-none",
             canSend
               ? "lg-btn-primary active:scale-[0.95] forced-colors:border forced-colors:border-[Highlight]"
               : "cursor-not-allowed bg-[var(--fill-soft)] text-[var(--muted)] opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] forced-colors:border forced-colors:border-[ButtonText]",

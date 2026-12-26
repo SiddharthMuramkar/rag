@@ -761,7 +761,7 @@ export function CurriculumExplorer() {
                         <Link
                           href={entryHref}
                           className={cn(
-                            "relative min-h-[44px] md:min-h-0 md:h-9 gap-1.5 px-4 text-[13.5px] font-medium after:content-[''] after:absolute after:-inset-y-[5px] after:inset-x-0",
+                            "relative min-h-[44px] md:min-h-0 md:h-9 gap-1.5 px-4 text-[13.5px] font-medium after:content-[''] after:absolute after:-inset-y-[6px] after:inset-x-0",
                             completed || course.order > 1 ? "lg-btn-glass" : "lg-btn-primary",
                           )}
                         >
@@ -781,7 +781,7 @@ export function CurriculumExplorer() {
                             onClick={() => toggleCourse(course.slug)}
                             aria-expanded={isCourseExpanded}
                             aria-controls={coursePanelId}
-                            className="lg-btn-ghost relative min-h-[44px] md:min-h-0 md:h-8 gap-1.5 px-3 text-[12.5px] font-medium after:content-[''] after:absolute after:-inset-y-[7px] after:inset-x-0"
+                            className="lg-btn-ghost relative min-h-[44px] md:min-h-0 md:h-8 gap-1.5 px-3 text-[12.5px] font-medium after:content-[''] after:absolute after:-inset-y-[8px] after:inset-x-0"
                           >
                             <span>
                               {isCourseExpanded

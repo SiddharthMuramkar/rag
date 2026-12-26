@@ -18,7 +18,7 @@ export const JOURNEY_COPY = {
   filterInProgress: "In progress",
   filterCompleted: "Completed",
   optionalLabBadge: "Optional lab",
-  unlockAllLabel: "Unlock all lessons",
+  unlockAllLabel: "Open every lesson",
   unlockAllOn: "Every lesson across all 7 courses is open.",
   unlockAllOff: "Lessons open one at a time as you go.",
 } as const;

@@ -69,7 +69,6 @@ export function SceneView({ scene, positions, onPositions, movedNote = null, bar
   const phone = useMemo(() => phoneHeight(scene, samples), [scene, samples]);
   // Pictures are drawn at their natural size: type and strokes stay crisp. The .sc-zoom wrapper stays (the picture tests and gallery read it); a roomy
   // canvas centres the drawing at a sensible aspect ratio instead of stretching it.
-  const zoom = 1;
   const fit = size ? { w: Math.min(size.w, 720), h: Math.min(size.h, Math.max(340, Math.round(Math.min(size.w, 720) * 0.72))) } : null;
   const onSet = useCallback(
     (id: string, value: number | string | boolean, isLive = false) => {
@@ -89,8 +88,8 @@ export function SceneView({ scene, positions, onPositions, movedNote = null, bar
           <div ref={canvas} className="scene-canvas">
             <Suspense fallback={null}>
               {size && fit ? (
-                <div className="sc-zoom" style={{ width: fit.w / zoom, height: fit.h / zoom, left: Math.round((size.w - fit.w) / 2), top: Math.round((size.h - fit.h) / 2), transform: zoom > 1 ? `scale(${zoom})` : undefined }}>
-                  <Drawing key={kind} kind={kind} view={scene.view} r={r} w={fit.w / zoom} h={fit.h / zoom} onSet={onSet} />
+                <div className="sc-zoom" style={{ width: fit.w, height: fit.h, left: Math.round((size.w - fit.w) / 2), top: Math.round((size.h - fit.h) / 2) }}>
+                  <Drawing key={kind} kind={kind} view={scene.view} r={r} w={fit.w} h={fit.h} onSet={onSet} />
                 </div>
               ) : (
                 // The page arrives before it can measure itself, so it carries a narrow and a wide drawing and CSS shows the one that fits.

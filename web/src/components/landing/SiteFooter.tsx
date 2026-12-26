@@ -136,13 +136,13 @@ export function SiteFooter() {
                   <FooterSignInLink />
                   <Link
                     href="/privacy"
-                    className="transition-colors hover:text-[var(--ink)] max-[899px]:relative max-[899px]:inline-flex max-[899px]:min-h-11 max-[899px]:items-center min-[900px]:inline"
+                    className="transition-colors hover:text-[var(--ink)] max-[899px]:relative max-[899px]:inline-flex max-[899px]:min-h-11 max-[899px]:min-w-11 max-[899px]:items-center max-[899px]:justify-center min-[900px]:relative min-[900px]:inline-flex min-[900px]:items-center min-[900px]:after:content-[''] min-[900px]:after:absolute min-[900px]:after:-inset-y-3.5 min-[900px]:after:-inset-x-1.5"
                   >
                     {FOOTER.privacy}
                   </Link>
                   <Link
                     href="/terms"
-                    className="transition-colors hover:text-[var(--ink)] max-[899px]:relative max-[899px]:inline-flex max-[899px]:min-h-11 max-[899px]:min-w-11 max-[899px]:items-center max-[899px]:justify-center min-[900px]:inline"
+                    className="transition-colors hover:text-[var(--ink)] max-[899px]:relative max-[899px]:inline-flex max-[899px]:min-h-11 max-[899px]:min-w-11 max-[899px]:items-center max-[899px]:justify-center min-[900px]:relative min-[900px]:inline-flex min-[900px]:items-center min-[900px]:after:content-[''] min-[900px]:after:absolute min-[900px]:after:-inset-y-3.5 min-[900px]:after:-inset-x-1.5"
                   >
                     {FOOTER.terms}
                   </Link>

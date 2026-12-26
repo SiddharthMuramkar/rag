@@ -261,7 +261,7 @@
 
   /* Room for the floating Expand control in the card corner. */
   .pl-room [data-testid="visual-pane"] .scene-head {
-    padding: 4px 36px 0 4px;
+    padding: 4px 40px 0 4px;
   }
 
   .pl-room [data-testid="visual-pane"] .scene-say {

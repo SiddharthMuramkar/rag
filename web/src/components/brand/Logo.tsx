@@ -249,12 +249,12 @@ export function swissButtonClass(variant: SwissButtonVariant, className?: string
   const base =
     "group whitespace-nowrap font-medium leading-none tracking-[-0.014em] motion-reduce:transition-none";
   const styles: Record<SwissButtonVariant, string> = {
-    "primary-lg": "lg-btn-ink h-[40px] gap-2 px-5 text-[14px] after:absolute after:-inset-y-[2px] after:inset-x-0 after:content-['']",
-    "primary-sm": "lg-btn-ink h-[32px] gap-2 px-3.5 text-[13px] after:absolute after:-inset-y-[6px] after:inset-x-0 after:content-['']",
+    "primary-lg": "lg-btn-ink h-[40px] gap-2 px-5 text-[14px] after:absolute after:-inset-y-[4px] after:inset-x-0 after:content-['']",
+    "primary-sm": "lg-btn-ink h-[32px] gap-2 px-3.5 text-[13px] after:absolute after:-inset-y-[8px] after:inset-x-0 after:content-['']",
     "quiet-lg":
-      "lg-btn-glass h-[40px] gap-2 px-5 text-[14px] after:absolute after:-inset-y-[2px] after:inset-x-0 after:content-[''] text-[var(--ink-2)] hover:text-[var(--ink)]",
+      "lg-btn-glass h-[40px] gap-2 px-5 text-[14px] after:absolute after:-inset-y-[4px] after:inset-x-0 after:content-[''] text-[var(--ink-2)] hover:text-[var(--ink)]",
     "quiet-sm":
-      "lg-btn-glass h-[32px] gap-2 px-3.5 text-[13px] after:absolute after:-inset-y-[6px] after:inset-x-0 after:content-[''] text-[var(--ink-2)] hover:text-[var(--ink)]",
+      "lg-btn-glass h-[32px] gap-2 px-3.5 text-[13px] after:absolute after:-inset-y-[8px] after:inset-x-0 after:content-[''] text-[var(--ink-2)] hover:text-[var(--ink)]",
   };
   return joinClasses(base, styles[variant], className);
 }
