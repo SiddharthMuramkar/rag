@@ -139,7 +139,11 @@
       margin-top: 12px;
     }
 
-    .pl-q,
+    /* Keep the clip pill above .pl-q clear enough below the 50px sticky header to pass WCAG 2.2 target-size. */
+    .pl-q {
+      scroll-margin-block: 92px 148px;
+    }
+
     .pl-choice {
       scroll-margin-block: 70px 148px;
     }

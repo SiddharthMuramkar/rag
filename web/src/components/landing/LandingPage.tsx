@@ -106,12 +106,12 @@ export function LandingPage({ tried, showcaseLessons }: LandingPageProps = {}) {
           {/* ── PANE 1: HERO PITCH + AUTO-SCROLLING LIQUID GLASS STORY ───── */}
           <section
             aria-label="Diversified overview"
-            className="rex-pane px-[var(--pane-inset)] py-[clamp(1.25rem,2.4vw,2rem)]"
+            className="rex-pane px-[var(--pane-inset)] py-[clamp(1rem,1.4vw,1.25rem)]"
           >
             <div className="mx-auto w-full max-w-[1240px]">
               <VisionPill href={HOW_IT_WORKS_HREF}>{HERO.eyebrow}</VisionPill>
 
-              <div className="mt-4 grid grid-cols-1 gap-y-6 min-[1101px]:grid-cols-12 min-[1101px]:items-start min-[1101px]:gap-x-10">
+              <div className="mt-3 grid grid-cols-1 gap-y-6 min-[1101px]:grid-cols-12 min-[1101px]:items-start min-[1101px]:gap-x-10">
                 <div className="min-w-0 min-[1101px]:col-span-6">
                   <h1
                     className="rex-stagger-in font-display text-[clamp(2rem,3.8vw,3.5rem)] font-semibold leading-[1.04] tracking-[-0.035em] text-[var(--ink)] [text-wrap:balance]"
@@ -133,7 +133,7 @@ export function LandingPage({ tried, showcaseLessons }: LandingPageProps = {}) {
                     background needed.
                   </p>
 
-                  <div className="rex-cta-group rex-stagger-in mt-4" style={staggerStyle(2)}>
+                  <div className="rex-cta-group rex-stagger-in mt-3" style={staggerStyle(2)}>
                     <StudioPillLink href={FIRST_LESSON_HREF} variant="primary" showBars>
                       Start Course 1:{" "}
                       <span data-course-content="">{firstCourse?.title ?? "Accounting"}</span>
@@ -144,7 +144,7 @@ export function LandingPage({ tried, showcaseLessons }: LandingPageProps = {}) {
                   </div>
 
                   <p
-                    className="rex-stagger-in mt-3 text-[13px] font-medium text-[var(--muted)]"
+                    className="rex-stagger-in mt-2 text-[13px] font-medium text-[var(--muted)]"
                     style={staggerStyle(3)}
                   >
                     {COURSE_STATS.courses} courses · {COURSE_STATS.lessons} lessons of{" "}
@@ -155,7 +155,7 @@ export function LandingPage({ tried, showcaseLessons }: LandingPageProps = {}) {
             </div>
           </section>
 
-          <div className="rex-pane rex-wallpaper-hero px-3 py-4 sm:px-6 sm:py-6 lg:px-[var(--pane-inset)] lg:py-7">
+          <div className="rex-pane rex-wallpaper-hero px-3 py-4 sm:px-6 sm:py-6 lg:px-[var(--pane-inset)] lg:py-4">
             <HeroStoryShowcase tried={tried} showcaseLessons={showcaseLessons} />
           </div>
 

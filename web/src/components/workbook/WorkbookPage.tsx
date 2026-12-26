@@ -188,8 +188,8 @@ function ValuationHero({ worked, range }: { worked: Worked; range: Range | null 
 
       <div className="relative flex flex-col gap-3">
         {/* Top Row: Company identity, tabular estimated value, range & price gap */}
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+          <div className="min-w-0 sm:min-w-[260px] sm:flex-1">
             <p className="text-[11.5px] font-medium uppercase tracking-[0.07em] text-[var(--ink-3)]">
               {output.industry.name} · {output.country.name}
             </p>
@@ -204,7 +204,7 @@ function ValuationHero({ worked, range }: { worked: Worked; range: Range | null 
                 data-testid="workbook-hero-value"
                 className={cn(
                   "font-mono text-2xl font-semibold tracking-tight tabular-nums sm:text-[30px] sm:leading-none",
-                  isValid ? "text-[var(--ink)]" : "text-[var(--fin-risk-ink)]",
+                  isValid ? "whitespace-nowrap text-[var(--ink)]" : "text-[var(--fin-risk-ink)]",
                 )}
               >
                 {isValid ? writing.price.said(output.estimatedValuePerShare) : SAVED.none}
@@ -213,7 +213,7 @@ function ValuationHero({ worked, range }: { worked: Worked; range: Range | null 
             </div>
           </div>
 
-          <div className="flex flex-col items-start gap-2 sm:items-end">
+          <div className="flex max-w-full flex-col items-start gap-2 sm:shrink-0 sm:items-end">
             {rangeLabel ? (
               <div
                 data-testid="workbook-hero-range"

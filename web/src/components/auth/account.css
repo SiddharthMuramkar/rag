@@ -22,7 +22,7 @@
     line-height: 1;
   }
 
-  /* Invisible 44px hit areas around compact 30px/32px circular Liquid Glass orbs. */
+  /* Invisible >=44px hit areas around compact 30px/32px bordered orbs (padding-box is height - 2px). */
   button.account-button-sm::after {
     content: "";
     position: absolute;
@@ -33,7 +33,7 @@
   button.account-button-md::after {
     content: "";
     position: absolute;
-    inset: -6px;
+    inset: -8px;
     border-radius: 9999px;
   }
 

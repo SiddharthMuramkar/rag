@@ -113,7 +113,8 @@
   .st-alert { border: 1px solid CanvasText; }
 }
 
-/* Desktop: no slab. A plain right-aligned primary Next sits directly under the card (phones keep the pinned glass bar). */
+/* Desktop: no slab. A right-aligned action button sits directly under the card (phones keep the pinned glass bar).
+   Keep .lg-btn-glass / .lg-btn-primary colors and reduced-transparency / high-contrast rules intact. */
 @media (min-width: 768px) {
   .st-bar {
     padding: 14px 0 0;
@@ -123,16 +124,5 @@
     box-shadow: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-  }
-  .st-bar .st-primary-action {
-    border-radius: 9999px;
-    background: var(--btn-primary-bg);
-    border: 1px solid var(--btn-primary-border);
-    color: #fff;
-    box-shadow: var(--btn-primary-shadow);
-  }
-  .st-bar .st-primary-action:not(:disabled):hover {
-    background: var(--btn-primary-bg-hover);
-    box-shadow: var(--btn-primary-shadow-hover);
   }
 }

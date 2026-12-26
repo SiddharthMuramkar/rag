@@ -135,14 +135,14 @@ export function HeroStoryShowcase({
       onFocusCapture={autoScroll.onFocusCapture}
       onBlurCapture={autoScroll.onBlurCapture}
       aria-label="Interactive learning story preview"
-      className="lg-glass mx-auto w-full max-w-[1120px] rounded-[20px] p-2.5 sm:p-3 lg:p-3.5"
+      className="lg-glass mx-auto w-full max-w-[1120px] rounded-[20px] p-2.5 sm:p-3 lg:p-2.5"
     >
       {/* Top Minimal Liquid Glass Segmented Chapter Switcher + Orbital Playback Control */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2 sm:pb-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2">
         <div
           role="tablist"
           aria-label="Preview chapters"
-          className="lg-glass-segment no-scrollbar flex max-w-full items-center gap-0.5 overflow-x-auto sm:overflow-visible rounded-full p-1"
+          className="lg-glass-segment grid w-full grid-cols-2 gap-1 rounded-[18px] p-1 sm:flex sm:w-auto sm:max-w-full sm:items-center sm:gap-0.5 sm:rounded-full"
         >
           {HERO_CHAPTERS.map((chapter, index) => {
             const active = index === autoScroll.activeIndex;
@@ -161,7 +161,7 @@ export function HeroStoryShowcase({
                 onClick={() => autoScroll.selectChapter(index)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
                 className={cn(
-                  "relative shrink-0 cursor-pointer rounded-full border px-3 py-1 max-[899px]:min-h-11 text-[13px] font-medium transition-[background,border-color,box-shadow,color] duration-[180ms] motion-reduce:transition-none after:content-[''] after:absolute after:-inset-y-2 after:inset-x-0",
+                  "relative shrink-0 cursor-pointer rounded-[14px] border px-2.5 py-1.5 text-center max-[899px]:min-h-11 text-[13px] font-medium leading-tight transition-[background,border-color,box-shadow,color] duration-[180ms] motion-reduce:transition-none sm:rounded-full sm:px-3 sm:py-1 sm:leading-normal min-[900px]:after:content-[''] min-[900px]:after:absolute min-[900px]:after:-inset-y-2 min-[900px]:after:inset-x-0",
                   active
                     ? "lg-glass-segment-active text-[var(--ink)]"
                     : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]",

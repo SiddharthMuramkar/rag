@@ -2,6 +2,7 @@
 
 // Amounts side by side: standing bars while their names fit underneath, lying bars when they don't.
 
+import type { CSSProperties } from "react";
 import type { BarsView } from "@/generated/lesson-steps";
 import type { SceneReader } from "@/lib/scene/state";
 import { fitFormat } from "@/lib/scene/text";
@@ -9,6 +10,9 @@ import { useDomain, useReach } from "../domain";
 import { box, clamp, Label, Pill, toneClass, total, useGlide, type ViewProps } from "../kit";
 import { linesOf, longestWord, textWidth, together } from "../measure";
 import { around, best, hides, middle, overlap, PILL, pieces, pillWidth, type Box } from "../place";
+
+// Keep measure.ts parity: globals.css sets word-spacing via --ws on `*` and only resets SVG.
+const PICTURE_WS = { "--ws": "normal" } as CSSProperties;
 
 const words = (view: BarsView, s: SceneReader) => view.items.map((b) => ({ name: s.text(b.label), note: b.note ? s.text(b.note) : "" }));
 const read = (view: BarsView, s: SceneReader) => view.items.map((b) => s.num(b.value));
@@ -146,17 +150,17 @@ function Standing(props: ViewProps<BarsView>) {
       {words(view, r).map((t, i) => (
         <div key={i} className={toneClass(view.items[i].tone, raw[i])}>
           <div className="sc-block" style={box(bars[i].x, bars[i].y, bars[i].w, bars[i].h)} />
-          <Label x={slot * (i + 0.5)} y={h - foot + 10} w={slot - 5} className="sc-label sc-name">
+          <Label x={slot * (i + 0.5)} y={h - foot + 10} w={slot - 5} className="sc-label sc-name" style={PICTURE_WS}>
             {together(t.name)}
             {t.note ? <span>{together(t.note)}</span> : null}
           </Label>
-          <Label x={slot * (i + 0.5)} y={amounts[i].y} w={slot} className="sc-value" style={{ fontSize: size }}>{r.write(v[i], fmt)}</Label>
+          <Label x={slot * (i + 0.5)} y={amounts[i].y} w={slot} className="sc-value" style={{ ...PICTURE_WS, fontSize: size }}>{r.write(v[i], fmt)}</Label>
         </div>
       ))}
       {groups.map((g) => (
         <div key={g.from}>
           <div className="sc-rule" style={{ ...box(slot * g.from + 10, h - heads + 1, slot * g.count - 20, 2), borderRadius: 2 }} />
-          <Label x={slot * (g.from + g.count / 2)} y={h - heads + 8} w={slot * g.count - 8} className="sc-label sc-group">{g.label}</Label>
+          <Label x={slot * (g.from + g.count / 2)} y={h - heads + 8} w={slot * g.count - 8} className="sc-label sc-group" style={PICTURE_WS}>{g.label}</Label>
         </div>
       ))}
       {named ? (

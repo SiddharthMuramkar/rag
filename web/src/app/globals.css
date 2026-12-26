@@ -802,6 +802,11 @@ html[data-theme="dark"],
     word-spacing: normal;
   }
 
+  .scene-canvas,
+  .scene-canvas * {
+    --ws: normal;
+  }
+
   html {
     background: var(--paper);
     color: var(--ink);
@@ -2010,7 +2015,6 @@ html[data-theme="dark"],
 
   .pl-head,
   .pl-bar,
-  .st-bar,
   .st-next,
   .value-bar {
     -webkit-backdrop-filter: none !important;
@@ -2023,6 +2027,15 @@ html[data-theme="dark"],
   .backdrop-blur-md {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
+  }
+}
+
+/* Mobile-only pinned glass bar; desktop .st-bar is already transparent with no slab or blur. */
+@media (prefers-reduced-transparency: reduce) and (max-width: 767px) {
+  .st-bar {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--canvas) !important;
   }
 }
 

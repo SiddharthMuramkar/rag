@@ -162,7 +162,5 @@ html.dark .sc-pick button[aria-checked="true"], html[data-theme="dark"] .sc-pick
   .sc-switch[aria-checked="true"] i::after { background: HighlightText; box-shadow: none; }
   .sc-pick button, .sc-pick button:hover { border: 1.5px solid ButtonText; background: Canvas; box-shadow: none; }
   .sc-pick button[aria-checked="true"], .sc-pick button[aria-checked="true"]:hover { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
-  .sc-pick button[aria-checked="true"] { font-weight: 620; }
-html.dark .sc-pick button[aria-checked="true"], html[data-theme="dark"] .sc-pick button[aria-checked="true"], .scoped-dark .sc-pick button[aria-checked="true"], .scoped-obsidian .sc-pick button[aria-checked="true"], .scoped-capsules .sc-pick button[aria-checked="true"], .rex-glass-window .sc-pick button[aria-checked="true"] { box-shadow: var(--btn-primary-shadow, none), inset 0 1px 0 rgb(255 255 255 / 0.30), inset 0 0 0 1px rgb(255 255 255 / 0.22), 0 2px 8px -2px rgb(0 0 0 / 0.55); }
-.scene :is(button, [tabindex]):focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+  .scene :is(button, [tabindex]):focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
 }
