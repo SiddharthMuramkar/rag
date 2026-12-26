@@ -56,7 +56,7 @@ export default function LoginPage({
 }) {
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--paper)] text-[var(--ink)]">
-      <header className="lg-glass-bar sticky top-0 z-40 h-[54px] w-full">
+      <header className="lg-glass-bar sticky top-0 z-40 h-[50px] w-full">
         <div className="h-full w-full px-[calc(var(--pane-gap)+var(--pane-inset))]">
           <div className="mx-auto flex h-full w-full max-w-[1240px] items-center justify-between gap-4">
             <Link

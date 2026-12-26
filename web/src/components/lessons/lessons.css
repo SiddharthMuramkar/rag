@@ -334,11 +334,12 @@
   }
 
   .row mark {
-    font-weight: 700;
+    font-weight: 600;
     color: inherit;
-    background: none;
-    text-decoration: underline 2px color-mix(in oklab, var(--blue) 70%, transparent);
-    text-underline-offset: 3px;
+    padding: 0 2px;
+    border-radius: 4px;
+    background: color-mix(in oklab, var(--blue) 14%, transparent);
+    text-decoration: none;
   }
 
   .row[data-mark="closed"] {

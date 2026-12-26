@@ -19,7 +19,7 @@ export function HistoryPage() {
         tabIndex={-1}
         className="mx-auto w-full max-w-[960px] flex-1 space-y-4 px-4 pb-14 pt-5 outline-none sm:px-6 sm:pt-6"
       >
-        <section className="lg-glass-card relative overflow-hidden rounded-[18px] px-4 py-3 sm:px-5">
+        <section className="lg-glass-card relative overflow-hidden rounded-[18px] px-4 py-5 sm:px-5 sm:py-6">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-20 -top-24 h-32 w-32 rounded-full opacity-[0.1] blur-3xl"

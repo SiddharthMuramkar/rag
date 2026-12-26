@@ -138,11 +138,11 @@ export function HeroStoryShowcase({
       className="lg-glass mx-auto w-full max-w-[1120px] rounded-[20px] p-2.5 sm:p-3 lg:p-2.5"
     >
       {/* Top Minimal Liquid Glass Segmented Chapter Switcher + Orbital Playback Control */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2">
+      <div className="flex items-center justify-between gap-2.5 pb-2">
         <div
           role="tablist"
           aria-label="Preview chapters"
-          className="lg-glass-segment grid w-full grid-cols-2 gap-1 rounded-[18px] p-1 sm:flex sm:w-auto sm:max-w-full sm:items-center sm:gap-0.5 sm:rounded-full"
+          className="lg-glass-segment grid min-w-0 flex-1 grid-cols-2 gap-1 rounded-[18px] p-1 sm:flex sm:w-auto sm:flex-none sm:max-w-full sm:items-center sm:gap-0.5 sm:rounded-full"
         >
           {HERO_CHAPTERS.map((chapter, index) => {
             const active = index === autoScroll.activeIndex;

@@ -41,7 +41,7 @@ const HERO_STATS: readonly PageHeroStat[] = [
   {
     label: "Courses",
     value: String(COURSE_STATS.courses),
-    detail: "From Accounting to The Corporate Life Cycle",
+    detail: "Accounting to The Corporate Life Cycle",
   },
   {
     label: "Lessons",
@@ -71,7 +71,7 @@ export default function CurriculumPage() {
           eyebrow="One Guided Path · Zero Prerequisites"
           title="Seven courses, in order."
           titleAccent="From reading a balance sheet to valuing a business."
-          lead="Preview every course, lesson, and hands-on topic before you begin. Start at Course 1 with zero finance background, or unlock all lessons anytime if you already know the basics."
+          lead="Preview every course, lesson, and hands-on topic before you begin. Start at Course 1 with zero finance background, or open every lesson anytime if you already know the basics."
           ambientGlow
           compact
           statsVariant="glass"

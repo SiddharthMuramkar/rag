@@ -43,11 +43,11 @@ function ClassRow({ bar }: { bar: ClassProgressBar }) {
   return (
     <li className="py-1.5 first:pt-0 last:pb-0">
       <div className="relative -mx-2.5 space-y-1 rounded-[12px] px-2.5 py-1 transition-colors hover:bg-[var(--glass-tile-hover)]">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <div className="flex flex-col gap-0.5 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-x-4 sm:gap-y-1">
           <Link
             id={titleId}
             href={href}
-            className="group -my-1.5 inline-flex min-h-[44px] items-center gap-1.5 rounded-sm py-2 text-[15px] font-semibold text-[var(--ink)] transition-colors hover:text-[var(--blue)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] after:absolute after:inset-0 after:rounded-[12px]"
+            className="group -my-1.5 inline-flex min-h-[44px] items-center gap-1.5 self-start rounded-sm py-2 text-[15px] font-semibold text-[var(--ink)] transition-colors hover:text-[var(--blue)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] after:absolute after:inset-0 after:rounded-[12px] sm:self-auto"
           >
             <span>{`${classLabel(bar.number)} · `}</span>
             <span data-course-content="">{bar.title}</span>

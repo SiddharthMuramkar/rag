@@ -66,7 +66,7 @@ function groupPreview(id: GroupId, { company, output, writing }: Worked): string
 function Top({ own }: { own: Own | null }) {
   const id = useId();
   return (
-    <div className="workbook-top mb-3">
+    <div className="workbook-top mb-3 sm:mb-2">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="min-w-0 max-w-[720px]">
           <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-2)]">
@@ -90,7 +90,7 @@ function Top({ own }: { own: Own | null }) {
       </div>
 
       {own ? (
-        <div className="lg-glass-card mt-3 flex flex-wrap items-center gap-3 rounded-[18px] px-3 py-2 sm:px-4">
+        <div className="lg-glass-card mt-3 flex flex-wrap items-center gap-3 rounded-[18px] px-3 py-2 sm:mt-2 sm:px-4 sm:py-1.5">
           <label htmlFor={id} className="shrink-0 text-sm font-semibold text-[var(--ink)]">
             {W.start}
           </label>
@@ -177,7 +177,7 @@ function ValuationHero({ worked, range }: { worked: Worked; range: Range | null 
     <section
       aria-labelledby={heroId}
       data-testid="workbook-hero"
-      className="lg-glass-card relative overflow-hidden p-3.5 sm:px-5 sm:py-4"
+      className="lg-glass-card relative overflow-hidden p-3.5 sm:px-5 sm:py-3"
     >
       {/* Subtle optical ambient wash */}
       <div
@@ -186,7 +186,7 @@ function ValuationHero({ worked, range }: { worked: Worked; range: Range | null 
         style={{ background: glowColor }}
       />
 
-      <div className="relative flex flex-col gap-3">
+      <div className="relative flex flex-col gap-3 sm:gap-2.5">
         {/* Top Row: Company identity, tabular estimated value, range & price gap */}
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
           <div className="min-w-0 sm:min-w-[260px] sm:flex-1">
@@ -264,7 +264,7 @@ function ValuationHero({ worked, range }: { worked: Worked; range: Range | null 
 
         {/* 4 Key Valuation Summary Tiles */}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className="lg-glass-tile min-w-0 rounded-xl px-3 py-2">
+          <div className="lg-glass-tile min-w-0 rounded-xl px-3 py-2 sm:py-1.5">
             <p className="text-[11px] font-medium leading-snug text-[var(--ink-3)]">{SAVED.whole}</p>
             <p className="mt-0.5 break-words font-mono text-[14.5px] font-semibold tabular-nums text-[var(--ink)] sm:text-[15.5px]">
               {isValid ? writing.about(output.valueOfOperatingAssets) : "—"}
@@ -274,7 +274,7 @@ function ValuationHero({ worked, range }: { worked: Worked; range: Range | null 
             </p>
           </div>
 
-          <div className="lg-glass-tile min-w-0 rounded-xl px-3 py-2">
+          <div className="lg-glass-tile min-w-0 rounded-xl px-3 py-2 sm:py-1.5">
             <p className="text-[11px] font-medium leading-snug text-[var(--ink-3)]">
               {SAVED.shareholders}
             </p>
@@ -289,7 +289,7 @@ function ValuationHero({ worked, range }: { worked: Worked; range: Range | null 
             </p>
           </div>
 
-          <div className="lg-glass-tile min-w-0 rounded-xl px-3 py-2">
+          <div className="lg-glass-tile min-w-0 rounded-xl px-3 py-2 sm:py-1.5">
             <p className="text-[11px] font-medium leading-snug text-[var(--ink-3)]">
               {SAVED.tenYears}
             </p>
@@ -301,7 +301,7 @@ function ValuationHero({ worked, range }: { worked: Worked; range: Range | null 
             </p>
           </div>
 
-          <div className="lg-glass-tile min-w-0 rounded-xl px-3 py-2">
+          <div className="lg-glass-tile min-w-0 rounded-xl px-3 py-2 sm:py-1.5">
             <p className="text-[11px] font-medium leading-snug text-[var(--ink-3)]">{SAVED.later}</p>
             <p className="mt-0.5 break-words font-mono text-[14.5px] font-semibold tabular-nums text-[var(--fin-equity-ink)] sm:text-[15.5px]">
               {isValid ? writing.about(output.pvTerminalValue) : "—"}
@@ -459,7 +459,7 @@ function Everything({ own }: { own: Own }) {
     <>
       <ValuationHero worked={worked} range={range} />
 
-      <div className="workbook-now mt-4">
+      <div className="workbook-now mt-4 sm:mt-3">
         <div className="value-picture">
           <h2 className="sr-only">{W.range}</h2>
           {main ? (

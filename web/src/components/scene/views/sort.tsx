@@ -33,7 +33,7 @@ const placeHeight = (b: SortView["buckets"][number], w: number, size: number): n
 /** Heights of the rows once every card is in, at one type size: side by side, or listed one place below the other. */
 function filled(view: SortView, w: number, columns: number, size: number): number[] {
   const listed = columns === 1;
-  const inner = (w - 12 * (columns - 1)) / columns - (listed ? 28 : 46);
+  const inner = (w - 12 * (columns - 1)) / columns - (listed ? 28 : 50);
   const needs = view.buckets.map((b) => {
     const mine = view.cards.filter((c) => c.bucket === b.id);
     if (mine.some((c) => longestWord(c.text, size, 480) > inner)) return Infinity;
@@ -84,7 +84,7 @@ export function SortPic({ view, r, w, h }: ViewProps<SortView>) {
   const rows = Math.ceil(view.buckets.length / columns);
   // While cards are still being placed, the placed ones stay readable where there is room; otherwise each is a dot.
   const room = (h - area - 12 * rows) / rows;
-  const inner = (w - 12 * (columns - 1)) / columns - 46;
+  const inner = (w - 12 * (columns - 1)) / columns - 50;
   const chips = !card || (wide && view.buckets.every((b) => placeHeight(b, inner + 24, 16) + 12 + total(view.cards.filter((c) => c.bucket === b.id).map((c) => linesOf(c.text, inner, 13, 480) * 16.1 + 20)) < room));
   return (
     <div className="sc-sort">

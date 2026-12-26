@@ -449,13 +449,15 @@ export function AccountMenu({
                       "relative inline-flex h-[18px] w-[30px] shrink-0 items-center rounded-full transition-colors duration-150 motion-reduce:transition-none",
                       unlock.value === true
                         ? "bg-[var(--blue)]"
-                        : "bg-[color-mix(in_srgb,var(--ink)_22%,transparent)]",
+                        : "bg-[color-mix(in_srgb,var(--ink)_50%,transparent)]",
                     )}
                   >
                     <span
                       className={cx(
-                        "absolute left-[2px] h-[14px] w-[14px] rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.3)] transition-transform duration-150 motion-reduce:transition-none",
-                        unlock.value === true ? "translate-x-[12px]" : "translate-x-0",
+                        "absolute left-[2px] h-[14px] w-[14px] rounded-full shadow-[0_1px_2px_rgb(0_0_0/0.3)] transition-transform duration-150 motion-reduce:transition-none",
+                        unlock.value === true
+                          ? "translate-x-[12px] bg-[var(--on-blue)]"
+                          : "translate-x-0 bg-white",
                       )}
                     />
                   </span>

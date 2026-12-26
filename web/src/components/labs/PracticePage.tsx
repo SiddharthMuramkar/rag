@@ -57,12 +57,15 @@ export function PracticePage({ practice, next }: { practice: Practice; next: Nex
   });
 
   const headerTitle = (
-    <span className="inline-flex max-w-full items-center gap-2 align-middle">
+    <span className="inline-flex max-w-full items-center gap-1.5 align-middle">
       <span className="truncate">{company}</span>
       <span className="sr-only">, </span>
+      <span aria-hidden="true" className="practice-year shrink-0 font-normal text-[var(--muted)]">
+        ·
+      </span>
       <span
         data-testid="practice-header-year"
-        className="practice-year fin-pill-glass inline-flex shrink-0 items-center px-2.5 py-0.5 text-[11.5px] font-medium leading-[1.2] text-[var(--ink-2)]"
+        className="practice-year fin-pill-glass inline-flex shrink-0 items-center text-[12.5px] font-normal leading-[1.2] text-[var(--ink-2)]"
       >
         {year}
       </span>
@@ -93,7 +96,7 @@ export function PracticePage({ practice, next }: { practice: Practice; next: Nex
   }
 
   const framing = (
-    <div className="mt-3 space-y-2 min-[900px]:hidden" data-testid="practice-framing">
+    <div className="mt-3 min-[900px]:hidden" data-testid="practice-framing">
       <div className="flex flex-wrap items-center gap-2">
         <span
           data-testid="practice-year-badge"
@@ -111,7 +114,7 @@ export function PracticePage({ practice, next }: { practice: Practice; next: Nex
         role="group"
         aria-label={LABS.kind}
         data-testid="practice-step-pills"
-        className="lg-glass-segment grid grid-cols-4 gap-1 rounded-[14px] p-0.5"
+        className="practice-step-pills lg-glass-segment mt-2 grid grid-cols-4 gap-1 rounded-[14px] p-0.5"
       >
         {pages.map((p) => {
           const current = place === p.place;

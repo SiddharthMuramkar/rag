@@ -89,6 +89,8 @@ export interface LandingPageProps {
 
 export function LandingPage({ tried, showcaseLessons }: LandingPageProps = {}) {
   const firstCourse = COURSE_CATALOG[0];
+  const [eyebrowLead, ...eyebrowRest] = HERO.eyebrow.split(" · ");
+  const eyebrowSuffix = eyebrowRest.length > 0 ? `· ${eyebrowRest.join(" · ")}` : "";
 
   const includedHighlights = [
     `All ${COURSE_STATS.courses} structured finance courses in clear order`,
@@ -109,7 +111,15 @@ export function LandingPage({ tried, showcaseLessons }: LandingPageProps = {}) {
             className="rex-pane px-[var(--pane-inset)] py-[clamp(1rem,1.4vw,1.25rem)]"
           >
             <div className="mx-auto w-full max-w-[1240px]">
-              <VisionPill href={HOW_IT_WORKS_HREF}>{HERO.eyebrow}</VisionPill>
+              <VisionPill href={HOW_IT_WORKS_HREF}>
+                {eyebrowLead}
+                {eyebrowSuffix ? (
+                  <>
+                    {" "}
+                    <span className="max-[479px]:sr-only">{eyebrowSuffix}</span>
+                  </>
+                ) : null}
+              </VisionPill>
 
               <div className="mt-3 grid grid-cols-1 gap-y-6 min-[1101px]:grid-cols-12 min-[1101px]:items-start min-[1101px]:gap-x-10">
                 <div className="min-w-0 min-[1101px]:col-span-6">

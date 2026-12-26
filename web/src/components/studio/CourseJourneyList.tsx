@@ -134,7 +134,7 @@ const TRACK_DOT: Record<TrackGroupId, string> = {
 };
 
 const LESSON_ROW_CLASS =
-  "flex min-h-[44px] w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] px-3 py-2 text-left text-[14px] leading-snug sm:flex-nowrap";
+  "flex min-h-[44px] w-full flex-nowrap items-center gap-x-3 rounded-[10px] px-3 py-2 text-left text-[14px] leading-snug";
 
 const CATALOG_LESSON_BY_ID: ReadonlyMap<string, CourseOutlineLesson> = new Map(
   COURSE_CATALOG.flatMap((course) => course.lessons.map((lesson) => [lesson.id, lesson])),
@@ -584,7 +584,7 @@ function OpenLessonContent({
       <span className="w-6 shrink-0 font-mono text-[12px] tabular-nums text-[var(--muted)]">
         <span className="sr-only">Lesson</span> {lesson.displayIndex}
       </span>
-      <span className="min-w-0 shrink grow basis-[calc(100%-3.25rem)] sm:basis-0">
+      <span className="min-w-0 flex-1">
         <span
           data-course-content=""
           className={cn(
@@ -595,7 +595,7 @@ function OpenLessonContent({
           {lesson.title}
         </span>
       </span>
-      <span className="flex shrink-0 items-center gap-2.5 pl-8 sm:pl-0">
+      <span className="flex shrink-0 items-center gap-2.5">
         {opening ? (
           <OpeningText />
         ) : (
@@ -706,12 +706,12 @@ function JourneyLessonItem({
             <span className="w-6 shrink-0 font-mono text-[12px] tabular-nums text-[var(--muted)]">
               <span className="sr-only">Lesson</span> {lesson.displayIndex}
             </span>
-            <span className="min-w-0 shrink grow basis-[calc(100%-3.25rem)] sm:basis-0">
+            <span className="min-w-0 flex-1">
               <span data-course-content="" className="block leading-snug text-[var(--ink-2)]">
                 {lesson.title}
               </span>
             </span>
-            <span className="flex shrink-0 items-center gap-1.5 pl-8 sm:pl-0">
+            <span className="flex shrink-0 items-center gap-1.5">
               <span className="inline-flex shrink-0 items-center gap-1.5 text-[11.5px] text-[var(--muted)]">
                 <Lock
                   aria-label={LESSONS.notOpen}
@@ -806,7 +806,7 @@ function JourneyLessonItem({
               href={lesson.href}
               eager={next}
               tabIndex={tabIndex}
-              className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] sm:flex-nowrap"
+              className="flex min-w-0 flex-1 flex-nowrap items-center gap-x-3 rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
             >
               <OpenLessonContent
                 lesson={lesson}
@@ -865,7 +865,7 @@ function OpenLabContent({ lab }: { lab: JourneyLabRow }) {
       >
         <FlaskConical className="size-4" />
       </span>
-      <span className="min-w-0 shrink grow basis-[calc(100%-3.25rem)] sm:basis-0">
+      <span className="min-w-0 flex-1">
         <span data-course-content="" className="block font-medium leading-snug text-[var(--ink)]">
           {lab.title}
         </span>
@@ -878,7 +878,7 @@ function OpenLabContent({ lab }: { lab: JourneyLabRow }) {
           </span>
         ) : null}
       </span>
-      <span className="flex shrink-0 items-center gap-2 pl-8 text-[12px] text-[var(--muted)] sm:pl-0">
+      <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-[12px] text-[var(--muted)]">
         {opening ? (
           <OpeningText />
         ) : (
@@ -935,7 +935,7 @@ function OptionalLabRow({
           >
             <FlaskConical className="size-4" />
           </span>
-          <span className="min-w-0 shrink grow basis-[calc(100%-3.25rem)] sm:basis-0">
+          <span className="min-w-0 flex-1">
             <span data-course-content="" className="block font-medium leading-snug text-[var(--ink-2)]">
               {lab.title}
             </span>
@@ -956,7 +956,7 @@ function OptionalLabRow({
               </span>
             ) : null}
           </span>
-          <span className="flex shrink-0 items-center gap-2 pl-8 text-[12px] text-[var(--muted)] sm:pl-0">
+          <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-[12px] text-[var(--muted)]">
             <span>{JOURNEY_COPY.optionalLabBadge}</span>
             <Lock aria-hidden="true" className="size-3.5 shrink-0 text-[var(--faint)]" strokeWidth={1.9} />
             <span className="sr-only">{LESSONS.notOpen}</span>
@@ -1033,7 +1033,7 @@ function CourseCard({
       className="lg-glass-card scroll-mt-[68px] overflow-hidden rounded-[16px]"
     >
       {/* One header, one affordance: the toggle's hit area stretches over the whole header. */}
-      <div className="relative flex items-start gap-3 px-4 py-3.5 sm:px-5">
+      <div className="relative flex flex-wrap items-start gap-x-3 gap-y-2 px-4 py-3.5 min-[480px]:flex-nowrap min-[480px]:gap-y-0 sm:px-5">
         <span
           aria-hidden="true"
           className="mt-[3px] w-6 shrink-0 font-mono text-[13px] tabular-nums text-[var(--muted)]"
@@ -1116,7 +1116,7 @@ function CourseCard({
           aria-expanded={open}
           aria-controls={panelId}
           onClick={onToggle}
-          className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 self-center rounded-full pl-2 text-[12.5px] font-medium text-[var(--ink-2)] transition-colors duration-150 after:absolute after:inset-0 after:content-[''] hover:text-[var(--ink)] focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-[var(--blue)] motion-reduce:transition-none"
+          className="inline-flex h-8 shrink-0 basis-full cursor-pointer items-center justify-start gap-1 rounded-full pl-9 text-[12.5px] font-medium text-[var(--ink-2)] transition-colors duration-150 after:absolute after:inset-0 after:content-[''] hover:text-[var(--ink)] focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-[var(--blue)] motion-reduce:transition-none min-[480px]:basis-auto min-[480px]:self-center min-[480px]:pl-2"
         >
           <span className="sr-only" data-course-content="">
             {course.title}:

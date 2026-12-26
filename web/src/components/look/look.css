@@ -497,6 +497,11 @@
     box-shadow: none;
   }
 
+  .pl-mine {
+    border: 1.5px solid CanvasText;
+    box-shadow: none;
+  }
+
   .pl-choice[data-state="right"],
   .pl-choice[data-state="wrong"] {
     border-width: 2.5px;

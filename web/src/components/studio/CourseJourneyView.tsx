@@ -3,7 +3,7 @@
 // The /learn 7-course journey home: signed-in Liquid Glass header, translucent hero card with
 // SVG progress ring, sculpted progress bar, Up next row & primary CTA, segmented course filters
 // alongside live lesson search, 3-track expandable course cards, Valuation Workbench card,
-// bottom Unlock All toggle, and calm offline/sign-in recovery toast.
+// bottom Unlock All toggle, and calm inline offline/sign-in recovery banner.
 
 import "@/components/look/look.css";
 import "@/components/lessons/lessons.css";
@@ -29,6 +29,9 @@ import {
   GraduationCap,
   History,
   LockOpen,
+  LogIn,
+  RotateCw,
+  WifiOff,
 } from "lucide-react";
 import type { AuthMenuItem } from "@/components/auth/AccountMenuItem";
 import { useDiversifiedAuth } from "@/components/auth/authContext";
@@ -36,7 +39,6 @@ import { LearnerHeader } from "@/components/chrome/LearnerHeader";
 import { FindLesson, FoundLessons } from "@/components/lessons/FindLesson";
 import { LessonLink, useOpening } from "@/components/lessons/LessonLink";
 import { useListInfo } from "@/components/lessons/listInfo";
-import { LostContact } from "@/components/lessons/LostContact";
 import { useLessonMemory } from "@/components/lessons/useLesson";
 import { useProgress } from "@/components/lessons/useProgress";
 import { ErrorBanner } from "@/components/workspace/ErrorBanner";
@@ -129,7 +131,7 @@ export function CourseJourneyView() {
   const initialCourseSlug = searchParams?.get("course") ?? urlCourse ?? null;
 
   const view = useProgress();
-  const { progress, contact } = view;
+  const { progress, contact, retry } = view;
   const info = useListInfo(view);
 
   const [courseFilter, setCourseFilter] = useState<JourneyFilter>("all");
@@ -308,7 +310,7 @@ export function CourseJourneyView() {
     () => [
       {
         id: "browse-curriculum",
-        label: "Browse Curriculum",
+        label: "Browse curriculum",
         description: `Search all ${totalLessons} lessons by topic`,
         href: CURRICULUM_HREF,
         icon: <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />,
@@ -329,7 +331,7 @@ export function CourseJourneyView() {
       },
       {
         id: "valuation-workbench",
-        label: "Valuation Workbench",
+        label: "Valuation workbench",
         description: "Interactive valuation model",
         href: VALUE_HREF,
         icon: <Calculator className="h-3.5 w-3.5" aria-hidden="true" />,
@@ -643,6 +645,53 @@ export function CourseJourneyView() {
             </p>
           ) : null}
 
+          {contact === "lost" ? (
+            <div
+              data-testid="journey-connection-banner"
+              role="alert"
+              className="lg-glass-card mt-3 flex flex-col gap-3 rounded-[16px] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+            >
+              <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
+                <span
+                  aria-hidden="true"
+                  className="lg-glass-pill flex size-8 shrink-0 items-center justify-center text-[var(--muted)]"
+                >
+                  <WifiOff className="size-4" />
+                </span>
+                <p className="min-w-0 text-[14px] leading-snug text-[var(--ink-2)]">
+                  {progress ? LESSONS.lost : LESSONS.lostNew}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={retry}
+                className="lg-btn-glass inline-flex min-h-[44px] w-fit shrink-0 cursor-pointer items-center gap-1.5 self-start px-4 text-[13.5px] font-medium text-[var(--ink)] sm:self-auto"
+              >
+                <RotateCw aria-hidden="true" className="size-3.5 shrink-0" />
+                <span>{LESSONS.tryAgain}</span>
+              </button>
+            </div>
+          ) : contact === "signedOut" ? (
+            <div
+              data-testid="journey-connection-banner"
+              data-signed-out=""
+              role="alert"
+              className="lg-glass-card mt-3 flex flex-col gap-3 rounded-[16px] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+            >
+              <p className="min-w-0 flex-1 text-[14px] leading-snug text-[var(--ink-2)]">
+                {LESSONS.signedOut}
+              </p>
+              {/* A plain link: a prefetch must never start the sign-in flow early. */}
+              <a
+                href={`/login?returnTo=${encodeURIComponent(JOURNEY_HREF)}`}
+                className="lg-btn-primary inline-flex min-h-[44px] w-fit shrink-0 items-center gap-1.5 self-start px-4 text-[13.5px] font-medium text-white no-underline sm:self-auto"
+              >
+                <LogIn aria-hidden="true" className="size-3.5 shrink-0" />
+                <span>{LESSONS.signIn}</span>
+              </a>
+            </div>
+          ) : null}
+
           {/* Search results OR 7-Course Journey List OR Calm Filtered Empty State */}
           {finding ? (
             <FoundLessons typed={searched} info={info} className="mt-4" />
@@ -752,8 +801,6 @@ export function CourseJourneyView() {
         </footer>
         ) : null}
       </main>
-
-      <LostContact {...view} />
     </div>
   );
 }

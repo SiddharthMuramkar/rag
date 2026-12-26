@@ -164,6 +164,9 @@ describe("AuthNavControl", () => {
 
     // Clicking an extra button item fires onSelect and closes menu
     const unlockItem = within(menu).getByRole("menuitemcheckbox", { name: "Unlock all lessons" });
+    expect(unlockItem.querySelector('[data-state="off"]')).toHaveClass(
+      "bg-[color-mix(in_srgb,var(--ink)_50%,transparent)]",
+    );
     fireEvent.click(unlockItem);
     expect(onRestart).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();

@@ -78,6 +78,7 @@
   /* The range picture stays sticky beside the collapsible input groups, then releases before lower tables. */
   .workbook .value-main {
     display: block;
+    padding-top: 8px;
   }
 
   .workbook-now {
@@ -89,6 +90,19 @@
 
   .workbook :is(.value-picture, .value-words) {
     grid-area: auto;
+  }
+
+  .workbook .value-picture {
+    height: min(420px, calc(100dvh - 88px));
+    min-height: 360px;
+  }
+
+  .workbook .value-picture .scene-head {
+    padding-top: 14px;
+  }
+
+  .workbook .value-picture .scene-say {
+    padding-bottom: 10px;
   }
 
   .workbook-behind-grid {

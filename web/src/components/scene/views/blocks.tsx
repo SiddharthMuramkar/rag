@@ -59,7 +59,7 @@ export function BridgePic({ view, r, w, h }: ViewProps<BridgeView>) {
       return (
         <div key={i} className={c.tone}>
           <div className="sc-side sc-first" data-whole={c.whole} style={box(0, row * i, w * 0.37 - 8, row)}>{c.label}</div>
-          <div className="sc-block" style={{ left: left(a), width: `max(3px, ${long * 63}% - ${long * side}px)`, top: row * (i + 0.16), height: row * 0.68, borderRadius: 7, maskImage: c.whole && cut ? "linear-gradient(270deg,#000 55%,transparent)" : undefined }} />
+          <div className={`sc-block ${c.whole && cut ? "sc-fade" : ""}`} style={{ left: left(a), width: `max(3px, ${long * 63}% - ${long * side}px)`, top: row * (i + 0.16), height: row * 0.68, borderRadius: 7 }} />
           <div className="sc-value" style={{ right: 0, top: row * (i + 0.5) - 8, fontSize: 14.5 }}>{c.said}</div>
         </div>
       );
