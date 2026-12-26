@@ -21,10 +21,18 @@ function GuestPicture({ picture }: { picture: PictureRef }) {
   const other = useOtherStep(picture);
   if (!other) return null;
   return (
-    <div className="pl-guest">
+    <div className="pl-guest lg-glass-card min-w-0 overflow-hidden rounded-[18px] p-2.5 sm:p-3">
       <SceneView scene={other.step.scene} />
-      <small style={{ display: "block", marginTop: 6 }}>
-        {PLAYER.fromPicture} <Link href={lessonHref(picture.session_id)} style={{ textDecoration: "underline", textUnderlineOffset: 3 }}>{other.course ? `${other.course}: ` : ""}{other.step.title}</Link>
+      <small className="mt-2 block px-1 text-[13px] leading-[1.45] text-[var(--muted)]">
+        {PLAYER.fromPicture}{" "}
+        <Link
+          href={lessonHref(picture.session_id)}
+          data-course-content=""
+          className="font-medium text-[var(--blue)] underline underline-offset-[3px] transition-colors hover:text-[var(--ink)] motion-reduce:transition-none"
+        >
+          {other.course ? `${other.course}: ` : ""}
+          {other.step.title}
+        </Link>
       </small>
     </div>
   );
@@ -34,34 +42,99 @@ function GuestPicture({ picture }: { picture: PictureRef }) {
 const inside = (clip: StepClip, own: StepClip | null | undefined): boolean =>
   own != null && clip.video_id === own.video_id && clip.start >= own.start - 5 && clip.end <= own.end + 5;
 
-interface ReplyProps {
+export interface TutorMessageProps {
   turn: ClassroomTurn;
-  last: boolean;
-  own: StepClip | null | undefined;
-  onAsk: (q: string) => void;
-  onClip: (clip: StepClip) => void;
+  last?: boolean;
+  own?: StepClip | null;
+  onAsk?: (q: string) => void;
+  onClip?: (clip: StepClip) => void;
   onLook?: () => void;
 }
 
 /** What they asked, with who's speaking said aloud, because only its place on the page shows that. */
-function Mine({ children }: { children: string }) {
-  return <p className="pl-mine"><span className="sr-only">{PLAYER.youAsked}</span><span>{children}</span></p>;
+export function LearnerBubble({ children }: { children: string }) {
+  return (
+    <p
+      data-testid="learner-message"
+      className="pl-mine lg-glass-tint max-w-[85%] justify-self-end whitespace-pre-wrap break-words rounded-[18px] rounded-br-[6px] px-4 py-2.5 text-[15px] leading-[1.52] text-[var(--ink)] shadow-[var(--glass-inner-glow),var(--glass-shadow-sm)]"
+    >
+      <span className="sr-only">{PLAYER.youAsked}</span>
+      <span data-course-content="">{children}</span>
+    </p>
+  );
 }
 
-function Reply({ turn, last, own, onAsk, onClip, onLook }: ReplyProps) {
+function Reply({ turn, last = false, own, onAsk, onClip, onLook }: TutorMessageProps) {
   const { answer, sources } = turn;
   const clip = turn.clip && !inside(turn.clip, own) ? turn.clip : null;
   const lecture = sources.find((s) => s.source_kind === "lecture") ?? sources[0];
   return (
-    <div className="pl-tutor">
+    <article
+      data-testid="tutor-message"
+      className="pl-tutor lg-glass-card min-w-0 rounded-[18px] p-4 sm:px-5 sm:py-4"
+    >
       <span className="sr-only">{PLAYER.tutorSaid}</span>
-      <Words paragraphs={answer.say} />
-      {last && onLook && answer.moves.length ? <button type="button" className="pl-chip pl-look" onClick={onLook}>{PLAYER.seePicture}</button> : null}
-      {answer.picture ? <GuestPicture picture={answer.picture} /> : null}
-      {clip ? <ClipButton clip={clip} onOpen={() => onClip(clip)} /> : lecture ? <small>{PLAYER.fromLecture}: {lecture.title}</small> : null}
-      {last && answer.next_questions.length ? (
-        <div className="pl-more">{answer.next_questions.map((q) => <button key={q} type="button" onClick={() => onAsk(q)}>{q}</button>)}</div>
+      <div data-course-content="" className="grid min-w-0 gap-2.5">
+        <Words paragraphs={answer.say} />
+      </div>
+      {last && onLook && answer.moves.length ? (
+        <button
+          type="button"
+          onClick={onLook}
+          className="pl-look lg-glass-pill lg-pill lg-glass-tint inline-flex min-h-[44px] min-w-[44px] max-w-full cursor-pointer items-center gap-2 justify-self-start px-4 py-2 text-left text-[14px] font-medium leading-[1.35] text-[var(--blue-deep)] transition-[background,color,box-shadow,transform] duration-150 hover:text-[var(--ink)] active:scale-[0.985] forced-colors:border-[1.5px] forced-colors:border-[ButtonText] motion-reduce:transition-none motion-reduce:active:scale-100"
+        >
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className="shrink-0"
+          >
+            <path d="M8 12.5V3.5M4 7.5 8 3.5l4 4" />
+          </svg>
+          {PLAYER.seePicture}
+        </button>
       ) : null}
+      {answer.picture ? <GuestPicture picture={answer.picture} /> : null}
+      {clip && onClip ? (
+        <div className="max-w-full justify-self-start">
+          <ClipButton clip={clip} onOpen={() => onClip(clip)} />
+        </div>
+      ) : lecture ? (
+        <small className="text-[13px] leading-[1.45] text-[var(--muted)]">
+          {PLAYER.fromLecture}: <span data-course-content="">{lecture.title}</span>
+        </small>
+      ) : null}
+      {last && onAsk && answer.next_questions.length ? (
+        <div className="flex flex-wrap gap-2 pt-1">
+          {answer.next_questions.map((q) => (
+            <button
+              key={q}
+              type="button"
+              data-course-content=""
+              onClick={() => onAsk(q)}
+              className="lg-glass-pill lg-pill inline-flex min-h-[44px] min-w-[44px] max-w-full cursor-pointer items-center px-4 py-2 text-left text-[14.5px] font-medium leading-[1.35] text-[var(--ink)] transition-[background,color,box-shadow,transform] duration-150 hover:[background:var(--glass-bg-hover)] hover:text-[var(--blue-deep)] hover:shadow-[var(--glass-inner-glow),var(--glass-shadow-md)] active:scale-[0.985] [unicode-bidi:plaintext] forced-colors:border-[1.5px] forced-colors:border-[ButtonText] motion-reduce:transition-none motion-reduce:active:scale-100"
+            >
+              {q}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </article>
+  );
+}
+
+/** One completed learner-tutor exchange styled in Liquid Glass. */
+export function TutorMessage({ turn, last = false, own, onAsk, onClip, onLook }: TutorMessageProps) {
+  return (
+    <div className="grid min-w-0 gap-3">
+      {turn.question.trim() ? <LearnerBubble>{turn.question}</LearnerBubble> : null}
+      <Reply turn={turn} last={last} own={own} onAsk={onAsk} onClip={onClip} onLook={onLook} />
     </div>
   );
 }
@@ -101,26 +174,62 @@ export function Thread({ room, step, own, onClip, onLook, onSay }: ThreadProps) 
   useEffect(() => { if (status) onSay(status); }, [onSay, status]);
   if (!count && !asking && !trouble) return null;
   return (
-    <section className="pl-thread" aria-label={PLAYER.talk}>
+    <section className="pl-thread min-w-0" aria-label={PLAYER.talk}>
       {turns.map((t, i) => (
-        <div key={t.turn_id} style={{ display: "grid", gap: 12 }}>
-          <Mine>{t.question}</Mine>
-          <Reply turn={t} last={i === count - 1 && !asking} own={own} onAsk={(q) => room.ask("ask", q)} onClip={onClip} onLook={onLook} />
-        </div>
+        <TutorMessage
+          key={t.turn_id}
+          turn={t}
+          last={i === count - 1 && !asking}
+          own={own}
+          onAsk={(q) => room.ask("ask", q)}
+          onClip={onClip}
+          onLook={onLook}
+        />
       ))}
       {asking ? (
-        <div style={{ display: "grid", gap: 12 }}>
-          <Mine>{asking.question}</Mine>
-          <div className="pl-tutor">
-            {asking.say.length ? <Words paragraphs={asking.say} /> : <span className="pl-wait"><i aria-hidden="true" />{asking.status}</span>}
-          </div>
+        <div className="grid min-w-0 gap-3" data-testid="pending-turn">
+          <LearnerBubble>{asking.question}</LearnerBubble>
+          <article
+            data-testid={asking.say.length ? "streaming-tutor-message" : undefined}
+            className="pl-tutor lg-glass-card min-w-0 rounded-[18px] p-4 sm:px-5 sm:py-4"
+          >
+            {asking.say.length ? (
+              <div data-course-content="" className="grid min-w-0 gap-2.5">
+                <Words paragraphs={asking.say} />
+              </div>
+            ) : (
+              <span data-testid="tutor-thinking" className="pl-wait text-[14.5px] leading-[1.45] text-[var(--muted)]">
+                <i aria-hidden="true" className="shrink-0 motion-reduce:animate-none" />
+                {asking.status}
+              </span>
+            )}
+          </article>
         </div>
       ) : null}
       {trouble ? (
-        <div style={{ display: "grid", gap: 12 }}>
-          <Mine>{trouble.question}</Mine>
-          <div className="pl-tutor"><p>{trouble.simpler}</p></div>
-          <p className="pl-note" role="alert">{trouble.message}{trouble.again ? <button type="button" onClick={room.retryAsk}>{PLAYER.retry}</button> : null}</p>
+        <div className="grid min-w-0 gap-3">
+          <LearnerBubble>{trouble.question}</LearnerBubble>
+          <article
+            data-testid="tutor-message"
+            className="pl-tutor lg-glass-card min-w-0 rounded-[18px] p-4 sm:px-5 sm:py-4"
+          >
+            <span className="sr-only">{PLAYER.tutorSaid}</span>
+            <p data-course-content="">{trouble.simpler}</p>
+          </article>
+          <p
+            className="pl-note lg-glass-tint rounded-[16px] shadow-[var(--glass-inner-glow),var(--glass-shadow-sm)] [--glass-tint:var(--fin-debt)] [--glass-tint-ink:var(--fin-debt-ink)]"
+            role="alert"
+          >
+            {trouble.message}
+            {trouble.again ? (
+              <>
+                {" "}
+                <button type="button" onClick={room.retryAsk}>
+                  {PLAYER.retry}
+                </button>
+              </>
+            ) : null}
+          </p>
         </div>
       ) : null}
       <div ref={end} />

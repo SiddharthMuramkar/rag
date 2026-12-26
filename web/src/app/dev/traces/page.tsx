@@ -10,11 +10,8 @@ export const metadata: Metadata = {
 
 export default function DevTracesPage() {
   return (
-    <div className="bg-[var(--paper)] text-[var(--ink)]">
-      <SessionTraceViewer />
-      <div className="mx-auto w-full max-w-[1160px] px-5 pb-12">
-        <TelemetryGatesPanel />
-      </div>
-    </div>
+    <SessionTraceViewer>
+      <TelemetryGatesPanel />
+    </SessionTraceViewer>
   );
 }

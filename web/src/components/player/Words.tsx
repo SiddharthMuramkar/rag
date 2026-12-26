@@ -1,6 +1,6 @@
 "use client";
 
-// Paragraphs whose finance words can be tapped for a one-line meaning.
+// Paragraphs whose finance words can be tapped for a one-line Liquid Glass meaning popover.
 
 import Link from "next/link";
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -26,11 +26,55 @@ function Tappable({ text, word }: { text: string; word: TaughtWord }) {
   };
   return (
     <>
-      <button ref={button} type="button" className="pl-word" popoverTarget={id}>{text}</button>
-      <span ref={card} id={id} popover="auto" className="pl-meaning" onToggle={(e) => { if (e.newState === "open") place(); }}>
-        <strong>{word.term}</strong>
-        <span>{word.say}</span>
-        <Link href={`${lessonHref(`session.${word.slug}`)}?step=${word.step}`}>{PLAYER.seeWord}</Link>
+      <button
+        ref={button}
+        type="button"
+        className="pl-word inline cursor-pointer rounded-[4px] font-inherit text-inherit underline decoration-dotted decoration-[1.5px] decoration-[color-mix(in_srgb,var(--blue)_70%,transparent)] underline-offset-[4px] transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--blue)_10%,transparent)] hover:text-[var(--blue-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] motion-reduce:transition-none"
+        popoverTarget={id}
+      >
+        {text}
+      </button>
+      <span
+        ref={card}
+        id={id}
+        popover="auto"
+        className="pl-meaning lg-glass-popover fixed inset-auto m-0 w-[min(300px,calc(100vw-24px))] overflow-hidden rounded-[16px] border-0 p-4 text-[var(--ink)] [&:popover-open]:grid [&:popover-open]:gap-1.5"
+        onToggle={(e) => {
+          if (e.newState === "open") place();
+        }}
+      >
+        <strong
+          data-course-content=""
+          className="block font-display text-[17px] font-semibold leading-[1.28] tracking-[-0.02em] text-[var(--ink)] first-letter:uppercase"
+        >
+          {word.term}
+        </strong>
+        <span
+          data-course-content=""
+          className="block text-[14.5px] font-normal leading-[1.55] text-[var(--ink)]"
+        >
+          {word.say}
+        </span>
+        <span className="mt-1.5 block border-t pt-1 lg-glass-divider">
+          <Link
+            href={`${lessonHref(`session.${word.slug}`)}?step=${word.step}`}
+            className="inline-flex items-center gap-1.5 pt-1.5 pb-0.5 text-[14px] font-medium text-[var(--blue-deep)] underline decoration-[color-mix(in_srgb,var(--blue)_45%,transparent)] underline-offset-[3px] transition-colors hover:text-[var(--blue)] hover:decoration-[var(--blue)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] motion-reduce:transition-none"
+          >
+            <span>{PLAYER.seeWord}</span>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 16 16"
+              className="h-3.5 w-3.5 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M3.5 8h9M8.5 4l4 4-4 4" />
+            </svg>
+          </Link>
+        </span>
       </span>
     </>
   );

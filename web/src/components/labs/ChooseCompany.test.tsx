@@ -30,10 +30,27 @@ describe("choosing a company", () => {
   it("says what they'll find out and how long it takes, suggests one, and has the rest a tap away", () => {
     net.get.mockReturnValue(new Promise(() => {}));
     const { container } = render(<ChooseCompany lab={lab} />);
+    expect(container.querySelector("header.lg-glass-bar")).not.toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: lab.title })).toBeInTheDocument();
     expect(screen.getByText(LABS.intro(lab.minutes, lab.findOut))).toBeInTheDocument();
+    expect(screen.getByText(`${LABS.source} ${LABS.optional}`)).toBeInTheDocument();
+
+    const hero = container.querySelector(".choose-hero");
+    expect(hero).toHaveClass("lg-glass-card");
+
+    const spotlight = screen.getByRole("region", { name: LABS.suggested });
+    expect(spotlight).toHaveClass("lg-glass-card");
+    expect(within(spotlight).getByText(COMPANIES[0].about)).toBeInTheDocument();
     expect(start()).toHaveAttribute("href", labHref(lab.id, COMPANIES[0].ticker));
-    for (const c of COMPANIES.slice(1)) expect(row(c.ticker)).toHaveAttribute("href", labHref(lab.id, c.ticker));
+    expect(start()).toHaveClass("lg-btn-primary");
+
+    for (const c of COMPANIES.slice(1)) {
+      const card = row(c.ticker);
+      expect(card).toHaveAttribute("href", labHref(lab.id, c.ticker));
+      expect(card).toHaveClass("lg-glass-tile");
+      expect(within(card).getByText(c.about)).toBeInTheDocument();
+      expect(card.querySelector(".choose-icon svg")).not.toBeNull();
+    }
     assertNoJargon(container);
   });
 
@@ -41,6 +58,7 @@ describe("choosing a company", () => {
     net.get.mockResolvedValue(view({ company: "COST", decisions: [decided("COST"), decided("MSFT")] }));
     render(<ChooseCompany lab={lab} />);
     await waitFor(() => expect(row("COST")).toHaveTextContent(LABS.done));
+    expect(screen.getByRole("region", { name: LABS.suggestedNext })).toBeInTheDocument();
     expect(row("MSFT")).toHaveTextContent(LABS.done);
     expect(row("NVDA")).not.toHaveTextContent(LABS.done);
     expect(start()).toHaveAttribute("href", labHref(lab.id, "CMG"));
@@ -50,6 +68,16 @@ describe("choosing a company", () => {
     net.get.mockResolvedValue(view({ company: "NVDA" }));
     render(<ChooseCompany lab={lab} />);
     await waitFor(() => expect(start()).toHaveAttribute("href", labHref(lab.id, "NVDA")));
+  });
+
+  it("still highlights the first company with a done mark once all eight have been tried", async () => {
+    net.get.mockResolvedValue(view({ decisions: COMPANIES.map((c) => decided(c.ticker)) }));
+    const { container } = render(<ChooseCompany lab={lab} />);
+    const spotlight = await screen.findByRole("region", { name: LABS.suggestedNext });
+    expect(within(spotlight).getByText(LABS.done)).toBeInTheDocument();
+    expect(start()).toHaveAttribute("href", labHref(lab.id, COMPANIES[0].ticker));
+    for (const c of COMPANIES.slice(1)) expect(row(c.ticker)).toHaveTextContent(LABS.done);
+    assertNoJargon(container);
   });
 
   it("knows what this device saw before the backend answers, but not what someone else did on it", async () => {
@@ -63,8 +91,9 @@ describe("choosing a company", () => {
 
   it("says which lesson comes first when the practice isn't open yet", async () => {
     net.get.mockRejectedValue(new BffError("lesson_locked", 403, { error: "session_locked", session_id: lab.id, missing_prerequisites: [], finish_first: { id: lab.after, title: "Cash flow statements" }, locked_reason: "", message: "" }));
-    render(<ChooseCompany lab={lab} />);
+    const { container } = render(<ChooseCompany lab={lab} />);
     expect(await screen.findByRole("heading", { name: LABS.lockedTitle })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: LABS.others })).toBeNull();
+    assertNoJargon(container);
   });
 });

@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TEST_COPY } from "@/copy/glass/assessment";
+import { BRAND, NAV } from "@/copy/glass/strings";
 import { SHORT_TEST as T } from "@/copy/shortTest";
 import { BffError } from "@/lib/bff";
 import { readSignIn, signedIn } from "@/lib/signIn";
@@ -45,6 +47,45 @@ afterEach(() => {
 });
 
 describe("taking the test", () => {
+  it("renders the Liquid Glass header, question pills, glass card, and choice cards with no answers leaked", async () => {
+    const { container } = render(<ShortTestPage />);
+    await prompt(0);
+
+    const header = screen.getByRole("banner");
+    expect(header).toHaveClass("lg-glass-bar");
+    expect(within(header).getByRole("navigation", { name: NAV.mainLabel })).toBeInTheDocument();
+    expect(within(header).getByRole("link", { name: T.back })).toHaveAttribute("href", `/learn/${LESSON.session_id}`);
+    expect(within(header).getByRole("link", { name: BRAND.homeLabel })).toHaveAttribute("href", "/");
+
+    const title = screen.getByRole("heading", { level: 1 });
+    expect(title).toHaveTextContent(`${TEST_COPY.headingPrefix}When a sale counts, and what it cost`);
+    expect(screen.getByText(T.question(1, questions.length))).toBeInTheDocument();
+    expect(screen.getByText(TEST_COPY.calmLine)).toBeInTheDocument();
+    expect(screen.getByText(`0 of ${questions.length} ${TEST_COPY.answered}`)).toBeInTheDocument();
+
+    const card = container.querySelector(".lg-glass-card");
+    const bar = container.querySelector(".st-bar");
+    expect(card).toBeInTheDocument();
+    expect(bar).toBeInTheDocument();
+    // Keep .st-bar outside .lg-glass-card so backdrop-filter never traps mobile position: fixed.
+    expect(card?.contains(bar)).toBe(false);
+    const navButtons = within(screen.getByRole("navigation", { name: T.dots })).getAllByRole("button");
+    expect(navButtons).toHaveLength(questions.length);
+    expect(navButtons[0]).toHaveAttribute("aria-current", "step");
+
+    expect(answer(0, 1)).toHaveClass("fin-option-card");
+    expect(answer(0, 1)).not.toHaveClass("fin-option-card-selected");
+    expect(button(T.next)).toHaveClass("lg-btn-glass");
+
+    fireEvent.click(answer(0, 1));
+    expect(answer(0, 1)).toHaveClass("fin-option-card-selected");
+    expect(button(T.next)).toHaveClass("lg-btn-primary");
+    expect(screen.getByText(`1 of ${questions.length} ${TEST_COPY.answered}`)).toBeInTheDocument();
+
+    expect(container.textContent ?? "").not.toMatch(/isolated|frozen|post-class|certified|\bStudio\b|\b\d{1,2}:\d{2}\b/i);
+    assertNoJargon(container);
+  });
+
   it("shows one question and saves an answer the moment it's tapped", async () => {
     const { container } = render(<ShortTestPage />);
     await prompt(0);
@@ -235,7 +276,8 @@ describe("when something is in the way", () => {
     net.get.mockRejectedValue(down(status, { error: "test_replaced", session_id: LESSON.session_id }));
     const { container } = render(<ShortTestPage />);
     expect(await screen.findByRole("heading", { name: T.trouble[trouble].title })).toBeInTheDocument();
-    const ways = container.querySelectorAll('.pl-go[data-ready="true"]');
+    expect(container.querySelector(".lg-glass-card")).toBeInTheDocument();
+    const ways = container.querySelectorAll('.lg-btn-primary[data-ready="true"]');
     expect(ways).toHaveLength(1);
     expect(within(container).getByRole(role, { name: main })).toBe(ways[0]);
     assertNoJargon(container);

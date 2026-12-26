@@ -1,39 +1,140 @@
-/* The account button and its menu, the same on every page. The menu has class "pl" itself, because a few pages that
-   show it aren't on the shared look yet. */
-.account { position: relative; display: inline-flex; flex: none; }
-.account-button { position: relative; display: grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 13px; font-weight: 640; line-height: 1; color: var(--ink); background: color-mix(in oklab, var(--ink) 11%, transparent); transition: background .16s; }
-button.account-button { cursor: pointer; }
-/* Small to look at, big enough to press. */
-button.account-button::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; }
-@media (hover: hover) { button.account-button:hover { background: color-mix(in oklab, var(--ink) 19%, transparent); } }
-button.account-button[aria-expanded="true"] { color: var(--canvas); background: var(--ink); }
+/*
+ * Liquid Glass account control, menu, and signed-out notice helpers.
+ * Placed in @layer components so Tailwind utility classes (sizing, radii, spacing)
+ * override cleanly, while ::after provides 44px touch targets without conflicting
+ * with Liquid Glass ::before specular catchlight rims.
+ */
+@layer components {
+  .account {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+  }
 
-.pl.account-menu { position: absolute; right: 0; top: calc(100% + 11px); z-index: 50; width: 276px; max-width: calc(100vw - 20px); padding: 8px; border-radius: 20px; text-align: left; background: var(--pl-card); box-shadow: 0 0 0 1px var(--pl-line), 0 26px 60px -22px rgb(0 0 0 / .42); animation: pl-in .2s var(--ease-out-expo) both; }
-.account-who { padding: 9px 12px 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 1.4; color: var(--muted); }
-.account-who b { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 16px; font-weight: 640; letter-spacing: -.012em; color: var(--ink); }
-.account-light { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 6px; padding: 3px; border-radius: 15px; background: var(--pl-soft); }
-.account-light button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: 12px; font-size: 15px; font-weight: 560; color: var(--ink-2); cursor: pointer; }
-.account-light button:hover { color: var(--ink); }
-.account-light [aria-checked="true"] { color: var(--ink); background: var(--pl-card); box-shadow: 0 0 0 1px var(--pl-line), 0 3px 9px -4px rgb(0 0 0 / .3); }
-html.dark .account-light [aria-checked="true"], html[data-theme="dark"] .account-light [aria-checked="true"] { background: color-mix(in oklab, #fff 14%, var(--pl-card)); }
-.account-menu > [data-apart] { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--pl-line); }
+  .account-button {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    line-height: 1;
+  }
 
-.account-line { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 12px; font-size: 15px; line-height: 1.35; text-align: left; color: var(--ink); cursor: pointer; }
-@media (hover: hover) { :is(.account-line:not(:disabled), .account-in):hover { background: color-mix(in oklab, var(--ink) 7%, transparent); } }
-.account-line:disabled { opacity: .5; cursor: default; }
-.account-line[data-tone="danger"] { color: var(--fin-risk-ink); }
-.account-line > span, .account-line > svg { flex: none; color: var(--ink-2); }
-.account-line b { flex: 1; min-width: 0; font-weight: 560; }
-.account-line small { display: block; font-size: 13.5px; font-weight: 420; color: var(--muted); }
+  /* Invisible 44px hit areas around compact 30px/36px circular Liquid Glass orbs. */
+  button.account-button-sm::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+    border-radius: 9999px;
+  }
 
-.account-in { display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 15px; font-weight: 580; white-space: nowrap; color: var(--ink); }
-.account-row { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 44px; font-size: 15px; }
-.account-row > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 580; }
-.account-row .account-line { width: auto; }
+  button.account-button-md::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    border-radius: 9999px;
+  }
 
-/* One line under the header, on whatever page it turns out that someone is signed out. Nothing on the page moves. */
-.pl.signed-out { position: fixed; inset: 66px 12px auto; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; width: fit-content; max-width: 660px; margin-inline: auto; padding: 9px 10px 9px 18px; border-radius: 22px; font-size: 15px; line-height: 1.4; background: var(--pl-card); box-shadow: 0 0 0 1px var(--pl-line), 0 24px 54px -20px rgb(0 0 0 / .5); animation: pl-in .2s var(--ease-out-expo) both; }
-.signed-out p { flex: 1 1 260px; padding-block: 5px; }
-.signed-out .pl-go { min-height: 44px; margin: 0; }
-/* A page that has nothing else to show says it itself, and once is enough. */
-body:has([data-signed-out]) .signed-out { display: none; }
+  .account-tap-round::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border-radius: 9999px;
+  }
+
+  .account-tap-pill::after {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
+    border-radius: 9999px;
+  }
+
+  .account-menu {
+    text-align: left;
+  }
+
+  /* Circular Liquid Glass light/dark orb in public headers (zero-flash pre-hydration icon swap). */
+  .account-light-orb {
+    position: relative;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 9999px;
+  }
+
+  .account-light-orb::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    border-radius: 9999px;
+  }
+
+  .account-light-orb svg:last-child,
+  html.dark .account-light-orb svg:first-child,
+  html[data-theme="dark"] .account-light-orb svg:first-child {
+    display: none;
+  }
+
+  html.dark .account-light-orb svg:last-child,
+  html[data-theme="dark"] .account-light-orb svg:last-child {
+    display: block;
+  }
+
+  @media (max-width: 359px) {
+    .account-light-orb {
+      display: none;
+    }
+  }
+}
+
+/* One frosted line under the header when a request discovers the learner is signed out. */
+.pl.signed-out {
+  position: fixed;
+  inset: 66px 12px auto;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  width: fit-content;
+  max-width: 660px;
+  margin-inline: auto;
+  padding: 9px 10px 9px 18px;
+  border-radius: 22px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--glass-bg-elevated, var(--raised));
+  -webkit-backdrop-filter: blur(var(--glass-blur-popover, 28px)) saturate(var(--glass-saturate-thick, 1.9))
+    brightness(var(--glass-brightness, 1.01));
+  backdrop-filter: blur(var(--glass-blur-popover, 28px)) saturate(var(--glass-saturate-thick, 1.9))
+    brightness(var(--glass-brightness, 1.01));
+  box-shadow: var(--glass-inner-glow, 0 0 0 1px var(--line)), var(--glass-shadow-lg, 0 24px 54px -20px rgb(0 0 0 / 0.5));
+  animation: pl-in 0.2s var(--ease-out-expo) both;
+}
+
+.signed-out p {
+  flex: 1 1 260px;
+  padding-block: 5px;
+}
+
+.signed-out .pl-go {
+  min-height: 44px;
+  margin: 0;
+}
+
+/* A page that already shows its own signed-out state suppresses the floating notice. */
+body:has([data-signed-out]) .signed-out {
+  display: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .pl.signed-out {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--glass-fallback-surface, var(--raised));
+    box-shadow: 0 0 0 1px var(--line-strong, var(--line)), var(--shadow-soft, 0 24px 54px -20px rgb(0 0 0 / 0.3));
+  }
+}

@@ -240,3 +240,115 @@ describe("valuing a business of their own", () => {
     expect(document.querySelector("[aria-busy='true']")).toBeInTheDocument();
   });
 });
+
+describe("Liquid Glass Valuation Workbench shell", () => {
+  it("renders LearnerHeader active on Value, glass header band, segmented toggle, and step pills", () => {
+    const { container } = open();
+    const header = screen.getByRole("banner");
+    const valueNav = within(header).getByRole("link", { name: "Value" });
+    expect(valueNav).toHaveAttribute("href", "/value");
+    expect(valueNav).toHaveAttribute("aria-current", "page");
+
+    const headerBand = container.querySelector(".value-header");
+    expect(headerBand).toHaveClass("lg-glass-card");
+    expect(within(headerBand as HTMLElement).getByText("Valuation Workbench")).toHaveClass("lg-glass-pill");
+
+    const segmented = container.querySelector("fieldset.who");
+    expect(segmented).toHaveClass("lg-glass-segment");
+    const clinicRadio = screen.getByRole("radio", { name: VALUE.clinic });
+    const ownRadio = screen.getByRole("radio", { name: VALUE.mine });
+    expect(clinicRadio.closest("label")).toHaveClass("lg-glass-segment-active");
+    expect(ownRadio.closest("label")).not.toHaveClass("lg-glass-segment-active");
+
+    fireEvent.click(ownRadio);
+    expect(ownRadio.closest("label")).toHaveClass("lg-glass-segment-active");
+    expect(clinicRadio.closest("label")).not.toHaveClass("lg-glass-segment-active");
+
+    fireEvent.click(clinicRadio);
+    const stepNav = screen.getByRole("navigation", { name: VALUE.steps });
+    const stepButtons = within(stepNav).getAllByRole("button");
+    expect(stepButtons).toHaveLength(4);
+    expect(stepButtons[0]).toHaveClass("lg-btn-primary");
+    expect(stepButtons[0]).toHaveAttribute("aria-current", "step");
+    expect(stepButtons[1]).toHaveClass("lg-btn-glass");
+
+    fireEvent.click(stepButtons[2]);
+    expect(stepButtons[0]).toHaveAttribute("data-done", "true");
+    expect(stepButtons[1]).toHaveAttribute("data-done", "true");
+    expect(stepButtons[2]).toHaveClass("lg-btn-primary");
+    expect(stepButtons[2]).toHaveAttribute("aria-current", "step");
+  });
+
+  it("renders two-pane Liquid Glass layout, docked .value-bar, and Full workbook glass card", () => {
+    const { container } = open("?step=4");
+    const picturePane = container.querySelector(".value-picture");
+    expect(picturePane).toHaveClass("lg-glass-pane");
+    expect(picturePane?.querySelector("figure.scene")).toBeInTheDocument();
+
+    const panel = container.querySelector(".value-panel");
+    expect(panel).toHaveClass("lg-glass-card");
+    expect(panel?.querySelector(".value-callout")).toHaveClass("lg-glass-tile");
+
+    const bar = container.querySelector(".value-bar");
+    expect(bar).toBeInTheDocument();
+    const backBtn = within(bar as HTMLElement).getByRole("button", { name: VALUE.back });
+    const tryMineBtn = within(bar as HTMLElement).getByRole("button", { name: VALUE.tryMine });
+    expect(backBtn).toHaveClass("lg-btn-glass");
+    expect(tryMineBtn).toHaveClass("lg-btn-primary");
+    expect(tryMineBtn).toHaveAttribute("data-ready", "true");
+
+    const further = container.querySelector(".value-further");
+    expect(further).toHaveClass("lg-glass-card");
+    const fullLink = within(further as HTMLElement).getByRole("link", { name: VALUE.fullLink });
+    expect(fullLink).toHaveAttribute("href", "/value/full");
+    expect(fullLink).toHaveClass("lg-btn-glass");
+    expect(within(further as HTMLElement).getByText("Full workbook")).toHaveClass("lg-glass-pill");
+
+    // Zero Studio copy, zero /dev or /map links, zero banned jargon.
+    expect(container.textContent).not.toMatch(/\bstudio\b/i);
+    for (const anchor of container.querySelectorAll("a[href]")) {
+      const href = anchor.getAttribute("href") ?? "";
+      expect(href).not.toMatch(/^\/dev(\/|$)/);
+      expect(href).not.toMatch(/^\/map(\/|$)/);
+    }
+    assertNoJargon(container);
+  });
+
+  it("focuses the primary .value-bar action on desktop after the final answer in a step", () => {
+    open("?own=1");
+    pickCountry("elsewhere");
+    press(VALUE.next);
+    for (const typed of ["80k", "52,000", "2000", "25", "3,000", "0"]) answer(typed);
+
+    const onward = screen.getByRole("button", { name: VALUE.onward });
+    expect(onward.closest(".value-bar")).toBeInTheDocument();
+    expect(onward).toHaveFocus();
+  });
+
+  it("shows the primary Save button in .value-bar on step 4 for a completed own business", () => {
+    window.localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        ...OWN_VALUATION_INPUTS,
+        revenue: 600,
+        operatingExpenses: 428,
+        depreciation: 12,
+        taxRate: 25,
+        capex: 32,
+        workingCapitalChange: 10,
+        debt: 200,
+        costOfDebt: 6,
+        beta: 1.6,
+        excessCash: 60,
+        answered: ["place", "sales", "costs", "wear", "tax", "equipment", "tied", "growth", "margin", "owes", "interest", "swing", "forever", "spare"],
+      }),
+    );
+    const { container } = open("?own=4");
+    const bar = container.querySelector(".value-bar");
+    expect(bar).toBeInTheDocument();
+    const saveBtn = within(bar as HTMLElement).getByRole("button", { name: VALUE.save });
+    expect(saveBtn).toHaveClass("lg-btn-primary");
+    expect(saveBtn).toHaveAttribute("data-ready", "true");
+    assertNoJargon(container);
+  });
+});

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
 import bannedJargon from "./bannedJargon.json";
+import * as glassAssessment from "./glass/assessment";
+import * as glassLabels from "./glass/labels";
+import * as glassLanding from "./glass/landing";
+import * as glassLesson from "./glass/lesson";
+import * as glassLessons from "./glass/lessons";
+import * as glassProgress from "./glass/progress";
+import * as glassStrings from "./glass/strings";
 import {
   CHROME_TIERS,
   COURSE_CONTENT_TIERS,
@@ -202,5 +209,147 @@ describe("hits", () => {
     expect(formatJargonHit(hit, "<button>")).toBe(
       '[chrome:session] "session" in <button>: "Next session"',
     );
+  });
+});
+
+describe("copy/glass/ zero-jargon audit", () => {
+  const GLASS_MODULES = {
+    landing: glassLanding,
+    lessons: glassLessons,
+    lesson: glassLesson,
+    progress: glassProgress,
+    assessment: glassAssessment,
+    labels: glassLabels,
+    strings: glassStrings,
+  } as const;
+
+  const SAMPLE_ARGS: Readonly<Record<string, readonly (readonly unknown[])[]>> = {
+    "landing.HERO.browseCta": [[163]],
+    "landing.HERO.scopeParts": [[{ tracks: 7, lessons: 163, tests: 163 }]],
+    "landing.HERO.scope": [[{ tracks: 7, lessons: 163, tests: 163 }]],
+    "landing.COURSE.intro": [[7, 163]],
+    "landing.COURSE.exploreAll": [[163]],
+    "landing.COURSE.viewClass": [[1], [24]],
+    "landing.COURSE.counts": [
+      [1, 0],
+      [1, 1],
+      [24, 24],
+    ],
+    "landing.faqItems": [[{ tracks: 7, lessons: 163, tests: 163 }]],
+    "lessons.classDescription": [["track.1_accounting"], ["track.unknown"]],
+    "lessons.lessonsDone": [
+      [1, 1],
+      [4, 12],
+    ],
+    "lessons.opensAfter": [["Income Statements"]],
+    "lesson.VISUAL_HISTORY.toggleLabel": [[3]],
+    "lesson.nextLessonLabel": [["Balance Sheets"]],
+    "lesson.lockedAfter": [["Income Statements"]],
+    "progress.classLabel": [[3]],
+    "progress.lessonsDone": [
+      [1, 1],
+      [4, 12],
+    ],
+    "progress.bestScore": [["80%"]],
+    "progress.lastScore": [["65%"]],
+    "progress.scoreOf": [
+      [7, 10],
+      [7, null],
+    ],
+    "progress.triesLabel": [[1], [2]],
+    "progress.revisionsLabel": [[0], [1], [2]],
+    "assessment.questionOf": [[2, 5]],
+    "assessment.questionNavLabel": [
+      [2, true, false],
+      [3, false, true],
+    ],
+    "assessment.unitPlaceholder": [["%"], [null]],
+    "assessment.classLabUnlockBadge": [[4]],
+    "assessment.classLabUnlockNote": [[4]],
+    "labels.masteryLabel": [["unseen"], ["introduced"], ["working"], ["solid"]],
+    "labels.lessonStatusLabel": [["done"], ["next"], ["locked"]],
+    "labels.lessonStatusOf": [
+      [{ completed: true, unlocked: true }],
+      [{ completed: false, unlocked: true }],
+      [{ completed: false, unlocked: false }],
+    ],
+    "labels.testOutcomeLabel": [[true], [false]],
+    "strings.stepOf": [[2, 3]],
+  };
+
+  function collectStrings(
+    value: unknown,
+    path: string,
+    out: Array<{ path: string; text: string }>,
+    missingFns: string[],
+  ): void {
+    if (typeof value === "string") {
+      out.push({ path, text: value });
+      return;
+    }
+    if (typeof value === "function") {
+      const argSets = SAMPLE_ARGS[path];
+      if (!argSets) {
+        missingFns.push(path);
+        return;
+      }
+      argSets.forEach((args, index) => {
+        const result = (value as (...a: unknown[]) => unknown)(...args);
+        collectStrings(result, `${path}(#${index})`, out, missingFns);
+      });
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach((item, index) => collectStrings(item, `${path}[${index}]`, out, missingFns));
+      return;
+    }
+    if (value !== null && typeof value === "object") {
+      for (const [key, nested] of Object.entries(value)) {
+        collectStrings(nested, `${path}.${key}`, out, missingFns);
+      }
+    }
+  }
+
+  it("audits every exported string and function output across web/src/copy/glass/*", () => {
+    const collected: Array<{ path: string; text: string }> = [];
+    const missingFns: string[] = [];
+
+    for (const [moduleName, mod] of Object.entries(GLASS_MODULES)) {
+      collectStrings(mod, moduleName, collected, missingFns);
+    }
+
+    expect(missingFns, `Add SAMPLE_ARGS for: ${missingFns.join(", ")}`).toEqual([]);
+    expect(collected.length).toBeGreaterThan(150);
+
+    for (const { path, text } of collected) {
+      const hits = findJargon(text, CHROME_TIERS);
+      expect(
+        hits.map((hit) => formatJargonHit(hit, path)),
+        `${path}: ${text}`,
+      ).toEqual([]);
+      expect(/\bStudio\b/.test(text), `capitalized Studio in ${path}: ${text}`).toBe(false);
+      expect(/\b(136|681)\b/.test(text), `stale count in ${path}: ${text}`).toBe(false);
+      expect(/\/map\b|concept map/i.test(text), `map reference in ${path}: ${text}`).toBe(false);
+      expect(
+        /\b(streaks?|badges?|leaderboards?|countdown)\b/i.test(text),
+        `anti-requirement term in ${path}: ${text}`,
+      ).toBe(false);
+    }
+  });
+
+  it("preserves restored iconic copy, true curriculum counts, and omits Concept Map nav", () => {
+    expect(glassLanding.HERO.title).toBe("Understand money, business, and value.");
+    expect(glassLessons.LESSONS_PAGE.heroHeading).toBe("Your course journey");
+    expect(glassLessons.JOURNEY_COPY.heading).toBe("Your course journey");
+    expect(glassProgress.PROGRESS_COPY.title).toBe("Your progress");
+    expect(glassProgress.PROGRESS_COPY.classesHeading).toBe("Your courses");
+    expect("map" in glassStrings.NAV).toBe(false);
+
+    expect(glassLanding.HERO.fullScope).toContain("7 courses");
+    expect(glassLanding.HERO.fullScope).toContain("163 lessons of 3 steps");
+    expect(glassLanding.HERO.fullScope).toContain("489 pictures of 16 kinds");
+    expect(glassLanding.HERO.fullScope).toContain("163 short tests");
+    expect(glassLanding.HERO.fullScope).toContain("815 questions");
+    expect(glassLanding.HERO.fullScope).toContain("271");
   });
 });

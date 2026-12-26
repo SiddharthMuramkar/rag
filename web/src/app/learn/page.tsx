@@ -1,15 +1,21 @@
 import type { Metadata } from "next";
-import { LessonsPage } from "@/components/lessons/LessonsPage";
-import { LESSONS } from "@/copy/lessons";
+import { Suspense } from "react";
+import { CourseJourneyView } from "@/components/studio/CourseJourneyView";
+import { LESSONS_PAGE } from "@/copy/glass/lessons";
+import { JourneyLoadingSkeleton } from "./JourneyLoadingSkeleton";
 
 export const metadata: Metadata = {
-  title: LESSONS.metaTitle,
-  description: LESSONS.metaDescription,
+  title: LESSONS_PAGE.metaTitle,
+  description: LESSONS_PAGE.metaDescription,
   robots: { index: false, follow: false },
 };
 
-// Everything here is known when the site is built, so the whole course list is on screen at once. What this learner has
-// done is filled in by the browser.
+// Static shell wrapped in Suspense; the 7-course journey hydrates in the browser
+// through the signed BFF without reading cookies or request data at build time.
 export default function LearnPage() {
-  return <LessonsPage />;
+  return (
+    <Suspense fallback={<JourneyLoadingSkeleton />}>
+      <CourseJourneyView />
+    </Suspense>
+  );
 }

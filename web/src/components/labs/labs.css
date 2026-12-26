@@ -1,53 +1,425 @@
-/* The two practice pages: choosing a company, and deciding at the end. The pages in between look like a lesson
-   (player.css), and shared pieces are in look.css. */
+/* The two practice pages: choosing a company (Liquid Glass), and deciding at the end.
+   The pages in between look like a lesson (player.css), and shared pieces are in look.css. */
 
-/* Choosing: what it's about and our suggestion on one side, the other companies on the other. */
-.choose { min-height: 100dvh; }
-.choose-main { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 44px 72px; align-items: start; max-width: 1080px; margin: 0 auto; padding: 66px 30px 100px; outline: none; }
-.choose .pl-title { font-size: 38px; line-height: 1.1; }
-.choose-first { margin-top: 32px; }
-.choose-first > .pl-eyebrow { margin-bottom: 12px; }
-.choose-company { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 2px 15px; align-items: center; }
-.choose-icon { display: grid; place-items: center; grid-row: span 2; width: 48px; height: 48px; border-radius: 15px; color: var(--pl-link); background: color-mix(in oklab, var(--pl-blue) 11%, transparent); }
-.choose-company b { display: flex; justify-content: space-between; gap: 12px; font-size: 18.5px; font-weight: 640; line-height: 1.25; letter-spacing: -0.014em; }
-.choose-company small { font-size: 15.5px; line-height: 1.4; color: var(--pl-body); text-wrap: pretty; }
-.choose-company em { display: inline-flex; align-items: center; gap: 5px; font-style: normal; font-size: 14.5px; font-weight: 560; letter-spacing: 0; color: var(--pl-green); }
-.choose-first .pl-go { margin: 20px 0 0; min-height: 54px; padding: 0 27px; font-size: 17px; }
-.choose-notes { max-width: 40ch; margin-top: 26px; font-size: 14.5px; line-height: 1.5; color: var(--muted); text-wrap: pretty; }
-.choose-others h2 { font-size: 18.5px; font-weight: 640; line-height: 1.3; letter-spacing: -0.014em; }
-.choose-others ul { margin-top: 8px; }
-.choose-others a { margin: 0 -14px; padding: 13px 14px; border-radius: 17px; transition: background .14s; }
-@media (hover: hover) { .choose-others a:hover { background: color-mix(in oklab, var(--pl-blue) 8%, var(--pl-soft)); } }
-.choose-others a:active { background: color-mix(in oklab, var(--pl-blue) 17%, var(--pl-soft)); }
+/* Choosing: Liquid Glass intro hero, spotlight card for our suggestion, and 7-company glass card grid. */
+.pl.choose {
+  min-height: 100dvh;
+  background:
+    radial-gradient(620px 320px at 14% 0%, color-mix(in srgb, var(--blue) 7%, transparent), transparent 72%),
+    radial-gradient(560px 300px at 88% 6%, color-mix(in srgb, var(--fin-cash) 5.5%, transparent), transparent 74%),
+    var(--canvas);
+}
+
+@layer components {
+  .choose-main {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 34px 24px 96px;
+    outline: none;
+  }
+
+  .choose-hero {
+    overflow: hidden;
+    border-radius: 22px;
+    padding: 26px 28px 24px;
+  }
+
+  .choose-glow,
+  .choose-spotlight-glow {
+    position: absolute;
+    pointer-events: none;
+    border-radius: 9999px;
+  }
+
+  .choose-glow {
+    top: -88px;
+    right: -72px;
+    width: 280px;
+    height: 280px;
+    opacity: 0.42;
+    filter: blur(48px);
+    background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--blue) 22%, transparent) 0%,
+      color-mix(in srgb, var(--fin-cash) 12%, transparent) 55%,
+      transparent 76%
+    );
+  }
+
+  .choose-spotlight-glow {
+    top: -72px;
+    right: -56px;
+    width: 240px;
+    height: 240px;
+    opacity: 0.45;
+    filter: blur(44px);
+    background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--blue) 26%, transparent) 0%,
+      color-mix(in srgb, var(--fin-cash) 12%, transparent) 58%,
+      transparent 76%
+    );
+  }
+
+  .choose-kind {
+    position: relative;
+    margin-bottom: 14px;
+  }
+
+  .choose-title {
+    position: relative;
+    font-size: 34px;
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.028em;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+
+  .choose-intro {
+    position: relative;
+    max-width: 60ch;
+    margin-top: 10px;
+    font-size: 16.5px;
+    line-height: 1.55;
+    letter-spacing: -0.008em;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+
+  .choose-notes {
+    position: relative;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--glass-divider-color);
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+
+  /* Spotlight card for the suggested company */
+  .choose-first {
+    overflow: hidden;
+    border-radius: 22px;
+    padding: 22px 26px 24px;
+    box-shadow:
+      var(--glass-inner-glow),
+      var(--glass-shadow-md),
+      0 0 0 1px color-mix(in srgb, var(--blue) 24%, transparent);
+  }
+
+  .choose-eyebrow {
+    position: relative;
+    margin-bottom: 14px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    color: var(--blue-deep);
+  }
+
+  .choose-spotlight-body {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px 28px;
+  }
+
+  .choose-company {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr);
+    gap: 14px;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .choose-company-featured {
+    flex: 1;
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .choose-icon {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    color: var(--blue-deep);
+    background: color-mix(in srgb, var(--blue) 10%, var(--paper));
+    border: 1px solid color-mix(in srgb, var(--blue) 18%, var(--glass-tile-border));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85);
+  }
+
+  html.dark .choose-icon,
+  html[data-theme="dark"] .choose-icon {
+    color: var(--blue);
+    background: color-mix(in srgb, var(--blue) 16%, var(--raised));
+    border-color: color-mix(in srgb, var(--blue) 28%, var(--glass-tile-border));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+  }
+
+  .choose-icon-featured {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+  }
+
+  .choose-body {
+    display: block;
+    min-width: 0;
+  }
+
+  .choose-head-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+  }
+
+  .choose-name {
+    font-size: 17px;
+    font-weight: 640;
+    line-height: 1.25;
+    letter-spacing: -0.014em;
+    color: var(--ink);
+  }
+
+  .choose-company-featured .choose-name {
+    font-size: 20px;
+    line-height: 1.2;
+  }
+
+  .choose-ticker {
+    display: inline-flex;
+    align-items: center;
+    padding: 1.5px 7px;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0.02em;
+    color: var(--ink-2);
+    background: var(--glass-segment-bg);
+    border: 1px solid var(--glass-segment-border);
+  }
+
+  .choose-done {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    padding: 2px 9px 2px 7px;
+    border-radius: 9999px;
+    font-style: normal;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0;
+    color: var(--fin-cash-ink);
+    background: var(--fin-cash-bg);
+    border: 1px solid var(--fin-cash-border);
+  }
+
+  .choose-about {
+    display: block;
+    margin-top: 4px;
+    font-size: 14.5px;
+    line-height: 1.45;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+
+  .choose-company-featured .choose-about {
+    font-size: 15.5px;
+  }
+
+  .choose-start {
+    flex-shrink: 0;
+    min-height: 48px;
+    padding: 0 24px;
+    gap: 8px;
+    font-size: 15.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .choose-arrow,
+  .choose-chevron {
+    flex-shrink: 0;
+    transition: transform 180ms var(--ease-spring), color 180ms var(--ease-spring);
+  }
+
+  /* Seven-company glass card grid */
+  .choose-others {
+    margin-top: 8px;
+  }
+
+  .choose-others-heading {
+    margin-bottom: 14px;
+    font-size: 19px;
+    font-weight: 640;
+    line-height: 1.25;
+    letter-spacing: -0.018em;
+    color: var(--ink);
+  }
+
+  .choose-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .choose-card {
+    grid-template-columns: 46px minmax(0, 1fr) auto;
+    height: 100%;
+    min-height: 92px;
+    padding: 16px 16px 16px 18px;
+    border-radius: 18px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .choose-chevron {
+    color: var(--muted);
+  }
+
+  @media (hover: hover) {
+    .choose-start:hover .choose-arrow {
+      transform: translateX(2px);
+    }
+
+    .choose-card:hover {
+      border-color: color-mix(in srgb, var(--blue) 36%, var(--glass-tile-border));
+      box-shadow: var(--glass-shadow-sm);
+    }
+
+    .choose-card:hover .choose-chevron {
+      color: var(--blue);
+      transform: translateX(2px);
+    }
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .choose-card:hover:not(:active) {
+      transform: translateY(-1px);
+    }
+  }
+
+  @media (max-width: 719px) {
+    .choose-main {
+      gap: 18px;
+      padding: 20px 16px 76px;
+    }
+
+    .choose-hero {
+      padding: 20px 18px 18px;
+      border-radius: 20px;
+    }
+
+    .choose-title {
+      font-size: 27px;
+      line-height: 1.12;
+    }
+
+    .choose-intro {
+      font-size: 15.5px;
+    }
+
+    .choose-first {
+      padding: 18px;
+      border-radius: 20px;
+    }
+
+    .choose-spotlight-body {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 18px;
+    }
+
+    .choose-start {
+      width: 100%;
+    }
+
+    .choose-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .choose-card {
+      min-height: 82px;
+      padding: 14px 14px 14px 15px;
+    }
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .pl.choose {
+    background: var(--canvas);
+  }
+
+  .choose-glow,
+  .choose-spotlight-glow {
+    display: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .pl.choose {
+    background: var(--canvas);
+  }
+
+  .choose-glow,
+  .choose-spotlight-glow {
+    display: none;
+  }
+
+  .choose-ticker,
+  .choose-done {
+    border-width: 1.5px;
+  }
+}
+
+@media (forced-colors: active) {
+  .choose-glow,
+  .choose-spotlight-glow {
+    display: none;
+  }
+
+  .choose-icon,
+  .choose-ticker,
+  .choose-done,
+  .choose-card {
+    border: 1.5px solid ButtonText;
+  }
+}
 
 /* The year is in the bar at the top on a big screen, and above the title on a phone, where the bar is short. */
 .practice-year { font-weight: 480; color: var(--ink-2); }
 
-/* Deciding. No answer is right or wrong, so the one they picked is blue. */
-.pl-choice[data-state="mine"] { box-shadow: inset 0 0 0 2px var(--pl-blue); }
-.pl-choice[data-state="mine"] b { color: var(--pl-link); }
+/* Deciding. No answer is right or wrong, so the one they picked uses equity accent. */
+@layer base {
+  .pl-choice:not(.fin-option-card)[data-state="mine"] {
+    box-shadow: inset 0 0 0 2px var(--fin-equity);
+  }
+
+  .pl-choice:not(.fin-option-card)[data-state="mine"] b {
+    color: var(--fin-equity-ink);
+  }
+}
+
 .own-words { display: grid; margin-top: 9px; }
 .own-words .pl-mine { margin-block: 9px 18px; }
 .own-words .pl-thread { margin-block: 9px 18px; }
 .own-words .pl-thread .pl-mine { margin-block: 0; }
-.decide-end { margin-top: 26px; padding-top: 6px; border-top: 1px solid var(--pl-line); }
-.decide-report { margin-top: 12px; font-size: 15px; line-height: 1.5; color: var(--muted); }
-.decide-report a { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; text-decoration: underline 1.5px var(--pl-line); text-underline-offset: 4px; }
-.decide-report a:hover { color: var(--pl-link); text-decoration-color: currentColor; }
-.decide-report summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; border-radius: 10px; font-size: 16.5px; font-weight: 560; color: var(--ink); cursor: pointer; list-style: none; }
-.decide-report summary::-webkit-details-marker { display: none; }
-.decide-report summary svg { flex: none; color: var(--muted); transition: transform .24s var(--ease-out-expo); }
-.decide-report details[open] > summary svg { transform: rotate(45deg); }
-.decide-report dl { display: grid; gap: 14px; margin: 14px 0 8px; }
-.decide-report dt { font-size: 16px; font-weight: 620; color: var(--ink); }
-.decide-report dd { font-size: 16px; color: var(--pl-body); text-wrap: pretty; }
 
 @media (max-width: 899px) {
-  .choose-main { grid-template-columns: minmax(0, 1fr); gap: 40px; padding: 24px 18px 80px; }
-  .choose .pl-title { font-size: 29px; line-height: 1.12; }
-  .choose-first { margin-top: 26px; }
-  .choose-first .pl-go { width: 100%; }
-  .choose-notes { max-width: none; margin-top: 18px; }
   .practice-year { display: none; }
   /* No row of actions at the bottom of this page, so no room kept for one. */
   .pl-room[data-step="decide"] .pl-main { padding-bottom: 56px; }

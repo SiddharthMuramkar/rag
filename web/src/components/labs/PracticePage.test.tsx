@@ -3,9 +3,11 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LABS } from "@/copy/labs";
 import { PLAYER } from "@/copy/player";
+import { PROGRESS } from "@/copy/progress";
 import type { DecisionUpdate, LabView, Practice } from "@/generated/labs";
 import { BffError } from "@/lib/bff";
 import { keepPractice, NOTHING_YET, readPractice } from "@/lib/practiceMemory";
+import { assertNoJargon } from "@/test/assertNoJargon";
 import { takeTime } from "@/test/takeTime";
 import { PracticePage } from "./PracticePage";
 
@@ -243,8 +245,96 @@ describe("coming back to a practice", () => {
 
   it("says which lesson comes first when it isn't open yet", async () => {
     net.get.mockRejectedValue(new BffError("lesson_locked", 403, { error: "session_locked", session_id: "lab.1_1", missing_prerequisites: [], finish_first: { id: "session.1_04a_cashflow_statements_illustrations", title: "Cash flow statements" }, locked_reason: "", message: "" }));
-    show();
+    const { container } = show();
     expect(await screen.findByRole("heading", { name: LABS.lockedTitle })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: PLAYER.goThere })).toHaveAttribute("href", "/learn/session.1_04a_cashflow_statements_illustrations");
+    assertNoJargon(container);
+  });
+});
+
+describe("Liquid Glass practice framing and decision surfaces", () => {
+  it("renders year badges and interactive Liquid Glass step pills on practice steps", () => {
+    const { container } = show();
+    const headerYear = screen.getByTestId("practice-header-year");
+    expect(headerYear).toHaveClass("practice-year", "fin-pill-glass");
+    expect(headerYear).toHaveTextContent(cash.year);
+
+    const yearBadge = screen.getByTestId("practice-year-badge");
+    expect(yearBadge).toHaveClass("fin-pill-glass");
+    expect(yearBadge).toHaveTextContent(cash.ticker);
+    expect(yearBadge).toHaveTextContent(cash.year);
+
+    const pills = screen.getByTestId("practice-step-pills");
+    expect(pills).toHaveClass("lg-glass-segment");
+    const stepButtons = within(pills).getAllByRole("button");
+    expect(stepButtons).toHaveLength(4);
+    expect(stepButtons[0]).toHaveClass("lg-glass-segment-active");
+    expect(stepButtons[0]).toHaveAttribute("aria-current", "step");
+
+    fireEvent.click(stepButtons[3]);
+    expect(heading(cash.decision.title)).toBeInTheDocument();
+    expect(within(screen.getByTestId("practice-step-pills")).getAllByRole("button")[3]).toHaveClass("lg-glass-segment-active");
+    assertNoJargon(container);
+  });
+
+  it("styles verdict option cards, falsifier input, saved decision brief card, and Next lesson CTA in Liquid Glass", () => {
+    const { container } = show();
+    toTheEnd();
+
+    // Before deciding: Next lesson CTA is quiet glass, no saved brief yet.
+    expect(nextLesson()).toHaveClass("lg-btn-glass");
+    expect(nextLesson()).toHaveAttribute("data-ready", "false");
+    expect(screen.queryByTestId("saved-decision-brief")).toBeNull();
+    assertNoJargon(container);
+
+    const [call] = cash.decision.questions[0].calls;
+    const callBtn = choice(call.text);
+    expect(callBtn).toHaveClass("pl-choice", "fin-option-card");
+    expect(callBtn).not.toHaveClass("fin-option-card-selected");
+
+    fireEvent.click(callBtn);
+    expect(callBtn).toHaveClass("fin-option-card-selected");
+    expect(callBtn).toHaveAttribute("aria-pressed", "true");
+
+    // Falsifier textarea & submit button use Liquid Glass input + primary button classes.
+    const falsifierInput = screen.getByRole("textbox", { name: LABS.ownWordsLabel });
+    expect(falsifierInput).toHaveClass("lg-glass-input");
+    const submitBtn = screen.getByRole("button", { name: LABS.send });
+    expect(submitBtn).toHaveClass("lg-btn-primary");
+
+    // Saved decision brief card appears with plain-English summary, verdict pill, can_do, and primary CTA.
+    const brief = screen.getByTestId("saved-decision-brief");
+    expect(brief).toHaveClass("lg-glass-card");
+    expect(brief).toHaveTextContent(PROGRESS.decision(cash.company, call.value, null));
+    expect(brief).toHaveTextContent(call.value);
+    expect(brief).toHaveTextContent(cash.can_do);
+    expect(nextLesson()).toHaveClass("lg-btn-primary");
+    expect(nextLesson()).toHaveAttribute("data-ready", "true");
+
+    // Report & find-it disclosure sits in its own Liquid Glass card.
+    const reportCard = screen.getByTestId("decision-report-card");
+    expect(reportCard).toHaveClass("lg-glass-card");
+    assertNoJargon(container);
+  });
+
+  it("shows both verdict pills in the saved decision brief card for two-question practices with zero jargon", async () => {
+    net.get.mockResolvedValue(saved({ lab_id: lend.lab_id }));
+    const { container } = show(lend);
+    await waitFor(() => expect(net.get).toHaveBeenCalled());
+    toTheEnd();
+
+    const [first, second] = lend.decision.questions;
+    tap(first.calls[1].text);
+    expect(screen.queryByTestId("saved-decision-brief")).toBeNull();
+    expect(nextLesson()).toHaveClass("lg-btn-glass");
+
+    tap(second.calls[0].text);
+    const brief = screen.getByTestId("saved-decision-brief");
+    expect(brief).toHaveClass("lg-glass-card");
+    expect(brief).toHaveTextContent(PROGRESS.decision(lend.company, first.calls[1].value, second.calls[0].value));
+    expect(brief).toHaveTextContent(first.calls[1].value);
+    expect(brief).toHaveTextContent(second.calls[0].value);
+    expect(nextLesson()).toHaveClass("lg-btn-primary");
+    assertNoJargon(container);
   });
 });

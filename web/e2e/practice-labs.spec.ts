@@ -4,7 +4,6 @@
  */
 import { readFileSync } from "node:fs";
 import { LABS } from "../src/copy/labs";
-import { LESSONS } from "../src/copy/lessons";
 import { PLAYER } from "../src/copy/player";
 import { PROGRESS } from "../src/copy/progress";
 import type { Practice } from "../src/generated/labs";
@@ -57,7 +56,7 @@ test("the first practice, on a phone: choose, look, decide, say why, and on to t
   const practice = read(CASH, suggested.slug);
 
   await page.goto("/learn");
-  await page.locator(".now").getByRole("link", { name: CASH.title }).click();
+  await page.getByTestId("journey-practice-offer").getByRole("link", { name: CASH.title }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(CASH.title);
   await expectNoJargon(page, "choosing a company");
   await assertNoHorizontalOverflow(page, "choosing a company");
@@ -80,7 +79,7 @@ test("the first practice, on a phone: choose, look, decide, say why, and on to t
 
   // It's on the progress page, and it opens again where they left it, on any device.
   await page.goto("/progress");
-  const decided = page.locator(".so-far li");
+  const decided = page.getByTestId("decision-brief-card");
   await expect(decided).toContainText(PROGRESS.decision(suggested.name, call.value, null));
   await expect(decided).toContainText(idea.text);
   await page.evaluate(() => window.localStorage.clear());
@@ -95,8 +94,8 @@ test("the second practice asks two things, and the next course is open without i
   await finishUpTo(page, LEND.after);
   const next = lessonAfter(LEND);
   await page.goto("/learn");
-  await expect(page.locator(".now").getByRole("link", { name: LESSONS.startNext })).toHaveAttribute("href", lessonPath(next));
-  await expect(page.locator(".now").getByRole("link", { name: LEND.title })).toHaveAttribute("href", labHref(LEND.id));
+  await expect(page.getByTestId("journey-primary-cta")).toHaveAttribute("href", lessonPath(next));
+  await expect(page.getByTestId("journey-practice-offer").getByRole("link", { name: LEND.title })).toHaveAttribute("href", labHref(LEND.id));
 
   const company = COMPANIES.at(-1)!;
   const practice = read(LEND, company.slug);
@@ -113,7 +112,7 @@ test("the second practice asks two things, and the next course is open without i
   await page.getByRole("button", { name: LABS.send }).click();
   await expect(page.locator(".own-words .pl-tutor").first()).not.toBeEmpty();
   await page.goto("/progress");
-  await expect(page.locator(".so-far li")).toContainText("If fuel got much cheaper for good.");
+  await expect(page.getByTestId("decision-brief-card")).toContainText("If fuel got much cheaper for good.");
 });
 
 test("a practice that isn't open yet says which lesson comes first, and can be opened anyway", async ({ signedInPage: page, signedInDiagnostics }) => {

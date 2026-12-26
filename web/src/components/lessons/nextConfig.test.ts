@@ -12,16 +12,23 @@ async function redirects() {
 }
 
 describe("next.config redirects", () => {
-  it("never redirects the Lessons home or public landing destinations", async () => {
+  it("never redirects the Lessons home, /how-it-works, or public landing destinations", async () => {
     const sources = (await redirects()).map((r) => r.source);
     expect(sources).not.toContain("/learn");
     expect(sources).not.toContain("/learn/");
     expect(sources.filter((s) => /^\/learn\/?$/i.test(s))).toEqual([]);
     expect(sources).not.toContain("/curriculum");
+    expect(sources).not.toContain("/how-it-works");
     expect(sources).not.toContain("/");
+
+    const howItWorks = await responseFrom({
+      url: "https://shipped-it.dev/how-it-works",
+      nextConfig,
+    });
+    expect(getRedirectUrl(howItWorks)).toBeNull();
   });
 
-  it("redirects the old addresses to where their content lives now", async () => {
+  it("redirects legacy addresses to their current destinations", async () => {
     const list = await redirects();
     expect(list).toHaveLength(6);
     const byPath = new Map(list.map((r) => [r.source, r]));
@@ -29,9 +36,22 @@ describe("next.config redirects", () => {
       destination: "/curriculum",
       permanent: false,
     });
-    for (const old of ["/how-it-works", "/widgets"]) {
-      expect(byPath.get(old)).toMatchObject({ destination: "/#how-it-works", permanent: true });
-    }
+    expect(byPath.get("/widgets")).toMatchObject({
+      destination: "/how-it-works",
+      permanent: true,
+    });
+    expect(byPath.get("/map")).toMatchObject({
+      destination: "/progress",
+      permanent: true,
+    });
+    expect(byPath.get("/map/:path*")).toMatchObject({
+      destination: "/progress",
+      permanent: true,
+    });
+    expect(byPath.get("/learn/beta")).toMatchObject({
+      destination: "/value",
+      permanent: true,
+    });
     const courseSource =
       "/learn/:course(accounting|statistics|foundations-of-finance|corporate-finance|valuation|investment-philosophies|corporate-life-cycle)";
     expect(byPath.get(courseSource)).toMatchObject({
@@ -57,6 +77,7 @@ describe("next.config redirects", () => {
   });
 
   it.each([
+    ["/widgets", "/how-it-works"],
     ["/map", "/progress"],
     ["/map/track-2", "/progress"],
     ["/learn/beta", "/value"],

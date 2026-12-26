@@ -30,12 +30,33 @@ export function Numbers({ step, mine, business, writing, said }: NumbersProps) {
   const at = all.findIndex((q) => q.id === waiting);
   const known = waiting ? all.slice(0, at) : all;
   const folded = asked(step, mine, b, true);
-  const shared = { words: QUESTIONS_COPY, b, change, writing, own: mine, said: waiting ? null : said, open, onOpen: (next: QuestionId | null) => { setOpen(next); setBegun(true); } };
+  const shared = {
+    words: QUESTIONS_COPY,
+    b,
+    change,
+    writing,
+    own: mine,
+    said: waiting ? null : said,
+    open,
+    onOpen: (next: QuestionId | null) => { setOpen(next); setBegun(true); },
+  };
   return (
-    <section className="numbers" aria-labelledby={id}>
-      <h3 id={id} className={known.length === 0 ? "sr-only" : undefined}>{mine ? VALUE.numbers.mine : VALUE.numbers.clinic}</h3>
-      {waiting ? null : <p>{VALUE.numbersText}</p>}
-      {known.length > 0 ? <Lines questions={known} {...shared} /> : null}
+    <section className="numbers mt-6! space-y-3" aria-labelledby={id}>
+      {known.length > 0 ? (
+        <div className="lg-glass-card px-3.5 py-4 sm:p-5">
+          <h3 id={id} className="font-display text-base! leading-snug! font-semibold! tracking-tight! text-[var(--ink)] sm:text-lg!">
+            {mine ? VALUE.numbers.mine : VALUE.numbers.clinic}
+          </h3>
+          {waiting ? null : (
+            <p className="mt-1 text-sm leading-relaxed text-[var(--ink-3)]">{VALUE.numbersText}</p>
+          )}
+          <Lines questions={known} {...shared} />
+        </div>
+      ) : (
+        <h3 id={id} className="sr-only">
+          {mine ? VALUE.numbers.mine : VALUE.numbers.clinic}
+        </h3>
+      )}
       {waiting && open === null ? (
         <Ask
           key={waiting}
@@ -54,9 +75,17 @@ export function Numbers({ step, mine, business, writing, said }: NumbersProps) {
         />
       ) : null}
       {waiting || folded.length === 0 ? null : (
-        <details>
-          <summary>{mine && step === 0 ? VALUE.finerOwn : VALUE.finer[step]}<Plus size={18} aria-hidden="true" /></summary>
-          <Lines questions={folded} {...shared} />
+        <details className="group lg-glass-card mt-3! overflow-hidden border-t-0!">
+          <summary className="flex! min-h-[52px]! w-full cursor-pointer list-none items-center justify-between gap-3 rounded-none! px-4! py-3! text-left text-sm! font-medium! text-[var(--blue-deep)] transition-colors hover:bg-[var(--fill-soft)] sm:px-5! [&::-webkit-details-marker]:hidden">
+            <span>{mine && step === 0 ? VALUE.finerOwn : VALUE.finer[step]}</span>
+            <Plus
+              className="size-4 shrink-0 text-[var(--ink-3)] transition-transform duration-200 group-open:rotate-45"
+              aria-hidden="true"
+            />
+          </summary>
+          <div className="border-t border-[var(--glass-divider-color)] px-3.5 pb-4 pt-1 sm:px-5">
+            <Lines questions={folded} {...shared} />
+          </div>
         </details>
       )}
     </section>

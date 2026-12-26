@@ -65,9 +65,9 @@ function signedInRoutes(lessonId: string, assessmentId: string): Route[] {
     {
       path: "/learn",
       ready: async (page) => {
-        await expect(page.locator(".now .pl-go")).toBeVisible();
-        await expect(page.locator(".now .scene")).toBeVisible();
-        await expect(page.locator(".course")).toHaveCount(7);
+        await expect(page.getByTestId("journey-primary-cta")).toBeVisible();
+        await expect(page.getByTestId("journey-hero")).toBeVisible();
+        await expect(page.locator('[data-testid^="journey-course-"]')).toHaveCount(7);
       },
     },
     {
@@ -83,7 +83,7 @@ function signedInRoutes(lessonId: string, assessmentId: string): Route[] {
     {
       path: "/progress",
       ready: async (page) => {
-        await expect(page.locator(".first-lines, .can-lesson").first()).toBeVisible();
+        await expect(page.getByRole("region", { name: "What you know" })).toBeVisible();
       },
     },
     {
@@ -170,7 +170,7 @@ test.describe("responsive layout matrix", () => {
       await signedInPage.setViewportSize({ width: 320, height: 568 });
       await signedInPage.emulateMedia({ colorScheme: opposite(theme) });
       await signedInPage.goto("/learn");
-      await expect(signedInPage.locator(".now .pl-go")).toBeVisible();
+      await expect(signedInPage.getByTestId("journey-primary-cta")).toBeVisible();
       await chooseThemeFromAccountMenu(signedInPage, theme);
       for (const path of ["/value", "/value?step=4", "/value?own=1"]) {
         await checkRoute(signedInPage, { path, ready: valueIsReady }, theme, `${path} (320x568 ${theme})`);

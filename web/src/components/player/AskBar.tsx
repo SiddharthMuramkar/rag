@@ -1,15 +1,17 @@
 "use client";
 
-// Ask, get it simpler, see an example, or carry on. Carrying on is never blocked. After the last step only asking is left.
+// Docked Liquid Glass action pills + floating glass composer.
+// Ask, get it simpler, see an example, or carry on. Carrying on is never blocked.
+// After the last step only asking is left.
 
-import { ArrowRight, ArrowUp } from "lucide-react";
-import { useRef, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, type FormEvent, type KeyboardEvent } from "react";
 import { PLAYER } from "@/copy/player";
 import type { StepNumber } from "@/generated/lesson-steps";
 import { useDraft } from "@/lib/useDraft";
 import type { Conversation } from "./useAsking";
 
 const LIMIT = 2000;
+const MAX_TEXTAREA_HEIGHT_PX = 128;
 
 export interface AskBarProps {
   room: Pick<Conversation, "asking" | "ask"> & { unsaved: boolean };
@@ -21,39 +23,165 @@ export interface AskBarProps {
   onNext: ((actions: Element) => void) | null;
 }
 
+function ArrowUpIcon() {
+  return (
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.35"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m5 12 7-7 7 7" />
+      <path d="M12 19V5" />
+    </svg>
+  );
+}
+
+function ArrowRightIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.25"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 12h14" />
+      <path d="m12 5 7 7-7 7" />
+    </svg>
+  );
+}
+
 export function AskBar({ room, step, ready, onNext }: AskBarProps) {
   const [text, setText] = useDraft();
   const row = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { asking } = room;
   // Buttons that wait for a reply keep the focus, so nobody using a keyboard loses their place.
   const busy = asking !== null && !asking.parked;
   const empty = text.trim() === "";
-  const send = (e?: FormEvent) => {
+  const canSend = !empty && !busy;
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    if (text && el.scrollHeight > 0) {
+      el.style.height = `${Math.min(el.scrollHeight, MAX_TEXTAREA_HEIGHT_PX)}px`;
+    } else {
+      el.style.height = "";
+    }
+  }, [text]);
+
+  const send = (e?: FormEvent | KeyboardEvent) => {
     e?.preventDefault();
     if (!empty && !busy && room.ask("ask", text.trim())) setText("");
   };
-  const onEnter = (e: KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) send(e as unknown as FormEvent);
+
+  const onEnter = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key !== "Enter" || e.shiftKey) return;
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+    send(e);
   };
+
   const quick = (kind: "simpler" | "example", long: string, short: string) => (
-    <button type="button" className="pl-chip" aria-disabled={busy} aria-label={long} onClick={() => { if (!busy) room.ask(kind); }}><span>{long}</span><i>{short}</i></button>
+    <button
+      type="button"
+      aria-disabled={busy}
+      aria-label={long}
+      onClick={() => {
+        if (!busy) room.ask(kind);
+      }}
+      className="lg-btn-glass lg-pill relative inline-flex min-h-[38px] max-w-full shrink-0 items-center justify-center rounded-full px-3.5 text-[13px] font-medium whitespace-nowrap text-[var(--ink-2)] aria-[disabled=false]:hover:text-[var(--ink)] after:absolute after:-inset-y-[5px] after:inset-x-0 after:content-[''] motion-reduce:transition-none"
+    >
+      <span className="hidden sm:inline" aria-hidden="true">
+        {long}
+      </span>
+      <span className="sm:hidden" aria-hidden="true">
+        {short}
+      </span>
+    </button>
   );
+
   return (
-    <div ref={row} className="pl-bar">
-      <form className="pl-ask" onSubmit={send}>
-        <textarea rows={1} value={text} maxLength={LIMIT} placeholder={PLAYER.ask} aria-label={PLAYER.ask} onChange={(e) => setText(e.target.value)} onKeyDown={onEnter} />
-        <button type="submit" className="pl-send" aria-label={PLAYER.send} aria-disabled={empty || busy}><ArrowUp size={19} strokeWidth={2.4} aria-hidden="true" /></button>
-      </form>
+    <div
+      ref={row}
+      data-testid="lesson-actions"
+      className="pl-bar grid grid-cols-1 gap-2"
+    >
       {onNext ? (
-        <div className="pl-row">
+        <div className="pl-row flex flex-wrap items-center justify-end gap-2 px-0.5">
           {quick("simpler", PLAYER.simpler, PLAYER.simplerShort)}
           {quick("example", PLAYER.example, PLAYER.exampleShort)}
-          <button type="button" className="pl-go" data-ready={ready} onClick={() => onNext(row.current!)}>{PLAYER.next}<ArrowRight size={18} aria-hidden="true" /></button>
+          <button
+            type="button"
+            data-testid="continue-button"
+            data-ready={ready}
+            onClick={() => onNext(row.current!)}
+            className={[
+              ready ? "lg-btn-primary" : "lg-btn-glass text-[var(--blue-deep)]",
+              "relative inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-[13.5px] font-semibold whitespace-nowrap after:absolute after:-inset-y-[5px] after:inset-x-0 after:content-[''] motion-reduce:transition-none",
+            ].join(" ")}
+          >
+            <span>{PLAYER.next}</span>
+            <ArrowRightIcon />
+          </button>
         </div>
       ) : null}
+
+      <form
+        aria-busy={busy || undefined}
+        onSubmit={send}
+        className="lg-glass flex items-end gap-2 rounded-[24px] p-1.5 pl-4 transition-[box-shadow,transform] duration-200 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-transparent focus-within:shadow-[0_0_0_1px_var(--blue),0_0_0_4px_color-mix(in_srgb,var(--blue)_16%,transparent),var(--glass-shadow-md)] forced-colors:border forced-colors:border-[ButtonText] forced-colors:focus-within:outline-[Highlight] motion-reduce:transition-none"
+      >
+        <textarea
+          ref={textareaRef}
+          name="question"
+          rows={1}
+          value={text}
+          maxLength={LIMIT}
+          placeholder={PLAYER.ask}
+          aria-label={PLAYER.ask}
+          style={{ unicodeBidi: "plaintext" }}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={onEnter}
+          className="studio-scroll max-h-32 min-h-[44px] min-w-0 flex-1 resize-none border-0 bg-transparent py-2.5 text-[16px] leading-[1.45] text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-2 focus:outline-transparent sm:text-[14.5px]"
+        />
+        <button
+          type="submit"
+          aria-label={PLAYER.send}
+          aria-disabled={!canSend}
+          className={[
+            "relative mb-[3px] inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full p-0 transition-[background,box-shadow,transform,opacity] duration-150 after:absolute after:-inset-[3px] after:content-[''] motion-reduce:transition-none",
+            canSend
+              ? "lg-btn-primary active:scale-[0.95] forced-colors:border forced-colors:border-[Highlight]"
+              : "cursor-not-allowed bg-[var(--fill-soft)] text-[var(--muted)] opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] forced-colors:border forced-colors:border-[ButtonText]",
+          ].join(" ")}
+        >
+          <ArrowUpIcon />
+        </button>
+      </form>
+
       {/* On its own step the conversation shows this. */}
-      {asking && asking.step !== step ? <p className="pl-aside" role="status">{asking.parked ? PLAYER.parkedOn(asking.step) : PLAYER.answeringOn(asking.step)}</p> : null}
-      {room.unsaved ? <p className="pl-unsaved" role="status">{PLAYER.notSaved}</p> : null}
+      {asking && asking.step !== step ? (
+        <p className="pl-aside text-center text-[13px] text-[var(--muted)]" role="status">
+          {asking.parked ? PLAYER.parkedOn(asking.step) : PLAYER.answeringOn(asking.step)}
+        </p>
+      ) : null}
+      {room.unsaved ? (
+        <p className="pl-unsaved text-center text-[13px] text-[var(--muted)]" role="status">
+          {PLAYER.notSaved}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -1,8 +1,14 @@
-// The page of a lesson or a practice. The title and the story come first, then the picture, then the rest of the words
-// and a row of actions. That's the order on a phone, and the order for someone who listens to the page. A wide screen
-// puts the picture on the left and keeps it in view while the words scroll by.
+"use client";
 
-import type { ReactNode } from "react";
+// The page of a lesson or a practice.
+// On phones (< 900px): title and story first, then picture, then rest of words, then docked actions.
+// On desktop (>= 900px): two 14px-radius Liquid Glass panes with a 6px draggable divider — VisualPane on the left
+// (with maximize toggle and optional Sources pill) and scrollable words + docked AskBar on the right.
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ResizableSplitPane, type PaneMaximize } from "@/components/lesson/ResizableSplitPane";
+import { VisualPane } from "@/components/lesson/VisualPane";
+import type { SourceEntry } from "@/components/studio/SourcesSheet";
 import type { RoomPage } from "./useRoomPage";
 
 export interface RoomProps {
@@ -23,22 +29,102 @@ export interface RoomProps {
   /** Everything to read after the picture. */
   children: ReactNode;
   actions?: ReactNode;
+  /** Optional cited lecture/course sources shown in VisualPane's top bar when non-empty. */
+  sources?: readonly SourceEntry[] | null;
 }
 
-export function Room({ name, page: { heading, picture: pictureBox, words, clip, spoken }, header, eyebrow, title, story, pictureLabel, pictureKey, picture, wordsLabel, children, actions }: RoomProps) {
+export function Room({
+  name,
+  page: { heading, picture: pictureBox, words, clip, spoken },
+  header,
+  eyebrow,
+  title,
+  story,
+  pictureLabel,
+  pictureKey,
+  picture,
+  wordsLabel,
+  children,
+  actions,
+  sources,
+}: RoomProps) {
+  const [maximize, setMaximize] = useState<PaneMaximize>("split");
+  const rightScrollRef = useRef<HTMLDivElement>(null);
+  const shownName = useRef(name);
+
+  // Keep the desktop right pane aligned with useRoomPage's window scroll reset on step transitions.
+  useEffect(() => {
+    if (shownName.current === name) return;
+    shownName.current = name;
+    if (rightScrollRef.current) rightScrollRef.current.scrollTop = 0;
+  }, [name]);
+
   return (
-    <div className="pl pl-room" data-step={name} data-clip={clip !== null}>
+    <div
+      className="pl pl-room flex min-h-dvh flex-col bg-[var(--paper)]! min-[900px]:h-dvh min-[900px]:overflow-hidden"
+      data-step={name}
+      data-clip={clip !== null}
+    >
       {header}
-      <main id="main-content" tabIndex={-1} className="pl-main outline-none">
-        <div className="pl-lead pl-in" key={`lead ${name}`}>
-          {eyebrow ? <p className="pl-eyebrow">{eyebrow}</p> : null}
-          <h2 ref={heading} tabIndex={-1} className="pl-title">{title}</h2>
-          {story}
-        </div>
-        <section ref={pictureBox} className="pl-picture" aria-label={pictureLabel} key={`picture ${pictureKey}`}>{picture}</section>
-        <section ref={words} tabIndex={-1} className="pl-read pl-in outline-none" aria-label={wordsLabel} key={`words ${name}`}>{children}</section>
-        {actions}
-        <p className="sr-only" role="status">{spoken}</p>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="pl-main outline-none min-[900px]:flex! min-[900px]:min-h-0! min-[900px]:flex-1 min-[900px]:flex-col min-[900px]:overflow-hidden min-[900px]:p-0!"
+      >
+        <ResizableSplitPane
+          maximize={maximize}
+          leftRef={pictureBox}
+          leftRegionLabel={pictureLabel}
+          leftSurface="none"
+          leftClassName="pl-picture min-[900px]:static! min-[900px]:top-auto! min-[900px]:mt-0!"
+          rightRegionLabel={null}
+          rightScrollRef={rightScrollRef}
+          lead={
+            <div className="pl-lead pl-in" key={`lead ${name}`}>
+              {eyebrow ? (
+                <p className="pl-eyebrow min-[900px]:static! min-[900px]:mb-2! min-[900px]:h-auto! min-[900px]:w-auto! min-[900px]:overflow-visible! min-[900px]:[clip-path:none]!">
+                  {eyebrow}
+                </p>
+              ) : null}
+              <h2 ref={heading} tabIndex={-1} className="pl-title">
+                {title}
+              </h2>
+              {story}
+            </div>
+          }
+          left={
+            <VisualPane
+              sources={sources}
+              maximized={maximize === "left"}
+              onToggleMaximize={() =>
+                setMaximize((prev) => (prev === "left" ? "split" : "left"))
+              }
+              className="min-[900px]:min-h-0"
+            >
+              <div
+                key={`picture ${pictureKey}`}
+                className="flex min-h-full w-full flex-1 flex-col"
+              >
+                {picture}
+              </div>
+            </VisualPane>
+          }
+          right={
+            <section
+              ref={words}
+              tabIndex={-1}
+              className="pl-read pl-in outline-none min-[900px]:pb-6!"
+              aria-label={wordsLabel}
+              key={`words ${name}`}
+            >
+              {children}
+            </section>
+          }
+          footer={actions}
+        />
+        <p className="sr-only" role="status">
+          {spoken}
+        </p>
       </main>
     </div>
   );

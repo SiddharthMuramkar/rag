@@ -1,19 +1,26 @@
 import type { Metadata } from "next";
 import { LandingPage } from "@/components/landing/LandingPage";
-import { COURSE_QUESTIONS } from "@/copy/courses";
-import { SITE_DESCRIPTION, SITE_TITLE } from "@/copy/landing";
-import { BRAND } from "@/copy/strings";
+import { SITE_DESCRIPTION } from "@/copy/glass/landing";
+import { BRAND } from "@/copy/glass/strings";
+import type { StepLesson } from "@/generated/lesson-steps";
 import { COURSE_CATALOG, COURSE_STATS } from "@/lib/curriculum/courseCatalog";
-import { FIRST_LESSON_ID } from "@/lib/links";
 import { loadLesson } from "@/lib/lessons";
 
 const SITE_URL = "https://shipped-it.dev";
+const PAGE_TITLE = `${BRAND.name} — Learn Finance, Step by Step`;
 
-/** The lesson visitors play with. Its first idea is the hook: a business can make a profit and end up with less cash. */
-const TRIED_LESSON = "1_01_financial_statements_overview";
+/** Primary lesson visitors explore first: why a profitable clinic can end up with less cash. */
+const TRIED_LESSON_ID = "session.1_01_financial_statements_overview";
+
+/** Additional real lessons whose interactive pictures populate the hero showcase. */
+const SHOWCASE_LESSON_IDS = [
+  "session.3_06_time_value_of_money",
+  "session.4_13_hurdle_rates_weights_and_wacc",
+  "session.5_02_intrinsic_value_foundations",
+] as const;
 
 export const metadata: Metadata = {
-  title: SITE_TITLE,
+  title: PAGE_TITLE,
   description: SITE_DESCRIPTION,
   alternates: { canonical: "/" },
   robots: { index: true, follow: true },
@@ -21,12 +28,12 @@ export const metadata: Metadata = {
     type: "website",
     url: "/",
     siteName: BRAND.name,
-    title: SITE_TITLE,
+    title: PAGE_TITLE,
     description: SITE_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
-    title: SITE_TITLE,
+    title: PAGE_TITLE,
     description: SITE_DESCRIPTION,
   },
 };
@@ -48,25 +55,35 @@ const COURSE_JSON_LD = {
   hasCourseInstance: {
     "@type": "CourseInstance",
     courseMode: "online",
-    courseWorkload: `${COURSE_STATS.courses} courses, ${COURSE_STATS.lessons} lessons`,
+    courseWorkload: `${COURSE_STATS.courses} courses, ${COURSE_STATS.lessons} lessons, ${COURSE_STATS.tests} short tests`,
   },
   syllabusSections: COURSE_CATALOG.map((course) => ({
     "@type": "Syllabus",
     name: course.title,
-    description: COURSE_QUESTIONS[course.slug],
+    description: course.tagline,
     url: `${SITE_URL}/curriculum#${course.slug}`,
   })),
 };
 
 const COURSE_JSON_LD_TEXT = JSON.stringify(COURSE_JSON_LD).replace(/</g, "\\u003c");
 
+/** Public Liquid Glass storefront for Diversified (accessible both signed-out and signed-in). */
 export default async function HomePage() {
-  const [tried, first] = await Promise.all([loadLesson(TRIED_LESSON), loadLesson(FIRST_LESSON_ID)]);
-  if (!tried || !first) throw new Error("The home page needs lesson 1 and the lesson visitors try. Publish them first.");
+  const [tried, ...loadedShowcase] = await Promise.all([
+    loadLesson(TRIED_LESSON_ID),
+    ...SHOWCASE_LESSON_IDS.map((id) => loadLesson(id)),
+  ]);
+  const showcaseLessons = loadedShowcase.filter(
+    (lesson): lesson is StepLesson => lesson !== null,
+  );
+
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: COURSE_JSON_LD_TEXT }} />
-      <LandingPage tried={tried} first={first} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: COURSE_JSON_LD_TEXT }}
+      />
+      <LandingPage tried={tried ?? undefined} showcaseLessons={showcaseLessons} />
     </>
   );
 }

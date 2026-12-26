@@ -4,8 +4,9 @@
 
 import "@/components/look/look.css";
 import "./player.css";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { SceneView } from "@/components/scene/SceneView";
+import { loadView } from "@/components/scene/views";
 import type { StepLesson, StepNumber } from "@/generated/lesson-steps";
 import { PLAYER } from "@/copy/player";
 import { lessonHref, LESSONS_HREF, lessonSlug } from "@/lib/links";
@@ -27,6 +28,10 @@ export interface LessonPlayerProps {
   title: string;
   next: NextLesson | null;
   practice?: PracticeOffer | null;
+  /** Plain course title looked up on the server (never import COURSE_CATALOG here). */
+  courseTitle?: string | null;
+  /** Optional course track id looked up on the server for the lazily loaded syllabus drawer. */
+  trackId?: string | null;
 }
 
 /** ?step=2 opens that step, for links back from a short test. */
@@ -36,12 +41,54 @@ function stepFromUrl(): StepNumber | null {
   return n === 1 || n === 2 || n === 3 ? n : null;
 }
 
-function LessonHeader({ lesson, title, room, onGo }: { lesson: StepLesson; title: string; room: Classroom; onGo: (to: Place) => void }) {
-  const pages = lesson.steps.map((s) => ({ place: s.step, label: PLAYER.goToStep(s.step, s.title), done: room.furthest > s.step || room.place === 4 }));
-  return <RoomHeader back={{ href: LESSONS_HREF, text: PLAYER.back, label: PLAYER.backLabel }} title={title} pagesLabel={PLAYER.steps} pages={room.locked ? [] : pages} at={room.place} onGo={onGo} returnTo={lessonHref(lesson.session_id)} />;
+function LessonHeader({
+  lesson,
+  title,
+  courseTitle,
+  trackId,
+  room,
+  onGo,
+}: {
+  lesson: StepLesson;
+  title: string;
+  courseTitle?: string | null;
+  trackId?: string | null;
+  room: Classroom;
+  onGo: (to: Place) => void;
+}) {
+  const pages = lesson.steps.map((s) => ({
+    place: s.step,
+    title: s.title,
+    label: PLAYER.goToStep(s.step, s.title),
+    done: room.furthest > s.step || room.place === 4,
+  }));
+  return (
+    <RoomHeader
+      back={{ href: LESSONS_HREF, text: PLAYER.back, label: PLAYER.backLabel }}
+      title={title}
+      courseTitle={courseTitle}
+      sessionId={lesson.session_id}
+      trackId={trackId}
+      furthest={room.furthest}
+      completed={room.finished}
+      pagesLabel={PLAYER.steps}
+      pages={room.locked ? [] : pages}
+      at={room.place}
+      onGo={onGo}
+      onJumpWrapUp={room.locked ? undefined : () => onGo(4)}
+      returnTo={lessonHref(lesson.session_id)}
+    />
+  );
 }
 
-export function LessonPlayer({ lesson, title, next, practice }: LessonPlayerProps) {
+export function LessonPlayer({
+  lesson,
+  title,
+  next,
+  practice,
+  courseTitle = null,
+  trackId = null,
+}: LessonPlayerProps) {
   const [startAt, setStartAt] = useState(stepFromUrl);
   const room = useClassroom(lesson, startAt);
   const { place } = room;
@@ -53,6 +100,11 @@ export function LessonPlayer({ lesson, title, next, practice }: LessonPlayerProp
   const key = String(step.step) as "1" | "2" | "3";
   const answer = room.answers[key];
 
+  const citedSources = useMemo(
+    () => room.turns.flatMap((turn) => turn.sources),
+    [room.turns],
+  );
+
   const go = useCallback((to: Place) => {
     forgetClip();
     room.go(to);
@@ -60,6 +112,9 @@ export function LessonPlayer({ lesson, title, next, practice }: LessonPlayerProp
 
   // A link to ?step=2 also has to work on a lesson that's still open behind another page, where nothing starts afresh.
   // The step then leaves the address, so coming back later returns to where they were.
+  // The other steps' drawings, so that they show at once and still work if the connection drops.
+  useEffect(() => lesson.steps.forEach((s) => void loadView(s.scene.view.kind).catch(() => undefined)), [lesson]);
+
   useEffect(() => {
     const asked = stepFromUrl();
     if (asked === null) return;
@@ -67,14 +122,28 @@ export function LessonPlayer({ lesson, title, next, practice }: LessonPlayerProp
     window.scrollTo({ top: 0, behavior: "instant" });
     go(asked);
   }, [go]);
-  useEffect(() => () => setStartAt(null), []);
+  useEffect(() => {
+    if (startAt === null) return;
+    return () => setStartAt(null);
+  }, [startAt]);
 
-  const header = <LessonHeader lesson={lesson} title={title} room={room} onGo={go} />;
+  const header = (
+    <LessonHeader
+      lesson={lesson}
+      title={title}
+      courseTitle={courseTitle}
+      trackId={trackId}
+      room={room}
+      onGo={go}
+    />
+  );
   if (room.locked) {
     return (
-      <div className="pl pl-room">
+      <div className="pl pl-room flex min-h-dvh flex-col bg-[var(--paper)]!">
         {header}
-        <main id="main-content" tabIndex={-1} className="outline-none"><NotOpenYet why={room.locked} onOpened={room.unlockRetry} /></main>
+        <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+          <NotOpenYet why={room.locked} onOpened={room.unlockRetry} />
+        </main>
       </div>
     );
   }
@@ -94,6 +163,7 @@ export function LessonPlayer({ lesson, title, next, practice }: LessonPlayerProp
       picture={clip ? <ClipFrame clip={clip} onClose={page.closeClip} /> : <SceneView scene={step.scene} positions={room.positions[key] ?? {}} onPositions={room.setPositions} movedNote={room.moved === step.step ? PLAYER.moved : null} />}
       wordsLabel={PLAYER.words}
       actions={<AskBar room={room} step={step.step} ready={answer?.correct ?? false} onNext={atEnd ? null : onNext} />}
+      sources={citedSources}
     >
       {atEnd ? (
         <>

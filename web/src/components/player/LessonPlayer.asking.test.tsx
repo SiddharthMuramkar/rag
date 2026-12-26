@@ -115,7 +115,12 @@ describe("what the page does while someone waits", () => {
     ask("And this one?");
     expect(box()).toHaveValue("And this one?");
     expect(net.stream).toHaveBeenCalledTimes(1);
-    press(PLAYER.goToStep(1, lesson.steps[0].title));
+    fireEvent.click(screen.getByTestId("step-pill"));
+    fireEvent.click(await waitFor(() => {
+      const row = document.querySelector<HTMLButtonElement>('[data-step-place="1"]');
+      if (!row) throw new Error("the step list has not opened");
+      return row;
+    }));
     expect(screen.queryByText(PLAYER.answeringOn(1))).not.toBeInTheDocument();
   });
 

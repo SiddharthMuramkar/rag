@@ -133,11 +133,11 @@ A lesson may use other round numbers for a one-off example (a food cart, a frien
 
 ### 5.1 Layout
 
-**Desktop and tablet, 900 px and wider.** Two columns. Picture on the left (56%), words on the right (44%). The page scrolls, and the picture stays in view beside the words.
+**Desktop and tablet, 900 px and wider.** Two resizable glass panes side by side, divided by a draggable handle. The picture sits on the left (and can expand full width), while the words scroll on the right above a docked action bar.
 
 **Phone.** One column, in the order of 5.2. It all scrolls together, because a pinned picture leaves too little room to read. The action bar stays at the bottom, within thumb reach. On a very short window, such as a phone on its side or a page zoomed to 400%, both bars let go and scroll away with the page.
 
-**The header has four things:** back to lessons, the lesson's name, three short bars for the steps, the account button. Nothing else.
+**The header stays one compact row:** back to lessons, the course and lesson name (which opens the lesson list), three step bars with a step switcher, and the account menu. Nothing else.
 
 ### 5.2 A step, in reading order
 

@@ -1,0 +1,1119 @@
+/*
+ * Diversified — Editorial Layout, Scoped Dark Showcases & Signature Motion Layer
+ * Imported in layout.tsx directly after ./globals.css.
+ *
+ * All theme, semantic finance, and Liquid Glass tokens live authoritatively
+ * in ./globals.css. This stylesheet owns layout panes, dark-scoped showcase
+ * sections, pill CTAs, composed Liquid Glass nav/window surfaces, and motion.
+ */
+
+/* ============================================================================
+ * 1. Pane Layout, Scoped Dark Showcases & Signature UI Components
+ * ============================================================================ */
+
+@layer components {
+  /* Architectural 14px pane */
+  .rex-pane {
+    position: relative;
+    border-radius: var(--pane-radius);
+    background-color: var(--pane);
+    overflow: clip;
+    isolation: isolate;
+    box-shadow: inset 0 0 0 1px rgba(24, 29, 22, 0.06);
+  }
+
+  html.dark .rex-pane,
+  html[data-theme="dark"] .rex-pane {
+    box-shadow: none;
+  }
+
+  .rex-pane-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pane-gap);
+    padding: var(--pane-gap);
+  }
+
+  /* 2-up CSS subgrid pair row (collapses cleanly below 56rem) */
+  .rex-pair-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--pane-gap);
+  }
+
+  @media (width >= 56rem) {
+    .rex-pair-row:has(> .rex-pane:nth-child(1) > :nth-child(2):last-child):has(
+        > .rex-pane:nth-child(2) > :nth-child(2):last-child
+      )
+      > .rex-pane {
+      display: grid;
+      grid-template-rows: subgrid;
+      grid-row: span 2;
+      row-gap: 0;
+    }
+  }
+
+  @media (width < 56rem) {
+    .rex-pair-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /*
+   * Scoped dark showcase containers (force dark ink/surface palette in any theme;
+   * all dark --glass-* optical tokens are inherited authoritatively from globals.css).
+   */
+  .scoped-dark,
+  .scoped-obsidian,
+  .scoped-capsules {
+    color-scheme: dark;
+
+    --ink: #f2f2f0;
+    --ink-2: #c6cac3;
+    --ink-3: #99a095;
+    --muted: #99a095;
+    --faint: #8c9388;
+    --rule: #2a2d28;
+    --fill: #f2f2f0;
+    --on-fill-muted: #52584f;
+    --on-fill-faint: #585f55;
+    --fill-hover: #dcdcd9;
+    --fill-active: #c8c8c4;
+    --blue: #7aaaff;
+    --blue-deep: #a4c6ff;
+    --blue-wash: #141f33;
+    --on-blue: #0d1117;
+    --positive: #3dd68c;
+    --danger: #ff7b72;
+
+    --color-ink: var(--ink);
+    --color-muted: var(--muted);
+    --color-rule: var(--rule);
+
+    --rex-ink-2: color-mix(in srgb, var(--ink) 68%, transparent);
+    --fill-soft: color-mix(in srgb, var(--ink) 5%, transparent);
+    --fill-soft-hover: color-mix(in srgb, var(--ink) 9%, transparent);
+
+    color: var(--ink);
+  }
+
+  .scoped-dark {
+    --paper: #10120f;
+    --canvas: #10120f;
+    --pane: #191b18;
+    --color-paper: var(--paper);
+    --copy-muted: color-mix(in oklab, var(--ink) 62%, var(--paper));
+    --on-fill: #10120f;
+    --line: #373a35;
+    --line-strong: #4d514b;
+    --wash: #1b1e1a;
+    --track: #242723;
+    --chosen: #292c27;
+    --dim: #3a3d38;
+    --raised: #1e211d;
+    --frame: #131512;
+    --bone: #191b18;
+    --background: var(--paper);
+    --foreground: var(--ink);
+    --surface: var(--paper);
+    --surface-muted: var(--wash);
+    --border: var(--line);
+    --muted-foreground: var(--muted);
+    --accent: var(--blue);
+    --accent-foreground: var(--on-blue);
+    background-color: #10120f;
+  }
+
+  .scoped-obsidian {
+    --paper: #070708;
+    --canvas: #070708;
+    --pane: #111310;
+    --color-paper: var(--paper);
+    --copy-muted: color-mix(in oklab, var(--ink) 62%, var(--paper));
+    --on-fill: #070708;
+    --line: #313430;
+    --line-strong: #474b45;
+    --wash: #141614;
+    --track: #1e201e;
+    --chosen: #242624;
+    --dim: #333532;
+    --raised: #171916;
+    --frame: #0c0d0c;
+    --bone: #111310;
+    --background: var(--paper);
+    --foreground: var(--ink);
+    --surface: var(--paper);
+    --surface-muted: var(--wash);
+    --border: var(--line);
+    --muted-foreground: var(--muted);
+    --accent: var(--blue);
+    --accent-foreground: var(--on-blue);
+    background-color: #070708;
+  }
+
+  .scoped-capsules {
+    --paper: #191b17;
+    --canvas: #191b17;
+    --pane: #222520;
+    --color-paper: var(--paper);
+    --copy-muted: color-mix(in oklab, var(--ink) 62%, var(--paper));
+    --on-fill: #191b17;
+    --faint: #939a8f;
+    --line: #3e413b;
+    --line-strong: #545850;
+    --wash: #252822;
+    --track: #2e312b;
+    --chosen: #333630;
+    --dim: #434640;
+    --raised: #282c26;
+    --frame: #1c1f1a;
+    --bone: #222520;
+    --background: var(--paper);
+    --foreground: var(--ink);
+    --surface: var(--paper);
+    --surface-muted: var(--wash);
+    --border: var(--line);
+    --muted-foreground: var(--muted);
+    --accent: var(--blue);
+    --accent-foreground: var(--on-blue);
+    background-color: #191b17;
+  }
+
+  /* No light-mode inset ring on or inside dark-scoped showcase panes */
+  .rex-pane.scoped-dark,
+  .rex-pane.scoped-obsidian,
+  .rex-pane.scoped-capsules,
+  .scoped-dark .rex-pane,
+  .scoped-obsidian .rex-pane,
+  .scoped-capsules .rex-pane {
+    box-shadow: none;
+  }
+
+  /* Subtle 1px hairline on obsidian panes in dark mode so card edges read cleanly on #10120f */
+  html.dark .rex-pane.scoped-obsidian,
+  html[data-theme="dark"] .rex-pane.scoped-obsidian {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  }
+
+  /* Inline lead-in editorial copy pattern */
+  .rex-lead-in {
+    color: var(--copy-muted);
+    text-wrap: pretty;
+  }
+
+  .rex-lead-in > p:not(.rex-lead-coda) {
+    display: inline;
+  }
+
+  .rex-lead-head {
+    display: inline;
+    color: var(--ink);
+    font: inherit;
+  }
+
+  .rex-lead-head::after {
+    content: " ";
+  }
+
+  .rex-lead-coda {
+    display: block;
+    margin-top: 1.1rem;
+    color: var(--copy-muted);
+    text-wrap: pretty;
+  }
+
+  /* Signature 999px pill CTA system harmonized with .lg-btn-ink and .lg-btn-glass */
+  .rex-cta-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .rex-cta-primary,
+  .rex-cta-primary-mirror {
+    position: relative;
+    isolation: isolate;
+    z-index: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55em;
+    overflow: visible;
+    border-radius: 999px;
+    padding: 0.625rem 1.35rem;
+    background: transparent;
+    border: 0;
+    color: var(--btn-ink-color);
+    font-weight: 500;
+    line-height: 1.25;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 180ms var(--ease-spring);
+  }
+
+  .rex-cta-primary::before {
+    content: "";
+    position: absolute;
+    inset: 0 -14px 0 0;
+    z-index: -1;
+    border-radius: 999px;
+    background: var(--btn-ink-bg);
+    border: 1px solid var(--btn-ink-border);
+    box-shadow: var(--btn-ink-shadow);
+    clip-path: inset(0 14px 0 0 round 999px);
+    pointer-events: none;
+    transition:
+      clip-path 0.32s var(--ease-spring),
+      background 0.2s var(--ease-spring),
+      box-shadow 0.2s var(--ease-spring);
+  }
+
+  .rex-cta-primary:is(:hover, :focus-visible)::before {
+    background: var(--btn-ink-bg-hover);
+    box-shadow: var(--btn-ink-shadow-hover);
+    clip-path: inset(0 round 999px);
+  }
+
+  .rex-cta-primary-mirror::before {
+    content: "";
+    position: absolute;
+    inset: 0 -4px 0 0;
+    z-index: -1;
+    border-radius: 999px;
+    background: var(--btn-ink-bg);
+    border: 1px solid var(--btn-ink-border);
+    box-shadow: var(--btn-ink-shadow);
+    clip-path: inset(0 4px 0 0 round 999px);
+    pointer-events: none;
+    transition:
+      clip-path 0.32s var(--ease-spring),
+      background 0.2s var(--ease-spring),
+      box-shadow 0.2s var(--ease-spring);
+  }
+
+  .rex-cta-primary-mirror:is(:hover, :focus-visible)::before {
+    background: var(--btn-ink-bg-hover);
+    box-shadow: var(--btn-ink-shadow-hover);
+    clip-path: inset(0 round 999px);
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    :is(.rex-cta-primary, .rex-cta-primary-mirror):active {
+      transform: scale(0.985);
+    }
+  }
+
+  :is(.rex-cta-primary, .rex-cta-primary-mirror):focus-visible {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+  }
+
+  .rex-cta-primary:not(.rex-cta-primary-mirror):focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: -4px -18px -4px -4px;
+    border-radius: 999px;
+    border: 2px solid var(--ink);
+    pointer-events: none;
+  }
+
+  .rex-cta-primary-mirror:focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: -4px -8px -4px -4px;
+    border-radius: 999px;
+    border: 2px solid var(--ink);
+    pointer-events: none;
+  }
+
+  .rex-cta-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: transform 0.32s var(--ease-spring);
+  }
+
+  .rex-cta-primary:not(.rex-cta-primary-mirror):is(:hover, :focus-visible)
+    .rex-cta-label {
+    transform: translateX(7px);
+  }
+
+  .rex-cta-primary-mirror:is(:hover, :focus-visible) .rex-cta-label {
+    transform: translateX(2px);
+  }
+
+  /* Circular glyph slot + hover disc */
+  .rex-cta-glyph {
+    pointer-events: none;
+    position: absolute;
+    inset-block: 0;
+    margin-block: auto;
+    display: inline-flex;
+    height: 34px;
+    width: 34px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    color: var(--btn-ink-color);
+    transition: transform 0.32s var(--ease-spring);
+  }
+
+  .rex-cta-primary-mirror:is(:hover, :focus-visible) .rex-cta-glyph {
+    transform: translateX(4px);
+  }
+
+  .rex-cta-glyph > svg {
+    position: relative;
+    z-index: 1;
+    color: var(--btn-ink-color);
+    transition:
+      color 0.32s var(--ease-spring),
+      transform 0.32s var(--ease-spring);
+  }
+
+  :is(.rex-cta-primary, .rex-cta-primary-mirror):is(:hover, :focus-visible)
+    .rex-cta-glyph
+    > svg {
+    color: var(--fill);
+    transform: translateX(1px);
+  }
+
+  .rex-cta-disc {
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+
+  .rex-cta-disc:not(:empty) {
+    position: relative;
+    z-index: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75em;
+    height: 1.75em;
+    color: var(--btn-ink-color);
+    transition:
+      color 0.32s var(--ease-spring),
+      transform 0.32s var(--ease-spring);
+  }
+
+  .rex-cta-disc:not(:empty)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 999px;
+    background-color: var(--on-fill);
+    opacity: 0;
+    transform: scale(0.55);
+    transition:
+      transform 0.32s var(--ease-spring),
+      opacity 0.24s var(--ease-spring);
+  }
+
+  .rex-cta-disc > svg {
+    position: relative;
+    z-index: 1;
+  }
+
+  :is(.rex-cta-primary, .rex-cta-primary-mirror):is(:hover, :focus-visible)
+    .rex-cta-disc:not(:empty) {
+    color: var(--fill);
+  }
+
+  :is(.rex-cta-primary, .rex-cta-primary-mirror):is(:hover, :focus-visible)
+    .rex-cta-disc:not(:empty)::before {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .rex-cta-disc:empty {
+    position: absolute;
+    inset: 0;
+    background-color: var(--on-fill);
+    opacity: 0;
+    transform: scale(0.55);
+    pointer-events: none;
+    transition:
+      transform 0.32s var(--ease-spring),
+      opacity 0.24s var(--ease-spring);
+  }
+
+  :is(.rex-cta-primary, .rex-cta-primary-mirror):is(:hover, :focus-visible)
+    .rex-cta-disc:empty {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  :is(.rex-cta-primary, .rex-cta-primary-mirror):is(:hover, :focus-visible)
+    .rex-cta-disc:empty
+    + :not(.rex-cta-label),
+  :is(.rex-cta-primary, .rex-cta-primary-mirror):is(:hover, :focus-visible)
+    .rex-cta-disc:empty
+    ~ svg {
+    color: var(--fill);
+  }
+
+  /* Secondary CTA harmonized with .lg-btn-glass (no sibling layout shift on hover) */
+  .rex-cta-secondary {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 999px;
+    padding: 0.625rem 1.35rem;
+    background: var(--glass-bg-subtle);
+    -webkit-backdrop-filter: blur(var(--glass-blur-thin)) saturate(var(--glass-saturate-thin))
+      brightness(var(--glass-brightness));
+    backdrop-filter: blur(var(--glass-blur-thin)) saturate(var(--glass-saturate-thin))
+      brightness(var(--glass-brightness));
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-inner-glow), var(--glass-shadow-sm);
+    color: var(--ink-2);
+    font-weight: 500;
+    line-height: 1.25;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background 180ms var(--ease-spring),
+      border-color 180ms var(--ease-spring),
+      box-shadow 180ms var(--ease-spring),
+      color 180ms ease,
+      transform 180ms var(--ease-spring);
+  }
+
+  .rex-cta-secondary:is(:hover, :focus-visible) {
+    background: var(--glass-bg-hover);
+    box-shadow: var(--glass-inner-glow), var(--glass-shadow-md);
+    color: var(--ink);
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .rex-cta-secondary:active {
+      transform: scale(0.985);
+    }
+  }
+
+  /* Inline Vision pill & 7px gradient dot (subtle frosted glass + mobile wrapping safety) */
+  .rex-vision-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    min-height: 24px;
+    padding: 3px 10px 3px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-bg-subtle);
+    -webkit-backdrop-filter: blur(12px) saturate(var(--glass-saturate-thin));
+    backdrop-filter: blur(12px) saturate(var(--glass-saturate-thin));
+    box-shadow: var(--glass-inner-glow), var(--glass-shadow-sm);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: -0.005em;
+    white-space: normal;
+    vertical-align: 1px;
+    text-decoration: none;
+    transition:
+      border-color 160ms var(--ease-spring),
+      background 160ms var(--ease-spring),
+      box-shadow 160ms var(--ease-spring);
+  }
+
+  a.rex-vision-pill:is(:hover, :focus-visible),
+  button.rex-vision-pill:is(:hover, :focus-visible) {
+    border-color: var(--line-strong);
+    background: var(--glass-bg-hover);
+    box-shadow: var(--glass-inner-glow), var(--glass-shadow-md);
+  }
+
+  .rex-vision-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    background: var(--rex-gradient);
+  }
+
+  /*
+   * Liquid Glass sticky navigation bar.
+   * Composes cleanly alongside .lg-glass without double ::before stacking:
+   * flush bar at rest (1px bottom hairline), elevating smoothly on [data-scrolled="true"].
+   */
+  .rex-glass-nav {
+    position: relative;
+    isolation: isolate;
+    background: var(--glass-bg-bar);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate))
+      brightness(var(--glass-brightness));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate))
+      brightness(var(--glass-brightness));
+    border-bottom: 1px solid var(--glass-border);
+    box-shadow: var(--glass-bar-shadow);
+    transition:
+      box-shadow 0.24s var(--ease-spring),
+      background 0.24s var(--ease-spring),
+      border-color 0.24s var(--ease-spring),
+      transform 0.32s var(--ease-spring);
+  }
+
+  .rex-glass-nav::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 1px;
+    z-index: 2;
+    padding: 0;
+    border-radius: 0;
+    background: var(--glass-bar-catchlight);
+    -webkit-mask: none;
+    mask: none;
+    pointer-events: none;
+  }
+
+  .rex-glass-nav:is([data-scrolled="true"], .is-scrolled, .scrolled) {
+    background: var(--glass-bg);
+    box-shadow: var(--glass-inner-glow), var(--glass-shadow-md);
+  }
+
+  .rex-glass-nav:is([data-scrolled="true"], .is-scrolled, .scrolled)::before {
+    inset: 0;
+    height: auto;
+    border-radius: inherit;
+    padding: 1px;
+    background: var(--glass-rim);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+
+  /* Atmospheric hero wallpaper mesh (airy slate-indigo mist in light; blue->indigo->violet in dark) */
+  .rex-wallpaper-hero {
+    background-color: #d8def2;
+    background-image:
+      radial-gradient(
+        68% 64% at 16% 18%,
+        rgba(138, 176, 255, 0.42) 0%,
+        rgba(138, 176, 255, 0) 70%
+      ),
+      radial-gradient(
+        62% 60% at 86% 24%,
+        rgba(176, 128, 246, 0.34) 0%,
+        rgba(176, 128, 246, 0) 68%
+      ),
+      radial-gradient(
+        56% 52% at 72% 88%,
+        rgba(224, 112, 180, 0.24) 0%,
+        rgba(224, 112, 180, 0) 68%
+      ),
+      radial-gradient(
+        70% 50% at 48% 6%,
+        rgba(255, 255, 255, 0.55) 0%,
+        rgba(255, 255, 255, 0) 65%
+      ),
+      linear-gradient(135deg, #dce4f7 0%, #d4d9f2 48%, #e4dbf1 100%);
+  }
+
+  html.dark .rex-wallpaper-hero,
+  html[data-theme="dark"] .rex-wallpaper-hero,
+  .scoped-dark .rex-wallpaper-hero,
+  .scoped-obsidian .rex-wallpaper-hero,
+  .rex-wallpaper-hero.scoped-dark,
+  .rex-wallpaper-hero.scoped-obsidian {
+    background-color: #3b3f9e;
+    background-image:
+      radial-gradient(
+        64% 60% at 14% 16%,
+        rgba(138, 176, 255, 0.36) 0%,
+        rgba(138, 176, 255, 0) 68%
+      ),
+      radial-gradient(
+        58% 58% at 88% 22%,
+        rgba(176, 128, 246, 0.34) 0%,
+        rgba(176, 128, 246, 0) 66%
+      ),
+      radial-gradient(
+        54% 52% at 76% 90%,
+        rgba(224, 112, 180, 0.28) 0%,
+        rgba(224, 112, 180, 0) 66%
+      ),
+      radial-gradient(
+        60% 55% at 18% 92%,
+        rgba(32, 42, 114, 0.55) 0%,
+        rgba(32, 42, 114, 0) 70%
+      ),
+      linear-gradient(135deg, #4a63c8 0%, #3b3f9e 50%, #6b3f8f 100%);
+  }
+
+  /*
+   * Liquid Glass product showcase window.
+   * Genuine dark translucency (0.76–0.82) lets .rex-wallpaper-hero refract through
+   * the frame, paired with unified ::before --glass-rim and dark shadow tokens.
+   */
+  .rex-glass-window {
+    position: relative;
+    isolation: isolate;
+    color-scheme: dark;
+    --ink: var(--rex-content);
+    --paper: var(--rex-surface);
+    --raised: var(--rex-surface-raised);
+    --color-ink: var(--rex-content);
+    --color-paper: var(--rex-surface);
+    color: var(--rex-content);
+    background:
+      linear-gradient(
+        145deg,
+        rgb(255 255 255 / 0.06) 0%,
+        rgb(255 255 255 / 0.015) 38%,
+        rgb(255 255 255 / 0) 68%
+      ),
+      linear-gradient(165deg, rgb(18 21 17 / 0.82) 0%, rgb(13 16 14 / 0.76) 100%);
+    -webkit-backdrop-filter: blur(var(--glass-blur-thick)) saturate(var(--glass-saturate-thick))
+      brightness(var(--glass-brightness));
+    backdrop-filter: blur(var(--glass-blur-thick)) saturate(var(--glass-saturate-thick))
+      brightness(var(--glass-brightness));
+    border-radius: var(--pane-radius);
+    overflow: hidden;
+    box-shadow: var(--glass-inner-glow), var(--glass-shadow-lg);
+  }
+
+  .rex-glass-window::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    padding: 1px;
+    background: var(--glass-rim);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* Authentic radial-glow macOS traffic lights */
+  .rex-traffic-dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    box-shadow:
+      inset 0 0.5px 0 rgba(255, 255, 255, 0.45),
+      0 0 0 0.5px rgba(0, 0, 0, 0.28);
+  }
+
+  .rex-traffic-dot--close {
+    background:
+      radial-gradient(circle at 50% 93%, #ee6861 0%, transparent 62%),
+      linear-gradient(to bottom, #f9665c, #f45047);
+    box-shadow:
+      inset 0 0.5px 0 #fdc2b8,
+      0 0 0 0.5px rgba(0, 0, 0, 0.32);
+  }
+
+  .rex-traffic-dot--min {
+    background:
+      radial-gradient(circle at 50% 93%, #ffce30 0%, transparent 62%),
+      linear-gradient(to bottom, #fbb400, #fbb300);
+    box-shadow:
+      inset 0 0.5px 0 #f4f473,
+      0 0 0 0.5px rgba(0, 0, 0, 0.32);
+  }
+
+  .rex-traffic-dot--zoom {
+    background:
+      radial-gradient(circle at 50% 93%, #4fc43a 0%, transparent 62%),
+      linear-gradient(to bottom, #4dc522, #00bc00);
+    box-shadow:
+      inset 0 0.5px 0 #a9f78c,
+      0 0 0 0.5px rgba(0, 0, 0, 0.32);
+  }
+
+  /* Faded radial dot-grid via ::before so children stay unmasked */
+  .rex-dot-grid {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .rex-dot-grid::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(
+        circle,
+        rgba(236, 236, 234, 0.14) 1px,
+        transparent 1.3px
+      )
+      0 0 / 18px 18px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 55%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 55%);
+  }
+
+  /* Spring-driven accordion panel & chevron */
+  .rex-accordion-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.45s var(--ease-spring);
+  }
+
+  .rex-accordion-panel > * {
+    min-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-4px);
+    transition:
+      opacity 0.35s var(--ease-spring),
+      transform 0.4s var(--ease-spring),
+      visibility 0s linear 0.45s;
+  }
+
+  .rex-accordion-panel[data-open="true"] {
+    grid-template-rows: 1fr;
+  }
+
+  .rex-accordion-panel[data-open="true"] > * {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    transition:
+      opacity 0.35s var(--ease-spring) 0.06s,
+      transform 0.4s var(--ease-spring) 0.06s,
+      visibility 0s linear 0s;
+  }
+
+  .rex-accordion-chevron {
+    transform: rotate(-90deg);
+    transition:
+      transform 0.4s var(--ease-spring),
+      color 0.18s ease;
+  }
+
+  .rex-accordion-chevron[data-open="true"],
+  [data-open="true"] > .rex-accordion-chevron,
+  [aria-expanded="true"] .rex-accordion-chevron {
+    transform: rotate(0deg);
+  }
+
+  /* Workflow chain animated dashed edge */
+  .rex-chain-edge-flow {
+    stroke-dasharray: 4 5;
+    animation: rex-dash-flow 0.9s linear infinite;
+  }
+
+  /* Layered icon stack stage + hover-capable float lift (will-change on hover only) */
+  .rex-stack-stage {
+    position: relative;
+  }
+
+  .rex-stack-top,
+  .rex-stack-mid,
+  .rex-stack-shadow {
+    transition:
+      transform 0.85s cubic-bezier(0.45, 0, 0.25, 1),
+      filter 0.85s cubic-bezier(0.45, 0, 0.25, 1),
+      opacity 0.85s cubic-bezier(0.45, 0, 0.25, 1);
+  }
+
+  .rex-stack-shadow {
+    mix-blend-mode: multiply;
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .rex-stack-stage:hover :is(.rex-stack-top, .rex-stack-mid, .rex-stack-shadow) {
+      will-change: transform;
+    }
+
+    .rex-stack-stage:hover .rex-stack-top {
+      transform: translateY(-18%);
+    }
+
+    .rex-stack-stage:hover .rex-stack-mid {
+      transform: translateY(-6%);
+    }
+
+    .rex-stack-stage:hover .rex-stack-shadow {
+      transform: scale(1.06);
+      filter: blur(8px);
+      opacity: 0.6;
+    }
+  }
+
+  /* Vertical middle-bar brand micro-motion */
+  .diversified-bar-mid-v {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    transform: scaleY(0.72);
+    transition: transform 0.32s var(--ease-spring);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .group:hover .diversified-bar-mid-v,
+    a:hover .diversified-bar-mid-v,
+    button:hover .diversified-bar-mid-v,
+    .group:focus-visible .diversified-bar-mid-v,
+    a:focus-visible .diversified-bar-mid-v,
+    button:focus-visible .diversified-bar-mid-v {
+      transform: scaleY(1);
+    }
+  }
+
+  /* Elevated app mark drop-shadow */
+  .rex-app-mark-shadow {
+    filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.18))
+      drop-shadow(0 8px 18px rgba(0, 0, 0, 0.28));
+  }
+
+  /* Blur-up stagger entrance */
+  .rex-stagger-in {
+    animation: rex-stagger-in var(--stagger-dur, 0.6s)
+      var(--stagger-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+    animation-delay: calc(var(--stagger-index, 0) * var(--stagger-stagger, 40ms));
+  }
+
+  /* Active route Tahoe frosted glass pill in SiteHeader */
+  .rex-route-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    padding: 0.375rem 0.75rem;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ink-2);
+    transition:
+      background 160ms var(--ease-spring),
+      border-color 160ms var(--ease-spring),
+      box-shadow 160ms var(--ease-spring),
+      color 160ms ease;
+  }
+
+  .rex-route-link:not([aria-current="page"]):is(:hover, :focus-visible) {
+    background: var(--btn-ghost-hover-bg);
+    border-color: var(--btn-ghost-hover-border);
+    color: var(--ink);
+  }
+
+  .rex-route-link[aria-current="page"] {
+    background: var(--glass-segment-active-bg);
+    border-color: var(--glass-segment-active-border);
+    box-shadow: var(--glass-segment-active-shadow);
+    color: var(--ink);
+  }
+
+  /* Subtle live status indicator dot */
+  .rex-live-dot {
+    position: relative;
+    display: inline-flex;
+    height: 7px;
+    width: 7px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background-color: var(--rex-ok);
+  }
+
+  .rex-live-dot::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: 999px;
+    background-color: var(--rex-ok);
+    opacity: 0.45;
+    animation: rex-live-pulse 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+}
+
+/* ============================================================================
+ * 2. Keyframes
+ * ============================================================================ */
+
+@keyframes rex-live-pulse {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+@keyframes rex-dash-flow {
+  to {
+    stroke-dashoffset: -9;
+  }
+}
+
+@keyframes rex-stagger-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--stagger-distance, 12px));
+    filter: blur(var(--stagger-blur, 3px));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+/* Compact wrapping pill CTAs on narrow viewports (unlayered to override utility sizing) */
+@media (max-width: 400px) {
+  .rex-cta-group {
+    max-width: 100%;
+  }
+
+  .rex-cta-primary,
+  .rex-cta-primary-mirror,
+  .rex-cta-secondary {
+    max-width: 100%;
+    height: auto;
+    min-height: 44px;
+    font-size: 14px;
+    line-height: 1.25;
+    white-space: normal;
+  }
+
+  .rex-cta-primary {
+    padding: 0.625rem 1.1rem 0.625rem 2.75rem;
+  }
+
+  .rex-cta-primary-mirror {
+    padding: 0.625rem 2.75rem 0.625rem 1.1rem;
+  }
+
+  .rex-cta-secondary {
+    padding: 0.625rem 1.15rem;
+    text-align: center;
+  }
+
+  .rex-cta-label {
+    min-width: 0;
+    text-align: left;
+  }
+
+  .rex-cta-label > svg {
+    flex-shrink: 0;
+  }
+}
+
+/* ============================================================================
+ * 3. Reduced Transparency & High Contrast Overrides for Route Pill
+ * ============================================================================ */
+
+@media (prefers-reduced-transparency: reduce) {
+  .rex-route-link[aria-current="page"] {
+    background: var(--glass-fallback-segment-active) !important;
+    border-color: var(--line-strong) !important;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08) !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .rex-route-link[aria-current="page"] {
+    background: var(--glass-fallback-segment-active) !important;
+    border: 1.5px solid var(--ink) !important;
+    box-shadow: none !important;
+  }
+}
+
+/* ============================================================================
+ * 4. Reduced Motion (disables custom keyframes, spring transforms & blurs)
+ * ============================================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  .rex-stagger-in {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+
+  .rex-chain-edge-flow,
+  .animate-caret,
+  .rex-live-dot::after {
+    animation: none !important;
+  }
+
+  .rex-live-dot::after {
+    opacity: 0 !important;
+  }
+
+  .rex-route-link {
+    transition: none !important;
+  }
+
+  .rex-cta-primary,
+  .rex-cta-primary-mirror,
+  .rex-cta-primary::before,
+  .rex-cta-primary-mirror::before,
+  .rex-cta-label,
+  .rex-cta-glyph,
+  .rex-cta-glyph > svg,
+  .rex-cta-disc,
+  .rex-cta-disc::before,
+  .rex-cta-secondary,
+  .rex-glass-nav,
+  .rex-accordion-panel,
+  .rex-accordion-panel > *,
+  .rex-accordion-chevron,
+  .rex-stack-top,
+  .rex-stack-mid,
+  .rex-stack-shadow,
+  .diversified-bar-mid-v {
+    transition: none !important;
+  }
+
+  .rex-cta-primary:not(.rex-cta-primary-mirror):is(:hover, :focus-visible)
+    .rex-cta-label,
+  .rex-cta-primary-mirror:is(:hover, :focus-visible) .rex-cta-label,
+  .rex-cta-primary-mirror:is(:hover, :focus-visible) .rex-cta-glyph,
+  :is(.rex-cta-primary, .rex-cta-primary-mirror):is(:hover, :focus-visible)
+    .rex-cta-glyph
+    > svg,
+  .rex-cta-disc::before,
+  .rex-cta-disc:empty,
+  .rex-accordion-panel > * {
+    transform: none !important;
+    filter: none !important;
+  }
+
+  .rex-cta-primary:is(:hover, :focus-visible)::before {
+    clip-path: inset(0 14px 0 0 round 999px) !important;
+  }
+
+  .rex-cta-primary-mirror:is(:hover, :focus-visible)::before {
+    clip-path: inset(0 4px 0 0 round 999px) !important;
+  }
+
+  :is(.rex-cta-primary, .rex-cta-primary-mirror):focus-visible::after {
+    inset: -4px;
+  }
+}

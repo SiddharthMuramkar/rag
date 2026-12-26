@@ -112,7 +112,7 @@ test("pictures remain visible in Windows high contrast mode (forced-colors: acti
     ["6_17_intro_growth_investing", 3],
   ] as const) {
     await page.goto(`${lessonPath(lessonId)}?step=${step}`);
-    await expect(page.locator(".scene")).toBeVisible();
+    await expect(page.locator(".scene .sc-zoom")).toBeVisible();
     const audit = await page.evaluate(() => {
       const scene = document.querySelector(".scene")!;
       const sceneBorder = parseFloat(getComputedStyle(scene).borderTopWidth);
@@ -170,13 +170,14 @@ test("pictures meet screen-reader, dashed-line, sort-focus, translation, and BiD
   await page.getByRole("button", { name: PLAYER.send, exact: true }).click();
   const mine = page.locator(".pl-mine").first();
   await expect(mine).toBeVisible();
-  await expect(page.locator(".pl-tutor p").first()).toBeVisible();
-  expect(await mine.evaluate((el) => getComputedStyle(el).unicodeBidi)).toBe("plaintext");
-  expect(await mine.locator(".sr-only").evaluate((el) => getComputedStyle(el).unicodeBidi)).toBe("isolate");
-  expect(await page.locator(".pl-tutor p").first().evaluate((el) => getComputedStyle(el).unicodeBidi)).toBe("plaintext");
+  await expect(page.locator('[data-testid="tutor-message"] p').first()).toBeVisible();
+  await expect(mine).toHaveCSS("unicode-bidi", "plaintext");
+  await expect(mine.locator(".sr-only")).toHaveCSS("unicode-bidi", "isolate");
+  await expect(page.locator(".pl-tutor p").first()).toHaveCSS("unicode-bidi", "plaintext");
 
   // Gauge name-before-amount + multi-line Curve & Hill dashed strokes + translate="no" on axis numbers.
   await page.goto(`${lessonPath("6_17_intro_growth_investing")}?step=1`);
+  await expect(page.locator(".scene .sc-zoom")).toBeVisible();
   const gaugeText = await page.locator(".sc-reading").innerText();
   const gaugeDom = await page.locator(".sc-reading").textContent();
   expect(gaugeText.length).toBeGreaterThan(0);
@@ -185,6 +186,8 @@ test("pictures meet screen-reader, dashed-line, sort-focus, translation, and BiD
 
   for (const step of [2, 3] as const) {
     await page.goto(`${lessonPath("6_17_intro_growth_investing")}?step=${step}`);
+    await expect(page.locator(".scene .sc-zoom")).toBeVisible();
+    await expect(page.locator(".scene path.sc-line").first()).toBeVisible();
     const strokes = await page.locator(".scene path.sc-line").evaluateAll((els) => els.map((el) => el.getAttribute("stroke-dasharray")));
     expect(strokes.length, `6_17 step ${step} line count`).toBeGreaterThanOrEqual(2);
     expect(strokes.some((d) => !d), `6_17 step ${step} has a solid line`).toBe(true);
@@ -196,6 +199,7 @@ test("pictures meet screen-reader, dashed-line, sort-focus, translation, and BiD
   // Sort picture on a narrow phone: hint stays after placing a card and focus moves to Next card then the next card.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${lessonPath("1_00_preview")}?step=3`);
+  await expect(page.locator(".scene .sc-zoom")).toBeVisible();
   const sortView = lessonFile("1_00_preview").steps[2].scene.view;
   if (sortView.kind !== "sort") throw new Error("Expected sort view on 1_00_preview step 3");
   const firstBucketIdx = sortView.buckets.findIndex((b) => b.id === sortView.cards[0].bucket);

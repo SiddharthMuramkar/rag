@@ -6,16 +6,28 @@
 import Link, { useLinkStatus } from "next/link";
 import { useState, type ComponentProps } from "react";
 
-type LessonLinkProps = Omit<ComponentProps<typeof Link>, "prefetch" | "onPointerEnter" | "onFocus"> & {
+export type LessonLinkProps = Omit<ComponentProps<typeof Link>, "prefetch"> & {
   /** Fetch it now, for the one they'll most likely open. */
   eager?: boolean;
 };
 
-export function LessonLink({ eager = false, ...rest }: LessonLinkProps) {
+export function LessonLink({ eager = false, onPointerEnter, onFocus, ...rest }: LessonLinkProps) {
   const [near, setNear] = useState(false);
-  const warm = () => setNear(true);
   // A plain prefetch only brings the frame that every lesson shares; `true` brings this lesson.
-  return <Link {...rest} prefetch={eager || near ? true : "auto"} onPointerEnter={warm} onFocus={warm} />;
+  return (
+    <Link
+      {...rest}
+      prefetch={eager || near ? true : "auto"}
+      onPointerEnter={(event) => {
+        setNear(true);
+        onPointerEnter?.(event);
+      }}
+      onFocus={(event) => {
+        setNear(true);
+        onFocus?.(event);
+      }}
+    />
+  );
 }
 
 /** True from the tap until the lesson is on screen. Works inside a LessonLink. */

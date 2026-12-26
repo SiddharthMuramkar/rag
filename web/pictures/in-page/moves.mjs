@@ -3,12 +3,19 @@
 export function addMoves() {
   /** Draws a lesson with its controls in one position, and waits until it is there. Returns where the controls are. */
   window.look.show = async (lesson, at) => {
+    const before = document.querySelector("[data-gallery-ready]")?.getAttribute("data-gallery-ready") ?? null;
     window.__show([lesson], at);
     const nextFrame = () => new Promise(requestAnimationFrame);
     // Until a picture knows how big it is, it shows a first drawing that is replaced.
     const drawn = () => {
-      const pictures = [...document.querySelectorAll(".scene-canvas")];
-      return pictures.length === lesson.steps.length && pictures.every((canvas) => canvas.firstElementChild && !canvas.querySelector(".scene-first"));
+      const ready = document.querySelector("[data-gallery-ready]")?.getAttribute("data-gallery-ready") ?? null;
+      if (ready === before) return false;
+      const steps = [...document.querySelectorAll("[data-step]")];
+      if (steps.length !== lesson.steps.length) return false;
+      return steps.every((step) => {
+        const canvas = step.querySelector(".scene-canvas");
+        return Boolean(canvas?.firstElementChild) && !canvas.querySelector(".scene-first");
+      });
     };
     const started = performance.now();
     do {
