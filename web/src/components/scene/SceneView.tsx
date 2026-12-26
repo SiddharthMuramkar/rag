@@ -67,8 +67,10 @@ export function SceneView({ scene, positions, onPositions, movedNote = null, bar
   }
   const kind = scene.view.kind;
   const phone = useMemo(() => phoneHeight(scene, samples), [scene, samples]);
-  // On a big screen the whole drawing grows, words included. Without this, a large picture would be small type in a lot of space.
-  const zoom = size ? clamp(Math.min(size.w / 560, size.h / 340), 1, 1.4) : 1;
+  // Pictures are drawn at their natural size: type and strokes stay crisp. The .sc-zoom wrapper stays (the picture tests and gallery read it); a roomy
+  // canvas centres the drawing at a sensible aspect ratio instead of stretching it.
+  const zoom = 1;
+  const fit = size ? { w: Math.min(size.w, 720), h: Math.min(size.h, Math.max(340, Math.round(Math.min(size.w, 720) * 0.64))) } : null;
   const onSet = useCallback(
     (id: string, value: number | string | boolean, isLive = false) => {
       setLive(isLive);
@@ -86,9 +88,9 @@ export function SceneView({ scene, positions, onPositions, movedNote = null, bar
         <SamplesContext.Provider value={samples}>
           <div ref={canvas} className="scene-canvas">
             <Suspense fallback={null}>
-              {size ? (
-                <div className="sc-zoom" style={{ width: size.w / zoom, height: size.h / zoom, transform: zoom > 1 ? `scale(${zoom})` : undefined }}>
-                  <Drawing key={kind} kind={kind} view={scene.view} r={r} w={size.w / zoom} h={size.h / zoom} onSet={onSet} />
+              {size && fit ? (
+                <div className="sc-zoom" style={{ width: fit.w / zoom, height: fit.h / zoom, left: Math.round((size.w - fit.w) / 2), top: Math.round((size.h - fit.h) / 2), transform: zoom > 1 ? `scale(${zoom})` : undefined }}>
+                  <Drawing key={kind} kind={kind} view={scene.view} r={r} w={fit.w / zoom} h={fit.h / zoom} onSet={onSet} />
                 </div>
               ) : (
                 // The page arrives before it can measure itself, so it carries a narrow and a wide drawing and CSS shows the one that fits.

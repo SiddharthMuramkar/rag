@@ -1,7 +1,6 @@
 import { useId, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import {
-  ClosingBrandMark,
   DiversifiedAppMark,
   StudioPillLink,
   VisionPill,
@@ -66,7 +65,7 @@ export function ClosingCtaBand({
       id={id}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabel ? undefined : headingId}
-      className="rex-pane scoped-obsidian px-[var(--pane-inset)] py-[clamp(3.25rem,6vw,5.25rem)]"
+      className="rex-pane scoped-obsidian px-[var(--pane-inset)] py-[clamp(2rem,3.4vw,3rem)]"
     >
       {/* Luminous iridescent top hairline */}
       <div
@@ -87,9 +86,9 @@ export function ClosingCtaBand({
         }}
       />
 
-      <div className="relative mx-auto flex w-full max-w-[1240px] flex-col items-start justify-between gap-12 lg:flex-row lg:items-center">
-        <div className="max-w-[760px]">
-          <DiversifiedAppMark size={52} className="mb-6 lg:hidden" />
+      <div className="relative mx-auto flex w-full max-w-[1240px] flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
+        <div className="max-w-[720px]">
+          <DiversifiedAppMark size={36} className="mb-4 lg:hidden" />
 
           <VisionPill
             href={eyebrowHref}
@@ -106,8 +105,8 @@ export function ClosingCtaBand({
             id={headingId}
             className={
               headingSize === "hero"
-                ? "mt-5 font-display text-[clamp(36px,5.6vw,74px)] font-semibold leading-[1.06] tracking-[-0.036em]"
-                : "mt-4 font-display text-[clamp(30px,4.2vw,50px)] font-semibold leading-[1.06] tracking-[-0.034em]"
+                ? "mt-4 font-display text-[clamp(28px,3vw,40px)] font-semibold leading-[1.08] tracking-[-0.032em]"
+                : "mt-3 font-display text-[clamp(26px,2.8vw,36px)] font-semibold leading-[1.08] tracking-[-0.03em]"
             }
           >
             <span className="block text-[var(--ink)]">{title}</span>
@@ -119,17 +118,17 @@ export function ClosingCtaBand({
           </h2>
 
           {description ? (
-            <div className="mt-4 max-w-[62ch] space-y-3.5 text-[15.5px] leading-[1.62] text-[var(--ink-2)]">
+            <div className="mt-3 max-w-[62ch] space-y-3 text-[14.5px] leading-[1.6] text-[var(--ink-2)]">
               {description}
             </div>
           ) : null}
 
           {highlights && highlights.length > 0 ? (
-            <ul className="mt-6 grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
+            <ul className="mt-4 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
               {highlights.map((item) => (
                 <li
                   key={item}
-                  className="flex items-center gap-2.5 text-[14px] leading-[1.45] text-[var(--ink-2)]"
+                  className="flex items-center gap-2.5 text-[13.5px] leading-[1.45] text-[var(--ink-2)]"
                 >
                   <Check
                     className="h-4 w-4 shrink-0 text-[var(--positive)]"
@@ -148,7 +147,7 @@ export function ClosingCtaBand({
             </div>
           ) : null}
 
-          <div className="rex-cta-group mt-8">
+          <div className="rex-cta-group mt-5">
             <StudioPillLink
               href={primaryAction.href}
               variant="primary"
@@ -168,7 +167,7 @@ export function ClosingCtaBand({
           </div>
         </div>
 
-        <ClosingBrandMark surface="glass" className="hidden lg:block" />
+        <DiversifiedAppMark size={44} className="hidden lg:block" />
       </div>
     </section>
   );

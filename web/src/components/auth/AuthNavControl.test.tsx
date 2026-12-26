@@ -48,7 +48,7 @@ describe("AuthNavControl", () => {
         <AuthNavControl variant="header" />
       </DiversifiedAuthContext.Provider>,
     );
-    expect(container.firstElementChild).toHaveClass("account-button", "h-9", "w-9", "rounded-full");
+    expect(container.firstElementChild).toHaveClass("account-button", "h-8", "w-8", "rounded-full");
   });
 
   it("renders a native anchor Liquid Glass pill link to /login (with sanitized returnTo) when signed out", () => {
@@ -126,7 +126,8 @@ describe("AuthNavControl", () => {
 
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "true");
-    expect(trigger).toHaveClass("lg-btn-ink");
+    expect(trigger).toHaveClass("account-button-open")
+    expect(trigger).not.toHaveClass("lg-btn-ink");
 
     const menu = screen.getByRole("menu", { name: "Account menu" });
     expect(menu).toHaveClass("lg-glass-popover");
@@ -186,7 +187,7 @@ describe("AuthNavControl", () => {
     );
 
     const trigger = screen.getByRole("button", { name: "Account menu" });
-    expect(trigger).toHaveClass("h-9", "w-9", "lg-btn-icon");
+    expect(trigger).toHaveClass("h-8", "w-8", "lg-btn-icon");
     trigger.focus();
 
     // ArrowDown on trigger opens menu and focuses first menu item (Light radio)

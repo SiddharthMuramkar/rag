@@ -14,7 +14,7 @@ import { ACCOUNTING_OVERVIEW_HREF } from "@/lib/curriculum/courseCatalog";
  * while keeping scene.css's per-kind `--phone-h` on narrow phones.
  */
 const SCENE_FRAME_CLASS =
-  "min-[640px]:[&_.scene]:h-auto! min-[640px]:[&_.scene-canvas]:flex-none! min-[640px]:[&_.scene-canvas]:h-[300px]!";
+  "min-[640px]:[&_.scene]:h-auto! min-[640px]:[&_.scene-canvas]:flex-none! min-[640px]:[&_.scene-canvas]:h-[272px]!";
 
 /** Fallback clinic profit-vs-cash picture matching Course 1's overview lesson when no scene prop is supplied. */
 const DEFAULT_CLINIC_SCENE: Scene = {
@@ -137,7 +137,7 @@ export function ClinicPaymentDemo({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {hasTabs ? (
         <div
           role="tablist"
@@ -178,7 +178,7 @@ export function ClinicPaymentDemo({
         id={hasTabs ? `${tabBaseId}-panel-${activeItem.id}` : undefined}
         role={hasTabs ? "tabpanel" : undefined}
         aria-labelledby={hasTabs ? `${tabBaseId}-tab-${activeItem.id}` : undefined}
-        className="grid gap-6 lg:grid-cols-12 lg:items-start"
+        className="grid gap-5 lg:grid-cols-12 lg:items-start"
       >
         <div className="space-y-4 lg:col-span-5">
           <span className="lg-glass-pill inline-flex items-center gap-2 px-3 py-1 text-[12px] font-medium text-[var(--ink)]">

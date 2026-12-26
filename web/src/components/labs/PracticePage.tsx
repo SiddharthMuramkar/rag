@@ -17,7 +17,6 @@ import { useRoomPage } from "@/components/player/useRoomPage";
 import { Words } from "@/components/player/Words";
 import type { NextLesson } from "@/components/player/WrapUp";
 import { SceneView } from "@/components/scene/SceneView";
-import { stepOf } from "@/copy/glass/strings";
 import { LABS } from "@/copy/labs";
 import { PLAYER } from "@/copy/player";
 import type { Practice } from "@/generated/labs";
@@ -94,7 +93,7 @@ export function PracticePage({ practice, next }: { practice: Practice; next: Nex
   }
 
   const framing = (
-    <div className="mt-3 space-y-2.5" data-testid="practice-framing">
+    <div className="mt-3 space-y-2 min-[900px]:hidden" data-testid="practice-framing">
       <div className="flex flex-wrap items-center gap-2">
         <span
           data-testid="practice-year-badge"
@@ -107,16 +106,12 @@ export function PracticePage({ practice, next }: { practice: Practice; next: Nex
           <span className="text-[var(--muted)]" aria-hidden="true">·</span>
           <span>{year}</span>
         </span>
-        <span className="fin-pill-glass inline-flex items-center gap-1.5 px-2.5 py-1 text-[12.5px] font-medium leading-[1.2] text-[var(--ink-2)]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[var(--blue)]" aria-hidden="true" />
-          <span>{stepOf(place, 4)}</span>
-        </span>
       </div>
       <div
         role="group"
         aria-label={LABS.kind}
         data-testid="practice-step-pills"
-        className="lg-glass-segment grid grid-cols-4 gap-1 rounded-[16px] p-1"
+        className="lg-glass-segment grid grid-cols-4 gap-1 rounded-[14px] p-0.5"
       >
         {pages.map((p) => {
           const current = place === p.place;

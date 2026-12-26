@@ -24,9 +24,9 @@ const words = (text: string): string => text.replace(/\s+/g, " ").trim();
 const cx = (...parts: Array<string | false | null | undefined>): string => parts.filter(Boolean).join(" ");
 
 const PRIMARY_CTA =
-  "lg-btn-primary inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[15px] font-semibold motion-reduce:transition-none";
+  "lg-btn-primary inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-4 py-2 text-[14px] font-semibold motion-reduce:transition-none";
 const SECONDARY_CTA =
-  "lg-btn-glass inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[15px] font-medium text-[var(--ink)] motion-reduce:transition-none";
+  "lg-btn-glass inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-4 py-2 text-[14px] font-medium text-[var(--ink)] motion-reduce:transition-none";
 
 interface Option { value: string; text: string; reply: string }
 
@@ -61,7 +61,7 @@ function Choose({
     <section
       ref={box}
       data-testid="decision-card"
-      className="pl-q lg-glass-card mt-5 space-y-3.5 rounded-[20px] border-t-0! p-4 pt-4! sm:p-5 sm:pt-5!"
+      className="pl-q lg-glass-card mt-4 space-y-3 rounded-[16px] border-t-0! p-3.5 pt-3.5! sm:p-4 sm:pt-4!"
       aria-labelledby={headingId}
     >
       {kicker ? (
@@ -72,11 +72,11 @@ function Choose({
       <h3
         id={headingId}
         data-course-content={coursePrompt ? "" : undefined}
-        className="text-[17px] font-semibold leading-[1.4] tracking-[-0.014em] text-[var(--ink)]"
+        className="text-[16px] font-semibold leading-[1.4] tracking-[-0.014em] text-[var(--ink)]"
       >
         {prompt}
       </h3>
-      <div className="pl-choices mt-0! grid gap-2.5">
+      <div className="pl-choices mt-0! grid gap-2">
         {options.map(({ value, text, reply }) => {
           const isPicked = picked === value;
           return (
@@ -87,7 +87,7 @@ function Choose({
               aria-pressed={isPicked}
               onClick={() => { onPick(value); onSay(spokenText(reply)); }}
               className={cx(
-                "pl-choice fin-option-card block min-h-[44px] w-full rounded-[14px]! px-4 py-3.5 text-left text-[15.5px] leading-[1.45] motion-reduce:transition-none",
+                "pl-choice fin-option-card block min-h-[44px] w-full rounded-[12px]! px-3.5 py-2.5 text-left text-[14.5px] leading-[1.45] motion-reduce:transition-none",
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] focus-visible:ring-4 focus-visible:ring-[var(--blue)]/20",
                 isPicked
                   ? "fin-option-card-selected border-[var(--fin-equity)]! bg-[var(--fin-equity-bg)]! hover:border-[var(--fin-equity)]! hover:bg-[var(--fin-equity-bg)]!"
@@ -118,7 +118,7 @@ function Choose({
               </span>
               {isPicked ? (
                 <span
-                  className="pl-reply mt-2.5 block border-t border-[var(--fin-equity-border)]/70 pt-2.5 text-[14.5px] leading-[1.54] text-[var(--ink-2)]"
+                  className="pl-reply mt-2.5 block border-t border-[var(--fin-equity-border)]/70 pt-2 text-[14px] leading-[1.5] text-[var(--ink-2)]"
                   data-course-content=""
                   style={{ display: "block" }}
                 >
@@ -184,7 +184,7 @@ function OwnWords({ room, before, onClip, onSay }: { room: PracticeRoom; before:
           style={{ unicodeBidi: "plaintext" }}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onEnter}
-          className="lg-glass-input studio-scroll max-h-36 min-h-[48px] min-w-0 flex-1 resize-none rounded-[18px] px-4 py-3 text-[16px] leading-[1.45] text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none sm:text-[15px]"
+          className="lg-glass-input studio-scroll max-h-36 min-h-[44px] min-w-0 flex-1 resize-none rounded-[16px] px-3.5 py-2.5 text-[16px] leading-[1.45] text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none sm:text-[14.5px]"
         />
         <button
           type="submit"
@@ -208,7 +208,7 @@ export interface DecidingProps {
 }
 
 export function Deciding({ practice, room, next, onClip, onSay }: DecidingProps) {
-  const { company, year, can_do: canDo, decision: { questions, ideas } } = practice;
+  const { company, can_do: canDo, decision: { questions, ideas } } = practice;
   const { calls, changeMind, talk } = room;
   const decided = calls.length === questions.length;
   const ownWords = changeMind !== "" && !ideas.some((idea) => idea.text === changeMind);
@@ -263,34 +263,26 @@ export function Deciding({ practice, room, next, onClip, onSay }: DecidingProps)
           <section
             data-testid="saved-decision-brief"
             aria-label={PROGRESS.decided}
-            className="lg-glass-card mt-6 space-y-4 rounded-[20px] p-5 sm:p-6"
+            className="lg-glass-card mt-5 space-y-3 rounded-[16px] p-4 sm:p-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-[16.5px] font-semibold tracking-[-0.012em] text-[var(--ink)]">
+              <h3 className="text-[15.5px] font-semibold tracking-[-0.012em] text-[var(--ink)]">
                 {PROGRESS.decided}
               </h3>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span
-                  data-course-content=""
-                  className="fin-pill-glass inline-flex items-center px-2.5 py-0.5 text-[12px] font-medium text-[var(--ink-2)]"
-                >
-                  {company} · {year}
+              {!room.unsaved ? (
+                <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[var(--fin-cash-ink)]">
+                  <Check size={12} strokeWidth={2.6} aria-hidden="true" />
+                  <span>{LABS.done}</span>
                 </span>
-                {!room.unsaved ? (
-                  <span className="fin-pill-glass inline-flex items-center gap-1 border-[var(--fin-cash-border)] bg-[var(--fin-cash-bg)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--fin-cash-ink)]">
-                    <Check size={12} strokeWidth={2.6} aria-hidden="true" />
-                    <span>{LABS.done}</span>
-                  </span>
-                ) : null}
-              </div>
+              ) : null}
             </div>
 
-            <p data-course-content="" className="text-[15px] leading-[1.55] text-[var(--ink-2)]">
+            <p data-course-content="" className="text-[14px] leading-[1.55] text-[var(--ink-2)]">
               {PROGRESS.decision(company, calls[0], calls[1] ?? null)}
             </p>
 
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[13px] font-medium text-[var(--ink-2)]">
+              <span className="text-[12.5px] font-medium text-[var(--ink-2)]">
                 {PROGRESS_COPY.verdictLabel}:
               </span>
               {calls.map((call, idx) => (
@@ -298,10 +290,8 @@ export function Deciding({ practice, room, next, onClip, onSay }: DecidingProps)
                   key={`${idx}-${call}`}
                   data-course-content=""
                   className={cx(
-                    "fin-pill-glass inline-flex items-center px-2.5 py-0.5 text-[13px] font-semibold",
-                    idx === 0
-                      ? "border-[var(--fin-cash-border)] bg-[var(--fin-cash-bg)] text-[var(--fin-cash-ink)]"
-                      : "border-[var(--fin-equity-border)] bg-[var(--fin-equity-bg)] text-[var(--fin-equity-ink)]",
+                    "inline-flex items-center text-[13.5px] font-semibold",
+                    idx === 0 ? "text-[var(--fin-cash-ink)]" : "text-[var(--fin-equity-ink)]",
                   )}
                 >
                   {call}
@@ -309,21 +299,21 @@ export function Deciding({ practice, room, next, onClip, onSay }: DecidingProps)
               ))}
             </div>
 
-            <div className="lg-glass-divider border-t pt-4">
-              <ul className="space-y-2.5" data-course-content="">
-                <li className="flex items-start gap-3 text-[15.5px] leading-[1.5] text-[var(--ink)]">
+            <div className="lg-glass-divider border-t pt-3">
+              <ul className="space-y-2" data-course-content="">
+                <li className="flex items-start gap-3 text-[14.5px] leading-[1.5] text-[var(--ink)]">
                   <span
                     aria-hidden="true"
-                    className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[var(--fin-cash-border)] bg-[var(--fin-cash-bg)] text-[var(--fin-cash-ink)]"
+                    className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--fin-cash-border)] bg-[var(--fin-cash-bg)] text-[var(--fin-cash-ink)]"
                   >
-                    <Check size={15} strokeWidth={2.6} />
+                    <Check size={12} strokeWidth={2.6} />
                   </span>
                   <span>{canDo}</span>
                 </li>
               </ul>
             </div>
 
-            <div className="lg-glass-divider border-t pt-4">
+            <div className="lg-glass-divider border-t pt-3">
               {actions}
             </div>
           </section>
@@ -331,7 +321,7 @@ export function Deciding({ practice, room, next, onClip, onSay }: DecidingProps)
           <section
             data-testid="decision-report-card"
             aria-label={LABS.report(company)}
-            className="lg-glass-card mt-5 space-y-3 rounded-[20px] p-4 sm:p-5"
+            className="lg-glass-card mt-4 space-y-2 rounded-[16px] p-3.5 sm:p-4"
           >
             {reportHref ? (
               <div>
@@ -339,7 +329,7 @@ export function Deciding({ practice, room, next, onClip, onSay }: DecidingProps)
                   href={reportHref}
                   target="_blank"
                   rel="noreferrer"
-                  className="lg-btn-glass inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-[16px] px-4 py-2.5 text-left text-[14.5px] font-medium leading-[1.35] text-[var(--ink)] motion-reduce:transition-none"
+                  className="lg-btn-glass inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-[14px] px-3.5 py-2 text-left text-[14px] font-medium leading-[1.35] text-[var(--ink)] motion-reduce:transition-none"
                 >
                   <span>{LABS.report(company)}</span>
                   <ExternalLink size={15} className="shrink-0 text-[var(--muted)]" aria-hidden="true" />
@@ -347,7 +337,7 @@ export function Deciding({ practice, room, next, onClip, onSay }: DecidingProps)
               </div>
             ) : null}
             <details className={reportHref ? "group lg-glass-divider border-t pt-2" : "group"}>
-              <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 rounded-[12px] py-1 text-[15.5px] font-semibold text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 rounded-[12px] py-1 text-[14.5px] font-semibold text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] [&::-webkit-details-marker]:hidden">
                 <span>{LABS.findIt}</span>
                 <Plus
                   size={18}
@@ -356,14 +346,14 @@ export function Deciding({ practice, room, next, onClip, onSay }: DecidingProps)
                 />
               </summary>
               <div className="space-y-3 pb-1 pt-2">
-                <p className="text-[14px] leading-[1.55] text-[var(--muted)]">{LABS.findHow}</p>
+                <p className="text-[13.5px] leading-[1.5] text-[var(--muted)]">{LABS.findHow}</p>
                 <dl className="grid gap-2.5">
                   {practice.find_it.map(({ says, means }) => (
-                    <div key={says} className="lg-glass-tile rounded-[14px] px-3.5 py-2.5">
-                      <dt data-course-content="" className="text-[15px] font-semibold leading-[1.35] text-[var(--ink)]">
+                    <div key={says} className="lg-glass-tile rounded-[12px] px-3 py-2">
+                      <dt data-course-content="" className="text-[14.5px] font-semibold leading-[1.35] text-[var(--ink)]">
                         {says}
                       </dt>
-                      <dd data-course-content="" className="mt-1 text-[14.5px] leading-[1.5] text-[var(--ink-2)]">
+                      <dd data-course-content="" className="mt-1 text-[14px] leading-[1.5] text-[var(--ink-2)]">
                         {means}
                       </dd>
                     </div>

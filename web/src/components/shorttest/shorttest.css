@@ -14,15 +14,15 @@
 .st-back::after { content: ""; position: absolute; inset: -7px 0; border-radius: 9999px; }
 
 /* Centered page title above the glass test card */
-.st-heading-wrap { width: 100%; max-width: 780px; margin: 0 auto; padding: 32px 16px 0; }
-@media (min-width: 640px) { .st-heading-wrap { padding: 40px 24px 0; } }
+.st-heading-wrap { width: 100%; max-width: 720px; margin: 0 auto; padding: 20px 16px 0; }
+@media (min-width: 640px) { .st-heading-wrap { padding: 20px 24px 0; } }
 
 /* Taking it */
-.st-main { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 780px; margin: 0 auto; padding: 24px 16px 32px; }
-.st-main-solo { padding-top: 32px; }
+.st-main { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 720px; margin: 0 auto; padding: 16px 16px 28px; }
+.st-main-solo { padding-top: 24px; }
 @media (min-width: 640px) {
-  .st-main { padding: 24px 24px 40px; }
-  .st-main-solo { padding-top: 40px; }
+  .st-main { padding: 16px 24px 28px; }
+  .st-main-solo { padding-top: 32px; }
 }
 
 /* Outer Liquid Glass test card with violet top accent hairline */

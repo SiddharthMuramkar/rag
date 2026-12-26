@@ -9,7 +9,6 @@ import {
   BookOpen,
   BriefcaseBusiness,
   Check,
-  CircleCheck,
   Plus,
   RotateCcw,
 } from "lucide-react";
@@ -64,13 +63,6 @@ interface NumberedQuestion {
   number: number;
 }
 
-interface MissedStep {
-  sessionId: string;
-  step: number;
-  title: string;
-  goal: string;
-}
-
 function PassRingEmblem() {
   return (
     <svg
@@ -80,7 +72,7 @@ function PassRingEmblem() {
       fill="none"
       aria-hidden="true"
       focusable="false"
-      className="size-11"
+      className="size-9"
     >
       <circle
         cx="22"
@@ -112,27 +104,6 @@ function PassRingEmblem() {
       />
     </svg>
   );
-}
-
-function uniqueMissedSteps(questions: readonly QuestionResultView[], leadStep: number): MissedStep[] {
-  const byKey = new Map<string, MissedStep>();
-  for (const q of questions) {
-    if (q.correct) continue;
-    const key = `${q.session_id}:${q.step}`;
-    if (!byKey.has(key)) {
-      byKey.set(key, {
-        sessionId: q.session_id,
-        step: q.step,
-        title: q.step_title,
-        goal: q.step_goal,
-      });
-    }
-  }
-  return [...byKey.values()].sort((a, b) => {
-    if (a.step === leadStep && b.step !== leadStep) return -1;
-    if (b.step === leadStep && a.step !== leadStep) return 1;
-    return a.step - b.step;
-  });
 }
 
 function AnswerBox({
@@ -200,27 +171,19 @@ function StepReviewLink({ q }: { q: QuestionResultView }) {
 
 function MissedCard({ q, number }: NumberedQuestion) {
   return (
-    <article className="fin-metric-tile flex flex-col gap-3 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="fin-pill-glass border-[var(--glass-border)] px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[var(--muted)]">
-            Question {number}
+    <article className="fin-metric-tile flex flex-col gap-2.5 p-3.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-mono text-[11.5px] font-semibold tabular-nums text-[var(--muted)]">Question {number}</span>
+        {q.his_own ? (
+          <span className="fin-pill-glass border-fin-growth-border bg-fin-growth-bg px-2.5 py-0.5 text-[11.5px] font-medium text-fin-growth-ink">
+            {T.hisOwn}
           </span>
-          {q.his_own ? (
-            <span className="fin-pill-glass border-fin-growth-border bg-fin-growth-bg px-2.5 py-0.5 text-[11.5px] font-medium text-fin-growth-ink">
-              {T.hisOwn}
-            </span>
-          ) : null}
-        </div>
-        <span className="fin-pill-glass inline-flex items-center gap-1.5 border-fin-debt-border bg-fin-debt-bg px-2.5 py-0.5 text-[12px] font-semibold text-fin-debt-ink">
-          <RotateCcw aria-hidden="true" className="size-3 shrink-0" />
-          {RESULT_COPY.skillNotYet}
-        </span>
+        ) : null}
       </div>
 
       <h3
         data-course-content=""
-        className="font-display text-[16.5px] font-semibold leading-snug tracking-[-0.012em] text-[var(--ink)]"
+        className="font-display text-[15.5px] font-semibold leading-snug tracking-[-0.012em] text-[var(--ink)]"
       >
         {q.prompt}
       </h3>
@@ -250,7 +213,7 @@ function MissedCard({ q, number }: NumberedQuestion) {
 function GotItCard({ q, number }: NumberedQuestion) {
   return (
     <details className="fin-metric-tile group overflow-hidden">
-      <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-[var(--glass-tile-hover)] [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-[48px] cursor-pointer list-none items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--glass-tile-hover)] [&::-webkit-details-marker]:hidden">
         <span
           aria-hidden="true"
           className="inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-fin-cash-border bg-fin-cash-bg text-fin-cash-ink"
@@ -259,18 +222,12 @@ function GotItCard({ q, number }: NumberedQuestion) {
         </span>
         <span className="min-w-0 flex-1 space-y-1">
           <span className="flex flex-wrap items-center gap-1.5">
-            <span className="fin-pill-glass border-[var(--glass-border)] px-2 py-0.5 font-mono text-[10.5px] font-semibold tabular-nums text-[var(--muted)]">
-              Question {number}
-            </span>
+            <span className="font-mono text-[11px] font-semibold tabular-nums text-[var(--muted)]">Question {number}</span>
             {q.his_own ? (
               <span className="fin-pill-glass border-fin-growth-border bg-fin-growth-bg px-2 py-0.5 text-[11px] font-medium text-fin-growth-ink">
                 {T.hisOwn}
               </span>
             ) : null}
-            <span className="fin-pill-glass inline-flex items-center gap-1 border-fin-cash-border bg-fin-cash-bg px-2 py-0.5 text-[11px] font-semibold text-fin-cash-ink">
-              <CircleCheck aria-hidden="true" className="size-3 shrink-0" />
-              {RESULT_COPY.skillPassed}
-            </span>
           </span>
           <span
             data-course-content=""
@@ -326,50 +283,6 @@ function PracticeMilestoneCard({ lab }: { lab: PostTestMilestoneView }) {
   );
 }
 
-function ReviewStepsList({ steps }: { steps: readonly MissedStep[] }) {
-  const baseId = useId();
-  if (!steps.length) return null;
-  return (
-    <ul aria-label={RESULT_COPY.reviewListLabel} className="space-y-3">
-      {steps.map((entry) => {
-        const descId = `${baseId}-step-${entry.step}`;
-        return (
-          <li
-            key={`${entry.sessionId}:${entry.step}`}
-            className="fin-metric-tile flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div className="flex min-w-0 items-start gap-3">
-              <BookOpen aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-fin-debt-ink" />
-              <div className="min-w-0 space-y-0.5">
-                <p
-                  id={descId}
-                  data-course-content=""
-                  className="text-[14.5px] font-medium leading-[1.45] text-[var(--ink)]"
-                >
-                  {T.stepLink(entry.step, entry.title)}
-                </p>
-                {entry.goal ? (
-                  <p data-course-content="" className="text-[13.5px] leading-[1.5] text-[var(--ink-2)]">
-                    {entry.goal}
-                  </p>
-                ) : null}
-              </div>
-            </div>
-            <Link
-              href={stepHref(entry.sessionId, entry.step)}
-              aria-describedby={descId}
-              className={BTN_REVIEW}
-            >
-              {RESULT_COPY.reviewStep}
-              <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
 function VerdictHero({ result }: { result: AssessmentResultView }) {
   const { questions, passed, next_session_id: next } = result;
   const resultHeadingId = useId();
@@ -395,23 +308,20 @@ function VerdictHero({ result }: { result: AssessmentResultView }) {
     ? "border-fin-cash-border/60 bg-fin-cash-bg/35"
     : "border-fin-debt-border/60 bg-fin-debt-bg/35";
   const heroInk = passed ? "text-fin-cash-ink" : "text-fin-debt-ink";
-  const heroPillTone = passed
-    ? "border-fin-cash-border bg-fin-cash-bg text-fin-cash-ink"
-    : "border-fin-debt-border bg-fin-debt-bg text-fin-debt-ink";
 
   return (
     <section
       aria-labelledby={resultHeadingId}
       data-result={passed ? "passed" : "review"}
       className={cn(
-        "lg-glass-card relative flex flex-col gap-5 overflow-hidden rounded-[20px] border p-5 sm:p-6",
+        "lg-glass-card relative flex flex-col gap-4 overflow-hidden rounded-[18px] border p-4 sm:p-5",
         heroTone,
       )}
     >
       {passed ? (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-44 rounded-t-[20px] bg-[radial-gradient(110%_100%_at_18%_0%,color-mix(in_srgb,var(--fin-cash)_20%,transparent),transparent_68%),radial-gradient(90%_100%_at_55%_0%,color-mix(in_srgb,var(--fin-cash)_12%,transparent),transparent_72%)]"
+          className="pointer-events-none absolute inset-x-0 top-0 h-28 rounded-t-[18px] bg-[radial-gradient(110%_100%_at_18%_0%,color-mix(in_srgb,var(--fin-cash)_20%,transparent),transparent_68%),radial-gradient(90%_100%_at_55%_0%,color-mix(in_srgb,var(--fin-cash)_12%,transparent),transparent_72%)]"
         />
       ) : null}
 
@@ -426,12 +336,12 @@ function VerdictHero({ result }: { result: AssessmentResultView }) {
           <div
             aria-hidden="true"
             className={cn(
-              "fin-score-medallion relative flex size-14 shrink-0 items-center justify-center rounded-full border",
+              "fin-score-medallion relative flex size-11 shrink-0 items-center justify-center rounded-full border",
               heroTone,
               heroInk,
             )}
           >
-            {passed ? <PassRingEmblem /> : <RotateCcw className="size-6" />}
+            {passed ? <PassRingEmblem /> : <RotateCcw className="size-5" />}
           </div>
         </div>
 
@@ -442,25 +352,14 @@ function VerdictHero({ result }: { result: AssessmentResultView }) {
               tabIndex={-1}
               id={resultHeadingId}
               className={cn(
-                "font-display text-[24px] font-semibold leading-snug tracking-[-0.02em] tabular-nums outline-none sm:text-[28px]",
+                "font-display text-[21px] font-semibold leading-snug tracking-[-0.02em] tabular-nums outline-none sm:text-[23px]",
                 heroInk,
               )}
             >
               {T.headline(rightCount, totalCount, passed)}
             </h2>
-            {totalCount > 0 ? (
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "fin-pill-glass shrink-0 px-3 py-1 font-mono text-[13px] font-semibold tabular-nums",
-                  heroPillTone,
-                )}
-              >
-                {rightCount} / {totalCount}
-              </span>
-            ) : null}
           </div>
-          <p className="text-[15.5px] leading-[1.6] text-[var(--ink-2)]">
+          <p className="text-[14.5px] leading-[1.55] text-[var(--ink-2)]">
             {T.where(whereMissed(questions))}
             {main.to === "lesson" && main.title ? ` ${T.nextUp(main.title)}` : null}
           </p>
@@ -524,13 +423,11 @@ export function Results({ result }: { result: AssessmentResultView }) {
   const missed = numbered.filter(({ q }) => !q.correct);
   const got = numbered.filter(({ q }) => q.correct);
   const goals = shown(result.questions);
-  const missedSummary = whereMissed(result.questions);
-  const missedSteps = uniqueMissedSteps(result.questions, missedSummary.start);
 
   return (
     <div
       data-testid="test-result"
-      className="mx-auto w-full max-w-[780px] flex-1 space-y-6 px-4 py-8 outline-none sm:px-6 sm:py-10"
+      className="mx-auto w-full max-w-[720px] flex-1 space-y-4 px-4 py-5 outline-none sm:px-6 sm:py-7"
     >
       <VerdictHero result={result} />
 
@@ -538,17 +435,15 @@ export function Results({ result }: { result: AssessmentResultView }) {
         <PracticeMilestoneCard lab={result.next_lab_milestone} />
       ) : null}
 
-      <ReviewStepsList steps={missedSteps} />
-
       {goals.length > 0 ? (
         <section
           aria-labelledby={skillsHeadingId}
-          className="fin-widget-card flex flex-col gap-3.5 p-5"
+          className="fin-widget-card flex flex-col gap-3 p-4"
           style={CASH_ACCENT}
         >
           <h3
             id={skillsHeadingId}
-            className="font-display text-[17px] font-semibold tracking-[-0.01em] text-[var(--ink)]"
+            className="font-display text-[16px] font-semibold tracking-[-0.01em] text-[var(--ink)]"
           >
             {RESULT_COPY.skillsChecked}
           </h3>
@@ -574,12 +469,12 @@ export function Results({ result }: { result: AssessmentResultView }) {
       {missed.length > 0 ? (
         <section
           aria-labelledby={missedHeadingId}
-          className="fin-widget-card flex flex-col gap-3.5 p-5"
+          className="fin-widget-card flex flex-col gap-3 p-4"
           style={DEBT_ACCENT}
         >
           <h2
             id={missedHeadingId}
-            className="font-display text-[17px] font-semibold tracking-[-0.01em] text-[var(--ink)]"
+            className="font-display text-[16px] font-semibold tracking-[-0.01em] text-[var(--ink)]"
           >
             {T.toLookAt(missed.length)}
           </h2>
@@ -594,12 +489,12 @@ export function Results({ result }: { result: AssessmentResultView }) {
       {got.length > 0 ? (
         <section
           aria-labelledby={gotHeadingId}
-          className="fin-widget-card flex flex-col gap-3.5 p-5"
+          className="fin-widget-card flex flex-col gap-3 p-4"
           style={CASH_ACCENT}
         >
           <h2
             id={gotHeadingId}
-            className="font-display text-[17px] font-semibold tracking-[-0.01em] text-[var(--ink)]"
+            className="font-display text-[16px] font-semibold tracking-[-0.01em] text-[var(--ink)]"
           >
             {T.gotRight}
           </h2>

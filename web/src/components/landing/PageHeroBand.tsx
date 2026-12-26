@@ -36,6 +36,8 @@ export interface PageHeroBandProps {
   statsVariant?: "hairline" | "glass";
   /** Optional ambient radial glow behind the hero surface. */
   ambientGlow?: boolean;
+  /** Smaller headline (~44px) for dense utility pages such as the curriculum. */
+  compact?: boolean;
   /** Primary pill CTA. */
   primaryAction?: PageHeroAction;
   /** Secondary quiet pill CTA. */
@@ -86,6 +88,7 @@ export function PageHeroBand({
   stats,
   statsVariant = "hairline",
   ambientGlow = false,
+  compact = false,
   primaryAction,
   secondaryAction,
   tertiaryAction,
@@ -94,7 +97,7 @@ export function PageHeroBand({
     <section
       aria-label={`${crumb} overview`}
       className={cn(
-        "rex-pane px-[var(--pane-inset)] py-[clamp(2.25rem,4.5vw,4rem)]",
+        "rex-pane px-[var(--pane-inset)] py-[clamp(1.5rem,2.6vw,2.25rem)]",
         ambientGlow && "relative overflow-hidden",
       )}
     >
@@ -139,10 +142,15 @@ export function PageHeroBand({
         </div>
 
         {/* 12-Col Editorial Headline + Pitch Row */}
-        <div className="mt-8 grid grid-cols-1 gap-y-6 min-[1024px]:grid-cols-12 min-[1024px]:items-end min-[1024px]:gap-x-8">
+        <div className="mt-5 grid grid-cols-1 gap-y-4 min-[1024px]:grid-cols-12 min-[1024px]:items-end min-[1024px]:gap-x-10">
           <div className="min-w-0 min-[1024px]:col-span-7">
             <h1
-              className="rex-stagger-in font-display text-[clamp(2.5rem,5.2vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.038em] text-[var(--ink)]"
+              className={cn(
+                "rex-stagger-in font-display font-semibold leading-[1.04] tracking-[-0.034em] text-[var(--ink)]",
+                compact
+                  ? "text-[clamp(2rem,3.1vw,2.75rem)]"
+                  : "text-[clamp(2.25rem,3.8vw,3.5rem)]",
+              )}
               style={staggerStyle(0)}
             >
               <span className="block">{title}</span>
@@ -154,14 +162,14 @@ export function PageHeroBand({
 
           <div className="flex flex-col items-start min-[1024px]:col-span-5">
             <p
-              className="rex-stagger-in text-[16.5px] leading-[1.55] tracking-[-0.01em] text-[var(--ink-2)] min-[761px]:text-[18px]"
+              className="rex-stagger-in max-w-[52ch] text-[15.5px] leading-[1.55] tracking-[-0.01em] text-[var(--ink-2)] min-[761px]:text-[16px]"
               style={staggerStyle(1)}
             >
               {lead}
             </p>
 
             {primaryAction || secondaryAction || tertiaryAction ? (
-              <div className="rex-cta-group rex-stagger-in mt-6" style={staggerStyle(2)}>
+              <div className="rex-cta-group rex-stagger-in mt-4" style={staggerStyle(2)}>
                 {primaryAction ? (
                   <StudioPillLink
                     href={primaryAction.href}
@@ -175,7 +183,7 @@ export function PageHeroBand({
                   secondaryAction.icon ? (
                     <ActionLink
                       href={secondaryAction.href}
-                      className="lg-btn-glass h-[46px] gap-2 px-5 text-[15px] font-medium tracking-[-0.015em]"
+                      className="lg-btn-glass h-[44px] gap-2 px-5 text-[14.5px] font-medium tracking-[-0.015em]"
                     >
                       {secondaryAction.icon}
                       <span>{secondaryAction.label}</span>
@@ -203,20 +211,20 @@ export function PageHeroBand({
         {stats && stats.length > 0 ? (
           statsVariant === "glass" ? (
             <dl
-              className="lg-glass-card rex-stagger-in mt-8 grid grid-cols-2 overflow-hidden rounded-[18px] sm:grid-cols-4 sm:divide-x sm:divide-[var(--glass-divider-color)]"
+              className="lg-glass-card rex-stagger-in mt-5 grid grid-cols-2 overflow-hidden rounded-[16px] sm:grid-cols-4 sm:divide-x sm:divide-[var(--glass-divider-color)]"
               style={staggerStyle(3)}
             >
               {stats.map((stat, idx) => (
                 <div
                   key={stat.label}
                   className={cn(
-                    "flex flex-col gap-1 px-4 py-3.5 sm:px-5 sm:py-4",
+                    "flex flex-col gap-1 px-4 py-2.5 sm:px-5 sm:py-3",
                     idx >= 2 && "border-t border-[var(--glass-divider-color)] sm:border-t-0",
                     idx % 2 === 1 && "border-l border-[var(--glass-divider-color)] sm:border-l-0",
                   )}
                 >
                   <dt className="text-[12px] font-medium text-[var(--muted)]">{stat.label}</dt>
-                  <dd className="font-display text-[22px] font-semibold leading-[1.15] tracking-[-0.025em] text-[var(--ink)] tabular-nums sm:text-[24px]">
+                  <dd className="font-display text-[19px] font-semibold leading-[1.15] tracking-[-0.025em] text-[var(--ink)] tabular-nums sm:text-[20px]">
                     {stat.value}
                   </dd>
                   {stat.detail ? (
@@ -229,7 +237,7 @@ export function PageHeroBand({
             </dl>
           ) : (
             <dl
-              className="rex-stagger-in mt-9 grid grid-cols-2 gap-y-6 border-t border-[var(--rule)] pt-6 sm:grid-cols-4 sm:gap-y-0 sm:divide-x sm:divide-[var(--rule)]"
+              className="rex-stagger-in mt-6 grid grid-cols-2 gap-y-5 border-t border-[var(--rule)] pt-5 sm:grid-cols-4 sm:gap-y-0 sm:divide-x sm:divide-[var(--rule)]"
               style={staggerStyle(3)}
             >
               {stats.map((stat, idx) => (
@@ -243,7 +251,7 @@ export function PageHeroBand({
                   )}
                 >
                   <dt className="text-[12px] font-medium text-[var(--muted)]">{stat.label}</dt>
-                  <dd className="font-display text-[26px] font-semibold leading-[1.12] tracking-[-0.028em] text-[var(--ink)] tabular-nums sm:text-[28px]">
+                  <dd className="font-display text-[22px] font-semibold leading-[1.12] tracking-[-0.028em] text-[var(--ink)] tabular-nums sm:text-[24px]">
                     {stat.value}
                   </dd>
                   {stat.detail ? (

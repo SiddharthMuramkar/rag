@@ -70,25 +70,29 @@ export function AppHeader(props: AppHeaderProps) {
     return (
       <header
         data-variant="lesson"
-        className={cn("lg-glass-bar sticky top-0 z-40 h-[52px] w-full", props.className)}
+        className={cn("lg-glass-bar sticky top-0 z-40 h-[50px] w-full", props.className)}
       >
-        <div className="mx-auto flex h-full max-w-[1200px] items-center gap-2 px-3 sm:gap-3 sm:px-6">
+        <div className="mx-auto flex h-full max-w-[1240px] items-center gap-2 px-3 sm:gap-3 sm:px-6">
           <Link
             href={backHref}
-            className="learner-nav-pill lg-btn-ghost -ml-2 inline-flex h-9 shrink-0 items-center gap-0.5 rounded-full pl-1.5 pr-3 text-[14px] font-medium whitespace-nowrap text-[var(--ink-2)] hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+            className="learner-nav-pill lg-btn-ghost -ml-2 inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full pl-1.5 pr-3 text-[13px] font-medium whitespace-nowrap text-[var(--ink-2)] hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
           >
-            <ChevronLeft className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
+            <ChevronLeft className="h-[15px] w-[15px]" strokeWidth={2} aria-hidden="true" />
             <span>{NAV.backToLessons}</span>
           </Link>
           <span
             data-course-content=""
             title={props.lessonTitle}
-            className="min-w-0 flex-1 truncate text-[14.5px] font-semibold tracking-[-0.01em] text-[var(--ink)]"
+            className="min-w-0 flex-1 truncate text-[13.5px] font-semibold tracking-[-0.01em] text-[var(--ink)]"
           >
             {props.lessonTitle}
           </span>
           {props.stepSlot ? <div className="shrink-0">{props.stepSlot}</div> : null}
-          <AuthOrThemeSlot variant="studio" returnTo={backHref} />
+          <AuthOrThemeSlot
+            variant="studio"
+            returnTo={backHref}
+            themeButtonClassName="h-8 w-8 after:-inset-[6px]"
+          />
         </div>
       </header>
     );

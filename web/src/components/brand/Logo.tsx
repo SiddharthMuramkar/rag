@@ -201,11 +201,11 @@ export function DiversifiedLogo({
           className,
         )}
       >
-        <DiversifiedAppMark size={compact ? 44 : 56} />
+        <DiversifiedAppMark size={compact ? 36 : 44} />
         <span
           className={joinClasses(
             "font-display font-medium tracking-[-0.035em]",
-            compact ? "text-[18.5px]" : "text-[21px]",
+            compact ? "text-[16px]" : "text-[18px]",
           )}
         >
           <span className="text-[var(--ink)]">Diversified</span>
@@ -227,11 +227,11 @@ export function DiversifiedLogo({
         className,
       )}
     >
-      <DiversifiedBarsIcon size={compact ? 16 : 18} />
+      <DiversifiedBarsIcon size={compact ? 15 : 16} />
       <span
         className={joinClasses(
           "font-display font-medium tracking-[-0.035em]",
-          compact ? "text-[18.5px]" : "text-[21px] max-[420px]:text-[19px]",
+          compact ? "text-[16px]" : "text-[18px] max-[420px]:text-[17px]",
         )}
       >
         <span className="text-[var(--ink)]">Diversified</span>
@@ -249,12 +249,12 @@ export function swissButtonClass(variant: SwissButtonVariant, className?: string
   const base =
     "group whitespace-nowrap font-medium leading-none tracking-[-0.014em] motion-reduce:transition-none";
   const styles: Record<SwissButtonVariant, string> = {
-    "primary-lg": "lg-btn-ink h-[46px] gap-2.5 px-6 text-[15px]",
-    "primary-sm": "lg-btn-ink h-[36px] gap-2 px-4 text-[13.5px]",
+    "primary-lg": "lg-btn-ink h-[40px] gap-2 px-5 text-[14px] after:absolute after:-inset-y-[2px] after:inset-x-0 after:content-['']",
+    "primary-sm": "lg-btn-ink h-[32px] gap-2 px-3.5 text-[13px] after:absolute after:-inset-y-[6px] after:inset-x-0 after:content-['']",
     "quiet-lg":
-      "lg-btn-glass h-[46px] gap-2.5 px-6 text-[15px] text-[var(--ink-2)] hover:text-[var(--ink)]",
+      "lg-btn-glass h-[40px] gap-2 px-5 text-[14px] after:absolute after:-inset-y-[2px] after:inset-x-0 after:content-[''] text-[var(--ink-2)] hover:text-[var(--ink)]",
     "quiet-sm":
-      "lg-btn-glass h-[36px] gap-2 px-4 text-[13.5px] text-[var(--ink-2)] hover:text-[var(--ink)]",
+      "lg-btn-glass h-[32px] gap-2 px-3.5 text-[13px] after:absolute after:-inset-y-[6px] after:inset-x-0 after:content-[''] text-[var(--ink-2)] hover:text-[var(--ink)]",
   };
   return joinClasses(base, styles[variant], className);
 }

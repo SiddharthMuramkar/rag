@@ -14,10 +14,9 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type CSSProperties,
 } from "react";
-import { Check, ChevronDown, CircleDot, FileCheck2, FlaskConical, Lock, LockOpen } from "lucide-react";
-import { LESSON_STATUS_LABELS, TEST_LABELS } from "@/copy/glass/labels";
+import { Check, ChevronDown, FileCheck2, FlaskConical, Lock, LockOpen } from "lucide-react";
+import { LESSON_STATUS_LABELS } from "@/copy/glass/labels";
 import {
   classDescription,
   JOURNEY_COPY,
@@ -134,11 +133,8 @@ const TRACK_DOT: Record<TrackGroupId, string> = {
   "valuation-investing": "bg-fin-growth",
 };
 
-const PILL_CLASS =
-  "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11.5px] font-medium leading-[1.3]";
-
 const LESSON_ROW_CLASS =
-  "flex min-h-[44px] w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[12px] px-3 py-2.5 text-left text-[14px] leading-snug sm:flex-nowrap";
+  "flex min-h-[44px] w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] px-3 py-2 text-left text-[14px] leading-snug sm:flex-nowrap";
 
 const CATALOG_LESSON_BY_ID: ReadonlyMap<string, CourseOutlineLesson> = new Map(
   COURSE_CATALOG.flatMap((course) => course.lessons.map((lesson) => [lesson.id, lesson])),
@@ -546,153 +542,24 @@ function StepBars({
   );
 }
 
-function CourseProgressRing({
-  order,
-  percent,
-  completed,
-  recommended,
-  locked,
-}: {
-  order: number;
-  percent: number;
-  completed: boolean;
-  recommended: boolean;
-  locked: boolean;
-}) {
-  const radius = 19;
-  const circumference = 2 * Math.PI * radius;
-  const clamped = Math.max(0, Math.min(100, percent));
-  const dashOffset = circumference * (1 - clamped / 100);
-  const strokeColor = completed
-    ? "var(--fin-cash)"
-    : recommended
-      ? "var(--blue)"
-      : "var(--ink)";
-
+function OpeningText() {
   return (
-    <div
-      aria-hidden="true"
-      className={cn(
-        "relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full",
-        locked
-          ? "bg-[var(--glass-tile-bg)]"
-          : recommended
-            ? "bg-[var(--glass-tile-active-bg)]"
-            : "bg-[var(--glass-tile-bg)]",
-      )}
-    >
-      <svg
-        width="44"
-        height="44"
-        viewBox="0 0 44 44"
-        fill="none"
-        className="absolute inset-0 -rotate-90"
-      >
-        <circle
-          cx="22"
-          cy="22"
-          r={radius}
-          stroke="var(--glass-progress-track-bg)"
-          strokeWidth="2.75"
-        />
-        {clamped > 0 ? (
-          <circle
-            cx="22"
-            cy="22"
-            r={radius}
-            stroke={strokeColor}
-            strokeWidth="2.75"
-            strokeLinecap="round"
-            strokeDasharray={circumference}
-            strokeDashoffset={dashOffset}
-            style={{ "--ring-length": circumference } as CSSProperties}
-            className="animate-ring-draw transition-[stroke-dashoffset] duration-300 ease-[var(--ease-spring)] motion-reduce:animate-none motion-reduce:transition-none"
-          />
-        ) : null}
-      </svg>
-      <span
-        className={cn(
-          "relative font-display text-[15px] font-semibold leading-none tracking-[-0.02em] tabular-nums",
-          locked
-            ? "text-[var(--muted)]"
-            : completed
-              ? "text-fin-cash-ink"
-              : recommended
-                ? "text-[var(--blue)]"
-                : "text-[var(--ink)]",
-        )}
-      >
-        {courseNumber(order)}
-      </span>
-    </div>
-  );
-}
-
-function CourseStatePill({
-  course,
-  recommended,
-}: {
-  course: JourneyCourseRow;
-  recommended: boolean;
-}) {
-  if (course.completed) {
-    return (
-      <span className={cn(PILL_CLASS, "border-fin-cash-border bg-fin-cash-bg text-fin-cash-ink")}>
-        <Check aria-hidden="true" className="size-3" strokeWidth={2.4} />
-        Completed
-      </span>
-    );
-  }
-  if (course.locked) {
-    return (
-      <span
-        className={cn(
-          PILL_CLASS,
-          "border-[var(--rule)] bg-[var(--fill-soft)] text-[var(--muted)]",
-        )}
-      >
-        <Lock aria-hidden="true" className="size-3" strokeWidth={2} />
-        {LESSONS.notOpen}
-      </span>
-    );
-  }
-  if (isCourseInProgress(course)) {
-    return (
-      <span
-        className={cn(PILL_CLASS, "border-fin-equity-border bg-fin-equity-bg text-fin-equity-ink")}
-      >
-        <CircleDot aria-hidden="true" className="size-3" strokeWidth={2} />
-        In progress
-      </span>
-    );
-  }
-  if (recommended) {
-    return (
-      <span className="lg-glass-pill lg-glass-tint inline-flex shrink-0 items-center whitespace-nowrap px-2.5 py-0.5 text-[11.5px] font-semibold leading-[1.3]">
-        {LESSON_STATUS_LABELS.next}
-      </span>
-    );
-  }
-  return (
-    <span
-      className={cn(
-        PILL_CLASS,
-        "border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] text-[var(--ink-2)]",
-      )}
-    >
-      Open
+    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[12px] font-medium text-[var(--blue-deep)]">
+      <i
+        className="lessons-wait inline-block size-1.5 shrink-0 rounded-full bg-current animate-pulse motion-reduce:animate-none"
+        aria-hidden="true"
+      />
+      <span>{LESSONS.opening}</span>
     </span>
   );
 }
 
-function OpeningPill() {
+/** A quiet "Up next" cue: an accent dot and text, never a pill. */
+function UpNextCue() {
   return (
-    <span className="lg-glass-pill lg-glass-tint inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-0.5 text-[11.5px] font-semibold leading-[1.3]">
-      <i
-        className="lessons-wait inline-block size-2 shrink-0 rounded-full bg-current animate-pulse motion-reduce:animate-none"
-        aria-hidden="true"
-      />
-      <span>{LESSONS.opening}</span>
+    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[12px] font-semibold text-[var(--blue-deep)]">
+      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-[var(--blue)]" />
+      {LESSON_STATUS_LABELS.next}
     </span>
   );
 }
@@ -703,14 +570,12 @@ function OpenLessonContent({
   completed,
   effectiveStep,
   inProgressLabel,
-  hasTest,
 }: {
   lesson: JourneyLessonRow;
   next: boolean;
   completed: boolean;
   effectiveStep: StepNumber | null;
   inProgressLabel: string | null;
-  hasTest: boolean;
 }) {
   const opening = useOpening();
 
@@ -730,62 +595,29 @@ function OpenLessonContent({
           {lesson.title}
         </span>
       </span>
-      <span className="flex shrink-0 flex-wrap items-center gap-1.5 pl-8 sm:pl-0">
+      <span className="flex shrink-0 items-center gap-2.5 pl-8 sm:pl-0">
         {opening ? (
-          <OpeningPill />
+          <OpeningText />
         ) : (
           <>
-            <StepBars completed={completed} currentStep={effectiveStep} locked={false} />
-
-            {hasTest ? (
-              <span
-                className={cn(
-                  "lg-glass-pill inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-2 py-0.5 text-[11px] font-medium",
-                  lesson.assessmentPassed === true
-                    ? "text-fin-cash-ink"
-                    : "text-[var(--muted)]",
-                )}
-              >
-                <FileCheck2 aria-hidden="true" className="size-3 opacity-80" />
-                <span>{TEST_LABELS.shortTest}</span>
-              </span>
+            {completed || effectiveStep !== null ? (
+              <StepBars completed={completed} currentStep={effectiveStep} locked={false} />
             ) : null}
-
             {completed ? (
-              <span
-                className={cn(
-                  PILL_CLASS,
-                  "border-fin-cash-border bg-fin-cash-bg text-fin-cash-ink",
-                )}
-              >
-                <Check aria-hidden="true" className="size-3" strokeWidth={2.4} />
-                {LESSON_STATUS_LABELS.done}
+              <span className="inline-flex items-center text-fin-cash-ink">
+                <Check aria-hidden="true" className="size-4" strokeWidth={2.4} />
+                <span className="sr-only">{LESSON_STATUS_LABELS.done}</span>
               </span>
             ) : null}
-
-            {inProgressLabel ? (
-              <span
-                className={cn(
-                  PILL_CLASS,
-                  "border-fin-equity-border bg-fin-equity-bg text-fin-equity-ink",
-                )}
-              >
-                <CircleDot aria-hidden="true" className="size-3" strokeWidth={2} />
-                <span>{inProgressLabel}</span>
-              </span>
-            ) : null}
-
-            {next && !completed ? (
-              <span className="lg-glass-pill lg-glass-tint inline-flex shrink-0 items-center whitespace-nowrap px-2.5 py-0.5 text-[11.5px] font-semibold leading-[1.3]">
-                {LESSON_STATUS_LABELS.next}
-              </span>
-            ) : null}
+            {inProgressLabel ? <span className="sr-only">{inProgressLabel}</span> : null}
+            {next && !completed ? <UpNextCue /> : null}
           </>
         )}
       </span>
     </>
   );
 }
+
 
 function JourneyLessonItem({
   lesson,
@@ -824,9 +656,8 @@ function JourneyLessonItem({
   const tabIndex = courseOpen ? undefined : -1;
   const hasInProgressTest = !isLocked && lesson.inProgressAssessmentId !== null;
 
-  const recommendedAccentClass = next
-    ? "relative bg-[var(--glass-tile-active-bg)] border border-[var(--glass-tile-active-border)] pl-4 before:pointer-events-none before:absolute before:inset-y-2 before:left-1.5 before:w-[3px] before:rounded-full before:bg-[var(--blue)] shadow-[var(--glass-tile-active-shadow)]"
-    : "";
+  // The current row is marked by a soft tint and the "Up next" cue, never a border or glow.
+  const recommendedAccentClass = next ? "border border-transparent bg-[var(--glass-tile-active-bg)]" : "";
 
   const inProgressLabel = started
     ? effectiveStep !== null
@@ -858,10 +689,10 @@ function JourneyLessonItem({
       {isLocked ? (
         <div
           className={cn(
-            "rounded-[12px] border transition-[background-color,border-color] duration-180 motion-reduce:transition-none",
+            "rounded-[10px] border border-transparent transition-[background-color,border-color] duration-180 motion-reduce:transition-none",
             previewOpen
               ? "lg-glass-tile border-[var(--glass-tile-border)]"
-              : "border-transparent hover:border-[var(--glass-tile-border)] hover:bg-[var(--glass-tile-bg)]",
+              : "hover:bg-[var(--glass-tile-hover)]",
           )}
         >
           <button
@@ -880,14 +711,7 @@ function JourneyLessonItem({
                 {lesson.title}
               </span>
             </span>
-            <span className="flex shrink-0 flex-wrap items-center gap-1.5 pl-8 sm:pl-0">
-              <StepBars completed={false} currentStep={null} locked />
-              {lesson.hasTest ? (
-                <span className="lg-glass-pill inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-2 py-0.5 text-[11px] font-medium text-[var(--muted)]">
-                  <FileCheck2 aria-hidden="true" className="size-3 opacity-80" />
-                  <span>{TEST_LABELS.shortTest}</span>
-                </span>
-              ) : null}
+            <span className="flex shrink-0 items-center gap-1.5 pl-8 sm:pl-0">
               <span className="inline-flex shrink-0 items-center gap-1.5 text-[11.5px] text-[var(--muted)]">
                 <Lock
                   aria-label={LESSONS.notOpen}
@@ -969,10 +793,10 @@ function JourneyLessonItem({
       ) : hasInProgressTest ? (
         <div
           className={cn(
-            "rounded-[12px] transition-[background-color,border-color,box-shadow] duration-150 motion-reduce:transition-none",
+            "rounded-[10px] transition-[background-color] duration-150 motion-reduce:transition-none",
             next
               ? recommendedAccentClass
-              : "border border-transparent hover:border-[var(--glass-tile-border)] hover:bg-[var(--glass-tile-hover)]",
+              : "border border-transparent hover:bg-[var(--glass-tile-hover)]",
           )}
         >
           <div className={LESSON_ROW_CLASS}>
@@ -988,11 +812,10 @@ function JourneyLessonItem({
                 completed={completed}
                 effectiveStep={effectiveStep}
                 inProgressLabel={inProgressLabel}
-                hasTest={lesson.hasTest}
               />
             </LessonLink>
           </div>
-          <div className="px-3 pb-2.5 pl-12">
+          <div className="px-3 pb-2 pl-12">
             <Link
               href={testHref(lesson.inProgressAssessmentId!)}
               tabIndex={tabIndex}
@@ -1010,10 +833,10 @@ function JourneyLessonItem({
           tabIndex={tabIndex}
           className={cn(
             LESSON_ROW_CLASS,
-            "transition-[background-color,border-color,box-shadow,color] duration-150 motion-reduce:transition-none",
+            "transition-[background-color,color] duration-150 motion-reduce:transition-none",
             next
               ? cn(recommendedAccentClass, "hover:brightness-[0.99]")
-              : "border border-transparent hover:border-[var(--glass-tile-border)] hover:bg-[var(--glass-tile-hover)]",
+              : "border border-transparent hover:bg-[var(--glass-tile-hover)]",
           )}
         >
           <OpenLessonContent
@@ -1022,7 +845,6 @@ function JourneyLessonItem({
             completed={completed}
             effectiveStep={effectiveStep}
             inProgressLabel={inProgressLabel}
-            hasTest={lesson.hasTest}
           />
         </LessonLink>
       )}
@@ -1037,9 +859,9 @@ function OpenLabContent({ lab }: { lab: JourneyLabRow }) {
     <>
       <span
         aria-hidden="true"
-        className="flex size-6 shrink-0 items-center justify-center rounded-full border border-[var(--fin-structure-border,var(--rule))] bg-[var(--pane)] text-[var(--blue)]"
+        className="flex w-6 shrink-0 items-center justify-center text-[var(--muted)]"
       >
-        <FlaskConical className="size-3.5" />
+        <FlaskConical className="size-4" />
       </span>
       <span className="min-w-0 shrink grow basis-[calc(100%-3.25rem)] sm:basis-0">
         <span data-course-content="" className="block font-medium leading-snug text-[var(--ink)]">
@@ -1054,29 +876,18 @@ function OpenLabContent({ lab }: { lab: JourneyLabRow }) {
           </span>
         ) : null}
       </span>
-      <span className="flex shrink-0 flex-wrap items-center gap-1.5 pl-8 sm:pl-0">
+      <span className="flex shrink-0 items-center gap-2 pl-8 text-[12px] text-[var(--muted)] sm:pl-0">
         {opening ? (
-          <OpeningPill />
+          <OpeningText />
         ) : (
           <>
-            <span className="lg-glass-pill inline-flex shrink-0 items-center whitespace-nowrap px-2 py-0.5 text-[11px] font-medium text-[var(--ink-2)]">
-              {JOURNEY_COPY.optionalLabBadge}
-            </span>
+            <span>{JOURNEY_COPY.optionalLabBadge}</span>
             {lab.completed ? (
-              <span
-                className={cn(
-                  PILL_CLASS,
-                  "border-fin-cash-border bg-fin-cash-bg text-fin-cash-ink",
-                )}
-              >
-                <Check aria-hidden="true" className="size-3" strokeWidth={2.4} />
-                {LESSON_STATUS_LABELS.done}
+              <span className="inline-flex items-center text-fin-cash-ink">
+                <Check aria-hidden="true" className="size-4" strokeWidth={2.4} />
+                <span className="sr-only">{LESSON_STATUS_LABELS.done}</span>
               </span>
-            ) : (
-              <span className="lg-glass-pill lg-glass-tint inline-flex shrink-0 items-center whitespace-nowrap px-2.5 py-0.5 text-[11.5px] font-semibold leading-[1.3]">
-                Try lab
-              </span>
-            )}
+            ) : null}
           </>
         )}
       </span>
@@ -1102,7 +913,6 @@ function OptionalLabRow({
       data-enabled={String(lab.enabled)}
       data-locked={String(!lab.unlocked)}
       data-completed={String(lab.completed)}
-      className="my-1"
     >
       {canOpen ? (
         <LessonLink
@@ -1110,23 +920,18 @@ function OptionalLabRow({
           tabIndex={tabIndex}
           className={cn(
             LESSON_ROW_CLASS,
-            "lg-glass-tile border border-[var(--glass-tile-border)] transition-[background-color,border-color] duration-150 hover:border-[var(--blue)]/50 hover:bg-[var(--glass-tile-hover)] motion-reduce:transition-none",
+            "border border-transparent transition-[background-color] duration-150 hover:bg-[var(--glass-tile-hover)] motion-reduce:transition-none",
           )}
         >
           <OpenLabContent lab={lab} />
         </LessonLink>
       ) : (
-        <div
-          className={cn(
-            LESSON_ROW_CLASS,
-            "rounded-[12px] border border-dashed border-[var(--rule)] bg-[var(--pane)]/60",
-          )}
-        >
+        <div className={LESSON_ROW_CLASS}>
           <span
             aria-hidden="true"
-            className="flex size-6 shrink-0 items-center justify-center rounded-full border border-[var(--rule)] bg-[var(--pane)] text-[var(--muted)]"
+            className="flex w-6 shrink-0 items-center justify-center text-[var(--faint)]"
           >
-            <FlaskConical className="size-3.5" />
+            <FlaskConical className="size-4" />
           </span>
           <span className="min-w-0 shrink grow basis-[calc(100%-3.25rem)] sm:basis-0">
             <span data-course-content="" className="block font-medium leading-snug text-[var(--ink-2)]">
@@ -1149,19 +954,10 @@ function OptionalLabRow({
               </span>
             ) : null}
           </span>
-          <span className="flex shrink-0 flex-wrap items-center gap-1.5 pl-8 sm:pl-0">
-            <span className="lg-glass-pill inline-flex shrink-0 items-center whitespace-nowrap px-2 py-0.5 text-[11px] font-medium text-[var(--ink-2)]">
-              {JOURNEY_COPY.optionalLabBadge}
-            </span>
-            <span
-              className={cn(
-                PILL_CLASS,
-                "border-[var(--rule)] bg-[var(--fill-soft)] text-[var(--muted)]",
-              )}
-            >
-              <Lock aria-hidden="true" className="size-3" strokeWidth={2} />
-              {LESSONS.notOpen}
-            </span>
+          <span className="flex shrink-0 items-center gap-2 pl-8 text-[12px] text-[var(--muted)] sm:pl-0">
+            <span>{JOURNEY_COPY.optionalLabBadge}</span>
+            <Lock aria-hidden="true" className="size-3.5 shrink-0 text-[var(--faint)]" strokeWidth={1.9} />
+            <span className="sr-only">{LESSONS.notOpen}</span>
           </span>
         </div>
       )}
@@ -1174,7 +970,6 @@ function CourseCard({
   open,
   onToggle,
   recommendedSessionId,
-  unlockAll,
   headingLevel,
   progressSteps,
   onUnlockAll,
@@ -1185,7 +980,6 @@ function CourseCard({
   open: boolean;
   onToggle: () => void;
   recommendedSessionId: string | null;
-  unlockAll: boolean;
   headingLevel: 2 | 3;
   progressSteps?: Readonly<Record<string, StepNumber>>;
   onUnlockAll?: () => void;
@@ -1198,20 +992,11 @@ function CourseCard({
   const panelId = useId();
 
   const isLocked = course.locked;
-  const isRecommendedCourse =
-    recommendedSessionId !== null &&
-    course.lessons.some((lesson) => lesson.sessionId === recommendedSessionId);
   const progressText = `${course.completedCount} of ${course.totalCount}`;
   const progressValueText = lessonsDone(course.completedCount, course.totalCount);
   const percent =
     course.totalCount > 0 ? Math.round((course.completedCount / course.totalCount) * 100) : 0;
   const showModuleSubheadings = course.modules.length > 1;
-
-  // Inside an unlocked course with locked follow-up lessons, show ONE inline hint before the first locked row.
-  const firstLockedLessonId =
-    !isLocked && !unlockAll
-      ? (course.lessons.find((lesson) => lesson.locked)?.sessionId ?? null)
-      : null;
 
   const labsByAfterSession = useMemo(() => {
     const grouped = new Map<string, JourneyLabRow[]>();
@@ -1231,6 +1016,11 @@ function CourseCard({
   }, [course.labs, course.lessons]);
 
   const enabledLabCount = course.labs.filter((lab) => lab.enabled).length;
+  const countText = `${course.totalCount} ${course.totalCount === 1 ? "lesson" : "lessons"}${
+    enabledLabCount > 0
+      ? ` · ${enabledLabCount} optional ${enabledLabCount === 1 ? "lab" : "labs"}`
+      : ""
+  }`;
 
   return (
     <li
@@ -1238,40 +1028,39 @@ function CourseCard({
       data-testid={`journey-course-${course.slug}`}
       data-locked={String(course.locked)}
       data-completed={String(course.completed)}
-      className={cn(
-        "lg-glass-card scroll-mt-[68px] overflow-hidden rounded-[18px] transition-[border-color,box-shadow,background-color] duration-200 motion-reduce:transition-none",
-        isLocked
-          ? "border-dashed bg-[color-mix(in_srgb,var(--glass-tile-bg)_72%,var(--wash)_28%)]"
-          : isRecommendedCourse
-            ? "ring-1 ring-[var(--blue)]/35 shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--blue)_30%,transparent),0_14px_34px_-16px_color-mix(in_srgb,var(--blue)_28%,transparent)]"
-            : undefined,
-      )}
+      className="lg-glass-card scroll-mt-[68px] overflow-hidden rounded-[16px]"
     >
-      <div className="flex items-start gap-3.5 px-4 pb-3.5 pt-4 sm:gap-4 sm:px-5 sm:pt-5">
-        <CourseProgressRing
-          order={course.order}
-          percent={percent}
-          completed={course.completed}
-          recommended={isRecommendedCourse}
-          locked={isLocked}
-        />
+      {/* One header, one affordance: the toggle's hit area stretches over the whole header. */}
+      <div className="relative flex items-start gap-3 px-4 py-3.5 sm:px-5">
+        <span
+          aria-hidden="true"
+          className="mt-[3px] w-6 shrink-0 font-mono text-[13px] tabular-nums text-[var(--muted)]"
+        >
+          {courseNumber(course.order)}
+        </span>
 
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <Heading
-                id={titleId}
-                data-course-content=""
-                className="font-display text-[20px] font-semibold leading-[1.2] tracking-[-0.018em] text-[var(--ink)]"
-              >
-                {course.title}
-              </Heading>
-              <CourseStatePill course={course} recommended={isRecommendedCourse} />
-            </div>
-
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <Heading
+              id={titleId}
+              data-course-content=""
+              className={cn(
+                "font-display text-[17px] font-semibold leading-[1.25] tracking-[-0.016em]",
+                isLocked ? "text-[var(--ink-2)]" : "text-[var(--ink)]",
+              )}
+            >
+              {course.title}
+            </Heading>
+            {course.completed ? (
+              <span className="inline-flex items-center text-fin-cash-ink">
+                <Check aria-hidden="true" className="size-4" strokeWidth={2.4} />
+                <span className="sr-only">Completed</span>
+              </span>
+            ) : null}
             {isLocked ? (
-              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--muted)]">
+              <span className="inline-flex items-center gap-1.5 text-[12px] text-[var(--muted)]">
                 <Lock aria-hidden="true" className="size-3 shrink-0 text-[var(--faint)]" />
+                <span className="sr-only">{LESSONS.notOpen}. </span>
                 {course.prerequisiteTitle ? (
                   <span>
                     Opens after <span data-course-content="">{course.prerequisiteTitle}</span>
@@ -1286,57 +1075,52 @@ function CourseCard({
           {course.tagline ? (
             <p
               data-course-content=""
-              className="mt-1 text-[13.5px] leading-[1.48] text-[var(--muted)]"
+              className="mt-0.5 text-[13px] leading-[1.45] text-[var(--muted)]"
             >
               {course.tagline}
             </p>
           ) : null}
 
-          <div className="mt-3.5 flex items-center gap-3">
-            <div
-              role="progressbar"
-              aria-labelledby={titleId}
-              aria-valuemin={0}
-              aria-valuemax={course.totalCount}
-              aria-valuenow={course.completedCount}
-              aria-valuetext={progressValueText}
-              className="lg-glass-progress-track h-1.5 min-w-0 flex-1"
-            >
+          {course.completedCount > 0 ? (
+            <div className="mt-2 flex items-center gap-3">
               <div
-                className={cn(
-                  "lg-glass-progress-fill motion-reduce:transition-none",
-                  course.completed && "!bg-fin-cash",
-                )}
-                style={{ width: `${percent}%` }}
-              />
+                role="progressbar"
+                aria-labelledby={titleId}
+                aria-valuemin={0}
+                aria-valuemax={course.totalCount}
+                aria-valuenow={course.completedCount}
+                aria-valuetext={progressValueText}
+                className="lg-glass-progress-track h-1 min-w-0 flex-1"
+              >
+                <div
+                  className={cn(
+                    "lg-glass-progress-fill motion-reduce:transition-none",
+                    course.completed && "!bg-fin-cash",
+                  )}
+                  style={{ width: `${percent}%` }}
+                />
+              </div>
+              <p className="shrink-0 text-[12px] tabular-nums text-[var(--muted)]">{progressText}</p>
             </div>
-            <p className="shrink-0 text-[12px] tabular-nums text-[var(--muted)]">{progressText}</p>
-          </div>
+          ) : (
+            <p className="mt-1.5 text-[12px] tabular-nums text-[var(--muted)]">{countText}</p>
+          )}
         </div>
-      </div>
 
-      {/* Controlled glass accordion toggle + smooth CSS grid-row transition */}
-      <div className="lg-glass-divider border-t">
+        {/* Controlled glass accordion toggle + smooth CSS grid-row transition */}
         <button
           type="button"
           data-testid={`journey-toggle-${course.slug}`}
           aria-expanded={open}
           aria-controls={panelId}
           onClick={onToggle}
-          className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-[13px] font-medium text-[var(--ink-2)] transition-colors duration-150 hover:bg-[var(--fill-soft)] hover:text-[var(--ink)] motion-reduce:transition-none sm:px-5"
+          className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 self-center rounded-full pl-2 text-[12.5px] font-medium text-[var(--ink-2)] transition-colors duration-150 after:absolute after:inset-0 after:content-[''] hover:text-[var(--ink)] focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-[var(--blue)] motion-reduce:transition-none"
         >
-          <span className="inline-flex items-center gap-2">
-            <span className="sr-only" data-course-content="">
-              {course.title}:
-            </span>
-            <span>{open ? "Hide lessons" : "Show lessons"}</span>
-            <span className="font-mono text-[11.5px] font-normal tabular-nums text-[var(--muted)]">
-              · {course.totalCount} {course.totalCount === 1 ? "lesson" : "lessons"}
-              {enabledLabCount > 0
-                ? ` · ${enabledLabCount} optional ${enabledLabCount === 1 ? "lab" : "labs"}`
-                : ""}
-            </span>
+          <span className="sr-only" data-course-content="">
+            {course.title}:
           </span>
+          <span>{open ? "Hide lessons" : "Show lessons"}</span>
+          {course.completedCount > 0 ? <span className="sr-only">, {countText}</span> : null}
           <ChevronDown
             aria-hidden="true"
             className={cn(
@@ -1345,84 +1129,61 @@ function CourseCard({
             )}
           />
         </button>
+      </div>
 
-        <div
-          id={panelId}
-          aria-hidden={!open}
-          inert={!open}
-          className={cn(
-            "grid transition-[grid-template-rows,opacity] duration-300 ease-[var(--ease-spring)] motion-reduce:transition-none",
-            open
-              ? "grid-rows-[1fr] opacity-100"
-              : "pointer-events-none grid-rows-[0fr] opacity-0",
-          )}
-        >
-          <div className="min-h-0 overflow-hidden">
-            <div className="px-2.5 pb-3.5 pt-1 sm:px-3.5">
-              {course.modules.map((mod, modIndex) => (
-                <div
-                  key={mod.moduleId}
-                  className={cn(showModuleSubheadings && modIndex > 0 && "mt-3")}
-                >
-                  {showModuleSubheadings ? (
-                    <SubHeading
-                      data-course-content=""
-                      className="px-3 pb-1.5 pt-1 text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--muted)]"
-                    >
-                      {mod.title}
-                    </SubHeading>
-                  ) : null}
+      <div
+        id={panelId}
+        aria-hidden={!open}
+        inert={!open}
+        className={cn(
+          "lg-glass-divider grid border-t transition-[grid-template-rows,opacity] duration-300 ease-[var(--ease-spring)] motion-reduce:transition-none",
+          open ? "grid-rows-[1fr] opacity-100" : "pointer-events-none grid-rows-[0fr] opacity-0",
+        )}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="px-2 pb-2.5 pt-1.5 sm:px-3">
+            {course.modules.map((mod, modIndex) => (
+              <div
+                key={mod.moduleId}
+                className={cn(showModuleSubheadings && modIndex > 0 && "mt-3")}
+              >
+                {showModuleSubheadings ? (
+                  <SubHeading
+                    data-course-content=""
+                    className="px-3 pb-1.5 pt-1 text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--muted)]"
+                  >
+                    {mod.title}
+                  </SubHeading>
+                ) : null}
 
-                  <ol aria-labelledby={titleId} className="flex flex-col gap-1">
-                    {mod.lessons.map((lesson) => (
-                      <Fragment key={lesson.sessionId}>
-                        {lesson.sessionId === firstLockedLessonId && onUnlockAll ? (
-                          <li className="my-1.5">
-                            <div className="lg-glass-tile flex flex-wrap items-center justify-between gap-2 rounded-[12px] px-3 py-2 text-[12.5px] text-[var(--ink-2)]">
-                              <span className="min-w-0 flex-1 leading-snug">
-                                Finish the current lesson to open the rest — or unlock all lessons
-                                anytime.
-                              </span>
-                              <button
-                                type="button"
-                                tabIndex={open ? undefined : -1}
-                                disabled={unlockPending}
-                                onClick={onUnlockAll}
-                                className="lg-btn-glass relative inline-flex h-8 shrink-0 items-center gap-1.5 px-3 text-[12px] font-medium after:absolute after:-inset-y-[8px] after:inset-x-0 after:content-['']"
-                              >
-                                <LockOpen aria-hidden="true" className="size-3" />
-                                <span>{JOURNEY_COPY.unlockAllLabel}</span>
-                              </button>
-                            </div>
-                          </li>
-                        ) : null}
+                <ol aria-labelledby={titleId} className="flex flex-col gap-0.5">
+                  {mod.lessons.map((lesson) => (
+                    <Fragment key={lesson.sessionId}>
+                      <JourneyLessonItem
+                        lesson={lesson}
+                        next={lesson.sessionId === recommendedSessionId}
+                        courseOpen={open}
+                        progressStep={progressSteps?.[lesson.sessionId]}
+                        onUnlockAll={onUnlockAll}
+                        unlockPending={unlockPending}
+                      />
 
-                        <JourneyLessonItem
-                          lesson={lesson}
-                          next={lesson.sessionId === recommendedSessionId}
-                          courseOpen={open}
-                          progressStep={progressSteps?.[lesson.sessionId]}
-                          onUnlockAll={!unlockAll ? onUnlockAll : undefined}
-                          unlockPending={unlockPending}
-                        />
-
-                        {(labsByAfterSession.grouped.get(lesson.sessionId) ?? []).map((lab) => (
-                          <OptionalLabRow key={lab.labId} lab={lab} courseOpen={open} />
-                        ))}
-                      </Fragment>
-                    ))}
-                  </ol>
-                </div>
-              ))}
-
-              {labsByAfterSession.trailing.length > 0 ? (
-                <ol aria-label="Optional practice labs" className="mt-2 flex flex-col gap-1">
-                  {labsByAfterSession.trailing.map((lab) => (
-                    <OptionalLabRow key={lab.labId} lab={lab} courseOpen={open} />
+                      {(labsByAfterSession.grouped.get(lesson.sessionId) ?? []).map((lab) => (
+                        <OptionalLabRow key={lab.labId} lab={lab} courseOpen={open} />
+                      ))}
+                    </Fragment>
                   ))}
                 </ol>
-              ) : null}
-            </div>
+              </div>
+            ))}
+
+            {labsByAfterSession.trailing.length > 0 ? (
+              <ol aria-label="Optional practice labs" className="mt-1 flex flex-col gap-0.5">
+                {labsByAfterSession.trailing.map((lab) => (
+                  <OptionalLabRow key={lab.labId} lab={lab} courseOpen={open} />
+                ))}
+              </ol>
+            ) : null}
           </div>
         </div>
       </div>
@@ -1441,7 +1202,7 @@ export interface CourseJourneyListProps {
   className?: string;
   /** Optional per-lesson current steps from `Progress.steps` (merged with live `lessonMemory.ts`). */
   progressSteps?: Readonly<Record<string, StepNumber>>;
-  /** Optional handler to turn on Unlock all lessons inline from locked course/lesson previews. */
+  /** Optional handler to turn on Unlock all lessons inline from locked lesson previews. */
   onUnlockAll?: () => void;
   unlockPending?: boolean;
 }
@@ -1497,10 +1258,6 @@ export function CourseJourneyList({
     }
   }, [matchedInitialSlug]);
 
-  const firstLockedCourseIndex = !unlockAll
-    ? courses.findIndex((course) => course.locked)
-    : -1;
-
   return (
     <ol
       aria-label="Courses in order"
@@ -1516,26 +1273,6 @@ export function CourseJourneyList({
 
         return (
           <Fragment key={course.trackId}>
-            {index === firstLockedCourseIndex && onUnlockAll ? (
-              <li className="pt-1">
-                <div className="lg-glass-tile flex flex-wrap items-center justify-between gap-3 rounded-[14px] px-4 py-3 text-[13px] text-[var(--ink-2)]">
-                  <span className="min-w-0 flex-1 leading-snug">
-                    Courses open in guided order as you go — or unlock all lessons anytime to jump
-                    straight to any topic.
-                  </span>
-                  <button
-                    type="button"
-                    disabled={unlockPending}
-                    onClick={onUnlockAll}
-                    className="lg-btn-glass relative inline-flex h-8 shrink-0 items-center gap-1.5 px-3.5 text-[12.5px] font-medium text-[var(--ink)] after:absolute after:-inset-y-[8px] after:inset-x-0 after:content-['']"
-                  >
-                    <LockOpen aria-hidden="true" className="size-3.5" />
-                    <span>{JOURNEY_COPY.unlockAllLabel}</span>
-                  </button>
-                </div>
-              </li>
-            ) : null}
-
             {trackGroup ? (
               <li
                 className={cn("flex items-center gap-3 px-1", index === 0 ? "pt-0.5" : "pt-3")}
@@ -1562,7 +1299,6 @@ export function CourseJourneyList({
                 }))
               }
               recommendedSessionId={recommendedSessionId}
-              unlockAll={unlockAll}
               headingLevel={headingLevel}
               progressSteps={progressSteps}
               onUnlockAll={!unlockAll ? onUnlockAll : undefined}

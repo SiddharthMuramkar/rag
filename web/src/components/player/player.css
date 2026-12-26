@@ -6,43 +6,6 @@
     min-height: 100dvh;
   }
 
-  .pl-steps {
-    display: flex;
-    justify-content: center;
-  }
-
-  .pl-steps button {
-    position: relative;
-    width: 44px;
-    height: 20px;
-    display: grid;
-    place-items: center;
-    cursor: pointer;
-  }
-
-  /* They look small and quiet, but a finger gets 44px. */
-  .pl-steps button::after {
-    content: "";
-    position: absolute;
-    inset: -12px 0;
-  }
-
-  .pl-steps i {
-    width: 38px;
-    height: 5px;
-    border-radius: 9px;
-    background: var(--line);
-    transition: background 0.3s;
-  }
-
-  .pl-steps button[data-done="true"] i {
-    background: color-mix(in oklab, var(--blue) 48%, transparent);
-  }
-
-  .pl-steps button[aria-current="step"] i {
-    background: var(--blue);
-  }
-
   .pl-lead,
   .pl-read {
     width: 100%;
@@ -135,16 +98,16 @@
     }
 
     .pl-lead {
-      padding-top: 20px;
+      padding-top: 16px;
     }
 
     .pl-read {
-      padding-top: 12px;
+      padding-top: 8px;
       padding-bottom: 12px;
     }
 
     .pl-room[data-step="decide"] .pl-read {
-      padding-bottom: 60px;
+      padding-bottom: 48px;
     }
 
     .pl-look {
@@ -153,15 +116,11 @@
 
     .pl-q,
     .pl-choice {
-      scroll-margin-block: 78px 150px;
+      scroll-margin-block: 64px 112px;
     }
   }
 
   @media (max-width: 899px) {
-    .pl-steps i {
-      width: 34px;
-    }
-
     .pl-main {
       padding: 6px 12px 176px;
     }
@@ -272,20 +231,41 @@
 }
 
 @media (forced-colors: active) {
-  .pl-steps i {
-    forced-color-adjust: none;
-    background: Canvas;
-    border: 1px solid CanvasText;
-  }
-
-  .pl-steps button[data-done="true"] i,
-  .pl-steps button[aria-current="step"] i {
-    background: Highlight;
-    border-color: Highlight;
-  }
-
   .pl-bar {
     border-top: 1.5px solid CanvasText;
     box-shadow: none;
+  }
+}
+
+/* Desktop lesson stage. The left VisualPane is the one glass frame; the picture inside it sits flat (no second blur, rim or
+   shadow) and keeps a calm, capped height instead of stretching to the window. Unlayered so it wins over scene.css. */
+@media (min-width: 900px) {
+  .pl-room [data-testid="visual-pane"] .scene {
+    height: auto;
+    border-radius: 10px;
+    background: color-mix(in oklab, var(--sc-card) 55%, transparent);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: inset 0 0 0 1px var(--sc-line);
+  }
+
+  .pl-room [data-testid="visual-pane"] .scene::before {
+    display: none;
+  }
+
+  .pl-room [data-testid="visual-pane"] .scene-canvas {
+    flex: none;
+    height: clamp(320px, 38dvh, 400px);
+  }
+
+  /* Room for the floating Expand control in the pane corner. */
+  .pl-room [data-testid="visual-pane"] .scene-head {
+    padding-right: 40px;
+  }
+}
+
+@media (min-width: 900px) and (forced-colors: active) {
+  .pl-room [data-testid="visual-pane"] .scene {
+    border: 1px solid CanvasText;
   }
 }

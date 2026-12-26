@@ -11,11 +11,11 @@
 .sc-side > span { font-size: 11.5px; color: var(--sc-faint); }
 .sc-first { text-align: left; line-height: 1.22; font-weight: 480; } .sc-first[data-whole="true"] { font-weight: 640; }
 
-.sc-block { position: absolute; border-radius: 11px; background: linear-gradient(180deg, color-mix(in oklab, var(--t) var(--sc-lit), white), color-mix(in oklab, var(--t) var(--sc-deep), black)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.40), inset 0 -0.5px 0 rgb(0 0 0 / 0.16), 0 10px 22px -14px color-mix(in oklab, var(--t) 85%, black); color: var(--on); overflow: hidden; }
+.sc-block { position: absolute; border-radius: 11px; background: linear-gradient(180deg, color-mix(in oklab, var(--t) var(--sc-lit), white), color-mix(in oklab, var(--t) var(--sc-deep), black)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.40), inset 0 -0.5px 0 rgb(0 0 0 / 0.16), 0 1px 2px rgb(0 0 0 / 0.14); color: var(--on); overflow: hidden; }
 .sc-block *, .sc-pill, .sc-inside, .scene button *, .sc-paper *, .sc-card * { text-shadow: none; }
 .sc-inside { color: var(--on); }
 .sc-ghost { position: absolute; border-radius: 11px; background: color-mix(in oklab, var(--t) 13%, transparent); box-shadow: inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.32)), inset 0 0 0 1.5px color-mix(in oklab, var(--t) 42%, transparent); }
-.sc-fade { mask-image: linear-gradient(180deg, #000 45%, transparent); }
+.sc-fade { mask-image: none; }
 .sc-part { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0 5px; text-align: center; }
 .sc-part[data-row="true"] { flex-direction: row; gap: 6px; white-space: nowrap; }
 .sc-part > span { line-height: 1.1; font-weight: 570; text-wrap: balance; }
@@ -24,14 +24,14 @@
 .sc-key span { display: inline-block; }
 .sc-key i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: var(--t); }
 .sc-key b { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sc-equals { position: absolute; transform: translate(-50%, -54%); font-size: 30px; line-height: 1; font-weight: 640; color: var(--ink); }
+.sc-equals { position: absolute; transform: translate(-50%, -54%); font-size: 26px; line-height: 1; font-weight: 640; color: var(--ink); }
 
 .sc-rule { position: absolute; background: var(--sc-line); }
 .sc-dash { position: absolute; border-top: 2px dashed color-mix(in oklab, var(--t, var(--ink)) 62%, transparent); }
 .sc-upright { width: 0; border-top: 0; border-left: 2px dashed color-mix(in oklab, var(--t) 80%, transparent); }
 .sc-stem { position: absolute; background: color-mix(in oklab, var(--t) 62%, transparent); }
 .sc-thin { border-top-width: 1.5px; opacity: 0.6; }
-.sc-pill { position: absolute; transform: translate(-50%, -50%); padding: 4px 10px; border-radius: 99px; font-size: 13px; line-height: 1.2; font-weight: 620; white-space: nowrap; color: var(--ti, var(--ink)); background: color-mix(in oklab, var(--t, var(--ink)) 15%, var(--sc-card)); box-shadow: inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.5)), 0 0 0 1px color-mix(in oklab, var(--t, var(--ink)) 32%, transparent), 0 6px 16px -10px var(--sc-halo); font-variant-numeric: tabular-nums; }
+.sc-pill { position: absolute; transform: translate(-50%, -50%); padding: 4px 10px; border-radius: 99px; font-size: 13px; line-height: 1.2; font-weight: 620; white-space: nowrap; color: var(--ti, var(--ink)); background: color-mix(in oklab, var(--t, var(--ink)) 15%, var(--sc-card)); box-shadow: inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.5)), 0 0 0 1px color-mix(in oklab, var(--t, var(--ink)) 32%, transparent), 0 1px 3px -1px var(--sc-halo); font-variant-numeric: tabular-nums; }
 .sc-pill[data-wraps="true"] { width: max-content; white-space: normal; text-align: center; text-wrap: balance; border-radius: 14px; }
 .sc-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .sc-tick { font-size: 12.5px; fill: var(--sc-faint); font-variant-numeric: tabular-nums; }
@@ -54,13 +54,13 @@
 .sc-up { position: absolute; left: 2px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 6px; transform-origin: 0 0; transform: rotate(-90deg); font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--sc-faint); }
 .sc-up > b { font-weight: 580; color: var(--ink); } .sc-up[data-lines="2"] > b { order: -1; flex: 1 0 100%; text-align: center; }
 .sc-total { position: absolute; left: 0; top: -4px; font-size: 13px; color: var(--sc-faint); }
-.sc-total > .sc-value { position: static; font-size: 29px; }
+.sc-total > .sc-value { position: static; font-size: 26px; }
 .sc-counts { position: absolute; inset: 0 0 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; }
 .sc-counts > div { display: flex; align-items: center; gap: 9px; max-width: 100%; font-size: 14px; line-height: 1.2; }
-.sc-counts .sc-value { position: static; font-size: 32px; }
+.sc-counts .sc-value { position: static; font-size: 28px; }
 .sc-figure { fill: var(--t); fill-rule: evenodd; transition: fill .3s, fill-opacity .3s; }
 
-.sc-card { border-radius: 18px; background: var(--sc-card); box-shadow: var(--fin-card-catchlight, inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.65))), 0 0 0 1px var(--sc-line), var(--fin-card-shadow, 0 8px 20px -14px var(--sc-halo)); }
+.sc-card { border-radius: 18px; background: var(--sc-card); box-shadow: var(--fin-card-catchlight, inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.65))), 0 0 0 1px var(--sc-line), var(--fin-card-shadow, 0 2px 8px -4px var(--sc-halo)); }
 .sc-card b { font-weight: 640; line-height: 1.2; } .sc-card .sc-value { position: static; white-space: normal; }
 .sc-icon { flex: none; display: inline-flex; padding: 8px; border-radius: 12px; color: var(--ti); background: color-mix(in oklab, var(--t) 16%, transparent); box-shadow: inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.5)), inset 0 0 0 1px color-mix(in oklab, var(--t) 22%, transparent); }
 .sc-node { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 6px; text-align: center; font-size: 13.5px; }
@@ -68,7 +68,7 @@
 .sc-leaf { position: absolute; transform: translateY(-50%); padding: 8px 6px; border-radius: 14px; text-align: center; font-size: 13px; } .sc-leaf b { display: block; font-weight: 600; } .sc-leaf .sc-value { margin-top: 2px; }
 .sc-cards { position: absolute; inset: 0; display: grid; align-content: center; gap: 12px; }
 .sc-cards > div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .45em; min-width: 0; padding: .95em .8em; text-align: center; transition: box-shadow .3s, opacity .3s, background .3s; }
-.sc-cards > [data-wins="true"] { background: color-mix(in oklab, var(--t) 17%, var(--sc-card)); box-shadow: inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.6)), 0 0 0 2.5px var(--t), 0 18px 40px -22px var(--t); }
+.sc-cards > [data-wins="true"] { background: color-mix(in oklab, var(--t) 17%, var(--sc-card)); box-shadow: inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.6)), 0 0 0 2px var(--t); }
 .sc-cards > [data-dull="true"] { opacity: 0.88; }
 .sc-cards p { margin-top: .22em; font-size: .9em; line-height: 1.3; color: var(--sc-faint); text-wrap: balance; }
 .sc-cards .sc-icon { padding: .73em; border-radius: 14px; } .sc-cards > div > div > .sc-value { margin: .4em 0 .15em; white-space: nowrap; }
@@ -83,7 +83,7 @@
 .sc-paper-line small { margin-left: 8px; font-size: 12.5px; font-weight: 480; white-space: nowrap; color: #67644f; } .sc-paper-line small[data-below="true"] { display: block; margin: 1px 0 0; }
 .sc-paper-line > :last-child { flex: none; font-variant-numeric: tabular-nums; } .sc-paper-line > [data-off="true"] { color: #b3262f; } .sc-paper-line > [data-gain="true"] { color: #0a7a54; }
 
-.sc-reading { position: absolute; left: 0; right: 0; display: flex; flex-direction: column-reverse; align-items: center; text-align: center; text-wrap: balance; font-size: 14.5px; line-height: 1.4; color: var(--sc-faint); } .sc-reading > .sc-value { position: static; margin-bottom: 4px; font-size: 42px; }
+.sc-reading { position: absolute; left: 0; right: 0; display: flex; flex-direction: column-reverse; align-items: center; text-align: center; text-wrap: balance; font-size: 14.5px; line-height: 1.4; color: var(--sc-faint); } .sc-reading > .sc-value { position: static; margin-bottom: 4px; font-size: 36px; }
 .sc-stretch > i { position: absolute; border-radius: 9px; background: var(--t); opacity: 0.34; transition: opacity .3s; } .sc-stretch > .sc-label { white-space: nowrap; font-weight: 480; }
 .sc-stretch[data-on="true"] > i { opacity: 1; } .sc-stretch[data-on="true"] > .sc-label { font-weight: 660; color: var(--ti); }
 .sc-tick-mark { background: var(--ink); opacity: 0.55; }
@@ -91,15 +91,15 @@
 .sc-sort { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; }
 .sc-sort-card { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; text-wrap: balance; font-size: 15px; line-height: 1.36; }
 .sc-sort-card > small { font-size: 13px; line-height: 17px; color: var(--sc-faint); } .sc-sort-card > span { max-width: 440px; } .sc-sort-card > [data-soft="true"] { color: var(--sc-faint); }
-.sc-sort-card > b { max-width: 440px; border-radius: 20px; line-height: 1.24; letter-spacing: -0.014em; font-weight: 640; background: var(--sc-card); box-shadow: var(--fin-card-catchlight, inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.65))), 0 0 0 1px var(--sc-line), 0 20px 40px -24px var(--sc-halo); animation: sc-pop .3s var(--ease-out-expo) both; transition: box-shadow .2s, background .2s; }
+.sc-sort-card > b { max-width: 440px; border-radius: 20px; line-height: 1.24; letter-spacing: -0.014em; font-weight: 640; background: var(--sc-card); box-shadow: var(--fin-card-catchlight, inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.65))), 0 0 0 1px var(--sc-line), 0 4px 12px -8px var(--sc-halo); animation: sc-pop .3s var(--ease-out-expo) both; transition: box-shadow .2s, background .2s; }
 .sc-sort-card > [data-tried="true"] { background: color-mix(in oklab, var(--t) 18%, var(--sc-card)); box-shadow: inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.5)), 0 0 0 2.5px var(--t); }
 .sc-next { flex: none; min-height: 44px; padding: 0 22px; border-radius: 99px; font-weight: 620; color: var(--sc-on-primary, #fff); background: var(--btn-primary-bg, var(--sc-blue)); box-shadow: var(--btn-primary-shadow, none), inset 0 0 0 1px var(--btn-primary-border, transparent); cursor: pointer; transition: background .16s var(--ease-spring), box-shadow .16s var(--ease-spring), transform .16s var(--ease-spring); }
 .sc-next:hover { background: var(--btn-primary-bg-hover, var(--sc-blue)); box-shadow: var(--btn-primary-shadow-hover, none), inset 0 0 0 1px var(--btn-primary-border, transparent); }
 .sc-next:active { transform: scale(0.985); }
 .sc-places { flex: 1 1 0; min-height: 0; display: grid; align-content: center; }
-.sc-places > button { display: flex; flex-direction: column; min-height: 0; padding: 10px 7px; border-radius: 18px; overflow: hidden; background: color-mix(in oklab, var(--t) 12%, var(--sc-card)); box-shadow: inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.55)), inset 0 0 0 1.5px color-mix(in oklab, var(--t) 44%, transparent), 0 4px 12px -8px var(--sc-halo); transition: background .16s var(--ease-spring), box-shadow .16s var(--ease-spring); }
+.sc-places > button { display: flex; flex-direction: column; min-height: 0; padding: 10px 7px; border-radius: 18px; overflow: hidden; background: color-mix(in oklab, var(--t) 12%, var(--sc-card)); box-shadow: inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.55)), inset 0 0 0 1.5px color-mix(in oklab, var(--t) 44%, transparent), 0 2px 6px -4px var(--sc-halo); transition: background .16s var(--ease-spring), box-shadow .16s var(--ease-spring); }
 .sc-places > button:not(:disabled) { cursor: pointer; }
-.sc-places > button:not(:disabled):hover { background: color-mix(in oklab, var(--t) 17%, var(--sc-card)); box-shadow: inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.6)), inset 0 0 0 1.5px color-mix(in oklab, var(--t) 62%, transparent), 0 8px 20px -12px var(--sc-halo); }
+.sc-places > button:not(:disabled):hover { background: color-mix(in oklab, var(--t) 17%, var(--sc-card)); box-shadow: inset 0 1px 0 var(--sc-catchlight, rgb(255 255 255 / 0.6)), inset 0 0 0 1.5px color-mix(in oklab, var(--t) 62%, transparent), 0 3px 10px -6px var(--sc-halo); }
 .sc-places > [data-wide="true"] { padding: 12px; }
 .sc-places b { font-size: 15px; line-height: 1.18; font-weight: 660; color: var(--ti); } .sc-places > [data-wide="true"] > b { font-size: 16px; }
 .sc-places small { margin-top: 3px; font-size: 12.5px; line-height: 1.22; color: var(--sc-faint); } .sc-places b, .sc-places small { width: 100%; text-align: center; }

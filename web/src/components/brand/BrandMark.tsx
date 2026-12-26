@@ -144,12 +144,12 @@ export function ClosingBrandMark({
       data-surface={surface}
       className={joinClasses("group shrink-0", className)}
     >
-      <div className="relative flex h-[144px] w-[144px] items-center justify-center">
+      <div className="relative flex h-[104px] w-[104px] items-center justify-center">
         <div
           aria-hidden="true"
           className={joinClasses(
-            "pointer-events-none absolute -inset-4 rounded-[44px] blur-2xl transition-opacity duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:opacity-100 motion-reduce:transition-none",
-            surface === "glass" ? "opacity-65" : "opacity-75",
+            "pointer-events-none absolute -inset-3 rounded-[32px] blur-2xl transition-opacity duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:opacity-100 motion-reduce:transition-none",
+            surface === "glass" ? "opacity-40" : "opacity-50",
           )}
           style={{
             background:
@@ -158,13 +158,13 @@ export function ClosingBrandMark({
         />
         <div
           className={joinClasses(
-            "relative flex h-[136px] w-[136px] items-center justify-center rounded-[38px] p-[10px]",
+            "relative flex h-[96px] w-[96px] items-center justify-center rounded-[26px] p-[8px]",
             surface === "glass"
               ? "lg-glass"
               : "border border-white/[0.14] bg-[linear-gradient(180deg,rgba(25,27,24,0.88),rgba(11,13,10,0.94))] shadow-[0_28px_60px_-20px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.16)] backdrop-blur-md",
           )}
         >
-          <DiversifiedAppMark size={116} />
+          <DiversifiedAppMark size={80} />
         </div>
       </div>
     </div>
@@ -204,7 +204,18 @@ export function VisionPill({
   );
 
   if (!href) {
-    return <span className={pillClass}>{inner}</span>;
+    // Not interactive, so no pill: a quiet dot + muted eyebrow, no glass capsule.
+    return (
+      <span
+        className={joinClasses(
+          "inline-flex max-w-full items-center gap-1.5 align-middle text-[12px] font-medium leading-snug text-[var(--muted)]",
+          className,
+        )}
+      >
+        <span aria-hidden="true" className="rex-vision-dot" />
+        <span className="min-w-0 text-left">{children}</span>
+      </span>
+    );
   }
 
   if (href.startsWith("/") && !href.startsWith("//")) {
@@ -247,13 +258,13 @@ export function StudioPillLink({
 
   if (variant === "secondary") {
     const secondaryClass = joinClasses(
-      "lg-btn-glass group h-[46px] gap-2 px-6 text-[15px] font-medium leading-none tracking-[-0.014em] text-[var(--ink-2)] whitespace-nowrap hover:text-[var(--ink)] max-[400px]:h-auto max-[400px]:min-h-[44px] max-[400px]:whitespace-normal max-[400px]:px-5 max-[400px]:py-2.5 max-[400px]:text-center",
+      "lg-btn-glass group h-[40px] gap-2 px-5 text-[14px] after:absolute after:-inset-y-[2px] after:inset-x-0 after:content-[''] font-medium leading-none tracking-[-0.014em] text-[var(--ink-2)] whitespace-nowrap hover:text-[var(--ink)] max-[400px]:h-auto max-[400px]:min-h-[44px] max-[400px]:whitespace-normal max-[400px]:px-5 max-[400px]:py-2.5 max-[400px]:text-center",
       className,
     );
 
     const secondaryInner = (
       <>
-        {showBars ? <DiversifiedBarsIcon size={16} /> : null}
+        {showBars ? <DiversifiedBarsIcon size={15} /> : null}
         <span>{children}</span>
       </>
     );
@@ -270,13 +281,13 @@ export function StudioPillLink({
   }
 
   const primaryClass = joinClasses(
-    "lg-btn-ink group h-[46px] gap-2.5 px-6 text-[15px] font-medium leading-none tracking-[-0.015em] whitespace-nowrap max-[400px]:h-auto max-[400px]:min-h-[44px] max-[400px]:whitespace-normal max-[400px]:px-5 max-[400px]:py-2.5 max-[400px]:text-center",
+    "lg-btn-ink group h-[40px] gap-2 px-5 text-[14px] after:absolute after:-inset-y-[2px] after:inset-x-0 after:content-[''] font-medium leading-none tracking-[-0.015em] whitespace-nowrap max-[400px]:h-auto max-[400px]:min-h-[44px] max-[400px]:whitespace-normal max-[400px]:px-5 max-[400px]:py-2.5 max-[400px]:text-center",
     className,
   );
 
   const primaryInner = (
     <>
-      {showBars ? <DiversifiedBarsIcon size={16} /> : null}
+      {showBars ? <DiversifiedBarsIcon size={15} /> : null}
       <span>{children}</span>
       <ArrowRightIcon className="h-4 w-4 shrink-0 transition-transform duration-200 ease-[var(--ease-spring)] group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0" />
     </>

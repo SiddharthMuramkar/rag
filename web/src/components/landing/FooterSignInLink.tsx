@@ -12,7 +12,7 @@ export function FooterSignInLink() {
     /* Native anchor prevents prefetch on auth route */
     <a
       href="/login"
-      className="relative inline-flex min-h-[26px] max-[899px]:min-h-11 items-center transition-colors hover:text-[var(--ink)] after:content-[''] after:absolute after:-inset-y-2.5 after:-inset-x-1.5"
+      className="transition-colors hover:text-[var(--ink)] max-[899px]:relative max-[899px]:inline-flex max-[899px]:min-h-11 max-[899px]:items-center min-[900px]:inline"
     >
       {NAV.signIn}
     </a>

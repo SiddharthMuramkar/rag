@@ -271,7 +271,7 @@ describe("LessonPlayer", () => {
     expect(visualPane).toHaveClass("lg-glass-card");
 
     const separator = screen.getByRole("separator");
-    expect(separator).toHaveAttribute("aria-valuenow", "58");
+    expect(separator).toHaveAttribute("aria-valuenow", "50");
     expect(separator.textContent).toBe("");
 
     // Single-column phone flow without Lesson/Visual tablist.

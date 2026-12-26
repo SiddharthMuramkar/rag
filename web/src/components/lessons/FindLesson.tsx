@@ -32,14 +32,14 @@ export function FindLesson({ typed, onType, className }: FindLessonProps) {
     <div
       role="search"
       className={cn(
-        "lg-glass-input relative mt-4 flex min-h-[48px] w-full items-center gap-2.5 rounded-full pl-4",
+        "lg-glass-input relative mt-4 flex h-11 min-h-[44px] w-full items-center gap-2.5 rounded-full pl-4",
         typed ? "pr-1.5" : "pr-4",
         className,
       )}
     >
       <Search
         aria-hidden="true"
-        className="pointer-events-none size-[18px] shrink-0 text-[var(--muted)]"
+        className="pointer-events-none size-4 shrink-0 text-[var(--muted)]"
       />
       <label className="sr-only" htmlFor={id}>
         {LESSONS.find}
@@ -61,7 +61,7 @@ export function FindLesson({ typed, onType, className }: FindLessonProps) {
             clear();
           }
         }}
-        className="h-[46px] min-w-0 flex-1 appearance-none bg-transparent text-[16px] text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none sm:text-[15px] [&::-webkit-search-cancel-button]:hidden"
+        className="h-[42px] min-w-0 flex-1 appearance-none bg-transparent text-[16px] text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none sm:text-[15px] [&::-webkit-search-cancel-button]:hidden"
       />
       {typed ? (
         <button
@@ -104,7 +104,7 @@ export const FoundLessons = memo(function FoundLessons({
   }, []);
   const { found, near, words } = findLessons(typed, outline);
   return (
-    <div className={cn("found lg-glass-card rounded-[20px] p-4 sm:p-5", className)}>
+    <div className={cn("found lg-glass-card rounded-[16px] p-3 sm:p-4", className)}>
       <p
         className="found-say lg-glass-divider border-b pb-3 text-[14px] font-medium tracking-[-0.01em] text-[var(--ink-2)]"
         role="status"
@@ -120,12 +120,9 @@ export const FoundLessons = memo(function FoundLessons({
           {LESSONS.noneHelp}
         </p>
       ) : (
-        <ul className="mt-3 flex flex-col gap-2">
+        <ul className="mt-2 flex flex-col gap-0.5">
           {found.map(({ id, line }) => (
-            <li
-              key={id}
-              className="lg-glass-tile overflow-hidden rounded-[14px] px-3"
-            >
+            <li key={id}>
               <LessonRow
                 id={id}
                 title={LESSON_TITLES.get(id) ?? ""}

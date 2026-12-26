@@ -41,13 +41,13 @@ function ClassRow({ bar }: { bar: ClassProgressBar }) {
   const href = resolveCourseHref(bar);
 
   return (
-    <li className="py-3 first:pt-0 last:pb-0">
-      <div className="relative -mx-2.5 space-y-2 rounded-[14px] px-2.5 py-2 transition-colors hover:bg-[var(--glass-tile-hover)]">
+    <li className="py-1.5 first:pt-0 last:pb-0">
+      <div className="relative -mx-2.5 space-y-1 rounded-[12px] px-2.5 py-1 transition-colors hover:bg-[var(--glass-tile-hover)]">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <Link
             id={titleId}
             href={href}
-            className="group -my-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-sm py-2 text-[17px] font-semibold text-[var(--ink)] transition-colors hover:text-[var(--blue)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] after:absolute after:inset-0 after:rounded-[14px]"
+            className="group -my-1.5 inline-flex min-h-[44px] items-center gap-1.5 rounded-sm py-2 text-[15px] font-semibold text-[var(--ink)] transition-colors hover:text-[var(--blue)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] after:absolute after:inset-0 after:rounded-[12px]"
           >
             <span>{`${classLabel(bar.number)} · `}</span>
             <span data-course-content="">{bar.title}</span>
@@ -56,7 +56,7 @@ function ClassRow({ bar }: { bar: ClassProgressBar }) {
               className="h-4 w-4 shrink-0 text-[var(--muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--blue)] motion-reduce:transition-none"
             />
           </Link>
-          <p className="text-[15px] tabular-nums text-[var(--ink-2)]">{doneText}</p>
+          <p className="text-[13.5px] tabular-nums text-[var(--ink-2)]">{doneText}</p>
         </div>
         <div
           role="progressbar"
@@ -65,7 +65,7 @@ function ClassRow({ bar }: { bar: ClassProgressBar }) {
           aria-valuemax={bar.total}
           aria-valuenow={bar.done}
           aria-valuetext={doneText}
-          className="lg-glass-progress-track h-2.5 w-full"
+          className="lg-glass-progress-track h-2 w-full"
         >
           <div
             className="lg-glass-progress-fill motion-reduce:transition-none"
@@ -82,11 +82,11 @@ export function ClassProgress({ bars, className }: ClassProgressProps) {
     <section
       aria-labelledby="progress-classes"
       data-testid="progress-classes"
-      className={cn("space-y-4", className)}
+      className={cn("space-y-2.5", className)}
     >
       <h2
         id="progress-classes"
-        className="font-display text-[22px] font-semibold text-[var(--ink)]"
+        className="font-display text-[17px] font-semibold text-[var(--ink)]"
       >
         {PROGRESS_COPY.classesHeading}
       </h2>

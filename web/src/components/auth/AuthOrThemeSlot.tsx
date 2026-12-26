@@ -191,12 +191,12 @@ function FallbackOverflowMenu({
                 role="menu"
                 aria-label={label}
                 onKeyDown={handleMenuKeyDown}
-                className="lg-glass-popover w-56 max-w-[calc(100vw-24px)] rounded-[18px] p-1.5 text-[var(--ink)]"
+                className="lg-glass-popover w-56 max-w-[calc(100vw-24px)] rounded-[14px] p-1 text-[var(--ink)]"
               >
                 {items.map((item, idx) => (
                   <div key={item.id} role="none">
                     {idx > 0 && item.separatorBefore ? (
-                      <div role="separator" className="my-1.5 border-t lg-glass-divider" />
+                      <div role="separator" className="my-1 border-t lg-glass-divider" />
                     ) : null}
                     <AccountMenuItem item={item} onClose={() => setOpen(false)} />
                   </div>

@@ -79,7 +79,7 @@ afterEach(() => {
 });
 
 describe("RoomHeader & StudioHeader", () => {
-  it("renders the 52px Liquid Glass bar, Lessons back link, course/lesson breadcrumb, step nav, step pill, and 2px progress hairline with zero jargon", () => {
+  it("renders the 50px Liquid Glass bar, Lessons back link, course/lesson breadcrumb, step pill, and 2px progress hairline with zero jargon", () => {
     const onGo = vi.fn();
 
     const { container } = render(
@@ -101,7 +101,7 @@ describe("RoomHeader & StudioHeader", () => {
     expect(header).toHaveAttribute("data-variant", "lesson");
     expect(header.className).toContain("lg-glass-bar");
     expect(header.className).toContain("pl-head");
-    expect(header.style.height).toBe("52px");
+    expect(header.style.height).toBe("50px");
 
     const backLink = screen.getByRole("link", { name: PLAYER.backLabel });
     expect(backLink).toHaveAttribute("href", "/learn");
@@ -117,13 +117,9 @@ describe("RoomHeader & StudioHeader", () => {
     expect(breadcrumb).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("heading", { level: 1 })).toContainElement(breadcrumb);
 
-    // The three bars are a look only: one pill is the control for moving between steps.
+    // One pill is the control for moving between steps; no decorative bar strip beside it.
     expect(screen.queryByRole("navigation", { name: PLAYER.steps })).not.toBeInTheDocument();
-    const bars = container.querySelectorAll(".pl-steps > span");
-    expect(bars).toHaveLength(3);
-    expect(bars[0]).toHaveAttribute("data-done", "true");
-    expect(container.querySelector(".pl-steps")).toHaveAttribute("aria-hidden", "true");
-    expect(container.querySelectorAll(".pl-steps button")).toHaveLength(0);
+    expect(container.querySelector(".pl-steps")).toBeNull();
 
     const stepPill = screen.getByTestId("step-pill");
     expect(stepPill.className).toContain("lg-pill");
@@ -303,8 +299,8 @@ describe("RoomHeader & StudioHeader", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Costco2025");
     expect(screen.getByTestId("practice-header-year")).toHaveTextContent("2025");
 
-    // Four-page practices show "Step 4 of 4" on step 4 and draw 4 bars (a look only).
-    expect(container.querySelectorAll(".pl-steps > span")).toHaveLength(4);
+    // Four-page practices show "Step 4 of 4" on step 4 (no decorative bar strip).
+    expect(container.querySelector(".pl-steps")).toBeNull();
     expect(screen.getByTestId("step-pill")).toHaveTextContent("Step 4 of 4");
 
     // Signed-out slot shows Sign in link.

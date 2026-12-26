@@ -77,6 +77,7 @@ export function Room({
           leftRegionLabel={pictureLabel}
           leftSurface="none"
           leftClassName="pl-picture min-[900px]:static! min-[900px]:top-auto! min-[900px]:mt-0!"
+          leftAlign="center"
           rightRegionLabel={null}
           rightScrollRef={rightScrollRef}
           lead={
@@ -103,7 +104,7 @@ export function Room({
             >
               <div
                 key={`picture ${pictureKey}`}
-                className="flex min-h-full w-full flex-1 flex-col"
+                className="flex min-h-full w-full flex-1 flex-col min-[900px]:min-h-0 min-[900px]:flex-none"
               >
                 {picture}
               </div>
@@ -113,7 +114,7 @@ export function Room({
             <section
               ref={words}
               tabIndex={-1}
-              className="pl-read pl-in outline-none min-[900px]:pb-6!"
+              className="pl-read pl-in outline-none min-[900px]:pb-4!"
               aria-label={wordsLabel}
               key={`words ${name}`}
             >

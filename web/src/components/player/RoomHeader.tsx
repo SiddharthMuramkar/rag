@@ -87,7 +87,7 @@ const HEADER_STYLE: CSSProperties = {
   display: "flex",
   alignItems: "center",
   justifyContent: "space-between",
-  height: "52px",
+  height: "50px",
   zIndex: 30,
   background: "var(--glass-bg-bar)",
   WebkitBackdropFilter:
@@ -372,7 +372,7 @@ export function RoomHeader({
     <header
       data-variant="lesson"
       className={cx(
-        "lg-glass-bar pl-head sticky top-0 z-30 flex h-[52px] shrink-0 items-center justify-between gap-2 px-2.5 sm:px-3 lg:px-4",
+        "lg-glass-bar pl-head sticky top-0 z-30 flex h-[50px] shrink-0 items-center justify-between gap-2 px-2.5 sm:px-3 lg:px-4",
         className,
       )}
       style={HEADER_STYLE}
@@ -458,33 +458,10 @@ export function RoomHeader({
         )}
       </div>
 
-      {/* Center / Right: Direct step bars (md+) + Step pill popover trigger + Account/Theme slot */}
+      {/* Right: Step pill popover trigger (the one control for moving between steps) + Account/Theme slot */}
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         {hasPages ? (
           <>
-            <div className="hidden shrink-0 items-center md:flex">
-              {/* Look only: the "Steps in this lesson" pill is the one control for moving between steps. */}
-              <div className="pl-steps flex items-center" aria-hidden="true">
-                {pages.map((page) => {
-                  const isCurrent = at === page.place;
-                  return (
-                    <span key={page.place} data-done={page.done} className="grid h-5 w-11 place-items-center">
-                      <i
-                        className={cx(
-                          "block h-[5px] w-[30px] rounded-full transition-colors duration-200",
-                          isCurrent
-                            ? "bg-[var(--blue)]"
-                            : page.done
-                              ? "bg-[var(--blue)]/45"
-                              : "bg-[var(--line)]",
-                        )}
-                      />
-                    </span>
-                  );
-                })}
-              </div>
-            </div>
-
             <button
               ref={stepTriggerRef}
               type="button"

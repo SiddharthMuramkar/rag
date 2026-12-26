@@ -172,7 +172,7 @@ export function HonestyDemo({
             role="status"
             aria-live="polite"
             className={cn(
-              "rounded-[14px] border bg-[var(--paper)] p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.8),0_1px_2px_rgba(24,29,22,0.04)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)] sm:p-6",
+              "rounded-[14px] border bg-[var(--paper)] p-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.8),0_1px_2px_rgba(24,29,22,0.04)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)] sm:p-5",
               mode === "stock-tip" ? "border-fin-debt-border" : "border-fin-cash-border",
             )}
           >
@@ -301,7 +301,7 @@ export function ProductManifesto({
       className="scroll-mt-[68px] flex flex-col gap-[var(--pane-gap)]"
     >
       {showComparison ? (
-        <div className="rex-pane px-[var(--pane-inset)] py-[clamp(2.25rem,4vw,3.5rem)]">
+        <div className="rex-pane px-[var(--pane-inset)] py-[clamp(1.75rem,3vw,2.75rem)]">
           <div className="mx-auto w-full max-w-[1240px]">
             <div className="flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-end">
               <div className="max-w-[44rem]">
@@ -310,7 +310,7 @@ export function ProductManifesto({
                 </p>
                 <h2
                   id={headingId}
-                  className="mt-2.5 font-display text-[clamp(28px,3.6vw,44px)] font-semibold leading-[1.06] tracking-[-0.032em] text-[var(--ink)]"
+                  className="mt-2.5 font-display text-[clamp(26px,3vw,38px)] font-semibold leading-[1.06] tracking-[-0.032em] text-[var(--ink)]"
                 >
                   Not a generic chatbot. Not 200 hours of passive videos.
                 </h2>
@@ -323,7 +323,7 @@ export function ProductManifesto({
             </div>
 
             {/* Restrained macOS-style scannable comparison table */}
-            <div className="mt-8 overflow-hidden rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]">
+            <div className="mt-6 overflow-hidden rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]">
               <table className="block w-full border-collapse text-left md:table md:table-fixed">
                 <caption className="sr-only">
                   Comparison of Generic AI Chat, YouTube plus notes, and {BRAND.name}

@@ -160,10 +160,8 @@ function Inside({
             opening
               ? "inline-flex shrink-0 items-center"
               : mark === "here"
-                ? "lg-glass-pill lg-glass-tint inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-0.5 !text-[12px] !font-semibold !leading-[1.35]"
-                : isLab
-                  ? "lg-glass-pill inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-2.5 py-0.5 !text-[11.5px] !font-medium !leading-[1.35] !text-[var(--ink-2)]"
-                  : "lg-glass-pill inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-0.5 !text-[12px] !font-medium !leading-[1.35] !text-[var(--muted)]",
+                ? "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap !text-[12px] !font-semibold !leading-[1.35] !text-[var(--blue-deep)]"
+                : "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap !text-[12px] !font-medium !leading-[1.35] !text-[var(--muted)]",
           )}
         >
           {showSteps ? <MiniSteps completed={completed} step={local.step} /> : null}
@@ -193,12 +191,8 @@ export function LessonRow(props: LessonRowProps) {
 
   const rowSurfaceClass =
     mark === "here"
-      ? "row lg-glass-tile-active relative !mx-0 !w-full !rounded-[12px] !bg-[var(--glass-tile-active-bg)] !border !border-[var(--glass-tile-active-border)] !pl-4 !pr-3 !py-2.5 before:pointer-events-none before:absolute before:inset-y-2 before:left-1.5 before:w-[3px] before:rounded-full before:bg-[var(--blue)]"
-      : isLab && mark !== "closed"
-        ? "row lg-glass-tile !mx-0 !w-full !rounded-[12px] !bg-[var(--glass-tile-bg)] !border !border-[var(--glass-tile-border)] !px-3 !py-2.5 hover:!border-[var(--blue)]/50 hover:!bg-[var(--glass-tile-hover)]"
-        : isLab && mark === "closed"
-          ? "row !mx-0 !w-full !rounded-[12px] !border !border-dashed !border-[var(--rule)] !bg-[var(--pane)]/60 !px-3 !py-2.5"
-          : "row !mx-0 !w-full !rounded-[12px] !border !border-transparent !px-3 !py-2.5 hover:!border-[var(--glass-tile-border)] hover:!bg-[var(--glass-tile-hover)]";
+      ? "row !mx-0 !w-full !rounded-[10px] !border !border-transparent !bg-[var(--glass-tile-active-bg)] !px-3 !py-2"
+      : "row !mx-0 !w-full !rounded-[10px] !border !border-transparent !px-3 !py-2 hover:!bg-[var(--glass-tile-hover)]";
 
   if (mark !== "closed") {
     return (

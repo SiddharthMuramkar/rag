@@ -58,8 +58,8 @@
 
   /* Pane geometry & derived surface tints */
   --pane-gap: 6px;
-  --pane-inset: 65px;
-  --pane-radius: 14px;
+  --pane-inset: clamp(24px, 3.2vw, 48px);
+  --pane-radius: 12px;
   --copy-muted: color-mix(in oklab, var(--ink) 64%, var(--canvas));
   --rex-ink-2: color-mix(in srgb, var(--ink) 68%, transparent);
   --fill-soft: color-mix(in srgb, var(--ink) 5%, transparent);
@@ -192,15 +192,15 @@
   --glass-shadow-sm:
     0 0 0 0.5px var(--glass-hairline),
     0 1px 2px rgb(24 29 22 / 0.05),
-    0 4px 12px -4px rgb(24 29 22 / 0.10);
+    0 4px 10px -4px rgb(24 29 22 / 0.08);
   --glass-shadow-md:
     0 0 0 0.5px var(--glass-hairline),
     0 4px 12px -2px rgb(24 29 22 / 0.08),
-    0 16px 36px -12px rgb(24 29 22 / 0.16);
+    0 14px 30px -12px rgb(24 29 22 / 0.13);
   --glass-shadow-lg:
     0 0 0 0.5px var(--glass-hairline),
     0 8px 20px -4px rgb(24 29 22 / 0.10),
-    0 24px 56px -14px rgb(24 29 22 / 0.22);
+    0 20px 48px -14px rgb(24 29 22 / 0.18);
   --glass-shadow: var(--glass-shadow-md);
   --glass-blur-thin: 14px;
   --glass-blur: 22px;
@@ -352,14 +352,14 @@
   /* Layout metrics */
   --wrap-max: 1240px;
   --gutter: 20px;
-  --section: 150px;
+  --section: clamp(72px, 7.5vw, 108px);
   --header: 89px;
   --button-large-height: 54px;
   --radius: 8px;
-  --radius-frame: 12px;
-  --shadow-frame: 0 0 0 1px var(--rule), 0 1px 2px rgba(24, 29, 22, 0.05),
-    0 40px 80px -48px rgba(24, 29, 22, 0.3);
-  --shadow-soft: 0 24px 40px -24px rgba(24, 29, 22, 0.18);
+  --radius-frame: 11px;
+  --shadow-frame: 0 0 0 1px var(--rule), 0 1px 2px rgba(24, 29, 22, 0.04),
+    0 28px 56px -40px rgba(24, 29, 22, 0.22);
+  --shadow-soft: 0 16px 32px -22px rgba(24, 29, 22, 0.14);
 
   /* Semantic aliases for Tailwind utilities and widgets */
   --background: var(--paper);
@@ -453,9 +453,9 @@ html[data-theme="dark"] {
   --fin-structure-border: #115e59;
   --fin-structure-ink: #2dd4bf;
 
-  --shadow-frame: 0 0 0 1px var(--rule), 0 1px 2px rgba(0, 0, 0, 0.4),
-    0 40px 80px -48px rgba(0, 0, 0, 0.78);
-  --shadow-soft: 0 24px 40px -24px rgba(0, 0, 0, 0.58);
+  --shadow-frame: 0 0 0 1px var(--rule), 0 1px 2px rgba(0, 0, 0, 0.36),
+    0 28px 56px -40px rgba(0, 0, 0, 0.62);
+  --shadow-soft: 0 16px 32px -22px rgba(0, 0, 0, 0.46);
 
   --background: var(--paper);
   --foreground: var(--ink);
@@ -541,11 +541,11 @@ html[data-theme="dark"],
   --glass-shadow-md:
     0 0 0 0.5px var(--glass-hairline),
     0 3px 10px -2px rgb(0 0 0 / 0.44),
-    0 18px 42px -14px rgb(0 0 0 / 0.66);
+    0 16px 36px -14px rgb(0 0 0 / 0.56);
   --glass-shadow-lg:
     0 0 0 0.5px var(--glass-hairline),
     0 8px 20px -4px rgb(0 0 0 / 0.52),
-    0 26px 60px -16px rgb(0 0 0 / 0.78);
+    0 22px 50px -16px rgb(0 0 0 / 0.66);
   --glass-shadow: var(--glass-shadow-md);
   --glass-blur-thin: 14px;
   --glass-blur: 22px;
@@ -688,12 +688,6 @@ html[data-theme="dark"],
   --glass-fallback-segment-active: var(--raised);
 }
 
-@media (max-width: 1100px) {
-  :root {
-    --section: 120px;
-  }
-}
-
 @media (width < 56rem) {
   :root {
     --pane-inset: 1.5rem;
@@ -703,7 +697,7 @@ html[data-theme="dark"],
 @media (max-width: 760px) {
   :root {
     --gutter: 16px;
-    --section: 88px;
+    --section: 64px;
   }
 }
 
@@ -2004,6 +1998,13 @@ html[data-theme="dark"],
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     background: var(--canvas) !important;
+  }
+
+  /* Tailwind backdrop-blur utilities used on Folded / VisualPane etc. */
+  .backdrop-blur-sm,
+  .backdrop-blur-md {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
   }
 }
 

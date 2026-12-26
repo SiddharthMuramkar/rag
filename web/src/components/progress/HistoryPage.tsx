@@ -17,18 +17,18 @@ export function HistoryPage() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-[960px] flex-1 space-y-6 px-4 pb-20 pt-7 outline-none sm:px-6 sm:pt-9"
+        className="mx-auto w-full max-w-[960px] flex-1 space-y-4 px-4 pb-14 pt-5 outline-none sm:px-6 sm:pt-6"
       >
-        <section className="lg-glass-card relative overflow-hidden rounded-[22px] p-6 sm:p-8">
+        <section className="lg-glass-card relative overflow-hidden rounded-[18px] px-4 py-3 sm:px-5">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full opacity-[0.14] blur-3xl"
+            className="pointer-events-none absolute -right-20 -top-24 h-32 w-32 rounded-full opacity-[0.1] blur-3xl"
             style={{
               background:
                 "radial-gradient(circle, var(--blue) 0%, var(--fin-cash) 60%, transparent 100%)",
             }}
           />
-          <h1 className="relative font-display text-[clamp(1.75rem,3.6vw,2.25rem)] font-semibold leading-[1.12] tracking-[-0.03em] text-[var(--ink)]">
+          <h1 className="relative font-display text-[clamp(1.4rem,2.6vw,1.75rem)] font-semibold leading-[1.15] tracking-[-0.02em] text-[var(--ink)]">
             {HISTORY.title}
           </h1>
         </section>

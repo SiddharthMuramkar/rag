@@ -264,19 +264,20 @@ describe("CourseJourneyList", () => {
     expect(screen.getByTestId(`journey-toggle-${COURSE_CATALOG[0].slug}`)).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByTestId(`journey-toggle-${COURSE_CATALOG[1].slug}`)).toHaveAttribute("aria-expanded", "false");
 
-    // Lesson 1: done, plain title, 3 steps filled, short test pill.
+    // Lesson 1: done, plain title, 3 steps filled. No per-row "Short test" pill (163 of them were noise).
     const doneRow = screen.getByTestId(`journey-lesson-${lessonAt(0)}`);
     expect(doneRow).toHaveAttribute("data-state", "completed");
     expect(doneRow).toHaveTextContent(titleOf(lessonAt(0)));
     expect(doneRow).toHaveTextContent(LESSON_STATUS_LABELS.done);
-    expect(doneRow).toHaveTextContent(TEST_LABELS.shortTest);
+    expect(doneRow).not.toHaveTextContent(TEST_LABELS.shortTest);
+    expect(container).not.toHaveTextContent(TEST_LABELS.shortTest);
     expect(doneRow.querySelector("[data-steps]")).toHaveAttribute("data-steps", "3");
 
     // Lesson 2: done + in-progress short test link.
     const halfTestRow = screen.getByTestId(`journey-lesson-${lessonAt(1)}`);
     expect(within(halfTestRow).getByRole("link", { name: LESSON_ROW.finishTest })).toHaveAttribute("href", testHref("asmt.42"));
 
-    // Lesson 3: in progress at step 2 of 3 + Up next.
+    // Lesson 3: in progress at step 2 of 3 (spoken status + quiet step bars) + a single plain "Up next" cue.
     const activeRow = screen.getByTestId(`journey-lesson-${lessonAt(2)}`);
     expect(activeRow).toHaveAttribute("data-state", "in_progress");
     expect(activeRow).toHaveTextContent("In progress · Step 2 of 3");
@@ -300,6 +301,7 @@ describe("CourseJourneyList", () => {
       expect(labItem).toHaveAttribute("data-gate", "false");
       expect(labItem).toHaveTextContent(LAB_TITLES[lab.id]);
       expect(labItem).toHaveTextContent(JOURNEY_COPY.optionalLabBadge);
+      expect(labItem).not.toHaveTextContent("Try lab");
       expect(labItem.previousElementSibling).toHaveAttribute("data-testid", `journey-lesson-${lab.after}`);
     }
     expect(screen.queryByTestId("journey-lab-lab.2_1")).toBeNull();

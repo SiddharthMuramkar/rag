@@ -9,10 +9,10 @@ import { HISTORY } from "@/copy/history";
 import type { LegacyAttempt, LegacyLesson } from "@/generated/api";
 import { plainTitle } from "@/lib/links";
 
-const CARD_CLASS = "lg-glass-card rounded-[20px] p-5 sm:p-7";
-const HEADING_CLASS = "font-display text-[22px] font-semibold tracking-[-0.02em] text-[var(--ink)]";
-const LIST_CLASS = "mt-2 divide-y divide-[var(--glass-divider-color)]";
-const ROW_CLASS = "flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3.5 first:pt-2 last:pb-0";
+const CARD_CLASS = "lg-glass-card rounded-[18px] p-4 sm:px-5 sm:py-4";
+const HEADING_CLASS = "font-display text-[17px] font-semibold tracking-[-0.01em] text-[var(--ink)]";
+const LIST_CLASS = "mt-1.5 divide-y divide-[var(--glass-divider-color)]";
+const ROW_CLASS = "flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5 first:pt-1.5 last:pb-0";
 
 export function HistoryLessons({ lessons }: { lessons: readonly LegacyLesson[] }) {
   const headingId = useId();
@@ -28,11 +28,11 @@ export function HistoryLessons({ lessons }: { lessons: readonly LegacyLesson[] }
           <li key={lesson.lesson_id} className={ROW_CLASS}>
             <p
               data-course-content=""
-              className="min-w-0 text-[17px] font-medium text-[var(--ink)]"
+              className="min-w-0 text-[15px] font-medium text-[var(--ink)]"
             >
               {plainTitle(lesson.title)}
             </p>
-            <p className="text-[15px] leading-relaxed text-[var(--ink-2)]">
+            <p className="text-[13.5px] leading-snug text-[var(--ink-2)]">
               {HISTORY.lesson(lesson)}
             </p>
           </li>
@@ -73,11 +73,11 @@ export function HistoryAttempts({
               <li key={attempt.assessment_id} className={ROW_CLASS}>
                 <p
                   data-course-content=""
-                  className="min-w-0 text-[17px] font-medium text-[var(--ink)]"
+                  className="min-w-0 text-[15px] font-medium text-[var(--ink)]"
                 >
                   {attempt.title}
                 </p>
-                <p className="flex flex-wrap items-baseline gap-x-2 text-[15px] leading-relaxed text-[var(--ink-2)]">
+                <p className="flex flex-wrap items-baseline gap-x-2 text-[13.5px] leading-snug text-[var(--ink-2)]">
                   {summary ? <span>{summary}</span> : null}
                   {" "}
                   <time dateTime={attempt.submitted_at} className="text-[var(--muted)]">
@@ -96,13 +96,13 @@ export function HistoryAttempts({
           message={error}
           onRetry={onRetry}
           retryLabel={HISTORY.tryAgain}
-          className="mt-5"
+          className="mt-4"
         />
       ) : onOlder ? (
-        <div className="mt-5">
+        <div className="mt-3">
           <button
             type="button"
-            className="lg-btn-glass h-11 px-5 text-[15px] font-medium"
+            className="lg-btn-glass h-11 px-4 text-[14px] font-medium"
             disabled={loadingOlder}
             aria-busy={loadingOlder || undefined}
             onClick={onOlder}

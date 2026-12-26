@@ -166,8 +166,8 @@ function SignOut({
 function AppearanceSwitch() {
   const [theme, setTheme] = useTheme();
   return (
-    <div className="px-2 py-1.5" role="group" aria-label={ACCOUNT_MENU.appearance}>
-      <p className="mb-1.5 px-0.5 text-[11px] font-medium text-[var(--muted)]">
+    <div className="px-2 py-1" role="group" aria-label={ACCOUNT_MENU.appearance}>
+      <p className="mb-1 px-0.5 text-[11px] font-medium text-[var(--muted)]">
         {ACCOUNT_MENU.appearance}
       </p>
       <div className="account-light lg-glass-segment grid grid-cols-2 gap-0.5 rounded-[10px] p-0.5">
@@ -359,9 +359,10 @@ function AccountPopover({
         className={cx(
           "account-button shrink-0 rounded-full font-semibold tracking-[-0.01em]",
           isHeaderTrigger
-            ? "account-button-md h-9 w-9 text-[13px]"
+            ? "account-button-md h-8 w-8 text-[12.5px]"
             : "account-button-sm h-[30px] w-[30px] text-[12px]",
-          open ? "lg-btn-ink" : "lg-btn-icon text-[var(--ink)]",
+          "lg-btn-icon text-[var(--ink)]",
+          open && "account-button-open",
         )}
       >
         <span aria-hidden="true">{initialOf(user)}</span>
@@ -375,10 +376,10 @@ function AccountPopover({
             role="menu"
             aria-label={ACCOUNT_MENU.label}
             onKeyDown={handleMenuKeyDown}
-            className="account-menu lg-glass-popover w-[264px] max-w-[calc(100vw-24px)] origin-top-right overflow-hidden rounded-[16px] p-1.5 text-[var(--ink)]"
+            className="account-menu lg-glass-popover w-[248px] max-w-[calc(100vw-24px)] origin-top-right overflow-hidden rounded-[14px] p-1 text-[var(--ink)]"
           >
             {/* 1. Quiet identity header (shown only while menu is open) */}
-            <div className="account-who px-2.5 py-2">
+            <div className="account-who px-2.5 py-1.5">
               <p className="truncate text-[13px] font-semibold leading-snug text-[var(--ink)]">
                 {nameOf(user)}
               </p>
@@ -388,18 +389,18 @@ function AccountPopover({
             </div>
 
             {/* 2. Appearance segmented control */}
-            <div role="separator" className="my-1.5 border-t lg-glass-divider" />
+            <div role="separator" className="my-1 border-t lg-glass-divider" />
             <AppearanceSwitch />
 
             {/* 3. Contextual items & optional custom content from host header */}
             {hasExtraItems ? (
               <>
-                <div role="separator" className="my-1.5 border-t lg-glass-divider" />
+                <div role="separator" className="my-1 border-t lg-glass-divider" />
                 <div role="none" className="flex flex-col gap-0.5">
                   {extraMenuItems.map((item, idx) => (
                     <div key={item.id} role="none">
                       {idx > 0 && item.separatorBefore ? (
-                        <div role="separator" className="my-1.5 border-t lg-glass-divider" />
+                        <div role="separator" className="my-1 border-t lg-glass-divider" />
                       ) : null}
                       <AccountMenuItem item={item} onClose={() => closeMenu(false)} />
                     </div>
@@ -410,16 +411,16 @@ function AccountPopover({
 
             {extraMenuContent ? (
               <>
-                <div role="separator" className="my-1.5 border-t lg-glass-divider" />
+                <div role="separator" className="my-1 border-t lg-glass-divider" />
                 <div className="px-1 py-1">{extraMenuContent}</div>
               </>
             ) : null}
 
             {/* 4. Sign out via POST Server Action (never a prefetchable GET link) */}
-            <div role="separator" className="my-1.5 border-t lg-glass-divider" />
+            <div role="separator" className="my-1 border-t lg-glass-divider" />
             <SignOut
               role="menuitem"
-              className="account-line flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--ink-2)] transition-colors duration-150 hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)] focus-visible:bg-[var(--glass-tile-hover)] focus-visible:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--blue)]"
+              className="account-line flex w-full cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 py-1.5 text-left text-[13px] font-medium text-[var(--ink-2)] transition-colors duration-150 hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)] focus-visible:bg-[var(--glass-tile-hover)] focus-visible:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--blue)]"
             />
           </div>
         </div>
@@ -449,7 +450,7 @@ export function AuthNavControl({
           isMobile
             ? "account-row h-[44px] w-full"
             : variant === "header"
-              ? "account-button h-9 w-9"
+              ? "account-button h-8 w-8"
               : "account-button h-[30px] w-[30px]",
           className,
         )}
@@ -470,7 +471,7 @@ export function AuthNavControl({
           isMobile
             ? "h-[44px] w-full gap-2 px-5 text-[14.5px]"
             : variant === "header"
-              ? "account-tap-pill h-9 gap-1.5 px-3.5 text-[13.5px]"
+              ? "account-tap-pill h-8 gap-1.5 px-3 text-[13px]"
               : "account-tap-pill h-8 gap-1.5 px-2.5 text-[13px] sm:px-3",
           className,
         )}

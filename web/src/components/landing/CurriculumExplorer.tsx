@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Check, ChevronDown, FileCheck2, RotateCcw, Search, X } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, RotateCcw, Search, X } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useDiversifiedAuth } from "@/components/auth/authContext";
 import type { CurriculumOverviewResponse } from "@/generated/api";
@@ -341,7 +341,7 @@ export function CurriculumExplorer() {
       {/* ── SECTION 1: RESPONSIVE 7-ITEM LIQUID GLASS SEQUENCE STEPPER ───── */}
       <section
         aria-labelledby={railHeadingId}
-        className="rex-pane px-[var(--pane-inset)] py-8 lg:py-10"
+        className="rex-pane px-[var(--pane-inset)] py-6 lg:py-7"
       >
         <div className="mx-auto w-full max-w-[1240px]">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -351,7 +351,7 @@ export function CurriculumExplorer() {
               </p>
               <h2
                 id={railHeadingId}
-                className="mt-1.5 font-display text-[clamp(24px,3vw,34px)] font-semibold leading-[1.12] tracking-[-0.028em] text-[var(--ink)]"
+                className="mt-1.5 font-display text-[clamp(22px,2.4vw,28px)] font-semibold leading-[1.12] tracking-[-0.026em] text-[var(--ink)]"
               >
                 One clear path, with every course building on the last.
               </h2>
@@ -377,7 +377,7 @@ export function CurriculumExplorer() {
           {/* 7-column responsive Liquid Glass stepper */}
           <ol
             aria-label="Course sequence from Course 1 to Course 7"
-            className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7"
+            className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7"
           >
             {COURSE_CATALOG.map((course) => {
               const isActive = activeRailSlug === course.slug;
@@ -397,7 +397,7 @@ export function CurriculumExplorer() {
                         : `Clear filters and jump to Course ${course.order}: ${course.title}`
                     }
                     className={cn(
-                      "lg-glass-tile flex w-full cursor-pointer flex-col justify-between rounded-[14px] px-3 py-3 text-left transition-[background-color,border-color,box-shadow,transform] duration-180 motion-reduce:transition-none",
+                      "lg-glass-tile flex w-full cursor-pointer flex-col justify-between rounded-[12px] px-3 py-2.5 text-left transition-[background-color,border-color,box-shadow,transform] duration-180 motion-reduce:transition-none",
                       isActive
                         ? "lg-glass-tile-active"
                         : !isVisible && "border-dashed opacity-70 hover:opacity-100",
@@ -429,7 +429,7 @@ export function CurriculumExplorer() {
                       </p>
                     </div>
 
-                    <p className="mt-2.5 font-mono text-[11px] tabular-nums text-[var(--muted)]">
+                    <p className="mt-2 font-mono text-[11px] tabular-nums text-[var(--muted)]">
                       {completedCount > 0
                         ? `${completedCount} of ${course.lessonCount} done`
                         : `${course.lessonCount} lessons · ${course.testCount} tests`}
@@ -445,29 +445,61 @@ export function CurriculumExplorer() {
       {/* ── SECTION 2: STICKY LIQUID GLASS COMMAND BAR + COLLAPSIBLE SYLLABUS ─ */}
       <section
         aria-labelledby={explorerHeadingId}
-        className="rex-pane !overflow-visible px-[var(--pane-inset)] py-10 lg:py-12"
+        className="rex-pane !overflow-visible px-[var(--pane-inset)] py-8 lg:py-9"
       >
         <div className="mx-auto w-full max-w-[1240px]">
           <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <div>
               <h2
                 id={explorerHeadingId}
-                className="font-display text-[clamp(26px,3.2vw,38px)] font-semibold leading-[1.08] tracking-[-0.03em] text-[var(--ink)]"
+                className="font-display text-[clamp(24px,2.5vw,30px)] font-semibold leading-[1.1] tracking-[-0.028em] text-[var(--ink)]"
               >
                 Explore the complete syllabus.
               </h2>
-              <p className="mt-2 max-w-[62ch] text-[15.5px] leading-[1.55] text-[var(--muted)]">
+              <p className="mt-1.5 max-w-[62ch] text-[14.5px] leading-[1.55] text-[var(--muted)]">
                 Filter by track or level, search any everyday finance topic, and expand any course
                 to preview all {COURSE_STATS.lessons} lessons.
               </p>
             </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="text-[12.5px] tabular-nums text-[var(--muted)]"
+                >
+                  Showing {matchedLessonCount} of {COURSE_STATS.lessons} lessons across{" "}
+                  {matchedCourseCount} {matchedCourseCount === 1 ? "course" : "courses"}
+                </p>
+
+                {!hasActiveFilters && filteredCourses.length > 1 ? (
+                  <button
+                    type="button"
+                    onClick={handleToggleAllCourses}
+                    className="lg-btn-ghost relative min-h-[44px] md:min-h-0 md:h-7 px-2.5 text-[12px] font-medium after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0"
+                  >
+                    {allVisibleExpanded ? "Collapse all" : "Expand all"}
+                  </button>
+                ) : null}
+
+                {hasActiveFilters ? (
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="lg-btn-glass relative min-h-[44px] md:min-h-0 md:h-7 gap-1.5 px-3 text-[12px] font-medium after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0"
+                  >
+                    <RotateCcw aria-hidden="true" className="size-3" />
+                    <span>Clear filters</span>
+                  </button>
+                ) : null}
+              </div>
           </div>
 
-          {/* Sticky Liquid Glass Command Bar */}
-          <div className="lg-glass z-20 mt-6 rounded-[20px] p-3.5 sm:p-4 md:sticky md:top-[64px]">
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          {/* Sticky single-row Liquid Glass Command Bar */}
+          <div className="lg-glass z-20 mt-4 rounded-[18px] p-2 min-[1180px]:sticky min-[1180px]:top-[62px]">
+            <div className="flex flex-col gap-2 min-[1180px]:flex-row min-[1180px]:items-center min-[1180px]:gap-3">
               {/* Recessed Optical Glass Search Capsule */}
-              <label className="lg-glass-input relative flex min-h-[44px] flex-1 cursor-text items-center rounded-full px-3.5 lg:max-w-[420px]">
+              <label className="lg-glass-input relative flex min-h-[44px] flex-1 cursor-text items-center rounded-full px-3.5 min-[1180px]:max-w-[280px]">
                 <Search aria-hidden="true" className="mr-2 size-4 shrink-0 text-[var(--muted)]" />
                 <input
                   type="search"
@@ -493,7 +525,7 @@ export function CurriculumExplorer() {
               <div
                 role="group"
                 aria-label="Filter by curriculum track"
-                className="lg-glass-segment inline-flex flex-wrap items-center gap-0.5 rounded-[14px] p-[3px] sm:rounded-full"
+                className="lg-glass-segment inline-flex flex-wrap items-center gap-0.5 rounded-[14px] p-[3px] sm:rounded-full min-[1180px]:shrink-0"
               >
                 <button
                   type="button"
@@ -533,21 +565,19 @@ export function CurriculumExplorer() {
                   );
                 })}
               </div>
-            </div>
 
-            {/* Level segmented strip + live count + expand/clear utilities */}
-            <div className="lg-glass-divider mt-3 flex flex-wrap items-center justify-between gap-2.5 border-t pt-3">
+              {/* Level segmented strip (same row as track + search on wide screens) */}
               <div
                 role="group"
                 aria-label="Filter by difficulty level"
-                className="lg-glass-segment inline-flex flex-wrap items-center gap-0.5 rounded-full p-[3px]"
+                className="lg-glass-segment inline-flex flex-wrap items-center gap-0.5 rounded-full p-[3px] min-[1180px]:shrink-0"
               >
                 <button
                   type="button"
                   onClick={() => setSelectedLevel("all")}
                   aria-pressed={selectedLevel === "all"}
                   className={cn(
-                    "relative inline-flex min-h-[44px] md:min-h-0 md:h-7 cursor-pointer items-center rounded-full px-2.5 text-[12px] font-medium transition-[background,border-color,color,box-shadow] duration-150 motion-reduce:transition-none after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0",
+                    "relative inline-flex min-h-[44px] md:min-h-0 md:h-8 cursor-pointer items-center rounded-full px-2.5 text-[12.5px] font-medium transition-[background,border-color,color,box-shadow] duration-150 motion-reduce:transition-none after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0",
                     selectedLevel === "all"
                       ? "lg-glass-segment-active text-[var(--ink)]"
                       : "border border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]",
@@ -564,7 +594,7 @@ export function CurriculumExplorer() {
                       onClick={() => setSelectedLevel(level)}
                       aria-pressed={active}
                       className={cn(
-                        "relative inline-flex min-h-[44px] md:min-h-0 md:h-7 cursor-pointer items-center rounded-full px-2.5 text-[12px] font-medium transition-[background,border-color,color,box-shadow] duration-150 motion-reduce:transition-none after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0",
+                        "relative inline-flex min-h-[44px] md:min-h-0 md:h-8 cursor-pointer items-center rounded-full px-2.5 text-[12.5px] font-medium transition-[background,border-color,color,box-shadow] duration-150 motion-reduce:transition-none after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0",
                         active
                           ? "lg-glass-segment-active text-[var(--ink)]"
                           : "border border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]",
@@ -574,38 +604,6 @@ export function CurriculumExplorer() {
                     </button>
                   );
                 })}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <p
-                  role="status"
-                  aria-live="polite"
-                  className="text-[12.5px] tabular-nums text-[var(--muted)]"
-                >
-                  Showing {matchedLessonCount} of {COURSE_STATS.lessons} lessons across{" "}
-                  {matchedCourseCount} {matchedCourseCount === 1 ? "course" : "courses"}
-                </p>
-
-                {!hasActiveFilters && filteredCourses.length > 1 ? (
-                  <button
-                    type="button"
-                    onClick={handleToggleAllCourses}
-                    className="lg-btn-ghost relative min-h-[44px] md:min-h-0 md:h-7 px-2.5 text-[12px] font-medium after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0"
-                  >
-                    {allVisibleExpanded ? "Collapse all" : "Expand all"}
-                  </button>
-                ) : null}
-
-                {hasActiveFilters ? (
-                  <button
-                    type="button"
-                    onClick={clearFilters}
-                    className="lg-btn-glass relative min-h-[44px] md:min-h-0 md:h-7 gap-1.5 px-3 text-[12px] font-medium after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0"
-                  >
-                    <RotateCcw aria-hidden="true" className="size-3" />
-                    <span>Clear filters</span>
-                  </button>
-                ) : null}
               </div>
             </div>
           </div>
@@ -652,7 +650,7 @@ export function CurriculumExplorer() {
               </button>
             </div>
           ) : (
-            <div className="mt-7 flex flex-col gap-4">
+            <div className="mt-5 flex flex-col gap-3">
               {filteredCourses.map(({ course, lessons }) => {
                 const track = trackGroupOf(course.trackGroupId);
                 const isFocused = focusedCourseSlug === course.slug;
@@ -682,18 +680,18 @@ export function CurriculumExplorer() {
                     data-testid={`syllabus-course-${course.slug}`}
                     data-focused={isFocused ? "true" : undefined}
                     className={cn(
-                      "lg-glass-card scroll-mt-[180px] overflow-hidden rounded-[20px] transition-[border-color,box-shadow] duration-200 motion-reduce:transition-none",
+                      "lg-glass-card scroll-mt-[96px] overflow-hidden rounded-[18px] transition-[border-color,box-shadow] duration-200 motion-reduce:transition-none",
                       isFocused &&
                         "ring-1 ring-[var(--blue)]/45 shadow-[0_0_0_1px_color-mix(in_srgb,var(--blue)_35%,transparent),var(--glass-shadow-md)]",
                     )}
                   >
                     {/* Course Header */}
-                    <div className="flex flex-col gap-4 px-5 py-5 sm:px-6 lg:flex-row lg:items-start lg:justify-between">
+                    <div className="flex flex-col gap-3 px-5 py-4 sm:px-5 lg:flex-row lg:items-start lg:justify-between">
                       <div className="flex min-w-0 items-start gap-4">
                         <span
                           aria-hidden="true"
                           className={cn(
-                            "lg-glass-tile inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] font-display text-[20px] font-semibold leading-none tracking-[-0.03em] tabular-nums",
+                            "lg-glass-tile inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] font-display text-[17px] font-semibold leading-none tracking-[-0.03em] tabular-nums",
                             completed ? "text-fin-cash-ink" : "text-[var(--ink)]",
                           )}
                         >
@@ -740,13 +738,13 @@ export function CurriculumExplorer() {
 
                           <h3
                             data-course-content=""
-                            className="mt-1.5 font-display text-[clamp(21px,2.3vw,26px)] font-semibold leading-[1.15] tracking-[-0.025em] text-[var(--ink)]"
+                            className="mt-1.5 font-display text-[clamp(19px,1.9vw,22px)] font-semibold leading-[1.15] tracking-[-0.025em] text-[var(--ink)]"
                           >
                             {course.title}
                           </h3>
                           <p
                             data-course-content=""
-                            className="mt-1.5 max-w-[70ch] text-[14.5px] leading-[1.52] text-[var(--ink-2)]"
+                            className="mt-1 max-w-[70ch] text-[14px] leading-[1.5] text-[var(--ink-2)]"
                           >
                             {course.tagline}
                           </p>
@@ -827,7 +825,7 @@ export function CurriculumExplorer() {
                               <li
                                 key={lesson.id}
                                 data-testid={`syllabus-lesson-${lesson.id}`}
-                                className="px-5 py-3.5 transition-colors duration-150 hover:bg-[var(--fill-soft)]/50 motion-reduce:transition-none sm:px-6"
+                                className="px-5 py-2.5 transition-colors duration-150 hover:bg-[var(--fill-soft)]/50 motion-reduce:transition-none"
                               >
                                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                   <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -851,17 +849,10 @@ export function CurriculumExplorer() {
                                       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                                         <h4
                                           data-course-content=""
-                                          className="font-display text-[15.5px] font-semibold leading-[1.3] tracking-[-0.015em] text-[var(--ink)]"
+                                          className="font-display text-[15px] font-semibold leading-[1.3] tracking-[-0.015em] text-[var(--ink)]"
                                         >
                                           {lesson.name}
                                         </h4>
-                                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--glass-tile-border)] bg-[var(--glass-segment-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted)]">
-                                          <FileCheck2
-                                            aria-hidden="true"
-                                            className="size-3 opacity-80"
-                                          />
-                                          <span>Short test</span>
-                                        </span>
                                         {isDone ? (
                                           <span className="inline-flex items-center gap-1 rounded-full border border-fin-cash-border bg-fin-cash-bg px-2 py-0.5 text-[11px] font-semibold text-fin-cash-ink">
                                             <Check

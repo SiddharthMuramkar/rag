@@ -21,8 +21,8 @@ export function LegalPage({ text, crumb }: LegalPageProps) {
 
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         <div className="rex-pane-stack">
-          <section className="rex-pane px-[var(--pane-inset)] py-10 sm:py-14">
-            <article className="mx-auto w-full max-w-[740px]">
+          <section className="rex-pane px-[var(--pane-inset)] py-8 sm:py-10">
+            <article className="mx-auto w-full max-w-[680px]">
               <nav
                 aria-label="Breadcrumb"
                 className="inline-flex items-center gap-1.5 text-[12.5px] text-[var(--muted)]"
@@ -40,7 +40,7 @@ export function LegalPage({ text, crumb }: LegalPageProps) {
                 <span className="font-medium text-[var(--ink)]">{crumbLabel}</span>
               </nav>
 
-              <h1 className="mt-5 font-display text-[clamp(28px,4vw,40px)] font-semibold leading-[1.08] tracking-[-0.032em] text-[var(--ink)]">
+              <h1 className="mt-4 font-display text-[clamp(26px,3vw,34px)] font-semibold leading-[1.1] tracking-[-0.03em] text-[var(--ink)]">
                 {text.title}
               </h1>
               <p className="mt-3 text-[15px] leading-[1.6] text-[var(--ink-2)]">
@@ -50,10 +50,10 @@ export function LegalPage({ text, crumb }: LegalPageProps) {
                 {LEGAL_UPDATED}
               </p>
 
-              <div className="mt-8 space-y-6 border-t border-[var(--rule)] pt-7">
+              <div className="mt-6 space-y-5 border-t border-[var(--rule)] pt-6">
                 {text.sections.map((section) => (
                   <section key={section.title}>
-                    <h2 className="font-display text-[19px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
+                    <h2 className="font-display text-[17.5px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
                       {section.title}
                     </h2>
                     {section.text.map((paragraph, index) => (
@@ -61,8 +61,8 @@ export function LegalPage({ text, crumb }: LegalPageProps) {
                         key={paragraph}
                         className={
                           index === 0
-                            ? "mt-2 text-[14.5px] leading-[1.65] text-[var(--ink-2)] [overflow-wrap:anywhere]"
-                            : "mt-3 text-[14.5px] leading-[1.65] text-[var(--ink-2)] [overflow-wrap:anywhere]"
+                            ? "mt-2 text-[14px] leading-[1.65] text-[var(--ink-2)] [overflow-wrap:anywhere]"
+                            : "mt-3 text-[14px] leading-[1.65] text-[var(--ink-2)] [overflow-wrap:anywhere]"
                         }
                       >
                         {paragraph}
@@ -86,7 +86,7 @@ export function LegalPage({ text, crumb }: LegalPageProps) {
                       </dl>
                     ) : null}
                     {section.after ? (
-                      <p className="mt-3.5 text-[14.5px] leading-[1.65] text-[var(--ink-2)] [overflow-wrap:anywhere]">
+                      <p className="mt-3.5 text-[14px] leading-[1.65] text-[var(--ink-2)] [overflow-wrap:anywhere]">
                         {section.after}
                       </p>
                     ) : null}
