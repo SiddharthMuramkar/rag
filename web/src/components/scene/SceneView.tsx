@@ -69,7 +69,12 @@ export function SceneView({ scene, positions, onPositions, movedNote = null, bar
   const phone = useMemo(() => phoneHeight(scene, samples), [scene, samples]);
   // Pictures are drawn at their natural size: type and strokes stay crisp. The .sc-zoom wrapper stays (the picture tests and gallery read it); a roomy
   // canvas centres the drawing at a sensible aspect ratio instead of stretching it.
-  const fit = size ? { w: Math.min(size.w, 720), h: Math.min(size.h, Math.max(340, Math.round(Math.min(size.w, 720) * 0.72))) } : null;
+  const fit = size
+    ? {
+        w: Math.min(size.w, 720),
+        h: size.w < 480 ? size.h : Math.min(size.h, Math.max(340, Math.round(Math.min(size.w, 720) * 0.72))),
+      }
+    : null;
   const onSet = useCallback(
     (id: string, value: number | string | boolean, isLive = false) => {
       setLive(isLive);

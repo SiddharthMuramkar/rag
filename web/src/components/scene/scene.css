@@ -56,7 +56,7 @@ html[data-theme="dark"] .scene,
 .scene-first > div { position: absolute; inset: 0; }
 .scene-first > [data-fit="wide"] { display: none; }
 @container (min-width: 480px) { .scene-first > [data-fit="wide"] { display: block; } .scene-first > [data-fit="narrow"] { display: none; } }
-.scene-say { padding: 4px 20px 12px; font-size: 14.5px; line-height: 1.42; letter-spacing: -0.004em; text-wrap: pretty; min-height: 44px; }
+.scene-say { padding: 5px 20px 13px; font-size: 15.5px; line-height: 1.42; letter-spacing: -0.004em; max-width: 60ch; text-wrap: pretty; min-height: 46px; }
 .scene-say strong { font-weight: 680; color: var(--sc-say, var(--sc-ink-blue)); }
 .scene-foot {
   padding: 12px 20px 14px;
@@ -65,7 +65,7 @@ html[data-theme="dark"] .scene,
   box-shadow: var(--fin-card-catchlight, inset 0 1px 0 var(--sc-catchlight));
 }
 .scene-foot:empty { display: none; }
-.scene-controls { display: grid; gap: 10px; }
+.scene-controls { display: grid; gap: 12px; }
 .scene-task { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; font-size: 14px; line-height: 1.36; letter-spacing: -0.004em; text-wrap: pretty; }
 .scene-task b { font-weight: 660; }
 .scene-task i { flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-top: 0.5px; border-radius: 50%; color: var(--sc-on-green); background: var(--glass-tile-bg, transparent); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--sc-blue) 70%, transparent), inset 0 1px 0 var(--sc-catchlight); transition: background .25s var(--ease-spring), box-shadow .25s var(--ease-spring); }
@@ -76,7 +76,7 @@ html[data-theme="dark"] .scene,
 .sc-slider { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: baseline; }
 .sc-slider label, .sc-legend { font-size: 14px; font-weight: 560; letter-spacing: -0.006em; }
 .sc-slider output { font-family: var(--font-data), ui-monospace, "SF Mono", Menlo, monospace; font-size: 15px; font-weight: 660; font-variant-numeric: tabular-nums; color: var(--sc-ink-blue); }
-.sc-range { grid-column: 1 / -1; appearance: none; width: 100%; height: 44px; margin: -8px 0 -12px; background: transparent; cursor: grab; touch-action: pan-y; }
+.sc-range { grid-column: 1 / -1; appearance: none; width: 100%; height: 44px; margin: -7px 0 -10px; background: transparent; cursor: grab; touch-action: pan-y; }
 .sc-range:active { cursor: grabbing; }
 .sc-range::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--sc-blue) var(--fill), var(--sc-track-empty) var(--fill)); box-shadow: var(--fin-slider-track-shadow, inset 0 1px 1px rgb(0 0 0 / 0.08)), inset 0 0 0 1px var(--sc-line); }
 .sc-range::-moz-range-track { height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--sc-blue) var(--fill), var(--sc-track-empty) var(--fill)); box-shadow: var(--fin-slider-track-shadow, inset 0 1px 1px rgb(0 0 0 / 0.08)), inset 0 0 0 1px var(--sc-line); }
@@ -120,12 +120,12 @@ html.dark .sc-pick button[aria-checked="true"], html[data-theme="dark"] .sc-pick
   .scene-canvas { flex: none; height: var(--phone-h, 236px); margin: 8px 14px 4px; }
   .scene-say { padding: 4px 16px 10px; font-size: 14.5px; min-height: 0; } .scene-foot { padding: 10px 16px 12px; }
   /* Inside VisualPane on mobile, keep VisualPane as the single glass card (mirrors desktop player.css). */
-  :where([data-testid="visual-pane"]) .scene { border-radius: 0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
-  :where([data-testid="visual-pane"]) .scene::before { display: none; }
-  :where([data-testid="visual-pane"]) .scene-head { padding: 4px 4px 0; }
-  :where([data-testid="visual-pane"]) .scene-canvas { margin-inline: 2px; }
-  :where([data-testid="visual-pane"]) .scene-say { padding-inline: 4px; }
-  :where([data-testid="visual-pane"]) .scene-foot { padding: 10px 4px 2px; background: transparent; box-shadow: none; }
+  [data-testid="visual-pane"] .scene { border: 0; border-radius: 0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+  [data-testid="visual-pane"] .scene::before { display: none; }
+  [data-testid="visual-pane"] .scene-head { padding: 4px 4px 0; }
+  [data-testid="visual-pane"] .scene-canvas { margin-inline: 2px; }
+  [data-testid="visual-pane"] .scene-say { padding-inline: 4px; }
+  [data-testid="visual-pane"] .scene-foot { padding: 10px 4px 12px; background: transparent; box-shadow: none; }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .scene { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--sc-bg); box-shadow: inset 0 0 0 1px var(--sc-line); }

@@ -94,7 +94,7 @@ function Standing(props: ViewProps<BarsView>) {
   const { raw, goal, all, v, glo, ghi, span, groups, slot, name } = useBars(props);
   const n = raw.length;
   // Each name takes the lines it needs, with its note right under it.
-  const tall = Math.max(...useReach(r, (s) => words(view, s).map((t) => linesOf(t.name, slot - 5) * 16.2 + (t.note ? linesOf(t.note, slot - 5, 12.5, 400) * 15.6 : 0)), w));
+  const tall = Math.max(...useReach(r, (s) => words(view, s).map((t) => linesOf(t.name, slot - 5) * 16.2 + (t.note ? linesOf(t.note, slot - 9, 12.5, 400) * 15.6 : 0)), w));
   const heads = groups.length ? 9 + 17 * Math.max(...groups.map((g) => linesOf(g.label, slot * g.count - 8, 13.5, 620))) : 0;
   const foot = 12 + tall + heads;
   const plot = h - foot - 30 - (glo < 0 ? 24 : 0);
@@ -150,7 +150,7 @@ function Standing(props: ViewProps<BarsView>) {
       {words(view, r).map((t, i) => (
         <div key={i} className={toneClass(view.items[i].tone, raw[i])}>
           <div className="sc-block" style={box(bars[i].x, bars[i].y, bars[i].w, bars[i].h)} />
-          <Label x={slot * (i + 0.5)} y={h - foot + 10} w={slot - 5} className="sc-label sc-name" style={PICTURE_WS}>
+          <Label x={slot * (i + 0.5)} y={h - foot + 10} w={slot - 3} className="sc-label sc-name" style={PICTURE_WS}>
             {together(t.name)}
             {t.note ? <span>{together(t.note)}</span> : null}
           </Label>

@@ -18,7 +18,7 @@ export function BridgePic({ view, r, w, h }: ViewProps<BridgeView>) {
   const moves = view.moves.map((m) => r.num(m.value));
   const n = moves.length + 2;
   const { lo, hi } = useDomain(levelsOf, levels);
-  // When every level sits high above zero the walk would be hard to see, so the tall bars fade out at the bottom instead.
+  // When every level sits high above zero the walk would be hard to see, so the baseline is raised above zero (.sc-fade keeps flat solid bars).
   // Without any walk at all there is still a strip to show, or everything would collapse onto one line.
   const floor = Math.min(...levels, lo < 0 ? lo : Infinity);
   const base = floor > hi * 0.55 ? floor - Math.max(hi - floor, hi * 0.08) * 0.7 : Math.min(0, lo);

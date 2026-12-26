@@ -423,33 +423,6 @@
 /* The year sits inline in the header pill on a big screen (never nested as a second bordered pill),
    and above the title on a phone, where the bar is short. */
 .practice-year { font-weight: 450; color: var(--ink-2); }
-.pl-head .practice-year.fin-pill-glass {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  box-shadow: none;
-  font-weight: 450;
-  color: var(--ink-2);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .pl-head .practice-year.fin-pill-glass {
-    background: transparent !important;
-    border: 0 !important;
-    box-shadow: none !important;
-  }
-}
-
-@media (prefers-contrast: more) {
-  .pl-head .practice-year.fin-pill-glass {
-    background: transparent !important;
-    border: 0 !important;
-    box-shadow: none !important;
-  }
-}
 
 /* Deciding. No answer is right or wrong, so the one they picked uses equity accent. */
 @layer base {
@@ -469,8 +442,6 @@
 
 @media (max-width: 899px) {
   .practice-year { display: none; }
-  /* The header "Step X of 4" dropdown already switches steps on mobile; hiding this bar keeps scene controls clear of .pl-bar. */
-  .practice-step-pills { display: none; }
   /* No row of actions at the bottom of this page, so no room kept for one. */
   .pl-room[data-step="decide"] .pl-main { padding-bottom: 56px; }
   .pl-room[data-step="decide"] :is(.pl-q, .pl-choice) { scroll-margin-block: 70px 24px; }

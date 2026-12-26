@@ -83,7 +83,7 @@ export function placeLabel(text: string, x: number, y: number, near: Around, r =
     return long <= LEAD ? 0 : taken.filter((t) => steps(14 / long, 1, 10).some((k) => overlap(t, around(x + k * dx, y + k * dy, 2, 2)) > 0)).length;
   };
   const lost = (b: Box) => elsewhere.reduce((sum, part) => sum + overlap(b, part), 0) / (b.w * b.h);
-  const cost = (b: Box) => hides(b, near) + overlap(b, around(x, y, 2 * r, 2 * r)) + crossed(b) * 5 + lost(b) * 12;
+  const cost = (b: Box) => hides(b, near) + overlap(b, around(x, y, 2 * r, 2 * r)) + crossed(b) * 40 + lost(b) * 12;
   const [up, side, shift] = [r + 21, w / 2 + r + 11, w / 2 - r];
   const nice: readonly Point[] = [[0, -up], [0, up], [-shift, -up], [shift, -up], [-shift, up], [shift, up], [-side, -18], [side, -18], [-side, 18], [side, 18], [-side, 0], [side, 0]];
   let found = best(nice.map(([dx, dy]) => at(dx, dy)), cost);

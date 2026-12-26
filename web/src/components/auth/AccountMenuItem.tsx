@@ -48,13 +48,17 @@ function SwitchGlyph({ on }: { on: boolean }) {
     <span
       aria-hidden="true"
       data-state={on ? "on" : "off"}
-      className={`relative inline-flex h-[18px] w-[30px] shrink-0 items-center rounded-full transition-colors duration-150 motion-reduce:transition-none ${
-        on ? "bg-[var(--blue)]" : "bg-[color-mix(in_srgb,var(--ink)_50%,transparent)]"
+      className={`relative inline-flex h-[18px] w-[30px] shrink-0 items-center rounded-full transition-colors duration-150 forced-colors:forced-color-adjust-none forced-colors:border motion-reduce:transition-none ${
+        on
+          ? "bg-[var(--blue)] forced-colors:border-[Highlight] forced-colors:bg-[Highlight]"
+          : "bg-[color-mix(in_srgb,var(--ink)_50%,transparent)] forced-colors:border-[ButtonText] forced-colors:bg-[Canvas]"
       }`}
     >
       <span
-        className={`absolute left-[2px] h-[14px] w-[14px] rounded-full shadow-[0_1px_2px_rgb(0_0_0/0.3)] transition-transform duration-150 motion-reduce:transition-none ${
-          on ? "translate-x-[12px] bg-[var(--on-blue)]" : "translate-x-0 bg-white"
+        className={`absolute left-[2px] h-[14px] w-[14px] rounded-full shadow-[0_1px_2px_rgb(0_0_0/0.3)] transition-transform duration-150 forced-colors:forced-color-adjust-none forced-colors:shadow-none motion-reduce:transition-none ${
+          on
+            ? "translate-x-[12px] bg-[var(--on-blue)] forced-colors:bg-[HighlightText]"
+            : "translate-x-0 bg-white forced-colors:bg-[ButtonText]"
         }`}
       />
     </span>

@@ -446,18 +446,18 @@ export function AccountMenu({
                     aria-hidden="true"
                     data-state={unlock.value === true ? "on" : "off"}
                     className={cx(
-                      "relative inline-flex h-[18px] w-[30px] shrink-0 items-center rounded-full transition-colors duration-150 motion-reduce:transition-none",
+                      "relative inline-flex h-[18px] w-[30px] shrink-0 items-center rounded-full transition-colors duration-150 forced-colors:forced-color-adjust-none forced-colors:border motion-reduce:transition-none",
                       unlock.value === true
-                        ? "bg-[var(--blue)]"
-                        : "bg-[color-mix(in_srgb,var(--ink)_50%,transparent)]",
+                        ? "bg-[var(--blue)] forced-colors:border-[Highlight] forced-colors:bg-[Highlight]"
+                        : "bg-[color-mix(in_srgb,var(--ink)_50%,transparent)] forced-colors:border-[ButtonText] forced-colors:bg-[Canvas]",
                     )}
                   >
                     <span
                       className={cx(
-                        "absolute left-[2px] h-[14px] w-[14px] rounded-full shadow-[0_1px_2px_rgb(0_0_0/0.3)] transition-transform duration-150 motion-reduce:transition-none",
+                        "absolute left-[2px] h-[14px] w-[14px] rounded-full shadow-[0_1px_2px_rgb(0_0_0/0.3)] transition-transform duration-150 forced-colors:forced-color-adjust-none forced-colors:shadow-none motion-reduce:transition-none",
                         unlock.value === true
-                          ? "translate-x-[12px] bg-[var(--on-blue)]"
-                          : "translate-x-0 bg-white",
+                          ? "translate-x-[12px] bg-[var(--on-blue)] forced-colors:bg-[HighlightText]"
+                          : "translate-x-0 bg-white forced-colors:bg-[ButtonText]",
                       )}
                     />
                   </span>

@@ -126,7 +126,7 @@ describe("AuthNavControl", () => {
 
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "true");
-    expect(trigger).toHaveClass("account-button-open")
+    expect(trigger).toHaveClass("account-button-open");
     expect(trigger).not.toHaveClass("lg-btn-ink");
 
     const menu = screen.getByRole("menu", { name: "Account menu" });

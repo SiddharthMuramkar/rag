@@ -253,10 +253,11 @@ describe("coming back to a practice", () => {
 });
 
 describe("Liquid Glass practice framing and decision surfaces", () => {
-  it("renders year badges and interactive Liquid Glass step pills on practice steps", () => {
+  it("renders year framing without dead step pills and switches steps via header step pill", async () => {
     const { container } = show();
     const headerYear = screen.getByTestId("practice-header-year");
-    expect(headerYear).toHaveClass("practice-year", "fin-pill-glass");
+    expect(headerYear).toHaveClass("practice-year");
+    expect(headerYear).not.toHaveClass("fin-pill-glass");
     expect(headerYear).toHaveTextContent(cash.year);
 
     const yearBadge = screen.getByTestId("practice-year-badge");
@@ -264,16 +265,12 @@ describe("Liquid Glass practice framing and decision surfaces", () => {
     expect(yearBadge).toHaveTextContent(cash.ticker);
     expect(yearBadge).toHaveTextContent(cash.year);
 
-    const pills = screen.getByTestId("practice-step-pills");
-    expect(pills).toHaveClass("lg-glass-segment");
-    const stepButtons = within(pills).getAllByRole("button");
-    expect(stepButtons).toHaveLength(4);
-    expect(stepButtons[0]).toHaveClass("lg-glass-segment-active");
-    expect(stepButtons[0]).toHaveAttribute("aria-current", "step");
+    expect(screen.queryByTestId("practice-step-pills")).toBeNull();
 
-    fireEvent.click(stepButtons[3]);
+    fireEvent.click(screen.getByTestId("step-pill"));
+    const popover = await screen.findByTestId("step-popover");
+    fireEvent.click(within(popover).getByRole("button", { name: (name) => name.includes(cash.decision.title) }));
     expect(heading(cash.decision.title)).toBeInTheDocument();
-    expect(within(screen.getByTestId("practice-step-pills")).getAllByRole("button")[3]).toHaveClass("lg-glass-segment-active");
     assertNoJargon(container);
   });
 
