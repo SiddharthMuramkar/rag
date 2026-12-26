@@ -102,7 +102,7 @@ export function CurvePic({ view, r, w, h, onSet }: ViewProps<CurveView>) {
   /** The shaded stretches a dot isn't in. One on the edge between two is in both. */
   const elsewhere = ([x]: Point) => zones.filter((z) => x < z.a - 3 || x > z.b + 3).map((z): Box => ({ x: z.a, y: 0, w: z.b - z.a, h }));
   // Dot and level names also prefer spots off the faint lines across the plot, without fleeing onto curves or dots.
-  const clear = { ...near, faint: upTicks(f.ylo, f.yhi, view.y, h).map((t) => trace([[f.x0, f.py(t)], [f.x1, f.py(t)]])) };
+  const clear = { ...near, words: zoneNames, faint: upTicks(f.ylo, f.yhi, view.y, h).map((t) => trace([[f.x0, f.py(t)], [f.x1, f.py(t)]])) };
   const tags = placeLabels(dots.map(({ label, tone }, k) => ({ label, tone, at: dotAt(goal, k), now: dotAt(v, k), elsewhere: elsewhere(dotAt(goal, k)) })), clear);
   return (
     <div

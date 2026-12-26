@@ -408,7 +408,7 @@ export function CourseJourneyView() {
           {isNewLearner && !awaitingInitial ? (
             <p className="mt-1.5 text-[14px] leading-snug text-[var(--ink-2)]">
               Start with Accounting — no finance background needed. Every lesson has 3 short steps
-              and a 5-question short test.
+              and a <span className="whitespace-nowrap">5-question</span> short test.
             </p>
           ) : awaitingInitial ? (
             <div
@@ -608,7 +608,7 @@ export function CourseJourneyView() {
             <div
               role="group"
               aria-label="Filter courses"
-              className="lg-glass-segment flex w-full items-center gap-1 rounded-full p-1 sm:inline-flex sm:w-fit sm:max-w-full"
+              className="lg-glass-segment flex w-full flex-wrap items-center gap-1 rounded-2xl p-1 min-[375px]:flex-nowrap min-[375px]:rounded-full sm:inline-flex sm:w-fit sm:max-w-full"
             >
               {filterOptions.map((option) => {
                 const active = !finding && courseFilter === option.id;
@@ -622,7 +622,7 @@ export function CourseJourneyView() {
                       setCourseFilter(option.id);
                     }}
                     className={cn(
-                      "relative inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[13px] font-medium transition-[background,border-color,color,box-shadow] duration-150 after:absolute after:-inset-y-[6px] after:inset-x-0 after:content-[''] motion-reduce:transition-none sm:flex-none sm:px-3.5",
+                      "relative inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 text-[13px] font-medium transition-[background,border-color,color,box-shadow] duration-150 after:absolute after:-inset-y-[6px] after:inset-x-0 after:content-[''] motion-reduce:transition-none min-[375px]:px-2.5 sm:flex-none sm:px-3.5",
                       active
                         ? "lg-glass-segment-active text-[var(--ink)]"
                         : "border border-transparent text-[var(--muted)] hover:text-[var(--ink)]",
@@ -659,7 +659,7 @@ export function CourseJourneyView() {
               <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
                 <span
                   aria-hidden="true"
-                  className="lg-glass-pill flex size-8 shrink-0 items-center justify-center text-[var(--muted)]"
+                  className="lg-glass-pill flex size-8 shrink-0 items-center justify-center text-[var(--ink-2)]"
                 >
                   <WifiOff className="size-4" />
                 </span>

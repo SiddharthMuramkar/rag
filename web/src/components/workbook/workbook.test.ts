@@ -84,9 +84,9 @@ describe("what a share might be worth", () => {
       line: null,
       fmt: "n1",
       items: [
-        expect.objectContaining({ label: "If you're too careful" }),
+        expect.objectContaining({ label: "Low end" }),
         expect.objectContaining({ label: "On your guesses" }),
-        expect.objectContaining({ label: "If you're too hopeful" }),
+        expect.objectContaining({ label: "High end" }),
       ],
     });
     expect(sentence(almarai)).toContain("Today it sells for SAR 72.28.");

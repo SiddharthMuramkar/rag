@@ -4,8 +4,8 @@ import { textWidth } from "./measure";
 
 export interface Box { x: number; y: number; w: number; h: number }
 export type Point = readonly [number, number];
-/** What a label has to stay clear of. `lines` are drawn lines as points a few pixels apart, see `trace`. `faint` are soft guide lines preferred clear when room allows. */
-export interface Around { area: Box; lines?: ReadonlyArray<readonly Point[]>; faint?: ReadonlyArray<readonly Point[]>; taken?: readonly Box[] }
+/** What a label has to stay clear of. `lines` are drawn lines as points a few pixels apart, see `trace`. `faint` are soft guide lines preferred clear when room allows. `words` are transparent text boxes (e.g. zone names) that a leader line must not cross. */
+export interface Around { area: Box; lines?: ReadonlyArray<readonly Point[]>; faint?: ReadonlyArray<readonly Point[]>; taken?: readonly Box[]; words?: readonly Box[] }
 /** What a label names. `elsewhere` are the parts of the picture that its dot isn't in: standing there, the label would say something wrong. */
 export interface Named { label: string; at: Point; now: Point; elsewhere?: readonly Box[] }
 
@@ -76,19 +76,13 @@ export function placeLabel(text: string, x: number, y: number, near: Around, r =
     const [nx, ny] = nearest({ x: b.x + 2, y: b.y + 1, w: Math.max(0, b.w - 4), h: Math.max(0, b.h - 2) }, [x, y]);
     return [nx - x, ny - y];
   };
-  /** Words and dots that the thin line to a label would run through. */
+  /** Transparent labels and taken boxes that the thin line to a label would run through. */
+  const hits = (boxes: readonly Box[], [dx, dy]: Point, long: number) =>
+    boxes.filter((t) => steps(14 / long, 1, 10).some((k) => overlap(t, around(x + k * dx, y + k * dy, 2, 2)) > 0)).length;
   const crossed = (b: Box) => {
-    const [dx, dy] = lead(b);
-    const long = Math.hypot(dx, dy);
-    return long <= LEAD
-      ? 0
-      : taken.reduce(
-          (sum, t) =>
-            steps(14 / long, 1, 10).some((k) => overlap(t, around(x + k * dx, y + k * dy, 2, 2)) > 0)
-              ? sum + (t.w > 24 || t.w !== t.h ? 40 : 5)
-              : sum,
-          0,
-        );
+    const vec = lead(b);
+    const long = Math.hypot(...vec);
+    return long <= LEAD ? 0 : hits(taken, vec, long) * 5 + hits(near.words ?? [], vec, long) * 40;
   };
   const lost = (b: Box) => elsewhere.reduce((sum, part) => sum + overlap(b, part), 0) / (b.w * b.h);
   const cost = (b: Box) => hides(b, near) + overlap(b, around(x, y, 2 * r, 2 * r)) + crossed(b) + lost(b) * 12;

@@ -64,15 +64,6 @@ function HeroCard({
       data-testid="progress-hero"
       className="lg-glass-card relative overflow-hidden rounded-[18px] p-4 sm:px-5 sm:py-4"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-20 -top-24 h-40 w-40 rounded-full opacity-[0.1] blur-3xl"
-        style={{
-          background:
-            "radial-gradient(circle, var(--blue) 0%, var(--fin-cash) 60%, transparent 100%)",
-        }}
-      />
-
       <div className="relative space-y-3.5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">

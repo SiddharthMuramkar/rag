@@ -30,14 +30,6 @@ export function HistoryPage() {
         </Link>
 
         <section className="lg-glass-card relative overflow-hidden rounded-[18px] px-4 py-5 sm:px-5 sm:py-6">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-20 -top-24 h-32 w-32 rounded-full opacity-[0.1] blur-3xl"
-            style={{
-              background:
-                "radial-gradient(circle, var(--blue) 0%, var(--fin-cash) 60%, transparent 100%)",
-            }}
-          />
           <h1 className="relative font-display text-[clamp(1.4rem,2.6vw,1.75rem)] font-semibold leading-[1.15] tracking-[-0.02em] text-[var(--ink)]">
             {HISTORY.title}
           </h1>

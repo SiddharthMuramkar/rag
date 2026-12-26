@@ -161,7 +161,7 @@ export function ClinicPaymentDemo({
                 onClick={() => setActiveIndex(index)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
                 className={cn(
-                  "cursor-pointer whitespace-nowrap rounded-full border px-2.5 py-1.5 text-center max-[899px]:min-h-11 text-[13px] font-medium transition-[background,border-color,box-shadow,color] duration-[180ms] motion-reduce:transition-none sm:px-3.5",
+                  "cursor-pointer rounded-full border px-2 py-1.5 text-center leading-tight max-[899px]:min-h-11 text-[13px] font-medium transition-[background,border-color,box-shadow,color] duration-[180ms] motion-reduce:transition-none min-[375px]:whitespace-nowrap min-[375px]:px-2.5 sm:px-3.5",
                   active
                     ? "lg-glass-segment-active text-[var(--ink)]"
                     : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]",
@@ -181,7 +181,7 @@ export function ClinicPaymentDemo({
         className="grid gap-5 lg:grid-cols-12 lg:items-start"
       >
         <div className="space-y-4 lg:col-span-5">
-          <span className="lg-glass-pill inline-flex items-center gap-2 px-3 py-1 text-[12px] font-medium text-[var(--ink)]">
+          <span className="inline-flex items-center gap-2 text-[12px] font-medium text-[var(--muted)]">
             <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--fin-cash)]" />
             <span>{activeItem.badge}</span>
           </span>

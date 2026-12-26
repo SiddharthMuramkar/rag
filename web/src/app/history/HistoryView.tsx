@@ -57,7 +57,7 @@ function SignIn({ alert = false }: { alert?: boolean }) {
   return (
     <div
       data-signed-out=""
-      className="lg-glass-card max-w-[560px] space-y-3 rounded-[18px] p-4 sm:p-5"
+      className="lg-glass-card space-y-3 rounded-[18px] p-4 sm:p-5"
     >
       <p
         role={alert ? "alert" : undefined}
@@ -79,7 +79,7 @@ function SignIn({ alert = false }: { alert?: boolean }) {
 
 function EmptyHistory() {
   return (
-    <div className="lg-glass-card max-w-[640px] space-y-3 rounded-[18px] p-4 sm:p-5">
+    <div className="lg-glass-card space-y-3 rounded-[18px] p-4 sm:p-5">
       <p className="text-[15px] leading-relaxed text-[var(--ink-2)]">
         {HISTORY.empty}
       </p>

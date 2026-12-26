@@ -289,7 +289,7 @@ export function HeroStoryShowcase({
                     ))}
                   </div>
 
-                  <p className="border-t lg-glass-divider pt-3 text-[12.5px] text-[var(--muted)]">
+                  <p className="border-t lg-glass-divider pt-3 text-[12.5px] text-[var(--ink-2)]">
                     Live picture from{" "}
                     <span data-course-content="">{content.plain.courseTitle}</span> · Step{" "}
                     {content.plain.step.step} of 3
@@ -341,7 +341,7 @@ export function HeroStoryShowcase({
                       </p>
                     ))}
                   </div>
-                  <p className="border-t lg-glass-divider pt-3 text-[12.5px] text-[var(--muted)]">
+                  <p className="border-t lg-glass-divider pt-3 text-[12.5px] text-[var(--ink-2)]">
                     Live picture from{" "}
                     <span data-course-content="">
                       {content.model.courseTitle} · {content.model.lessonName}

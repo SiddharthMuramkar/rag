@@ -25,19 +25,8 @@
   .st-main-solo { padding-top: 32px; }
 }
 
-/* Outer Liquid Glass test card with violet top accent hairline */
+/* Outer Liquid Glass test card */
 .st-shell { overflow: hidden; border-radius: 20px; }
-.st-shell::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: 2px;
-  z-index: 3;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent 0%, var(--fin-growth) 18%, var(--fin-growth) 82%, transparent 100%);
-  opacity: 0.72;
-}
 
 /* Numbered Liquid Glass question pills. Each 32px pill gets an invisible 46px ::after hit box (7px all round).
    The 14px gap keeps neighbouring hit boxes 2px apart, so the tap probe 21px from a pill's centre lands on that pill

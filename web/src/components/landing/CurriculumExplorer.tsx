@@ -429,7 +429,7 @@ export function CurriculumExplorer() {
                       </p>
                     </div>
 
-                    <p className="mt-2 whitespace-nowrap text-[11.5px] tabular-nums text-[var(--muted)]">
+                    <p className="mt-2 text-[11.5px] tabular-nums text-[var(--muted)] xl:whitespace-nowrap">
                       {completedCount > 0
                         ? `${completedCount} of ${course.lessonCount} done`
                         : `${course.lessonCount} lessons · ${course.testCount} tests`}

@@ -329,6 +329,10 @@ function ValuationHero({ worked, range }: { worked: Worked; range: Range | null 
               </span>
             </span>
             <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="inline-block size-2 shrink-0 rounded-full bg-[var(--fin-equity)]"
+              />
               <span>
                 {SAVED.later} (
                 <span className="font-mono tabular-nums text-[var(--ink-2)]">
@@ -336,10 +340,6 @@ function ValuationHero({ worked, range }: { worked: Worked; range: Range | null 
                 </span>
                 )
               </span>
-              <span
-                aria-hidden="true"
-                className="inline-block size-2 shrink-0 rounded-full bg-[var(--fin-equity)]"
-              />
             </span>
           </div>
           <div className="lg-glass-progress-track flex h-2 w-full overflow-hidden rounded-full">
