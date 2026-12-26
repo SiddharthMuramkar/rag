@@ -139,12 +139,14 @@
       margin-top: 12px;
     }
 
-    /* Keep the clip pill above .pl-q clear enough below the 50px sticky header to pass WCAG 2.2 target-size. */
-    .pl-q {
-      scroll-margin-block: 92px 148px;
+    /* Specificity (0,2,0) beats look.css .pl-q/.pl-choice regardless of CSS chunk order.
+       102px top keeps ClipButton (above mt-5) clear of the 50px sticky header; 148px bottom keeps
+       answered cards clear of the fixed AskBar on standard phones (e.g. 390x844). */
+    .pl-room .pl-q {
+      scroll-margin-block: 102px 148px;
     }
 
-    .pl-choice {
+    .pl-room .pl-choice {
       scroll-margin-block: 70px 148px;
     }
 
@@ -179,6 +181,14 @@
       flex: 1;
       margin-left: 2px;
       padding-inline: 12px;
+    }
+  }
+
+  /* Short phones (e.g. 340x740): 102px top + ~520px answered card + 148px bottom exceeds 740px and
+     pushes ClipButton partially behind the 50px sticky header; 110px bottom keeps both clear. */
+  @media (max-width: 899px) and (max-height: 780px) {
+    .pl-room .pl-q {
+      scroll-margin-block: 102px 110px;
     }
   }
 
