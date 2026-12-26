@@ -142,7 +142,7 @@ export function HeroStoryShowcase({
         <div
           role="tablist"
           aria-label="Preview chapters"
-          className="lg-glass-segment grid min-w-0 flex-1 grid-cols-2 gap-1 rounded-[18px] p-1 sm:flex sm:w-auto sm:flex-none sm:max-w-full sm:items-center sm:gap-0.5 sm:rounded-full"
+          className="lg-glass-segment grid min-w-0 flex-1 grid-cols-2 gap-1 rounded-[14px] p-1 sm:flex sm:w-auto sm:flex-none sm:max-w-full sm:items-center sm:gap-0.5 sm:rounded-full"
         >
           {HERO_CHAPTERS.map((chapter, index) => {
             const active = index === autoScroll.activeIndex;
@@ -161,7 +161,7 @@ export function HeroStoryShowcase({
                 onClick={() => autoScroll.selectChapter(index)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
                 className={cn(
-                  "relative shrink-0 cursor-pointer rounded-[14px] border px-2.5 py-1.5 text-center max-[899px]:min-h-11 text-[13px] font-medium leading-tight transition-[background,border-color,box-shadow,color] duration-[180ms] motion-reduce:transition-none sm:rounded-full sm:px-3 sm:py-1 sm:leading-normal min-[900px]:after:content-[''] min-[900px]:after:absolute min-[900px]:after:-inset-y-2 min-[900px]:after:inset-x-0",
+                  "relative shrink-0 cursor-pointer rounded-[10px] border px-2.5 py-1.5 text-center max-[899px]:min-h-11 text-[13px] font-medium leading-tight transition-[background,border-color,box-shadow,color] duration-[180ms] motion-reduce:transition-none sm:rounded-full sm:px-3 sm:py-1 sm:leading-normal min-[900px]:after:content-[''] min-[900px]:after:absolute min-[900px]:after:-inset-y-2 min-[900px]:after:inset-x-0",
                   active
                     ? "lg-glass-segment-active text-[var(--ink)]"
                     : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]",

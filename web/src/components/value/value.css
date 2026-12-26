@@ -93,17 +93,30 @@ html:has(.value) {
   animation: pl-fade 0.3s both;
 }
 
+.value-picture.lg-glass-pane {
+  padding: 0;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
 .value-picture.lg-glass-pane .scene {
   flex: 1 1 auto;
   min-height: 0;
-  border-radius: 20px;
+  border-radius: 0;
+  border: 0;
+  background: transparent;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  box-shadow: var(--glass-inner-glow), inset 0 0 0 1px var(--glass-divider-color);
+  box-shadow: none;
 }
 
 .value-picture.lg-glass-pane .scene::before {
   display: none;
+}
+
+.value-picture.lg-glass-pane .value-empty {
+  border: 0;
+  border-radius: 0;
 }
 
 .value-empty {
@@ -453,11 +466,6 @@ html:has(.value) {
   }
 
   .value-picture.lg-glass-pane {
-    padding: 6px;
-    border-radius: 22px;
-  }
-
-  .value-picture.lg-glass-pane .scene {
     border-radius: 18px;
   }
 

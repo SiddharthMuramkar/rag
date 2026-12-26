@@ -156,13 +156,6 @@ function ValuationHero({ worked, range }: { worked: Worked; range: Range | null 
           ? "risk"
           : "equity";
 
-  const glowColor =
-    gapTone === "cash"
-      ? "var(--fin-cash)"
-      : gapTone === "risk"
-        ? "var(--fin-risk)"
-        : "var(--fin-equity)";
-
   const GapIcon =
     gapTone === "cash" ? ArrowUpRight : gapTone === "risk" ? ArrowDownRight : Minus;
 
@@ -179,13 +172,6 @@ function ValuationHero({ worked, range }: { worked: Worked; range: Range | null 
       data-testid="workbook-hero"
       className="lg-glass-card relative overflow-hidden p-3.5 sm:px-5 sm:py-3"
     >
-      {/* Subtle optical ambient wash */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-14 -top-14 h-28 w-28 rounded-full opacity-[0.1] blur-3xl dark:opacity-[0.16]"
-        style={{ background: glowColor }}
-      />
-
       <div className="relative flex flex-col gap-3 sm:gap-2.5">
         {/* Top Row: Company identity, tabular estimated value, range & price gap */}
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">

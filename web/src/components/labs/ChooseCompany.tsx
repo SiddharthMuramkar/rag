@@ -112,7 +112,6 @@ export function ChooseCompany({ lab }: { lab: PracticeLab }) {
       ) : (
         <main id="main-content" tabIndex={-1} className="choose-main">
           <header className="choose-hero lg-glass-card">
-            <div className="choose-glow" aria-hidden="true" />
             <p className="choose-kind">
               <span className="choose-kind-label">
                 <FlaskConical className="size-3.5 shrink-0" aria-hidden="true" />
@@ -127,7 +126,6 @@ export function ChooseCompany({ lab }: { lab: PracticeLab }) {
           </header>
 
           <section className="choose-first lg-glass-card" aria-label={suggestedLabel}>
-            <div className="choose-spotlight-glow" aria-hidden="true" />
             <p className="choose-eyebrow">{suggestedLabel}</p>
             <div className="choose-spotlight-body">
               <div className="choose-company choose-company-featured">

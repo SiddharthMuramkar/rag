@@ -89,7 +89,7 @@ function StepBars({ at, reach, onGo }: { at: number; reach: number; onGo: (step:
                   ? "border border-white/40 text-white"
                   : done
                     ? "bg-[var(--fin-cash-bg)] text-[var(--fin-cash-ink)]"
-                    : "bg-[var(--fill-soft)] text-[var(--ink-2)]",
+                    : "border border-[var(--line)] bg-[var(--fill-soft)] text-[var(--ink)]",
               )}
             >
               {done ? <Check className="size-3" strokeWidth={2.5} /> : n + 1}

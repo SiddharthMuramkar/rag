@@ -4,10 +4,7 @@
 /* Choosing: Liquid Glass intro hero, spotlight card for our suggestion, and 7-company glass card grid. */
 .pl.choose {
   min-height: 100dvh;
-  background:
-    radial-gradient(620px 320px at 14% 0%, color-mix(in srgb, var(--blue) 7%, transparent), transparent 72%),
-    radial-gradient(560px 300px at 88% 6%, color-mix(in srgb, var(--fin-cash) 5.5%, transparent), transparent 74%),
-    var(--canvas);
+  background: var(--canvas);
 }
 
 @layer components {
@@ -25,43 +22,6 @@
     overflow: hidden;
     border-radius: 18px;
     padding: 20px 22px;
-  }
-
-  .choose-glow,
-  .choose-spotlight-glow {
-    position: absolute;
-    pointer-events: none;
-    border-radius: 9999px;
-  }
-
-  .choose-glow {
-    top: -88px;
-    right: -72px;
-    width: 180px;
-    height: 180px;
-    opacity: 0.25;
-    filter: blur(40px);
-    background: radial-gradient(
-      circle,
-      color-mix(in srgb, var(--blue) 22%, transparent) 0%,
-      color-mix(in srgb, var(--fin-cash) 12%, transparent) 55%,
-      transparent 76%
-    );
-  }
-
-  .choose-spotlight-glow {
-    top: -72px;
-    right: -56px;
-    width: 160px;
-    height: 160px;
-    opacity: 0.28;
-    filter: blur(36px);
-    background: radial-gradient(
-      circle,
-      color-mix(in srgb, var(--blue) 26%, transparent) 0%,
-      color-mix(in srgb, var(--fin-cash) 12%, transparent) 58%,
-      transparent 76%
-    );
   }
 
   .choose-kind {
@@ -383,21 +343,11 @@
   .pl.choose {
     background: var(--canvas);
   }
-
-  .choose-glow,
-  .choose-spotlight-glow {
-    display: none;
-  }
 }
 
 @media (prefers-contrast: more) {
   .pl.choose {
     background: var(--canvas);
-  }
-
-  .choose-glow,
-  .choose-spotlight-glow {
-    display: none;
   }
 
   .choose-ticker,
@@ -407,11 +357,6 @@
 }
 
 @media (forced-colors: active) {
-  .choose-glow,
-  .choose-spotlight-glow {
-    display: none;
-  }
-
   .choose-icon,
   .choose-ticker,
   .choose-done,
@@ -442,6 +387,7 @@
 
 @media (max-width: 899px) {
   .practice-year { display: none; }
+  .pl-room .pl-main { padding-top: 12px; }
   /* No row of actions at the bottom of this page, so no room kept for one. */
   .pl-room[data-step="decide"] .pl-main { padding-bottom: 56px; }
   .pl-room[data-step="decide"] :is(.pl-q, .pl-choice) { scroll-margin-block: 70px 24px; }

@@ -28,10 +28,6 @@ import { useOffline } from "@/lib/useOffline";
 import { asExplanation, mainStep, shown, whereMissed } from "./afterwards";
 import { useStart } from "./useStart";
 
-const CASH_ACCENT = { "--fin-card-accent": "var(--fin-cash)" } as CSSProperties;
-const DEBT_ACCENT = { "--fin-card-accent": "var(--fin-debt)" } as CSSProperties;
-const GROWTH_ACCENT = { "--fin-card-accent": "var(--fin-growth)" } as CSSProperties;
-
 const PASS_RING_RADIUS = 18;
 const PASS_RING_CIRCUMFERENCE = 2 * Math.PI * PASS_RING_RADIUS;
 const PASS_RING_STYLE = { "--ring-length": `${PASS_RING_CIRCUMFERENCE}` } as CSSProperties;
@@ -256,8 +252,7 @@ function PracticeMilestoneCard({ lab }: { lab: PostTestMilestoneView }) {
     <aside
       data-testid="post-test-milestone"
       aria-label={T.lab.title}
-      style={GROWTH_ACCENT}
-      className="fin-widget-card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"
+      className="lg-glass-card flex flex-col gap-4 rounded-[18px] p-5 sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="min-w-0 space-y-1.5">
         <span className="fin-pill-glass inline-flex items-center gap-1.5 border-fin-growth-border bg-fin-growth-bg px-2.5 py-0.5 text-[11.5px] font-semibold text-fin-growth-ink">
@@ -318,21 +313,8 @@ function VerdictHero({ result }: { result: AssessmentResultView }) {
         heroTone,
       )}
     >
-      {passed ? (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-28 rounded-t-[18px] bg-[radial-gradient(110%_100%_at_18%_0%,color-mix(in_srgb,var(--fin-cash)_20%,transparent),transparent_68%),radial-gradient(90%_100%_at_55%_0%,color-mix(in_srgb,var(--fin-cash)_12%,transparent),transparent_72%)]"
-        />
-      ) : null}
-
       <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start">
         <div className="relative flex shrink-0 items-center justify-center self-start">
-          {passed ? (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -inset-3 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--fin-cash)_30%,transparent)_0%,transparent_72%)]"
-            />
-          ) : null}
           <div
             aria-hidden="true"
             className={cn(
@@ -438,8 +420,7 @@ export function Results({ result }: { result: AssessmentResultView }) {
       {goals.length > 0 ? (
         <section
           aria-labelledby={skillsHeadingId}
-          className="fin-widget-card flex flex-col gap-3 p-4"
-          style={CASH_ACCENT}
+          className="lg-glass-card flex flex-col gap-3 rounded-[18px] p-4"
         >
           <h3
             id={skillsHeadingId}
@@ -469,8 +450,7 @@ export function Results({ result }: { result: AssessmentResultView }) {
       {missed.length > 0 ? (
         <section
           aria-labelledby={missedHeadingId}
-          className="fin-widget-card flex flex-col gap-3 p-4"
-          style={DEBT_ACCENT}
+          className="lg-glass-card flex flex-col gap-3 rounded-[18px] p-4"
         >
           <h2
             id={missedHeadingId}
@@ -489,8 +469,7 @@ export function Results({ result }: { result: AssessmentResultView }) {
       {got.length > 0 ? (
         <section
           aria-labelledby={gotHeadingId}
-          className="fin-widget-card flex flex-col gap-3 p-4"
-          style={CASH_ACCENT}
+          className="lg-glass-card flex flex-col gap-3 rounded-[18px] p-4"
         >
           <h2
             id={gotHeadingId}
