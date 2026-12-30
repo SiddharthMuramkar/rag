@@ -125,7 +125,46 @@
       },
       "goal": "You can spot a debt that nobody calls a debt.",
       "notes": "Invented: $40,000 a year, and the $30,000 a second clinic brings in. Lose the patients after 2 years and 3 x 40,000 = 120,000 is still due. His example: a store with a ten-year lease in a mall. He sees no difference from a ten-year loan, because both must be paid in good years and bad. Before 2019 only leases that made you nearly the owner counted as debt (capital leases). The rest (operating leases) were running costs. To turn a lease into a number, take the signed payments, not the hoped-for ones, and bring each back to today's value at the rate the company borrows at. An equal asset appears on the other side. You could sell a place you'd bought, or pass on a lease. Neither cancels the promise.",
-      "sources": []
+      "sources": [],
+      "formula": {
+        "id": "formula.lease_debt_commitment",
+        "symbol": "Adj. Debt",
+        "plain_name": "Lease-adjusted debt",
+        "expression_display": "Adjusted Debt = Stated Debt + Lease Obligations",
+        "variables": [
+          {
+            "symbol": "Stated Debt",
+            "meaning": "Bank loans and bonds reported directly on the balance sheet.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "Lease Obligations",
+            "meaning": "Present value of signed contractual rent commitments.",
+            "unit_hint": "$"
+          }
+        ],
+        "plain_intuition": "Signed rent promises are fixed obligations like loans and belong in total debt.",
+        "when_to_use": "Use this whenever comparing a company that leases stores or planes against one that buys them.",
+        "common_trap": "Calling a heavily leased retailer or airline debt-free ignores billions of locked-in rent payments.",
+        "introduced_abbreviations": [],
+        "confusable_with": [
+          "formula.rd_capitalization"
+        ],
+        "concept_id": "concept.rd_and_lease_capitalization",
+        "calc_binding": {
+          "finance_module": "adjustments",
+          "finance_fn": "compute_lease_capitalization",
+          "canonical_expr": "stated_debt + lease_obligations",
+          "display_fmt": "$",
+          "step_sync": {
+            "expr": "if(deal==\"month\", 0, 40000*(5-good))",
+            "fmt": "$",
+            "label": "Right now"
+          }
+        },
+        "default_ticker": "CMG",
+        "reveal_mode": "collapsed_until_answered"
+      }
     },
     {
       "step": 2,
@@ -246,7 +285,50 @@
       },
       "goal": "You can spot spending that builds something, even when the accounts call it gone.",
       "notes": "His logic: spending that helps only this year is an operating expense; spending that helps for years is a capital expense, so research is one. Accountants give two reasons for counting it today: it's too uncertain, and showing less profit is safer. He answers that an untested factory is uncertain too, and that hiding your biggest asset isn't cautious. Proper name: research and development. His fix: decide how long it helps (maybe three years in technology, ten for medicines), add this year's research back to profit, take off a slice of each past year's, and list what's left as something the company has. The next lesson does this for Amgen. In the picture each $1 billion helps for ten years. Robots: -80 + 100 - 20 = 0, less a slice of older research.",
-      "sources": []
+      "sources": [],
+      "formula": {
+        "id": "formula.rd_capitalization",
+        "symbol": "Adj. EBIT (R&D)",
+        "plain_name": "R&D capitalization adjustment",
+        "expression_display": "Adjusted EBIT = EBIT + Current R&D − R&D Amortization",
+        "secondary_display": "Research Asset = Σ Past R&D × Unamortized Share",
+        "variables": [
+          {
+            "symbol": "EBIT",
+            "meaning": "Reported operating income after expensing current research.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "R&D",
+            "meaning": "Research and development spending aimed at multi-year products.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "R&D Amortization",
+            "meaning": "This year's slice of prior years' research spending.",
+            "unit_hint": "$"
+          }
+        ],
+        "plain_intuition": "Treat multi-year research like a long-lived asset instead of an instant one-year expense.",
+        "when_to_use": "Use this on research-heavy drug and tech firms so their profit and invested capital reflect real reinvestment.",
+        "common_trap": "Adding back current R&D without subtracting amortization of past R&D overstates operating profit.",
+        "introduced_abbreviations": [
+          "R&D"
+        ],
+        "confusable_with": [
+          "formula.lease_debt_commitment"
+        ],
+        "concept_id": "concept.rd_and_lease_capitalization",
+        "calc_binding": {
+          "finance_module": "adjustments",
+          "finance_fn": "compute_rd_capitalization",
+          "canonical_expr": "ebit + current_rd - rd_amortization",
+          "display_fmt": "$b",
+          "step_sync": null
+        },
+        "default_ticker": "LLY",
+        "reveal_mode": "inline"
+      }
     },
     {
       "step": 3,
@@ -337,31 +419,83 @@
       },
       "goal": "You can tell when a company's own version of its profit leaves out a real cost.",
       "notes": "Peloton FY2019 ($M): net loss 195.6; Adjusted EBITDA loss 71.3 (excluding stock-based pay 89.5, D&A 21.7, lawsuits 12.1, lease 7.2); counting share pay gives -160.8. Shares are payment in kind (options or restricted stock, expensed at grant value since 2004), never free cash, often used by cash-tight young firms. Three tax rates rarely match: statutory (21% US federal, ~25% with state), effective (book rate, often lower via foreign income or deferral), and cash taxes paid. Losses create NOL carryforwards that shelter future taxable profit. Factory-era rules miss long-lived intangibles (R&D, exploration, training, brand ads); redo the numbers when it clarifies value.",
-      "sources": []
+      "sources": [],
+      "formula": {
+        "id": "formula.sbc_adjusted_fcf",
+        "symbol": "SBC-FCF",
+        "plain_name": "Stock-pay adjusted free cash flow",
+        "expression_display": "SBC-Adjusted FCF = OCF − CapEx − SBC",
+        "variables": [
+          {
+            "symbol": "OCF",
+            "meaning": "Reported operating cash flow, which adds back stock pay.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "CapEx",
+            "meaning": "Cash spent on long-term capital equipment.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "SBC",
+            "meaning": "Stock-based compensation paid to staff in company shares.",
+            "unit_hint": "$"
+          }
+        ],
+        "plain_intuition": "Paying staff in shares dilutes owners and is a real cost even though no cash left today.",
+        "when_to_use": "Use this on tech firms that rely heavily on stock grants so free cash flow reflects true owner pay.",
+        "common_trap": "Treating the OCF add-back for SBC as free money ignores the cost of diluting existing shareholders.",
+        "introduced_abbreviations": [
+          "SBC"
+        ],
+        "confusable_with": [
+          "formula.free_cash_flow"
+        ],
+        "concept_id": "concept.operating_income_ebit",
+        "calc_binding": {
+          "finance_module": "basics",
+          "finance_fn": "sbc_adjusted_fcf",
+          "canonical_expr": "ocf - capex - sbc",
+          "display_fmt": "$m",
+          "step_sync": {
+            "expr": "90e6 * part",
+            "fmt": "$m",
+            "label": "Paid in shares"
+          }
+        },
+        "default_ticker": "MSFT",
+        "reveal_mode": "inline"
+      }
     }
   ],
   "test": [
     {
-      "prompt": "A shoe chain has signed for eight more years of rent on its shops. It hopes to stay for twenty. How many years of rent would you count as debt?",
+      "step": 1,
+      "prompt": "In 2025, Chipotle reported $0 in bank loans and $5.1 billion in store lease commitments. Why does Prof. Damodaran treat those leases as debt?",
       "choices": [
         {
-          "text": "None, because rent isn't debt",
-          "reply": "It's called rent. But those eight years are signed, so they have to be paid in good times and bad.",
+          "text": "Leased restaurants are always worth more than their rent",
+          "reply": "Lease accounting is about binding payment obligations, not store resale prices.",
           "correct": false
         },
         {
-          "text": "Twenty",
-          "reply": "That's the plan, and plans change. After year eight it can leave without paying another dollar.",
+          "text": "Chipotle plans to cancel every lease next month",
+          "reply": "Signed multi-year leases cannot be walked away from without penalty.",
           "correct": false
         },
         {
-          "text": "Eight",
-          "reply": "Right. Count what it has signed. It may well stay longer, but after eight years it's free to leave, and a debt is something you can't walk away from.",
+          "text": "Fixed rent carries debt-like pressure",
+          "reply": "Right. Fixed lease obligations carry the same contractual pressure as borrowing.",
           "correct": true
         }
       ],
-      "step": 1,
-      "his_own": true
+      "his_own": false,
+      "scenario": {
+        "company_name": "Chipotle Mexican Grill",
+        "ticker": "CMG",
+        "dataset": "core8_10k",
+        "fiscal_period": "2025"
+      }
     },
     {
       "prompt": "A soccer club has no loans. It has a star player on a five-year contract at $20 million a year. After one season the fans stop coming. What does the club still owe him?",
@@ -386,70 +520,88 @@
       "his_own": false
     },
     {
-      "prompt": "Accountants count research as a cost today, because nobody can be sure it'll pay off. If they used that rule for everything, what else would they count today?",
+      "step": 2,
+      "prompt": "In 2025, Eli Lilly spent $13.3 billion on R&D for medicines that take a decade to pay off. Treating R&D as a 10-year asset creates a $48.2 billion research asset. What changes?",
       "choices": [
         {
-          "text": "The electricity it will use next month",
-          "reply": "It helps for one month and then it's gone, so it was never going to be shared over years. The rule would catch things that might pay off later, or might not.",
-          "correct": false
-        },
-        {
-          "text": "The cash it keeps in its bank account",
-          "reply": "Nobody has to guess what cash is worth. The rule would catch the things that might never pay off.",
-          "correct": false
-        },
-        {
-          "text": "A new airport in a town with few visitors",
-          "reply": "Right. Nobody can be sure about that either, yet its cost is shared over the years it should last. That's Prof. Damodaran's answer to them: being unsure never stopped anyone listing a factory.",
+          "text": "Adjusted EBIT and capital both rise",
+          "reply": "Right. Growing R&D lifts operating profit once capitalized, and past R&D adds $48.2 billion to assets.",
           "correct": true
+        },
+        {
+          "text": "Cash in Eli Lilly's bank account jumps by $48.2 billion",
+          "reply": "Reclassifying R&D changes accounting statements, never the cash sitting in the bank.",
+          "correct": false
+        },
+        {
+          "text": "Invested capital shrinks to zero",
+          "reply": "Capitalizing past R&D increases the asset and capital base rather than shrinking it.",
+          "correct": false
         }
       ],
-      "step": 2,
-      "his_own": false
+      "his_own": false,
+      "scenario": {
+        "company_name": "Eli Lilly",
+        "ticker": "LLY",
+        "dataset": "core8_10k",
+        "fiscal_period": "2025"
+      }
     },
     {
-      "prompt": "A gym chain spends $4 million on ads this year. Most of the members the ads bring in will stay for four years. The accounts count it all today. What does that do to this year's profit?",
+      "step": 2,
+      "prompt": "In 2026, Microsoft spent $35.6 billion on R&D, building a $95.0 billion research asset over five years. Why use a shorter life here than Eli Lilly's ten-year drug life?",
       "choices": [
         {
-          "text": "It makes it look too low.",
-          "reply": "Right. The members will pay for four years, so only about a quarter of the cost belongs to this year.",
+          "text": "Software turns over faster than drugs",
+          "reply": "Right. Amortization life should match how long each industry's research actually generates returns.",
           "correct": true
         },
         {
-          "text": "Nothing. The money was spent this year.",
-          "reply": "It was spent this year. But the members it brought will pay for four years, and the next three will look better than they should.",
+          "text": "Software firms face a strict five-year legal reporting cap",
+          "reply": "The choice reflects economic product life, not a legal cap.",
           "correct": false
         },
         {
-          "text": "It makes it look too high.",
-          "reply": "That would happen if some of the cost were left out. Here all of it lands on one year, and that pulls the profit down.",
+          "text": "Eli Lilly spends more dollars on R&D than Microsoft",
+          "reply": "Microsoft actually spent more in dollars; the shorter life reflects faster software cycles.",
           "correct": false
         }
       ],
-      "step": 2,
-      "his_own": false
+      "his_own": false,
+      "scenario": {
+        "company_name": "Microsoft",
+        "ticker": "MSFT",
+        "dataset": "core8_10k",
+        "fiscal_period": "2026"
+      }
     },
     {
-      "prompt": "A company gives its staff shares worth $1 million. The shares are theirs today, but they can't sell them for three years. When should it count the cost?",
-      "choices": [
-        {
-          "text": "Now, at what they're worth today",
-          "reply": "Right. The staff got them for this year's work, so it's this year's pay. That's been the rule since 2004.",
-          "correct": true
-        },
-        {
-          "text": "In three years, when they can sell",
-          "reply": "That's when the staff may see cash. But the owners gave up a piece of the company today.",
-          "correct": false
-        },
-        {
-          "text": "Never, because no cash leaves",
-          "reply": "No cash leaves, but $1 million of the company does. The owners have less of it than they had this morning.",
-          "correct": false
-        }
-      ],
       "step": 3,
-      "his_own": true
+      "prompt": "In 2026, Microsoft reported $67.0 billion of FCF and $12.4 billion of SBC. Why subtract SBC to reach $54.6 billion?",
+      "choices": [
+        {
+          "text": "Share grants dilute existing owners",
+          "reply": "Right. Even without cash leaving today, giving away ownership shares reduces value per existing share.",
+          "correct": true
+        },
+        {
+          "text": "Stock pay goes out in cash to the tax office",
+          "reply": "SBC is non-cash pay to employees, not a cash tax bill.",
+          "correct": false
+        },
+        {
+          "text": "OCF already subtracted SBC twice",
+          "reply": "OCF actually adds SBC back, which is why analysts deduct it to find owner-true cash flow.",
+          "correct": false
+        }
+      ],
+      "his_own": false,
+      "scenario": {
+        "company_name": "Microsoft",
+        "ticker": "MSFT",
+        "dataset": "core8_10k",
+        "fiscal_period": "2026"
+      }
     }
   ]
 }

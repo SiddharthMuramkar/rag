@@ -134,7 +134,11 @@
       },
       "goal": "You can look at a company that's losing money and say whether growing could fix it.",
       "notes": "Peloton, year to June 2019 ($ millions): sales 915.0; making things 531.4; running costs 585.8; operating loss 202.3. So a 41.9% gross margin and a -22.1% operating margin. An earlier lesson's $21 is the loss after interest and other income. His slide uses its 2017 column (33.8% and -32.3%); same story. Its shares were worth $8.1 billion on his slide. The what-if keeps making costs at $58 of every $100. With running costs stuck at 585.8 it breaks even at 1.53 times the sales. In fact running costs went from 237.1 to 585.8 in a year, while sales went from 435.0 to 915.0. His point in Session 6: a big gap between the two margins means profit can improve fast, if running costs grow more slowly than sales.",
-      "sources": []
+      "sources": [],
+      "formula_refs": [
+        "formula.gross_margin",
+        "formula.operating_margin"
+      ]
     },
     {
       "step": 2,
@@ -260,7 +264,53 @@
       },
       "goal": "You can say how a company makes its return: by keeping more of each sale, or by selling more.",
       "notes": "All from his slides, 2019. Sales per dollar of invested capital: Coca-Cola 37,266/52,170 = 0.71; Netflix 20,156/11,805 = 1.71. Operating margin: 27.1% and 12.9%. Multiply: 19.3% and 22.1% before tax, 16.1% and 20.0% after. Invested capital is owners' equity plus debt minus cash, a year earlier. His slide also gives Toyota 0.93 and 7.6%, a low answer to both questions, but it leaves out 4.25 trillion yen of loans falling due that year; with them it's 0.82 and 6.7%. He says high returns usually mean something keeps rivals out (a brand, a patent); Toyota may be in a much more competitive business. He calls 1.71 'not a high number': some businesses reach 5, 7 or 10. A drug company's return looks better than it is, because research is missing.",
-      "sources": []
+      "sources": [],
+      "formula": {
+        "id": "formula.roe",
+        "symbol": "ROE",
+        "plain_name": "Return on equity",
+        "expression_display": "ROE = Net Income / Book Equity",
+        "variables": [
+          {
+            "symbol": "ROE",
+            "meaning": "Profit earned per dollar of shareholders' book equity.",
+            "unit_hint": "%"
+          },
+          {
+            "symbol": "Net Income",
+            "meaning": "Bottom-line profit left for owners after interest and tax.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "Book Equity",
+            "meaning": "Owners' accounting equity on the balance sheet.",
+            "unit_hint": "$"
+          }
+        ],
+        "plain_intuition": "How much bottom-line profit a company earns for every dollar of shareholders' book equity.",
+        "when_to_use": "Use ROE when judging shareholder returns, especially for banks and financial firms.",
+        "common_trap": "Heavy borrowing or buybacks shrink book equity and can inflate ROE without improving operations.",
+        "introduced_abbreviations": [
+          "ROE"
+        ],
+        "confusable_with": [
+          "formula.roic",
+          "formula.wacc"
+        ],
+        "concept_id": "concept.roe_and_roic",
+        "calc_binding": {
+          "finance_module": "basics",
+          "finance_fn": "roe_return_on_equity",
+          "canonical_expr": "net_income / book_equity",
+          "display_fmt": "%1",
+          "step_sync": null
+        },
+        "default_ticker": "COST",
+        "reveal_mode": "inline"
+      },
+      "formula_refs": [
+        "formula.roic"
+      ]
     },
     {
       "step": 3,
@@ -377,7 +427,47 @@
       },
       "goal": "You can tell when a scary debt number comes from old prices in the accounts.",
       "notes": "All from his slide. Netflix ($ millions): debt 14,759 and owners' equity 7,582 at the end of 2019; 216,350 on the stock market when he made the slide in 2020 (28.5 times as much). Borrowed share: 14,759/22,341 = 66%, or 14,759/231,109 = 6.4%. Toyota (million yen): debt 20,552,969; equity 19,348,152 in the accounts, 19,753,000 on the market; so 51.5% or 51.0%. That equity is from a year earlier than the debt; with March 2020's own, it's 50.6%. For every dollar of equity he also quotes 195% and 7%, and 106% and 104%. He trusts the market more than the accountants on this one, and leaves debt at book value because for debt the two are close. Don't use his Coca-Cola debt ratios: the equity on that slide is really its invested capital.",
-      "sources": []
+      "sources": [],
+      "formula": {
+        "id": "formula.capital_structure_weights",
+        "symbol": "D/(D+E)",
+        "plain_name": "Capital structure weights",
+        "expression_display": "Debt Share = D / (D + E)  and  Equity Share = E / (D + E)",
+        "variables": [
+          {
+            "symbol": "D",
+            "meaning": "Market value of debt including lease commitments.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "E",
+            "meaning": "Market value of equity (share price times shares).",
+            "unit_hint": "$"
+          }
+        ],
+        "plain_intuition": "The share of a company's total value funded by lenders versus by owners.",
+        "when_to_use": "Use market weights whenever blending lender and owner financing shares.",
+        "common_trap": "Using book equity instead of market equity overstates debt share for valuable growing companies.",
+        "introduced_abbreviations": [],
+        "confusable_with": [
+          "formula.wacc",
+          "formula.interest_coverage"
+        ],
+        "concept_id": "concept.debt_vs_equity",
+        "calc_binding": {
+          "finance_module": "basics",
+          "finance_fn": "capital_structure_weights",
+          "canonical_expr": "debt / (debt + equity)",
+          "display_fmt": "%",
+          "step_sync": {
+            "expr": "owed / 100",
+            "fmt": "%",
+            "label": "Right now"
+          }
+        },
+        "default_ticker": null,
+        "reveal_mode": "inline"
+      }
     }
   ],
   "test": [
@@ -404,70 +494,88 @@
       "his_own": true
     },
     {
-      "prompt": "A courier has $8 left from every $100 after paying for drivers and fuel. Offices and ads take $30. Sales double, and the offices and ads cost the same as before. What happens?",
-      "choices": [
-        {
-          "text": "It loses twice as much on every $100.",
-          "reply": "The total could grow if every delivery lost money. Here each $100 of sales leaves $8, so spreading the offices over more sales helps a little.",
-          "correct": false
-        },
-        {
-          "text": "It starts to make money.",
-          "reply": "It gets closer. The $30 shrinks to $15 of every $100. But only $8 is left after drivers and fuel, so it's still short.",
-          "correct": false
-        },
-        {
-          "text": "It still loses money.",
-          "reply": "Right. The $30 is shared over twice the sales, so it's $15 of every $100. There's only $8 to pay it with.",
-          "correct": true
-        }
-      ],
       "step": 1,
-      "his_own": false
-    },
-    {
-      "prompt": "An art gallery keeps $40 of every $100 it sells, and sells $50 a year for every $100 put in. A bakery keeps $5 of every $100, and sells $400. Which makes more on the money put in?",
+      "prompt": "In 2026, Costco kept a 3.9% operating margin while Nvidia kept 60.4%, yet Costco still earned a 35.7% ROIC. What lesson does that pair teach?",
       "choices": [
         {
-          "text": "The bakery",
-          "reply": "Its money works fast, and $400 of sales is a lot. It keeps only $5 of each $100, though, so that comes to $20.",
-          "correct": false
-        },
-        {
-          "text": "The gallery",
-          "reply": "It keeps eight times as much of each sale. But $100 put into it brings in only $50 of sales, and $40 of every $100 of that is $20.",
-          "correct": false
-        },
-        {
-          "text": "It's a tie.",
-          "reply": "Right. Both make $20 a year on every $100 put in. The gallery does it with thick slices, and the bakery with fast ones.",
+          "text": "Margins alone miss capital turnover",
+          "reply": "Right. Margin without capital turnover misses how fast a retailer recycles each invested dollar.",
           "correct": true
+        },
+        {
+          "text": "Higher operating margins always produce lower returns on capital",
+          "reply": "High margins can pair with strong ROIC too; both margin and turnover matter together.",
+          "correct": false
+        },
+        {
+          "text": "Retailers cannot earn strong returns on capital",
+          "reply": "Costco's 35.7% after-tax ROIC proves disciplined retailers can earn standout returns.",
+          "correct": false
         }
       ],
+      "his_own": false,
+      "scenario": {
+        "company_name": "Costco",
+        "ticker": "COST",
+        "dataset": "core8_10k",
+        "fiscal_period": "2026"
+      }
+    },
+    {
       "step": 2,
-      "his_own": false
-    },
-    {
-      "prompt": "Navistar, the truck maker, owed about $4.8 billion. Its accounts put the owners' part below zero. The stock market said that part was worth $3.2 billion. By the market's count, how much did it owe for every $1 of the owners'?",
+      "prompt": "In 2025 and 2026, Delta Air Lines had a 5.5x all-in ICR while Costco had 51.5x. What does that comparison tell a lender?",
       "choices": [
         {
-          "text": "$1.50",
-          "reply": "Right. $4.8 billion against $3.2 billion. That's a lot of debt. But people were paying real money for the owners' part, whatever the accounts said.",
+          "text": "Delta holds a much wider cushion against an industry downturn",
+          "reply": "A 5.5x cushion is nearly ten times thinner than Costco's 51.5x buffer.",
+          "correct": false
+        },
+        {
+          "text": "Both companies carry the same default risk",
+          "reply": "Their coverage cushions differ dramatically once debt and leases are compared to EBIT.",
+          "correct": false
+        },
+        {
+          "text": "Costco has a far wider safety buffer",
+          "reply": "Right. Covering all-in interest 51.5 times leaves far more room for error than 5.5 times.",
+          "correct": true
+        }
+      ],
+      "his_own": false,
+      "scenario": {
+        "company_name": "Delta Air Lines",
+        "ticker": "DAL",
+        "dataset": "core8_10k",
+        "fiscal_period": "2025"
+      }
+    },
+    {
+      "step": 3,
+      "prompt": "In 2019, Netflix carried $14.8 billion of debt against $7.6 billion of book equity and $216.4 billion of market equity. Why is its market debt share far smaller than its book share?",
+      "choices": [
+        {
+          "text": "Market weights use $216.4B equity value",
+          "reply": "Right. Investors value Netflix at $216.4 billion of equity, making $14.8 billion a small share of total value.",
           "correct": true
         },
         {
-          "text": "$0.67",
-          "reply": "That's how much the owners had for every $1 of debt. Turn it around: debt first, then divide by their part.",
+          "text": "Market weights drop debt completely out of the total denominator",
+          "reply": "Total capital in the denominator still includes both debt and market equity.",
           "correct": false
         },
         {
-          "text": "You can't say, because their part is below zero",
-          "reply": "By the accounts you can't, that's true. The stock market did put a price on it, though, and that's the count to use here.",
+          "text": "Netflix paid off all $14.8 billion of debt in one day",
+          "reply": "Debt stayed $14.8 billion; only replacing book equity with market equity changed the weight.",
           "correct": false
         }
       ],
-      "step": 3,
-      "his_own": true
+      "his_own": false,
+      "scenario": {
+        "company_name": "Netflix, Inc.",
+        "ticker": "NFLX",
+        "dataset": "damodaran_statements",
+        "fiscal_period": "2019"
+      }
     },
     {
       "prompt": "A company's share price drops by half. It hasn't borrowed anything new. You measure its debt against what its shares are worth. What happens to the part that's borrowed?",

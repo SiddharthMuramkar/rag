@@ -6,7 +6,6 @@ import "./scene.css";
 import "./views/views.css";
 import { Suspense, useCallback, useContext, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Scene, SceneKind } from "@/generated/lesson-steps";
-import { Check } from "lucide-react";
 import { readScene, takeaway, taskDone, type Positions, type SceneReader } from "@/lib/scene/state";
 import { Controls } from "./Controls";
 import { SamplesContext, sampleScene } from "./domain";
@@ -112,7 +111,13 @@ export function SceneView({ scene, positions, onPositions, movedNote = null, bar
       <div className="scene-foot">
         {scene.task && !bare ? (
           <p className="scene-task" data-done={tried}>
-            <i aria-hidden="true">{tried ? <Check size={13} strokeWidth={3.2} /> : null}</i>
+            <i aria-hidden="true">
+              {tried ? (
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
+              ) : null}
+            </i>
             <span><b>Try it:</b> {scene.task.text}</span>
             {tried ? <span className="sr-only">Done</span> : null}
           </p>

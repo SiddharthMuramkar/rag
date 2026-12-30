@@ -169,7 +169,56 @@
       },
       "goal": "You can explain why a big purchase is counted a little at a time.",
       "notes": "Session 2: operating expenses help only this year; capital expenses create benefits over many years, sit on the balance sheet as an asset and are written off over its life. Straight-line depreciation: 15,000 / useful life.",
-      "sources": []
+      "sources": [],
+      "formula": {
+        "id": "formula.straight_line_depreciation",
+        "symbol": "D&A",
+        "plain_name": "Straight-line depreciation",
+        "expression_display": "Annual D&A = (Asset Cost − Salvage Value) / Useful Life",
+        "variables": [
+          {
+            "symbol": "D&A",
+            "meaning": "Yearly wear-and-tear charge on long-lived assets.",
+            "unit_hint": "$/yr"
+          },
+          {
+            "symbol": "Asset Cost",
+            "meaning": "What the business paid to buy the equipment.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "Salvage Value",
+            "meaning": "What the asset is expected to fetch at the end.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "Useful Life",
+            "meaning": "Years over which the asset is expected to work.",
+            "unit_hint": "years"
+          }
+        ],
+        "plain_intuition": "Spread a big purchase across the years it works instead of taking the whole hit upfront.",
+        "when_to_use": "Use this to read yearly depreciation expense and test how life-length estimates shift profit.",
+        "common_trap": "Depreciation reduces accounting profit each year even though the cash left when the asset was bought.",
+        "introduced_abbreviations": [
+          "D&A"
+        ],
+        "confusable_with": [],
+        "concept_id": "concept.depreciation_amortization",
+        "calc_binding": {
+          "finance_module": "basics",
+          "finance_fn": "straight_line_depreciation",
+          "canonical_expr": "(asset_cost - salvage_value) / useful_life",
+          "display_fmt": "$",
+          "step_sync": {
+            "expr": "15000 / years",
+            "fmt": "$",
+            "label": "Right now"
+          }
+        },
+        "default_ticker": "COST",
+        "reveal_mode": "inline"
+      }
     },
     {
       "step": 3,
@@ -286,7 +335,56 @@
       },
       "goal": "You can read a real income statement and say how much of each sale a company keeps.",
       "notes": "Coca-Cola FY2019 Form 10-K: revenue 37,266; cost of goods sold 14,619; SG&A 12,103 + other operating charges 458 = 12,561; operating income 10,086; consolidated net income 8,985 ($M). 10,086/37,266 = 27%. 'Interest, tax and the rest' is the net of interest, equity income, other income and taxes. Toyota, year to March 2020: operating income 2,443 of sales 29,930 (billion yen), 8%.",
-      "sources": []
+      "sources": [],
+      "formula": {
+        "id": "formula.operating_income_ebit",
+        "symbol": "EBIT",
+        "plain_name": "Operating income (EBIT)",
+        "expression_display": "EBIT = Revenue − COGS − Operating Expenses",
+        "variables": [
+          {
+            "symbol": "EBIT",
+            "meaning": "Earnings before interest and taxes from core operations.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "Revenue",
+            "meaning": "Total sales earned from customers in the period.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "COGS",
+            "meaning": "Direct cost of making or buying what was sold.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "SG&A",
+            "meaning": "Day-to-day overhead like staff, stores, and marketing.",
+            "unit_hint": "$"
+          }
+        ],
+        "plain_intuition": "What the core business earns before paying lenders or the tax office.",
+        "when_to_use": "Use EBIT to compare operating profit across companies with different debt loads and tax bills.",
+        "common_trap": "Interest expense belongs below EBIT because it reflects financing choices, not how well the core business runs.",
+        "introduced_abbreviations": [
+          "EBIT",
+          "COGS",
+          "SG&A"
+        ],
+        "confusable_with": [
+          "formula.gross_margin"
+        ],
+        "concept_id": "concept.operating_income_ebit",
+        "calc_binding": {
+          "finance_module": "basics",
+          "finance_fn": "operating_income_ebit",
+          "canonical_expr": "revenue - cogs - operating_expenses",
+          "display_fmt": "$b",
+          "step_sync": null
+        },
+        "default_ticker": "COST",
+        "reveal_mode": "inline"
+      }
     }
   ],
   "test": [
@@ -335,70 +433,88 @@
       "his_own": true
     },
     {
-      "prompt": "A bakery buys a $12,000 oven that will last six years. If the cost is shared evenly, how much does each year carry?",
+      "step": 2,
+      "prompt": "In 2026, Costco recorded $2.7 billion of D&A on warehouses and fixtures. Does that $2.7 billion leave Costco's bank account that year?",
       "choices": [
         {
-          "text": "$2,000",
-          "reply": "Right. $12,000 shared over six years. The bakery paid once, and each year uses up a sixth of the oven.",
+          "text": "No, cash left when stores were built",
+          "reply": "Right. D&A spreads past building costs across years of use without a fresh cash outflow.",
           "correct": true
         },
         {
-          "text": "$12,000",
-          "reply": "That's what it paid on the day. Year one doesn't use up the whole oven.",
+          "text": "Yes, paid in cash to warehouse builders each quarter",
+          "reply": "Builders were paid when stores were constructed; D&A is the accounting slice taken each year.",
           "correct": false
         },
         {
-          "text": "$6,000",
-          "reply": "That would share it over two years. The oven works for six.",
+          "text": "Only half leaves the bank each year",
+          "reply": "None of D&A is a new cash bill; it is a non-cash accounting charge.",
           "correct": false
         }
       ],
-      "step": 2,
-      "his_own": false
+      "his_own": false,
+      "scenario": {
+        "company_name": "Costco",
+        "ticker": "COST",
+        "dataset": "core8_10k",
+        "fiscal_period": "2026"
+      }
     },
     {
-      "prompt": "Two taxi firms buy the same car for the same price. One says it'll last four years, the other says eight. Whose profit looks better this year?",
+      "step": 2,
+      "prompt": "In 2026, Costco earned $303.2 billion in sales, spent $264.3 billion on COGS, and paid $27.2 billion in SG&A. What does the profit left before interest and tax measure?",
       "choices": [
         {
-          "text": "The one that says four",
-          "reply": "A shorter life means a bigger slice of the cost each year, so its profit looks smaller.",
+          "text": "Cash remaining after paying every corporate tax bill",
+          "reply": "Taxes are subtracted further down the page, after operating profit.",
           "correct": false
         },
         {
-          "text": "The one that says eight",
-          "reply": "Right. Its yearly slice of the cost is half as big. Same car, same price, and a nicer-looking profit. That's why it's worth asking how long they assumed.",
+          "text": "Operating profit (EBIT)",
+          "reply": "Right. Revenue minus direct product costs and overhead leaves EBIT before interest and taxes.",
           "correct": true
         },
         {
-          "text": "They look the same, because they paid the same.",
-          "reply": "They did pay the same. But each year carries a slice of the cost, and the size of the slice depends on how long they say it'll last.",
+          "text": "Total cash held in the bank",
+          "reply": "Bank cash sits on the balance sheet; $11.7 billion is one year of operating profit.",
           "correct": false
         }
       ],
-      "step": 2,
-      "his_own": false
+      "his_own": false,
+      "scenario": {
+        "company_name": "Costco",
+        "ticker": "COST",
+        "dataset": "core8_10k",
+        "fiscal_period": "2026"
+      }
     },
     {
-      "prompt": "A shop sells $200 of shoes. The shoes cost it $120, and running the shop costs $50. What did the business keep, before interest and tax?",
-      "choices": [
-        {
-          "text": "$30",
-          "reply": "Right. $200, less $120 for the shoes, less $50 for the shop. That's its operating income.",
-          "correct": true
-        },
-        {
-          "text": "$80",
-          "reply": "You've taken off the shoes. The rent, wages and lights still have to come off.",
-          "correct": false
-        },
-        {
-          "text": "$150",
-          "reply": "That only takes off the cost of running the shop. The shoes weren't free.",
-          "correct": false
-        }
-      ],
       "step": 3,
-      "his_own": false
+      "prompt": "In 2025, Eli Lilly earned $26.3 billion in EBIT and paid $895 million in gross interest. Why does interest sit below EBIT?",
+      "choices": [
+        {
+          "text": "Interest reflects borrowing, not drug operations",
+          "reply": "Right. Keeping interest below EBIT lets you judge how well the core business earns before debt costs.",
+          "correct": true
+        },
+        {
+          "text": "Interest is never paid in real cash",
+          "reply": "Lenders require real cash interest; it sits lower only to separate financing from operations.",
+          "correct": false
+        },
+        {
+          "text": "Drug companies can skip interest expense on reports",
+          "reply": "Eli Lilly still subtracts interest to reach net income; it comes after EBIT.",
+          "correct": false
+        }
+      ],
+      "his_own": false,
+      "scenario": {
+        "company_name": "Eli Lilly",
+        "ticker": "LLY",
+        "dataset": "core8_10k",
+        "fiscal_period": "2025"
+      }
     }
   ]
 }

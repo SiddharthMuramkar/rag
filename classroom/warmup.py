@@ -6,9 +6,10 @@ from collections.abc import Mapping, Sequence
 from datetime import datetime
 
 from classroom.models import PictureRef
-from core.domain import SessionId
+from core.domain import ConceptId, FormulaRecallState, Mastery, MisconceptionEntry, SessionId
 from core.lessons import LessonLibrary
-from persistence.classroom import LAST_STEP, SavedProgress
+from mastery.scheduler import pick_unified_warmup
+from persistence.classroom import SavedProgress
 
 FIRST_PLACE_WITH_WARMUP = 2  # counted from 0: the third lesson of the course
 
@@ -20,27 +21,25 @@ def pick_warmup(
     lessons: LessonLibrary,
     progress: Mapping[SessionId, SavedProgress],
     completed: Mapping[SessionId, datetime],
+    mastery: Mapping[ConceptId, Mastery] | None = None,
+    formulas: Sequence[FormulaRecallState] | None = None,
+    active_misconceptions: Mapping[ConceptId, MisconceptionEntry] | None = None,
+    now: datetime | None = None,
 ) -> PictureRef | None:
-    """Pick a step from an earlier lesson the learner finished or answered: shaky ones first, then longest unseen.
-
-    The same saved progress always gives the same step, so reloading the page never changes the question.
-    """
+    """Pick an earlier step via the unified 5-tier scheduler (misconception -> formula -> mastery -> shaky -> oldest)."""
     place = lesson_order.index(session_id)
     if place < FIRST_PLACE_WITH_WARMUP:
         return None
-    ranked: list[tuple[bool, datetime, int, int]] = []
-    for at, earlier in enumerate(lesson_order[:place]):
-        if earlier not in lessons:
-            continue
-        saved, finished_at = progress.get(earlier), completed.get(earlier)
-        last_there = saved.updated_at if saved else finished_at
-        if last_there is None or not (finished_at or (saved and saved.answers)):
-            continue
-        reached = LAST_STEP if finished_at or saved is None else saved.step
-        for number in range(1, reached + 1):
-            record = saved.answers.get(str(number)) if saved else None
-            ranked.append((not (record and record.shaky), record.seen_at if record else last_there, at, number))
-    if not ranked:
+    picked = pick_unified_warmup(
+        earlier_sessions=lesson_order[:place],
+        lessons=lessons,
+        progress=progress,
+        completed=completed,
+        mastery=mastery,
+        formulas=formulas,
+        active_misconceptions=active_misconceptions,
+        now=now,
+    )
+    if picked is None:
         return None
-    _, _, at, number = min(ranked)
-    return PictureRef.model_validate({"session_id": lesson_order[at], "step": number})
+    return PictureRef.model_validate({"session_id": picked[0], "step": picked[1]})

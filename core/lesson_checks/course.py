@@ -9,6 +9,7 @@ from itertools import combinations
 
 from core.domain.steps import StepLesson, StepQuestion
 from core.lesson_checks.facts import CourseFacts
+from core.lesson_checks.formulas import check_course_formulas
 from core.lesson_checks.glossary import WordMeaning, check_lesson_words, find_taught_words
 from core.lesson_checks.question import right_is_longest, right_place
 from core.lesson_checks.wording import key_words, overlap
@@ -34,7 +35,12 @@ def check_course(
 ) -> CourseReport:
     """Compare every lesson with every other one, and with the course. `lessons` must be in course order."""
     report = CourseReport(
-        errors=[*find_lookalikes(lessons), *check_lesson_words(words)], warnings=_easy_to_guess(lessons)
+        errors=[
+            *find_lookalikes(lessons),
+            *check_lesson_words(words),
+            *check_course_formulas(lessons, words, facts),
+        ],
+        warnings=_easy_to_guess(lessons),
     )
     missing = [slug for slug in facts.lessons if slug not in lessons]
     if missing:
@@ -42,6 +48,13 @@ def check_course(
             f"{len(missing)} of the course's {len(facts.lessons)} lessons aren't in content/lessons: {_some(missing)}"
         )
     taught = {word.term for word in find_taught_words(words, lessons)}
+    taught.update(
+        abbr
+        for lesson in lessons.values()
+        for step in lesson.steps
+        if step.formula is not None
+        for abbr in step.formula.introduced_abbreviations
+    )
     untaught = [term for term in words if term not in taught]
     if untaught:
         report.gaps.append(

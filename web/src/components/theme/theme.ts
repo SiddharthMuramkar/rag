@@ -27,11 +27,24 @@ function syncThemeColor(theme: Theme): void {
   meta.setAttribute("content", color);
 }
 
+function syncColorScheme(theme: Theme): void {
+  if (typeof document === "undefined") return;
+  document.documentElement.style.colorScheme = theme;
+  let meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+  if (!meta) {
+    meta = document.createElement("meta");
+    meta.name = "color-scheme";
+    document.head?.appendChild(meta);
+  }
+  meta.setAttribute("content", theme);
+}
+
 function setDomTheme(theme: Theme): void {
   if (typeof document === "undefined") return;
   const isDark = theme === "dark";
   document.documentElement.classList.toggle("dark", isDark);
   document.documentElement.dataset.theme = isDark ? "dark" : "light";
+  syncColorScheme(theme);
   syncThemeColor(theme);
 }
 

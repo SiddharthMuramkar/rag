@@ -222,7 +222,42 @@
       },
       "goal": "You can tell what kind of business a company is from where its money goes.",
       "notes": "The shares of $100 are ours, worked out from his slides. His point: Coca-Cola's selling and running costs are almost as big as its cost of making drinks, because its biggest asset is its brand, and a brand needs advertising. Coca-Cola 2019 ($ millions): sales 37,266; cost of goods sold 14,619; selling, general and other charges 12,561; operating income 10,086. Netflix 2019: 20,156; 12,440; 5,112; 2,604. Toyota, year to March 2020 (billion yen): 29,930; 24,522 (its lending arm's 1,380 included); 2,965; 2,443. 'Kept' is operating income, before interest and tax. The slides don't split ads from other running costs. Peloton is left out because it spent $122 for every $100 it sold ($58 making, $64 the rest).",
-      "sources": []
+      "sources": [],
+      "formula": {
+        "id": "formula.gross_margin",
+        "symbol": "Gross Margin",
+        "plain_name": "Gross margin",
+        "expression_display": "Gross Margin = (Revenue − COGS) / Revenue",
+        "variables": [
+          {
+            "symbol": "Revenue",
+            "meaning": "Total sales earned from customers.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "COGS",
+            "meaning": "Direct cost of the goods or services sold.",
+            "unit_hint": "$"
+          }
+        ],
+        "plain_intuition": "The share of each sales dollar left after paying direct product costs.",
+        "when_to_use": "Use gross margin to compare direct product economics before overhead, research, and advertising.",
+        "common_trap": "A high gross margin does not guarantee strong operating profit if overhead and research eat up the rest.",
+        "introduced_abbreviations": [],
+        "confusable_with": [
+          "formula.operating_margin"
+        ],
+        "concept_id": "concept.cogs_and_gross_margin",
+        "calc_binding": {
+          "finance_module": "basics",
+          "finance_fn": "gross_margin",
+          "canonical_expr": "(revenue - cogs) / revenue",
+          "display_fmt": "%1",
+          "step_sync": null
+        },
+        "default_ticker": "COST",
+        "reveal_mode": "inline"
+      }
     },
     {
       "step": 3,
@@ -324,31 +359,40 @@
       },
       "goal": "You can spot a line that belongs to one kind of business and say why it's there.",
       "notes": "HSBC 2019 ($ millions): interest income 54,695; interest expense 24,233, paid to savers and other lenders. Total 2019: exploration 785; excise taxes 24,067. Toyota, year to March 2020 (yen): cost of cars sold 23.1 trillion; cost of its lending arm 1.4 trillion. His line: for most companies debt is a source of money, for a bank it's raw material, so he skips a bank's operating income and looks at the profit left for its owners. He says the excise taxes go to countries where the oil is pumped. Total's own breakdown shows they don't: 21.1 billion sits in the part that sells fuel, 3.0 billion in refining, none in the part that pumps oil. Proper names: net interest income, captive finance arm.",
-      "sources": []
+      "sources": [],
+      "formula_refs": [
+        "formula.operating_income_ebit"
+      ]
     }
   ],
   "test": [
     {
-      "prompt": "Company A doubled its sales last year and lost $9 million. Company B's sales hardly moved, and it made $60 million. What's the best guess?",
+      "step": 1,
+      "prompt": "In 2026, Costco kept 12.8% gross margin while Eli Lilly kept 83.0% in 2025. What drives most of that wide gap?",
       "choices": [
         {
-          "text": "A is young. B has settled down.",
-          "reply": "Right. Doubling sales with a loss is what a young company looks like. Steady sales with a good profit is what a grown-up one looks like. Each is normal for its age.",
+          "text": "Pills cost far less to make than groceries",
+          "reply": "Right. Direct manufacturing cost per pill is tiny compared with wholesale merchandise.",
           "correct": true
         },
         {
-          "text": "A is badly run. B is well run.",
-          "reply": "B's numbers do look better. But A may be doing exactly what a young company should: growing fast now and earning later. You can't judge them by profit alone.",
+          "text": "Eli Lilly avoids paying for store rent or national marketing",
+          "reply": "Eli Lilly spends heavily on research and marketing, which sit below gross profit.",
           "correct": false
         },
         {
-          "text": "A is fading. B is about to take off.",
-          "reply": "Fading companies sell less each year. A doubled its sales. And B's sales hardly moved, so nothing here says it's about to take off.",
+          "text": "Costco forgot to include membership fees in sales",
+          "reply": "Membership fees are included; warehouse retailing still has high direct product cost.",
           "correct": false
         }
       ],
-      "step": 1,
-      "his_own": false
+      "his_own": false,
+      "scenario": {
+        "company_name": "Costco",
+        "ticker": "COST",
+        "dataset": "core8_10k",
+        "fiscal_period": "2026"
+      }
     },
     {
       "prompt": "Three companies ask to borrow money from you. Which one should worry you most?",
@@ -373,26 +417,32 @@
       "his_own": false
     },
     {
-      "prompt": "A truck maker spends $82 of every $100 of sales on making what it sells. Google spends $44. What explains most of the gap?",
+      "step": 2,
+      "prompt": "In 2026, Nvidia kept a 71.1% gross margin and still kept 60.4% as EBIT. What does the narrow 10.7% gap tell you?",
       "choices": [
         {
-          "text": "The truck maker is badly run and wastes a lot of money.",
-          "reply": "It could be, but you can't tell from this. Building any truck takes a lot of steel, parts and work. Compare it with other truck makers to find out.",
+          "text": "Nvidia avoided corporate income taxes during the entire year",
+          "reply": "Income taxes sit below EBIT, so they do not explain the gap between gross margin and EBIT.",
           "correct": false
         },
         {
-          "text": "Google sells far more, so its costs look small next to that.",
-          "reply": "Both numbers are out of $100, so size has already dropped out. What's left is how much it takes to make each thing.",
+          "text": "Nvidia sold off its factories during the year",
+          "reply": "Factory sales are not part of core operating margins.",
           "correct": false
         },
         {
-          "text": "Trucks take steel and factories. A search costs very little.",
-          "reply": "Right. The two do very different work, and the numbers show it. A truck maker with an $82 cost isn't failing. That's what trucks take.",
+          "text": "Overhead stayed small against huge sales",
+          "reply": "Right. High sales volume spread research and overhead thinly across every sales dollar.",
           "correct": true
         }
       ],
-      "step": 2,
-      "his_own": true
+      "his_own": false,
+      "scenario": {
+        "company_name": "Nvidia",
+        "ticker": "NVDA",
+        "dataset": "core8_10k",
+        "fiscal_period": "2026"
+      }
     },
     {
       "prompt": "A candle shop sells $100 of candles. The wax and jars cost $30. Rent, wages and ads cost $50. What's its gross profit?",
@@ -417,26 +467,32 @@
       "his_own": false
     },
     {
-      "prompt": "A truck maker's income statement has a line for interest earned from customers. Why would it have that?",
+      "step": 3,
+      "prompt": "In Prof. Damodaran's company accounts, Coca-Cola kept 60.8% gross margin and 27.1% EBIT margin, while Toyota kept 8.2% EBIT margin. What shows up in the difference?",
       "choices": [
         {
-          "text": "It keeps its spare cash in a savings account.",
-          "reply": "That would be interest from a bank. This interest comes from customers, so they must have borrowed from the truck maker.",
-          "correct": false
-        },
-        {
-          "text": "Its customers are fined for paying late.",
-          "reply": "Some companies do charge for that, but it wouldn't earn a line of its own. Selling trucks on credit is a business in itself.",
-          "correct": false
-        },
-        {
-          "text": "It lends customers the money to buy its trucks.",
-          "reply": "Right. Like Toyota, it has a bank inside. The loans help it sell trucks, and the interest is a bit extra.",
+          "text": "Making cars takes far more of each dollar",
+          "reply": "Right. Heavy materials and factory costs leave carmakers a much thinner operating slice than drink brands.",
           "correct": true
+        },
+        {
+          "text": "Coca-Cola carries zero marketing or regional bottling overhead",
+          "reply": "Coca-Cola's gap from 60.8% down to 27.1% shows large selling and brand expenses.",
+          "correct": false
+        },
+        {
+          "text": "Toyota must be losing money on every vehicle sold",
+          "reply": "An 8.2% EBIT margin is positive profit, even though it is slimmer than Coca-Cola's.",
+          "correct": false
         }
       ],
-      "step": 3,
-      "his_own": true
+      "his_own": true,
+      "scenario": {
+        "company_name": "The Coca-Cola Company",
+        "ticker": "KO",
+        "dataset": "damodaran_statements",
+        "fiscal_period": "2019"
+      }
     }
   ]
 }

@@ -24,6 +24,7 @@ class AdmissionPlan:
     admit: bool
     careful: bool = False
     extra: bool = False
+    breakdown: bool = False
     count_usage: bool = True
 
 
@@ -37,6 +38,7 @@ class ClaimRow:
     counted_hour: str | None
     counted_kind: CountedKind | None
     expires_at: datetime
+    is_breakdown: bool = False
 
 
 @dataclass(frozen=True)
@@ -48,6 +50,7 @@ class AcquireOutcome:
     turn_json: str | None = None
     owner_token: str | None = None
     reused_kind: CountedKind | None = None
+    reused_breakdown: bool = False
 
 
 def _parse_dt(raw: str) -> datetime:
@@ -63,12 +66,13 @@ def _row_from(raw: dict[str, object]) -> ClaimRow:
         counted_hour=str(raw["counted_hour"]) if raw["counted_hour"] is not None else None,
         counted_kind=raw["counted_kind"],  # type: ignore[arg-type]
         expires_at=_parse_dt(str(raw["expires_at"])),
+        is_breakdown=bool(raw.get("is_breakdown")),
     )
 
 
 def _select_claim(conn: Connection, user_id: UserId, stream_scope: str, client_turn_id: str) -> ClaimRow | None:
     raw = conn.fetch_one(
-        "SELECT owner_token, status, turn_json, counted_hour, counted_kind, expires_at "
+        "SELECT owner_token, status, turn_json, counted_hour, counted_kind, is_breakdown, expires_at "
         "FROM tutor_turn_claims WHERE user_id = ? AND stream_scope = ? AND client_turn_id = ?",
         (user_id, stream_scope, client_turn_id),
     )
@@ -84,19 +88,32 @@ def _upsert_claim(
     owner_token: str,
     counted_hour: str | None,
     counted_kind: CountedKind | None,
+    is_breakdown: bool,
     now_iso: str,
     expires_iso: str,
 ) -> None:
     conn.execute(
         "INSERT INTO tutor_turn_claims "
         "(user_id, stream_scope, client_turn_id, owner_token, status, turn_json, "
-        "counted_hour, counted_kind, claimed_at, expires_at, updated_at) "
-        "VALUES (?, ?, ?, ?, 'inflight', NULL, ?, ?, ?, ?, ?) "
+        "counted_hour, counted_kind, is_breakdown, claimed_at, expires_at, updated_at) "
+        "VALUES (?, ?, ?, ?, 'inflight', NULL, ?, ?, ?, ?, ?, ?) "
         "ON CONFLICT (user_id, stream_scope, client_turn_id) DO UPDATE SET "
         "owner_token = excluded.owner_token, status = 'inflight', turn_json = NULL, "
         "counted_hour = excluded.counted_hour, counted_kind = excluded.counted_kind, "
-        "claimed_at = excluded.claimed_at, expires_at = excluded.expires_at, updated_at = excluded.updated_at",
-        (user_id, stream_scope, client_turn_id, owner_token, counted_hour, counted_kind, now_iso, expires_iso, now_iso),
+        "is_breakdown = excluded.is_breakdown, claimed_at = excluded.claimed_at, "
+        "expires_at = excluded.expires_at, updated_at = excluded.updated_at",
+        (
+            user_id,
+            stream_scope,
+            client_turn_id,
+            owner_token,
+            counted_hour,
+            counted_kind,
+            1 if is_breakdown else 0,
+            now_iso,
+            expires_iso,
+            now_iso,
+        ),
     )
 
 
@@ -136,10 +153,17 @@ def acquire_turn_claim(
                     owner_token=owner,
                     counted_hour=existing.counted_hour,
                     counted_kind=existing.counted_kind,
+                    is_breakdown=existing.is_breakdown,
                     now_iso=now_iso,
                     expires_iso=expires_iso,
                 )
-                return AcquireOutcome(kind="claimed", asked=asked, owner_token=owner, reused_kind=existing.counted_kind)
+                return AcquireOutcome(
+                    kind="claimed",
+                    asked=asked,
+                    owner_token=owner,
+                    reused_kind=existing.counted_kind,
+                    reused_breakdown=existing.is_breakdown,
+                )
         plan = plan_for(asked)
         if not plan.admit:
             if existing is not None:
@@ -150,10 +174,12 @@ def acquire_turn_claim(
             return AcquireOutcome(kind="refused", asked=asked)
         counted_hour: str | None = None
         counted_kind: CountedKind | None = None
+        is_breakdown = False
         if plan.count_usage:
             counted_hour = usage_hour(now)
             counted_kind = "extra" if plan.extra else ("careful" if plan.careful else "normal")
-            asked = record_question(conn, user_id, now, careful=plan.careful, extra=plan.extra)
+            is_breakdown = plan.breakdown and not plan.extra
+            asked = record_question(conn, user_id, now, careful=plan.careful, extra=plan.extra, breakdown=is_breakdown)
         owner = uuid4().hex
         _upsert_claim(
             conn,
@@ -163,6 +189,7 @@ def acquire_turn_claim(
             owner_token=owner,
             counted_hour=counted_hour,
             counted_kind=counted_kind,
+            is_breakdown=is_breakdown,
             now_iso=now_iso,
             expires_iso=expires_iso,
         )
@@ -220,5 +247,7 @@ def release_turn_claim(
             (user_id, stream_scope, client_turn_id, owner_token),
         )
         if existing.counted_hour is not None and existing.counted_kind is not None:
-            refund_question(conn, user_id, existing.counted_hour, existing.counted_kind)
+            refund_question(
+                conn, user_id, existing.counted_hour, existing.counted_kind, breakdown=existing.is_breakdown
+            )
         return True

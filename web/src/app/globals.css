@@ -12,7 +12,7 @@
 :root {
   color-scheme: light;
 
-  /* Core unified organic ink/paper palette (exact hexes audited by widgets.visual.test.tsx) */
+  /* Core unified organic ink/paper palette (exact hexes audited by palette.contrast.test.ts) */
   --paper: #ffffff;
   --canvas: #f5f5f4;
   --pane: #f3f3f1;
@@ -37,16 +37,16 @@
   --raised: #ffffff;
   --frame: #ffffff;
   --bone: #f2f1ec;
-  --blue: #2558d8;
-  --blue-deep: #1c46b5;
-  --blue-wash: #f1f5fe;
+  --blue: #1f4d7b;
+  --blue-deep: #194068;
+  --blue-wash: #f2f5f9;
   --on-blue: #ffffff;
   --pink: #ed438b;
   --logo-blue: #8ab0ff;
   --logo-orange: #b080f6;
   --logo-pink: #e070b4;
-  --danger: #c8281d;
-  --positive: #047857;
+  --danger: #80262c;
+  --positive: #1e5942;
   --band: #10120f;
   --band-ink: #ffffff;
 
@@ -107,32 +107,32 @@
    * Semantic finance tokens (SPEC 6.1) for widgets, charts, flow rails and badges.
    * --fin-<role> fills bars, strokes and rings (>= 3:1 on paper and on its tint); --fin-<role>-ink is
    * the text shade of the role, >= 4.5:1 on paper and on --fin-<role>-bg (WCAG AA for small text).
-   * web/src/test/widgets.visual.test.tsx checks both ratios in both themes.
+   * web/src/components/scene/palette.contrast.test.ts checks both ratios in both themes.
    */
-  --fin-cash: #059669;
-  --fin-cash-bg: #ecfdf5;
-  --fin-cash-border: #6ee7b7;
-  --fin-cash-ink: #047857;
-  --fin-equity: #2563eb;
-  --fin-equity-bg: #eff6ff;
-  --fin-equity-border: #93c5fd;
-  --fin-equity-ink: #1d4ed8;
-  --fin-debt: #d97706;
-  --fin-debt-bg: #fffbeb;
-  --fin-debt-border: #fcd34d;
-  --fin-debt-ink: #b45309;
-  --fin-growth: #7c3aed;
-  --fin-growth-bg: #f5f3ff;
-  --fin-growth-border: #c4b5fd;
-  --fin-growth-ink: #6d28d9;
-  --fin-risk: #e11d48;
-  --fin-risk-bg: #fff1f2;
-  --fin-risk-border: #fda4af;
-  --fin-risk-ink: #be123c;
-  --fin-structure: #0d9488;
-  --fin-structure-bg: #f0fdfa;
-  --fin-structure-border: #5eead4;
-  --fin-structure-ink: #0f766e;
+  --fin-cash: #317c5f;
+  --fin-cash-bg: #f1f7f4;
+  --fin-cash-border: #49876e;
+  --fin-cash-ink: #1e5942;
+  --fin-equity: #1f4d7b;
+  --fin-equity-bg: #f2f6fa;
+  --fin-equity-border: #4d749c;
+  --fin-equity-ink: #194068;
+  --fin-debt: #9c671c;
+  --fin-debt-bg: #faf6ee;
+  --fin-debt-border: #a67124;
+  --fin-debt-ink: #73470b;
+  --fin-growth: #8159a0;
+  --fin-growth-bg: #f6f4fa;
+  --fin-growth-border: #8662a3;
+  --fin-growth-ink: #5b3b78;
+  --fin-risk: #963137;
+  --fin-risk-bg: #faf3f3;
+  --fin-risk-border: #b05156;
+  --fin-risk-ink: #80262c;
+  --fin-structure: #2c6b73;
+  --fin-structure-bg: #f1f7f8;
+  --fin-structure-border: #47828a;
+  --fin-structure-ink: #1f555c;
 
   /* macOS Tahoe / iOS 26 Liquid Glass optical tokens (light — warm-neutral aligned to --paper/--pane) */
   --glass-bg: linear-gradient(
@@ -272,18 +272,18 @@
   --glass-progress-fill-bg: linear-gradient(90deg, var(--blue) 0%, var(--fin-cash) 100%);
 
   /* Hybrid macOS Tahoe button tokens (light) */
-  --btn-primary-solid: #1c46b5;
+  --btn-primary-solid: #244a75;
   --btn-primary-bg: linear-gradient(
     180deg,
-    rgb(28 72 184 / 0.98) 0%,
-    rgb(24 64 166 / 0.99) 100%
+    rgb(40 80 124 / 0.98) 0%,
+    rgb(32 68 108 / 0.99) 100%
   );
   --btn-primary-bg-hover: linear-gradient(
     180deg,
-    rgb(36 94 222 / 0.97) 0%,
-    rgb(26 73 186 / 0.99) 100%
+    rgb(46 90 138 / 0.98) 0%,
+    rgb(36 74 118 / 0.99) 100%
   );
-  --btn-primary-border: rgb(23 64 166 / 0.55);
+  --btn-primary-border: rgb(32 68 108 / 0.55);
   --btn-primary-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.24),
     inset 0 -0.5px 0 rgb(15 40 112 / 0.22),
@@ -373,7 +373,7 @@
   --negative: var(--danger);
 }
 
-/* Dark theme core palette & semantic finance tokens (exact hexes audited by widgets.visual.test.tsx) */
+/* Dark theme core palette & semantic finance tokens (exact hexes audited by palette.contrast.test.ts) */
 html.dark,
 html[data-theme="dark"] {
   color-scheme: dark;
@@ -402,17 +402,16 @@ html[data-theme="dark"] {
   --raised: #1e211d;
   --frame: #131512;
   --bone: #191b18;
-  --blue: #7aaaff;
-  --blue-deep: #a4c6ff;
-  --btn-primary-solid: #1d4ed8;
-  --blue-wash: #141f33;
-  --on-blue: #0d1117;
+  --blue: #8eb8e3;
+  --blue-deep: #acccef;
+  --blue-wash: #162231;
+  --on-blue: #0b1623;
   --pink: #ed438b;
   --logo-blue: #8ab0ff;
   --logo-orange: #b080f6;
   --logo-pink: #e070b4;
-  --danger: #ff7b72;
-  --positive: #3dd68c;
+  --danger: #d27679;
+  --positive: #74c49f;
   --band: #0b0d12;
   --band-ink: #ffffff;
 
@@ -426,30 +425,30 @@ html[data-theme="dark"] {
   --fill-soft: color-mix(in srgb, var(--ink) 5%, transparent);
   --fill-soft-hover: color-mix(in srgb, var(--ink) 9%, transparent);
 
-  --fin-cash: #34d399;
-  --fin-cash-bg: #052e23;
-  --fin-cash-border: #065f46;
-  --fin-cash-ink: #34d399;
-  --fin-equity: #60a5fa;
-  --fin-equity-bg: #0f1f3d;
-  --fin-equity-border: #1d4ed8;
-  --fin-equity-ink: #60a5fa;
-  --fin-debt: #fbbf24;
-  --fin-debt-bg: #2c1d06;
-  --fin-debt-border: #92400e;
-  --fin-debt-ink: #fbbf24;
-  --fin-growth: #a78bfa;
-  --fin-growth-bg: #1e1136;
-  --fin-growth-border: #5b21b6;
-  --fin-growth-ink: #a78bfa;
-  --fin-risk: #fb7185;
-  --fin-risk-bg: #300a14;
-  --fin-risk-border: #9f1239;
-  --fin-risk-ink: #fb7185;
-  --fin-structure: #2dd4bf;
-  --fin-structure-bg: #062825;
-  --fin-structure-border: #115e59;
-  --fin-structure-ink: #2dd4bf;
+  --fin-cash: #74c49f;
+  --fin-cash-bg: #12261e;
+  --fin-cash-border: #5aa684;
+  --fin-cash-ink: #9ad9bc;
+  --fin-equity: #8eb8e3;
+  --fin-equity-bg: #142130;
+  --fin-equity-border: #6892bd;
+  --fin-equity-ink: #acccef;
+  --fin-debt: #e3ba68;
+  --fin-debt-bg: #261d0f;
+  --fin-debt-border: #b89046;
+  --fin-debt-ink: #f0d498;
+  --fin-growth: #977dc4;
+  --fin-growth-bg: #1f192b;
+  --fin-growth-border: #866db0;
+  --fin-growth-ink: #bba8df;
+  --fin-risk: #d27679;
+  --fin-risk-bg: #291517;
+  --fin-risk-border: #bd666a;
+  --fin-risk-ink: #eba3a6;
+  --fin-structure: #6eb1b8;
+  --fin-structure-bg: #122426;
+  --fin-structure-border: #589aa1;
+  --fin-structure-ink: #95cdd4;
 
   --shadow-frame: 0 0 0 1px var(--rule), 0 1px 2px rgba(0, 0, 0, 0.36),
     0 28px 56px -40px rgba(0, 0, 0, 0.62);
@@ -609,18 +608,18 @@ html[data-theme="dark"],
   --glass-progress-fill-bg: linear-gradient(90deg, var(--blue) 0%, var(--fin-cash) 100%);
 
   /* Hybrid macOS Tahoe button tokens (dark) */
-  --btn-primary-solid: #1d4ed8;
+  --btn-primary-solid: #254d7a;
   --btn-primary-bg: linear-gradient(
     180deg,
-    rgb(34 90 218 / 0.98) 0%,
-    rgb(29 78 196 / 0.99) 100%
+    rgb(40 82 128 / 0.98) 0%,
+    rgb(33 70 112 / 0.99) 100%
   );
   --btn-primary-bg-hover: linear-gradient(
     180deg,
-    rgb(36 92 216 / 0.96) 0%,
-    rgb(25 70 182 / 0.98) 100%
+    rgb(46 92 142 / 0.98) 0%,
+    rgb(38 78 122 / 0.99) 100%
   );
-  --btn-primary-border: rgb(122 170 255 / 0.40);
+  --btn-primary-border: rgb(142 184 227 / 0.45);
   --btn-primary-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.22),
     inset 0 -0.5px 0 rgb(10 24 72 / 0.36),

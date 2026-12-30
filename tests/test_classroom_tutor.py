@@ -475,3 +475,300 @@ def test_the_prompt_is_short_and_shows_what_good_and_bad_look_like() -> None:
     good, bad = examples.split("**Never like this:**")
     assert len(text.split()) < 1500
     assert 6 <= good.count("\n**") <= 9 and "**Or this:**" in bad
+
+
+# --- Adaptive breakdown routing, Layer 5 repair, context, labs, and adapter budgets ----------------------------------
+
+
+def test_breakdown_routing_precedence_table(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("DIVERSIFIED_ENABLE_BREAKDOWNS", raising=False)
+    # Row 4: explicit breakdown non-lost -> Flash 70 breakdown=True.
+    r4 = choose_route("breakdown", "", [])
+    assert (r4.call_site, r4.word_limit, r4.breakdown) == ("tutor", 70, True)
+
+    # Repeated breakdown clicks do not self-escalate (_signals("breakdown", "") == 0).
+    prior_bd = [
+        SavedTurn(
+            turn_id="cturn.b0",
+            session_id=FIRST,
+            step=1,
+            kind="breakdown",
+            question="Break this down",
+            answer={},
+            client_turn_id="b0",
+            created_at=datetime(2026, 12, 1, tzinfo=UTC),
+        )
+    ] * 3
+    r_repeat = choose_route("breakdown", "", prior_bd)
+    assert (r_repeat.call_site, r_repeat.word_limit, r_repeat.breakdown) == ("tutor", 70, True)
+
+    # Row 5: explicit breakdown when already lost_twice -> Kimi 130 breakdown=True.
+    r5 = choose_route("breakdown", "", _asked("SIMPLER", "I'm lost"))
+    assert (r5.call_site, r5.word_limit, r5.breakdown) == ("tutor_deep", 130, True)
+
+    # Row 6: automatic lost_twice on ask or simpler -> Kimi 130 breakdown=True.
+    r6_ask = choose_route("ask", "I still don't get it", [])
+    r6_sim = choose_route("simpler", "", _asked("SIMPLER"))
+    assert (r6_ask.call_site, r6_ask.word_limit, r6_ask.breakdown) == ("tutor_deep", 130, True)
+    assert (r6_sim.call_site, r6_sim.word_limit, r6_sim.breakdown) == ("tutor_deep", 130, True)
+
+    # Row 7: deeper never triggers breakdown.
+    r7 = choose_route("deeper", "", [])
+    assert (r7.call_site, r7.word_limit, r7.breakdown) == ("tutor_deep", 130, False)
+
+    # Row 3: allow_breakdown=False (Real-World Labs) suppresses both explicit and lost_twice breakdowns.
+    assert choose_route("breakdown", "", [], allow_breakdown=False).breakdown is False
+    r3_lost = choose_route("ask", "I still don't get it", [], allow_breakdown=False)
+    assert (r3_lost.call_site, r3_lost.word_limit, r3_lost.breakdown) == ("tutor_deep", 130, False)
+
+    # Row 2: upset=True unconditionally suppresses breakdown and stays Flash.
+    r2 = choose_route("breakdown", "I lost my job and can't pay rent", _asked("SIMPLER", "I'm lost"))
+    assert (r2.call_site, r2.upset, r2.breakdown) == ("tutor", True, False)
+
+    # Row 1: kill switch DIVERSIFIED_ENABLE_BREAKDOWNS=0 or false disables breakdowns globally.
+    for flag in ("0", "false"):
+        monkeypatch.setenv("DIVERSIFIED_ENABLE_BREAKDOWNS", flag)
+        assert choose_route("breakdown", "", []).breakdown is False
+        assert choose_route("ask", "I still don't get it", []).breakdown is False
+
+
+def test_labs_page_for_disables_breakdowns() -> None:
+    from labs.models import LabAskRequest
+    from labs.practice import Call, Decision, DecisionQuestion, Idea, Practice, ReportLine
+    from labs.talk import page_for
+
+    lesson = make_lesson(FIRST)
+    practice = Practice(
+        lab_id="lab.demo",
+        ticker="COST",
+        company="Costco",
+        year="the year to August 2026",
+        report_url="https://www.sec.gov/Archives/edgar/data/909832/demo.htm",
+        steps=lesson.steps,
+        decision=Decision(
+            title="Your call",
+            intro="Weigh the evidence.",
+            recap=lesson.steps[0].scene,
+            questions=[
+                DecisionQuestion(
+                    prompt="Which view?",
+                    calls=[Call(value="a", text="A", reply="A reply"), Call(value="b", text="B", reply="B reply")],
+                )
+            ],
+            ideas=[Idea(text="Idea 1", reply="R1"), Idea(text="Idea 2", reply="R2")],
+            away="Keep thinking.",
+        ),
+        can_do="Read a report.",
+        find_it=[ReportLine(says=f"Line {n}", means=f"Meaning {n}") for n in range(3)],
+    )
+    req = LabAskRequest(step=1, kind="breakdown", message="", client_turn_id="lab-bd-1", ticker="COST")
+    page = page_for(practice, "Demo Lab", req, [])
+    assert page.allow_breakdown is False
+
+
+def test_prerepair_breakdown_trims_prunes_and_fixes_bounds() -> None:
+    from classroom.breakdown_repair import prerepair_breakdown
+    from core.domain import scene_breakdown as sb
+
+    raw = sb.BreakdownScene(
+        title="  " + "A" * 75 + "  ",
+        controls=[
+            sb.BreakdownSlider(
+                id="rate",
+                label="  " + "L" * 60 + "  ",
+                min=50.0,
+                max=10.0,
+                step=-10.0,
+                start=27.0,
+                fmt=sb.BreakdownFmt.USD,
+            )
+        ],
+        values=[
+            sb.BreakdownValue(id="helper", formula=" rate * 2 "),
+            sb.BreakdownValue(id="used_val", formula=" helper + 10 "),
+            sb.BreakdownValue(id="unused_val", formula=" 999 "),
+        ],
+        view=sb.BreakdownBarsView(
+            fmt=sb.BreakdownFmt.USD,
+            items=[
+                sb.BreakdownBar(label="  First  ", value="used_val"),
+                sb.BreakdownBar(label="  Second  ", value="rate"),
+            ],
+        ),
+        say=[
+            sb.BreakdownSayRule(when="rate > 20", text="  Higher at {used_val|$}.  "),
+            sb.BreakdownSayRule(when="rate <= 20", text="  Lower at {used_val|$}.  "),
+        ],
+    )
+    repaired = prerepair_breakdown(raw)
+    assert len(repaired.title) == 60
+    ctrl = repaired.controls[0]
+    assert isinstance(ctrl, sb.BreakdownSlider)
+    assert (ctrl.min, ctrl.max, ctrl.step, ctrl.start) == (10.0, 50.0, 10.0, 30.0)
+    assert len(ctrl.label) == 48
+    assert [v.id for v in repaired.values] == ["helper", "used_val"]
+    assert repaired.say[-1].when is None
+
+    pick_raw = raw.model_copy(
+        update={
+            "controls": [
+                sb.BreakdownPick(
+                    id="mode",
+                    label="Mode",
+                    start="invalid",
+                    options=[
+                        sb.BreakdownPickOption(value="a", label="  Option A  "),
+                        sb.BreakdownPickOption(value="b", label="Option B"),
+                    ],
+                )
+            ]
+        }
+    )
+    pick_repaired = prerepair_breakdown(pick_raw)
+    assert isinstance(pick_repaired.controls[0], sb.BreakdownPick)
+    assert pick_repaired.controls[0].start == "a"
+
+
+def test_scrub_breakdown_claims_multilingual() -> None:
+    from classroom.breakdown_repair import scrub_breakdown_claims
+
+    en = scrub_breakdown_claims(
+        ["Move the slider to see the change. Profit is $18,000, as shown in the widget on the left."]
+    )
+    assert en == ["Profit is $18,000."]
+
+    hi = scrub_breakdown_claims(["बाईं तरफ़ के विजेट में देखें। आपका मुनाफ़ा $18,000 है।"])
+    assert len(hi) == 1 and "विजेट" not in hi[0] and "$18,000" in hi[0]
+
+    hinglish = scrub_breakdown_claims(["Slider ko hilao aur dekho. Bank ka loan $30,000 hai."])
+    assert hinglish == ["Bank ka loan $30,000 hai."]
+
+    es = scrub_breakdown_claims(
+        ["Mueve el control deslizante para verlo. Tu ganancia es $18,000, en el widget de la izquierda."]
+    )
+    assert len(es) == 1 and "widget" not in es[0].lower() and "$18,000" in es[0]
+
+
+def test_validate_and_repair_breakdown_retry_and_fallback() -> None:
+    from pydantic_ai import ModelRetry
+
+    from classroom.breakdown_repair import validate_and_repair_breakdown
+    from classroom.context import TurnFacts
+    from classroom.deps import ClassroomDeps
+    from classroom.progress import legal_settings
+    from core.domain import scene_breakdown as sb
+
+    step = make_lesson(FIRST).steps[0]
+    facts = TurnFacts(
+        step=step,
+        kind="breakdown",
+        message="Break this down",
+        settings=legal_settings(step.scene, {}),
+        picks=[],
+        route=choose_route("breakdown", "", []),
+        ideas=Ideas(met=[], ahead=[], asked_early=[]),
+        pictures=[],
+    )
+    deps = ClassroomDeps(instructions="sys", facts=facts, search=lambda _q: [])
+    bad = sb.BreakdownTutorOutput(
+        say=["Look at the breakdown widget on the left. You owe the bank $30,000."],
+        breakdown=sb.BreakdownScene(
+            title="Bad receipt",
+            controls=[
+                sb.BreakdownSlider(id="x", label="X", min=0, max=100, step=10, start=20, fmt=sb.BreakdownFmt.USD)
+            ],
+            values=[],
+            view=sb.BreakdownReceiptView(
+                heading="Bad",
+                fmt=sb.BreakdownUnsignedFmt.USD,
+                lines=[
+                    sb.BreakdownReceiptLine(label="Start", value="100", role="plus"),
+                    sb.BreakdownReceiptLine(label="Out", value="x", role="minus"),
+                    sb.BreakdownReceiptLine(label="Total", value="100", role="total"),  # wrong sum
+                ],
+            ),
+            say=[sb.BreakdownSayRule(when=None, text="Takeaway {x|$}.")],
+        ),
+        next_questions=[],
+        cited_chunk_ids=[],
+    )
+    with pytest.raises(ModelRetry, match="receipt_rounding"):
+        validate_and_repair_breakdown(bad, deps=deps, retry=0)
+
+    degraded = validate_and_repair_breakdown(bad, deps=deps, retry=1)
+    assert degraded.breakdown is None
+    assert deps.validated_breakdown is None
+    assert deps.breakdown_dropped_code == "receipt_rounding"
+    assert deps.breakdown_dropped_reason and "receipt_rounding" in deps.breakdown_dropped_reason
+    assert degraded.say == ["You owe the bank $30,000."]
+
+
+def test_build_turn_prompt_active_breakdown_and_history_strips_breakdown() -> None:
+    import json
+
+    from classroom.context import TurnFacts, build_history, build_turn_prompt
+    from classroom.models import TutorAnswer
+    from classroom.progress import legal_settings
+
+    step = make_lesson(FIRST).steps[0]
+    bd_scene = Scene.model_validate(
+        {
+            "title": "Clinic split",
+            "controls": [
+                {
+                    "type": "slider",
+                    "id": "x",
+                    "label": "Taken",
+                    "min": 0,
+                    "max": 100,
+                    "step": 10,
+                    "start": 20,
+                    "fmt": "$",
+                }
+            ],
+            "values": [{"id": "left", "formula": "100 - x"}],
+            "view": {"kind": "bars", "items": [{"label": "Taken", "value": "x"}, {"label": "Left", "value": "left"}]},
+            "say": [{"text": "Taken {x|$}, left **{left|$}**."}],
+        }
+    )
+    facts = TurnFacts(
+        step=step,
+        kind="ask",
+        message="What if x is 40?",
+        settings=legal_settings(step.scene, {}),
+        picks=[],
+        route=choose_route("ask", "What if x is 40?", []),
+        ideas=Ideas(met=[], ahead=[], asked_early=[]),
+        pictures=[],
+        active_breakdown=bd_scene,
+        breakdown_positions={"x": 40.0},
+    )
+    prompt = build_turn_prompt(facts)
+    assert "<active_breakdown>" in prompt and "Taken $40, left **$60**." in prompt
+
+    hist = build_history([("Break this down", TutorAnswer(say=["Here is a split."], breakdown=bd_scene))])
+    assistant_json = json.loads(hist[1].parts[0].content)  # type: ignore[union-attr]
+    assert "breakdown" not in assistant_json
+    assert assistant_json["say"] == ["Here is a split."]
+
+
+def test_breakdown_adapter_site_overrides_and_usage_limits() -> None:
+    from agent.adapters.runtime_helpers import effective_site_for_call, usage_limits_for_call
+    from agent.ports import ModelSiteConfig
+
+    flash = ModelSiteConfig(provider="lithos", model_id="DeepSeek-V4.1-Flash-ultra", max_tokens=700, timeout_s=15.0)
+    kimi = ModelSiteConfig(provider="lithos", model_id="Kimi-K3.1-Pro-ultra", max_tokens=2048, timeout_s=45.0)
+
+    bd_flash = effective_site_for_call(flash, "tutor", "breakdown_v1")
+    assert (bd_flash.max_tokens, bd_flash.timeout_s, bd_flash.reasoning_effort) == (2400, 18.0, "none")
+
+    bd_kimi = effective_site_for_call(kimi, "tutor_deep", "breakdown_v1")
+    assert (bd_kimi.max_tokens, bd_kimi.timeout_s, bd_kimi.reasoning_effort) == (4096, 40.0, "medium")
+
+    assert effective_site_for_call(flash, "tutor", "tutor_v4") == flash
+    bd_limits = usage_limits_for_call("tutor", "breakdown_v1")
+    assert (bd_limits.request_limit, bd_limits.tool_calls_limit) == (5, 2)
+    routine_limits = usage_limits_for_call("tutor", "tutor_v4")
+    assert (routine_limits.request_limit, routine_limits.tool_calls_limit) == (4, None)
+    deep_limits = usage_limits_for_call("tutor_deep", "tutor_v4")
+    assert (deep_limits.request_limit, deep_limits.tool_calls_limit) == (4, None)

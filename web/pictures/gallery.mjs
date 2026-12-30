@@ -30,7 +30,7 @@ export const show = (page, lesson, position) => page.evaluate(([drawn, at]) => w
 /** What is wrong with what is drawn now: the step, and a sentence. */
 export const faults = (page) => page.evaluate(() => window.look.faults());
 
-/** Which words are too faint in light or dark mode. */
+/** Which words or graphical marks (bars, lines) are too faint in light or dark mode. */
 export async function faintWords(page, mode) {
   await page.evaluate((next) => window.look.paint(next), mode);
   const screenshot = await page.screenshot({ type: "png", fullPage: true });

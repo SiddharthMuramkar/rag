@@ -211,10 +211,11 @@ class MasteryRepository:
         concept_id: ConceptId,
         source_id: str,
         summary: str,
+        passed: bool = True,
         recorded_at: datetime | None = None,
         connection: Connection | None = None,
     ) -> Mastery:
-        """Advance expanding review_stage after active recall (Lab defense / verified check); never grants solid."""
+        """Advance or reset review_stage after active recall; never grants or demotes solid."""
         return self._write_transition(
             user_id=user_id,
             concept_id=concept_id,
@@ -224,7 +225,7 @@ class MasteryRepository:
             attempt_id=None,
             item_id=None,
             compute_next=lambda fl, pc, ps, _pv, _pd, now: compute_active_recall_transition(
-                from_level=fl, prev_conf=pc, prev_stage=ps, now=now
+                from_level=fl, prev_conf=pc, prev_stage=ps, now=now, passed=passed
             ),
             recorded_at=recorded_at,
             connection=connection,

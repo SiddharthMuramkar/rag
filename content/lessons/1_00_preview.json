@@ -210,7 +210,45 @@
       },
       "goal": "You can explain why buying something isn't a loss, and who takes the hit when something goes wrong.",
       "notes": "The asset swap, and owners take losses first. Proper names introduced here: assets, liabilities, equity. Damodaran calls equity a 'plug variable': what is left after what is owed.",
-      "sources": []
+      "sources": [],
+      "formula": {
+        "id": "formula.accounting_identity",
+        "symbol": "A = L + E",
+        "plain_name": "Accounting identity",
+        "expression_display": "Assets = Liabilities + Equity",
+        "variables": [
+          {
+            "symbol": "Assets",
+            "meaning": "Everything the business owns or is owed.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "Liabilities",
+            "meaning": "Everything the business has promised to pay back.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "Equity",
+            "meaning": "The owners' share left after all debts are covered.",
+            "unit_hint": "$"
+          }
+        ],
+        "plain_intuition": "Everything a business owns was funded either by lenders or by its owners.",
+        "when_to_use": "Use this on every balance sheet to see how much of a firm's assets belong to owners after debts.",
+        "common_trap": "Spending cash for equipment swaps one asset for another and leaves total assets and equity unchanged.",
+        "introduced_abbreviations": [],
+        "confusable_with": [],
+        "concept_id": "concept.accounting_identity",
+        "calc_binding": {
+          "finance_module": "basics",
+          "finance_fn": "accounting_identity",
+          "canonical_expr": "liabilities + equity",
+          "display_fmt": "$b",
+          "step_sync": null
+        },
+        "default_ticker": "PG",
+        "reveal_mode": "inline"
+      }
     },
     {
       "step": 3,
@@ -317,26 +355,32 @@
   ],
   "test": [
     {
-      "prompt": "You put $40,000 into a bakery and borrow $10,000. The bakery has $50,000. How much of that is really yours?",
+      "step": 1,
+      "prompt": "In 2026, Procter & Gamble held $126.5 billion of assets and owed $72.2 billion. What does the remaining $54.3 billion represent?",
       "choices": [
         {
-          "text": "$30,000",
-          "reply": "That takes the loan off your savings. The loan came on top of them. Your own $40,000 is still there.",
+          "text": "Cash sitting in checking accounts",
+          "reply": "Cash is only one piece of assets, not the slice left after subtracting all debts.",
           "correct": false
         },
         {
-          "text": "$40,000",
-          "reply": "Right. The other $10,000 has to go back to whoever lent it, so it was never yours.",
+          "text": "Shareholders' equity",
+          "reply": "Right. What stays after subtracting everything a company owes belongs to its owners.",
           "correct": true
         },
         {
-          "text": "$50,000",
-          "reply": "It's all in the bakery's account, but $10,000 of it came with a promise to give it back.",
+          "text": "One year of product sales",
+          "reply": "Sales happen over a year and sit on the income statement, not as leftover ownership.",
           "correct": false
         }
       ],
-      "step": 1,
-      "his_own": false
+      "his_own": false,
+      "scenario": {
+        "company_name": "Procter & Gamble",
+        "ticker": "PG",
+        "dataset": "core8_10k",
+        "fiscal_period": "2026"
+      }
     },
     {
       "prompt": "A café pays $8,000 in cash for a coffee machine. What happens to the total it owns?",
@@ -361,26 +405,32 @@
       "his_own": false
     },
     {
-      "prompt": "A café has $60,000 of things and owes the bank $25,000. A fire destroys $15,000 of equipment, and there's no insurance. What's the owner's part now?",
+      "step": 2,
+      "prompt": "In 2026, Microsoft reported $133.7 billion in profit, spent $115.9 billion on data centers, and kept $67.0 billion in spare cash. Why did profit exceed spare cash?",
       "choices": [
         {
-          "text": "$20,000",
-          "reply": "Right. The café has $45,000 left and still owes $25,000. The whole loss came out of the owner's part.",
+          "text": "Equipment cash left faster than profit",
+          "reply": "Right. Buying data centers takes cash out today while accounting spreads that cost across future years.",
           "correct": true
         },
         {
-          "text": "$45,000",
-          "reply": "That's everything the café still has. $25,000 of it has to go back to the bank.",
+          "text": "Customers paid late on every annual software license",
+          "reply": "Timing of bills matters, yet here the main gap is $115.9 billion of capital equipment.",
           "correct": false
         },
         {
-          "text": "$35,000",
-          "reply": "That was the owner's part before the fire. The bank is still owed all $25,000, so the owner takes the loss.",
+          "text": "Microsoft forgot to subtract employee salaries",
+          "reply": "Salaries are already subtracted from profit before the $133.7 billion figure.",
           "correct": false
         }
       ],
-      "step": 2,
-      "his_own": false
+      "his_own": false,
+      "scenario": {
+        "company_name": "Microsoft",
+        "ticker": "MSFT",
+        "dataset": "core8_10k",
+        "fiscal_period": "2026"
+      }
     },
     {
       "prompt": "\"The shop has $5,000 of flowers in the fridge.\" Which of the three questions does that answer?",
@@ -405,26 +455,32 @@
       "his_own": false
     },
     {
-      "prompt": "Which of these tells you what a business owes?",
+      "step": 3,
+      "prompt": "In 2026, Costco kept only 3.9% of sales as operating profit, yet earned $11.7 billion. What makes this possible?",
       "choices": [
         {
-          "text": "Last week's wages, still unpaid",
-          "reply": "Right. The staff did the work and are waiting for their money. Until they're paid, it belongs to them.",
+          "text": "Charging luxury prices on private warehouse brands",
+          "reply": "Luxury pricing would produce a much wider share kept per sales dollar.",
+          "correct": false
+        },
+        {
+          "text": "Keeping almost no store inventory",
+          "reply": "Costco holds huge warehouse stock; it moves that stock out the door quickly.",
+          "correct": false
+        },
+        {
+          "text": "Massive warehouse sales volume",
+          "reply": "Right. Thin profit per dollar adds up to billions when a retailer moves over $300 billion of goods.",
           "correct": true
-        },
-        {
-          "text": "The van it uses for deliveries",
-          "reply": "The van is something it has. If it borrowed to buy the van, the loan would be what it owes.",
-          "correct": false
-        },
-        {
-          "text": "What it sold last month",
-          "reply": "That's about what it made. It says nothing about who's waiting to be paid.",
-          "correct": false
         }
       ],
-      "step": 3,
-      "his_own": false
+      "his_own": false,
+      "scenario": {
+        "company_name": "Costco",
+        "ticker": "COST",
+        "dataset": "core8_10k",
+        "fiscal_period": "2026"
+      }
     }
   ]
 }

@@ -96,7 +96,51 @@
       },
       "goal": "You can look at why a bank balance moved, and tell a healthy year from a borrowed one.",
       "notes": "Invented clinics, $ thousands. A: 60 + 90 - 30 - 20 = 100. B: 60 - 50 - 10 + 100 = 100. Without the loan, B would end the year with exactly nothing. Full names: cash flows from operations, from investing, from financing. He points out that on this page a plus always means cash in and a minus cash out, and that it looks at the business through its owners' eyes, because it starts from net income. Interest on loans counts in operations, not financing. Borrowing isn't bad in itself: young companies need outside money to grow. It's a warning when running the business keeps using up cash and nothing is about to change.",
-      "sources": []
+      "sources": [],
+      "formula": {
+        "id": "formula.cash_flow_identity",
+        "symbol": "ΔCash",
+        "plain_name": "Cash flow identity",
+        "expression_display": "Change in Cash = CFO + CFI + CFF",
+        "variables": [
+          {
+            "symbol": "CFO",
+            "meaning": "Cash flow from day-to-day operations.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "CFI",
+            "meaning": "Cash flow from buying or selling long-term assets.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "CFF",
+            "meaning": "Cash flow from lenders and shareholders.",
+            "unit_hint": "$"
+          }
+        ],
+        "plain_intuition": "Every change in the bank account comes from running, investing, or financing the business.",
+        "when_to_use": "Use this to see whether a rising cash balance came from customers, asset sales, or borrowing.",
+        "common_trap": "Negative CFI is often healthy reinvestment in equipment, while positive CFI can signal selling off assets.",
+        "introduced_abbreviations": [
+          "CFO",
+          "CFI",
+          "CFF"
+        ],
+        "confusable_with": [
+          "formula.free_cash_flow"
+        ],
+        "concept_id": "concept.cash_flow_statement",
+        "calc_binding": {
+          "finance_module": "basics",
+          "finance_fn": "cash_flow_identity",
+          "canonical_expr": "cfo + cfi + cff",
+          "display_fmt": "$b",
+          "step_sync": null
+        },
+        "default_ticker": "MSFT",
+        "reveal_mode": "collapsed_until_answered"
+      }
     },
     {
       "step": 2,
@@ -235,7 +279,53 @@
       },
       "goal": "You can explain how a growing, profitable business runs out of cash, and spot it coming.",
       "notes": "Your clinic's grown-up year: sales 600,000, profit after tax 120,000 (20% of sales). Assumed here: cash equal to 40% of any extra sales gets stuck, because insurers pay about five months late. Cash = 120,000 x (1 + growth) - 240,000 x growth, which is zero when the clinic doubles. At 150% growth: profit 300,000, cash -60,000. His version: non-cash working capital = what customers owe plus stock on the shelf, less what you owe suppliers. When it goes up, cash goes down. He calls it the residue of accrual accounting. Paying suppliers later has the opposite effect: it saves cash for now. How much gets stuck depends on the trade.",
-      "sources": []
+      "sources": [],
+      "formula": {
+        "id": "formula.non_cash_working_capital",
+        "symbol": "NCWC",
+        "plain_name": "Non-cash working capital",
+        "expression_display": "NCWC = (Current Assets − Cash & Short-Term Inv.) − (Current Liabilities − Short-Term Debt − Current Leases)",
+        "variables": [
+          {
+            "symbol": "NCWC",
+            "meaning": "Net cash tied up in short-term operating items.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "AR",
+            "meaning": "Unpaid customer bills waiting to be collected.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "AP",
+            "meaning": "Unpaid supplier bills the company has not settled yet.",
+            "unit_hint": "$"
+          }
+        ],
+        "plain_intuition": "Net cash currently stuck in inventory and unpaid bills after stripping out bank cash and debt.",
+        "when_to_use": "Use NCWC to measure whether growth consumes operating cash or gets funded by suppliers.",
+        "common_trap": "Leaving cash inside current assets or short-term debt inside liabilities mixes financing with operations.",
+        "introduced_abbreviations": [
+          "NCWC",
+          "AR",
+          "AP"
+        ],
+        "confusable_with": [],
+        "concept_id": "concept.working_capital",
+        "calc_binding": {
+          "finance_module": "basics",
+          "finance_fn": "non_cash_working_capital",
+          "canonical_expr": "(current_assets - cash_and_st_inv) - (current_liabilities - st_debt - current_leases)",
+          "display_fmt": "$",
+          "step_sync": {
+            "expr": "stuck",
+            "fmt": "$",
+            "label": "Right now"
+          }
+        },
+        "default_ticker": "PG",
+        "reveal_mode": "inline"
+      }
     },
     {
       "step": 3,
@@ -355,7 +445,56 @@
       },
       "goal": "You can start from profit and work out what an owner could safely take home.",
       "notes": "An invented clinic with the numbers of your own grown-up year: profit after tax 120,000. At the start of the slider it puts 30,000 back in (40,000 of equipment, less 20,000 of wear, plus 10,000 of unpaid bills) and 90,000 is free. He calls this a potential dividend: what a company could pay out, whether or not it does. Full name: free cash flow to equity. Loans matter too: new borrowing adds to it and paying loans back takes away; this clinic does neither. For a company, 'new equipment' also means buying other businesses for cash, less anything it sells. His test of growth: a growing company should spend much more on equipment than wears out.",
-      "sources": []
+      "sources": [],
+      "formula": {
+        "id": "formula.free_cash_flow",
+        "symbol": "FCF",
+        "plain_name": "Free cash flow",
+        "expression_display": "FCF = OCF − CapEx",
+        "variables": [
+          {
+            "symbol": "FCF",
+            "meaning": "Cash left over after funding capital equipment.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "OCF",
+            "meaning": "Cash generated by core day-to-day operations.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "CapEx",
+            "meaning": "Cash spent on long-term equipment, stores, or data centers.",
+            "unit_hint": "$"
+          }
+        ],
+        "plain_intuition": "Cash left after paying for the equipment and buildings needed to keep running and growing.",
+        "when_to_use": "Use FCF to judge how much cash a company can safely return to investors or use to pay down debt.",
+        "common_trap": "Stopping at OCF ignores massive capital spending that leaves far less real cash available.",
+        "introduced_abbreviations": [
+          "FCF",
+          "OCF",
+          "CapEx"
+        ],
+        "confusable_with": [
+          "formula.sbc_adjusted_fcf",
+          "formula.cash_flow_identity"
+        ],
+        "concept_id": "concept.capex_and_reinvestment",
+        "calc_binding": {
+          "finance_module": "basics",
+          "finance_fn": "free_cash_flow",
+          "canonical_expr": "ocf - capex",
+          "display_fmt": "$",
+          "step_sync": {
+            "expr": "free",
+            "fmt": "$",
+            "label": "Right now"
+          }
+        },
+        "default_ticker": "MSFT",
+        "reveal_mode": "inline"
+      }
     }
   ],
   "test": [
@@ -382,48 +521,60 @@
       "his_own": true
     },
     {
-      "prompt": "A café sells its old oven for $2,000. Where does that money go on its cash flow statement?",
+      "step": 1,
+      "prompt": "In 2026, Microsoft spent $115.9 billion in CapEx on cloud data centers, leaving CFI deeply negative. What does negative CFI signal here?",
       "choices": [
         {
-          "text": "With things that last, as cash coming in",
-          "reply": "Right. Buying an oven is money out in that part of the page. Selling one is money in, in the same part.",
+          "text": "Heavy reinvestment in earning assets",
+          "reply": "Right. Buying servers and data centers creates cash outflows in CFI to support future growth.",
           "correct": true
         },
         {
-          "text": "With running the café, because it's a sale",
-          "reply": "It's a sale, but the café sells coffee. Selling the oven doesn't tell you how good the coffee business is.",
+          "text": "Microsoft is quickly running out of cloud customer demand",
+          "reply": "Strong demand for cloud capacity is what drives large capital spending.",
           "correct": false
         },
         {
-          "text": "With lenders and owners, because it's extra",
-          "reply": "Nobody lent it and no owner put it in. The café swapped a thing it had for cash.",
+          "text": "Operating cash flow must also be negative",
+          "reply": "Microsoft generated $182.9 billion in OCF while investing heavily in CFI.",
           "correct": false
         }
       ],
-      "step": 1,
-      "his_own": false
+      "his_own": false,
+      "scenario": {
+        "company_name": "Microsoft",
+        "ticker": "MSFT",
+        "dataset": "core8_10k",
+        "fiscal_period": "2026"
+      }
     },
     {
-      "prompt": "Your shop's shelves are fuller than a year ago, and you now pay your suppliers later. What does each one do to your cash?",
+      "step": 2,
+      "prompt": "In 2026, Procter & Gamble ran at negative $10.9 billion in NCWC, while Nvidia held $32.3 billion in positive NCWC. What does that contrast show?",
       "choices": [
         {
-          "text": "Both use it up, because both mean more to pay for.",
-          "reply": "Fuller shelves do. Paying suppliers later works the other way: the money stays in your bank until the bill is due.",
+          "text": "Procter & Gamble lacks enough bank cash to pay bills",
+          "reply": "Negative NCWC means customers pay quickly while suppliers wait, which frees cash.",
           "correct": false
         },
         {
-          "text": "Fuller shelves add to it. Paying later uses it up.",
-          "reply": "Full shelves feel like wealth. But you had to pay for what's on them, and it's cash again only when somebody buys it.",
+          "text": "Nvidia holds zero cash in the bank",
+          "reply": "NCWC excludes bank cash and measures only money stuck in operating bills and inventory.",
           "correct": false
         },
         {
-          "text": "Fuller shelves use it up. Paying later saves it for now.",
-          "reply": "Right. Everything on the shelf is cash you've already spent. Every bill you haven't paid yet is cash you still have.",
+          "text": "Suppliers fund shelves; Nvidia funds growth",
+          "reply": "Right. Negative NCWC frees cash for operations, whereas positive NCWC ties cash up as sales grow.",
           "correct": true
         }
       ],
-      "step": 2,
-      "his_own": true
+      "his_own": false,
+      "scenario": {
+        "company_name": "Procter & Gamble",
+        "ticker": "PG",
+        "dataset": "core8_10k",
+        "fiscal_period": "2026"
+      }
     },
     {
       "prompt": "A builder doubled its work last year and ran short of cash. This year it stopped growing, and cash is pouring in. What's the likeliest reason?",
@@ -448,26 +599,32 @@
       "his_own": false
     },
     {
-      "prompt": "A bus firm's buses wear out by about $2 million a year. For five years it has spent $1 million a year on new ones. What would you expect to find?",
+      "step": 3,
+      "prompt": "In 2026, Microsoft generated $182.9 billion in OCF and spent $115.9 billion in CapEx. Why is its $67.0 billion FCF the sharper measure for investors?",
       "choices": [
         {
-          "text": "Old buses, and a big bill on the way",
-          "reply": "Right. It used up $10 million of buses and bought $5 million. The owners may have enjoyed some good years, and the missing half is still to be paid.",
+          "text": "Cash truly free after funding infrastructure",
+          "reply": "Right. Subtracting CapEx from OCF reveals what remains after keeping capacity growing.",
           "correct": true
         },
         {
-          "text": "A growing firm, since it buys buses every year",
-          "reply": "It does keep buying. But it uses up twice as much as it buys, so each year there's less bus left.",
+          "text": "It ignores every corporate tax bill paid during the year",
+          "reply": "Taxes are already paid inside OCF before subtracting CapEx.",
           "correct": false
         },
         {
-          "text": "The same firm as before, since it replaces buses",
-          "reply": "It replaces half of what wears out. To stand still, it would have to spend about $2 million a year.",
+          "text": "It adds new bank loans on top of customer cash",
+          "reply": "Borrowing sits in CFF and is excluded from free cash flow.",
           "correct": false
         }
       ],
-      "step": 3,
-      "his_own": false
+      "his_own": false,
+      "scenario": {
+        "company_name": "Microsoft",
+        "ticker": "MSFT",
+        "dataset": "core8_10k",
+        "fiscal_period": "2026"
+      }
     }
   ]
 }

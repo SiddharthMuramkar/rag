@@ -328,7 +328,10 @@
       },
       "goal": "You can explain why a strong company can show a small owners' part.",
       "notes": "Coca-Cola, end of 2019 ($ billions): the owners' part is 19.0. Shares it bought back and still holds ('treasury stock') cost 52.2, so without them it would be 71.2, all else the same (our sum). What went in: 18.9 from owners and 65.9 of profit left in, less 13.5 of other losses that never go through profit, such as currency swings. The other stops of the slider are a what-if. He says buybacks push book equity down, which matters when you measure returns. A company can hold the shares and sell them again later, or cancel them; Coca-Cola holds them. Buybacks aren't free money: the cash, or the borrowing, came from somewhere.",
-      "sources": []
+      "sources": [],
+      "formula_refs": [
+        "formula.equity_rollforward"
+      ]
     }
   ],
   "test": [
@@ -355,26 +358,32 @@
       "his_own": false
     },
     {
-      "prompt": "A phone company lets people take a phone home and pay for it over two years. Which line on its balance sheet should be big?",
+      "step": 1,
+      "prompt": "In 2026, Microsoft showed $138.3 billion of goodwill and $442.4 billion of book equity. Why can Microsoft's stock market value sit far higher?",
       "choices": [
         {
-          "text": "Phones waiting to be sold",
-          "reply": "Phones that go out quickly don't sit on the shelf for long. What stays around for two years is the money still to be paid.",
-          "correct": false
-        },
-        {
-          "text": "Money its customers still owe it",
-          "reply": "Right. Each phone that goes out turns into two years of payments still to come. That's something the company has, like Toyota's car loans.",
+          "text": "Markets price future cash and internal brands",
+          "reply": "Right. Balance sheets record past investments and deals, while market value reflects future earning power.",
           "correct": true
         },
         {
-          "text": "Money it owes its customers",
-          "reply": "It's the other way around. The customers have their phones, and they owe the company.",
+          "text": "Book equity leaves out every dollar of bank cash",
+          "reply": "Cash is already included inside total assets and therefore inside book equity.",
+          "correct": false
+        },
+        {
+          "text": "Accountants double-subtract goodwill from equity",
+          "reply": "Goodwill is included as an asset, not subtracted twice from equity.",
           "correct": false
         }
       ],
-      "step": 1,
-      "his_own": false
+      "his_own": false,
+      "scenario": {
+        "company_name": "Microsoft",
+        "ticker": "MSFT",
+        "dataset": "core8_10k",
+        "fiscal_period": "2026"
+      }
     },
     {
       "prompt": "Which of these would you find on a chocolate maker's balance sheet?",
@@ -399,48 +408,60 @@
       "his_own": false
     },
     {
-      "prompt": "The truck maker Navistar's balance sheet put the owners' part almost $4 billion below zero. Which of these could pull it down like that?",
+      "step": 2,
+      "prompt": "In 2019, Coca-Cola earned $10.1 billion in EBIT on one of the world's strongest brands, yet little of that home-grown brand showed up on its balance sheet. Why?",
       "choices": [
         {
-          "text": "Borrowing billions to build new factories",
-          "reply": "A loan brings in cash and adds the same amount to what's owed. The owners' part doesn't move, as with your clinic's loan.",
-          "correct": false
-        },
-        {
-          "text": "Years of losses and big payouts to owners",
-          "reply": "Right. Both take money out of the owners' part. To find out which one it was, you'd look at its profits over the years.",
+          "text": "Only bought brands enter the balance sheet",
+          "reply": "Right. Spending on ads over decades is expensed each year rather than listed as a balance sheet asset.",
           "correct": true
         },
         {
-          "text": "Selling fewer trucks than its rivals",
-          "reply": "That might mean a weaker profit. But selling less than someone else isn't a loss, so it wouldn't pull the owners' part below zero.",
+          "text": "Coca-Cola gave away its global brand trademark years ago",
+          "reply": "Coca-Cola owns its brand; accounting rules keep internal brand value off the balance sheet.",
+          "correct": false
+        },
+        {
+          "text": "Profitable firms are barred from listing intangible assets",
+          "reply": "Acquired brands and patents do appear on balance sheets; only home-grown ones stay off.",
           "correct": false
         }
       ],
-      "step": 3,
-      "his_own": true
+      "his_own": false,
+      "scenario": {
+        "company_name": "The Coca-Cola Company",
+        "ticker": "KO",
+        "dataset": "damodaran_statements",
+        "fiscal_period": "2019"
+      }
     },
     {
-      "prompt": "The owners' part of a company is $9 billion. It earns $2 billion, keeps all of it, and spends $4 billion on its own shares. What's the owners' part now?",
+      "step": 3,
+      "prompt": "In 2025, Exxon Mobil spent $20.3 billion buying back its own shares and paid $17.2 billion in dividends. How do buybacks affect book equity?",
       "choices": [
         {
-          "text": "$7 billion",
-          "reply": "Right. Nine, plus two of profit, less four that left with the owners who sold. A good year, and a smaller number.",
+          "text": "They shrink book equity by cash spent",
+          "reply": "Right. Repurchasing shares sends cash back to owners and directly lowers book equity.",
           "correct": true
         },
         {
-          "text": "$15 billion",
-          "reply": "That counts the shares as something new to own. They're slices of the company itself, and $4 billion of cash left to pay for them.",
+          "text": "They raise book equity by the exact same dollar amount",
+          "reply": "Issuing new shares raises book equity; buying them back does the reverse.",
           "correct": false
         },
         {
-          "text": "$11 billion",
-          "reply": "That adds the profit. The $4 billion went to owners who sold their shares, so it has to come off.",
+          "text": "They leave book equity completely untouched",
+          "reply": "Cash leaves the assets side and book equity drops by the exact same dollar amount.",
           "correct": false
         }
       ],
-      "step": 3,
-      "his_own": false
+      "his_own": false,
+      "scenario": {
+        "company_name": "Exxon Mobil",
+        "ticker": "XOM",
+        "dataset": "core8_10k",
+        "fiscal_period": "2025"
+      }
     }
   ]
 }

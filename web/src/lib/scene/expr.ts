@@ -6,11 +6,14 @@ import { FUNCTIONS } from "./functions";
 
 export type Value = number | string | number[];
 export type Scope = Readonly<Record<string, Value>>;
+type Budget = { ops: number };
 /** A formula that has been read: hand it named values and it gives the answer. */
-type Sum = (scope: Scope) => Value;
+type Sum = (scope: Scope, budget: Budget) => Value;
 type Token = [kind: "num", val: number] | [kind: "str" | "name" | "op", val: string];
 
 const MAX_EACH_ITEMS = 400;
+export const MAX_PARSE_DEPTH = 32;
+export const MAX_EACH_TOTAL_OPS = 8000;
 
 export class FormulaError extends Error {}
 
@@ -45,12 +48,25 @@ const COMPARE: Record<string, (a: number, b: number) => boolean> = {
   "<=": (a, b) => a <= b, ">=": (a, b) => a >= b, "==": (a, b) => a === b, "!=": (a, b) => a !== b, "<": (a, b) => a < b, ">": (a, b) => a > b,
 };
 
-const signed = (sign: string, a: Sum, b: Sum): Sum => { const work = SIGNS[sign]; return (s) => finite(work(num(a(s)), num(b(s)))); };
+const signed = (sign: string, a: Sum, b: Sum): Sum => {
+  const work = SIGNS[sign];
+  return (s, budget) => finite(work(num(a(s, budget)), num(b(s, budget))));
+};
 
 /** Reads a formula from the loosest signs, `or`, down to the tightest, `^`. */
 function read(src: string): Sum {
   const toks = tokens(src);
   let i = 0;
+  let depth = 0;
+  const nested = <T,>(work: () => T): T => {
+    depth += 1;
+    if (depth > MAX_PARSE_DEPTH) throw new FormulaError(`Formula nesting exceeds ${MAX_PARSE_DEPTH} levels`);
+    try {
+      return work();
+    } finally {
+      depth -= 1;
+    }
+  };
   const take = (op: string): boolean => {
     const hit = toks[i]?.[0] === "op" && toks[i][1] === op;
     if (hit) i += 1;
@@ -77,56 +93,102 @@ function read(src: string): Sum {
   const atom = (): Sum => {
     const [kind, val] = toks[i] ?? fail(src);
     i += 1;
-    if (kind === "name") return take("(") ? call(val, String(toks[i]?.[1]), list(")")) : (s) => (Object.hasOwn(s, val) ? s[val] : fail(val));
+    if (kind === "name") {
+      if (!take("(")) return (s) => (Object.hasOwn(s, val) ? s[val] : fail(val));
+      const slot = String(toks[i]?.[1] ?? "");
+      const slotIsName = toks[i]?.[0] === "name" && toks[i + 1]?.[0] === "op" && toks[i + 1][1] === ",";
+      return nested(() => call(val, slot, slotIsName, list(")")));
+    }
     if (kind !== "op") return () => val;
-    if (val === "[") { const items = list("]"); return (s) => items.map((item) => num(item(s))); }
+    if (val === "[") {
+      return nested(() => {
+        const items = list("]");
+        return (s, budget) => items.map((item) => num(item(s, budget)));
+      });
+    }
     if (val !== "(") fail(src);
-    const inner = either();
-    expect(")");
-    return inner;
+    return nested(() => {
+      const inner = either();
+      expect(")");
+      return inner;
+    });
   };
-  const power = (): Sum => { const base = atom(); return take("^") ? signed("^", base, unary()) : base; };
-  const unary = (): Sum => { if (!take("-")) return power(); const a = unary(); return (s) => -num(a(s)); };
+  const power = (): Sum => { const base = atom(); return take("^") ? signed("^", base, nested(unary)) : base; };
+  const unary = (): Sum => {
+    if (!take("-")) return power();
+    const a = nested(unary);
+    return (s, budget) => -num(a(s, budget));
+  };
   const add = chain(chain(unary, ["*", "/"], signed), ["+", "-"], signed);
   const compare = (): Sum => {
     const a = add();
     const sign = Object.keys(COMPARE).find(take);
     if (!sign) return a;
     const b = add();
-    return (s) => {
-      const [x, y] = [a(s), b(s)];
+    return (s, budget) => {
+      const [x, y] = [a(s, budget), b(s, budget)];
       return Number(typeof x === "string" || typeof y === "string" ? (sign === "==") === (x === y) : COMPARE[sign](num(x), num(y)));
     };
   };
-  const negated = (): Sum => { if (!take("not")) return compare(); const a = negated(); return (s) => (num(a(s)) ? 0 : 1); };
-  const both = chain(negated, ["and"], (_, a, b) => (s) => (num(a(s)) && num(b(s)) ? 1 : 0));
-  const either = chain(both, ["or"], (_, a, b) => (s) => (num(a(s)) || num(b(s)) ? 1 : 0));
+  const negated = (): Sum => {
+    if (!take("not")) return compare();
+    const a = nested(negated);
+    return (s, budget) => (num(a(s, budget)) ? 0 : 1);
+  };
+  const both = chain(negated, ["and"], (_, a, b) => (s, budget) => (num(a(s, budget)) && num(b(s, budget)) ? 1 : 0));
+  const either = chain(both, ["or"], (_, a, b) => (s, budget) => (num(a(s, budget)) || num(b(s, budget)) ? 1 : 0));
   const whole = either();
   if (i < toks.length) fail(src);
   return whole;
 }
 
 /** `slot` is the first word between the brackets: the name that `each` counts with. */
-function call(name: string, slot: string, args: Sum[]): Sum {
+function call(name: string, slot: string, slotIsName: boolean, args: Sum[]): Sum {
   const [first, second, third] = args;
-  if (name === "if") return (s) => (num(first(s)) ? second(s) : third(s));
-  if (name === "pick") return (s) => {
-    const key = first(s);
-    const k = args.findIndex((a, at) => at % 2 === 1 && at < args.length - 1 && a(s) === key);
-    return k > 0 ? args[k + 1](s) : args.length % 2 ? fail(name) : args[args.length - 1](s);
-  };
-  if (name === "each") return (s) => {
-    const [lo, hi] = [Math.trunc(num(second(s))), Math.trunc(num(third(s)))];
-    if (hi - lo >= MAX_EACH_ITEMS) fail(name);
-    const here = { ...s, [slot]: lo };
-    const out: number[] = [];
-    for (let k = lo; k <= hi; k += 1) { here[slot] = k; out.push(num(args[3](here))); }
-    return out;
-  };
-  const fn = Object.hasOwn(FUNCTIONS, name) ? (FUNCTIONS as unknown as Record<string, (...values: Value[]) => Value>)[name] : fail(name);
-  return (s) => {
-    const out = fn(...args.map((a) => a(s)));
-    return typeof out === "number" ? finite(out) : out;
+  if (name === "if") {
+    return (s, budget) => {
+      if (args.length !== 3) fail(name);
+      return num(first(s, budget)) ? second(s, budget) : third(s, budget);
+    };
+  }
+  if (name === "pick") {
+    return (s, budget) => {
+      if (!args.length) fail(name);
+      const key = first(s, budget);
+      const k = args.findIndex((a, at) => at % 2 === 1 && at < args.length - 1 && a(s, budget) === key);
+      return k > 0 ? args[k + 1](s, budget) : args.length % 2 ? fail(name) : args[args.length - 1](s, budget);
+    };
+  }
+  if (name === "each") {
+    return (s, budget) => {
+      if (args.length !== 4 || !slotIsName) fail(name);
+      const [lo, hi] = [Math.trunc(num(second(s, budget))), Math.trunc(num(third(s, budget)))];
+      if (hi - lo >= MAX_EACH_ITEMS) fail(name);
+      const here: Record<string, Value> = { ...s, [slot]: lo };
+      const out: number[] = [];
+      for (let k = lo; k <= hi; k += 1) {
+        budget.ops += 1;
+        if (budget.ops > MAX_EACH_TOTAL_OPS) {
+          throw new FormulaError(`each() exceeded ${MAX_EACH_TOTAL_OPS} total iterations`);
+        }
+        here[slot] = k;
+        out.push(num(args[3](here, budget)));
+      }
+      return out;
+    };
+  }
+  const fn = Object.hasOwn(FUNCTIONS, name)
+    ? (FUNCTIONS as unknown as Record<string, (...values: Value[]) => Value>)[name]
+    : null;
+  return (s, budget) => {
+    if (!fn) throw new FormulaError(`Unknown function "${name}"`);
+    try {
+      const out = fn(...args.map((a) => a(s, budget)));
+      return typeof out === "number" ? finite(out) : out;
+    } catch (err) {
+      if (err instanceof FormulaError) throw err;
+      throw new FormulaError(`Bad arguments for ${name}()`);
+    }
   };
 }
 
@@ -136,5 +198,5 @@ const known = new Map<string, Sum>();
 export function evaluateFormula(src: string, scope: Scope): Value {
   let sum = known.get(src);
   if (!sum) known.set(src, (sum = read(src)));
-  return sum(scope);
+  return sum(scope, { ops: 0 });
 }

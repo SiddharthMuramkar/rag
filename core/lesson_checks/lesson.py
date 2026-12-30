@@ -11,9 +11,11 @@ from pydantic import ValidationError
 
 from core.domain.steps import LessonStep, StepLesson
 from core.lesson_checks.facts import CourseFacts
+from core.lesson_checks.formulas import check_lesson_formulas, check_step_progressive_wording
 from core.lesson_checks.parts import words_in
 from core.lesson_checks.picture import check_picture
 from core.lesson_checks.question import check_question, right_place
+from core.lesson_checks.real_scenarios import check_real_scenarios
 from core.lesson_checks.report import Notes, Report
 from core.lesson_checks.strict_json import read_json
 from core.lesson_checks.wording import (
@@ -27,6 +29,7 @@ from core.lesson_checks.wording import (
     sentences,
     words,
 )
+from core.lessons import DEFAULT_LESSONS_DIR
 
 MOST_OPENING_WORDS = 76  # writers aim for 75; one over is let through
 MOST_SIMPLER_WORDS = 60
@@ -72,19 +75,20 @@ def check_file(path: Path, facts: CourseFacts) -> CheckedLesson:
         data = read_json(path)
     except ValueError as error:
         return CheckedLesson(path.stem, None, Report(errors=[f"not valid JSON: {error}"]))
-    return check_data(path.stem, data, facts)
+    is_published = path.resolve().parent == DEFAULT_LESSONS_DIR.resolve()
+    return check_data(path.stem, data, facts, require_pilot_coverage=is_published)
 
 
-def check_data(slug: str, data: object, facts: CourseFacts) -> CheckedLesson:
+def check_data(slug: str, data: object, facts: CourseFacts, *, require_pilot_coverage: bool = False) -> CheckedLesson:
     """Check a lesson that has been read but not trusted yet. `slug` is its file name without .json."""
     try:
         lesson = StepLesson.model_validate(data)
     except ValidationError as error:
         return CheckedLesson(slug, None, Report(errors=_what_doesnt_fit(error)))
-    return CheckedLesson(slug, lesson, check_lesson(slug, lesson, facts))
+    return CheckedLesson(slug, lesson, check_lesson(slug, lesson, facts, require_pilot_coverage=require_pilot_coverage))
 
 
-def check_lesson(slug: str, lesson: StepLesson, facts: CourseFacts) -> Report:
+def check_lesson(slug: str, lesson: StepLesson, facts: CourseFacts, *, require_pilot_coverage: bool = False) -> Report:
     """Every rule that needs only this lesson."""
     report = Report()
     if lesson.session_id != f"session.{slug}":
@@ -94,12 +98,18 @@ def check_lesson(slug: str, lesson: StepLesson, facts: CourseFacts) -> Report:
     kinds = {step.scene.view.kind for step in lesson.steps}
     if len(kinds) == 1:
         report.warnings.append(f"all three pictures are '{kinds.pop()}'")
+    prior = facts.prior_abbreviations.get(slug, frozenset())
+    earned = set(prior)
     for step in lesson.steps:
-        check_step(step, report.about(f"step {step.step}"), facts)
+        check_step(step, report.about(f"step {step.step}"), facts, prior_abbreviations=frozenset(earned))
+        if step.formula is not None:
+            earned.update(step.formula.introduced_abbreviations)
+    check_lesson_formulas(lesson, report, prior_abbreviations=prior, require_pilot_coverage=require_pilot_coverage)
     prompts = [key_words(step.question.prompt) for step in lesson.steps]
     if any(overlap(a, b) > 0.6 for a, b in combinations(prompts, 2)):
         report.warnings.append("two step questions are nearly the same")
-    _check_test(lesson, report)
+    _check_test(lesson, report, allowed_abbreviations=frozenset(earned))
+    check_real_scenarios(lesson, report, require_pilot_coverage=require_pilot_coverage)
     _check_places(lesson, report)
     return report
 
@@ -117,7 +127,9 @@ def _what_doesnt_fit(error: ValidationError) -> list[str]:
     return lines
 
 
-def check_step(step: LessonStep, notes: Notes, facts: CourseFacts) -> None:
+def check_step(
+    step: LessonStep, notes: Notes, facts: CourseFacts, *, prior_abbreviations: frozenset[str] = frozenset()
+) -> None:
     """Every rule for one step, shared by lessons and practice labs."""
     for concept in step.concept_ids:
         if concept not in facts.concepts:
@@ -133,7 +145,7 @@ def check_step(step: LessonStep, notes: Notes, facts: CourseFacts) -> None:
         )
     check_braces([step.title, *step.opening, step.simpler, step.goal], notes)
     check_question(step.question, notes)
-    check_wording(_everything_read_in(step), notes)
+    check_step_progressive_wording(step, notes, prior_abbreviations=prior_abbreviations)
     _check_no_removed_refs(step, notes)
     check_picture(step.scene, notes, facts.icons)
 
@@ -184,7 +196,7 @@ def _check_no_removed_refs(step: LessonStep, notes: Notes) -> None:
             notes.error(f"references removed video clip or extra: “{match.group(0).strip()}”")
 
 
-def _check_test(lesson: StepLesson, report: Report) -> None:
+def _check_test(lesson: StepLesson, report: Report, *, allowed_abbreviations: frozenset[str] = frozenset()) -> None:
     if not 4 <= len(lesson.test) <= 6:
         report.warnings.append(f"{len(lesson.test)} test questions (want 5)")
     elif {question.step for question in lesson.test} != {1, 2, 3}:
@@ -194,7 +206,7 @@ def _check_test(lesson: StepLesson, report: Report) -> None:
         check_question(question, notes)
         choices = question.choices
         texts = [question.prompt, *(c.text for c in choices), *(c.reply for c in choices)]
-        check_wording(texts, notes)
+        check_wording(texts, notes, allowed_abbreviations=allowed_abbreviations)
         for text in texts:
             if match := _REMOVED_YOUTUBE_OR_EXTRA_RE.search(text):
                 notes.error(f"references removed video clip or extra: “{match.group(0).strip()}”")

@@ -1,0 +1,3687 @@
+{
+  "entries": [
+    {
+      "formula_id": "formula.accounting_identity",
+      "cloze_prompts": [
+        {
+          "prompt_id": "accounting_identity_cloze_1",
+          "prompt_text": "Every dollar a business owns was funded by lenders or owners. Which term completes the equation?",
+          "formula_frame": "Assets = [___] + Equity",
+          "choices": [
+            {
+              "id": "a",
+              "label": "Liabilities"
+            },
+            {
+              "id": "b",
+              "label": "Revenue"
+            },
+            {
+              "id": "c",
+              "label": "Cash Flow"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Assets equal liabilities plus equity because every resource is claimed by either lenders or owners.",
+          "wrong_feedback": {
+            "b": "Revenue is a flow over a year on the income statement, not a claim sitting on the balance sheet.",
+            "c": "Cash flow tracks money moving in and out over a year, while liabilities are what the business owes today."
+          },
+          "misconception_tag": "accounting_identity_flow_vs_stock"
+        }
+      ],
+      "parsons_prompts": [
+        {
+          "prompt_id": "accounting_identity_parsons_1",
+          "prompt_text": "Assemble the balance sheet identity linking what a business owns to who funded it.",
+          "formula_frame": "[___] = [___] + [___]",
+          "slot_count": 3,
+          "tiles": [
+            "Assets",
+            "Liabilities",
+            "Equity",
+            "Revenue",
+            "Expenses"
+          ],
+          "accepted_orders": [
+            [
+              "Assets",
+              "Liabilities",
+              "Equity"
+            ],
+            [
+              "Assets",
+              "Equity",
+              "Liabilities"
+            ]
+          ],
+          "right_feedback": "Right. Total assets always balance liabilities plus owners' equity.",
+          "wrong_feedback": "Put what the business owns on the left, and the two claims on it (lenders and owners) on the right.",
+          "misconception_tag": "accounting_identity_sides"
+        }
+      ],
+      "trap_prompts": [
+        {
+          "prompt_id": "accounting_identity_trap_1",
+          "prompt_text": "Spot the flawed part of this balance sheet rule and choose the fix.",
+          "segments": [
+            {
+              "id": "s1",
+              "text": "Assets ="
+            },
+            {
+              "id": "s2",
+              "text": "Liabilities − Equity"
+            }
+          ],
+          "flawed_segment_id": "s2",
+          "fix_choices": [
+            {
+              "id": "f1",
+              "label": "Liabilities + Equity"
+            },
+            {
+              "id": "f2",
+              "label": "Liabilities × Equity"
+            },
+            {
+              "id": "f3",
+              "label": "Revenue − Liabilities"
+            }
+          ],
+          "correct_fix_id": "f1",
+          "right_feedback": "Right. Equity equals assets minus liabilities, so assets equal liabilities plus equity.",
+          "wrong_feedback": "Lenders' claims and owners' claims add together to fund total assets.",
+          "misconception_tag": "accounting_identity_sign"
+        }
+      ],
+      "transfer_widgets": [
+        {
+          "prompt_id": "accounting_identity_transfer_pg",
+          "prompt_text": "Procter & Gamble holds $126.5B in assets and $72.2B in liabilities. Slide extra borrowing up: what happens to equity if the cash stays inside?",
+          "ticker": "PG",
+          "fiscal_period": "2026",
+          "scene": {
+            "title": "Procter & Gamble balance sheet ($B)",
+            "controls": [
+              {
+                "type": "slider",
+                "id": "loan",
+                "label": "Extra borrowing kept as cash ($B)",
+                "min": 0.0,
+                "max": 20.0,
+                "step": 5.0,
+                "start": 0.0,
+                "fmt": "$1"
+              }
+            ],
+            "values": [
+              {
+                "id": "assets",
+                "formula": "126.5 + loan"
+              },
+              {
+                "id": "liab",
+                "formula": "72.2 + loan"
+              },
+              {
+                "id": "eq",
+                "formula": "54.3"
+              }
+            ],
+            "view": {
+              "kind": "towers",
+              "towers": [
+                {
+                  "label": "Assets",
+                  "parts": [
+                    {
+                      "label": "Total assets",
+                      "value": "assets",
+                      "tone": "blue"
+                    }
+                  ]
+                },
+                {
+                  "label": "Claims",
+                  "parts": [
+                    {
+                      "label": "Liabilities",
+                      "value": "liab",
+                      "tone": "amber"
+                    },
+                    {
+                      "label": "Equity",
+                      "value": "eq",
+                      "tone": "green"
+                    }
+                  ]
+                }
+              ],
+              "fmt": "$1",
+              "show_total": true,
+              "balance": true
+            },
+            "say": [
+              {
+                "when": "loan==0",
+                "text": "Assets of **$126.5B** balance $72.2B owed and $54.3B of equity."
+              },
+              {
+                "text": "Borrowing {loan|$1}B raises assets and liabilities equally. **Equity stays $54.3B.**"
+              }
+            ]
+          },
+          "choices": [
+            {
+              "id": "a",
+              "label": "Equity stays unchanged at $54.3B"
+            },
+            {
+              "id": "b",
+              "label": "Equity rises by the new loan amount"
+            },
+            {
+              "id": "c",
+              "label": "Equity drops by the new loan amount"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Borrowing adds equal cash to assets and debt to liabilities, leaving owners' equity unchanged.",
+          "wrong_feedback": {
+            "b": "New debt adds cash to assets and an equal claim to lenders, so owners do not get richer.",
+            "c": "As long as the borrowed cash is still on hand, total assets rose by the exact same amount as debt."
+          },
+          "misconception_tag": "accounting_identity_borrowing_effect"
+        }
+      ],
+      "discrimination_prompts": []
+    },
+    {
+      "formula_id": "formula.equity_rollforward",
+      "cloze_prompts": [
+        {
+          "prompt_id": "equity_rollforward_cloze_1",
+          "prompt_text": "What enters ending book equity when a company earns profit and keeps part of it?",
+          "formula_frame": "Ending Equity = Beginning Equity + [___] − Dividends − Buybacks + New Stock",
+          "choices": [
+            {
+              "id": "a",
+              "label": "Net Income"
+            },
+            {
+              "id": "b",
+              "label": "Total Debt"
+            },
+            {
+              "id": "c",
+              "label": "Operating Cash"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Profit belonging to owners raises book equity before dividends and buybacks are paid out.",
+          "wrong_feedback": {
+            "b": "Borrowing raises liabilities and cash together rather than adding directly to owners' book equity.",
+            "c": "The balance sheet links to the income statement through net income, not operating cash flow."
+          },
+          "misconception_tag": "equity_rollforward_profit_link"
+        }
+      ],
+      "parsons_prompts": [
+        {
+          "prompt_id": "equity_rollforward_parsons_1",
+          "prompt_text": "Build the core change in book equity when no new shares are sold.",
+          "formula_frame": "Ending Equity = [___] + [___] − [___]",
+          "slot_count": 3,
+          "tiles": [
+            "Beginning Equity",
+            "Net Income",
+            "Dividends + Buybacks",
+            "Total Assets",
+            "Interest Paid"
+          ],
+          "accepted_orders": [
+            [
+              "Beginning Equity",
+              "Net Income",
+              "Dividends + Buybacks"
+            ],
+            [
+              "Net Income",
+              "Beginning Equity",
+              "Dividends + Buybacks"
+            ]
+          ],
+          "right_feedback": "Right. Book equity grows with net income and shrinks whenever cash is returned to owners.",
+          "wrong_feedback": "Start with beginning equity plus net income, then subtract cash returned via dividends and buybacks.",
+          "misconception_tag": "equity_rollforward_payout_direction"
+        }
+      ],
+      "trap_prompts": [
+        {
+          "prompt_id": "equity_rollforward_trap_1",
+          "prompt_text": "Find the broken term in this equity roll-forward and pick the fix.",
+          "segments": [
+            {
+              "id": "s1",
+              "text": "Ending Equity = Beginning Equity + Net Income"
+            },
+            {
+              "id": "s2",
+              "text": "+ Buybacks"
+            },
+            {
+              "id": "s3",
+              "text": "− Dividends"
+            }
+          ],
+          "flawed_segment_id": "s2",
+          "fix_choices": [
+            {
+              "id": "f1",
+              "label": "− Buybacks"
+            },
+            {
+              "id": "f2",
+              "label": "× Buybacks"
+            },
+            {
+              "id": "f3",
+              "label": "+ Total Debt"
+            }
+          ],
+          "correct_fix_id": "f1",
+          "right_feedback": "Right. Share buybacks send cash out to departing owners, so they reduce book equity just like dividends.",
+          "wrong_feedback": "Buying back shares pulls cash out of the company, which reduces book equity rather than adding to it.",
+          "misconception_tag": "equity_rollforward_buyback_sign"
+        }
+      ],
+      "transfer_widgets": [
+        {
+          "prompt_id": "equity_rollforward_transfer_xom",
+          "prompt_text": "Exxon Mobil earned $28.8B in parent profit in 2025 and paid $17.2B in dividends. Slide buybacks up to $20.3B: why can equity fall in a profitable year?",
+          "ticker": "XOM",
+          "fiscal_period": "2025",
+          "scene": {
+            "title": "Exxon Mobil equity change ($B)",
+            "controls": [
+              {
+                "type": "slider",
+                "id": "buyback",
+                "label": "Share buybacks ($B)",
+                "min": 0.0,
+                "max": 25.0,
+                "step": 5.0,
+                "start": 20.0,
+                "fmt": "$1"
+              }
+            ],
+            "values": [
+              {
+                "id": "net_chg",
+                "formula": "28.8 - 17.2 - buyback"
+              }
+            ],
+            "view": {
+              "kind": "bridge",
+              "start": {
+                "label": "Net income",
+                "value": "28.8",
+                "tone": "green"
+              },
+              "moves": [
+                {
+                  "label": "Dividends",
+                  "value": "-17.2",
+                  "tone": "amber"
+                },
+                {
+                  "label": "Buybacks",
+                  "value": "-buyback",
+                  "tone": "red"
+                }
+              ],
+              "end_label": "Equity change",
+              "fmt": "$1"
+            },
+            "say": [
+              {
+                "when": "net_chg<0",
+                "text": "Payouts beat profit by **{abs(net_chg)|$1}B**, pulling book equity down."
+              },
+              {
+                "text": "Retained profit adds **{net_chg|$1}B** to book equity."
+              }
+            ]
+          },
+          "choices": [
+            {
+              "id": "a",
+              "label": "Combined dividends and buybacks exceeded net income"
+            },
+            {
+              "id": "b",
+              "label": "Exxon Mobil lost money on operations that year"
+            },
+            {
+              "id": "c",
+              "label": "Dividends are not part of book equity"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Paying out $37.5B against $28.8B of profit draws down past retained earnings.",
+          "wrong_feedback": {
+            "b": "Exxon Mobil earned $28.8B in profit; payouts simply returned more cash than one year's profit.",
+            "c": "Dividends leave the company to owners and directly reduce retained earnings and book equity."
+          },
+          "misconception_tag": "equity_rollforward_payouts_exceed_profit"
+        }
+      ],
+      "discrimination_prompts": []
+    },
+    {
+      "formula_id": "formula.straight_line_depreciation",
+      "cloze_prompts": [
+        {
+          "prompt_id": "sl_da_cloze_1",
+          "prompt_text": "Which denominator spreads a long-lived asset's net cost evenly across each year it works?",
+          "formula_frame": "Annual D&A = (Asset Cost − Salvage Value) / [___]",
+          "choices": [
+            {
+              "id": "a",
+              "label": "Useful Life"
+            },
+            {
+              "id": "b",
+              "label": "Annual Sales"
+            },
+            {
+              "id": "c",
+              "label": "Loan Term"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Dividing the net cost by useful life matches each year's wear to the years the asset helps earn sales.",
+          "wrong_feedback": {
+            "b": "Straight-line D&A divides by the years the asset lasts, not by sales volume.",
+            "c": "How you finance an asset does not decide how fast the equipment wears out."
+          },
+          "misconception_tag": "da_denominator_confusion"
+        }
+      ],
+      "parsons_prompts": [
+        {
+          "prompt_id": "sl_da_parsons_1",
+          "prompt_text": "Assemble the straight-line annual depreciation formula.",
+          "formula_frame": "Annual D&A = ([___] − [___]) / [___]",
+          "slot_count": 3,
+          "tiles": [
+            "Asset Cost",
+            "Salvage Value",
+            "Useful Life",
+            "Market Value",
+            "Cash Balance"
+          ],
+          "accepted_orders": [
+            [
+              "Asset Cost",
+              "Salvage Value",
+              "Useful Life"
+            ]
+          ],
+          "right_feedback": "Right. Subtract expected salvage value from original asset cost, then divide by useful life.",
+          "wrong_feedback": "Start with original asset cost minus what you expect to recover at the end, divided by useful life.",
+          "misconception_tag": "da_order_error"
+        }
+      ],
+      "trap_prompts": [
+        {
+          "prompt_id": "sl_da_trap_1",
+          "prompt_text": "One part of this depreciation formula is broken. Tap the flaw and choose the fix.",
+          "segments": [
+            {
+              "id": "s1",
+              "text": "Annual D&A = (Asset Cost"
+            },
+            {
+              "id": "s2",
+              "text": "+ Salvage Value)"
+            },
+            {
+              "id": "s3",
+              "text": "/ Useful Life"
+            }
+          ],
+          "flawed_segment_id": "s2",
+          "fix_choices": [
+            {
+              "id": "f1",
+              "label": "− Salvage Value)"
+            },
+            {
+              "id": "f2",
+              "label": "× Salvage Value)"
+            },
+            {
+              "id": "f3",
+              "label": "/ Salvage Value)"
+            }
+          ],
+          "correct_fix_id": "f1",
+          "right_feedback": "Right. Salvage value is what you expect to get back at the end, so you subtract it before spreading the cost.",
+          "wrong_feedback": "Adding salvage value would expense more than you ever paid for the asset.",
+          "misconception_tag": "da_salvage_sign"
+        }
+      ],
+      "transfer_widgets": [
+        {
+          "prompt_id": "sl_da_transfer_cost",
+          "prompt_text": "Costco recorded $2.7B in D&A in 2026 on its warehouses. Slide warehouse life longer: what happens to yearly profit and actual cash paid?",
+          "ticker": "COST",
+          "fiscal_period": "2026",
+          "scene": {
+            "title": "Costco warehouse cost spread ($M)",
+            "controls": [
+              {
+                "type": "slider",
+                "id": "life",
+                "label": "Assumed useful life (years)",
+                "min": 5.0,
+                "max": 30.0,
+                "step": 5.0,
+                "start": 15.0,
+                "fmt": "yr"
+              }
+            ],
+            "values": [
+              {
+                "id": "da",
+                "formula": "40000 / life"
+              }
+            ],
+            "view": {
+              "kind": "bars",
+              "items": [
+                {
+                  "label": "Yearly D&A",
+                  "value": "da",
+                  "tone": "amber"
+                },
+                {
+                  "label": "Cash paid today",
+                  "value": "0",
+                  "tone": "slate"
+                }
+              ],
+              "fmt": "$big",
+              "groups": []
+            },
+            "say": [
+              {
+                "when": "life>=25",
+                "text": "Over {life|yr}, yearly D&A drops to **{da|$big}**. Cash spent today is still $0."
+              },
+              {
+                "text": "Over {life|yr}, yearly D&A is **{da|$big}** while no new cash leaves."
+              }
+            ]
+          },
+          "choices": [
+            {
+              "id": "a",
+              "label": "Reported profit rises, but cash paid today stays unchanged"
+            },
+            {
+              "id": "b",
+              "label": "Both reported profit and cash balance rise together"
+            },
+            {
+              "id": "c",
+              "label": "Reported profit falls because the asset lasts longer"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Stretching useful life lowers yearly paper D&A expense and boosts accounting profit without creating new cash.",
+          "wrong_feedback": {
+            "b": "Changing an accounting life changes paper expense, not the cash already spent when building the warehouse.",
+            "c": "Dividing the same cost over more years lowers each year's expense, raising reported profit."
+          },
+          "misconception_tag": "da_non_cash_nature"
+        }
+      ],
+      "discrimination_prompts": []
+    },
+    {
+      "formula_id": "formula.operating_income_ebit",
+      "cloze_prompts": [
+        {
+          "prompt_id": "ebit_cloze_1",
+          "prompt_text": "Which cost line is subtracted right after COGS to arrive at operating income (EBIT)?",
+          "formula_frame": "EBIT = Revenue − COGS − [___]",
+          "choices": [
+            {
+              "id": "a",
+              "label": "Operating Expenses"
+            },
+            {
+              "id": "b",
+              "label": "Dividends Paid"
+            },
+            {
+              "id": "c",
+              "label": "Income Tax"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Operating income removes direct product costs and daily running expenses while staying before interest and tax.",
+          "wrong_feedback": {
+            "b": "Dividends are cash returned to owners after profit is earned, never an operating expense.",
+            "c": "EBIT stands for earnings before interest and taxes, so tax comes off below this line."
+          },
+          "misconception_tag": "ebit_below_line_mixup"
+        }
+      ],
+      "parsons_prompts": [
+        {
+          "prompt_id": "ebit_parsons_1",
+          "prompt_text": "Build the operating income equation from top-line sales.",
+          "formula_frame": "EBIT = [___] − [___] − [___]",
+          "slot_count": 3,
+          "tiles": [
+            "Revenue",
+            "COGS",
+            "Operating Expenses",
+            "Interest Expense",
+            "Income Taxes"
+          ],
+          "accepted_orders": [
+            [
+              "Revenue",
+              "COGS",
+              "Operating Expenses"
+            ],
+            [
+              "Revenue",
+              "Operating Expenses",
+              "COGS"
+            ]
+          ],
+          "right_feedback": "Right. Subtract both COGS and operating expenses from revenue, stopping before interest and tax.",
+          "wrong_feedback": "Start with revenue and take off COGS and operating expenses; leave interest and taxes out of EBIT.",
+          "misconception_tag": "ebit_includes_financing"
+        }
+      ],
+      "trap_prompts": [
+        {
+          "prompt_id": "ebit_trap_1",
+          "prompt_text": "This operating income formula has one extra deduction. Tap the flaw and pick the fix.",
+          "segments": [
+            {
+              "id": "s1",
+              "text": "EBIT = Revenue − COGS"
+            },
+            {
+              "id": "s2",
+              "text": "− SG&A"
+            },
+            {
+              "id": "s3",
+              "text": "− Interest Expense"
+            }
+          ],
+          "flawed_segment_id": "s3",
+          "fix_choices": [
+            {
+              "id": "f1",
+              "label": "Remove Interest Expense"
+            },
+            {
+              "id": "f2",
+              "label": "Add Interest Expense"
+            },
+            {
+              "id": "f3",
+              "label": "Subtract Income Tax"
+            }
+          ],
+          "correct_fix_id": "f1",
+          "right_feedback": "Right. Operating income measures the core business before financing choices, so interest stays below EBIT.",
+          "wrong_feedback": "Interest depends on how the business borrowed, not how well its operations perform.",
+          "misconception_tag": "ebit_deducts_interest"
+        }
+      ],
+      "transfer_widgets": [
+        {
+          "prompt_id": "ebit_transfer_cost",
+          "prompt_text": "Costco earned $303.2B in revenue with $264.3B in COGS and $27.2B in SG&A. Slide SG&A up: how does EBIT react?",
+          "ticker": "COST",
+          "fiscal_period": "2026",
+          "scene": {
+            "title": "Costco 2026 revenue to EBIT ($B)",
+            "controls": [
+              {
+                "type": "slider",
+                "id": "sga",
+                "label": "Operating expenses SG&A ($B)",
+                "min": 24.0,
+                "max": 32.0,
+                "step": 1.0,
+                "start": 27.0,
+                "fmt": "$1"
+              }
+            ],
+            "values": [
+              {
+                "id": "ebit",
+                "formula": "303.2 - 264.3 - sga"
+              }
+            ],
+            "view": {
+              "kind": "bridge",
+              "start": {
+                "label": "Revenue",
+                "value": "303.2",
+                "tone": "blue"
+              },
+              "moves": [
+                {
+                  "label": "COGS",
+                  "value": "-264.3",
+                  "tone": "amber"
+                },
+                {
+                  "label": "SG&A",
+                  "value": "-sga",
+                  "tone": "red"
+                }
+              ],
+              "end_label": "EBIT",
+              "fmt": "$1"
+            },
+            "say": [
+              {
+                "when": "sga>27",
+                "text": "Higher SG&A trims EBIT dollar for dollar to **{ebit|$1}B**."
+              },
+              {
+                "text": "With {sga|$1}B in SG&A, Costco keeps **{ebit|$1}B** in EBIT."
+              }
+            ]
+          },
+          "choices": [
+            {
+              "id": "a",
+              "label": "EBIT drops dollar for dollar while gross profit stays unchanged"
+            },
+            {
+              "id": "b",
+              "label": "Both gross profit and EBIT drop dollar for dollar"
+            },
+            {
+              "id": "c",
+              "label": "EBIT stays flat because SG&A is below operating income"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Gross profit stops after COGS, while SG&A comes off next and reduces EBIT directly.",
+          "wrong_feedback": {
+            "b": "Gross profit only subtracts COGS from revenue, so overhead changes leave gross profit untouched.",
+            "c": "SG&A is an operating expense and comes out directly to reach EBIT."
+          },
+          "misconception_tag": "ebit_vs_gross_profit"
+        }
+      ],
+      "discrimination_prompts": [
+        {
+          "prompt_id": "ebit_disc_1",
+          "prompt_text": "You want Costco's core operating dollars earned after warehouse overhead, before debt interest and tax. Which formula fits?",
+          "candidate_formula_ids": [
+            "formula.operating_income_ebit",
+            "formula.gross_margin"
+          ],
+          "correct_formula_id": "formula.operating_income_ebit",
+          "right_feedback": "Right. EBIT deducts both COGS and warehouse operating expenses while stopping before interest and tax.",
+          "wrong_feedback": {
+            "formula.gross_margin": "Gross margin stops after COGS and ignores overhead like store payroll and offices."
+          },
+          "misconception_tag": "ebit_vs_gross_margin_choice"
+        }
+      ]
+    },
+    {
+      "formula_id": "formula.gross_margin",
+      "cloze_prompts": [
+        {
+          "prompt_id": "gross_margin_cloze_1",
+          "prompt_text": "To compare product economics across huge and small companies, what do you divide gross profit by?",
+          "formula_frame": "Gross Margin = (Revenue − COGS) / [___]",
+          "choices": [
+            {
+              "id": "a",
+              "label": "Revenue"
+            },
+            {
+              "id": "b",
+              "label": "COGS"
+            },
+            {
+              "id": "c",
+              "label": "Total Assets"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Dividing gross profit by revenue shows how many cents of every sales dollar remain after direct costs.",
+          "wrong_feedback": {
+            "b": "Dividing by COGS gives a markup over cost, not the share of each sales dollar kept.",
+            "c": "Dividing by assets measures capital efficiency rather than margin per sales dollar."
+          },
+          "misconception_tag": "gross_margin_denominator"
+        }
+      ],
+      "parsons_prompts": [
+        {
+          "prompt_id": "gross_margin_parsons_1",
+          "prompt_text": "Assemble the gross margin ratio from sales and direct product cost.",
+          "formula_frame": "Gross Margin = ([___] − [___]) / [___]",
+          "slot_count": 3,
+          "tiles": [
+            "Revenue",
+            "COGS",
+            "Revenue",
+            "SG&A",
+            "Net Income"
+          ],
+          "accepted_orders": [
+            [
+              "Revenue",
+              "COGS",
+              "Revenue"
+            ]
+          ],
+          "right_feedback": "Right. Take COGS off revenue to find gross profit, then divide by revenue.",
+          "wrong_feedback": "Gross margin uses revenue minus COGS in the numerator and revenue in the denominator.",
+          "misconception_tag": "gross_margin_terms"
+        }
+      ],
+      "trap_prompts": [
+        {
+          "prompt_id": "gross_margin_trap_1",
+          "prompt_text": "Find the single mistake in this gross margin formula and select the fix.",
+          "segments": [
+            {
+              "id": "s1",
+              "text": "Gross Margin = (Revenue − COGS)"
+            },
+            {
+              "id": "s2",
+              "text": "/ COGS"
+            }
+          ],
+          "flawed_segment_id": "s2",
+          "fix_choices": [
+            {
+              "id": "f1",
+              "label": "/ Revenue"
+            },
+            {
+              "id": "f2",
+              "label": "/ SG&A"
+            },
+            {
+              "id": "f3",
+              "label": "/ Net Income"
+            }
+          ],
+          "correct_fix_id": "f1",
+          "right_feedback": "Right. Margins always divide profit by revenue so the result sits on a $100-of-sales scale.",
+          "wrong_feedback": "Dividing by COGS gives markup on cost instead of gross margin as a share of sales.",
+          "misconception_tag": "gross_margin_markup_confusion"
+        }
+      ],
+      "transfer_widgets": [
+        {
+          "prompt_id": "gross_margin_transfer_cost_lly",
+          "prompt_text": "Switch between Costco and Eli Lilly: what explains the huge gap in gross margin?",
+          "ticker": "COST",
+          "fiscal_period": "2026",
+          "scene": {
+            "title": "Direct cost vs kept per $100 of sales",
+            "controls": [
+              {
+                "type": "pick",
+                "id": "co",
+                "label": "Company",
+                "options": [
+                  {
+                    "value": "cost",
+                    "label": "Costco"
+                  },
+                  {
+                    "value": "lly",
+                    "label": "Eli Lilly"
+                  }
+                ],
+                "start": "cost"
+              }
+            ],
+            "values": [
+              {
+                "id": "gm",
+                "formula": "if(co==\"cost\", 12.8, 83.0)"
+              },
+              {
+                "id": "cogs",
+                "formula": "100 - gm"
+              }
+            ],
+            "view": {
+              "kind": "bars",
+              "items": [
+                {
+                  "label": "COGS",
+                  "value": "cogs",
+                  "tone": "amber"
+                },
+                {
+                  "label": "Gross profit",
+                  "value": "gm",
+                  "tone": "green"
+                }
+              ],
+              "fmt": "$1",
+              "groups": []
+            },
+            "say": [
+              {
+                "when": "co==\"lly\"",
+                "text": "Eli Lilly keeps **{gm|$1}** per $100 before research and offices."
+              },
+              {
+                "text": "Costco keeps **{gm|$1}** per $100 after buying warehouse merchandise."
+              }
+            ]
+          },
+          "choices": [
+            {
+              "id": "a",
+              "label": "Medicine costs little per pill to make compared with reselling retail goods"
+            },
+            {
+              "id": "b",
+              "label": "Costco spends far more on drug research than Eli Lilly"
+            },
+            {
+              "id": "c",
+              "label": "Gross margin already subtracts all research and store overhead"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Patented drugs have low direct manufacturing cost per pill, while wholesalers buy and resell goods at a thin markup.",
+          "wrong_feedback": {
+            "b": "Costco reports no drug research; its direct cost is wholesale merchandise.",
+            "c": "Research and store overhead sit below gross profit, which is why Eli Lilly's operating margin is lower than its gross margin."
+          },
+          "misconception_tag": "gross_margin_business_model"
+        }
+      ],
+      "discrimination_prompts": [
+        {
+          "prompt_id": "gross_margin_disc_1",
+          "prompt_text": "You want to see how much of every $100 in sales Eli Lilly keeps right after making each pill, before research and marketing. Which ratio fits?",
+          "candidate_formula_ids": [
+            "formula.gross_margin",
+            "formula.operating_margin"
+          ],
+          "correct_formula_id": "formula.gross_margin",
+          "right_feedback": "Right. Gross margin stops after direct production cost, before research and marketing.",
+          "wrong_feedback": {
+            "formula.operating_margin": "Operating margin deducts research and marketing too, so it measures profit after running the whole company."
+          },
+          "misconception_tag": "gross_vs_operating_margin"
+        }
+      ]
+    },
+    {
+      "formula_id": "formula.goodwill",
+      "cloze_prompts": [
+        {
+          "prompt_id": "goodwill_cloze_1",
+          "prompt_text": "When one company buys another above the fair value of its identifiable net assets, what is the first term?",
+          "formula_frame": "Goodwill = [___] − Fair Value of Net Identifiable Assets",
+          "choices": [
+            {
+              "id": "a",
+              "label": "Purchase Price"
+            },
+            {
+              "id": "b",
+              "label": "Annual Revenue"
+            },
+            {
+              "id": "c",
+              "label": "Ending Cash"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Goodwill is simply the premium paid above fair value of identifiable net assets in an acquisition.",
+          "wrong_feedback": {
+            "b": "Goodwill comes from what a buyer pays in a takeover, not from one year of sales.",
+            "c": "Cash on hand is just one identifiable asset, not the total price paid to acquire a business."
+          },
+          "misconception_tag": "goodwill_origin"
+        }
+      ],
+      "parsons_prompts": [
+        {
+          "prompt_id": "goodwill_parsons_1",
+          "prompt_text": "Assemble the acquisition goodwill formula.",
+          "formula_frame": "Goodwill = [___] − [___]",
+          "slot_count": 2,
+          "tiles": [
+            "Purchase Price",
+            "Fair Net Assets",
+            "Total Debt",
+            "Annual Profit"
+          ],
+          "accepted_orders": [
+            [
+              "Purchase Price",
+              "Fair Net Assets"
+            ]
+          ],
+          "right_feedback": "Right. Goodwill equals purchase price minus the fair value of identifiable net assets.",
+          "wrong_feedback": "Start with the price paid for the company and subtract the fair value of its identifiable net assets.",
+          "misconception_tag": "goodwill_formula_order"
+        }
+      ],
+      "trap_prompts": [
+        {
+          "prompt_id": "goodwill_trap_1",
+          "prompt_text": "This goodwill statement has one error. Tap the flawed part and pick the fix.",
+          "segments": [
+            {
+              "id": "s1",
+              "text": "Goodwill = Purchase Price −"
+            },
+            {
+              "id": "s2",
+              "text": "Self-Built Brand Value"
+            }
+          ],
+          "flawed_segment_id": "s2",
+          "fix_choices": [
+            {
+              "id": "f1",
+              "label": "Fair Value of Net Assets"
+            },
+            {
+              "id": "f2",
+              "label": "Market Capitalization"
+            },
+            {
+              "id": "f3",
+              "label": "Total Liabilities"
+            }
+          ],
+          "correct_fix_id": "f1",
+          "right_feedback": "Right. Internally built brands never appear as goodwill; goodwill only arises when you pay above fair net assets in an acquisition.",
+          "wrong_feedback": "Accounts only book goodwill from acquisitions, as the gap between purchase price and fair identifiable net assets.",
+          "misconception_tag": "goodwill_organic_vs_acquired"
+        }
+      ],
+      "transfer_widgets": [
+        {
+          "prompt_id": "goodwill_transfer_pg",
+          "prompt_text": "Procter & Gamble carries $62.7B in goodwill and trademarks from past buyouts like Gillette. Slide a takeover price up: how does goodwill change?",
+          "ticker": "PG",
+          "fiscal_period": "2026",
+          "scene": {
+            "title": "Acquisition price split ($B)",
+            "controls": [
+              {
+                "type": "slider",
+                "id": "price",
+                "label": "Price paid for target ($B)",
+                "min": 20.0,
+                "max": 60.0,
+                "step": 10.0,
+                "start": 50.0,
+                "fmt": "$1"
+              }
+            ],
+            "values": [
+              {
+                "id": "net_a",
+                "formula": "20"
+              },
+              {
+                "id": "gw",
+                "formula": "max(0, price - net_a)"
+              }
+            ],
+            "view": {
+              "kind": "bars",
+              "items": [
+                {
+                  "label": "Fair net assets",
+                  "value": "net_a",
+                  "tone": "blue"
+                },
+                {
+                  "label": "Goodwill booked",
+                  "value": "gw",
+                  "tone": "violet"
+                }
+              ],
+              "fmt": "$1",
+              "groups": []
+            },
+            "say": [
+              {
+                "when": "gw==0",
+                "text": "Paying fair value ($20.0B) creates **$0.0B** in goodwill."
+              },
+              {
+                "text": "Every dollar above $20.0B books **{gw|$1}B** of goodwill."
+              }
+            ]
+          },
+          "choices": [
+            {
+              "id": "a",
+              "label": "Goodwill rises dollar for dollar with the takeover premium"
+            },
+            {
+              "id": "b",
+              "label": "Goodwill shrinks because higher prices signal stronger brands"
+            },
+            {
+              "id": "c",
+              "label": "Goodwill stays zero if the buyer pays in cash"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Paying more above fair net assets creates more goodwill on the buyer's balance sheet, whether paid in cash or stock.",
+          "wrong_feedback": {
+            "b": "A higher takeover price widens the gap over fair net assets, so booked goodwill gets larger.",
+            "c": "Goodwill depends on the price paid versus fair net assets, regardless of whether cash or shares funded the deal."
+          },
+          "misconception_tag": "goodwill_overpayment_plug"
+        }
+      ],
+      "discrimination_prompts": []
+    },
+    {
+      "formula_id": "formula.cash_flow_identity",
+      "cloze_prompts": [
+        {
+          "prompt_id": "cf_identity_cloze_1",
+          "prompt_text": "Which cash flow bucket completes the bridge explaining the total change in cash?",
+          "formula_frame": "Change in Cash = CFO + [___] + CFF",
+          "choices": [
+            {
+              "id": "a",
+              "label": "CFI"
+            },
+            {
+              "id": "b",
+              "label": "EBIT"
+            },
+            {
+              "id": "c",
+              "label": "ROE"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Operating (CFO), investing (CFI), and financing (CFF) cash flows sum to the exact change in cash.",
+          "wrong_feedback": {
+            "b": "EBIT is accrual profit on the income statement, not one of the three cash flow buckets.",
+            "c": "ROE is a return ratio, not a cash flow section."
+          },
+          "misconception_tag": "cf_identity_buckets"
+        }
+      ],
+      "parsons_prompts": [
+        {
+          "prompt_id": "cf_identity_parsons_1",
+          "prompt_text": "Put the three cash flow sections together to explain the net change in cash.",
+          "formula_frame": "Change in Cash = [___] + [___] + [___]",
+          "slot_count": 3,
+          "tiles": [
+            "CFO",
+            "CFI",
+            "CFF",
+            "COGS",
+            "SG&A"
+          ],
+          "accepted_orders": [
+            [
+              "CFO",
+              "CFI",
+              "CFF"
+            ],
+            [
+              "CFO",
+              "CFF",
+              "CFI"
+            ],
+            [
+              "CFI",
+              "CFO",
+              "CFF"
+            ],
+            [
+              "CFI",
+              "CFF",
+              "CFO"
+            ],
+            [
+              "CFF",
+              "CFO",
+              "CFI"
+            ],
+            [
+              "CFF",
+              "CFI",
+              "CFO"
+            ]
+          ],
+          "right_feedback": "Right. Every dollar entering or leaving the bank lands in operations (CFO), investing (CFI), or financing (CFF).",
+          "wrong_feedback": "Combine the three cash flow sections: operating (CFO), investing (CFI), and financing (CFF).",
+          "misconception_tag": "cf_identity_mixes_income"
+        }
+      ],
+      "trap_prompts": [
+        {
+          "prompt_id": "cf_identity_trap_1",
+          "prompt_text": "Spot the broken term in this cash identity and pick the fix.",
+          "segments": [
+            {
+              "id": "s1",
+              "text": "Change in Cash ="
+            },
+            {
+              "id": "s2",
+              "text": "Net Income"
+            },
+            {
+              "id": "s3",
+              "text": "+ CFI + CFF"
+            }
+          ],
+          "flawed_segment_id": "s2",
+          "fix_choices": [
+            {
+              "id": "f1",
+              "label": "CFO"
+            },
+            {
+              "id": "f2",
+              "label": "EBIT"
+            },
+            {
+              "id": "f3",
+              "label": "Revenue"
+            }
+          ],
+          "correct_fix_id": "f1",
+          "right_feedback": "Right. Net income omits working capital swings and non-cash costs; cash from operations (CFO) is the cash-based starting bucket.",
+          "wrong_feedback": "Accrual profit is not cash. Replace net income with cash flow from operations (CFO).",
+          "misconception_tag": "cf_identity_profit_vs_cfo"
+        }
+      ],
+      "transfer_widgets": [
+        {
+          "prompt_id": "cf_identity_transfer_msft",
+          "prompt_text": "Microsoft generated $182.9B in CFO and spent $115.9B in investing CapEx in 2026. Slide financing payouts up: why did cash change?",
+          "ticker": "MSFT",
+          "fiscal_period": "2026",
+          "scene": {
+            "title": "Microsoft cash flow buckets ($B)",
+            "controls": [
+              {
+                "type": "slider",
+                "id": "cff",
+                "label": "Financing cash flow CFF ($B)",
+                "min": -80.0,
+                "max": 20.0,
+                "step": 20.0,
+                "start": -60.0,
+                "fmt": "+$1"
+              }
+            ],
+            "values": [
+              {
+                "id": "chg",
+                "formula": "182.9 - 115.9 + cff"
+              }
+            ],
+            "view": {
+              "kind": "bridge",
+              "start": {
+                "label": "CFO",
+                "value": "182.9",
+                "tone": "green"
+              },
+              "moves": [
+                {
+                  "label": "CFI",
+                  "value": "-115.9",
+                  "tone": "amber"
+                },
+                {
+                  "label": "CFF",
+                  "value": "cff",
+                  "tone": "blue"
+                }
+              ],
+              "end_label": "Cash change",
+              "fmt": "+$1"
+            },
+            "say": [
+              {
+                "when": "chg<0",
+                "text": "Large payouts pull cash down by **{abs(chg)|$1}B** despite huge CFO."
+              },
+              {
+                "text": "All three buckets combine to **{chg|+$1}B** in cash change."
+              }
+            ]
+          },
+          "choices": [
+            {
+              "id": "a",
+              "label": "Negative CFI reflects heavy investment in data centers, not weak operations"
+            },
+            {
+              "id": "b",
+              "label": "Negative CFI means customers stopped paying Microsoft"
+            },
+            {
+              "id": "c",
+              "label": "Cash can only rise when all three buckets are positive"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Healthy companies typically show positive CFO and negative CFI as they invest for future growth.",
+          "wrong_feedback": {
+            "b": "Customer cash appears in CFO ($182.9B), while CFI tracks long-term equipment and acquisitions.",
+            "c": "Strong mature firms routinely post negative CFI (investing) and negative CFF (paying owners) while still growing cash."
+          },
+          "misconception_tag": "cf_identity_negative_cfi_misread"
+        }
+      ],
+      "discrimination_prompts": [
+        {
+          "prompt_id": "cf_identity_disc_1",
+          "prompt_text": "You want to reconcile why Microsoft's bank balance moved from start of year to end of year across every activity. Which formula fits?",
+          "candidate_formula_ids": [
+            "formula.cash_flow_identity",
+            "formula.free_cash_flow"
+          ],
+          "correct_formula_id": "formula.cash_flow_identity",
+          "right_feedback": "Right. CFO + CFI + CFF includes financing flows like debt and dividends to explain the full bank balance change.",
+          "wrong_feedback": {
+            "formula.free_cash_flow": "Free cash flow stops before financing moves like borrowing, dividends, and share buybacks."
+          },
+          "misconception_tag": "cf_identity_vs_fcf"
+        }
+      ]
+    },
+    {
+      "formula_id": "formula.non_cash_working_capital",
+      "cloze_prompts": [
+        {
+          "prompt_id": "ncwc_cloze_1",
+          "prompt_text": "Which item must be excluded from current assets so non-cash working capital measures only tied-up operating cash?",
+          "formula_frame": "NCWC = (Current Assets − [___]) − (Current Liabilities − Short-Term Debt − Current Leases)",
+          "choices": [
+            {
+              "id": "a",
+              "label": "Cash & Short-Term Inv."
+            },
+            {
+              "id": "b",
+              "label": "Accounts Receivable"
+            },
+            {
+              "id": "c",
+              "label": "Inventory"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Cash is not stuck in operations, so Prof. Damodaran strips cash and short-term investments out of working capital.",
+          "wrong_feedback": {
+            "b": "Unpaid customer bills (AR) tie up real cash and belong inside non-cash working capital.",
+            "c": "Unsold goods sitting in inventory tie up operating cash and stay inside NCWC."
+          },
+          "misconception_tag": "ncwc_includes_cash"
+        }
+      ],
+      "parsons_prompts": [
+        {
+          "prompt_id": "ncwc_parsons_1",
+          "prompt_text": "Assemble non-cash working capital from its two cleaned operating parts.",
+          "formula_frame": "NCWC = [___] − [___]",
+          "slot_count": 2,
+          "tiles": [
+            "Operating Curr. Assets",
+            "Operating Curr. Liab.",
+            "Cash & Short-Term Inv.",
+            "Long-Term Debt"
+          ],
+          "accepted_orders": [
+            [
+              "Operating Curr. Assets",
+              "Operating Curr. Liab."
+            ]
+          ],
+          "right_feedback": "Right. Subtract non-debt current liabilities (like AP) from non-cash current assets (like AR and inventory).",
+          "wrong_feedback": "Pair operating current assets (excluding cash) minus operating current liabilities (excluding short-term debt and leases).",
+          "misconception_tag": "ncwc_parts_mixup"
+        }
+      ],
+      "trap_prompts": [
+        {
+          "prompt_id": "ncwc_trap_1",
+          "prompt_text": "Find the flaw in this working capital setup and pick the fix.",
+          "segments": [
+            {
+              "id": "s1",
+              "text": "NCWC = (Current Assets"
+            },
+            {
+              "id": "s2",
+              "text": "including Cash)"
+            },
+            {
+              "id": "s3",
+              "text": "− Operating Current Liabilities"
+            }
+          ],
+          "flawed_segment_id": "s2",
+          "fix_choices": [
+            {
+              "id": "f1",
+              "label": "− Cash & Short-Term Inv.)"
+            },
+            {
+              "id": "f2",
+              "label": "+ Short-Term Debt)"
+            },
+            {
+              "id": "f3",
+              "label": "− Accounts Receivable)"
+            }
+          ],
+          "correct_fix_id": "f1",
+          "right_feedback": "Right. Cash is a financing cushion, not cash trapped in inventory or customer bills, so remove it from NCWC.",
+          "wrong_feedback": "Including cash mixes idle bank savings with cash stuck in inventory and unpaid customer bills.",
+          "misconception_tag": "ncwc_keeps_cash_in_ca"
+        }
+      ],
+      "transfer_widgets": [
+        {
+          "prompt_id": "ncwc_transfer_pg_nvda",
+          "prompt_text": "Compare Procter & Gamble and Nvidia in 2026: what does Procter & Gamble's negative NCWC mean?",
+          "ticker": "PG",
+          "fiscal_period": "2026",
+          "scene": {
+            "title": "Non-cash working capital ($B)",
+            "controls": [
+              {
+                "type": "pick",
+                "id": "co",
+                "label": "Company",
+                "options": [
+                  {
+                    "value": "pg",
+                    "label": "Procter & Gamble"
+                  },
+                  {
+                    "value": "nvda",
+                    "label": "Nvidia"
+                  }
+                ],
+                "start": "pg"
+              }
+            ],
+            "values": [
+              {
+                "id": "op_ca",
+                "formula": "if(co==\"pg\", 15.6, 54.4)"
+              },
+              {
+                "id": "op_cl",
+                "formula": "if(co==\"pg\", 26.5, 22.1)"
+              },
+              {
+                "id": "ncwc",
+                "formula": "op_ca - op_cl"
+              }
+            ],
+            "view": {
+              "kind": "bars",
+              "items": [
+                {
+                  "label": "Operating curr. assets",
+                  "value": "op_ca",
+                  "tone": "blue"
+                },
+                {
+                  "label": "Operating curr. liab.",
+                  "value": "op_cl",
+                  "tone": "amber"
+                },
+                {
+                  "label": "Net NCWC",
+                  "value": "ncwc",
+                  "tone": "auto"
+                }
+              ],
+              "fmt": "+$1",
+              "groups": []
+            },
+            "say": [
+              {
+                "when": "co==\"nvda\"",
+                "text": "Nvidia has **+$32.3B** tied up in receivables and chip inventory."
+              },
+              {
+                "text": "Procter & Gamble runs at **-$10.9B**: suppliers fund its shelves."
+              }
+            ]
+          },
+          "choices": [
+            {
+              "id": "a",
+              "label": "Customers pay quickly while suppliers wait, freeing $10.9B of cash"
+            },
+            {
+              "id": "b",
+              "label": "Procter & Gamble is losing $10.9B a year on soap"
+            },
+            {
+              "id": "c",
+              "label": "Negative NCWC means the company ran out of bank cash"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Negative NCWC means unpaid supplier bills (AP) exceed inventory and AR, giving the business free operating funding.",
+          "wrong_feedback": {
+            "b": "Negative NCWC reflects fast cash collection and supplier credit, not operating losses.",
+            "c": "Bank cash is excluded from NCWC; negative NCWC actually boosts cash on hand."
+          },
+          "misconception_tag": "ncwc_negative_is_bad_myth"
+        }
+      ],
+      "discrimination_prompts": []
+    },
+    {
+      "formula_id": "formula.free_cash_flow",
+      "cloze_prompts": [
+        {
+          "prompt_id": "fcf_cloze_1",
+          "prompt_text": "What must come off operating cash flow (OCF) to show how much cash is free after maintaining and building equipment?",
+          "formula_frame": "FCF = OCF − [___]",
+          "choices": [
+            {
+              "id": "a",
+              "label": "CapEx"
+            },
+            {
+              "id": "b",
+              "label": "Dividends"
+            },
+            {
+              "id": "c",
+              "label": "D&A"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Free cash flow deducts capital expenditures (CapEx) from operating cash flow.",
+          "wrong_feedback": {
+            "b": "Dividends are how a company chooses to spend free cash flow, not a cost deducted to compute it.",
+            "c": "D&A is non-cash and already added back inside OCF; CapEx is the actual cash spent on equipment."
+          },
+          "misconception_tag": "fcf_deducts_dividends_or_da"
+        }
+      ],
+      "parsons_prompts": [
+        {
+          "prompt_id": "fcf_parsons_1",
+          "prompt_text": "Assemble headline free cash flow from operating cash and reinvestment.",
+          "formula_frame": "FCF = [___] − [___]",
+          "slot_count": 2,
+          "tiles": [
+            "OCF",
+            "CapEx",
+            "Dividends",
+            "COGS"
+          ],
+          "accepted_orders": [
+            [
+              "OCF",
+              "CapEx"
+            ]
+          ],
+          "right_feedback": "Right. Headline FCF equals operating cash flow minus capital expenditures.",
+          "wrong_feedback": "Start with operating cash flow (OCF) and subtract cash spent on buildings and equipment (CapEx).",
+          "misconception_tag": "fcf_order_error"
+        }
+      ],
+      "trap_prompts": [
+        {
+          "prompt_id": "fcf_trap_1",
+          "prompt_text": "Spot the flawed part in this free cash flow equation and choose the fix.",
+          "segments": [
+            {
+              "id": "s1",
+              "text": "FCF = OCF"
+            },
+            {
+              "id": "s2",
+              "text": "+ CapEx"
+            }
+          ],
+          "flawed_segment_id": "s2",
+          "fix_choices": [
+            {
+              "id": "f1",
+              "label": "− CapEx"
+            },
+            {
+              "id": "f2",
+              "label": "− Revenue"
+            },
+            {
+              "id": "f3",
+              "label": "+ Dividends"
+            }
+          ],
+          "correct_fix_id": "f1",
+          "right_feedback": "Right. Spending cash on buildings and servers reduces cash left over, so CapEx is subtracted.",
+          "wrong_feedback": "CapEx is cash leaving the business for long-lived assets, so it comes off OCF rather than adding to it.",
+          "misconception_tag": "fcf_capex_sign"
+        }
+      ],
+      "transfer_widgets": [
+        {
+          "prompt_id": "fcf_transfer_msft",
+          "prompt_text": "Microsoft brought in $182.9B in OCF in 2026 and spent $115.9B on data-center CapEx. Slide CapEx down: what happens to FCF?",
+          "ticker": "MSFT",
+          "fiscal_period": "2026",
+          "scene": {
+            "title": "Microsoft 2026 OCF to FCF ($B)",
+            "controls": [
+              {
+                "type": "slider",
+                "id": "capex",
+                "label": "Data-center CapEx ($B)",
+                "min": 40.0,
+                "max": 120.0,
+                "step": 20.0,
+                "start": 116.0,
+                "fmt": "$1"
+              }
+            ],
+            "values": [
+              {
+                "id": "fcf",
+                "formula": "182.9 - capex"
+              }
+            ],
+            "view": {
+              "kind": "bridge",
+              "start": {
+                "label": "OCF",
+                "value": "182.9",
+                "tone": "green"
+              },
+              "moves": [
+                {
+                  "label": "CapEx",
+                  "value": "-capex",
+                  "tone": "red"
+                }
+              ],
+              "end_label": "FCF",
+              "fmt": "$1"
+            },
+            "say": [
+              {
+                "when": "capex>=110",
+                "text": "Heavy {capex|$1}B CapEx leaves **{fcf|$1}B** in FCF."
+              },
+              {
+                "text": "Lower CapEx lifts Microsoft's FCF to **{fcf|$1}B**."
+              }
+            ]
+          },
+          "choices": [
+            {
+              "id": "a",
+              "label": "FCF rises dollar for dollar as CapEx drops, even if OCF is unchanged"
+            },
+            {
+              "id": "b",
+              "label": "FCF stays unchanged because CapEx sits outside operations"
+            },
+            {
+              "id": "c",
+              "label": "FCF falls because lower CapEx means less cash"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. FCF is what remains after CapEx, so spending less on servers raises immediate FCF even at the same OCF.",
+          "wrong_feedback": {
+            "b": "CapEx is deducted directly from OCF to compute FCF.",
+            "c": "Spending less cash on equipment leaves more cash free today."
+          },
+          "misconception_tag": "fcf_capex_sensitivity"
+        }
+      ],
+      "discrimination_prompts": [
+        {
+          "prompt_id": "fcf_disc_1",
+          "prompt_text": "You want the cash Microsoft has left after building data centers, before deducting stock-based pay. Which formula fits?",
+          "candidate_formula_ids": [
+            "formula.free_cash_flow",
+            "formula.sbc_adjusted_fcf",
+            "formula.cash_flow_identity"
+          ],
+          "correct_formula_id": "formula.free_cash_flow",
+          "right_feedback": "Right. Headline FCF subtracts CapEx from OCF without yet deducting stock-based pay or financing flows.",
+          "wrong_feedback": {
+            "formula.sbc_adjusted_fcf": "SBC-adjusted FCF goes one step further and subtracts employee share pay as well.",
+            "formula.cash_flow_identity": "The cash flow identity adds CFF too, mixing in debt and share payouts."
+          },
+          "misconception_tag": "fcf_vs_sbc_fcf"
+        }
+      ]
+    },
+    {
+      "formula_id": "formula.lease_debt_commitment",
+      "cloze_prompts": [
+        {
+          "prompt_id": "lease_debt_cloze_1",
+          "prompt_text": "What contractual obligation belongs alongside stated bank loans when measuring true debt?",
+          "formula_frame": "Adjusted Debt = Stated Debt + [___]",
+          "choices": [
+            {
+              "id": "a",
+              "label": "Lease Obligations"
+            },
+            {
+              "id": "b",
+              "label": "Planned Store Ads"
+            },
+            {
+              "id": "c",
+              "label": "Cash on Hand"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Signed multi-year store or plane leases are fixed commitments that must be paid in good years and bad, just like loans.",
+          "wrong_feedback": {
+            "b": "A company can cut future ad plans tomorrow; only signed contractual commitments count as debt.",
+            "c": "Cash offsets debt in net debt rather than adding to total borrowing obligations."
+          },
+          "misconception_tag": "lease_vs_discretionary_cost"
+        }
+      ],
+      "parsons_prompts": [
+        {
+          "prompt_id": "lease_debt_parsons_1",
+          "prompt_text": "Build Prof. Damodaran's adjusted debt total for a lease-heavy retailer or restaurant.",
+          "formula_frame": "Adjusted Debt = [___] + [___]",
+          "slot_count": 2,
+          "tiles": [
+            "Stated Debt",
+            "Lease Obligations",
+            "Book Equity",
+            "Annual Sales"
+          ],
+          "accepted_orders": [
+            [
+              "Stated Debt",
+              "Lease Obligations"
+            ],
+            [
+              "Lease Obligations",
+              "Stated Debt"
+            ]
+          ],
+          "right_feedback": "Right. Add present value of signed lease commitments to stated balance-sheet debt.",
+          "wrong_feedback": "Combine stated debt and signed lease obligations; leave equity and sales out.",
+          "misconception_tag": "lease_debt_components"
+        }
+      ],
+      "trap_prompts": [
+        {
+          "prompt_id": "lease_debt_trap_1",
+          "prompt_text": "One part of this debt calculation misses a real commitment. Tap the flaw and choose the fix.",
+          "segments": [
+            {
+              "id": "s1",
+              "text": "Adjusted Debt = Stated Debt"
+            },
+            {
+              "id": "s2",
+              "text": "− Lease Obligations"
+            }
+          ],
+          "flawed_segment_id": "s2",
+          "fix_choices": [
+            {
+              "id": "f1",
+              "label": "+ Lease Obligations"
+            },
+            {
+              "id": "f2",
+              "label": "+ Annual Rent Plan"
+            },
+            {
+              "id": "f3",
+              "label": "− Cash Balance"
+            }
+          ],
+          "correct_fix_id": "f1",
+          "right_feedback": "Right. Lease commitments add to debt burden rather than reducing it.",
+          "wrong_feedback": "Signed leases are extra fixed obligations you owe landlords, so they add to stated debt.",
+          "misconception_tag": "lease_debt_sign_error"
+        }
+      ],
+      "transfer_widgets": [
+        {
+          "prompt_id": "lease_debt_transfer_cmg",
+          "prompt_text": "Chipotle carries $0 in bank loans and $5.1B in signed store leases. Flip the switch to count leases as debt: what changes?",
+          "ticker": "CMG",
+          "fiscal_period": "2025",
+          "scene": {
+            "title": "Chipotle true debt vs book equity ($B)",
+            "controls": [
+              {
+                "type": "switch",
+                "id": "include_leases",
+                "label": "Count signed store leases as debt",
+                "start": false
+              }
+            ],
+            "values": [
+              {
+                "id": "debt",
+                "formula": "if(include_leases, 5.1, 0)"
+              }
+            ],
+            "view": {
+              "kind": "bars",
+              "items": [
+                {
+                  "label": "Debt counted",
+                  "value": "debt",
+                  "tone": "amber"
+                },
+                {
+                  "label": "Book equity",
+                  "value": "2.8",
+                  "tone": "blue"
+                }
+              ],
+              "fmt": "$1",
+              "groups": []
+            },
+            "say": [
+              {
+                "when": "include_leases",
+                "text": "With store leases counted, Chipotle carries **{debt|$1}B** of debt."
+              },
+              {
+                "text": "Ignoring leases makes Chipotle look debt-free at **$0.0B**."
+              }
+            ]
+          },
+          "choices": [
+            {
+              "id": "a",
+              "label": "Chipotle goes from appearing debt-free to carrying $5.1B of debt"
+            },
+            {
+              "id": "b",
+              "label": "Chipotle's book equity disappears completely"
+            },
+            {
+              "id": "c",
+              "label": "Chipotle owes less because rent is cheaper than loans"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Counting signed restaurant leases reveals $5.1B of fixed obligations, nearly double its $2.8B book equity.",
+          "wrong_feedback": {
+            "b": "Adding leases puts both an equal lease asset and lease liability on the balance sheet; book equity does not vanish.",
+            "c": "Long-term signed rent is a fixed claim that adds to debt rather than reducing it."
+          },
+          "misconception_tag": "lease_debt_zero_funded_illusion"
+        }
+      ],
+      "discrimination_prompts": [
+        {
+          "prompt_id": "lease_debt_disc_1",
+          "prompt_text": "Chipotle has $0 in bank loans but $5.1B in signed restaurant leases. Which accounting fix puts those promises into debt?",
+          "candidate_formula_ids": [
+            "formula.lease_debt_commitment",
+            "formula.rd_capitalization"
+          ],
+          "correct_formula_id": "formula.lease_debt_commitment",
+          "right_feedback": "Right. Lease capitalization adds signed multi-year lease commitments onto stated debt.",
+          "wrong_feedback": {
+            "formula.rd_capitalization": "R&D capitalization treats multi-year research as a capital asset, not rent commitments as debt."
+          },
+          "misconception_tag": "lease_vs_rd_adjustment"
+        }
+      ]
+    },
+    {
+      "formula_id": "formula.rd_capitalization",
+      "cloze_prompts": [
+        {
+          "prompt_id": "rd_cap_cloze_1",
+          "prompt_text": "After adding back this year's R&D expense to EBIT, what must you subtract to count wear on older research?",
+          "formula_frame": "Adjusted EBIT = EBIT + Current R&D − [___]",
+          "choices": [
+            {
+              "id": "a",
+              "label": "R&D Amortization"
+            },
+            {
+              "id": "b",
+              "label": "Interest Expense"
+            },
+            {
+              "id": "c",
+              "label": "Dividends Paid"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Treating R&D like a factory means adding back this year's spending and deducting this year's slice of past research.",
+          "wrong_feedback": {
+            "b": "Interest is a financing cost below EBIT, not the annual wear on past research.",
+            "c": "Dividends are cash paid to owners and do not affect operating income."
+          },
+          "misconception_tag": "rd_forgets_amortization"
+        }
+      ],
+      "parsons_prompts": [
+        {
+          "prompt_id": "rd_cap_parsons_1",
+          "prompt_text": "Assemble Prof. Damodaran's R&D-adjusted operating income equation.",
+          "formula_frame": "Adjusted EBIT = [___] + [___] − [___]",
+          "slot_count": 3,
+          "tiles": [
+            "Reported EBIT",
+            "Current R&D",
+            "R&D Amortization",
+            "Total Cash",
+            "Share Buybacks"
+          ],
+          "accepted_orders": [
+            [
+              "Reported EBIT",
+              "Current R&D",
+              "R&D Amortization"
+            ],
+            [
+              "Current R&D",
+              "Reported EBIT",
+              "R&D Amortization"
+            ]
+          ],
+          "right_feedback": "Right. Put current R&D back into EBIT and subtract this year's amortization slice of past R&D.",
+          "wrong_feedback": "Add current R&D back to reported EBIT, then deduct the annual amortization of earlier R&D.",
+          "misconception_tag": "rd_ebit_order"
+        }
+      ],
+      "trap_prompts": [
+        {
+          "prompt_id": "rd_cap_trap_1",
+          "prompt_text": "One part of this R&D adjustment inflates profit too much. Tap the flaw and choose the fix.",
+          "segments": [
+            {
+              "id": "s1",
+              "text": "Adjusted EBIT = Reported EBIT + Current R&D"
+            },
+            {
+              "id": "s2",
+              "text": "+ R&D Amortization"
+            }
+          ],
+          "flawed_segment_id": "s2",
+          "fix_choices": [
+            {
+              "id": "f1",
+              "label": "− R&D Amortization"
+            },
+            {
+              "id": "f2",
+              "label": "− Total Debt"
+            },
+            {
+              "id": "f3",
+              "label": "+ Research Asset"
+            }
+          ],
+          "correct_fix_id": "f1",
+          "right_feedback": "Right. Past research wears out over its useful life, so this year's amortization slice must be subtracted from EBIT.",
+          "wrong_feedback": "Adding R&D amortization instead of subtracting it turns a real annual cost into fake profit.",
+          "misconception_tag": "rd_amortization_sign"
+        }
+      ],
+      "transfer_widgets": [
+        {
+          "prompt_id": "rd_cap_transfer_lly",
+          "prompt_text": "Eli Lilly spent $13.3B on drug R&D in 2025. Switch on 10-year R&D capitalization: what happens to both EBIT and the asset base?",
+          "ticker": "LLY",
+          "fiscal_period": "2025",
+          "scene": {
+            "title": "Eli Lilly 10-year R&D adjustment ($B)",
+            "controls": [
+              {
+                "type": "switch",
+                "id": "cap_rd",
+                "label": "Capitalize 10 years of drug R&D",
+                "start": false
+              }
+            ],
+            "values": [
+              {
+                "id": "ebit",
+                "formula": "if(cap_rd, 33.0, 26.3)"
+              },
+              {
+                "id": "rd_asset",
+                "formula": "if(cap_rd, 48.2, 0)"
+              }
+            ],
+            "view": {
+              "kind": "bars",
+              "items": [
+                {
+                  "label": "EBIT ($B)",
+                  "value": "ebit",
+                  "tone": "green"
+                },
+                {
+                  "label": "Research asset ($B)",
+                  "value": "rd_asset",
+                  "tone": "blue"
+                }
+              ],
+              "fmt": "$1",
+              "groups": []
+            },
+            "say": [
+              {
+                "when": "cap_rd",
+                "text": "Capitalizing adds **$48.2B** of research assets and lifts EBIT to **$33.0B**."
+              },
+              {
+                "text": "Expensing all R&D today shows **$0.0B** research asset and $26.3B EBIT."
+              }
+            ]
+          },
+          "choices": [
+            {
+              "id": "a",
+              "label": "Both EBIT (+$6.7B) and invested assets (+$48.2B) rise together"
+            },
+            {
+              "id": "b",
+              "label": "EBIT rises while balance-sheet assets stay unchanged"
+            },
+            {
+              "id": "c",
+              "label": "Both EBIT and balance-sheet assets fall"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Growing R&D lifts EBIT when capitalized, and unamortized past research adds a $48.2B asset to invested capital.",
+          "wrong_feedback": {
+            "b": "Treating research like a factory puts the unamortized research asset onto the balance sheet too.",
+            "c": "Because Lilly's R&D has grown, current R&D exceeds amortization, so both EBIT and assets rise."
+          },
+          "misconception_tag": "rd_forgets_balance_sheet_asset"
+        }
+      ],
+      "discrimination_prompts": [
+        {
+          "prompt_id": "rd_cap_disc_1",
+          "prompt_text": "Eli Lilly spends $13.3B a year developing drugs that sell for a decade, yet accounts expense it all in year one. Which formula fixes this?",
+          "candidate_formula_ids": [
+            "formula.rd_capitalization",
+            "formula.lease_debt_commitment"
+          ],
+          "correct_formula_id": "formula.rd_capitalization",
+          "right_feedback": "Right. R&D capitalization spreads multi-year research across its useful life and adds the research asset.",
+          "wrong_feedback": {
+            "formula.lease_debt_commitment": "Lease capitalization converts signed rent promises into debt rather than capitalizing research."
+          },
+          "misconception_tag": "rd_vs_lease_choice"
+        }
+      ]
+    },
+    {
+      "formula_id": "formula.sbc_adjusted_fcf",
+      "cloze_prompts": [
+        {
+          "prompt_id": "sbc_fcf_cloze_1",
+          "prompt_text": "To avoid treating employee share pay as free cash, what do you subtract from headline FCF?",
+          "formula_frame": "SBC-Adjusted FCF = OCF − CapEx − [___]",
+          "choices": [
+            {
+              "id": "a",
+              "label": "SBC"
+            },
+            {
+              "id": "b",
+              "label": "D&A"
+            },
+            {
+              "id": "c",
+              "label": "Cash Balance"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Stock-based compensation (SBC) is real pay given in shares, so subtracting it shows cash left after true staff cost.",
+          "wrong_feedback": {
+            "b": "D&A reflects past equipment wear, whereas CapEx already captures ongoing equipment spending.",
+            "c": "Existing cash on the balance sheet is not an annual payroll expense."
+          },
+          "misconception_tag": "sbc_treated_as_free"
+        }
+      ],
+      "parsons_prompts": [
+        {
+          "prompt_id": "sbc_fcf_parsons_1",
+          "prompt_text": "Build SBC-adjusted free cash flow from operating cash, CapEx, and share pay.",
+          "formula_frame": "SBC-Adjusted FCF = [___] − [___] − [___]",
+          "slot_count": 3,
+          "tiles": [
+            "OCF",
+            "CapEx",
+            "SBC",
+            "Dividends",
+            "Revenue"
+          ],
+          "accepted_orders": [
+            [
+              "OCF",
+              "CapEx",
+              "SBC"
+            ],
+            [
+              "OCF",
+              "SBC",
+              "CapEx"
+            ]
+          ],
+          "right_feedback": "Right. Start with OCF and deduct both CapEx and stock-based compensation (SBC).",
+          "wrong_feedback": "Take both CapEx and SBC off OCF; dividends and revenue do not belong here.",
+          "misconception_tag": "sbc_fcf_terms"
+        }
+      ],
+      "trap_prompts": [
+        {
+          "prompt_id": "sbc_fcf_trap_1",
+          "prompt_text": "This formula double-counts share pay in the mismatched direction. Tap the flaw and choose the fix.",
+          "segments": [
+            {
+              "id": "s1",
+              "text": "SBC-Adjusted FCF = OCF − CapEx"
+            },
+            {
+              "id": "s2",
+              "text": "+ SBC"
+            }
+          ],
+          "flawed_segment_id": "s2",
+          "fix_choices": [
+            {
+              "id": "f1",
+              "label": "− SBC"
+            },
+            {
+              "id": "f2",
+              "label": "+ CapEx"
+            },
+            {
+              "id": "f3",
+              "label": "− Dividends"
+            }
+          ],
+          "correct_fix_id": "f1",
+          "right_feedback": "Right. OCF already adds back SBC as a non-cash item, so you must subtract SBC to count its real cost to owners.",
+          "wrong_feedback": "Adding SBC again would double-count employee share pay as extra cash instead of a real dilution cost.",
+          "misconception_tag": "sbc_added_instead_of_subtracted"
+        }
+      ],
+      "transfer_widgets": [
+        {
+          "prompt_id": "sbc_fcf_transfer_msft",
+          "prompt_text": "Microsoft reported $67.0B in headline FCF and $12.4B in SBC in 2026. Toggle SBC deduction on: why does true owner cash fall?",
+          "ticker": "MSFT",
+          "fiscal_period": "2026",
+          "scene": {
+            "title": "Microsoft 2026 headline vs SBC-adjusted FCF ($B)",
+            "controls": [
+              {
+                "type": "switch",
+                "id": "deduct_sbc",
+                "label": "Count $12.4B of SBC as a real cost",
+                "start": false
+              }
+            ],
+            "values": [
+              {
+                "id": "adj_fcf",
+                "formula": "if(deduct_sbc, 54.6, 67.0)"
+              }
+            ],
+            "view": {
+              "kind": "bars",
+              "items": [
+                {
+                  "label": "Headline FCF",
+                  "value": "67.0",
+                  "tone": "slate"
+                },
+                {
+                  "label": "Owner FCF counted",
+                  "value": "adj_fcf",
+                  "tone": "green"
+                }
+              ],
+              "fmt": "$1",
+              "groups": []
+            },
+            "say": [
+              {
+                "when": "deduct_sbc",
+                "text": "Deducting $12.4B of share pay brings Microsoft's FCF to **$54.6B**."
+              },
+              {
+                "text": "Headline FCF is **$67.0B** because OCF adds share pay back."
+              }
+            ]
+          },
+          "choices": [
+            {
+              "id": "a",
+              "label": "Giving staff $12.4B of shares dilutes owners just like paying cash"
+            },
+            {
+              "id": "b",
+              "label": "Microsoft had to borrow $12.4B from banks to pay staff"
+            },
+            {
+              "id": "c",
+              "label": "SBC is a one-time equipment purchase"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Paying staff in shares preserves bank cash today only by handing over pieces of the company that belong to owners.",
+          "wrong_feedback": {
+            "b": "Share pay requires no bank loan; its real cost is diluting existing shareholders.",
+            "c": "SBC is recurring employee pay, not one-time equipment CapEx."
+          },
+          "misconception_tag": "sbc_is_free_myth"
+        }
+      ],
+      "discrimination_prompts": [
+        {
+          "prompt_id": "sbc_fcf_disc_1",
+          "prompt_text": "You want to judge Microsoft's free cash flow after treating $12.4B of employee share grants as a real economic cost. Which formula fits?",
+          "candidate_formula_ids": [
+            "formula.sbc_adjusted_fcf",
+            "formula.free_cash_flow"
+          ],
+          "correct_formula_id": "formula.sbc_adjusted_fcf",
+          "right_feedback": "Right. SBC-adjusted FCF deducts employee share pay on top of CapEx so dilution is not treated as free cash.",
+          "wrong_feedback": {
+            "formula.free_cash_flow": "Headline FCF leaves the OCF add-back for SBC untouched, overstating cash truly free for existing owners."
+          },
+          "misconception_tag": "sbc_fcf_vs_headline_fcf"
+        }
+      ]
+    },
+    {
+      "formula_id": "formula.effective_tax_rate",
+      "cloze_prompts": [
+        {
+          "prompt_id": "eff_tax_cloze_1",
+          "prompt_text": "Which income line sits in the denominator of the effective tax rate?",
+          "formula_frame": "Effective Tax Rate = Income Tax Expense / [___]",
+          "choices": [
+            {
+              "id": "a",
+              "label": "Pre-Tax Income"
+            },
+            {
+              "id": "b",
+              "label": "Revenue"
+            },
+            {
+              "id": "c",
+              "label": "Net Income"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. The effective tax rate divides reported tax expense by pre-tax income.",
+          "wrong_feedback": {
+            "b": "Taxes are levied on pre-tax profit, not on top-line sales.",
+            "c": "Net income is already after tax; dividing by it overstates the tax share."
+          },
+          "misconception_tag": "eff_tax_denominator"
+        }
+      ],
+      "parsons_prompts": [
+        {
+          "prompt_id": "eff_tax_parsons_1",
+          "prompt_text": "Assemble the effective tax rate from the income statement lines.",
+          "formula_frame": "Effective Tax Rate = [___] / [___]",
+          "slot_count": 2,
+          "tiles": [
+            "Income Tax Expense",
+            "Pre-Tax Income",
+            "Cash Taxes Paid",
+            "Revenue"
+          ],
+          "accepted_orders": [
+            [
+              "Income Tax Expense",
+              "Pre-Tax Income"
+            ]
+          ],
+          "right_feedback": "Right. Effective tax rate uses income tax expense from the income statement divided by pre-tax income.",
+          "wrong_feedback": "Put reported income tax expense on top and pre-tax income on the bottom.",
+          "misconception_tag": "eff_tax_uses_cash_paid"
+        }
+      ],
+      "trap_prompts": [
+        {
+          "prompt_id": "eff_tax_trap_1",
+          "prompt_text": "Find the mismatched denominator in this tax rate formula and select the fix.",
+          "segments": [
+            {
+              "id": "s1",
+              "text": "Effective Tax Rate = Income Tax Expense"
+            },
+            {
+              "id": "s2",
+              "text": "/ Net Income"
+            }
+          ],
+          "flawed_segment_id": "s2",
+          "fix_choices": [
+            {
+              "id": "f1",
+              "label": "/ Pre-Tax Income"
+            },
+            {
+              "id": "f2",
+              "label": "/ Revenue"
+            },
+            {
+              "id": "f3",
+              "label": "/ Total Debt"
+            }
+          ],
+          "correct_fix_id": "f1",
+          "right_feedback": "Right. Net income already has tax subtracted; the rate must divide tax expense by pre-tax income.",
+          "wrong_feedback": "Always measure tax as a share of profit before tax comes off.",
+          "misconception_tag": "eff_tax_after_tax_base"
+        }
+      ],
+      "transfer_widgets": [
+        {
+          "prompt_id": "eff_tax_transfer_nvda",
+          "prompt_text": "Nvidia paid an effective tax rate of 15.1% in 2026 versus a 25.0% US statutory rate. Slide the tax rate up toward 25%: what happens to after-tax profit?",
+          "ticker": "NVDA",
+          "fiscal_period": "2026",
+          "scene": {
+            "title": "Nvidia tax bill on $141.5B pre-tax profit ($B)",
+            "controls": [
+              {
+                "type": "slider",
+                "id": "rate",
+                "label": "Tax rate applied",
+                "min": 0.15,
+                "max": 0.25,
+                "step": 0.05,
+                "start": 0.15,
+                "fmt": "%"
+              }
+            ],
+            "values": [
+              {
+                "id": "tax",
+                "formula": "141.5 * rate"
+              },
+              {
+                "id": "after",
+                "formula": "141.5 - tax"
+              }
+            ],
+            "view": {
+              "kind": "bars",
+              "items": [
+                {
+                  "label": "Tax bill",
+                  "value": "tax",
+                  "tone": "red"
+                },
+                {
+                  "label": "After-tax profit",
+                  "value": "after",
+                  "tone": "green"
+                }
+              ],
+              "fmt": "$1",
+              "groups": []
+            },
+            "say": [
+              {
+                "when": "rate>=0.24",
+                "text": "At a 25% statutory rate, tax rises to **{tax|$1}B**."
+              },
+              {
+                "text": "At {rate|%}, tax is {tax|$1}B and **{after|$1}B** stays after tax."
+              }
+            ]
+          },
+          "choices": [
+            {
+              "id": "a",
+              "label": "Effective tax can sit far below statutory rates, which apply to extra debt shields"
+            },
+            {
+              "id": "b",
+              "label": "Nvidia broke tax law by paying less than 25%"
+            },
+            {
+              "id": "c",
+              "label": "Effective and statutory tax rates are always identical"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Research credits and foreign income often pull effective tax rates below statutory rates, which is why Prof. Damodaran keeps the two distinct.",
+          "wrong_feedback": {
+            "b": "Credits and foreign tax rules legally pull effective rates below statutory rates.",
+            "c": "Effective rates reflect credits and timing, while statutory rates reflect the legal bracket on the next dollar."
+          },
+          "misconception_tag": "eff_vs_marginal_tax_confusion"
+        }
+      ],
+      "discrimination_prompts": []
+    },
+    {
+      "formula_id": "formula.operating_margin",
+      "cloze_prompts": [
+        {
+          "prompt_id": "op_margin_cloze_1",
+          "prompt_text": "Which profit measure sits on top of revenue in operating margin?",
+          "formula_frame": "Operating Margin = [___] / Revenue",
+          "choices": [
+            {
+              "id": "a",
+              "label": "EBIT"
+            },
+            {
+              "id": "b",
+              "label": "Gross Profit"
+            },
+            {
+              "id": "c",
+              "label": "Book Equity"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Operating margin divides operating income (EBIT) by revenue to show core profit per dollar of sales.",
+          "wrong_feedback": {
+            "b": "Gross profit divided by revenue gives gross margin, before ads and offices come off.",
+            "c": "Book equity is a balance-sheet stock, not a profit flow."
+          },
+          "misconception_tag": "op_margin_numerator"
+        }
+      ],
+      "parsons_prompts": [
+        {
+          "prompt_id": "op_margin_parsons_1",
+          "prompt_text": "Assemble the operating margin ratio.",
+          "formula_frame": "Operating Margin = [___] / [___]",
+          "slot_count": 2,
+          "tiles": [
+            "EBIT",
+            "Revenue",
+            "Total Assets",
+            "Interest Expense"
+          ],
+          "accepted_orders": [
+            [
+              "EBIT",
+              "Revenue"
+            ]
+          ],
+          "right_feedback": "Right. Operating margin is EBIT divided by revenue.",
+          "wrong_feedback": "Divide operating income (EBIT) by total revenue.",
+          "misconception_tag": "op_margin_terms"
+        }
+      ],
+      "trap_prompts": [
+        {
+          "prompt_id": "op_margin_trap_1",
+          "prompt_text": "This operating margin formula uses the mismatched top line. Tap the flaw and choose the fix.",
+          "segments": [
+            {
+              "id": "s1",
+              "text": "Operating Margin ="
+            },
+            {
+              "id": "s2",
+              "text": "Net Income"
+            },
+            {
+              "id": "s3",
+              "text": "/ Revenue"
+            }
+          ],
+          "flawed_segment_id": "s2",
+          "fix_choices": [
+            {
+              "id": "f1",
+              "label": "EBIT"
+            },
+            {
+              "id": "f2",
+              "label": "COGS"
+            },
+            {
+              "id": "f3",
+              "label": "CapEx"
+            }
+          ],
+          "correct_fix_id": "f1",
+          "right_feedback": "Right. Net income divided by revenue is net margin; operating margin uses EBIT before interest and tax.",
+          "wrong_feedback": "Use EBIT on top so borrowing and tax rules do not distort core operating margin.",
+          "misconception_tag": "op_margin_vs_net_margin"
+        }
+      ],
+      "transfer_widgets": [
+        {
+          "prompt_id": "op_margin_transfer_cost_nvda",
+          "prompt_text": "Switch between Costco (3.9%) and Nvidia (60.4%): does a thin operating margin automatically mean a weak business?",
+          "ticker": "COST",
+          "fiscal_period": "2026",
+          "scene": {
+            "title": "Operating profit per $100 of sales",
+            "controls": [
+              {
+                "type": "pick",
+                "id": "co",
+                "label": "Company",
+                "options": [
+                  {
+                    "value": "cost",
+                    "label": "Costco"
+                  },
+                  {
+                    "value": "nvda",
+                    "label": "Nvidia"
+                  }
+                ],
+                "start": "cost"
+              }
+            ],
+            "values": [
+              {
+                "id": "om",
+                "formula": "if(co==\"cost\", 3.9, 60.4)"
+              }
+            ],
+            "view": {
+              "kind": "bars",
+              "items": [
+                {
+                  "label": "Operating profit",
+                  "value": "om",
+                  "tone": "green"
+                },
+                {
+                  "label": "Operating costs",
+                  "value": "100 - om",
+                  "tone": "slate"
+                }
+              ],
+              "fmt": "$1",
+              "groups": []
+            },
+            "say": [
+              {
+                "when": "co==\"nvda\"",
+                "text": "Nvidia keeps **$60.4** of every $100 sold in EBIT."
+              },
+              {
+                "text": "Costco keeps **$3.9** of every $100 sold, yet turns capital fast."
+              }
+            ]
+          },
+          "choices": [
+            {
+              "id": "a",
+              "label": "No; fast capital turnover can still produce high return on capital"
+            },
+            {
+              "id": "b",
+              "label": "Yes; any business below 10% operating margin earns poor returns"
+            },
+            {
+              "id": "c",
+              "label": "Yes; Costco loses money because its margin is below Nvidia's"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Margin is only half the story; Costco pairs a 3.9% margin with 12.3x turnover to earn a 35.7% ROIC.",
+          "wrong_feedback": {
+            "b": "High-volume retailers can earn strong ROIC on thin margins if capital turns over rapidly.",
+            "c": "A positive 3.9% margin on $303.2B of sales generates $11.7B in operating profit."
+          },
+          "misconception_tag": "thin_margin_equals_bad_business"
+        }
+      ],
+      "discrimination_prompts": [
+        {
+          "prompt_id": "op_margin_disc_1",
+          "prompt_text": "You want to compare how much operating profit Costco and Nvidia keep out of every $100 of sales before interest and tax. Which ratio fits?",
+          "candidate_formula_ids": [
+            "formula.operating_margin",
+            "formula.gross_margin",
+            "formula.roic"
+          ],
+          "correct_formula_id": "formula.operating_margin",
+          "right_feedback": "Right. Operating margin measures EBIT per dollar of revenue across companies of any size.",
+          "wrong_feedback": {
+            "formula.gross_margin": "Gross margin stops before store overhead and research costs.",
+            "formula.roic": "ROIC divides after-tax operating profit by invested capital rather than by sales."
+          },
+          "misconception_tag": "op_margin_vs_roic"
+        }
+      ]
+    },
+    {
+      "formula_id": "formula.roic",
+      "cloze_prompts": [
+        {
+          "prompt_id": "roic_cloze_1",
+          "prompt_text": "What goes in the numerator of after-tax ROIC so it matches all invested capital (owners and lenders)?",
+          "formula_frame": "ROIC = [___] / (Book Equity + Full Debt − Cash & Short-Term Inv.)",
+          "choices": [
+            {
+              "id": "a",
+              "label": "EBIT × (1 − t)"
+            },
+            {
+              "id": "b",
+              "label": "Net Income"
+            },
+            {
+              "id": "c",
+              "label": "Dividends Paid"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. After-tax operating income belongs to both owners and lenders, matching total invested capital in the denominator.",
+          "wrong_feedback": {
+            "b": "Net income is after lenders are paid, so pairing it with debt plus equity breaks the matching rule.",
+            "c": "Dividends are cash payouts to owners, not operating earnings of the business."
+          },
+          "misconception_tag": "roic_numerator_mismatch"
+        }
+      ],
+      "parsons_prompts": [
+        {
+          "prompt_id": "roic_parsons_1",
+          "prompt_text": "Assemble after-tax ROIC with consistent firm-level numerator and denominator.",
+          "formula_frame": "ROIC = [___] / ([___] + [___] − Cash)",
+          "slot_count": 3,
+          "tiles": [
+            "EBIT × (1 − t)",
+            "Book Equity",
+            "Full Debt",
+            "Net Income",
+            "Revenue"
+          ],
+          "accepted_orders": [
+            [
+              "EBIT × (1 − t)",
+              "Book Equity",
+              "Full Debt"
+            ],
+            [
+              "EBIT × (1 − t)",
+              "Full Debt",
+              "Book Equity"
+            ]
+          ],
+          "right_feedback": "Right. Pair after-tax operating income with book equity plus full debt (including leases) minus cash.",
+          "wrong_feedback": "Put after-tax EBIT on top and book equity plus full debt minus cash on the bottom.",
+          "misconception_tag": "roic_invested_capital_error"
+        }
+      ],
+      "trap_prompts": [
+        {
+          "prompt_id": "roic_trap_1",
+          "prompt_text": "This ROIC formula breaks the matching rule. Tap the flawed part and pick the fix.",
+          "segments": [
+            {
+              "id": "s1",
+              "text": "ROIC ="
+            },
+            {
+              "id": "s2",
+              "text": "Net Income"
+            },
+            {
+              "id": "s3",
+              "text": "/ (Book Equity + Full Debt − Cash)"
+            }
+          ],
+          "flawed_segment_id": "s2",
+          "fix_choices": [
+            {
+              "id": "f1",
+              "label": "EBIT × (1 − t)"
+            },
+            {
+              "id": "f2",
+              "label": "Revenue"
+            },
+            {
+              "id": "f3",
+              "label": "Pre-Tax EBIT"
+            }
+          ],
+          "correct_fix_id": "f1",
+          "right_feedback": "Right. Net income already paid lenders' interest, so firm-level invested capital requires after-tax EBIT.",
+          "wrong_feedback": "Invested capital includes both debt and equity, so the numerator must be after-tax operating profit before interest.",
+          "misconception_tag": "roic_uses_net_income"
+        }
+      ],
+      "transfer_widgets": [
+        {
+          "prompt_id": "roic_transfer_cmg",
+          "prompt_text": "Chipotle looks like an 83.0% ROIC machine if you ignore $5.1B of store leases. Toggle leases on: why does ROIC drop to 21.6%?",
+          "ticker": "CMG",
+          "fiscal_period": "2025",
+          "scene": {
+            "title": "Chipotle after-tax ROIC",
+            "controls": [
+              {
+                "type": "switch",
+                "id": "with_leases",
+                "label": "Include $5.1B store leases in capital",
+                "start": false
+              }
+            ],
+            "values": [
+              {
+                "id": "roic",
+                "formula": "if(with_leases, 0.216, 0.830)"
+              },
+              {
+                "id": "cap",
+                "formula": "if(with_leases, 7.9, 2.8)"
+              }
+            ],
+            "view": {
+              "kind": "bars",
+              "items": [
+                {
+                  "label": "Headline ROIC (excl. leases)",
+                  "value": "0.830",
+                  "tone": "slate"
+                },
+                {
+                  "label": "Selected ROIC view",
+                  "value": "roic",
+                  "tone": "green"
+                }
+              ],
+              "fmt": "%1",
+              "groups": []
+            },
+            "say": [
+              {
+                "when": "with_leases",
+                "text": "Adding $5.1B of store leases expands capital and sets ROIC at **21.6%**."
+              },
+              {
+                "text": "Leaving leases out makes invested capital tiny and inflates ROIC to **83.0%**."
+              }
+            ]
+          },
+          "choices": [
+            {
+              "id": "a",
+              "label": "Adding $5.1B of leased stores enlarges the invested capital denominator"
+            },
+            {
+              "id": "b",
+              "label": "Counting leases erases Chipotle's restaurant profits"
+            },
+            {
+              "id": "c",
+              "label": "Leases reduce cash so the numerator becomes negative"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Leased restaurants are real capital supporting sales; counting them expands the denominator from $1.8B to $6.9B.",
+          "wrong_feedback": {
+            "b": "Chipotle's restaurants remain profitable; the huge shift comes from counting the leased store capital.",
+            "c": "Capitalizing leases increases invested capital in the denominator rather than making operating profit negative."
+          },
+          "misconception_tag": "roic_ignores_leased_capital"
+        }
+      ],
+      "discrimination_prompts": [
+        {
+          "prompt_id": "roic_disc_1",
+          "prompt_text": "You want to test whether Costco's stores earn more on all capital put in (owners and lenders) than its cost of capital. Which formula fits?",
+          "candidate_formula_ids": [
+            "formula.roic",
+            "formula.roe",
+            "formula.wacc"
+          ],
+          "correct_formula_id": "formula.roic",
+          "right_feedback": "Right. ROIC measures return on total invested capital and compares directly against WACC.",
+          "wrong_feedback": {
+            "formula.roe": "ROE measures return on owners' equity alone and pairs with cost of equity, not WACC.",
+            "formula.wacc": "WACC is the hurdle rate (cost of capital), not the return earned by the stores."
+          },
+          "misconception_tag": "roic_vs_roe_vs_wacc"
+        }
+      ]
+    },
+    {
+      "formula_id": "formula.interest_coverage",
+      "cloze_prompts": [
+        {
+          "prompt_id": "icr_cloze_1",
+          "prompt_text": "What goes on top of gross interest expense to see how many times over a business can pay its lenders?",
+          "formula_frame": "ICR = [___] / Gross Interest Expense",
+          "choices": [
+            {
+              "id": "a",
+              "label": "EBIT"
+            },
+            {
+              "id": "b",
+              "label": "Total Debt"
+            },
+            {
+              "id": "c",
+              "label": "Book Equity"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Interest is paid out of pre-interest operating profit (EBIT), so EBIT divided by interest shows the safety buffer.",
+          "wrong_feedback": {
+            "b": "Total debt is what you owe, not the yearly operating earnings available to pay interest.",
+            "c": "Book equity is historical owners' accounting value, not yearly operating profit."
+          },
+          "misconception_tag": "icr_numerator_error"
+        }
+      ],
+      "parsons_prompts": [
+        {
+          "prompt_id": "icr_parsons_1",
+          "prompt_text": "Assemble the interest coverage ratio.",
+          "formula_frame": "ICR = [___] / [___]",
+          "slot_count": 2,
+          "tiles": [
+            "EBIT",
+            "Gross Interest",
+            "Total Debt",
+            "Dividends"
+          ],
+          "accepted_orders": [
+            [
+              "EBIT",
+              "Gross Interest"
+            ]
+          ],
+          "right_feedback": "Right. Divide operating income (EBIT) by gross interest expense.",
+          "wrong_feedback": "Put operating profit (EBIT) on top and gross interest expense on the bottom.",
+          "misconception_tag": "icr_ratio_flipped"
+        }
+      ],
+      "trap_prompts": [
+        {
+          "prompt_id": "icr_trap_1",
+          "prompt_text": "This interest coverage formula uses the mismatched earnings line. Tap the flaw and choose the fix.",
+          "segments": [
+            {
+              "id": "s1",
+              "text": "ICR ="
+            },
+            {
+              "id": "s2",
+              "text": "Net Income"
+            },
+            {
+              "id": "s3",
+              "text": "/ Gross Interest Expense"
+            }
+          ],
+          "flawed_segment_id": "s2",
+          "fix_choices": [
+            {
+              "id": "f1",
+              "label": "EBIT"
+            },
+            {
+              "id": "f2",
+              "label": "Book Equity"
+            },
+            {
+              "id": "f3",
+              "label": "Total Assets"
+            }
+          ],
+          "correct_fix_id": "f1",
+          "right_feedback": "Right. Interest is paid before taxes and before net income is computed, so coverage uses EBIT.",
+          "wrong_feedback": "Net income already subtracted interest and tax; use pre-interest, pre-tax EBIT.",
+          "misconception_tag": "icr_uses_net_income"
+        }
+      ],
+      "transfer_widgets": [
+        {
+          "prompt_id": "icr_transfer_dal_cost",
+          "prompt_text": "Compare Delta Air Lines and Costco on all-in interest coverage (including lease interest): which has the thinner cushion in a downturn?",
+          "ticker": "DAL",
+          "fiscal_period": "2025",
+          "scene": {
+            "title": "All-in interest coverage (times covered)",
+            "controls": [
+              {
+                "type": "pick",
+                "id": "co",
+                "label": "Company",
+                "options": [
+                  {
+                    "value": "dal",
+                    "label": "Delta Air Lines"
+                  },
+                  {
+                    "value": "cost",
+                    "label": "Costco"
+                  }
+                ],
+                "start": "dal"
+              }
+            ],
+            "values": [
+              {
+                "id": "gross",
+                "formula": "if(co==\"dal\", 6.9, 80.6)"
+              },
+              {
+                "id": "all_in",
+                "formula": "if(co==\"dal\", 5.5, 51.5)"
+              }
+            ],
+            "view": {
+              "kind": "bars",
+              "items": [
+                {
+                  "label": "Gross ICR (loans only)",
+                  "value": "gross",
+                  "tone": "slate"
+                },
+                {
+                  "label": "All-in ICR (incl. leases)",
+                  "value": "all_in",
+                  "tone": "blue"
+                }
+              ],
+              "fmt": "x1",
+              "groups": []
+            },
+            "say": [
+              {
+                "when": "co==\"cost\"",
+                "text": "Costco covers all-in interest **51.5x**, leaving a huge cushion."
+              },
+              {
+                "text": "Delta covers all-in interest **5.5x** once aircraft leases are counted."
+              }
+            ]
+          },
+          "choices": [
+            {
+              "id": "a",
+              "label": "Delta Air Lines, whose 5.5x buffer shrinks quickly if revenue falls"
+            },
+            {
+              "id": "b",
+              "label": "Costco, because retail margins are thinner than airline margins"
+            },
+            {
+              "id": "c",
+              "label": "Both are identical once leases are included"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Delta carries large aircraft loans and leases against fixed fleet costs, so its 5.5x coverage leaves far less room than Costco's 51.5x.",
+          "wrong_feedback": {
+            "b": "Even with thin margins, Costco's huge sales and small debt give it 51.5x all-in interest coverage.",
+            "c": "Including leases widens the gap: Delta sits at 5.5x while Costco stands at 51.5x."
+          },
+          "misconception_tag": "icr_ignores_lease_interest"
+        }
+      ],
+      "discrimination_prompts": [
+        {
+          "prompt_id": "icr_disc_1",
+          "prompt_text": "You want to test whether Delta's annual operating profit can safely pay its interest and aircraft lease charges. Which formula fits?",
+          "candidate_formula_ids": [
+            "formula.interest_coverage",
+            "formula.capital_structure_weights"
+          ],
+          "correct_formula_id": "formula.interest_coverage",
+          "right_feedback": "Right. Interest coverage compares annual operating earnings directly against annual interest burden.",
+          "wrong_feedback": {
+            "formula.capital_structure_weights": "Debt and equity shares show financing mix, not how many times yearly profit covers interest."
+          },
+          "misconception_tag": "icr_vs_debt_weight"
+        }
+      ]
+    },
+    {
+      "formula_id": "formula.roe",
+      "cloze_prompts": [
+        {
+          "prompt_id": "roe_cloze_1",
+          "prompt_text": "What goes in the denominator of ROE so it matches owners' net income?",
+          "formula_frame": "ROE = Net Income / [___]",
+          "choices": [
+            {
+              "id": "a",
+              "label": "Book Equity"
+            },
+            {
+              "id": "b",
+              "label": "Total Assets"
+            },
+            {
+              "id": "c",
+              "label": "Revenue"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. ROE pairs owners' profit (net income) with owners' capital (book equity).",
+          "wrong_feedback": {
+            "b": "Total assets are funded by both lenders and owners; dividing net income by assets mixes owners and the whole firm.",
+            "c": "Net income divided by revenue is net margin, not return on equity."
+          },
+          "misconception_tag": "roe_denominator_mismatch"
+        }
+      ],
+      "parsons_prompts": [
+        {
+          "prompt_id": "roe_parsons_1",
+          "prompt_text": "Assemble return on equity (ROE) respecting the equity-only matching rule.",
+          "formula_frame": "ROE = [___] / [___]",
+          "slot_count": 2,
+          "tiles": [
+            "Net Income",
+            "Book Equity",
+            "EBIT",
+            "Invested Capital"
+          ],
+          "accepted_orders": [
+            [
+              "Net Income",
+              "Book Equity"
+            ]
+          ],
+          "right_feedback": "Right. ROE divides owners' net income by owners' book equity.",
+          "wrong_feedback": "Match equity earnings (net income) on top with owners' book equity on the bottom.",
+          "misconception_tag": "roe_vs_roic_terms"
+        }
+      ],
+      "trap_prompts": [
+        {
+          "prompt_id": "roe_trap_1",
+          "prompt_text": "This ROE formula violates the matching rule. Tap the flawed part and choose the fix.",
+          "segments": [
+            {
+              "id": "s1",
+              "text": "ROE ="
+            },
+            {
+              "id": "s2",
+              "text": "EBIT"
+            },
+            {
+              "id": "s3",
+              "text": "/ Book Equity"
+            }
+          ],
+          "flawed_segment_id": "s2",
+          "fix_choices": [
+            {
+              "id": "f1",
+              "label": "Net Income"
+            },
+            {
+              "id": "f2",
+              "label": "Revenue"
+            },
+            {
+              "id": "f3",
+              "label": "Operating Cash"
+            }
+          ],
+          "correct_fix_id": "f1",
+          "right_feedback": "Right. EBIT belongs to lenders and owners together; equity alone must be paired with net income after interest and tax.",
+          "wrong_feedback": "Before lenders are paid, profit does not belong solely to equity owners; use net income.",
+          "misconception_tag": "roe_uses_ebit"
+        }
+      ],
+      "transfer_widgets": [
+        {
+          "prompt_id": "roe_transfer_cost_cmg",
+          "prompt_text": "Compare Costco (25.8% ROE) and Chipotle (54.3% ROE): why can heavy buybacks push ROE way above ROIC?",
+          "ticker": "COST",
+          "fiscal_period": "2026",
+          "scene": {
+            "title": "ROE vs after-tax ROIC",
+            "controls": [
+              {
+                "type": "pick",
+                "id": "co",
+                "label": "Company",
+                "options": [
+                  {
+                    "value": "cost",
+                    "label": "Costco"
+                  },
+                  {
+                    "value": "cmg",
+                    "label": "Chipotle"
+                  }
+                ],
+                "start": "cost"
+              }
+            ],
+            "values": [
+              {
+                "id": "roe",
+                "formula": "if(co==\"cost\", 0.258, 0.543)"
+              },
+              {
+                "id": "roic",
+                "formula": "if(co==\"cost\", 0.357, 0.216)"
+              }
+            ],
+            "view": {
+              "kind": "bars",
+              "items": [
+                {
+                  "label": "ROE",
+                  "value": "roe",
+                  "tone": "blue"
+                },
+                {
+                  "label": "After-tax ROIC",
+                  "value": "roic",
+                  "tone": "green"
+                }
+              ],
+              "fmt": "%1",
+              "groups": []
+            },
+            "say": [
+              {
+                "when": "co==\"cmg\"",
+                "text": "Buybacks shrank Chipotle's equity, pushing ROE to **54.3%** vs 21.6% ROIC."
+              },
+              {
+                "text": "Costco holds large cash, so **35.7% ROIC** tops its 25.8% ROE."
+              }
+            ]
+          },
+          "choices": [
+            {
+              "id": "a",
+              "label": "Buybacks shrink the book equity denominator even when store operations do not change"
+            },
+            {
+              "id": "b",
+              "label": "Buybacks double the profit each restaurant makes"
+            },
+            {
+              "id": "c",
+              "label": "ROE and ROIC always move in lockstep"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Shrinking book equity via buybacks or debt raises ROE even if underlying store return on capital stays flat.",
+          "wrong_feedback": {
+            "b": "Buybacks change how equity is financed rather than raising operating profit per restaurant.",
+            "c": "Financing choices (debt, leases, cash, buybacks) regularly separate ROE from ROIC."
+          },
+          "misconception_tag": "roe_buyback_inflation"
+        }
+      ],
+      "discrimination_prompts": [
+        {
+          "prompt_id": "roe_disc_1",
+          "prompt_text": "You want to compare Costco's return to equity owners after lenders are paid against its cost of equity. Which ratio fits?",
+          "candidate_formula_ids": [
+            "formula.roe",
+            "formula.roic",
+            "formula.wacc"
+          ],
+          "correct_formula_id": "formula.roe",
+          "right_feedback": "Right. ROE measures owners' after-interest return on equity and compares against cost of equity.",
+          "wrong_feedback": {
+            "formula.roic": "ROIC measures pre-debt return on all invested capital and compares against WACC.",
+            "formula.wacc": "WACC is the blended cost of debt and equity, not an owners' return ratio."
+          },
+          "misconception_tag": "roe_vs_roic_choice"
+        }
+      ]
+    },
+    {
+      "formula_id": "formula.capital_structure_weights",
+      "cloze_prompts": [
+        {
+          "prompt_id": "cap_weights_cloze_1",
+          "prompt_text": "To measure what share of a company's funding is debt, what sits in the denominator?",
+          "formula_frame": "Debt Share = D / ([___])",
+          "choices": [
+            {
+              "id": "a",
+              "label": "D + E"
+            },
+            {
+              "id": "b",
+              "label": "E"
+            },
+            {
+              "id": "c",
+              "label": "Revenue"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Debt share divides debt by total capital (D + E), so debt share and equity share always add to 100%.",
+          "wrong_feedback": {
+            "b": "Dividing D by E gives the debt-to-equity ratio, which can exceed 100% instead of being a capital weight.",
+            "c": "Capital weights measure the split between debt and equity funding, not revenue."
+          },
+          "misconception_tag": "cap_weights_de_vs_d_over_de"
+        }
+      ],
+      "parsons_prompts": [
+        {
+          "prompt_id": "cap_weights_parsons_1",
+          "prompt_text": "Assemble the market-value debt share used in cost of capital.",
+          "formula_frame": "Debt Share = [___] / ([___] + [___])",
+          "slot_count": 3,
+          "tiles": [
+            "Market Debt",
+            "Market Debt",
+            "Market Equity",
+            "Book Equity",
+            "Net Income"
+          ],
+          "accepted_orders": [
+            [
+              "Market Debt",
+              "Market Debt",
+              "Market Equity"
+            ],
+            [
+              "Market Debt",
+              "Market Equity",
+              "Market Debt"
+            ]
+          ],
+          "right_feedback": "Right. Divide market value of debt by market debt plus market equity.",
+          "wrong_feedback": "Use market value of debt on top, divided by market debt plus market equity on the bottom.",
+          "misconception_tag": "cap_weights_uses_book_equity"
+        }
+      ],
+      "trap_prompts": [
+        {
+          "prompt_id": "cap_weights_trap_1",
+          "prompt_text": "Spot the flawed denominator in this financing weight and choose the fix.",
+          "segments": [
+            {
+              "id": "s1",
+              "text": "Debt Share = Market Debt"
+            },
+            {
+              "id": "s2",
+              "text": "/ Market Equity"
+            }
+          ],
+          "flawed_segment_id": "s2",
+          "fix_choices": [
+            {
+              "id": "f1",
+              "label": "/ (Market Debt + Market Equity)"
+            },
+            {
+              "id": "f2",
+              "label": "/ Book Equity"
+            },
+            {
+              "id": "f3",
+              "label": "/ Total Assets"
+            }
+          ],
+          "correct_fix_id": "f1",
+          "right_feedback": "Right. D/E is the debt-to-equity ratio; the weight in total capital must divide by D + E.",
+          "wrong_feedback": "A funding weight is a share of total capital (D + E), so debt and equity weights sum to 100%.",
+          "misconception_tag": "cap_weights_confuses_de_ratio"
+        }
+      ],
+      "transfer_widgets": [
+        {
+          "prompt_id": "cap_weights_transfer_nflx",
+          "prompt_text": "Netflix had $14.8B in debt, $7.6B in book equity, and $216.4B in market equity. Switch from accounts to market prices: what happens to debt share?",
+          "ticker": "NFLX",
+          "fiscal_period": "2019",
+          "scene": {
+            "title": "Netflix debt share: accounts vs market",
+            "controls": [
+              {
+                "type": "pick",
+                "id": "basis",
+                "label": "Valuation basis",
+                "options": [
+                  {
+                    "value": "book",
+                    "label": "Book accounts"
+                  },
+                  {
+                    "value": "market",
+                    "label": "Stock market"
+                  }
+                ],
+                "start": "book"
+              }
+            ],
+            "values": [
+              {
+                "id": "eq",
+                "formula": "if(basis==\"book\", 7.6, 216.4)"
+              },
+              {
+                "id": "d_wt",
+                "formula": "14.8 / (14.8 + eq)"
+              },
+              {
+                "id": "e_wt",
+                "formula": "1 - d_wt"
+              }
+            ],
+            "view": {
+              "kind": "bars",
+              "items": [
+                {
+                  "label": "Debt share",
+                  "value": "d_wt",
+                  "tone": "amber"
+                },
+                {
+                  "label": "Equity share",
+                  "value": "e_wt",
+                  "tone": "blue"
+                }
+              ],
+              "fmt": "%1",
+              "groups": []
+            },
+            "say": [
+              {
+                "when": "basis==\"market\"",
+                "text": "At market prices, only **{d_wt|%1}** of Netflix is debt."
+              },
+              {
+                "text": "Old book accounts say **{d_wt|%1}** of Netflix is debt."
+              }
+            ]
+          },
+          "choices": [
+            {
+              "id": "a",
+              "label": "Debt share falls from 66.1% to 6.4% because market equity far exceeds book equity"
+            },
+            {
+              "id": "b",
+              "label": "Debt share rises because share prices add to debt"
+            },
+            {
+              "id": "c",
+              "label": "Debt share stays 66.1% under both methods"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Market equity reflects today's value of the business ($216.4B), showing debt is only 6.4% of total value.",
+          "wrong_feedback": {
+            "b": "A higher equity value makes equity a larger slice of total funding, lowering the debt share.",
+            "c": "Book equity reflects past accounting entries ($7.6B), while market equity reflects today's share price ($216.4B)."
+          },
+          "misconception_tag": "cap_weights_book_overstates_debt"
+        }
+      ],
+      "discrimination_prompts": [
+        {
+          "prompt_id": "cap_weights_disc_1",
+          "prompt_text": "You want to find what percentage of Disney's total market value comes from debt versus equity before computing WACC. Which formula fits?",
+          "candidate_formula_ids": [
+            "formula.capital_structure_weights",
+            "formula.wacc",
+            "formula.interest_coverage"
+          ],
+          "correct_formula_id": "formula.capital_structure_weights",
+          "right_feedback": "Right. Capital structure weights give E/(D+E) and D/(D+E) using market values.",
+          "wrong_feedback": {
+            "formula.wacc": "WACC blends the costs of equity and debt once you already have the weights.",
+            "formula.interest_coverage": "ICR checks yearly interest safety from EBIT rather than balance-sheet funding shares."
+          },
+          "misconception_tag": "weights_vs_wacc_choice"
+        }
+      ]
+    },
+    {
+      "formula_id": "formula.wacc",
+      "cloze_prompts": [
+        {
+          "prompt_id": "wacc_cloze_1",
+          "prompt_text": "Because interest expense saves tax, what factor multiplies Kd inside the debt side of WACC?",
+          "formula_frame": "WACC = [E/(D+E)] × Ke + [D/(D+E)] × Kd × [___]",
+          "choices": [
+            {
+              "id": "a",
+              "label": "(1 − t)"
+            },
+            {
+              "id": "b",
+              "label": "(1 + t)"
+            },
+            {
+              "id": "c",
+              "label": "t"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. Tax deductibility reduces the cost of debt to Kd × (1 − t), using the marginal tax rate.",
+          "wrong_feedback": {
+            "b": "Tax savings lower the real cost of borrowing rather than making it larger.",
+            "c": "Multiplying by t gives only the tax saved, not the after-tax interest the company still pays."
+          },
+          "misconception_tag": "wacc_trap_tax_shield"
+        }
+      ],
+      "parsons_prompts": [
+        {
+          "prompt_id": "wacc_parsons_1",
+          "prompt_text": "Assemble WACC using market weights and after-tax debt cost.",
+          "formula_frame": "WACC = [___] × Ke + [___] × [___]",
+          "slot_count": 3,
+          "tiles": [
+            "Market E/(D+E)",
+            "Market D/(D+E)",
+            "Kd × (1 − t)",
+            "Pre-Tax Kd",
+            "Book E/(D+E)"
+          ],
+          "accepted_orders": [
+            [
+              "Market E/(D+E)",
+              "Market D/(D+E)",
+              "Kd × (1 − t)"
+            ],
+            [
+              "Market E/(D+E)",
+              "Kd × (1 − t)",
+              "Market D/(D+E)"
+            ]
+          ],
+          "right_feedback": "Right. WACC blends Ke weighted by Market E/(D+E) with after-tax Kd × (1 − t) weighted by Market D/(D+E).",
+          "wrong_feedback": "Use market weights E/(D+E) and D/(D+E), never book weights, and multiply debt by after-tax Kd × (1 − t).",
+          "misconception_tag": "wacc_trap_book_weights"
+        }
+      ],
+      "trap_prompts": [
+        {
+          "prompt_id": "wacc_trap_book_weights",
+          "prompt_text": "One part of this WACC setup uses stale accounting numbers. Tap the flaw and pick the fix.",
+          "segments": [
+            {
+              "id": "s1",
+              "text": "WACC ="
+            },
+            {
+              "id": "s2",
+              "text": "Book E/(D+E)"
+            },
+            {
+              "id": "s3",
+              "text": "× Ke + Market D/(D+E) × Kd × (1 − t)"
+            }
+          ],
+          "flawed_segment_id": "s2",
+          "fix_choices": [
+            {
+              "id": "f1",
+              "label": "Market E/(D+E)"
+            },
+            {
+              "id": "f2",
+              "label": "Book D/(D+E)"
+            },
+            {
+              "id": "f3",
+              "label": "Net Income / Equity"
+            }
+          ],
+          "correct_fix_id": "f1",
+          "right_feedback": "Right. Cost of capital reflects raising money today, so weights must use Market E/(D+E) and Market D/(D+E).",
+          "wrong_feedback": "Book equity lags today's share price and overweights cheap debt, making WACC look artificially low.",
+          "misconception_tag": "wacc_trap_book_weights"
+        },
+        {
+          "prompt_id": "wacc_trap_tax_shield",
+          "prompt_text": "This WACC formula forgets the tax benefit of interest. Tap the flaw and choose the fix.",
+          "segments": [
+            {
+              "id": "s1",
+              "text": "WACC = Market E/(D+E) × Ke +"
+            },
+            {
+              "id": "s2",
+              "text": "Market D/(D+E) × Pre-Tax Kd"
+            }
+          ],
+          "flawed_segment_id": "s2",
+          "fix_choices": [
+            {
+              "id": "f1",
+              "label": "Market D/(D+E) × Kd × (1 − t)"
+            },
+            {
+              "id": "f2",
+              "label": "Market D/(D+E) × Kd × (1 + t)"
+            },
+            {
+              "id": "f3",
+              "label": "Market D/(D+E) × Ke"
+            }
+          ],
+          "correct_fix_id": "f1",
+          "right_feedback": "Right. Interest lowers taxable income, so debt enters WACC at its after-tax cost Kd × (1 − t).",
+          "wrong_feedback": "Leaving debt pre-tax ignores the interest tax shield and overstates the cost of borrowing.",
+          "misconception_tag": "wacc_trap_tax_shield"
+        },
+        {
+          "prompt_id": "wacc_trap_effective_tax",
+          "prompt_text": "Spot the tax-rate mistake in this WACC setup and pick the fix.",
+          "segments": [
+            {
+              "id": "s1",
+              "text": "WACC = Market E/(D+E) × Ke + Market D/(D+E) × Kd ×"
+            },
+            {
+              "id": "s2",
+              "text": "(1 − Effective Tax Rate)"
+            }
+          ],
+          "flawed_segment_id": "s2",
+          "fix_choices": [
+            {
+              "id": "f1",
+              "label": "(1 − Marginal Tax Rate)"
+            },
+            {
+              "id": "f2",
+              "label": "(1 − Dividend Yield)"
+            },
+            {
+              "id": "f3",
+              "label": "(1 + Effective Tax Rate)"
+            }
+          ],
+          "correct_fix_id": "f1",
+          "right_feedback": "Right. The tax saved on an extra dollar of interest comes at the marginal tax rate, not last year's effective rate.",
+          "wrong_feedback": "One-time credits distort the effective rate; the interest tax shield saves tax at the marginal rate.",
+          "misconception_tag": "wacc_trap_effective_tax"
+        }
+      ],
+      "transfer_widgets": [
+        {
+          "prompt_id": "wacc_transfer_disney",
+          "prompt_text": "Disney in Nov 2013 had 88.4% equity (8.5% Ke) and 11.6% debt (3.8% pre-tax Kd). Slide Disney's marginal tax rate down from 36.1% to 21.1%: which way does WACC move?",
+          "ticker": "DIS",
+          "fiscal_period": "Nov 2013",
+          "scene": {
+            "title": "Disney Nov 2013 WACC breakdown",
+            "controls": [
+              {
+                "type": "slider",
+                "id": "t",
+                "label": "Marginal tax rate",
+                "min": 0.161,
+                "max": 0.411,
+                "step": 0.01,
+                "start": 0.361,
+                "fmt": "%1"
+              }
+            ],
+            "values": [
+              {
+                "id": "eq",
+                "formula": "round(0.8842 * 0.0852 * 10000) / 10000"
+              },
+              {
+                "id": "dt",
+                "formula": "round(0.1158 * 0.0375 * (1 - t) * 10000) / 10000"
+              },
+              {
+                "id": "total",
+                "formula": "eq + dt"
+              }
+            ],
+            "view": {
+              "kind": "receipt",
+              "heading": "Disney Nov 2013 cost of capital",
+              "lines": [
+                {
+                  "label": "Equity part: E/(D+E) × Ke",
+                  "value": "eq",
+                  "role": "plus"
+                },
+                {
+                  "label": "Debt part: D/(D+E) × Kd × (1 − t)",
+                  "value": "dt",
+                  "role": "plus"
+                },
+                {
+                  "label": "Disney WACC",
+                  "value": "total",
+                  "role": "total"
+                }
+              ],
+              "fmt": "%2"
+            },
+            "say": [
+              {
+                "when": "t<=0.22",
+                "text": "At a {t|%1} tax rate, the tax shield shrinks and WACC rises to **{total|%2}**."
+              },
+              {
+                "when": "abs(t-0.361)<0.002",
+                "text": "At Disney's 36.1% marginal tax rate, WACC is **{total|%2}**."
+              },
+              {
+                "text": "At {t|%1} tax, debt contributes {dt|%2} and WACC is **{total|%2}**."
+              }
+            ]
+          },
+          "choices": [
+            {
+              "id": "a",
+              "label": "WACC rises slightly from 7.81% to 7.87% because the debt tax shield shrinks"
+            },
+            {
+              "id": "b",
+              "label": "WACC falls because lower tax rates always lower cost of capital"
+            },
+            {
+              "id": "c",
+              "label": "WACC stays locked at 7.81% because equity dominates"
+            }
+          ],
+          "correct_choice_id": "a",
+          "right_feedback": "Right. A lower marginal tax rate reduces the tax saved on interest, raising Disney's debt piece from 0.28% to 0.34% and WACC to 7.87%.",
+          "wrong_feedback": {
+            "b": "Lower taxes shrink the interest tax shield, so after-tax debt cost Kd × (1 − t) actually rises.",
+            "c": "Equity is 88.4% so the move is modest, but the 11.6% debt slice still nudges WACC up to 7.87%."
+          },
+          "misconception_tag": "wacc_tax_rate_direction"
+        }
+      ],
+      "discrimination_prompts": [
+        {
+          "prompt_id": "wacc_disc_1",
+          "prompt_text": "Disney wants the minimum hurdle rate for a new theme park funded by both owners and lenders before debt payments. Which formula fits?",
+          "candidate_formula_ids": [
+            "formula.wacc",
+            "formula.roic",
+            "formula.roe"
+          ],
+          "correct_formula_id": "formula.wacc",
+          "right_feedback": "Right. WACC is the firm-wide hurdle rate that pre-debt project returns (ROIC) must beat.",
+          "wrong_feedback": {
+            "formula.roic": "ROIC measures what the park earns, not the minimum hurdle rate it needs to clear.",
+            "formula.roe": "ROE measures return on owners' equity alone, not the blended cost of capital."
+          },
+          "misconception_tag": "wacc_vs_roic_vs_roe"
+        }
+      ]
+    }
+  ]
+}

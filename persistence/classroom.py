@@ -24,6 +24,7 @@ _LOGGER = logging.getLogger(__name__)
 LAST_STEP = 3
 MAX_TURNS_SHOWN = 60
 _TURN_COLS = "turn_id, session_id, step, kind, question, answer_json, model_call_id, client_turn_id, created_at"
+_VALID_ASK_KINDS = frozenset({"ask", "simpler", "example", "deeper", "breakdown"})
 
 
 class StepRecord(BaseModel):
@@ -81,11 +82,44 @@ def _when(raw: Any) -> datetime:
 
 
 def _turn_from_row(row: dict[str, Any]) -> SavedTurn:
+    payload = json.loads(row["answer_json"])
+    saved_kind = payload.get("ask_kind") if isinstance(payload, dict) else None
+    kind = saved_kind if isinstance(saved_kind, str) and saved_kind in _VALID_ASK_KINDS else row["kind"]
     return SavedTurn(
-        **{k: row[k] for k in ("turn_id", "session_id", "step", "kind", "question", "model_call_id")},
+        turn_id=row["turn_id"],
+        session_id=row["session_id"],
+        step=row["step"],
+        kind=kind,
+        question=row["question"],
+        model_call_id=row["model_call_id"],
         client_turn_id=row["client_turn_id"],
-        answer=json.loads(row["answer_json"]),
+        answer=payload,
         created_at=_when(row["created_at"]),
+    )
+
+
+def load_learner_record(conn: Connection, user_id: UserId, session_id: SessionId) -> LearnerRecord:
+    """Read everything a lesson needs in five small queries on an open connection."""
+    me, here = (user_id,), (user_id, session_id)
+    opened = conn.fetch_one("SELECT 1 AS found FROM lesson_progress WHERE user_id = ? AND session_id = ?", here)
+    prefs = conn.fetch_one("SELECT unlock_all FROM user_preferences WHERE user_id = ?", me)
+    completed = conn.fetch_all("SELECT session_id, completed_at FROM session_completions WHERE user_id = ?", me)
+    progress = conn.fetch_all(
+        "SELECT session_id, step, answers_json, positions_json, updated_at FROM classroom_progress WHERE user_id = ?",
+        me,
+    )
+    turns = conn.fetch_all(
+        f"SELECT {_TURN_COLS} FROM classroom_turns WHERE user_id = ? AND session_id = ? "
+        "ORDER BY created_at DESC, turn_id DESC LIMIT ?",
+        (*here, MAX_TURNS_SHOWN),
+    )
+    readable = [saved for saved in map(_progress_from_row, progress) if saved is not None]
+    return LearnerRecord(
+        opened_before=opened is not None,
+        unlock_all=bool(prefs and int(prefs["unlock_all"])),
+        completed={str(row["session_id"]): _when(row["completed_at"]) for row in completed},
+        progress={saved.session_id: saved for saved in readable},
+        turns=[_turn_from_row(row) for row in reversed(turns)],
     )
 
 
@@ -115,29 +149,7 @@ class ClassroomVisit:
 
     def load(self) -> LearnerRecord:
         """Read everything a lesson needs in five small queries."""
-        me, here = (self.user_id,), (self.user_id, self.session_id)
-        fetch_one, fetch_all = self.conn.fetch_one, self.conn.fetch_all
-        opened = fetch_one("SELECT 1 AS found FROM lesson_progress WHERE user_id = ? AND session_id = ?", here)
-        prefs = fetch_one("SELECT unlock_all FROM user_preferences WHERE user_id = ?", me)
-        completed = fetch_all("SELECT session_id, completed_at FROM session_completions WHERE user_id = ?", me)
-        progress = fetch_all(
-            "SELECT session_id, step, answers_json, positions_json, updated_at "
-            "FROM classroom_progress WHERE user_id = ?",
-            me,
-        )
-        turns = fetch_all(
-            f"SELECT {_TURN_COLS} FROM classroom_turns WHERE user_id = ? AND session_id = ? "
-            "ORDER BY created_at DESC, turn_id DESC LIMIT ?",
-            (*here, MAX_TURNS_SHOWN),
-        )
-        readable = [saved for saved in map(_progress_from_row, progress) if saved is not None]
-        return LearnerRecord(
-            opened_before=opened is not None,
-            unlock_all=bool(prefs and int(prefs["unlock_all"])),
-            completed={str(row["session_id"]): _when(row["completed_at"]) for row in completed},
-            progress={saved.session_id: saved for saved in readable},
-            turns=[_turn_from_row(row) for row in reversed(turns)],
-        )
+        return load_learner_record(self.conn, self.user_id, self.session_id)
 
     def save_progress(self, saved: SavedProgress) -> None:
         """Write this lesson's progress over whatever was there."""
@@ -223,6 +235,8 @@ class ClassroomVisit:
 
     def add_turn(self, turn: SavedTurn) -> SavedTurn:
         """Save one reply. If the same question was answered in the meantime, the first saved reply wins."""
+        sql_kind = "ask" if turn.kind == "breakdown" else turn.kind
+        payload = {**turn.answer, "ask_kind": turn.kind}
         self.conn.execute(
             f"INSERT INTO classroom_turns (user_id, {_TURN_COLS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
             "ON CONFLICT (user_id, session_id, client_turn_id) DO NOTHING",
@@ -231,9 +245,9 @@ class ClassroomVisit:
                 turn.turn_id,
                 turn.session_id,
                 turn.step,
-                turn.kind,
+                sql_kind,
                 turn.question,
-                json.dumps(turn.answer),
+                json.dumps(payload),
                 turn.model_call_id,
                 turn.client_turn_id,
                 turn.created_at.isoformat(),

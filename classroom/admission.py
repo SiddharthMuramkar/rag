@@ -55,6 +55,7 @@ def admit_ask(
             admit=True,
             careful=decision.route.call_site == "tutor_deep",
             extra=decision.extra,
+            breakdown=decision.route.breakdown,
             count_usage=True,
         )
 
@@ -76,7 +77,20 @@ def admit_ask(
         refusal = decision_box[0].refusal if decision_box else None
         return replace(ask, stream_scope=scope, refusal=refusal)
     if outcome.reused_kind is not None:
-        route = ask.facts.route if outcome.reused_kind == "extra" else within_reason(ask.facts.route, outcome.asked)
+        if outcome.reused_kind == "extra":
+            route = ask.facts.route
+        else:
+            adjusted = replace(
+                outcome.asked,
+                careful_today=max(0, outcome.asked.careful_today - (1 if outcome.reused_kind == "careful" else 0)),
+                breakdowns_today=max(0, outcome.asked.breakdowns_today - (1 if outcome.reused_breakdown else 0)),
+                careful_breakdowns_today=max(
+                    0,
+                    outcome.asked.careful_breakdowns_today
+                    - (1 if outcome.reused_breakdown and outcome.reused_kind == "careful" else 0),
+                ),
+            )
+            route = within_reason(ask.facts.route, adjusted)
         return replace(ask, stream_scope=scope, claim_owner=outcome.owner_token, facts=replace(ask.facts, route=route))
 
     decision = decision_box[0]

@@ -80,6 +80,7 @@ def page_for(practice: Practice, title: str, request: LabAskRequest, earlier: Se
         picks=request.picks,
         turns=earlier,
         pictures=not request.calls,
+        allow_breakdown=False,
     )
 
 

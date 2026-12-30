@@ -15,6 +15,7 @@ from persistence.progression import (
     record_session_completion,
     set_unlock_all,
 )
+from persistence.saved_widgets_repo import SavedWidgetLimitError, SavedWidgetRepository
 from persistence.seed import ensure_user, seed_baseline_rows
 
 __all__ = [
@@ -28,6 +29,8 @@ __all__ = [
     "LessonMasteryTarget",
     "MasteryRepository",
     "MisconceptionRepository",
+    "SavedWidgetLimitError",
+    "SavedWidgetRepository",
     "applied_versions",
     "apply_migrations",
     "ensure_user",

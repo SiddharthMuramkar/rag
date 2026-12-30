@@ -177,3 +177,152 @@ def test_a_missing_lesson_and_an_unexplained_word_are_reported(facts: CourseFact
 def test_one_spelling_belongs_to_one_word(facts: CourseFacts) -> None:
     words = {"profit": WordMeaning(also=["Earnings"], say="What's left."), "earnings": WordMeaning(also=[], say="Pay.")}
     assert "the word “earnings”: “earnings” is already listed under “profit”" in check_course({}, words, facts).errors
+
+
+# Formula Vault, Progressive Acronym Allowlist & Real-Scenario Pilot Checks (§7)
+
+
+def test_progressive_acronym_and_permanently_banned_checks(facts: CourseFacts) -> None:
+    # Step 1 prose strictly forbids all acronyms (including newly added EBIT, CFO, WACC, and bare tickers)
+    for bad in ("EBIT", "CFO", "WACC", "COST", "FY2026", "10-K", "PP&E"):
+        errs = check_data(
+            NAME, with_change("steps.0.opening.0", f"The company reports {bad} each year."), facts
+        ).report.errors
+        assert any(bad in e or "abbreviation" in e for e in errs), (bad, errs)
+
+    # `simpler` stays plain-English (`frozenset()`) even on step 2 where a formula introduces EBIT
+    with_ebit = a_lesson()
+    with_ebit["steps"][1]["formula"] = {
+        "id": "formula.operating_income",
+        "symbol": "EBIT",
+        "plain_name": "Operating Income",
+        "expression_display": "EBIT = Revenue − COGS − Operating Expenses",
+        "plain_intuition": "Profit left from running the core business before debt and tax.",
+        "variables": [
+            {"symbol": "Revenue", "meaning": "Total sales earned during the period."},
+            {"symbol": "COGS", "meaning": "Direct cost of making what was sold."},
+        ],
+        "when_to_use": "Use EBIT to compare operating earning power across companies.",
+        "common_trap": "Do not include interest or taxes inside EBIT.",
+        "concept_id": "concept.depreciation_amortization",
+        "introduced_abbreviations": ["EBIT"],
+        "calc_binding": {
+            "finance_module": "basics",
+            "finance_fn": "operating_margin",
+            "canonical_expr": "revenue - cogs - opex",
+            "display_fmt": "$",
+        },
+    }
+    with_ebit["steps"][1]["simpler"] = "Think of EBIT as what the shop keeps before paying the bank."
+    errs_simpler = check_data(NAME, with_ebit, facts).report.errors
+    assert any("EBIT" in e for e in errs_simpler), errs_simpler
+
+    # Unexpanded new abbreviation in opening[-1] is rejected
+    unexpanded = a_lesson()
+    unexpanded["steps"][1]["formula"] = with_ebit["steps"][1]["formula"]
+    unexpanded["steps"][1]["opening"][-1] = "Here EBIT tracks profit from running the core shop."
+    errs_unexp = check_data(NAME, unexpanded, facts).report.errors
+    assert any("without expanding it" in e for e in errs_unexp), errs_unexp
+
+    # Step 1 collapsed StepFormula.plain_intuition forbids abbreviations
+    collapsed_bad = a_lesson()
+    collapsed_bad["steps"][0]["formula"] = {
+        **with_ebit["steps"][1]["formula"],
+        "reveal_mode": "collapsed_until_answered",
+        "plain_intuition": "EBIT measures core operating profit before debt.",
+    }
+    errs_collapsed = check_data(NAME, collapsed_bad, facts).report.errors
+    assert any("EBIT" in e for e in errs_collapsed), errs_collapsed
+
+
+def test_real_scenario_rules_and_pilot_coverage(facts: CourseFacts) -> None:
+    from core.lesson_checks.formulas import PILOT_V4_SLUGS
+
+    total_q, real_q = 0, 0
+    for slug in sorted(PILOT_V4_SLUGS):
+        lesson = load_lesson_file(DEFAULT_LESSONS_DIR / f"{slug}.json")
+        count = sum(1 for q in lesson.test if q.scenario is not None)
+        assert count >= 3, f"{slug} has only {count}/5 real-company scenarios"
+        total_q += len(lesson.test)
+        real_q += count
+    assert (real_q, total_q) == (41, 65)
+
+    # Banned legacy company and >3 numbers in a real-scenario prompt are rejected
+    bad_company = a_lesson()
+    bad_company["test"][0]["prompt"] = "Navistar reported negative equity in 2019. What does that mean?"
+    bad_company["test"][0]["scenario"] = {
+        "company_name": "Navistar",
+        "fiscal_period": "2019",
+        "dataset": "damodaran_slides",
+    }
+    assert any("Navistar" in e for e in check_data(NAME, bad_company, facts).report.errors)
+
+    too_many_nums = a_lesson()
+    too_many_nums["test"][0]["prompt"] = (
+        "Costco had $100 billion sales, $80 billion cost, $10 billion expenses, and $5 billion profit."
+    )
+    too_many_nums["test"][0]["scenario"] = {
+        "company_name": "Costco",
+        "ticker": "COST",
+        "fiscal_period": "2025",
+        "dataset": "core8_10k",
+    }
+    assert any("numbers" in e for e in check_data(NAME, too_many_nums, facts).report.errors)
+
+
+def test_pilot_formula_catalog_and_wacc_invariants() -> None:
+    from core.formulas import WACC_FORMULA_ID, load_formula_catalog, validate_catalog_entry
+    from core.lessons import load_lesson_library
+    from core.scene.state import describe_scene
+
+    catalog = load_formula_catalog()
+    assert len(catalog) == 19
+    library = load_lesson_library()
+    by_fid = {s.formula.id: s.formula for lesson in library.lessons.values() for s in lesson.steps if s.formula}
+    assert set(by_fid) == set(catalog)
+    for fid, entry in catalog.items():
+        assert validate_catalog_entry(entry, formula=by_fid[fid]) == [], fid
+
+    wacc = catalog[WACC_FORMULA_ID]
+    assert len(wacc.trap_prompts) == 3
+    assert {t.misconception_tag for t in wacc.trap_prompts} == {
+        "wacc_trap_book_weights",
+        "wacc_trap_tax_shield",
+        "wacc_trap_effective_tax",
+    }
+    assert wacc.parsons_prompts[0].tiles == [
+        "Market E/(D+E)",
+        "Market D/(D+E)",
+        "Kd × (1 − t)",
+        "Pre-Tax Kd",
+        "Book E/(D+E)",
+    ]
+    assert all(len(tile) <= 14 for tile in wacc.parsons_prompts[0].tiles)
+    dis_scene = wacc.transfer_widgets[0].scene
+    assert "7.81%" in describe_scene(dis_scene, {"t": 0.361})
+    assert "7.87%" in describe_scene(dis_scene, {"t": 0.211})
+
+
+def test_invalid_calc_binding_and_step_sync_are_caught(facts: CourseFacts) -> None:
+    bad = a_lesson()
+    bad["steps"][1]["formula"] = {
+        "id": "formula.bad_sync",
+        "symbol": "TEST",
+        "plain_name": "Broken Sync",
+        "expression_display": "TEST = A / B",
+        "plain_intuition": "Checks that bad finance functions and formulas are caught.",
+        "variables": [{"symbol": "A", "meaning": "Numerator value."}],
+        "when_to_use": "Only in unit tests.",
+        "common_trap": "Do not point at a missing module.",
+        "concept_id": "concept.depreciation_amortization",
+        "calc_binding": {
+            "finance_module": "basics",
+            "finance_fn": "nonexistent_fn",
+            "canonical_expr": "a / b",
+            "display_fmt": "$",
+            "step_sync": {"expr": "10 / unknown_var", "fmt": "$", "label": "Broken"},
+        },
+    }
+    errs = check_data(NAME, bad, facts).report.errors
+    assert any("missing callable" in e for e in errs), errs
+    assert any("step_sync failed" in e for e in errs), errs

@@ -276,3 +276,86 @@ def test_an_idea_the_course_no_longer_has_is_left_out(app: FastAPI) -> None:
             (at,),
         )
     assert ideas_to_refresh(app.state.catalog, app.state.mastery_repo, "learner").due_for_refresh == []
+
+
+def test_active_recall_miss_never_demotes_solid_and_resets_schedule(app: FastAPI) -> None:
+    repo: MasteryRepository = app.state.mastery_repo
+    test_id, attempt_id = _a_test_on_record(app)
+    solid = repo.record_assessment_evidence(
+        user_id="learner",
+        concept_id=BALANCE,
+        passed=True,
+        attempt_id=attempt_id,
+        item_id="item.1_03_t1",
+        source_id=test_id,
+        summary="Passed balance sheet short test.",
+        recorded_at=T0,
+    )
+    assert solid.level == "solid"
+
+    t1 = T0 + timedelta(days=5)
+    missed = repo.record_active_recall(
+        user_id="learner",
+        concept_id=BALANCE,
+        source_id="formula_recall:formula.accounting_identity:trap",
+        summary="Missed balance sheet equation trap.",
+        passed=False,
+        recorded_at=t1,
+    )
+    assert (missed.level, missed.confidence, missed.review_stage, missed.decay_due_at) == (
+        "solid",
+        0.35,
+        0,
+        t1 + timedelta(days=3),
+    )
+
+
+def test_mastery_endpoint_lazy_backfills_formulas_and_returns_enriched_answer_stripped_items(app: FastAPI) -> None:
+    from persistence.formula_repo import FormulaRepository
+    from persistence.progression import record_session_completion
+
+    now = datetime.now(UTC)
+    for sid in (
+        "session.1_01_financial_statements_overview",
+        "session.1_02_income_statements",
+        "session.1_03_balance_sheets",
+        "session.1_04_cashflow_statements",
+        "session.1_06_financial_ratios",
+    ):
+        record_session_completion(
+            app.state.db, user_id="u.backfill", session_id=sid, completion_kind="lesson_completed"
+        )
+    app.state.mastery_repo.record_lesson_evidence(
+        user_id="u.backfill",
+        concept_id=INCOME,
+        kind="beat_check",
+        target_level="working",
+        source_id="beat.1_02",
+        summary="Answered income statement check.",
+        recorded_at=now - timedelta(days=30),
+    )
+
+    with TestClient(app) as client:
+        first = client.get("/api/mastery", headers={"x-learner-id": "u.backfill"})
+        second = client.get("/api/mastery", headers={"x-learner-id": "u.backfill"})
+    assert first.status_code == 200 and second.status_code == 200
+    body = first.json()
+
+    states = FormulaRepository(app.state.db).list_states("u.backfill")
+    assert len(states) >= 6
+    due_now = [s for s in states if s.next_due_at <= now + timedelta(seconds=10)]
+    staggered = [s for s in states if s.next_due_at > now + timedelta(days=1)]
+    assert len(due_now) == 3 and len(staggered) == len(states) - 3
+    assert len(FormulaRepository(app.state.db).list_states("u.backfill")) == len(states)
+
+    due_items = body["due_for_refresh"]
+    formula_items = [it for it in due_items if it["action_kind"] == "formula_recall"]
+    step_items = [it for it in due_items if it["action_kind"] == "step_check"]
+    assert len(formula_items) == 3
+    assert all(it["formula_id"] and it["formula_symbol"] and it["due_stage"] for it in formula_items)
+    assert step_items
+    for it in step_items:
+        if it["step_question"] is not None:
+            for choice in it["step_question"]["choices"]:
+                assert "correct" not in choice
+                assert choice["text"] and choice["reply"]

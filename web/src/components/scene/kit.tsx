@@ -105,14 +105,24 @@ export function finest(format: string): number {
 
 /** Three to six round tick values covering a range, a whole number of `unit` apart. */
 export function ticks(lo: number, hi: number, want = 4, unit = 0): number[] {
-  if (!(hi > lo)) return [lo];
-  const raw = (hi - lo) / want;
+  if (!Number.isFinite(lo) || !Number.isFinite(hi) || !Number.isFinite(hi - lo) || !(hi > lo)) {
+    return Number.isFinite(lo) ? [lo] : [0];
+  }
+  const count = Number.isFinite(want) && want > 0 ? want : 4;
+  const raw = (hi - lo) / count;
+  if (!Number.isFinite(raw) || raw <= 0) return [lo];
   const mag = 10 ** Math.floor(Math.log10(raw));
-  const even = (s: number) => unit === 0 || (s >= unit * 0.999 && Math.abs(s / unit - Math.round(s / unit)) < 1e-6);
-  const step = [1, 2, 2.5, 5, 10, 20].map((k) => k * mag).find((s) => s >= raw * 0.999 && even(s)) ?? Math.max(raw, unit);
+  const safeUnit = Number.isFinite(unit) && unit > 0 ? unit : 0;
+  const even = (s: number) => safeUnit === 0 || (s >= safeUnit * 0.999 && Math.abs(s / safeUnit - Math.round(s / safeUnit)) < 1e-6);
+  const step = [1, 2, 2.5, 5, 10, 20].map((k) => k * mag).find((s) => Number.isFinite(s) && s >= raw * 0.999 && even(s)) ?? Math.max(raw, safeUnit);
+  if (!Number.isFinite(step) || step <= 0) return [lo];
   const out: number[] = [];
-  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-6; v += step) out.push(Number(v.toPrecision(12)));
-  return out;
+  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-6 && out.length < 24; v += step) {
+    if (!Number.isFinite(v)) break;
+    out.push(Number(v.toPrecision(12)));
+    if (v + step === v) break;
+  }
+  return out.length ? out : [lo];
 }
 
 export function Label({ x, y, w, align = "center", className = "sc-label", style, children }: {

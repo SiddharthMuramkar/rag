@@ -23,7 +23,7 @@ from pydantic_ai.run import AgentRunResult, AgentRunResultEvent
 from pydantic_ai.settings import ModelSettings
 from pydantic_ai.usage import UsageLimits
 
-from agent.ports import OutputT, PartialReader, StreamChunk
+from agent.ports import OutputT, PartialReader, StatusReader, StreamChunk
 
 TOOL_STATUS_COPY: dict[str, str] = {
     "look_up": "Checking what the professor said…",
@@ -62,6 +62,7 @@ async def stream_agent_events(
     """Stream what the model is doing, the words so far, and a reset when it starts a reply again."""
     text_buf = ""
     shown: BaseModel | None = None
+    last_status: str | None = None
     ttft_ms: int | None = None
 
     async with agent.run_stream_events(
@@ -80,6 +81,7 @@ async def stream_agent_events(
             if isinstance(event, ModelResponseRejectedEvent):
                 text_buf = ""
                 shown = None
+                last_status = None
                 yield StreamChunk(kind="reset", status=RESET_STATUS_COPY, reason=RESET_STATUS_COPY, is_final=False)
                 continue
 
@@ -96,6 +98,11 @@ async def stream_agent_events(
                 if partial is not None and partial != shown:
                     shown = partial
                     yield StreamChunk(kind="delta", output=partial, is_final=False)
+                if new_text and isinstance(deps, StatusReader):
+                    phase_status = deps.read_status(text_buf)
+                    if phase_status and phase_status != last_status:
+                        last_status = phase_status
+                        yield StreamChunk(kind="status", status=phase_status, is_final=False)
                 continue
 
             if isinstance(event, AgentRunResultEvent):

@@ -1,26 +1,77 @@
 // Maths available inside picture formulas. Mirrors core/scene/functions.py 1:1.
 
+import { FormulaError, type Value } from "./expr";
+
+const asNum = (v: unknown): number => {
+  if (typeof v !== "number") throw new FormulaError("Expected a number");
+  return v;
+};
+
+const asList = (v: unknown): number[] => {
+  if (!Array.isArray(v)) throw new FormulaError("Expected a list");
+  return v;
+};
+
+const checkArity = (args: unknown[], lo: number, hi = lo): void => {
+  if (args.length < lo || args.length > hi) throw new FormulaError("Wrong number of arguments");
+};
+
+function flattenNums(xs: Value[]): number[] {
+  const out: number[] = [];
+  for (const item of xs) {
+    if (Array.isArray(item)) {
+      for (const v of item) {
+        if (typeof v !== "number") throw new FormulaError("min/max requires numbers");
+        out.push(v);
+      }
+    } else if (typeof item === "number") {
+      out.push(item);
+    } else {
+      throw new FormulaError("min/max requires numbers");
+    }
+  }
+  if (!out.length) throw new FormulaError("min/max requires at least one number");
+  return out;
+}
+
 /** Round the way people expect (0.5 goes up), identically in Python and the browser. */
 export function roundHalfUp(x: number, digits = 0): number {
-  const p = 10 ** Math.trunc(digits);
-  const r = Math.floor(Math.abs(x) * p + 0.5 + 1e-9) / p;
+  if (!Number.isFinite(x) || !Number.isFinite(digits)) return 0;
+  const d = Math.min(Math.max(Math.trunc(digits), -6), 6);
+  const p = 10 ** d;
+  const scaled = Math.abs(x) * p;
+  if (!Number.isFinite(scaled)) return 0;
+  const r = Math.floor(scaled + 0.5 + 1e-9) / p;
+  if (r === 0) return 0;
   return x < 0 ? -r : r;
 }
 
-const annuity = (amount: number, rate: number, years: number): number =>
-  rate === 0 ? amount * years : (amount * (1 - (1 + rate) ** -years)) / rate;
+const pv = (amount: number, rate: number, years: number): number =>
+  1 + rate <= 0 ? 0 : amount / (1 + rate) ** years;
 
-const growing = (amount: number, growth: number, rate: number, years: number): number =>
-  Math.abs(rate - growth) < 1e-9
-    ? (amount * years) / (1 + rate)
-    : (amount * (1 - ((1 + growth) / (1 + rate)) ** years)) / (rate - growth);
+const fv = (amount: number, rate: number, years: number): number =>
+  1 + rate <= 0 ? 0 : amount * (1 + rate) ** years;
+
+const annuity = (amount: number, rate: number, years: number): number => {
+  if (1 + rate <= 0) return 0;
+  return rate === 0 ? amount * years : (amount * (1 - (1 + rate) ** -years)) / rate;
+};
+
+const growing = (amount: number, growth: number, rate: number, years: number): number => {
+  if (1 + rate <= 0) return 0;
+  if (Math.abs(rate - growth) < 1e-9) return (amount * years) / (1 + rate);
+  const ratio = (1 + growth) / (1 + rate);
+  if (ratio <= 0) return 0;
+  return (amount * (1 - ratio ** years)) / (rate - growth);
+};
 
 const perp = (amount: number, rate: number, growth = 0): number => (rate > growth ? amount / (rate - growth) : 0);
 
 const npv = (rate: number, flows: number[]): number =>
-  flows.reduce((sum, cf, t) => sum + cf / (1 + rate) ** t, 0);
+  1 + rate <= 0 ? 0 : flows.reduce((sum, cf, t) => sum + cf / (1 + rate) ** t, 0);
 
 function irr(flows: number[]): number {
+  if (flows.length < 2 || !flows.some((cf) => cf > 0) || !flows.some((cf) => cf < 0)) return 0;
   let lo = -0.99;
   let hi = 10;
   if (npv(lo, flows) * npv(hi, flows) > 0) return 0;
@@ -91,37 +142,62 @@ function median(xs: number[]): number {
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
 
-type NumOrList = number | number[];
+const n1 = (fn: (a: number) => number) => (...args: Value[]) => { checkArity(args, 1); return fn(asNum(args[0])); };
+const n3 = (fn: (a: number, b: number, c: number) => number) => (...args: Value[]) => {
+  checkArity(args, 3);
+  return fn(asNum(args[0]), asNum(args[1]), asNum(args[2]));
+};
+const l1 = (fn: (xs: number[]) => number) => (...args: Value[]) => { checkArity(args, 1); return fn(asList(args[0])); };
 
 export const FUNCTIONS = {
-  abs: (x: number) => Math.abs(x),
-  min: (...xs: NumOrList[]) => Math.min(...xs.flat()),
-  max: (...xs: NumOrList[]) => Math.max(...xs.flat()),
-  round: roundHalfUp,
-  floor: (x: number) => Math.floor(x),
-  ceil: (x: number) => Math.ceil(x),
-  sqrt: (x: number) => (x > 0 ? Math.sqrt(x) : 0),
-  exp: (x: number) => Math.exp(Math.min(x, 700)),
-  ln: (x: number) => (x > 0 ? Math.log(x) : 0),
-  clamp: (x: number, lo: number, hi: number) => Math.min(Math.max(x, lo), hi),
-  pv: (amount: number, rate: number, years: number) => amount / (1 + rate) ** years,
-  fv: (amount: number, rate: number, years: number) => amount * (1 + rate) ** years,
-  annuity,
-  growing,
-  perp,
-  npv,
-  irr,
-  npdf,
-  ncdf,
-  nq,
-  rand,
-  gauss: (i: number) => nq(rand(i)),
-  call: callValue,
-  put: putValue,
-  sum: total,
-  avg,
-  sd,
-  median,
-  at: (xs: number[], i: number) => (xs.length ? xs[Math.min(Math.max(Math.trunc(i), 0), xs.length - 1)] : 0),
-  len: (xs: number[]) => xs.length,
+  abs: n1((x) => Math.abs(x)),
+  min: (...xs: Value[]) => flattenNums(xs).reduce((a, b) => (b < a ? b : a)),
+  max: (...xs: Value[]) => flattenNums(xs).reduce((a, b) => (b > a ? b : a)),
+  round: (...args: Value[]) => {
+    checkArity(args, 1, 2);
+    return roundHalfUp(asNum(args[0]), args.length === 2 ? asNum(args[1]) : 0);
+  },
+  floor: n1((x) => Math.floor(x)),
+  ceil: n1((x) => Math.ceil(x)),
+  sqrt: n1((x) => (x > 0 ? Math.sqrt(x) : 0)),
+  exp: n1((x) => Math.exp(Math.min(x, 700))),
+  ln: n1((x) => (x > 0 ? Math.log(x) : 0)),
+  clamp: n3((x, lo, hi) => Math.min(Math.max(x, lo), hi)),
+  pv: n3(pv),
+  fv: n3(fv),
+  annuity: n3(annuity),
+  growing: (...args: Value[]) => {
+    checkArity(args, 4);
+    return growing(asNum(args[0]), asNum(args[1]), asNum(args[2]), asNum(args[3]));
+  },
+  perp: (...args: Value[]) => {
+    checkArity(args, 2, 3);
+    return perp(asNum(args[0]), asNum(args[1]), args.length === 3 ? asNum(args[2]) : 0);
+  },
+  npv: (...args: Value[]) => { checkArity(args, 2); return npv(asNum(args[0]), asList(args[1])); },
+  irr: l1(irr),
+  npdf: n1(npdf),
+  ncdf: n1(ncdf),
+  nq: n1(nq),
+  rand: n1(rand),
+  gauss: n1((i) => nq(rand(i))),
+  call: (...args: Value[]) => {
+    checkArity(args, 5, 6);
+    return callValue(asNum(args[0]), asNum(args[1]), asNum(args[2]), asNum(args[3]), asNum(args[4]), args.length === 6 ? asNum(args[5]) : 0);
+  },
+  put: (...args: Value[]) => {
+    checkArity(args, 5);
+    return putValue(asNum(args[0]), asNum(args[1]), asNum(args[2]), asNum(args[3]), asNum(args[4]));
+  },
+  sum: l1(total),
+  avg: l1(avg),
+  sd: l1(sd),
+  median: l1(median),
+  at: (...args: Value[]) => {
+    checkArity(args, 2);
+    const xs = asList(args[0]);
+    const i = asNum(args[1]);
+    return xs.length ? xs[Math.min(Math.max(Math.trunc(i), 0), xs.length - 1)] : 0;
+  },
+  len: l1((xs) => xs.length),
 } as const;

@@ -9,6 +9,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from api.dev_telemetry import (
+    BreakdownTelemetry,
     CallSiteTelemetry,
     DevTracesSummary,
     OverallGatesStatus,
@@ -29,6 +30,7 @@ TraceEventKind = LearnerEventKind | Literal["model_call", "retrieval_call"]
 
 
 __all__ = [
+    "BreakdownTelemetry",
     "CallSiteTelemetry",
     "DevCallsResponse",
     "DevSessionTraceResponse",

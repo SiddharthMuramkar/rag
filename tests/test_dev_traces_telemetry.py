@@ -17,6 +17,8 @@ def _call(
     call_id: str,
     *,
     call_site: str = "tutor",
+    prompt_version: str = "tutor_v4",
+    model_id: str = "DeepSeek-V4.1-Flash-ultra",
     session_id: str | None = "session.1_00_preview",
     ttft_ms: int | None = 500,
     latency_ms: int = 1200,
@@ -33,8 +35,8 @@ def _call(
         call_id=call_id,
         call_site=call_site,
         provider="lithosai",
-        model_id="DeepSeek-V4.1-Flash-ultra",
-        prompt_version="tutor_v2",
+        model_id=model_id,
+        prompt_version=prompt_version,
         reasoning_effort="low" if call_site == "tutor_deep" else "none",
         input_tokens=input_tokens,
         cached_input_tokens=cached_input_tokens,
@@ -355,5 +357,164 @@ def test_dev_calls_wires_expected_primary_models_from_config() -> None:
             assert summary["gates_status"] == "fail"
             checks = {c["gate_id"]: c for c in summary["gate_checks"]}
             assert checks["unlogged_fallbacks"]["status"] == "fail"
+    finally:
+        app.state.db.close()
+
+
+def test_turn2plus_cache_groups_by_session_and_prompt_version() -> None:
+    """Turn 1 of breakdown_v1 is excluded from Turn-2+ cache stats even after routine turns in the same session."""
+    sid = "session.1_00_preview"
+    calls = [
+        _call("m.r1", prompt_version="tutor_v4", session_id=sid, cached_input_tokens=0, offset_s=0),
+        _call("m.r2", prompt_version="tutor_v4", session_id=sid, cached_input_tokens=900, offset_s=10),
+        # First breakdown_v1 call in this session has 0% cache hit -> MUST NOT penalize Turn-2+ cache stats!
+        _call("m.b1", prompt_version="breakdown_v1", session_id=sid, cached_input_tokens=0, offset_s=20),
+        _call("m.b2", prompt_version="breakdown_v1", session_id=sid, cached_input_tokens=920, offset_s=30),
+    ]
+    summary = summarize_model_calls(calls)
+    assert summary.turn2plus_sample_count == 2  # m.r2 and m.b2 only
+    assert summary.turn2plus_cached_input_tokens == 1820
+    assert summary.turn2plus_cache_hit_rate == pytest.approx(0.91, abs=0.001)
+
+
+def test_summarize_breakdown_metrics_and_isolated_gates() -> None:
+    """Breakdown metrics and 4 SLA gates stay isolated from routine gate_checks."""
+    sid = "session.1_00_preview"
+    routine_only = [
+        _call(
+            "m.r1",
+            prompt_version="tutor_v4",
+            session_id=sid,
+            ttft_ms=500,
+            latency_ms=1200,
+            cached_input_tokens=0,
+            offset_s=0,
+        ),
+        _call(
+            "m.r2",
+            prompt_version="tutor_v4",
+            session_id=sid,
+            ttft_ms=600,
+            latency_ms=1400,
+            cached_input_tokens=900,
+            offset_s=10,
+        ),
+        _call(
+            "m.rd",
+            call_site="tutor_deep",
+            prompt_version="tutor_v4",
+            session_id=sid,
+            ttft_ms=2000,
+            latency_ms=5000,
+            cached_input_tokens=900,
+            offset_s=20,
+        ),
+    ]
+    assert summarize_model_calls(routine_only).breakdown is None
+
+    # Passing breakdown calls (Flash + Kimi) must not pollute routine p50/p90 TTFT or reset rate.
+    bd_pass = [
+        _call(
+            "m.b1",
+            call_site="tutor",
+            prompt_version="breakdown_v1",
+            session_id=sid,
+            ttft_ms=1300,
+            latency_ms=3200,
+            input_tokens=2000,
+            cached_input_tokens=0,
+            output_tokens=500,
+            offset_s=30,
+        ),
+        _call(
+            "m.b2",
+            call_site="tutor",
+            prompt_version="breakdown_v1",
+            session_id=sid,
+            ttft_ms=1100,
+            latency_ms=3600,
+            input_tokens=2000,
+            cached_input_tokens=1800,
+            output_tokens=500,
+            offset_s=40,
+        ),
+        _call(
+            "m.b3",
+            call_site="tutor_deep",
+            prompt_version="breakdown_v1",
+            model_id="Kimi-K3.1-Pro-ultra",
+            session_id=sid,
+            ttft_ms=1400,
+            latency_ms=9500,
+            input_tokens=2000,
+            cached_input_tokens=1800,
+            output_tokens=800,
+            offset_s=50,
+        ),
+    ]
+    summary = summarize_model_calls([*routine_only, *bd_pass])
+    assert summary.gates_status == "pass"  # routine gates unaffected by 1300ms breakdown TTFT
+    bd = summary.breakdown
+    assert bd is not None
+    assert bd.sample_count == 3
+    assert bd.first_attempt_valid_rate == 1.0
+    assert bd.retry_rate == 0.0
+    assert bd.fallback_rate == 0.0
+    assert bd.p50_ttft_ms == 1300
+    assert bd.p90_latency_ms == 9500
+    assert bd.cost_per_breakdown_usd is not None and bd.cost_per_breakdown_usd > 0
+    bd_gates = {g.gate_id: g for g in bd.gates}
+    assert set(bd_gates) == {
+        "breakdown_first_attempt_valid",
+        "breakdown_fallback_rate",
+        "breakdown_p50_ttft_ms",
+        "breakdown_flash_p90_ms",
+    }
+    assert all(g.status == "pass" for g in bd_gates.values())
+
+    # Failing breakdown calls fail all 4 breakdown gates while routine gates remain pass.
+    bd_fail = [
+        _call(
+            "m.bf1",
+            call_site="tutor",
+            prompt_version="breakdown_v1",
+            session_id=sid,
+            ttft_ms=1900,
+            latency_ms=5200,
+            first_attempt_valid=False,
+            fallback_used=True,
+            offset_s=60,
+        )
+    ]
+    fail_summary = summarize_model_calls([*routine_only, *bd_fail])
+    assert fail_summary.gates_status == "pass"
+    assert fail_summary.breakdown is not None
+    assert all(g.status == "fail" for g in fail_summary.breakdown.gates)
+
+
+def test_dev_calls_api_exposes_breakdown_telemetry() -> None:
+    """GET /api/dev/calls returns summary.breakdown when breakdown_v1 calls exist."""
+    app = create_app(":memory:")
+    sid = "session.1_00_preview"
+    try:
+        record_model_call(
+            app.state.db,
+            _call(
+                "m.bd_api",
+                call_site="tutor",
+                prompt_version="breakdown_v1",
+                session_id=sid,
+                ttft_ms=900,
+                latency_ms=2800,
+            ),
+        )
+        with TestClient(app) as client:
+            res = client.get(f"/api/dev/calls?session_id={sid}&limit=200")
+            assert res.status_code == 200
+            bd = res.json()["summary"]["breakdown"]
+            assert bd is not None
+            assert bd["sample_count"] == 1
+            assert bd["first_attempt_valid_rate"] == 1.0
+            assert len(bd["gates"]) == 4
     finally:
         app.state.db.close()

@@ -230,7 +230,73 @@
       },
       "goal": "You can tell how much of a company is really borrowed, using today's prices.",
       "notes": "Invented firm: 10M shares, $100M debt, owners want 10%, after-tax debt 4%. Half debt: 7%; at $20/share (a third): 8%; at $25: 8.3%; at $60 (a seventh): 9.1%. (Owners' 10% is held still; in real life it falls slightly as debt shrinks.) Case against book value: accountants update it rarely, and it overweights cheap debt, making capital look too cheap. Cost of capital is today's cost of raising money, so debt uses market value too. Disney: $14.3B book debt paying a 2.4% coupon against a 3.75% new borrowing rate had ~$13B market value, plus $2.9B lease PV = ~$16B total debt (for retailers or restaurants, leases can be most of debt).",
-      "sources": []
+      "sources": [],
+      "formula": {
+        "id": "formula.wacc",
+        "symbol": "WACC",
+        "plain_name": "Cost of capital (WACC)",
+        "expression_display": "WACC = [E / (D + E)] × Ke + [D / (D + E)] × Kd × (1 − t)",
+        "variables": [
+          {
+            "symbol": "WACC",
+            "meaning": "Blended minimum return the whole business must earn.",
+            "unit_hint": "%"
+          },
+          {
+            "symbol": "E / (D + E)",
+            "meaning": "Market equity share of total company funding.",
+            "unit_hint": "%"
+          },
+          {
+            "symbol": "D / (D + E)",
+            "meaning": "Market debt share of total company funding.",
+            "unit_hint": "%"
+          },
+          {
+            "symbol": "Ke",
+            "meaning": "Return shareholders require for owning the stock.",
+            "unit_hint": "%"
+          },
+          {
+            "symbol": "Kd",
+            "meaning": "Pre-tax borrowing rate lenders charge the company.",
+            "unit_hint": "%"
+          },
+          {
+            "symbol": "t",
+            "meaning": "Marginal tax rate that shields interest payments.",
+            "unit_hint": "%"
+          }
+        ],
+        "plain_intuition": "The blended yearly return lenders and owners require on all money funding the business.",
+        "when_to_use": "Use WACC as the hurdle rate when judging whole-firm investments and after-tax ROIC.",
+        "common_trap": "Using book weights instead of market E/(D+E) and D/(D+E), or forgetting the (1 - t) tax shield, distorts WACC.",
+        "introduced_abbreviations": [
+          "WACC"
+        ],
+        "confusable_with": [
+          "formula.capital_structure_weights",
+          "formula.roic",
+          "formula.roe"
+        ],
+        "concept_id": "concept.wacc",
+        "calc_binding": {
+          "finance_module": "wacc",
+          "finance_fn": "compute_wacc",
+          "canonical_expr": "(equity / (debt + equity)) * cost_of_equity + (debt / (debt + equity)) * pre_tax_cost_of_debt * (1 - marginal_tax_rate)",
+          "display_fmt": "%1",
+          "step_sync": {
+            "expr": "cost",
+            "fmt": "%1",
+            "label": "Right now"
+          }
+        },
+        "default_ticker": null,
+        "reveal_mode": "inline"
+      },
+      "formula_refs": [
+        "formula.capital_structure_weights"
+      ]
     },
     {
       "step": 3,
@@ -340,75 +406,97 @@
       },
       "goal": "You can pick the right bar for a return, once you know whose money it was measured on.",
       "notes": "Disney's movies, November 2013, from his slide: owners need 9.92%, loans cost 2.40% after tax, 17.16% of the money is borrowed, so the cost of capital is 8.63%. The movie and its 8% are ours. Owners get (return on all the money - 0.1716 x 2.40%) / 0.8284: 8% gives 9.2%, 8.5% 9.8%, 9% 10.4%, 9.5% 11.0%, 10% 11.6%. At exactly 8.63%, owners get exactly 9.92%, so both answers turn at the same moment. He asks how both numbers can be hurdle rates, and says: tell me how you measured the return, and I'll tell you the hurdle. You can't mix and match. Proper names: return on capital goes with cost of capital, return on equity with cost of equity. Cost of capital elsewhere in Disney: television 8.46%, parks 6.61%, all of it 7.81%.",
-      "sources": []
+      "sources": [],
+      "formula_refs": [
+        "formula.wacc",
+        "formula.roic"
+      ]
     }
   ],
   "test": [
     {
-      "prompt": "Your café earned enough to pay the bank, and left you 3% on your own money. \"The bank's happy,\" says your partner. How did the café do?",
+      "step": 1,
+      "prompt": "In Nov 2013, Disney had an 8.5% cost of equity and 11.6% market debt weight, giving a 7.8% WACC. Why was its WACC below its cost of equity?",
       "choices": [
         {
-          "text": "Well enough. Anything above zero counts as a profit.",
-          "reply": "It is a profit. Whether it's enough depends on what your money could have earned elsewhere for the same risk. For a café, that's a lot more than 3%.",
-          "correct": false
-        },
-        {
-          "text": "Badly. Your own money should earn more than that.",
-          "reply": "Right. No one sends you a bill for your own money, so it's easy to forget. A safe bond might have paid you 3% for no risk at all.",
+          "text": "Cheaper after-tax debt pulled the blend down",
+          "reply": "Right. Blending lower after-tax borrowing costs with equity lowers the overall hurdle rate.",
           "correct": true
         },
         {
-          "text": "Well enough. The bank and every other bill got paid.",
-          "reply": "Every bill was. But your money has a price too, even without a bill. You could have put it somewhere else, taken the same risk, and earned more.",
+          "text": "Disney forgot to include shareholders in its WACC",
+          "reply": "Equity still carries an 88.4% weight inside Disney's 7.8% WACC.",
+          "correct": false
+        },
+        {
+          "text": "Debt always carries zero cost for large media companies",
+          "reply": "Disney still paid 3.8% pre-tax on its debt; it was cheaper than equity.",
           "correct": false
         }
       ],
-      "step": 1,
-      "his_own": false
+      "his_own": false,
+      "scenario": {
+        "company_name": "Walt Disney",
+        "ticker": "DIS",
+        "dataset": "damodaran_slides",
+        "fiscal_period": "Nov 2013"
+      }
     },
     {
-      "prompt": "Three of every four dollars in a company come from owners who want 12%. The fourth comes from lenders and costs 4%. What does all its money cost?",
-      "choices": [
-        {
-          "text": "16%",
-          "reply": "That adds the two together. Each price only applies to its own part of the money, so the blend has to land somewhere between 4% and 12%.",
-          "correct": false
-        },
-        {
-          "text": "8%",
-          "reply": "That's halfway, which would be right if owners and lenders had each put in half. The owners put in three times as much, so their price counts for more.",
-          "correct": false
-        },
-        {
-          "text": "10%",
-          "reply": "Right. Three parts at 12% and one part at 4% make 40, shared over four parts. Most of the money is the owners', so the answer sits near their 12%.",
-          "correct": true
-        }
-      ],
-      "step": 1,
-      "his_own": false
-    },
-    {
-      "prompt": "A company has 10 million shares, selling for $12 each, and loans worth $80 million. Its accounts say the owners put in $150 million. How much of its money is borrowed?",
-      "choices": [
-        {
-          "text": "About 35%, which is $80 million of $230 million",
-          "reply": "That uses the $150 million from the accounts. It's what owners put in over the years. Their shares would sell for $120 million today.",
-          "correct": false
-        },
-        {
-          "text": "Two thirds, which is $80 million against $120 million",
-          "reply": "You've found the owners' $120 million. But the loans are part of the total too, so it's $80 million out of $200 million.",
-          "correct": false
-        },
-        {
-          "text": "40%, which is $80 million of $200 million",
-          "reply": "Right. The owners' part is 10 million times $12, or $120 million, whatever the accounts say. Add the $80 million of loans and you have $200 million.",
-          "correct": true
-        }
-      ],
       "step": 2,
-      "his_own": true
+      "prompt": "In 2013, Tata Motors funded 29.3% with debt for a 12.2% WACC, while Baidu used only 5.2% debt. What kept Tata Motors's WACC slightly below Baidu's?",
+      "choices": [
+        {
+          "text": "Baidu ignored corporate taxes when calculating its company hurdle rate",
+          "reply": "Both figures already reflect after-tax debt costs.",
+          "correct": false
+        },
+        {
+          "text": "A larger slice of cheaper debt",
+          "reply": "Right. A larger slice of lower-cost debt pulled Tata Motors's average down near Baidu's.",
+          "correct": true
+        },
+        {
+          "text": "Higher debt automatically makes equity risk-free",
+          "reply": "Extra borrowing makes equity riskier, even when blended debt weight lowers WACC initially.",
+          "correct": false
+        }
+      ],
+      "his_own": false,
+      "scenario": {
+        "company_name": "Tata Motors",
+        "ticker": null,
+        "dataset": "damodaran_slides",
+        "fiscal_period": "2013"
+      }
+    },
+    {
+      "step": 2,
+      "prompt": "In Prof. Damodaran's 2013 Bookscape case, the bookstore's WACC was 6.6% for a diversified investor versus 10.3% for its solo owner. Why was the solo owner's hurdle higher?",
+      "choices": [
+        {
+          "text": "Solo owners bear firm-specific risk",
+          "reply": "Right. When all your wealth sits in one private shop, total risk raises the required equity return.",
+          "correct": true
+        },
+        {
+          "text": "The bank charged the solo owner double the corporate tax rate",
+          "reply": "Tax rates did not double; the jump came from undiversified equity risk.",
+          "correct": false
+        },
+        {
+          "text": "Bookscape switched from market weights to book weights",
+          "reply": "Both hurdles used the same debt weight; only the equity risk measure changed.",
+          "correct": false
+        }
+      ],
+      "his_own": false,
+      "scenario": {
+        "company_name": "Bookscape",
+        "ticker": null,
+        "dataset": "damodaran_slides",
+        "fiscal_period": "2013"
+      }
     },
     {
       "prompt": "\"I use the old accounts for this, and not the share price,\" says a manager. \"The accounts hardly ever move, so you can rely on them.\" What's the flaw?",
@@ -433,26 +521,32 @@
       "his_own": false
     },
     {
-      "prompt": "A new ferry would earn 9% on all the money in it, before lenders are paid. The company's owners want 11%, and its cost of capital is 8%. What should it do?",
+      "step": 3,
+      "prompt": "In 2026, Costco earned 35.7% after-tax ROIC and 25.8% ROE. Which hurdle rate should you compare each return against?",
       "choices": [
         {
-          "text": "Say no, because 9% is less than 11%.",
-          "reply": "The owners do want 11%. But this 9% is before the lenders take their cheap slice. What's left for the owners will be higher than 9%.",
+          "text": "Compare both ROIC and ROE strictly against WACC alone",
+          "reply": "ROE belongs only to shareholders after debt, so comparing it to WACC mixes two claims.",
           "correct": false
         },
         {
-          "text": "Go ahead, because 9% beats 8%.",
-          "reply": "Right. The 9% was measured on everyone's money, so it goes up against the price of everyone's money. Once lenders take their small share, the owners do better than 11%.",
+          "text": "ROIC to WACC; ROE to cost of equity",
+          "reply": "Right. Whole-firm ROIC matches whole-firm WACC, while owner-only ROE matches equity's hurdle rate.",
           "correct": true
         },
         {
-          "text": "Say no, because it has to beat both numbers.",
-          "reply": "It sounds careful. But 9% on all the money and 11% for the owners measure different things. Use the one that matches, which is 8%.",
+          "text": "Compare ROIC against cost of debt, and ROE against inflation",
+          "reply": "Whole-firm projects must clear both lenders and owners via WACC, not debt alone.",
           "correct": false
         }
       ],
-      "step": 3,
-      "his_own": false
+      "his_own": false,
+      "scenario": {
+        "company_name": "Costco",
+        "ticker": "COST",
+        "dataset": "core8_10k",
+        "fiscal_period": "2026"
+      }
     }
   ]
 }

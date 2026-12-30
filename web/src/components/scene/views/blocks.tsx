@@ -3,6 +3,7 @@
 // Money on the move: a bridge from one amount to another, and a line of amounts over time.
 
 import type { BridgeView, TimelineView } from "@/generated/lesson-steps";
+import { finite } from "@/lib/scene/expr";
 import type { SceneReader } from "@/lib/scene/state";
 import { fitFormat } from "@/lib/scene/text";
 import { useDomain, useReach } from "../domain";
@@ -43,7 +44,7 @@ export function BridgePic({ view, r, w, h }: ViewProps<BridgeView>) {
     { label: r.text(view.start.label), from: ground, to: v[0], tone: "t-blue", said: r.write(v[0], fmt), whole: true },
     // A move of nothing has no color of its own: it is neither a gain nor a loss.
     ...view.moves.map((m, i) => ({ label: r.text(m.label), from: v[i], to: v[i + 1], tone: r.write(moves[i], plus) === nothing ? "t-slate" : toneClass(m.tone ?? "auto", moves[i]), said: r.write(v[i + 1] - v[i], plus), whole: false })),
-    { label: view.end_label, from: ground, to: v[n - 2], tone: levels[n - 2] < 0 ? "t-red" : "t-blue", said: r.write(v[n - 2], fmt), whole: true },
+    { label: r.text(view.end_label), from: ground, to: v[n - 2], tone: levels[n - 2] < 0 ? "t-red" : "t-blue", said: r.write(v[n - 2], fmt), whole: true },
   ];
   const span = gh - gb || 1;
   if (lying) {
@@ -94,14 +95,20 @@ export function BridgePic({ view, r, w, h }: ViewProps<BridgeView>) {
 
 export function TimelinePic({ view, r, w, h }: ViewProps<TimelineView>) {
   const first = view.first ?? 1;
+  const discount = (x: number, rRate: number, k: number): number =>
+    1 + rRate <= 0 ? 0 : finite(x / (1 + rRate) ** k);
   const list = (s: SceneReader) => {
     const n = clamp(Math.round(s.num(view.count)), first, 60);
     return s.along(view.value, "i", Array.from({ length: n - first + 1 }, (_, k) => k + first));
   };
-  const full = list(r);
-  const rate = view.rate ? r.num(view.rate) : null;
-  const today = full.map((x, k) => (rate === null ? x : x / (1 + rate) ** (k + first)));
-  const { lo, hi } = useDomain(list, full);
+  const pair = (s: SceneReader) => {
+    const f = list(s);
+    const rt = view.rate ? s.num(view.rate) : null;
+    const td = f.map((x, k) => (rt === null ? x : discount(x, rt, k + first)));
+    return { full: f, rate: rt, today: td };
+  };
+  const { full, rate, today } = pair(r);
+  const { lo, hi } = useDomain((s) => { const p = pair(s); return [...p.full, ...p.today]; }, [...full, ...today]);
   const v = useGlide([...full, ...today, lo, hi, total(today)]);
   const n = full.length;
   const [glo, ghi, sum] = v.slice(2 * n);
@@ -111,10 +118,12 @@ export function TimelinePic({ view, r, w, h }: ViewProps<TimelineView>) {
   const slot = w / n;
   const bw = Math.min(64, slot * 0.7);
   const every = Math.max(1, Math.ceil(n / Math.max(3, Math.floor(w / 58))));
-  const fmt = fitFormat([...full, lo, hi], view.fmt, slot + 8, 14.5, r.write);
+  const spanValues = [...full, ...today, lo, hi];
+  const fmt = fitFormat(spanValues, view.fmt, slot + 8, 14.5, r.write);
   // Two or three bars all get their amounts, in smaller type if need be.
-  const size = n > 3 ? 14.5 : clamp((slot - 5) / Math.max(...[...full, lo, hi].map((x) => textWidth(r.write(x, fmt), 1, 660))), 11.5, 14.5);
-  const named = (k: number) => (k + first === 0 ? "Today" : k === 0 || n <= 6 ? `${view.unit} ${k + first}` : String(k + first));
+  const size = n > 3 ? 14.5 : clamp((slot - 5) / Math.max(...spanValues.map((x) => textWidth(r.write(x, fmt), 1, 660))), 11.5, 14.5);
+  const unit = r.text(view.unit);
+  const named = (k: number) => (k + first === 0 ? "Today" : k === 0 || n <= 6 ? `${unit} ${k + first}` : String(k + first));
   // Every bar gets its amount when there is room. Otherwise the tallest gets one first, then the last and the first if theirs still fit.
   const wide = (k: number) => textWidth(r.write(today[k], fmt), size, 660) + 8;
   const tallest = today.reduce((best, x, k) => (Math.abs(x) > Math.abs(today[best]) ? k : best), 0);
@@ -124,8 +133,8 @@ export function TimelinePic({ view, r, w, h }: ViewProps<TimelineView>) {
   function middle(k: number) { return clamp(slot * (k + 0.5), wide(k) / 2 - 4, w - wide(k) / 2 + 4); }
   /** Where an amount goes to clear these bars: over the tallest of them, or under the deepest. */
   const clear = (k: number, bars: readonly number[]) => {
-    const end = (j: number) => yOf(rate === null ? v[n + j] : v[j]);
-    return v[n + k] < 0 ? Math.max(...bars.map((j) => Math.max(end(j), yOf(0)))) + 4 : Math.min(...bars.map((j) => Math.min(end(j), yOf(0)))) - 21;
+    const ends = (j: number) => (rate === null ? [yOf(v[n + j]), yOf(0)] : [yOf(v[j]), yOf(v[n + j]), yOf(0)]);
+    return v[n + k] < 0 ? Math.max(...bars.flatMap(ends)) + 4 : Math.min(...bars.flatMap(ends)) - 21;
   };
   // An amount wider than its bar must also clear the bars beside it. One pushed far from its own bar by them would seem to be theirs, so it is left out.
   const amounts = said.flatMap((k) => {
@@ -136,7 +145,7 @@ export function TimelinePic({ view, r, w, h }: ViewProps<TimelineView>) {
     <>
       {view.total_label ? (
         <div className={`sc-total ${sum < 0 ? "t-red" : "t-blue"}`}>
-          {view.total_label}
+          {r.text(view.total_label)}
           <div className="sc-value">{r.write(sum, view.fmt)}</div>
         </div>
       ) : null}

@@ -147,9 +147,57 @@ def test_a_mix_up_is_open_then_looked_at_then_settled_and_its_sql_also_works_on_
         )
         repo.mark_reviewed("misc.pg1", user_id="u_pg", updated_at=t1, connection=pg_conn)
         repo.resolve_for_concept(user_id="u_pg", concept_id="concept.wacc", resolved_at=t2, connection=pg_conn)
+        repo.resolve_for_concept(
+            user_id="u_pg",
+            concept_id="concept.wacc",
+            resolved_at=t2,
+            source_prefix="formula_recall:formula.wacc:",
+            connection=pg_conn,
+        )
         assert recorded_sql
         for sql, params in recorded_sql:
             assert "?" not in sql, f"Unadapted SQLite placeholder in Postgres SQL: {sql}"
             assert sql.count("%s") == len(params), f"Placeholder/param mismatch: {sql} vs {params}"
+    finally:
+        db.close()
+
+
+def test_resolve_for_concept_with_source_prefix_scopes_resolution_cleanly() -> None:
+    catalog = load_curriculum()
+    db = Database("sqlite:///:memory:")
+    try:
+        apply_migrations(db)
+        seed_baseline_rows(db, catalog.tracks, catalog.concept_graph, catalog=catalog)
+        repo = MisconceptionRepository(db)
+        t0 = datetime(2026, 11, 2, 10, 0, tzinfo=UTC)
+
+        m_formula = repo.record_misconception(
+            user_id="u_prefix",
+            concept_id="concept.wacc",
+            source_kind="lesson_check",
+            source_id="formula_recall:formula.wacc:wacc_trap_book_weights",
+            summary="Used book-value weights in WACC recall.",
+            recorded_at=t0,
+        )
+        m_lab = repo.record_misconception(
+            user_id="u_prefix",
+            concept_id="concept.wacc",
+            source_kind="lab_trap",
+            source_id="lab.wacc_tax_rate",
+            summary="Used effective tax rate instead of marginal tax rate.",
+            recorded_at=t0 + timedelta(minutes=2),
+        )
+
+        resolved_count = repo.resolve_for_concept(
+            user_id="u_prefix",
+            concept_id="concept.wacc",
+            resolved_at=t0 + timedelta(hours=1),
+            source_prefix="formula_recall:formula.wacc:",
+        )
+        assert resolved_count == 1
+        still_open = repo.list_misconceptions(user_id="u_prefix", states=("active",), concept_ids=("concept.wacc",))
+        assert [m.misconception_id for m in still_open] == [m_lab.misconception_id]
+        settled = repo.list_misconceptions(user_id="u_prefix", states=("resolved",), concept_ids=("concept.wacc",))
+        assert [m.misconception_id for m in settled] == [m_formula.misconception_id]
     finally:
         db.close()

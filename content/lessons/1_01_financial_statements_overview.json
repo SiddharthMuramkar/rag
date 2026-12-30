@@ -307,7 +307,55 @@
       },
       "goal": "You can check whether a company's three pages tell the same story.",
       "notes": "The clinic: 70,000 + 18,000 = 88,000. Coca-Cola, 2019; the check is ours, from its report. The owners' part: $16,981M at the end of 2018, $18,981M a year later, up $2.0 billion. Their profit of $8,920M less dividends of $6,845M is $2.1 billion. The small gap: it bought back $1.1 billion of shares, issued $1.0 billion of new ones, and had currency and other changes that nearly cancel out. If a curious learner asks where made-up profit hides, it's often in customers' bills that never get paid.",
-      "sources": []
+      "sources": [],
+      "formula": {
+        "id": "formula.equity_rollforward",
+        "symbol": "Ending Equity",
+        "plain_name": "Equity roll-forward",
+        "expression_display": "Ending Equity = Beginning Equity + Net Income − Dividends − Buybacks + New Stock",
+        "variables": [
+          {
+            "symbol": "Beginning Equity",
+            "meaning": "Owners' book share at the start of the year.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "Net Income",
+            "meaning": "Bottom-line profit earned over the year.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "Dividends",
+            "meaning": "Cash paid directly to shareholders.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "Buybacks",
+            "meaning": "Cash spent repurchasing the company's own shares.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "New Stock",
+            "meaning": "Fresh cash raised by issuing new shares.",
+            "unit_hint": "$"
+          }
+        ],
+        "plain_intuition": "Owners' book value grows with kept profit and shrinks when cash returns to shareholders.",
+        "when_to_use": "Use this to link a year's profit and payouts back to the ending balance sheet.",
+        "common_trap": "Large dividends and share buybacks can shrink book equity even during a very profitable year.",
+        "introduced_abbreviations": [],
+        "confusable_with": [],
+        "concept_id": "concept.three_statement_links",
+        "calc_binding": {
+          "finance_module": "basics",
+          "finance_fn": "equity_rollforward",
+          "canonical_expr": "beginning_equity + net_income - dividends - buybacks + new_stock",
+          "display_fmt": "$b",
+          "step_sync": null
+        },
+        "default_ticker": "XOM",
+        "reveal_mode": "inline"
+      }
     }
   ],
   "test": [
@@ -334,26 +382,32 @@
       "his_own": false
     },
     {
-      "prompt": "A shop made $5,000 this month, all paid in cash. Its bank balance still fell by $3,000. Which of these could explain it?",
+      "step": 1,
+      "prompt": "In 2026, Costco had $21.3 billion in cash and short-term investments on one date, and $303.2 billion in sales over the year. Which statement shows each?",
       "choices": [
         {
-          "text": "It paid $8,000 for new shelves.",
-          "reply": "Right. $5,000 came in and $8,000 became shelves. The bank is down $3,000, and the shelves are still there.",
+          "text": "Cash on balance sheet; sales on income statement",
+          "reply": "Right. A balance sheet freezes what you hold on one date, while an income statement adds up a full year.",
           "correct": true
         },
         {
-          "text": "It borrowed $8,000.",
-          "reply": "Borrowing puts cash into the bank, so the balance would have gone up.",
+          "text": "Sales on the balance sheet and cash on the income statement",
+          "reply": "That swaps the two pages: sales are a yearly flow and cash on hand is a point-in-time snapshot.",
           "correct": false
         },
         {
-          "text": "Its customers paid faster than usual.",
-          "reply": "That would leave more cash in the bank, not less.",
+          "text": "Both appear only on the cash flow statement",
+          "reply": "The cash flow statement tracks changes in cash over the year, not the full balance or total sales.",
           "correct": false
         }
       ],
-      "step": 1,
-      "his_own": false
+      "his_own": false,
+      "scenario": {
+        "company_name": "Costco",
+        "ticker": "COST",
+        "dataset": "core8_10k",
+        "fiscal_period": "2026"
+      }
     },
     {
       "prompt": "You want to know how much a company owes tonight. Which page do you open?",
@@ -378,48 +432,60 @@
       "his_own": false
     },
     {
-      "prompt": "A company spent $1 million on a new factory this year. Which page shows that money leaving?",
+      "step": 2,
+      "prompt": "In 2025, Exxon Mobil earned $28.8 billion for its owners and returned $37.5 billion through dividends and share buybacks. What happened to book equity?",
       "choices": [
         {
-          "text": "The balance sheet",
-          "reply": "It shows all the factories the company has tonight, old and new together. It doesn't show what was spent this year.",
+          "text": "It rose because the company was profitable",
+          "reply": "Profit adds to book equity, but paying out more than you earned pulls it down.",
           "correct": false
         },
         {
-          "text": "The income statement",
-          "reply": "A factory helps for many years, so its full cost never lands on one year's income statement.",
+          "text": "It stayed flat because buybacks never affect book equity",
+          "reply": "Buybacks return cash to owners and directly reduce book equity.",
           "correct": false
         },
         {
-          "text": "The cash flow statement",
-          "reply": "Right. It lists where cash came from and where it went during the year.",
+          "text": "It fell since payouts topped profit",
+          "reply": "Right. Returning $37.5 billion while earning $28.8 billion shrinks book equity by the gap.",
           "correct": true
         }
       ],
-      "step": 2,
-      "his_own": false
+      "his_own": false,
+      "scenario": {
+        "company_name": "Exxon Mobil",
+        "ticker": "XOM",
+        "dataset": "core8_10k",
+        "fiscal_period": "2025"
+      }
     },
     {
-      "prompt": "A company makes $10 million and pays its owners $4 million. Where's the other $6 million?",
+      "step": 3,
+      "prompt": "In 2026, Nvidia earned $120.1 billion in profit, brought in $102.7 billion of operating cash, and tied up $13.1 billion more in working capital. How do those link?",
       "choices": [
         {
-          "text": "In the company, as cash, things or less debt",
-          "reply": "Right. Profit that isn't paid out has to turn into something you can find on the other pages.",
+          "text": "Rising bills and inventory absorbed cash",
+          "reply": "Right. Growing customer bills and chip inventory soak up cash before it reaches the bank.",
           "correct": true
         },
         {
-          "text": "In the bank. That's where profit goes.",
-          "reply": "It could be. It could also be a new machine or a smaller loan. Cash is only one of the places it can go.",
+          "text": "Working capital only shifts when a company issues stock",
+          "reply": "Stock sales are financing moves; working capital comes from everyday customers and suppliers.",
           "correct": false
         },
         {
-          "text": "Nowhere. Profit is only a number on a page.",
-          "reply": "It's real, and it has to end up somewhere. If you can't find it on the other pages, start asking questions.",
+          "text": "Profit and operating cash must always be equal",
+          "reply": "Timing of customer payments, inventory, and non-cash costs regularly separates profit from cash.",
           "correct": false
         }
       ],
-      "step": 3,
-      "his_own": false
+      "his_own": false,
+      "scenario": {
+        "company_name": "Nvidia",
+        "ticker": "NVDA",
+        "dataset": "core8_10k",
+        "fiscal_period": "2026"
+      }
     }
   ]
 }

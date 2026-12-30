@@ -140,7 +140,7 @@ export function CurvePic({ view, r, w, h, onSet }: ViewProps<CurveView>) {
               {pieces(y, f.y0, x, zoneNames, true).map(([a, b]) => <line key={a} x1={x} x2={x} y1={a} y2={b} stroke="var(--t)" strokeOpacity=".45" strokeWidth="1.5" strokeDasharray="3 5" />)}
               <Leader {...tag} />
               <circle cx={x} cy={y} r="15" fill="var(--t)" fillOpacity=".2" />
-              <circle cx={x} cy={y} r="8.5" fill="var(--t)" stroke="#fff" strokeWidth="3" />
+              <circle cx={x} cy={y} r="8.5" fill="var(--t)" stroke="var(--sc-card)" strokeWidth="3" />
             </g>
           );
         })}

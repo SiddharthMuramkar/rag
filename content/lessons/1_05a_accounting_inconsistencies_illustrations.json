@@ -87,7 +87,40 @@
       },
       "goal": "You can explain why the tax a company shows and the tax it pays don't match, and what to expect next.",
       "notes": "Invented: the clinic's $160,000 a year before the machine, taxed at 25%. In the accounts: profit 140,000, tax 35,000. Counted all at once: 60,000 x 25% = 15,000, then 40,000 for four years. Both add up to 175,000, the number above the bars. Counting it early is called accelerated depreciation, and two sets of books are legal. HSBC, $ millions, from his slides: tax 4,639 on profit of 13,347 (34.8%), paid 2,267; tax still to pay (current plus deferred) went from 3,337 to 5,525. His cash taxes for Netflix (289) and Coca-Cola don't match their reports, so they're left out. He expects a company that saved tax in the past to pay more later. One that keeps buying machines can keep putting tax off.",
-      "sources": []
+      "sources": [],
+      "formula": {
+        "id": "formula.effective_tax_rate",
+        "symbol": "Eff. Tax",
+        "plain_name": "Effective tax rate",
+        "expression_display": "Effective Tax Rate = Income Tax Expense / Pre-Tax Income",
+        "variables": [
+          {
+            "symbol": "Income Tax Expense",
+            "meaning": "Tax charge reported on the income statement.",
+            "unit_hint": "$"
+          },
+          {
+            "symbol": "Pre-Tax Income",
+            "meaning": "Profit earned before subtracting income taxes.",
+            "unit_hint": "$"
+          }
+        ],
+        "plain_intuition": "The share of reported profit that went to tax expense in a given year.",
+        "when_to_use": "Use this to see what a company paid on average this year before checking the statutory rate.",
+        "common_trap": "Using a one-year low effective tax rate forever ignores that credits expire and debt tax shields use the marginal rate.",
+        "introduced_abbreviations": [],
+        "confusable_with": [],
+        "concept_id": "concept.effective_vs_marginal_tax",
+        "calc_binding": {
+          "finance_module": "basics",
+          "finance_fn": "effective_tax_rate",
+          "canonical_expr": "income_tax_expense / pre_tax_income",
+          "display_fmt": "%1",
+          "step_sync": null
+        },
+        "default_ticker": "NVDA",
+        "reveal_mode": "collapsed_until_answered"
+      }
     },
     {
       "step": 2,
@@ -211,7 +244,10 @@
       },
       "goal": "You can add a company's hidden promises to its debts and see what it really has to pay.",
       "notes": "Netflix, end of 2019, $ billions, from his slide: long-term debt 14.76. Signed for content: 8.48 due within a year, 8.35 in years two and three, 2.04 in years four and five, 0.62 later, 19.49 in all. Like him, we split the second amount in half between its two years, and do the same with the third. It's a plain total, not brought back to today's value. About 7.7 of it is on the balance sheet as content liabilities, not debt; the rest is only in the footnotes. Nordstrom, $ millions: long-term debt 2,677 in February 2019 and 2,676 a year later; lease debt 2,119; together 4,795. He says any signed promise is debt in effect, and that the rules for these others vary from company to company.",
-      "sources": []
+      "sources": [],
+      "formula_refs": [
+        "formula.lease_debt_commitment"
+      ]
     },
     {
       "step": 3,
@@ -349,31 +385,40 @@
       },
       "goal": "You can put research back into a company's numbers and see whether it still looks as good.",
       "notes": "From his slide ($ millions; he valued Amgen about 12 years before this 2020 lecture). Net income 4,196; owners' equity 17,869; so 23.5%. Research this year was 3,030, and 663 to 3,366 in each of the ten years before. At ten years, 13,284 is still working and 1,694 is used up this year. So profit is 4,196 + 3,030 - 1,694 = 5,532, equity 31,153, return 17.8%. The bars divide everything by 178.69. The other years are our sums, done the same way: 19.0% at one year, then 17.3% to 17.8%. He says 9, 10 or 12 makes little difference, and zero is an assumption too. He uses 2 years for small software companies, 3 to 5 for technology with hardware, 10 for medicines. Profit doesn't always rise; it depends on whether research is growing.",
-      "sources": []
+      "sources": [],
+      "formula_refs": [
+        "formula.rd_capitalization"
+      ]
     }
   ],
   "test": [
     {
-      "prompt": "A company makes $200 million before tax. Its accounts show $30 million of tax, and it paid $50 million that year. What's its effective tax rate?",
+      "step": 1,
+      "prompt": "In 2026, Nvidia paid a 15.1% effective tax rate compared with a 25.0% statutory rate. Which rate fits long-term extra debt tax shields?",
       "choices": [
         {
-          "text": "25%",
-          "reply": "That's what it paid, as a share of its profit, and it's worth knowing too. The effective rate goes by the tax in the accounts.",
+          "text": "The 15.1% rate, because past tax credits last forever",
+          "reply": "One-time tax breaks and credits do not apply to the next dollar of interest deductions.",
           "correct": false
         },
         {
-          "text": "15%",
-          "reply": "Right. The effective rate goes by the accounts: $30 million out of $200 million. Some of the $50 million it paid belongs to other years.",
+          "text": "The 25.0% statutory marginal rate",
+          "reply": "Right. Extra interest shields taxes at the marginal rate on the next dollar of income.",
           "correct": true
         },
         {
-          "text": "40%",
-          "reply": "That adds the two together, so some of the tax is counted twice. The effective rate uses only the $30 million in the accounts.",
+          "text": "Zero percent, since Nvidia earns high margins",
+          "reply": "High margins do not erase corporate tax bills on extra income.",
           "correct": false
         }
       ],
-      "step": 1,
-      "his_own": false
+      "his_own": false,
+      "scenario": {
+        "company_name": "Nvidia",
+        "ticker": "NVDA",
+        "dataset": "core8_10k",
+        "fiscal_period": "2026"
+      }
     },
     {
       "prompt": "A company gets a one-time refund, so its accounts show a tax rate of minus 5% this year. You're guessing its profit after tax for next year. Which rate would you use?",
@@ -398,48 +443,60 @@
       "his_own": false
     },
     {
-      "prompt": "A sports channel has $1 billion of loans. It has also signed to pay $600 million for tennis matches over the next three years. It asks your bank for a new loan. How much does it already have to pay?",
+      "step": 2,
+      "prompt": "In 2025, Delta Air Lines held $14.1 billion in stated loans plus $6.2 billion in aircraft lease obligations. What is its true debt burden?",
       "choices": [
         {
-          "text": "$1.6 billion",
-          "reply": "Right. The matches are paid for whether anyone watches or not, so they belong next to the loans.",
+          "text": "$20.3 billion, loans plus aircraft leases",
+          "reply": "Right. Leasing planes commits Delta to fixed payments alongside its bank and bond debt.",
           "correct": true
         },
         {
-          "text": "$1 billion",
-          "reply": "That's what it borrowed. Look at what it has signed as well. Those matches have to be paid for in good years and bad.",
+          "text": "$14.1 billion, because leases belong only on the income statement",
+          "reply": "Leaving out $6.2 billion of leases hides almost a third of Delta's debt obligations.",
           "correct": false
         },
         {
-          "text": "It depends on how many people watch.",
-          "reply": "That decides how much comes in. What has to go out is already signed.",
+          "text": "$7.9 billion, by subtracting leases from loans",
+          "reply": "Leases add to what Delta owes; they never cancel out bank loans.",
           "correct": false
         }
       ],
-      "step": 2,
-      "his_own": false
+      "his_own": false,
+      "scenario": {
+        "company_name": "Delta Air Lines",
+        "ticker": "DAL",
+        "dataset": "core8_10k",
+        "fiscal_period": "2025"
+      }
     },
     {
-      "prompt": "In one year Google spent about $26 billion on research. Say research helps Google for three years. Then this year's slice of its older research comes to about $17 billion. What happens to its profit if you count it that way?",
+      "step": 3,
+      "prompt": "When you capitalize Eli Lilly's R&D over 10 years, adjusted EBIT rises by $6.7 billion and invested capital grows by $48.2 billion. What happens to Eli Lilly's return on capital?",
       "choices": [
         {
-          "text": "It goes up by about $9 billion.",
-          "reply": "Right. Put back the $26 billion, then take off the $17 billion slice. The rest of this year's research is still at work, so it isn't a cost yet.",
+          "text": "Falls to 23.8% on larger capital",
+          "reply": "Right. Adding $48.2 billion of research assets brings headline returns down to a truer economic figure.",
           "correct": true
         },
         {
-          "text": "It goes down by about $17 billion.",
-          "reply": "The $17 billion does come off. But the $26 billion that was counted as gone goes back in first.",
+          "text": "Doubles immediately because adjusted operating profit went up sharply",
+          "reply": "Ignoring the bigger invested capital denominator misses half of the capitalization adjustment.",
           "correct": false
         },
         {
-          "text": "It goes up by about $26 billion.",
-          "reply": "That puts this year's research back and forgets the older research. A slice of that is used up this year, and it's a real cost.",
+          "text": "It stays identical because both numbers rose",
+          "reply": "Adding a huge asset base changes the ratio meaningfully whenever research has compounded for years.",
           "correct": false
         }
       ],
-      "step": 3,
-      "his_own": true
+      "his_own": false,
+      "scenario": {
+        "company_name": "Eli Lilly",
+        "ticker": "LLY",
+        "dataset": "core8_10k",
+        "fiscal_period": "2025"
+      }
     },
     {
       "prompt": "A software company seems to make $60 a year on every $100 of its owners' money. Before you get excited, what would you check?",

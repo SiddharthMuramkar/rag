@@ -14,12 +14,16 @@ from pydantic_ai.messages import ModelMessage, ModelResponse
 from pydantic_ai.models import Model
 from pydantic_ai.models.fallback import FallbackModel
 from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
-from pydantic_ai.profiles.openai import OpenAIJsonSchemaTransformer, OpenAIModelProfile
 from pydantic_ai.providers.moonshotai import MoonshotAIProvider
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
 
 from agent.adapters.offline_script import build_scripted_model
+from agent.adapters.profiles import (
+    _LithosJsonSchemaTransformer as _LithosJsonSchemaTransformer,
+)
+from agent.adapters.profiles import lithos_model_profile as lithos_model_profile
+from agent.adapters.profiles import moonshot_model_profile as moonshot_model_profile
 from agent.ports import (
     LITHOS_FLASH_FAST,
     LITHOS_FLASH_STD,
@@ -31,7 +35,7 @@ from agent.ports import (
 )
 
 logger = logging.getLogger(__name__)
-
+_FLASH_TIERS = (LITHOS_FLASH_ULTRA, LITHOS_FLASH_FAST, LITHOS_FLASH_STD)
 _PROVIDER_NORMALIZE: dict[str, str] = {
     "lithosai": "lithos",
     "lithos": "lithos",
@@ -44,43 +48,7 @@ _PROVIDER_NORMALIZE: dict[str, str] = {
 }
 
 
-def lithos_model_profile() -> OpenAIModelProfile:
-    """OpenAIModelProfile calibrated for LithosAI cumulative SSE usage, reasoning_content, and strict JSON."""
-    return OpenAIModelProfile(
-        openai_chat_streaming_repeats_usage_totals=True,
-        openai_chat_thinking_field="reasoning_content",
-        openai_chat_send_back_thinking_parts="field",
-        supports_json_schema_output=True,
-        supports_json_object_output=True,
-        supports_forced_tool_choice=True,
-        supports_thinking=True,
-        openai_supports_reasoning=True,
-        openai_supports_reasoning_effort_none=True,
-        openai_chat_supports_max_reasoning_effort=True,
-        json_schema_transformer=OpenAIJsonSchemaTransformer,
-    )
-
-
-def moonshot_model_profile() -> OpenAIModelProfile:
-    """OpenAIModelProfile override for first-party MoonshotAI Kimi K3.x strict JSON and tool calling."""
-    return OpenAIModelProfile(
-        openai_chat_thinking_field="reasoning_content",
-        openai_chat_send_back_thinking_parts="field",
-        supports_json_schema_output=True,
-        supports_json_object_output=True,
-        supports_forced_tool_choice=True,
-        supports_thinking=True,
-        openai_supports_reasoning=True,
-        openai_chat_supports_max_reasoning_effort=True,
-        json_schema_transformer=OpenAIJsonSchemaTransformer,
-    )
-
-
-def build_model_settings(
-    site: ModelSiteConfig,
-    *,
-    disable_sdk_retries: bool = False,
-) -> OpenAIChatModelSettings | None:
+def build_model_settings(site: ModelSiteConfig, *, disable_sdk_retries: bool = False) -> OpenAIChatModelSettings | None:
     """Build explicit token, timeout, optional temperature, and reasoning settings for live calls."""
     if site.provider == "offline":
         return None
@@ -129,8 +97,7 @@ class FallbackTracker:
         if not is_transient_provider_error(exc):
             return False
         failed_model = getattr(exc, "model_name", self.primary_model_id)
-        summary = f"{failed_model}: {type(exc).__name__}({exc})"
-        self.failures.append(summary)
+        self.failures.append(f"{failed_model}: {type(exc).__name__}({exc})")
         logger.warning(
             "Model fallback triggered at call_site=%s after transient failure on %s: %s",
             self.call_site,
@@ -150,16 +117,10 @@ class FallbackTracker:
         return True
 
 
-_FLASH_TIERS = (LITHOS_FLASH_ULTRA, LITHOS_FLASH_FAST, LITHOS_FLASH_STD)
-
-
 def build_fallback_sites(
     site: ModelSiteConfig, *, fallback_model: ModelSiteConfig | None = None, call_site: CallSite | None = None
 ) -> list[ModelSiteConfig]:
-    """List the models to try in order: slower LithosAI Flash tiers, then any cross-provider fallback.
-
-    A learner is waiting on the deep tutor, so its Kimi model falls back to every Flash tier.
-    """
+    """List the models to try in order: slower LithosAI Flash tiers, then any cross-provider fallback."""
     if site.provider == "offline":
         return [site]
     slower: tuple[str, ...] = ()
@@ -167,17 +128,17 @@ def build_fallback_sites(
         slower = _FLASH_TIERS[_FLASH_TIERS.index(site.model_id) + 1 :]
     elif site.provider == "lithos" and site.model_id == LITHOS_KIMI_PRO_ULTRA and call_site == "tutor_deep":
         slower = _FLASH_TIERS
-    candidates = [site, *(site.model_copy(update={"model_id": model_id}) for model_id in slower)]
+    candidates = [site, *(site.model_copy(update={"model_id": mid}) for mid in slower)]
     if fallback_model is not None and fallback_model.provider != "offline":
-        seen = {(c.provider, c.model_id) for c in candidates}
-        if (fallback_model.provider, fallback_model.model_id) not in seen:
-            merged = fallback_model.model_copy(
-                update={
-                    "max_tokens": fallback_model.max_tokens or site.max_tokens,
-                    "timeout_s": fallback_model.timeout_s or site.timeout_s,
-                }
+        if (fallback_model.provider, fallback_model.model_id) not in {(c.provider, c.model_id) for c in candidates}:
+            candidates.append(
+                fallback_model.model_copy(
+                    update={
+                        "max_tokens": fallback_model.max_tokens or site.max_tokens,
+                        "timeout_s": fallback_model.timeout_s or site.timeout_s,
+                    }
+                )
             )
-            candidates.append(merged)
     return candidates
 
 
@@ -187,55 +148,39 @@ def _construct_single_model(
     call_site: CallSite,
     deps: Any,
     http_client: Any | None = None,
+    use_lithos_transformer: bool = False,
 ) -> Model:
     if site.provider == "offline":
         if isinstance(deps, ScriptedReply):
             return build_scripted_model(deps)
         raise RuntimeError(f"Nothing can answer {call_site!r} without a provider: its deps have no scripted reply.")
-
     if not site.api_key_env:
         raise RuntimeError(f"Missing api_key_env configuration for provider {site.provider!r}.")
     api_key = os.getenv(site.api_key_env, "").strip()
     if not api_key:
         raise RuntimeError(f"Missing API key environment variable {site.api_key_env!r} for provider {site.provider!r}.")
-
     if site.provider == "lithos":
         if not site.base_url:
             raise RuntimeError("Missing base_url for provider 'lithos'.")
-        profile = lithos_model_profile()
-        lithos_provider = OpenAICompatibleProvider(
-            "lithosai",
-            base_url=site.base_url,
-            api_key=api_key,
-            http_client=http_client,
-            profile=profile,
+        profile = lithos_model_profile(use_lithos_transformer=use_lithos_transformer)
+        provider = OpenAICompatibleProvider(
+            "lithosai", base_url=site.base_url, api_key=api_key, http_client=http_client, profile=profile
         )
-        return OpenAIChatModel(site.model_id, provider=lithos_provider, profile=profile)
-
+        return OpenAIChatModel(site.model_id, provider=provider, profile=profile)
     if site.provider == "moonshotai":
-        profile = moonshot_model_profile()
-        moonshot_provider = (
-            MoonshotAIProvider(api_key=api_key, base_url=site.base_url, http_client=http_client)
-            if http_client is not None
-            else MoonshotAIProvider(api_key=api_key, base_url=site.base_url)
-        )
-        return OpenAIChatModel(site.model_id, provider=moonshot_provider, profile=profile)
-
+        kwargs: dict[str, Any] = {"api_key": api_key, "base_url": site.base_url}
+        if http_client is not None:
+            kwargs["http_client"] = http_client
+        return OpenAIChatModel(site.model_id, provider=MoonshotAIProvider(**kwargs), profile=moonshot_model_profile())
     if site.provider == "openai":
-        openai_provider = OpenAIProvider(api_key=api_key, http_client=http_client)
-        return OpenAIChatModel(site.model_id, provider=openai_provider)
-
+        return OpenAIChatModel(site.model_id, provider=OpenAIProvider(api_key=api_key, http_client=http_client))
     if site.provider == "vercel_gateway":
         if not site.base_url:
             raise RuntimeError("Missing base_url for provider 'vercel_gateway'.")
-        gateway_provider = OpenAICompatibleProvider(
-            "vercel_gateway",
-            base_url=site.base_url,
-            api_key=api_key,
-            http_client=http_client,
+        gateway = OpenAICompatibleProvider(
+            "vercel_gateway", base_url=site.base_url, api_key=api_key, http_client=http_client
         )
-        return OpenAIChatModel(site.model_id, provider=gateway_provider)
-
+        return OpenAIChatModel(site.model_id, provider=gateway)
     raise RuntimeError(f"Unsupported model provider {site.provider!r}.")
 
 
@@ -247,12 +192,15 @@ def construct_provider_model(
     fallback_model: ModelSiteConfig | None = None,
     tracker: FallbackTracker | None = None,
     http_client: Any | None = None,
+    use_lithos_transformer: bool = False,
 ) -> Model:
     """Instantiate a Pydantic AI Model or logged FallbackModel chain strictly inside agent/adapters/."""
     candidates = build_fallback_sites(site, fallback_model=fallback_model, call_site=call_site)
     models = [
-        _construct_single_model(candidate, call_site=call_site, deps=deps, http_client=http_client)
-        for candidate in candidates
+        _construct_single_model(
+            c, call_site=call_site, deps=deps, http_client=http_client, use_lithos_transformer=use_lithos_transformer
+        )
+        for c in candidates
     ]
     if len(models) == 1:
         return models[0]
@@ -261,21 +209,16 @@ def construct_provider_model(
 
 
 def resolve_winning_model_info(
-    messages: Sequence[ModelMessage],
-    *,
-    primary_site: ModelSiteConfig,
-    tracker: FallbackTracker | None,
+    messages: Sequence[ModelMessage], *, primary_site: ModelSiteConfig, tracker: FallbackTracker | None
 ) -> tuple[str, str, bool]:
     """Return `(provider, model_id, fallback_used)` reflecting the model that actually answered."""
-    winning_model = primary_site.model_id
-    winning_provider: str = primary_site.provider
+    winning_model, winning_provider = primary_site.model_id, str(primary_site.provider)
     for msg in reversed(messages):
         if isinstance(msg, ModelResponse):
             if msg.model_name and primary_site.provider != "offline":
                 winning_model = msg.model_name
             if msg.provider_name and primary_site.provider != "offline":
-                normalized = _PROVIDER_NORMALIZE.get(msg.provider_name.lower(), msg.provider_name.lower())
-                winning_provider = normalized
+                winning_provider = _PROVIDER_NORMALIZE.get(msg.provider_name.lower(), msg.provider_name.lower())
             break
     used_fallback = bool(
         (tracker and tracker.fallback_used)

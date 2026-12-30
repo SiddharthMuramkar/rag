@@ -12,6 +12,8 @@ QUESTIONS_AN_HOUR = 60
 QUESTIONS_A_DAY = 250
 CAREFUL_A_DAY = 30
 IN_TROUBLE_EXTRA_A_DAY = 10
+BREAKDOWNS_A_DAY = 40
+CAREFUL_BREAKDOWNS_A_DAY = 8
 
 IN_TROUBLE_HELP: tuple[str, ...] = (
     "That sounds really hard, and the lesson can wait. I'm an AI and I can't give you the support a real person can.",
@@ -45,7 +47,16 @@ def wait_message(asked: AskedLately, now: datetime) -> str:
 
 
 def within_reason(route: Route, asked: AskedLately) -> Route:
-    """The careful tutor costs about a hundred times as much. After a full day of it, the quick one answers instead."""
+    """Soft daily caps for careful and breakdown replies, in exact SPEC-v4 §6.2 collision precedence."""
+    if route.breakdown and asked.breakdowns_today >= BREAKDOWNS_A_DAY:
+        keep_careful = route.lost and route.call_site == "tutor_deep" and asked.careful_today < CAREFUL_A_DAY
+        return replace(route, call_site="tutor_deep" if keep_careful else "tutor", breakdown=False)
+    if (
+        route.breakdown
+        and route.call_site == "tutor_deep"
+        and (asked.careful_breakdowns_today >= CAREFUL_BREAKDOWNS_A_DAY or asked.careful_today >= CAREFUL_A_DAY)
+    ):
+        return replace(route, call_site="tutor", breakdown=True)
     if route.call_site == "tutor_deep" and asked.careful_today >= CAREFUL_A_DAY:
         return replace(route, call_site="tutor")
     return route

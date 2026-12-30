@@ -132,7 +132,11 @@
       },
       "goal": "You can follow a company's cash and tell whether it's being fed or doing the feeding.",
       "notes": "Net cash flows from his slides. Peloton, year to June 2019 ($ millions): operations -109, investing -298, financing +417, nearly all new shares sold to investors. Netflix 2019 ($ billions): -2.9, -0.4, +4.5, of which 4.4 is new debt. Coca-Cola 2019: +10.5, -4.0, -9.0: 6.9 went to owners (dividends 6.8 plus buybacks 1.1, less 1.0 of new shares) and it repaid 1.8 more than it borrowed. More went out than came in, so its cash fell by 2.6. The picture leaves out investing, the second number. For Peloton that's the $298 million for its future: equipment, and savings above all. His pattern by age: minus, minus, plus when young; plus, minus, minus when mature; a shrinking company may sell what it owns.",
-      "sources": []
+      "sources": [],
+      "formula_refs": [
+        "formula.cash_flow_identity",
+        "formula.non_cash_working_capital"
+      ]
     },
     {
       "step": 2,
@@ -266,7 +270,10 @@
       },
       "goal": "You can explain how a company makes a profit while its bank account drains.",
       "notes": "Netflix 2019 ($ billions): net income 1.87; streaming costs counted 9.22 (amortization); additions to streaming content 13.92; everything else -0.05; cash from operations -2.89. So the bank breaks even at 11.03 of spending, about 2.9 less. The slider is a what-if, and it keeps this year's profit fixed. In real life spending less on shows would raise profit a little at once and more later. In 2019 it raised 4.5 of debt. His point: shows are Netflix's real investment, but accountants file them under operations, so its investing section looks almost empty. From 2017 to 2019 profit rose from 0.56 to 1.21 to 1.87, while cash from operations went from -1.8 to -2.7 to -2.9.",
-      "sources": []
+      "sources": [],
+      "formula_refs": [
+        "formula.free_cash_flow"
+      ]
     },
     {
       "step": 3,
@@ -366,31 +373,40 @@
       },
       "goal": "You can tell a loss that drains the bank from a loss that doesn't.",
       "notes": "The bad year is made up; only the wear is real. Total 2019 ($ billions): depreciation, depletion and impairment 16.4 on sales of 176.2 after fuel taxes, $9.3 of every $100. It made a profit of $6.5 per $100 that year. Wear doesn't bring cash in. It's a cost that takes none out, so it's added back to get from profit to cash. Left out: new equipment, and other items that took $1.8 per $100 at Total, mostly money tied up in working capital. Coca-Cola's wear: 1.4 of 37.3, about $4. He says this is why people like to price oil companies on cash earnings, which comes later. The wells do wear out, so some cash must be saved.",
-      "sources": []
+      "sources": [],
+      "formula_refs": [
+        "formula.free_cash_flow"
+      ]
     }
   ],
   "test": [
     {
-      "prompt": "Customers bring a company $8 billion of cash. It spends $3 billion on new equipment and pays $5 billion to lenders and owners. What does that look like?",
+      "step": 1,
+      "prompt": "In 2025, Exxon Mobil generated $23.6 billion in FCF while paying $37.5 billion in dividends and buybacks. How can a firm pay out more than its FCF?",
       "choices": [
         {
-          "text": "A young company, because it's spending so much",
-          "reply": "It spends a lot, but its own customers pay for all of it. A young company usually needs money from outside to do that.",
+          "text": "Accounting rules forbid paying out more than annual FCF",
+          "reply": "No rule stops a company from paying above one year's FCF if it has cash or borrowing room.",
           "correct": false
         },
         {
-          "text": "A company in trouble, with money going out twice",
-          "reply": "Money does go out in two places. It all came from customers first, so the company can afford it.",
-          "correct": false
-        },
-        {
-          "text": "A grown-up company that feeds its owners",
-          "reply": "Right. Its customers pay for everything, and there's $5 billion left to hand out. That's what a young company hopes to become.",
+          "text": "Using cash reserves or adding debt",
+          "reply": "Right. Any payout above FCF must be bridged by existing cash, asset sales, or new borrowing.",
           "correct": true
+        },
+        {
+          "text": "By turning CapEx into operating cash flow",
+          "reply": "CapEx cannot be reclassified to manufacture cash that was already spent.",
+          "correct": false
         }
       ],
-      "step": 1,
-      "his_own": false
+      "his_own": false,
+      "scenario": {
+        "company_name": "Exxon Mobil",
+        "ticker": "XOM",
+        "dataset": "core8_10k",
+        "fiscal_period": "2025"
+      }
     },
     {
       "prompt": "An old company's cash page shows money coming in from selling factories, and loans being paid back. What's probably going on?",
@@ -415,26 +431,32 @@
       "his_own": false
     },
     {
-      "prompt": "A theme park pays $60 million for a ride that will run for 20 years. Which number takes the bigger hit this year?",
+      "step": 2,
+      "prompt": "In 2026, Nvidia generated $102.7 billion in OCF with only $6.0 billion in CapEx, leaving $96.7 billion in FCF. What does that profile show?",
       "choices": [
         {
-          "text": "Its cash, down by $60 million",
-          "reply": "Right. The money leaves this year. Profit carries only a slice, about $3 million a year for 20 years.",
+          "text": "Asset-light design converts OCF to FCF",
+          "reply": "Right. Outsourcing heavy factory plants keeps CapEx low and leaves massive free cash flow.",
           "correct": true
         },
         {
-          "text": "Its profit, down by $60 million",
-          "reply": "The whole cost would land there only if the ride lasted one year. It's shared over 20, so this year's slice is about $3 million.",
+          "text": "Nvidia stopped investing in chip design",
+          "reply": "Chip research is expensed inside operations rather than recorded as factory CapEx.",
           "correct": false
         },
         {
-          "text": "Neither. A ride is something it has.",
-          "reply": "It does have a ride, so it's no poorer overall. But its bank balance is $60 million lower, and that's the number that pays the bills.",
+          "text": "Nvidia must borrow heavily to fund its annual share buybacks",
+          "reply": "With $96.7 billion of FCF, Nvidia easily funded buybacks from internal cash.",
           "correct": false
         }
       ],
-      "step": 2,
-      "his_own": false
+      "his_own": false,
+      "scenario": {
+        "company_name": "Nvidia",
+        "ticker": "NVDA",
+        "dataset": "core8_10k",
+        "fiscal_period": "2026"
+      }
     },
     {
       "prompt": "In one year, Google gave its staff almost $12 billion of its own shares and counted it as a cost. Why does its cash flow statement add that back?",
@@ -459,26 +481,32 @@
       "his_own": true
     },
     {
-      "prompt": "Which of these could lose money for a year and still end up with more cash?",
+      "step": 3,
+      "prompt": "In 2025, Delta Air Lines brought in $8.3 billion in OCF and spent $4.5 billion in CapEx on aircraft. What was left as FCF?",
       "choices": [
         {
-          "text": "A new café that rents its shop and its machines",
-          "reply": "It owns very little, so it has hardly any wear to count. Rent and wages are paid in cash every month.",
+          "text": "$12.8 billion, by adding OCF and CapEx",
+          "reply": "CapEx is cash leaving the airline for planes, so you subtract it rather than add it.",
           "correct": false
         },
         {
-          "text": "A railroad that counts huge yearly wear on its tracks",
-          "reply": "Right. The tracks were paid for long ago. The wear comes off profit each year, and nobody has to be paid for it.",
+          "text": "$3.8 billion after fleet spending",
+          "reply": "Right. Subtracting $4.5 billion of CapEx from $8.3 billion of OCF leaves $3.8 billion of FCF.",
           "correct": true
         },
         {
-          "text": "A farmers' market stand that pays for everything in cash",
-          "reply": "Every cost it has is cash out of the door. If it loses $500, there's $500 less in the box.",
+          "text": "$8.3 billion, because commercial aircraft last for twenty years",
+          "reply": "Multi-year assets spread out on the income statement, yet the full cash leaves today.",
           "correct": false
         }
       ],
-      "step": 3,
-      "his_own": false
+      "his_own": false,
+      "scenario": {
+        "company_name": "Delta Air Lines",
+        "ticker": "DAL",
+        "dataset": "core8_10k",
+        "fiscal_period": "2025"
+      }
     }
   ]
 }
