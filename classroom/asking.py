@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
@@ -11,7 +12,7 @@ from uuid import uuid4
 
 from pydantic import ValidationError
 
-from classroom.clips import clip_for
+from classroom.citations import sanitize_source_ref
 from classroom.context import TurnFacts
 from classroom.models import AskRequest, ClassroomTurn, TutorAnswer
 from classroom.passages import Passage, SearchScope
@@ -126,7 +127,7 @@ def new_turn(
 
 
 def as_turn(saved: SavedTurn) -> ClassroomTurn:
-    """The stored reply in the shape the page shows it in."""
+    """The stored reply in the shape the page shows it in, with sanitized non-video citations."""
     turn = ClassroomTurn.model_validate(
         {
             "turn_id": saved.turn_id,
@@ -139,7 +140,16 @@ def as_turn(saved: SavedTurn) -> ClassroomTurn:
             "created_at": saved.created_at,
         }
     )
-    return turn.model_copy(update={"clip": clip_for(turn.sources)})
+    return turn.model_copy(update={"sources": [sanitize_source_ref(s) for s in turn.sources]})
+
+
+def parse_cached_turn(raw_json: str) -> ClassroomTurn:
+    """Parse a turn cached in tutor_turn_claims, dropping legacy 'clip' keys and sanitizing citations."""
+    data = json.loads(raw_json)
+    if isinstance(data, dict):
+        data.pop("clip", None)
+    turn = ClassroomTurn.model_validate(data)
+    return turn.model_copy(update={"sources": [sanitize_source_ref(s) for s in turn.sources]})
 
 
 def readable_turns(saved: Sequence[SavedTurn]) -> list[ClassroomTurn]:

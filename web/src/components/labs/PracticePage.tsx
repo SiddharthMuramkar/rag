@@ -5,8 +5,8 @@
 import "@/components/look/look.css";
 import "@/components/player/player.css";
 import "./labs.css";
+import { useMemo } from "react";
 import { AskBar } from "@/components/player/AskBar";
-import { ClipFrame } from "@/components/player/Clip";
 import { NotOpenYet } from "@/components/player/NotOpenYet";
 import { Question } from "@/components/player/Question";
 import { Room } from "@/components/player/Room";
@@ -20,6 +20,7 @@ import { LABS } from "@/copy/labs";
 import { PLAYER } from "@/copy/player";
 import type { Practice } from "@/generated/labs";
 import { labHref } from "@/lib/curriculum/practiceLabs";
+import { collectCitedSources } from "@/lib/citations";
 import type { Place } from "@/lib/lessonMemory";
 import { useUnhurried } from "@/lib/useUnhurried";
 import { Deciding } from "./Deciding";
@@ -30,7 +31,6 @@ export function PracticePage({ practice, next }: { practice: Practice; next: Nex
   const { place, locked } = room;
   const page = useRoomPage(place);
   const unhurried = useUnhurried(place);
-  const { clip } = page;
   const { steps, decision, company, year, lab_id: labId, ticker } = practice;
   const deciding = place === 4;
   const decided = room.calls.length === decision.questions.length;
@@ -38,8 +38,12 @@ export function PracticePage({ practice, next }: { practice: Practice; next: Nex
   const key = String(step.step) as "1" | "2" | "3";
   const answer = room.answers[key];
 
+  const citedSources = useMemo(
+    () => collectCitedSources([...room.asking.turns, ...room.talk.turns]),
+    [room.asking.turns, room.talk.turns],
+  );
+
   const go = (to: Place) => {
-    page.forgetClip();
     room.go(to);
   };
 
@@ -128,19 +132,24 @@ export function PracticePage({ practice, next }: { practice: Practice; next: Nex
           )}
         </>
       }
-      pictureLabel={clip ? PLAYER.clip : PLAYER.picture}
+      pictureLabel={PLAYER.picture}
       pictureKey={place}
-      picture={clip ? <ClipFrame clip={clip} onClose={page.closeClip} />
-        : deciding ? <SceneView scene={decision.recap} />
-          : <SceneView scene={step.scene} positions={room.positions[key] ?? {}} onPositions={room.setPositions} movedNote={room.moved === step.step ? PLAYER.moved : null} />}
+      picture={
+        deciding ? (
+          <SceneView scene={decision.recap} />
+        ) : (
+          <SceneView scene={step.scene} positions={room.positions[key] ?? {}} onPositions={room.setPositions} movedNote={room.moved === step.step ? PLAYER.moved : null} />
+        )
+      }
       wordsLabel={LABS.kind}
       actions={deciding ? null : <AskBar room={room.asking} step={step.step} ready={answer?.correct ?? false} onNext={onNext} />}
+      sources={citedSources}
     >
-      {deciding ? <Deciding practice={practice} room={room} next={next} onClip={page.openClip} onSay={page.say} /> : (
+      {deciding ? <Deciding practice={practice} room={room} next={next} onOpenSources={page.openSources} onSay={page.say} /> : (
         <>
           {step.opening.length > 1 ? <div className="pl-text" data-course-content=""><Words paragraphs={step.opening} part="end" /></div> : null}
           <Question question={step.question} answer={answer} onAnswer={room.answer} onSay={page.say} />
-          <Thread room={room.asking} step={step.step} own={null} onClip={page.openClip} onLook={page.seePicture} onSay={page.say} />
+          <Thread room={room.asking} step={step.step} onOpenSources={page.openSources} onLook={page.seePicture} onSay={page.say} />
         </>
       )}
     </Room>

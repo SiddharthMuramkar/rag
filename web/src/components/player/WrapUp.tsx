@@ -5,17 +5,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Rich } from "@/components/scene/kit";
 import { useStart } from "@/components/shorttest/useStart";
 import { WRAP_UP } from "@/copy/glass/lesson";
 import { PLAYER } from "@/copy/player";
 import type { PictureRef, StepAnswer } from "@/generated/classroom";
-import type { LessonExtra, StepClip, StepLesson } from "@/generated/lesson-steps";
+import type { StepLesson } from "@/generated/lesson-steps";
 import { bffPut } from "@/lib/bff";
 import { classroomPath } from "@/lib/finishLesson";
 import { lessonHref, practiceHref, testHref } from "@/lib/links";
 import { useOffline } from "@/lib/useOffline";
-import { ClipButton } from "./Clip";
 import { Question } from "./Question";
 import type { Classroom } from "./useClassroom";
 import { useOtherStep } from "./useOtherStep";
@@ -44,15 +42,6 @@ function ArrowRightIcon() {
   );
 }
 
-function PlusIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-[var(--muted)] transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none" aria-hidden="true">
-      <path d="M5 12h14" />
-      <path d="M12 5v14" />
-    </svg>
-  );
-}
-
 function OneFromEarlier({ pick, onSay }: { pick: PictureRef; onSay: (words: string) => void }) {
   const other = useOtherStep(pick);
   const [answer, setAnswer] = useState<StepAnswer | undefined>();
@@ -70,41 +59,15 @@ function OneFromEarlier({ pick, onSay }: { pick: PictureRef; onSay: (words: stri
   );
 }
 
-/** The rest of the lecture, folded away: there for the curious, out of the way for everyone else. */
-function AlsoInThisLecture({ items, onClip }: { items: readonly LessonExtra[]; onClip: (clip: StepClip) => void }) {
-  if (!items.length) return null;
-  return (
-    <section aria-label={PLAYER.more} className="lg-glass-card mt-6 rounded-[20px] p-5 sm:p-6">
-      <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-[var(--ink)]">{PLAYER.more}</h3>
-      <p className="mt-1 text-[13.5px] leading-[1.5] text-[var(--muted)]">{PLAYER.moreNote}</p>
-      <div className="mt-3 divide-y divide-[var(--glass-divider-color)]" data-course-content="">
-        {items.map((x) => (
-          <details key={x.title} name="also" className="group">
-            <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 py-3 text-[15.5px] font-medium leading-[1.35] text-[var(--ink)] [&::-webkit-details-marker]:hidden">
-              <span>{x.title}</span>
-              <PlusIcon />
-            </summary>
-            <div className="space-y-3 pb-4">
-              <p className="text-[15px] leading-[1.6] text-[var(--ink-2)]"><Rich text={x.text} /></p>
-              {x.clip ? <ClipButton clip={x.clip} onOpen={() => onClip(x.clip!)} /> : null}
-            </div>
-          </details>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 export interface WrapUpProps {
   lesson: StepLesson;
   room: Classroom;
   next: NextLesson | null;
   practice?: PracticeOffer | null;
-  onClip: (clip: StepClip) => void;
   onSay: (words: string) => void;
 }
 
-export function WrapUp({ lesson, room, next, practice, onClip, onSay }: WrapUpProps) {
+export function WrapUp({ lesson, room, next, practice, onSay }: WrapUpProps) {
   const router = useRouter();
   const { offline, onNavigate } = useOffline();
   // The test opens once step 3 is saved. A quick tap can get here before that save does.
@@ -205,7 +168,6 @@ export function WrapUp({ lesson, room, next, practice, onClip, onSay }: WrapUpPr
       ) : null}
 
       {room.warmup ? <OneFromEarlier pick={room.warmup} onSay={onSay} /> : null}
-      <AlsoInThisLecture items={lesson.more} onClip={onClip} />
     </>
   );
 }

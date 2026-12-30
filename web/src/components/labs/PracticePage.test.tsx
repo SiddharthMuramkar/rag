@@ -117,7 +117,7 @@ describe("a practice", () => {
 
   it("sends their own words to the tutor and keeps the first ones as what would change their mind", async () => {
     net.stream.mockImplementation(async (_path: string, body: { client_turn_id: string; message: string }, { onEvent }: { onEvent: (e: string, d: unknown) => void }) => {
-      onEvent("final", { turn: { turn_id: body.client_turn_id, step: 3, kind: "ask", question: body.message, answer: { say: [`About: ${body.message}`], moves: [], picture: null, next_questions: [], cited_chunk_ids: [] }, sources: [], clip: null, created_at: "2026-12-22T00:00:00Z" } });
+      onEvent("final", { turn: { turn_id: body.client_turn_id, step: 3, kind: "ask", question: body.message, answer: { say: [`About: ${body.message}`], moves: [], picture: null, next_questions: [], cited_chunk_ids: [] }, sources: [], created_at: "2026-12-22T00:00:00Z" } });
     });
     show();
     toTheEnd();
@@ -163,7 +163,7 @@ describe("a practice", () => {
 describe("coming back to a practice", () => {
   it("opens at the decision they made before, on this device or another, with the talk they had", async () => {
     const [call] = cash.decision.questions[0].calls;
-    const turn = { turn_id: "t1", step: 3 as const, kind: "ask" as const, question: "If the cash dries up.", answer: { say: ["A good thing to watch."], moves: [], picture: null, next_questions: [], cited_chunk_ids: [] }, sources: [], clip: null, created_at: "2026-12-01T00:00:00Z" };
+    const turn = { turn_id: "t1", step: 3 as const, kind: "ask" as const, question: "If the cash dries up.", answer: { say: ["A good thing to watch."], moves: [], picture: null, next_questions: [], cited_chunk_ids: [] }, sources: [], created_at: "2026-12-01T00:00:00Z" };
     net.get.mockResolvedValue({ ...decidedOn(cash, "If the cash dries up."), talk: { ticker: cash.ticker, steps: [], decision: [turn] } });
     show();
     expect(await screen.findByText(call.reply)).toBeInTheDocument();

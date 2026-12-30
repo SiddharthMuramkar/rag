@@ -37,10 +37,10 @@ const COFFEE_TONE_BADGE = {
 /**
  * Unlayered scene.css gives `.scene` height: 100% and `.scene-canvas` flex: 1 above 900px.
  * Inside a flexible showcase card, pin the drawing canvas to its 244px tall from 640px up
- * (while keeping scene.css's per-kind `--phone-h` on narrow phones) and keep YouTube clips 16/11.
+ * (while keeping scene.css's per-kind `--phone-h` on narrow phones).
  */
 const SCENE_FRAME_CLASS =
-  "min-[640px]:[&_.scene]:h-auto! min-[640px]:[&_.scene-canvas]:flex-none! min-[640px]:[&_.scene-canvas]:h-[244px]! [&_.pl-video]:h-auto! [&_.pl-video]:aspect-[16/11]!";
+  "min-[640px]:[&_.scene]:h-auto! min-[640px]:[&_.scene-canvas]:flex-none! min-[640px]:[&_.scene-canvas]:h-[244px]!";
 
 export interface HeroStoryShowcaseProps {
   /** Primary lesson for visitors to explore (e.g. Accounting Lesson 1). */
@@ -448,7 +448,7 @@ export function HeroStoryShowcase({
             </div>
           </div>
 
-          {/* CHAPTER 4: Practice Check — real TryStep (SceneView + Prof. Damodaran clip + Question) */}
+          {/* CHAPTER 4: Practice Check — real TryStep (SceneView + Question) */}
           <div
             id={`${tabBaseId}-panel-exam-check`}
             role="tabpanel"
@@ -476,7 +476,6 @@ export function HeroStoryShowcase({
                   key={`practice-${content.practice.step.step}-${content.practice.step.scene.title}`}
                   scene={content.practice.step.scene}
                   question={content.practice.step.question}
-                  clip={content.practice.step.clip}
                 >
                   <div className="flex flex-col gap-2">
                     <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-fin-growth-border bg-fin-growth-bg px-2.5 py-1 text-[12px] font-medium text-fin-growth-ink">

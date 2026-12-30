@@ -78,7 +78,6 @@ CURVE = {
     "dots": [{"x": "years", "line": 1, "label": "Now"}],
 }
 TWO_BARS = {"kind": "timeline", "count": "2", "value": "pick(i,1,9,2,9)"}
-LATE_CLIP = {"video_id": "Q8wKr1QDSwg", "start": 940, "end": 1000, "title": "Session 2: The Income Statement"}
 MISTAKES: dict[str, tuple[str, object, str]] = {
     "banned word": ("steps.0.goal", "You can simply share a cost.", "step 1: banned word “simply”"),
     "abbreviation": ("steps.0.scene.view.total_label", "EBITDA", "step 1: abbreviation “EBITDA”"),
@@ -104,8 +103,16 @@ MISTAKES: dict[str, tuple[str, object, str]] = {
     "two right answers": ("steps.0.question.choices.0.correct", True, "step 1: question: a step question needs"),
     "misspelled field": ("steps.0.scene.view.colour", "red", "step 1: scene.view.timeline.colour: Extra inputs"),
     "unknown concept": ("steps.0.concept_ids.0", "concept.magic", "step 1: unknown concept concept.magic"),
-    "clip past the end": ("steps.0.clip", LATE_CLIP, "step 1: clip ends at 1000s, after the lecture is over (986s)"),
-    "unknown video": ("steps.0.clip.video_id", "AAAAAAAAAAA", "step 1: clip points at a video"),
+    "stale extra in notes": (
+        "steps.0.notes",
+        "Depreciation spreads asset cost across its useful life (see the extras).",
+        "step 1: references removed video clip or extra",
+    ),
+    "stale clip in prose": (
+        "steps.0.goal",
+        "You can watch the clip to see how costs spread.",
+        "step 1: references removed video clip or extra",
+    ),
     "step not tested": ("test.4.step", 1, "the test must cover all three steps"),
 }
 

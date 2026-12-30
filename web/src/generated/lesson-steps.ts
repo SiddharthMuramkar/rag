@@ -254,21 +254,6 @@ export interface HillView {
   marks: RefLine[];
 }
 
-/** The stretch of the original lecture where Prof. Damodaran explains this idea. */
-export interface StepClip {
-  video_id: string;
-  start: number;
-  end: number;
-  title: string;
-}
-
-/** Something else from the same lecture, for anyone who wants more. Never needed for the test. */
-export interface LessonExtra {
-  title: string;
-  text: string;
-  clip: StepClip | null;
-}
-
 /** A slider the learner drags to change one number in the picture, in even steps or through a few chosen stops. */
 export interface SliderControl {
   type: "slider";
@@ -514,7 +499,6 @@ export interface LessonStep {
   question: StepQuestion;
   goal: string;
   notes: string;
-  clip: StepClip | null;
   sources: SourceRef[];
   formula: StepFormula | null;
   formula_refs: string[];
@@ -537,10 +521,9 @@ export interface TestQuestion {
   scenario: RealScenarioRef | null;
 }
 
-/** The complete authored lesson for one session: three steps, optional extras and a short test. */
+/** The complete authored lesson for one session: three steps and a short test. */
 export interface StepLesson {
   session_id: string;
   steps: LessonStep[];
-  more: LessonExtra[];
   test: TestQuestion[];
 }

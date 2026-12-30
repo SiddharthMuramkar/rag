@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 
 from core.domain.ids import SessionId
 from core.domain.retrieval import SourceRef
-from core.domain.steps import StepClip, StepNumber
+from core.domain.steps import StepNumber
 
 AskKind = Literal["ask", "simpler", "example", "deeper"]
 StepKey = Literal["1", "2", "3"]
@@ -70,7 +70,6 @@ class ClassroomTurn(_Model):
     question: str
     answer: TutorAnswer
     sources: list[SourceRef] = Field(default_factory=list)
-    clip: StepClip | None = Field(default=None, description="Where in the lecture the professor says this himself.")
     created_at: datetime
 
 

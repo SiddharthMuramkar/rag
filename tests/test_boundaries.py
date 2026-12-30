@@ -267,7 +267,7 @@ def test_mastery_package_has_no_agent_retrieval_or_web_imports() -> None:
 def test_what_the_tutor_works_from_never_touches_the_database_or_the_web() -> None:
     """The tutor, its prompt, its sums and the check on its replies take plain values, so they can be tried alone."""
     banned_tops = {"persistence", "sqlite3", "psycopg", "fastapi", "starlette", "httpx", "urllib"}
-    tutor = ("tutor", "context", "deps", "maths", "repair", "wording", "clips", "library", "models")
+    tutor = ("tutor", "context", "deps", "maths", "repair", "wording", "citations", "library", "models")
     paths = [REPO_ROOT / "agent" / "ports.py", *(REPO_ROOT / "classroom" / f"{name}.py" for name in tutor)]
     violations = [
         f"{path.relative_to(REPO_ROOT)} imports {module!r}"

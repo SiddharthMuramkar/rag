@@ -15,8 +15,8 @@ function makeRef(over: Partial<SourceRef> = {}): SourceRef {
     chunk_id: "chunk.default_01",
     source_id: "src.default_01",
     source_kind: "lecture",
-    title: "Session 1: Accounting Foundations",
-    locator: "12:10",
+    title: "Accounting Foundations",
+    locator: "Accounting 101 · Session 1",
     excerpt: null,
     ...over,
   };
@@ -37,7 +37,6 @@ function makeTurn(over: Partial<ClassroomTurn> = {}): ClassroomTurn {
       cited_chunk_ids: [],
     },
     sources: [],
-    clip: null,
     created_at: "2026-12-22T00:00:00Z",
     ...over,
   };
@@ -53,14 +52,14 @@ describe("collectCitedSources", () => {
           source_id: "src.slides_2026_acc",
           source_kind: "slide",
           title: "Accounting Foundations Slides",
-          locator: "Slide 14",
+          locator: "Accounting 101 · Slide 14",
         }),
         makeRef({
           chunk_id: "chunk.lecture_dup",
           source_id: "src.lec_dup_old",
           source_kind: "lecture",
           title: "Older duplicate lecture",
-          locator: "05:00",
+          locator: "Accounting 101 · Session 2",
         }),
         makeRef({
           chunk_id: "chunk.blank",
@@ -80,14 +79,14 @@ describe("collectCitedSources", () => {
           source_id: "src.fcff_workbook",
           source_kind: "sheet",
           title: "FCFF Valuation Workbook",
-          locator: "Valuation Output · Row 9",
+          locator: "Valuation · Course data",
         }),
         makeRef({
           chunk_id: "chunk.lecture_dup",
           source_id: "src.lec_dup_new",
           source_kind: "lecture",
           title: "Measuring Operating Profits",
-          locator: "08:40",
+          locator: "Accounting 101 · Session 3",
         }),
         makeRef({
           chunk_id: "",
@@ -110,12 +109,12 @@ describe("collectCitedSources", () => {
     expect(collected[0]).toMatchObject({
       sourceKind: "sheet",
       title: "FCFF Valuation Workbook",
-      locator: "Valuation Output · Row 9",
+      locator: "Valuation · Course data",
     });
     expect(collected[1]).toMatchObject({
       sourceKind: "lecture",
       title: "Measuring Operating Profits",
-      locator: "08:40",
+      locator: "Accounting 101 · Session 3",
     });
     expect(collected[2]).toMatchObject({
       sourceKind: "post",
@@ -137,19 +136,19 @@ describe("collectCitedSources", () => {
         source_id: "src.1",
         source_kind: "lecture",
         title: "Riskless Rates",
-        locator: "03:15",
+        locator: "Finance Foundations · Session 2",
       }),
       {
         key: "pre-1",
         sourceKind: "lecture",
         title: "Riskless Rates",
-        locator: "03:15",
+        locator: "Finance Foundations · Session 2",
       },
       {
         key: "pre-2",
         sourceKind: "lab_guide",
         title: "Reading a 10-K",
-        locator: "Part 2",
+        locator: "Practice Guide · Page 2",
       },
     ]);
 
@@ -159,49 +158,51 @@ describe("collectCitedSources", () => {
 });
 
 describe("SourcesSheet", () => {
-  it("renders deduplicated cited sources with Lecture, Slide, Sheet, Post, and Guide pills and never leaks raw ids", () => {
+  it("renders deduplicated cited sources with Quote icon on Lecture, clean locators, and never leaks raw ids", () => {
     const rawRefs: SourceRef[] = [
       makeRef({
         chunk_id: "chunk.raw_lec_991",
         source_id: "src.raw_lec_991",
         source_kind: "lecture",
-        title: "Session 3: Measuring Operating Profits",
-        locator: "08:40",
+        title: "Measuring Operating Profits",
+        locator: "Accounting 101 · Session 3",
+        excerpt: "Operating income measures profit before financing choices.",
       }),
       makeRef({
         chunk_id: "chunk.raw_lec_991",
         source_id: "src.raw_lec_991",
         source_kind: "lecture",
-        title: "Session 3: Measuring Operating Profits",
-        locator: "08:40",
+        title: "Measuring Operating Profits",
+        locator: "Accounting 101 · Session 3",
       }),
       makeRef({
         chunk_id: "chunk.raw_sld_992",
         source_id: "src.raw_sld_992",
         source_kind: "slide",
         title: "Accounting Foundations Slides",
-        locator: "Slide 22",
+        locator: "Accounting 101 · Slide 22",
       }),
       makeRef({
         chunk_id: "chunk.raw_sht_993",
         source_id: "src.raw_sht_993",
         source_kind: "sheet",
         title: "Operating Income Normalization",
-        locator: "Input Sheet · B12",
+        locator: "Accounting 101 · Company financial statement",
       }),
       makeRef({
         chunk_id: "chunk.raw_pst_994",
         source_id: "src.raw_pst_994",
         source_kind: "post",
         title: "R&D as Capital Expenditure",
-        locator: "Blog Note · Section 2",
+        locator: "Corporate Finance · Article",
       }),
       makeRef({
         chunk_id: "chunk.raw_gde_995",
         source_id: "src.raw_gde_995",
         source_kind: "lab_guide",
         title: "Filing Walkthrough",
-        locator: "Step 1",
+        locator: "Practice Guide · Page 1",
+        excerpt: "Should not appear for lab_guide.",
       }),
     ];
 
@@ -215,6 +216,9 @@ describe("SourcesSheet", () => {
     expect(dialog).toHaveAttribute("id", EVIDENCE_DRAWER_ID);
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(dialog.className).toContain("lg-glass-sheet");
+    expect(dialog.className).toContain("max-sm:max-h-[75dvh]");
+    expect(dialog.className).toContain("max-sm:rounded-t-[20px]");
+    expect(screen.getByTestId("sources-grab-bar")).toBeInTheDocument();
     expect(
       within(dialog).getByRole("heading", { level: 2, name: "Lesson Sources" }),
     ).toBeInTheDocument();
@@ -228,11 +232,64 @@ describe("SourcesSheet", () => {
     expect(within(dialog).getByText("Post")).toBeInTheDocument();
     expect(within(dialog).getByText("Guide")).toBeInTheDocument();
 
-    expect(within(dialog).getByText("Session 3: Measuring Operating Profits")).toBeInTheDocument();
-    expect(within(dialog).getByText("Input Sheet · B12")).toBeInTheDocument();
+    expect(within(dialog).getByText("Measuring Operating Profits")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Operating income measures profit before financing choices."),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByText("Should not appear for lab_guide.")).not.toBeInTheDocument();
     expect(container.innerHTML).not.toContain("chunk.raw_");
     expect(container.innerHTML).not.toContain("src.raw_");
+    expect(container.innerHTML).not.toContain("lucide-video");
 
+    assertNoJargon(container);
+  });
+
+  it("scopes to focusedSourceKey with a Show all lesson sources button and truncates long excerpts", () => {
+    const longQuote =
+      "Market value weights reflect what it actually costs a company to raise debt and equity capital today. " +
+      "Book value weights reflect historical accounting balances that can dramatically understate equity and " +
+      "overstate cheap debt, pulling the computed cost of capital below the true hurdle rate.";
+
+    const sources = normalizeSourceRefs([
+      makeRef({
+        chunk_id: "chunk.t4_13_lec",
+        title: "Financing Weights & Cost of Capital",
+        locator: "Corporate Finance · Session 13",
+        excerpt: longQuote,
+      }),
+      makeRef({
+        chunk_id: "chunk.t4_13_sld",
+        source_kind: "slide",
+        title: "Current Cost of Capital: Disney",
+        locator: "Corporate Finance · Slide 7",
+        excerpt: "Disney's cost of capital is 7.81%.",
+      }),
+    ]);
+
+    const { container } = render(
+      <SourcesSheet
+        open={true}
+        sources={sources}
+        focusedSourceKey={sources[0]?.key}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const dialog = screen.getByRole("dialog", { name: "Lesson sources" });
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(1);
+    const quoteEl = dialog.querySelector("blockquote")!;
+    expect(quoteEl.textContent!.length).toBeLessThanOrEqual(240);
+    expect(quoteEl.textContent!.endsWith("…")).toBe(true);
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Show full quote" }));
+    expect(dialog.querySelector("blockquote")!.textContent).toBe(longQuote);
+    expect(within(dialog).getByRole("button", { name: "Show less" })).toBeInTheDocument();
+
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Show all lesson sources (2)" }),
+    );
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(dialog).getByText("Current Cost of Capital: Disney")).toBeInTheDocument();
     assertNoJargon(container);
   });
 
@@ -245,8 +302,9 @@ describe("SourcesSheet", () => {
     assertNoJargon(container);
   });
 
-  it("closes on Escape and backdrop click, traps Tab focus, and restores focus when dismissed", () => {
+  it("closes on Escape and backdrop click, locks body scroll, traps Tab focus, and restores focus", () => {
     const onClose = vi.fn();
+    document.body.style.overflow = "";
 
     const { rerender } = render(
       <>
@@ -256,6 +314,7 @@ describe("SourcesSheet", () => {
     );
 
     expect(screen.queryByRole("dialog", { name: "Lesson sources" })).not.toBeInTheDocument();
+    expect(document.body.style.overflow).toBe("");
 
     const trigger = screen.getByRole("button", { name: "Sources trigger" });
     trigger.focus();
@@ -268,6 +327,7 @@ describe("SourcesSheet", () => {
       </>,
     );
 
+    expect(document.body.style.overflow).toBe("hidden");
     const closeButton = screen.getByRole("button", { name: "Close sources" });
     expect(closeButton).toHaveFocus();
 
@@ -290,6 +350,7 @@ describe("SourcesSheet", () => {
       </>,
     );
 
+    expect(document.body.style.overflow).toBe("");
     expect(trigger).toHaveFocus();
   });
 });

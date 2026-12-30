@@ -185,21 +185,66 @@ describe("LessonPlayer", () => {
     expect(net.stream).not.toHaveBeenCalled();
   });
 
-  it("streams a reply, then lets the tutor move the picture", async () => {
+  it("streams a reply, lets the tutor move the widget, and opens a focused non-video source quote", async () => {
     net.stream.mockImplementation(async (_p: string, body: { client_turn_id: string }, { onEvent }: { onEvent: (e: string, d: unknown) => void }) => {
       onEvent("delta", { say: ["Watch the last bar."] });
-      onEvent("final", { turn: { turn_id: "cturn.1", client_turn_id: body.client_turn_id, step: 1, kind: "ask", question: "What if they all pay?", answer: { say: ["Watch the last bar."], moves: [{ control: "paid", value: "on" }], picture: null, next_questions: ["Why isn't that profit?"], cited_chunk_ids: [] }, sources: [], clip: { video_id: "abcdefghijk", start: 62, end: 117, title: "Balance sheets" }, created_at: "2026-12-22T00:00:00Z" } });
+      onEvent("final", {
+        turn: {
+          turn_id: "cturn.1",
+          client_turn_id: body.client_turn_id,
+          step: 1,
+          kind: "ask",
+          question: "What if they all pay?",
+          answer: {
+            say: ["Watch the last bar."],
+            moves: [{ control: "paid", value: "on" }],
+            picture: null,
+            next_questions: ["Why isn't that profit?"],
+            cited_chunk_ids: ["chunk.t1_lec_01"],
+          },
+          sources: [
+            {
+              chunk_id: "chunk.t1_lec_01",
+              source_id: "src.t1_lec_01",
+              source_kind: "lecture",
+              title: "Balance sheets",
+              locator: "Accounting 101 · Session 1",
+              excerpt: "Cash moves when customers actually pay, not when the invoice goes out.",
+            },
+            {
+              chunk_id: "chunk.t1_sld_02",
+              source_id: "src.t1_sld_02",
+              source_kind: "slide",
+              title: "Income Statement Deck",
+              locator: "Accounting 101 · Slide 4",
+              excerpt: null,
+            },
+          ],
+          created_at: "2026-12-22T00:00:00Z",
+        },
+      });
     });
-    show();
+    const { container } = show();
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "What if they all pay?" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await waitFor(() => expect(talk().getByText("Watch the last bar.")).toBeInTheDocument());
     expect(talk().getByRole("button", { name: PLAYER.seePicture })).toBeInTheDocument();
     expect(talk().getByRole("button", { name: "Why isn't that profit?" })).toBeInTheDocument();
     expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
-    // The reply also offers the minute of the lecture it came from, and plays it in the picture's place.
-    fireEvent.click(talk().getByRole("button", { name: /Prof\. Damodaran.*0:55/ }));
-    expect(screen.getByTitle("Balance sheets")).toHaveAttribute("src", expect.stringContaining("abcdefghijk?start=62&end=117"));
+    expect(container.querySelector("iframe")).toBeNull();
+
+    // Clicking the inline source pill opens SourcesSheet lazily at .pl-room root scoped to that source.
+    fireEvent.click(talk().getByTestId("turn-source-trigger"));
+    const dialog = await screen.findByRole("dialog", { name: "Lesson sources" });
+    expect(dialog.closest(".pl-picture")).toBeNull();
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(dialog).getByText("Balance sheets")).toBeInTheDocument();
+    expect(within(dialog).getByText("Accounting 101 · Session 1")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Cash moves when customers actually pay, not when the invoice goes out."),
+    ).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Show all lesson sources (2)" }));
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
   });
 
   it("says what the tutor is doing while a reply is on its way", async () => {
@@ -316,11 +361,10 @@ describe("LessonPlayer", () => {
                 source_id: "src.1",
                 source_kind: "lecture",
                 title: "Accounting Session 1",
-                locator: "04:12",
+                locator: "Accounting 101 · Session 1",
                 excerpt: null,
               },
             ],
-            clip: null,
             created_at: "2026-12-22T00:00:00Z",
           },
         ],

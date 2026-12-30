@@ -48,6 +48,7 @@ uv run ruff format --check "${PY_TARGETS[@]}" scripts tests
 uv run mypy "${PY_TARGETS[@]}"
 uv run python -m retrieval.cli ingest
 uv run python -m retrieval.cli eval
+uv run python -m retrieval.cli eval-beginner
 uv run pytest -q --cov=core --cov=persistence --cov=retrieval --cov=agent --cov=classroom --cov=labs --cov=assessment --cov=mastery --cov=api --cov-report=term-missing --cov-fail-under=85
 
 echo "==> [3/5] Web Quality (typecheck, lint, vitest coverage, next build)"

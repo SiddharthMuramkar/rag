@@ -46,15 +46,6 @@ class StepQuestion(_Model):
         return self
 
 
-class StepClip(_Model):
-    """The stretch of the original lecture where Prof. Damodaran explains this idea."""
-
-    video_id: str = Field(pattern=r"^[A-Za-z0-9_-]{11}$")
-    start: int = Field(ge=0)
-    end: int = Field(gt=0)
-    title: str = Field(min_length=1)
-
-
 class LessonStep(_Model):
     """One idea, one picture and one question."""
 
@@ -67,7 +58,6 @@ class LessonStep(_Model):
     question: StepQuestion
     goal: str = Field(min_length=1, max_length=160)
     notes: str = Field(default="", max_length=900)
-    clip: StepClip | None = None
     sources: list[SourceRef] = Field(default_factory=list, max_length=3)
     formula: StepFormula | None = None
     formula_refs: list[FormulaId] = Field(default_factory=list, max_length=2)
@@ -83,14 +73,6 @@ class LessonStep(_Model):
         return self
 
 
-class LessonExtra(_Model):
-    """Something else from the same lecture, for anyone who wants more. Never needed for the test."""
-
-    title: str = Field(min_length=1, max_length=80)
-    text: Prose
-    clip: StepClip | None = None
-
-
 class TestQuestion(StepQuestion):
     """One short-test question about a step's idea, in a situation the lesson did not use."""
 
@@ -101,11 +83,10 @@ class TestQuestion(StepQuestion):
 
 
 class StepLesson(_Model):
-    """The complete authored lesson for one session: three steps, optional extras and a short test."""
+    """The complete authored lesson for one session: three steps and a short test."""
 
     session_id: SessionId
     steps: list[LessonStep] = Field(min_length=3, max_length=3)
-    more: list[LessonExtra] = Field(default_factory=list, max_length=5)
     test: list[TestQuestion] = Field(default_factory=list, max_length=8)
 
     @model_validator(mode="after")

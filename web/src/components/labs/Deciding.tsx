@@ -13,7 +13,6 @@ import { PROGRESS_COPY } from "@/copy/glass/progress";
 import { LABS } from "@/copy/labs";
 import { PROGRESS } from "@/copy/progress";
 import type { Practice } from "@/generated/labs";
-import type { StepClip } from "@/generated/lesson-steps";
 import { labHref } from "@/lib/curriculum/practiceLabs";
 import { lessonHref } from "@/lib/links";
 import { safeHref } from "@/lib/safeHref";
@@ -134,7 +133,17 @@ function Choose({
 }
 
 /** What would change their mind, in their own words, and the talk with the tutor about it. */
-function OwnWords({ room, before, onClip, onSay }: { room: PracticeRoom; before: string | null; onClip: (clip: StepClip) => void; onSay: (words: string) => void }) {
+function OwnWords({
+  room,
+  before,
+  onOpenSources,
+  onSay,
+}: {
+  room: PracticeRoom;
+  before: string | null;
+  onOpenSources?: (focusedKey?: string) => void;
+  onSay: (words: string) => void;
+}) {
   const [text, setText] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const busy = room.talk.asking !== null;
@@ -168,7 +177,7 @@ function OwnWords({ room, before, onClip, onSay }: { room: PracticeRoom; before:
   return (
     <div className="own-words mt-4 grid gap-3" data-testid="falsifier-section">
       {before ? <LearnerBubble>{before}</LearnerBubble> : null}
-      <Thread room={room.talk} step={3} own={null} onClip={onClip} onSay={onSay} />
+      <Thread room={room.talk} step={3} onOpenSources={onOpenSources} onSay={onSay} />
       <form
         aria-busy={busy || undefined}
         onSubmit={send}
@@ -203,11 +212,11 @@ export interface DecidingProps {
   practice: Practice;
   room: PracticeRoom;
   next: NextLesson | null;
-  onClip: (clip: StepClip) => void;
+  onOpenSources?: (focusedKey?: string) => void;
   onSay: (words: string) => void;
 }
 
-export function Deciding({ practice, room, next, onClip, onSay }: DecidingProps) {
+export function Deciding({ practice, room, next, onOpenSources, onSay }: DecidingProps) {
   const { company, can_do: canDo, decision: { questions, ideas } } = practice;
   const { calls, changeMind, talk } = room;
   const decided = calls.length === questions.length;
@@ -258,7 +267,7 @@ export function Deciding({ practice, room, next, onClip, onSay }: DecidingProps)
             onPick={room.setMind}
             onSay={onSay}
           />
-          <OwnWords room={room} before={ownWords && !shown ? changeMind : null} onClip={onClip} onSay={onSay} />
+          <OwnWords room={room} before={ownWords && !shown ? changeMind : null} onOpenSources={onOpenSources} onSay={onSay} />
 
           <section
             data-testid="saved-decision-brief"

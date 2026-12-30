@@ -1,6 +1,6 @@
 "use client";
 
-// Left focal Liquid Glass visual stage for lesson pictures and clips.
+// Left focal Liquid Glass visual stage for lesson widgets.
 // Zero @/lib/cn and zero lucide-react imports to stay strictly under the /learn/[sessionId] JS budget;
 // SourcesSheet is lazy-loaded via dynamic import() only on first tap of the Sources glass pill.
 
@@ -13,50 +13,14 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react";
-import type {
-  CitedSourceItem,
-  SourceEntry,
-  SourcesSheetProps,
-} from "@/components/studio/SourcesSheet";
+import type { SourcesSheetProps } from "@/components/studio/SourcesSheet";
 import { PICTURE } from "@/copy/glass/lesson";
-import type { SourceRef } from "@/generated/domain";
+import { normalizeSourceRefs, type SourceEntry } from "@/lib/citations";
 
 const SOURCES_DRAWER_ID = "evidence-drawer";
 
 function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(" ");
-}
-
-function isRawSourceRef(entry: SourceEntry): entry is SourceRef {
-  return "source_kind" in entry;
-}
-
-function normalizeStageSources(entries?: readonly SourceEntry[] | null): CitedSourceItem[] {
-  if (!entries || entries.length === 0) return [];
-  const seen = new Set<string>();
-  const items: CitedSourceItem[] = [];
-
-  for (const entry of entries) {
-    if (!entry) continue;
-    const sourceKind = isRawSourceRef(entry) ? entry.source_kind : entry.sourceKind;
-    const title = entry.title?.trim() ?? "";
-    const locator = entry.locator?.trim() ?? "";
-    if (!title && !locator) continue;
-
-    const rawKey = isRawSourceRef(entry) ? entry.chunk_id?.trim() : "";
-    const dedupeKey = rawKey || `${sourceKind}::${title}::${locator}`;
-    if (seen.has(dedupeKey)) continue;
-    seen.add(dedupeKey);
-
-    items.push({
-      key: `${sourceKind}-${items.length}-${title}-${locator}`,
-      sourceKind,
-      title: title || "Course note",
-      locator,
-    });
-  }
-
-  return items;
 }
 
 function BookIcon() {
@@ -137,7 +101,7 @@ function LayersIcon() {
 }
 
 export interface VisualPaneProps {
-  /** Lesson picture, clip frame, or other visual content inside the frosted stage. */
+  /** Lesson widget or other visual content inside the frosted stage. */
   children?: ReactNode;
   /** Optional course title shown in the top bar (marked as course content). */
   title?: string;
@@ -187,7 +151,7 @@ export function VisualPane({
     };
   }, []);
 
-  const normalizedSources = useMemo(() => normalizeStageSources(sources), [sources]);
+  const normalizedSources = useMemo(() => normalizeSourceRefs(sources), [sources]);
   const cleanLabel = label?.trim() ?? "";
   const cleanTitle = title?.trim() ?? "";
   const hasHeading = Boolean(cleanLabel || cleanTitle);

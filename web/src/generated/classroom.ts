@@ -2,7 +2,7 @@
 // Do not edit by hand — run `uv run python scripts/generate_ts_types.py` instead.
 
 import type { SourceRef } from "./domain";
-import type { StepClip, StepNumber } from "./lesson-steps";
+import type { StepNumber } from "./lesson-steps";
 
 export type AskKind = "ask" | "simpler" | "example" | "deeper";
 
@@ -38,7 +38,6 @@ export interface ClassroomTurn {
   question: string;
   answer: TutorAnswer;
   sources: SourceRef[];
-  clip: StepClip | null;
   created_at: string;
 }
 

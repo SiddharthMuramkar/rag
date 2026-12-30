@@ -1,14 +1,17 @@
 "use client";
 
 // The page of a lesson or a practice.
-// On phones (< 900px): title and story first, then picture, then rest of words, then docked actions.
+// On phones (< 900px): title and story first, then widget, then rest of words, then docked actions.
 // On desktop (>= 900px): two 14px-radius Liquid Glass panes with a 6px draggable divider — VisualPane on the left
 // (with maximize toggle and optional Sources pill) and scrollable words + docked AskBar on the right.
+// SourcesSheet is lazy-loaded at .pl-room root outside .pl-picture so mobile Step 4 hides .pl-picture without hiding SourcesSheet.
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { ResizableSplitPane, type PaneMaximize } from "@/components/lesson/ResizableSplitPane";
 import { VisualPane } from "@/components/lesson/VisualPane";
-import type { SourceEntry } from "@/components/studio/SourcesSheet";
+import type { SourcesSheetProps } from "@/components/studio/SourcesSheet";
+import { PLAYER } from "@/copy/player";
+import type { SourceEntry } from "@/lib/citations";
 import type { RoomPage } from "./useRoomPage";
 
 export interface RoomProps {
@@ -19,14 +22,14 @@ export interface RoomProps {
   /** A small line above the title. */
   eyebrow?: string;
   title: string;
-  /** What to read before the picture. */
+  /** What to read before the widget. */
   story: ReactNode;
   pictureLabel: string;
-  /** Changes when there's another picture. */
+  /** Changes when there's another widget. */
   pictureKey: string | number;
   picture: ReactNode;
   wordsLabel: string;
-  /** Everything to read after the picture. */
+  /** Everything to read after the widget. */
   children: ReactNode;
   actions?: ReactNode;
   /** Optional cited lecture/course sources shown in VisualPane's top bar when non-empty. */
@@ -35,7 +38,17 @@ export interface RoomProps {
 
 export function Room({
   name,
-  page: { heading, picture: pictureBox, words, clip, spoken },
+  page: {
+    heading,
+    picture: pictureBox,
+    words,
+    sourcesOpen,
+    focusedSourceKey,
+    openSources,
+    closeSources,
+    spoken,
+    say,
+  },
   header,
   eyebrow,
   title,
@@ -49,8 +62,19 @@ export function Room({
   sources,
 }: RoomProps) {
   const [maximize, setMaximize] = useState<PaneMaximize>("split");
+  const [LoadedSourcesSheet, setLoadedSourcesSheet] =
+    useState<ComponentType<SourcesSheetProps> | null>(null);
   const rightScrollRef = useRef<HTMLDivElement>(null);
   const shownName = useRef(name);
+  const mountedRef = useRef(true);
+  const loadingSheetRef = useRef<Promise<void> | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   // Keep the desktop right pane aligned with useRoomPage's window scroll reset on step transitions.
   useEffect(() => {
@@ -59,11 +83,28 @@ export function Room({
     if (rightScrollRef.current) rightScrollRef.current.scrollTop = 0;
   }, [name]);
 
+  // Lazily load SourcesSheet only on first request so /learn/[sessionId] stays under its JS bundle budget.
+  useEffect(() => {
+    if (!sourcesOpen || LoadedSourcesSheet || loadingSheetRef.current) return;
+    loadingSheetRef.current = import("@/components/studio/SourcesSheet")
+      .then((mod) => {
+        if (!mountedRef.current) return;
+        setLoadedSourcesSheet(() => mod.SourcesSheet);
+      })
+      .catch(() => {
+        if (!mountedRef.current) return;
+        closeSources();
+        say(PLAYER.sourcesUnavailable);
+      })
+      .finally(() => {
+        loadingSheetRef.current = null;
+      });
+  }, [sourcesOpen, LoadedSourcesSheet, closeSources, say]);
+
   return (
     <div
       className="pl pl-room flex min-h-dvh flex-col bg-[var(--paper)]! min-[900px]:h-dvh min-[900px]:overflow-hidden"
       data-step={name}
-      data-clip={clip !== null}
     >
       {header}
       <main
@@ -101,6 +142,8 @@ export function Room({
           left={
             <VisualPane
               sources={sources}
+              sourcesOpen={sourcesOpen}
+              onOpenSources={() => openSources()}
               maximized={maximize === "left"}
               onToggleMaximize={() =>
                 setMaximize((prev) => (prev === "left" ? "split" : "left"))
@@ -132,6 +175,14 @@ export function Room({
           {spoken}
         </p>
       </main>
+      {LoadedSourcesSheet ? (
+        <LoadedSourcesSheet
+          open={sourcesOpen}
+          sources={sources ?? []}
+          focusedSourceKey={focusedSourceKey}
+          onClose={closeSources}
+        />
+      ) : null}
     </div>
   );
 }

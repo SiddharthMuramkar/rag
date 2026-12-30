@@ -6,7 +6,6 @@ import sitemap from "../sitemap";
 import { DiversifiedAuthContext, type DiversifiedAuthState } from "@/components/auth/authContext";
 import { LandingPage } from "@/components/landing/LandingPage";
 import { ATTRIBUTION, DISCLAIMER, SITE_DESCRIPTION } from "@/copy/glass/landing";
-import { PLAYER } from "@/copy/player";
 import {
   BETA_VALUATOR_HREF,
   COURSE_CATALOG,
@@ -199,7 +198,7 @@ describe("HomePage (restored Liquid Glass storefront)", () => {
     ).toBeInTheDocument();
     expect(within(simplerPanel).getByText(plainStep.simpler)).toBeInTheDocument();
 
-    // Chapter 4 (Practice Check): live TryStep with SceneView, ClipButton/ClipFrame, and Question
+    // Chapter 4 (Practice Check): live TryStep with SceneView and Question (zero video iframes)
     fireEvent.click(tabs[3]!);
     expect(tabs[3]).toHaveAttribute("aria-selected", "true");
     const practicePanel = document.getElementById(tabs[3]!.getAttribute("aria-controls")!)!;
@@ -223,17 +222,7 @@ describe("HomePage (restored Liquid Glass storefront)", () => {
     expect(choiceButton(rightIdx)).toHaveTextContent(choices[rightIdx]!.reply);
     expect(choiceButton(wrongIdx)).toHaveAttribute("aria-disabled", "true");
 
-    // Clip toggles cleanly in place of SceneView and restores SceneView when closed
-    const clip = practiceStep.clip!;
-    expect(practicePanel.querySelector("iframe")).toBeNull();
-    fireEvent.click(
-      within(practicePanel).getByRole("button", { name: new RegExp(PLAYER.clip) }),
-    );
-    expect(practicePanel.querySelector("iframe")).toHaveAttribute(
-      "src",
-      expect.stringContaining(`${clip.video_id}?start=${clip.start}&end=${clip.end}`),
-    );
-    fireEvent.click(within(practicePanel).getByRole("button", { name: PLAYER.clipBack }));
+    // Zero YouTube embeds or iframes in the interactive practice check
     expect(practicePanel.querySelector("iframe")).toBeNull();
     expect(
       within(practicePanel).getByRole("figure", { name: practiceStep.scene.title }),

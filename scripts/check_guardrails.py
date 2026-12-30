@@ -14,6 +14,7 @@ Checks:
   7. Pydantic -> TypeScript generated domain types are synchronized.
   8. Learner-facing ``web/src`` code never links to the maintainer-only ``/dev`` pages.
   9. Learner-facing ``web/src`` copy never says "Studio" (the retired product name).
+ 10. Zero YouTube embeds, clip URLs, or legacy clip components remain in runtime ``web/src`` or repo.
 """
 
 import json
@@ -98,6 +99,16 @@ DEV_PATH_ALLOWLIST: dict[str, str] = {
 }
 DEV_LINK_RE = re.compile(r"""href=\{?\s*["'`]/dev\b|["'`]/dev/""")
 STUDIO_RE = re.compile(r"\bStudio\b")
+YOUTUBE_OR_CLIP_RE = re.compile(
+    r"youtube-nocookie|youtu\.be|youtube\.com"
+    r"|\b(?:StepClip|ClipFrame|ClipButton|AlsoInThisLecture|clipBack|clipElsewhere|openClip|closeClip|forgetClip)\b"
+    r"|(?:\bstep|\bturn)\.clip\b"
+)
+REMOVED_CLIP_FILES: tuple[str, ...] = (
+    "classroom/clips.py",
+    "content/lectures/passage_times.json",
+    "web/src/components/player/Clip.tsx",
+)
 # One left-to-right pass over JS/TS source: comments and string literals, leftmost match wins, so a "//"
 # inside a string is not a comment. "//" right after ":" is a URL scheme (https://), not a comment.
 _JS_TOKEN_RE = re.compile(
@@ -274,6 +285,25 @@ def check_no_studio_copy(root: Path) -> int:
     return checked
 
 
+def check_no_youtube_in_web(root: Path) -> int:
+    """Guardrail 10: zero YouTube URLs, embeds, or legacy clip components remain in runtime web/src or repo."""
+    present = [rel for rel in REMOVED_CLIP_FILES if (root / rel).exists()]
+    assert not present, f"Removed YouTube/clip files must stay deleted: {present}"
+    violations: list[str] = []
+    checked = 0
+    for rel, path in _web_src_code_files(root):
+        if _is_dev_surface(rel) or _is_test_or_generated(rel):
+            continue
+        checked += 1
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            if YOUTUBE_OR_CLIP_RE.search(line):
+                violations.append(f"web/src/{rel}:{lineno}: {line.strip()}")
+    assert not violations, "Runtime web/src must not reference YouTube embeds or removed clip symbols:\n" + "\n".join(
+        violations
+    )
+    return checked
+
+
 def main() -> int:
     branch = os.environ.get("CURRENT_BRANCH") or os.environ.get("TARGET_BRANCH") or "detached"
 
@@ -286,10 +316,11 @@ def main() -> int:
     check_generated_ts_types(REPO_ROOT)
     dev_link_files = check_no_learner_dev_links(REPO_ROOT)
     studio_files = check_no_studio_copy(REPO_ROOT)
+    youtube_files = check_no_youtube_in_web(REPO_ROOT)
 
     print(
         f"OK: Diversified guardrails passed (branch={branch}, py_deps={py_count}, web_deps={web_count}, ts_types=synced, "
-        f"dev_links=0/{dev_link_files} files, studio_copy=0/{studio_files} files)"
+        f"dev_links=0/{dev_link_files} files, studio_copy=0/{studio_files} files, youtube=0/{youtube_files} files)"
     )
     return 0
 

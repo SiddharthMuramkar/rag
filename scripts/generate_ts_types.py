@@ -629,7 +629,7 @@ def render_classroom_ts() -> str:
     frames = "\n".join(f"  {event}: {model.__name__};" for event, model in CLASSROOM_FRAMES)
     blocks = [
         HEADER.rstrip(),
-        'import type { SourceRef } from "./domain";\nimport type { StepClip, StepNumber } from "./lesson-steps";',
+        'import type { SourceRef } from "./domain";\nimport type { StepNumber } from "./lesson-steps";',
         *(f"export type {alias} = {expr};" for alias, expr in CLASSROOM_UNIONS),
         *interfaces,
         f"/** What each server-sent event of `POST .../ask` carries, by event name. */\n"

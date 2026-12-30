@@ -10,9 +10,9 @@ import { loadView } from "@/components/scene/views";
 import type { StepLesson, StepNumber } from "@/generated/lesson-steps";
 import { PLAYER } from "@/copy/player";
 import { lessonHref, LESSONS_HREF, lessonSlug } from "@/lib/links";
+import { collectCitedSources } from "@/lib/citations";
 import { useUnhurried } from "@/lib/useUnhurried";
 import { AskBar } from "./AskBar";
-import { ClipButton, ClipFrame } from "./Clip";
 import { NotOpenYet } from "./NotOpenYet";
 import { Question } from "./Question";
 import { Room } from "./Room";
@@ -94,21 +94,19 @@ export function LessonPlayer({
   const { place } = room;
   const page = useRoomPage(place);
   const unhurried = useUnhurried(place);
-  const { clip, forgetClip } = page;
   const atEnd = place === 4;
   const step = lesson.steps[Math.min(place, 3) - 1];
   const key = String(step.step) as "1" | "2" | "3";
   const answer = room.answers[key];
 
-  const citedSources = useMemo(
-    () => room.turns.flatMap((turn) => turn.sources),
-    [room.turns],
-  );
+  const citedSources = useMemo(() => collectCitedSources(room.turns), [room.turns]);
 
-  const go = useCallback((to: Place) => {
-    forgetClip();
-    room.go(to);
-  }, [forgetClip, room]);
+  const go = useCallback(
+    (to: Place) => {
+      room.go(to);
+    },
+    [room],
+  );
 
   // A link to ?step=2 also has to work on a lesson that's still open behind another page, where nothing starts afresh.
   // The step then leaves the address, so coming back later returns to where they were.
@@ -158,24 +156,23 @@ export function LessonPlayer({
       eyebrow={atEnd ? undefined : PLAYER.step(step.step)}
       title={atEnd ? PLAYER.wrapTitle : step.title}
       story={atEnd ? <p className="pl-text">{PLAYER.wrapIntro}</p> : <div className="pl-text"><Words paragraphs={step.opening} part="start" here={here} /></div>}
-      pictureLabel={clip ? PLAYER.clip : PLAYER.picture}
+      pictureLabel={PLAYER.picture}
       pictureKey={step.step}
-      picture={clip ? <ClipFrame clip={clip} onClose={page.closeClip} /> : <SceneView scene={step.scene} positions={room.positions[key] ?? {}} onPositions={room.setPositions} movedNote={room.moved === step.step ? PLAYER.moved : null} />}
+      picture={<SceneView scene={step.scene} positions={room.positions[key] ?? {}} onPositions={room.setPositions} movedNote={room.moved === step.step ? PLAYER.moved : null} />}
       wordsLabel={PLAYER.words}
       actions={<AskBar room={room} step={step.step} ready={answer?.correct ?? false} onNext={atEnd ? null : onNext} />}
       sources={citedSources}
     >
       {atEnd ? (
         <>
-          <WrapUp lesson={lesson} room={room} next={next} practice={practice} onClip={page.openClip} onSay={page.say} />
-          <Thread room={room} step={step.step} own={null} onClip={page.openClip} onSay={page.say} />
+          <WrapUp lesson={lesson} room={room} next={next} practice={practice} onSay={page.say} />
+          <Thread room={room} step={step.step} onOpenSources={page.openSources} onSay={page.say} />
         </>
       ) : (
         <>
           {step.opening.length > 1 ? <div className="pl-text"><Words paragraphs={step.opening} part="end" here={here} /></div> : null}
-          {step.clip ? <ClipButton clip={step.clip} onOpen={() => page.openClip(step.clip!)} /> : null}
           <Question question={step.question} answer={answer} onAnswer={room.answer} onSay={page.say} />
-          <Thread room={room} step={step.step} own={step.clip} onClip={page.openClip} onLook={page.seePicture} onSay={page.say} />
+          <Thread room={room} step={step.step} onOpenSources={page.openSources} onLook={page.seePicture} onSay={page.say} />
         </>
       )}
     </Room>

@@ -20,6 +20,11 @@ _INSIDE_WORDS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"</?[a-z_]+>"), ""),
     (re.compile(r"\[([^\]]*)\]\([^)]*\)"), r"\1"),
     (re.compile(r"https?://\S+"), ""),
+    (re.compile(r"\byoutu\.be/\S+|\byoutube(?:-nocookie)?\.com\S*", re.I), ""),
+    (re.compile(r"(?:\[|~)\d{1,2}:\d{2}(?:\s*[-–]\s*\d{1,2}:\d{2})?\]?|\b\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}\b"), ""),
+    (re.compile(r"\b(?:watch|play|hear)\s+(?:the\s+|this\s+)?(?:video|clip)\b", re.I), ""),
+    (re.compile(r"\b(?:see|check|in|also\s+in)\s+the\s+extras?\b", re.I), ""),
+    (re.compile(r"\balso\s+in\s+this\s+lecture\b", re.I), ""),
     (
         re.compile(
             r"\b(?:chunk|session|lesson|concept|beat|track|module|goal|obj|cturn|formula|fra|sw)\.[a-z0-9][\w.-]*\w"

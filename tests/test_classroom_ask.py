@@ -15,8 +15,7 @@ from pydantic_ai.models.function import DeltaToolCall, FunctionModel
 
 import classroom.stream
 from agent.adapters import pydantic_ai_adapter
-from classroom import clips
-from classroom.asking import PreparedAsk
+from classroom.asking import PreparedAsk, parse_cached_turn
 from classroom.models import AskRequest
 from classroom.stream import stream_reply
 from persistence.classroom import ClassroomVisit
@@ -39,7 +38,6 @@ from tests._classroom_helpers import (
 REPO_ROOT = Path(__file__).resolve().parents[1]
 GOOD = reply_json("You can spend it, but it isn't yours. You promised to give it back.", "Slide the loan up and look.")
 UNAVAILABLE = "I can't reach the tutor right now. Your lesson still works."
-_real_passage_times = clips.passage_times
 
 
 @pytest.fixture
@@ -379,27 +377,32 @@ def test_a_bond_price_in_a_reply_comes_from_the_calculator(room: Room, monkeypat
     assert frames[-1][1]["turn"]["answer"]["say"] == ["Today it is worth $926.40."]
 
 
-def test_a_reply_offers_the_moment_the_professor_says_it(
-    room: Room, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    times = tmp_path / "times.json"
-    times.write_text('{"chunk.t1_lec_00": ["7rW7lpQZpqY", 62, 71]}', encoding="utf-8")
-    monkeypatch.setattr(clips, "passage_times", lambda: _real_passage_times(times))
-    room.search.texts = ["Banks are paid before owners."]
+def test_a_reply_emits_clean_non_video_citations_without_clip(room: Room, monkeypatch: pytest.MonkeyPatch) -> None:
+    room.search.texts = ["Banks are paid before owners whenever a business winds down or restructures."]
     fake_model(monkeypatch, reply_json("The bank goes first.", cited_chunk_ids=["chunk.t1_lec_00"]))
-    clip = room.ask(message="Who is paid first?")[-1][1]["turn"]["clip"]
-    assert (clip["video_id"], clip["start"], clip["end"]) == ("7rW7lpQZpqY", 62, 87)  # never a nine-second video
-    assert room.get().json()["turns"][-1]["clip"] == clip
+    turn = room.ask(message="Who is paid first?")[-1][1]["turn"]
+    assert "clip" not in turn
+    assert len(turn["sources"]) == 1
+    src = turn["sources"][0]
+    assert src["title"] == "The Income Statement"
+    assert src["locator"] == "Accounting 101 · Session 2"
+    assert "youtu.be" not in src["locator"] and "~01:00" not in src["locator"]
+    assert src["excerpt"] == "Banks are paid before owners whenever a business winds down or restructures."
+    assert room.get().json()["turns"][-1]["sources"] == turn["sources"]
 
-    fake_model(monkeypatch, reply_json("Because it lent you the money."))
-    assert room.ask(message="Why the bank?", client_turn_id="t-2")[-1][1]["turn"]["clip"] is None
-
-
-def test_every_spoken_passage_has_its_place_in_a_lecture() -> None:
-    times = _real_passage_times()
-    assert len(times) > 4000
-    assert all(len(video) == 11 and 0 <= start <= end for video, start, end in times.values())
-    assert _real_passage_times(Path("nowhere.json")) == {}
+    # Legacy cached turns containing "clip" and dirty locators still parse cleanly without video fields.
+    legacy_payload = {
+        **turn,
+        "clip": {"video_id": "Q8wKr1QDSwg", "start": 60, "end": 120, "title": "Session 2: The Income Statement"},
+        "sources": [
+            {
+                **src,
+                "locator": "Session 2: The Income Statement · ~01:00-01:40 · https://youtu.be/Q8wKr1QDSwg?t=60",
+            }
+        ],
+    }
+    parsed = parse_cached_turn(__import__("json").dumps(legacy_payload))
+    assert parsed.sources[0].locator == "Accounting 101 · Session 2"
 
 
 # --- What the tutor is told ---------------------------------------------------------------------------------------

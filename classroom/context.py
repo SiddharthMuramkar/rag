@@ -209,8 +209,6 @@ def _page_block(facts: TurnFacts) -> str:
     lines += ["", *_question_block(step, facts.picks)]
     if step.notes:
         lines += ["", f"Where the facts on this page come from (for you, not to read out): {step.notes}"]
-    if step.clip:
-        lines.append("There is a short clip of the professor explaining this under the picture.")
     return "<page>\n" + "\n".join(lines) + "\n</page>"
 
 

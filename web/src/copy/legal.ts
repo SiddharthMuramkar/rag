@@ -58,10 +58,6 @@ export const PRIVACY: LegalText = {
       ],
     },
     {
-      title: "Video clips",
-      text: ["The professor's clips are on YouTube. Nothing loads from there until you tap play. From then on YouTube can see that you're watching."],
-    },
-    {
       title: "When something breaks",
       text: ["We keep a technical record of how the site is doing: which page or request it was, how long it took, and what went wrong. Your questions and answers aren't in it."],
     },
@@ -75,7 +71,6 @@ export const PRIVACY: LegalText = {
         ["AI model companies", "Writing the tutor's replies"],
         ["Pinecone", "Searching the classes"],
         ["Logfire", "Keeping the record of errors and slow pages"],
-        ["YouTube", "Playing clips, once you tap play"],
       ],
     },
     {

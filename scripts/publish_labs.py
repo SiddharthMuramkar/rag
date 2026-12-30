@@ -42,7 +42,7 @@ def check_practice(practice: Practice, facts: CourseFacts) -> Report:
     """A lab's steps follow the same rules as a lesson's, and so do the words of its decision."""
     report = Report()
     for step in practice.steps:
-        check_step(step, report.about(f"step {step.step}"), facts, has_clip=False)
+        check_step(step, report.about(f"step {step.step}"), facts)
     places = {next(i for i, c in enumerate(step.question.choices) if c.correct) for step in practice.steps}
     if len(places) == 1:
         report.errors.append("the right answer is in the same place in every step")

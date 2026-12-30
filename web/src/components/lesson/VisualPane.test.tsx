@@ -1,10 +1,7 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { ClipButton, ClipFrame } from "@/components/player/Clip";
 import { PICTURE } from "@/copy/glass/lesson";
-import { PLAYER } from "@/copy/player";
 import type { SourceRef } from "@/generated/domain";
-import type { StepClip } from "@/generated/lesson-steps";
 import { assertNoJargon } from "@/test/assertNoJargon";
 import { VisualPane } from "./VisualPane";
 
@@ -13,16 +10,16 @@ const SAMPLE_SOURCES: SourceRef[] = [
     chunk_id: "chunk.lec_01",
     source_id: "src.lec_01",
     source_kind: "lecture",
-    title: "Session 1: Cash vs. Accrual Profit",
-    locator: "04:15",
+    title: "Cash vs. Accrual Profit",
+    locator: "Accounting 101 · Session 1",
     excerpt: null,
   },
   {
     chunk_id: "chunk.lec_01",
     source_id: "src.lec_01",
     source_kind: "lecture",
-    title: "Session 1: Cash vs. Accrual Profit",
-    locator: "04:15",
+    title: "Cash vs. Accrual Profit",
+    locator: "Accounting 101 · Session 1",
     excerpt: null,
   },
   {
@@ -30,17 +27,10 @@ const SAMPLE_SOURCES: SourceRef[] = [
     source_id: "src.sld_02",
     source_kind: "slide",
     title: "Income Statement Deck",
-    locator: "Slide 11",
+    locator: "Accounting 101 · Slide 11",
     excerpt: null,
   },
 ];
-
-const SAMPLE_CLIP: StepClip = {
-  video_id: "abcdefghijk",
-  start: 62,
-  end: 117,
-  title: "Session 2: Balance sheets explained",
-};
 
 describe("VisualPane", () => {
   it("renders the 14px rounded Liquid Glass frame with plain empty state when no visual is passed", () => {
@@ -60,8 +50,8 @@ describe("VisualPane", () => {
 
     const { container, rerender } = render(
       <VisualPane
-        ariaLabel="Picture stage"
-        label="Picture"
+        ariaLabel="Widget stage"
+        label="Widget"
         title="Session 1: Financial Statements"
         maximized={false}
         onToggleMaximize={onToggleMaximize}
@@ -70,9 +60,9 @@ describe("VisualPane", () => {
       </VisualPane>,
     );
 
-    const pane = screen.getByRole("region", { name: "Picture stage" });
+    const pane = screen.getByRole("region", { name: "Widget stage" });
     expect(pane).toBe(screen.getByTestId("visual-pane"));
-    expect(screen.getByText("Picture")).toBeInTheDocument();
+    expect(screen.getByText("Widget")).toBeInTheDocument();
     expect(screen.getByText("Session 1: Financial Statements")).toHaveAttribute(
       "data-course-content",
       "",
@@ -91,8 +81,8 @@ describe("VisualPane", () => {
 
     rerender(
       <VisualPane
-        ariaLabel="Picture stage"
-        label="Picture"
+        ariaLabel="Widget stage"
+        label="Widget"
         title="Session 1: Financial Statements"
         maximized={true}
         onToggleMaximize={onToggleMaximize}
@@ -163,7 +153,7 @@ describe("VisualPane", () => {
     trigger.focus();
     fireEvent.click(trigger);
 
-    const dialog = await screen.findByRole("dialog", { name: "Lesson sources" });
+    const dialog = await screen.findByRole("dialog", { name: "Lesson sources" }, { timeout: 5000 });
     expect(dialog).toHaveAttribute("id", "evidence-drawer");
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(trigger).toHaveAttribute("aria-expanded", "true");
@@ -171,12 +161,15 @@ describe("VisualPane", () => {
     expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
     expect(within(dialog).getByText("Lecture")).toBeInTheDocument();
     expect(within(dialog).getByText("Slide")).toBeInTheDocument();
-    expect(within(dialog).getByText("Session 1: Cash vs. Accrual Profit")).toBeInTheDocument();
-    expect(within(dialog).getByText("Slide 11")).toBeInTheDocument();
+    expect(within(dialog).getByText("Cash vs. Accrual Profit")).toBeInTheDocument();
+    expect(within(dialog).getByText("Accounting 101 · Slide 11")).toBeInTheDocument();
     expect(container.innerHTML).not.toContain("chunk.lec_01");
     expect(container.innerHTML).not.toContain("src.sld_02");
     assertNoJargon(container);
 
+    await waitFor(() =>
+      expect(within(dialog).getByRole("button", { name: "Close sources" })).toHaveFocus(),
+    );
     fireEvent.keyDown(window, { key: "Escape" });
 
     expect(screen.queryByRole("dialog", { name: "Lesson sources" })).not.toBeInTheDocument();
@@ -202,54 +195,5 @@ describe("VisualPane", () => {
 
     expect(onOpenSources).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("dialog", { name: "Lesson sources" })).not.toBeInTheDocument();
-  });
-});
-
-describe("ClipButton and ClipFrame", () => {
-  it("renders ClipButton as a Liquid Glass pill with exact accessible label and duration", () => {
-    const onOpen = vi.fn();
-    const { container } = render(<ClipButton clip={SAMPLE_CLIP} onOpen={onOpen} />);
-
-    const button = screen.getByRole("button", { name: /Hear Prof\. Damodaran explain this.*0:55/ });
-    expect(button.className).toContain("lg-glass-pill");
-    expect(button.className).toContain("lg-btn-glass");
-    expect(button).toHaveTextContent(PLAYER.clip);
-    expect(button).toHaveTextContent("0:55");
-
-    fireEvent.click(button);
-    expect(onOpen).toHaveBeenCalledTimes(1);
-    assertNoJargon(container);
-  });
-
-  it("renders ClipFrame in a Liquid Glass card with youtube-nocookie embed and exact controls", () => {
-    const onClose = vi.fn();
-    const { container } = render(<ClipFrame clip={SAMPLE_CLIP} onClose={onClose} />);
-
-    const frame = screen.getByTestId("clip-frame");
-    expect(frame.className).toContain("lg-glass-card");
-
-    const iframe = screen.getByTitle(SAMPLE_CLIP.title);
-    expect(iframe).toHaveAttribute(
-      "src",
-      "https://www.youtube-nocookie.com/embed/abcdefghijk?start=62&end=117&autoplay=1&rel=0&playsinline=1",
-    );
-    expect(iframe).toHaveAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-    expect(iframe).toHaveAttribute("data-course-content", "");
-
-    const backButton = screen.getByRole("button", { name: PLAYER.clipBack });
-    expect(backButton.className).toContain("lg-btn-glass");
-    fireEvent.click(backButton);
-    expect(onClose).toHaveBeenCalledTimes(1);
-
-    const externalLink = screen.getByRole("link", { name: PLAYER.clipElsewhere });
-    expect(externalLink).toHaveAttribute(
-      "href",
-      "https://www.youtube.com/watch?v=abcdefghijk&t=62s",
-    );
-    expect(externalLink).toHaveAttribute("target", "_blank");
-    expect(externalLink).toHaveAttribute("rel", "noreferrer");
-    expect(externalLink.className).toContain("lg-btn-ghost");
-
-    assertNoJargon(container);
   });
 });

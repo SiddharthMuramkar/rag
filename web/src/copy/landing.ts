@@ -38,7 +38,7 @@ export const HOME = {
 
   sourceTitle: "Where it comes from",
   source:
-    "The lessons are based on the finance classes that Prof. Aswath Damodaran teaches at New York University (NYU) and shares online for anyone to watch. We keep his order and his reasoning, and swap the long lecture for small steps.",
+    "The lessons are based on the finance classes that Prof. Aswath Damodaran teaches at New York University (NYU) and shares freely online. We keep his order and his reasoning, and swap the long lecture for small steps.",
   sourceLinkBefore: "He isn't part of Diversified, and neither is NYU. You'll find the originals on ",
   sourceLink: "his own site",
   limitsTitle: "What it won't do",

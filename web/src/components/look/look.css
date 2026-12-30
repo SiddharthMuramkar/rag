@@ -367,43 +367,6 @@
     color: var(--muted);
   }
 
-  .pl-video {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    height: 100%;
-    border-radius: 24px;
-    overflow: hidden;
-    background: #000;
-    color: #fff;
-  }
-
-  .pl-video iframe {
-    flex: 1;
-    width: 100%;
-    min-height: 210px;
-    border: 0;
-  }
-
-  .pl-video div {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    padding: 0 16px 14px;
-    font-size: 14.5px;
-  }
-
-  .pl-video :is(button, a) {
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-weight: 560;
-    color: #fff;
-    cursor: pointer;
-  }
-
   @media (max-width: 899px) {
     .pl-head {
       height: 50px;
@@ -418,11 +381,6 @@
 
     .pl-text {
       font-size: 15px;
-    }
-
-    .pl-video {
-      height: auto;
-      aspect-ratio: 4 / 3.4;
     }
   }
 }

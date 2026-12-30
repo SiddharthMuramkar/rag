@@ -5,12 +5,12 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import type { ClassroomTurn, PictureRef } from "@/generated/classroom";
-import type { StepClip, StepNumber } from "@/generated/lesson-steps";
+import type { StepNumber } from "@/generated/lesson-steps";
 import { SceneView } from "@/components/scene/SceneView";
 import { PLAYER } from "@/copy/player";
+import { normalizeSourceRefs } from "@/lib/citations";
 import { lessonHref } from "@/lib/links";
 import { spokenText } from "@/lib/spokenText";
-import { ClipButton } from "./Clip";
 import type { Conversation } from "./useAsking";
 import { useOtherStep } from "./useOtherStep";
 import { bringIntoView } from "./useRoomPage";
@@ -38,16 +38,11 @@ function GuestPicture({ picture }: { picture: PictureRef }) {
   );
 }
 
-/** The step already offers its own clip; the same minute twice would only be clutter. */
-const inside = (clip: StepClip, own: StepClip | null | undefined): boolean =>
-  own != null && clip.video_id === own.video_id && clip.start >= own.start - 5 && clip.end <= own.end + 5;
-
 export interface TutorMessageProps {
   turn: ClassroomTurn;
   last?: boolean;
-  own?: StepClip | null;
   onAsk?: (q: string) => void;
-  onClip?: (clip: StepClip) => void;
+  onOpenSources?: (focusedKey?: string) => void;
   onLook?: () => void;
 }
 
@@ -64,10 +59,10 @@ export function LearnerBubble({ children }: { children: string }) {
   );
 }
 
-function Reply({ turn, last = false, own, onAsk, onClip, onLook }: TutorMessageProps) {
+function Reply({ turn, last = false, onAsk, onOpenSources, onLook }: TutorMessageProps) {
   const { answer, sources } = turn;
-  const clip = turn.clip && !inside(turn.clip, own) ? turn.clip : null;
-  const lecture = sources.find((s) => s.source_kind === "lecture") ?? sources[0];
+  const turnSources = normalizeSourceRefs(sources);
+  const primary = turnSources[0];
   return (
     <article
       data-testid="tutor-message"
@@ -101,14 +96,31 @@ function Reply({ turn, last = false, own, onAsk, onClip, onLook }: TutorMessageP
         </button>
       ) : null}
       {answer.picture ? <GuestPicture picture={answer.picture} /> : null}
-      {clip && onClip ? (
-        <div className="max-w-full justify-self-start">
-          <ClipButton clip={clip} onOpen={() => onClip(clip)} />
-        </div>
-      ) : lecture ? (
-        <small className="text-[13px] leading-[1.45] text-[var(--muted)]">
-          {PLAYER.fromLecture}: <span data-course-content="">{lecture.title}</span>
-        </small>
+      {primary ? (
+        onOpenSources ? (
+          <button
+            type="button"
+            data-testid="turn-source-trigger"
+            onClick={() => onOpenSources(primary.key)}
+            className="lg-glass-pill inline-flex min-h-[44px] min-w-[44px] max-w-full cursor-pointer items-center gap-1.5 justify-self-start px-3.5 py-2 text-left text-[13px] font-medium leading-[1.35] text-[var(--muted)] transition-[background,color,box-shadow] duration-150 hover:[background:var(--glass-bg-hover)] hover:text-[var(--ink)] forced-colors:border forced-colors:border-[ButtonText] motion-reduce:transition-none"
+          >
+            <span className="shrink-0 font-semibold text-[var(--blue-deep)]">
+              {turnSources.length > 1 ? PLAYER.sourcesLabel(turnSources.length) : PLAYER.sourceLabel}
+            </span>
+            <span aria-hidden="true" className="shrink-0 text-[var(--line-strong)]">
+              ·
+            </span>
+            <span data-course-content="" className="truncate">
+              {primary.title}
+            </span>
+          </button>
+        ) : (
+          <small className="text-[13px] leading-[1.45] text-[var(--muted)]">
+            {turnSources.length > 1 ? PLAYER.sourcesLabel(turnSources.length) : PLAYER.sourceLabel}
+            {" · "}
+            <span data-course-content="">{primary.title}</span>
+          </small>
+        )
       ) : null}
       {last && onAsk && answer.next_questions.length ? (
         <div className="flex flex-wrap gap-2 pt-1">
@@ -130,11 +142,11 @@ function Reply({ turn, last = false, own, onAsk, onClip, onLook }: TutorMessageP
 }
 
 /** One completed learner-tutor exchange styled in Liquid Glass. */
-export function TutorMessage({ turn, last = false, own, onAsk, onClip, onLook }: TutorMessageProps) {
+export function TutorMessage({ turn, last = false, onAsk, onOpenSources, onLook }: TutorMessageProps) {
   return (
     <div className="grid min-w-0 gap-3">
       {turn.question.trim() ? <LearnerBubble>{turn.question}</LearnerBubble> : null}
-      <Reply turn={turn} last={last} own={own} onAsk={onAsk} onClip={onClip} onLook={onLook} />
+      <Reply turn={turn} last={last} onAsk={onAsk} onOpenSources={onOpenSources} onLook={onLook} />
     </div>
   );
 }
@@ -142,14 +154,13 @@ export function TutorMessage({ turn, last = false, own, onAsk, onClip, onLook }:
 export interface ThreadProps {
   room: Conversation;
   step: StepNumber;
-  own: StepClip | null | undefined;
-  onClip: (clip: StepClip) => void;
-  /** Goes back up to the picture, for when the tutor has moved it. */
+  onOpenSources?: (focusedKey?: string) => void;
+  /** Goes back up to the widget, for when the tutor has moved it. */
   onLook?: () => void;
   onSay: (words: string) => void;
 }
 
-export function Thread({ room, step, own, onClip, onLook, onSay }: ThreadProps) {
+export function Thread({ room, step, onOpenSources, onLook, onSay }: ThreadProps) {
   const turns = room.turns.filter((t) => t.step === step);
   const asking = room.asking?.step === step ? room.asking : null;
   const trouble = room.trouble?.step === step ? room.trouble : null;
@@ -180,9 +191,8 @@ export function Thread({ room, step, own, onClip, onLook, onSay }: ThreadProps) 
           key={t.turn_id}
           turn={t}
           last={i === count - 1 && !asking}
-          own={own}
           onAsk={(q) => room.ask("ask", q)}
-          onClip={onClip}
+          onOpenSources={onOpenSources}
           onLook={onLook}
         />
       ))}

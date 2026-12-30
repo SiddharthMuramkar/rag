@@ -34,15 +34,15 @@ The bar: someone who does the lesson understands the lecture's main ideas better
 
 ## What a lesson is
 
-A file has four parts: `session_id` (`session.` and the name of the file), three `steps`, two to four extras in `more`, and five questions in `test`.
+A file has three parts: `session_id` (`session.` and the name of the file), three `steps`, and five questions in `test`.
 
-Each step has one idea, one picture, one thing to try in it, one question and one clip. A learner reads it in this order: the title, every paragraph of the opening but the last, the picture, the last paragraph, the clip, the question. On a laptop the picture stands beside the words, so the paragraphs also have to follow each other.
+Each step has one idea, one picture, one thing to try in it, and one question. A learner reads it in this order: the title, every paragraph of the opening but the last, the picture, the last paragraph, the question. On a laptop the picture stands beside the words, so the paragraphs also have to follow each other.
 
 - **Step 1** starts from something they already know. Its first paragraph has no finance words.
 - **Step 2** builds on it, and usually gives the idea its proper name.
 - **Step 3** uses it for real, ideally on the professor's own example with his own numbers.
 
-To choose the three ideas, read the whole lecture and ask: what should a beginner be able to *do* after this? The steps must carry the lecture's own main points. Smaller points go into the extras. Look at the lessons before and after, so you don't teach the same thing twice.
+To choose the three ideas, read the whole lecture and ask: what should a beginner be able to *do* after this? The steps must carry the lecture's own main points. Supporting nuances go into `notes` for the tutor. Look at the lessons before and after, so you don't teach the same thing twice.
 
 ## The parts of a step
 
@@ -56,15 +56,12 @@ To choose the three ideas, read the whole lecture and ask: what should a beginne
 | `question` | A new situation that can only be answered by using the idea. Three `choices`: one right, and two mistakes a smart beginner would really make. | 48 words |
 | `goal` | "You can…" and something they couldn't do ten minutes ago. | 160 characters |
 | `notes` | For the tutor, never shown. Where each number comes from, how the professor puts it, what a curious learner might ask next. | 120 words |
-| `clip` | The stretch of the lecture where he explains this idea. | 35 to 170 seconds |
 
 **Numbers.** At most three in a paragraph, and round: "about $9 billion".
 
 **Finance words.** Explain first, then name, in bold, once: "That yearly slice is called **depreciation**." One or two new names in a step. No abbreviations, not even after the full name. A formula is a sentence: "profit divided by sales". When you use a word from an earlier lesson, add a few words of reminder: "your equity, the part that's yours".
 
 **Answers.** Keep the three about the same length, 12 words or fewer, and put the right one in a different place each time. Every choice gets a `reply` of 45 words or fewer. The right one starts with "Right." and says why. A wrong one starts with what's sensible about it, then shows what it misses, and sends them back to the picture if it can: "Slide the loan up and watch your part." No verdicts ("Incorrect") and no praise ("Great job").
-
-**Extras** (`more`). Other good points from the same lecture, each with a `title`, a `text` of 25 to 60 words and a `clip` of 25 to 240 seconds.
 
 **Test** (`test`). Five questions, with at least one for each `step`. New situations again, never the lesson's own question with new numbers. Any arithmetic must be doable in your head. Set `"his_own": true` on a question adapted from one of the professor's own.
 
@@ -123,8 +120,7 @@ This is step 2 of `1_02_income_statements`.
     ]
   },
   "goal": "You can explain why a big purchase is counted a little at a time.",
-  "notes": "Session 2: operating expenses help only this year; capital expenses bring benefits over many years, sit on the balance sheet as an asset and are written off over its life. Straight-line depreciation: 15,000 / useful life.",
-  "clip": {"video_id": "Q8wKr1QDSwg", "start": 139, "end": 201, "title": "Session 2: The Income Statement"}
+  "notes": "Session 2: operating expenses help only this year; capital expenses bring benefits over many years, sit on the balance sheet as an asset and are written off over its life. Straight-line depreciation: 15,000 / useful life."
 }
 ```
 
@@ -159,16 +155,15 @@ His opinions belong to him: "Prof. Damodaran thinks…". Don't add your own. Wri
 | His lecture, word for word | The lesson's `transcript_path` in `content/curriculum/corpus_sources.json` |
 | His slides | Its `slide_path`, in the same place |
 | His own test questions and answers | `prepared/text/<course>/postclass/` |
-| A lecture's YouTube id, exact title and length | `transcripts/INDEX.csv` |
 
-To find the seconds for a clip, search the lecture for the idea. (`--source-kind slide` or `sheet` searches his slides or his data the same way.)
+To find where he explains an idea, search the lecture (`--source-kind slide` or `sheet` searches his slides or his data the same way).
 
 ```bash
 RAGBOT_OFFLINE=1 uv run python -m retrieval.cli search "why a big purchase is spread over years" \
   --session session.1_02_income_statements --source-kind lecture
 ```
 
-Each result is a passage with a link that opens the video there. Its exact first and last second are in `content/lectures/passage_times.json`, under the passage's name. (Run `RAGBOT_OFFLINE=1 uv run python -m retrieval.cli ingest` once first.) Start where a sentence starts, end where the thought ends, and listen to it.
+Run `RAGBOT_OFFLINE=1 uv run python -m retrieval.cli ingest` once first so the local search index is built.
 
 **Your clinic** is the business the learner owns through the whole course. Its numbers never change:
 
@@ -285,7 +280,6 @@ Someone who didn't write it should review it. Assume something is wrong and go l
 - Check every number, name and claim against his lecture, slides or data. Work out every sum again.
 - Is each line under the picture true at its own stop, not only at the ends?
 - Would someone who watched the lecture afterwards be surprised by something important that's missing?
-- Does he really explain this idea in the clip, with a clean start and end?
 - Is the right answer the only one a thoughtful person could defend?
 
 **The beginner. Forget everything you know about finance.**

@@ -1,4 +1,4 @@
-"""Guardrails 8 and 9 in scripts/check_guardrails.py: no learner links to /dev, no "Studio" copy."""
+"""Guardrails 8, 9, and 10 in scripts/check_guardrails.py: no /dev links, no "Studio" copy, no YouTube/clips."""
 
 from pathlib import Path
 
@@ -112,6 +112,49 @@ def test_studio_scan_is_case_sensitive_whole_word() -> None:
     assert guardrails.find_studio_copy('const a = "the Studio.";', jsx=False) == [1]
 
 
+# --- Guardrail 10: Zero YouTube embeds or legacy clip symbols ----------------------------------
+
+
+def test_youtube_guardrail_skips_tests_generated_and_dev(tmp_path: Path) -> None:
+    _write(tmp_path, "components/player/Lesson.test.tsx", 'const url = "https://youtu.be/abc12345678";\n')
+    _write(tmp_path, "generated/classroom.ts", "export type Old = StepClip;\n")
+    _write(tmp_path, "app/dev/widgets/page.tsx", 'const u = "https://youtube.com/watch?v=abc";\n')
+    _write(tmp_path, "components/landing/ProductManifesto.tsx", 'const x = "YouTube + Notes";\n')
+
+    assert guardrails.check_no_youtube_in_web(tmp_path) == 1
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        'const src = "https://www.youtube-nocookie.com/embed/Q8wKr1QDSwg";\n',
+        'const href = "https://youtu.be/Q8wKr1QDSwg?t=10";\n',
+        'const watch = "https://www.youtube.com/watch?v=Q8wKr1QDSwg";\n',
+        "export const x = (c: StepClip) => c;\n",
+        "export const C = () => <ClipFrame />;\n",
+        "export const B = () => <ClipButton />;\n",
+        "export const A = () => <AlsoInThisLecture />;\n",
+        "export const s = (step: { clip?: unknown }) => step.clip;\n",
+        "export const t = (turn: { clip?: unknown }) => turn.clip;\n",
+    ],
+)
+def test_youtube_guardrail_fails_on_embeds_and_clip_symbols(tmp_path: Path, source: str) -> None:
+    _write(tmp_path, "components/player/Room.tsx", "// room\n" + source)
+
+    with pytest.raises(AssertionError, match=r"web/src/components/player/Room\.tsx:2"):
+        guardrails.check_no_youtube_in_web(tmp_path)
+
+
+@pytest.mark.parametrize("rel", guardrails.REMOVED_CLIP_FILES)
+def test_youtube_guardrail_fails_if_removed_files_reappear(tmp_path: Path, rel: str) -> None:
+    path = tmp_path / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("// restored\n", encoding="utf-8")
+
+    with pytest.raises(AssertionError, match="Removed YouTube/clip files must stay deleted"):
+        guardrails.check_no_youtube_in_web(tmp_path)
+
+
 # --- Wiring and the real repo ------------------------------------------------------------------
 
 
@@ -139,7 +182,14 @@ def test_main_runs_new_guardrails(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     with pytest.raises(AssertionError, match="/dev"):
         guardrails.main()
 
+    _write(
+        tmp_path, "app/page.tsx", 'export default () => <iframe src="https://www.youtube-nocookie.com/embed/x" />;\n'
+    )
+    with pytest.raises(AssertionError, match="youtube-nocookie"):
+        guardrails.main()
+
 
 def test_repository_web_src_passes_new_guardrails() -> None:
     assert guardrails.check_no_learner_dev_links(guardrails.REPO_ROOT) > 0
     assert guardrails.check_no_studio_copy(guardrails.REPO_ROOT) > 0
+    assert guardrails.check_no_youtube_in_web(guardrails.REPO_ROOT) > 0

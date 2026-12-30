@@ -1,4 +1,4 @@
-"""Checks one lesson: its steps, its extras and its short test."""
+"""Checks one lesson: its steps and its short test."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from core.domain.steps import LessonStep, StepClip, StepLesson
-from core.lesson_checks.facts import LECTURES_FILE, CourseFacts
+from core.domain.steps import LessonStep, StepLesson
+from core.lesson_checks.facts import CourseFacts
 from core.lesson_checks.parts import words_in
 from core.lesson_checks.picture import check_picture
 from core.lesson_checks.question import check_question, right_place
@@ -35,10 +35,26 @@ MOST_WORDS_A_SENTENCE = 26
 MOST_WORDS_A_SENTENCE_ON_AVERAGE = 15
 HARDEST_GRADE = 8.5
 HARD_GRADE = 7.2
-EXTRA_WORDS = (20, 66)  # writers aim for 25 to 60
-STEP_CLIP_SECONDS = (35, 170)
-EXTRA_CLIP_SECONDS = (25, 240)
 _HE_OR_SHE = re.compile(r"\b(?:he|she|his|her|hers|him)\b", re.IGNORECASE)
+_REMOVED_YOUTUBE_OR_EXTRA_RE = re.compile(
+    r"(?:"
+    r"youtube(?:-nocookie)?\.com"
+    r"|youtu\.be/"
+    r"|\b(?:watch|play|hear|open)\s+(?:the\s+|this\s+|a\s+)?(?:video|clip)\b"
+    r"|\b(?:video\s+clip|this\s+clip|the\s+clip|short\s+clip)\b"
+    r"|(?:\A|[\s.(])clip:\s"
+    r"|\balso\s+in\s+this\s+lecture\b"
+    r"|\b(?:see|check|in|also\s+in|from)\s+the\s+extras?\b"
+    r"|\bthe\s+extras\s+(?:say|own|show|cover|explain|on)\b"
+    r"|\bthe\s+extra\s+(?:says|owns|shows)\b"
+    r"|\blesson\s+\d+'s\s+extras?\b"
+    r"|\bthe\s+(?:first|second|third)\s+extra\s+(?:compares|shows|explains|covers|is|says)\b"
+    r"|\(extras?\)"
+    r"|~?\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}"
+    r"|(?:\[|~)\d{1,2}:\d{2}\]?"
+    r")",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -83,7 +99,6 @@ def check_lesson(slug: str, lesson: StepLesson, facts: CourseFacts) -> Report:
     prompts = [key_words(step.question.prompt) for step in lesson.steps]
     if any(overlap(a, b) > 0.6 for a, b in combinations(prompts, 2)):
         report.warnings.append("two step questions are nearly the same")
-    _check_extras(lesson, report, facts)
     _check_test(lesson, report)
     _check_places(lesson, report)
     return report
@@ -102,8 +117,8 @@ def _what_doesnt_fit(error: ValidationError) -> list[str]:
     return lines
 
 
-def check_step(step: LessonStep, notes: Notes, facts: CourseFacts, *, has_clip: bool = True) -> None:
-    """Every rule for one step. A practice lab's steps have no clip: the professor never spoke about that company."""
+def check_step(step: LessonStep, notes: Notes, facts: CourseFacts) -> None:
+    """Every rule for one step, shared by lessons and practice labs."""
     for concept in step.concept_ids:
         if concept not in facts.concepts:
             notes.error(f"unknown concept {concept} (see content/concepts)")
@@ -119,11 +134,8 @@ def check_step(step: LessonStep, notes: Notes, facts: CourseFacts, *, has_clip: 
     check_braces([step.title, *step.opening, step.simpler, step.goal], notes)
     check_question(step.question, notes)
     check_wording(_everything_read_in(step), notes)
+    _check_no_removed_refs(step, notes)
     check_picture(step.scene, notes, facts.icons)
-    if step.clip is not None:
-        _check_clip(step.clip, notes, facts, STEP_CLIP_SECONDS)
-    elif has_clip:
-        notes.error("no clip: every step needs the minute where he explains it")
 
 
 def _everything_read_in(step: LessonStep) -> list[str]:
@@ -165,37 +177,11 @@ def _check_plainness(name: str, text: str, notes: Notes) -> None:
     check_sentences(name, text, notes, most=MOST_WORDS_A_SENTENCE)
 
 
-def _check_clip(clip: StepClip, notes: Notes, facts: CourseFacts, allowed: tuple[int, int]) -> None:
-    length = clip.end - clip.start
-    shortest, longest = allowed
-    if not shortest <= length <= longest:
-        notes.error(f"clip lasts {length}s ({shortest}-{longest})")
-    lecture = facts.lectures.get(clip.video_id)
-    if lecture is None:
-        notes.error(f"clip points at a video that {LECTURES_FILE} doesn't list: {clip.video_id}")
-        return
-    if clip.end > lecture.seconds + 2:
-        notes.error(f"clip ends at {clip.end}s, after the lecture is over ({lecture.seconds}s)")
-    if clip.title != lecture.title:
-        notes.error(f"clip is called “{clip.title}”, but that video is “{lecture.title}”")
-
-
-def _check_extras(lesson: StepLesson, report: Report, facts: CourseFacts) -> None:
-    if not 2 <= len(lesson.more) <= 4:
-        report.warnings.append(f"{len(lesson.more)} extras (want 2 to 4)")
-    for i, extra in enumerate(lesson.more, start=1):
-        notes = report.about(f"extra {i}")
-        check_braces([extra.title, extra.text], notes)
-        check_wording([extra.title, extra.text], notes)
-        length, grade = len(words(extra.text)), school_grade(extra.text)
-        if not EXTRA_WORDS[0] <= length <= EXTRA_WORDS[1]:
-            notes.error(f"{length} words (want 25 to 60)")
-        if grade > 9:
-            notes.warn(f"reads at school grade {grade:.1f} (aim for 6)")
-        if extra.clip is None:
-            notes.warn("no clip")
-        else:
-            _check_clip(extra.clip, notes, facts, EXTRA_CLIP_SECONDS)
+def _check_no_removed_refs(step: LessonStep, notes: Notes) -> None:
+    """Block stale YouTube, video-clip, timestamp, and 'extras' references across prose and tutor notes."""
+    for text in (*_everything_read_in(step), step.notes):
+        if match := _REMOVED_YOUTUBE_OR_EXTRA_RE.search(text):
+            notes.error(f"references removed video clip or extra: “{match.group(0).strip()}”")
 
 
 def _check_test(lesson: StepLesson, report: Report) -> None:
@@ -207,13 +193,14 @@ def _check_test(lesson: StepLesson, report: Report) -> None:
         notes = report.about(f"test {i}")
         check_question(question, notes)
         choices = question.choices
-        check_wording([question.prompt, *(c.text for c in choices), *(c.reply for c in choices)], notes)
+        texts = [question.prompt, *(c.text for c in choices), *(c.reply for c in choices)]
+        check_wording(texts, notes)
+        for text in texts:
+            if match := _REMOVED_YOUTUBE_OR_EXTRA_RE.search(text):
+                notes.error(f"references removed video clip or extra: “{match.group(0).strip()}”")
         asked = key_words(question.prompt)
         if overlap(asked, key_words(lesson.steps[question.step - 1].question.prompt)) > 0.5:
             notes.warn("too close to the question already asked in the lesson")
-        for k, extra in enumerate(lesson.more, start=1):
-            if overlap(asked, key_words(extra.text)) > 0.34:
-                notes.warn(f"gives away nothing new: extra {k} already says this")
 
 
 def _check_places(lesson: StepLesson, report: Report) -> None:

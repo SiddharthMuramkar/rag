@@ -7,7 +7,7 @@ from dataclasses import replace
 from datetime import datetime
 from typing import Literal
 
-from classroom.asking import PreparedAsk
+from classroom.asking import PreparedAsk, parse_cached_turn
 from classroom.inflight import is_inflight
 from classroom.limits import LimitDecision, check_limit, within_reason
 from classroom.models import ClassroomTurn
@@ -69,7 +69,7 @@ def admit_ask(
         find_saved_turn=find_saved_turn,
     )
     if outcome.kind == "replay" and outcome.turn_json is not None:
-        return ClassroomTurn.model_validate_json(outcome.turn_json)
+        return parse_cached_turn(outcome.turn_json)
     if outcome.kind == "inflight":
         return replace(ask, stream_scope=scope, joined_inflight=True)
     if outcome.kind == "refused":
@@ -129,7 +129,7 @@ def poll_claim(
     if row is None:
         return "missing", None
     if row.status == "completed" and row.turn_json is not None:
-        return "completed", ClassroomTurn.model_validate_json(row.turn_json)
+        return "completed", parse_cached_turn(row.turn_json)
     if row.expires_at <= now:
         return "expired", None
     return "inflight", None
