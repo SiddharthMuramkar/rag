@@ -113,7 +113,7 @@ class PydanticAIModelAdapter:
             "usage_limits": usage_limits_for_call(meta.call_site, meta.prompt_version),
         }
 
-    def _persist(self, record: ModelCallRecord, deps: Any = None) -> ModelCallRecord:
+    def _persist_record(self, record: ModelCallRecord, deps: Any = None) -> ModelCallRecord:
         if self._db is not None:
             record_model_call(self._db, record)
         _emit_logfire_model_call(record)
@@ -184,9 +184,9 @@ class PydanticAIModelAdapter:
         try:
             res = agent.run_sync(user_prompt, **self._run_kwargs(meta, deps, message_history))
             rec, retries = self._finish(meta, res, None)
-            return ModelRunResult(output=res.output, call_record=self._persist(rec, deps), retry_count=retries)
+            return ModelRunResult(output=res.output, call_record=self._persist_record(rec, deps), retry_count=retries)
         except Exception as exc:
-            raise self._fail(meta, exc, self._persist(self._err(meta, exc))) from exc
+            raise self._fail(meta, exc, self._persist_record(self._err(meta, exc))) from exc
 
     async def run_structured_async(
         self,
@@ -203,10 +203,10 @@ class PydanticAIModelAdapter:
         try:
             res = await agent.run(user_prompt, **self._run_kwargs(meta, deps, message_history))
             rec, retries = self._finish(meta, res, None)
-            persisted = await asyncio.to_thread(self._persist, rec, deps)
+            persisted = await asyncio.to_thread(self._persist_record, rec, deps)
             return ModelRunResult(output=res.output, call_record=persisted, retry_count=retries)
         except Exception as exc:
-            raise self._fail(meta, exc, await asyncio.to_thread(self._persist, self._err(meta, exc))) from exc
+            raise self._fail(meta, exc, await asyncio.to_thread(self._persist_record, self._err(meta, exc))) from exc
 
     async def run_structured_stream(
         self,
@@ -232,8 +232,8 @@ class PydanticAIModelAdapter:
                 raise RuntimeError("Event stream ended without producing a final AgentRunResultEvent.")
             out = box[-1]
             rec, retries = self._finish(meta, out.result, out.ttft_ms)
-            persisted = await asyncio.to_thread(self._persist, rec, deps)
+            persisted = await asyncio.to_thread(self._persist_record, rec, deps)
             run_res = ModelRunResult(output=out.result.output, call_record=persisted, retry_count=retries)
             yield StreamChunk(kind="final", output=out.result.output, is_final=True, result=run_res)
         except Exception as exc:
-            raise self._fail(meta, exc, await asyncio.to_thread(self._persist, self._err(meta, exc))) from exc
+            raise self._fail(meta, exc, await asyncio.to_thread(self._persist_record, self._err(meta, exc))) from exc

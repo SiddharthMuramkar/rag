@@ -39,23 +39,21 @@ def ensure_backfilled(
     session_order: Sequence[SessionId] | None = None,
     now: datetime | None = None,
 ) -> int:
-    """Idempotently backfill formula_recall_state from completed lessons and reached steps (anti-avalanche)."""
+    """Idempotently backfill formula_recall_state from already-completed lessons (anti-avalanche)."""
     now = now or datetime.now(UTC)
-    completed, progress = formula_repo.load_backfill_sources(user_id)
-    if not completed and not progress:
+    completed, _ = formula_repo.load_backfill_sources(user_id)
+    if not completed:
         return 0
-    order = list(session_order) if session_order is not None else sorted(set(completed) | set(progress))
+    order = list(session_order) if session_order is not None else sorted(completed)
     candidates: list[tuple[FormulaId, ConceptId, SessionId, datetime]] = []
     seen_fids: set[FormulaId] = set()
     for sid in order:
-        if sid not in lessons or (sid not in completed and sid not in progress):
+        if sid not in lessons or sid not in completed:
             continue
-        finished_at, prog = completed.get(sid), progress.get(sid)
-        reached = 3 if finished_at is not None else (prog[0] if prog is not None else 0)
-        unlocked_at = finished_at if finished_at is not None else (prog[1] if prog is not None else now)
+        finished_at = completed[sid]
         for step in lessons.get(sid).steps:
-            if step.step <= reached and step.formula is not None and step.formula.id not in seen_fids:
-                candidates.append((step.formula.id, step.formula.concept_id, sid, unlocked_at))
+            if step.formula is not None and step.formula.id not in seen_fids:
+                candidates.append((step.formula.id, step.formula.concept_id, sid, finished_at))
                 seen_fids.add(step.formula.id)
     return formula_repo.backfill_formulas(
         user_id=user_id, candidates=candidates, now=now,
