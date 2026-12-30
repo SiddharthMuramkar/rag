@@ -28,17 +28,18 @@ Nothing is guessed. An unknown provider is an error, a key lying around in the e
 
 | File | What it does |
 | --- | --- |
-| `ports.py` | What a model call looks like from the outside: `ModelPort`, `StreamingModelPort`, `StreamChunk`, `ModelExecutionError`. `PartialReader` and `ScriptedReply` let the thing an agent is given read its own half-written replies, or write a reply with no AI at all. |
+| `ports.py` | What a model call looks like from the outside: `ModelPort`, `StreamingModelPort`, `StreamChunk`, `ModelExecutionError`. `PartialReader`, `StatusReader`, and `ScriptedReply` (supporting `TutorAnswer \| BreakdownTutorOutput`) let an agent stream phase status updates, read half-written replies, or run offline with no AI at all. |
 | `routing.py` | Which model answers where, read from the environment and nowhere else. |
 | `plain_language.py` | Words of our own machinery that must never reach a learner, each with a plain one to say instead. `tests/test_plain_copy.py` keeps it in step with the "system" rules in `web/src/copy/bannedJargon.json`. |
 | `deferred_port.py` | Stands in for the model until the first question needs it, so the app starts without the AI libraries. |
 | `ai_libraries.py` | Loads those libraries in one fixed order. Call `load_ai_libraries` before importing anything that uses them inside a function: two threads that start with different parts lock each other out. |
+| `adapters/profiles.py` | `_LithosJsonSchemaTransformer` (rewriting Draft-2020-12 `"const"` → `"enum"` and stripping unsupported keywords while preserving `additionalProperties: false`) and `lithos_model_profile()` for strict `BreakdownTutorOutput` grammar compatibility. |
 | `adapters/provider_factory.py` | Builds each provider's model, its settings and the fallback chain, and says which failures are worth another try. |
-| `adapters/pydantic_ai_adapter.py` | Runs a call, live or in one go, and saves its row. |
-| `adapters/event_stream.py` | Turns live events into status lines and the words so far. |
+| `adapters/pydantic_ai_adapter.py` | Runs a call, live or in one go, and saves its row (with `prompt_version` separating routine `tutor` from `breakdown_v1`). |
+| `adapters/event_stream.py` | Turns live events into status lines (evaluating `StatusReader.read_status()` independently of partial text changes so breakdown building phases emit cleanly) and words so far. |
 | `adapters/offline_script.py` | Streams the reply an agent wrote for itself, for running with no keys and no network. |
 | `adapters/redaction.py` | Takes keys, tokens and passwords out of an error before it is saved or shown. |
-| `adapters/runtime_helpers.py` | One shared connection pool, a retry count, and the Logfire row. |
+| `adapters/runtime_helpers.py` | One shared connection pool, retry/usage limits (including `breakdown_tutor`'s `UsageLimits(request_limit=5, tool_calls_limit=2)` and Flash `2400/18s` / Kimi `4096/40s` per-attempt caps), and Logfire emission (including `emit_logfire_breakdown_dropped`). |
 
 ## Which file to edit
 

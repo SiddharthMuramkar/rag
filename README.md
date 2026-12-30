@@ -2,11 +2,11 @@
 
 Finance for people who have never studied it, built on Prof. Aswath Damodaran's seven courses. His syllabus, his order and his reasoning, in lessons that take about eight minutes on a phone.
 
-- **163 lessons.** Each is three steps, and each step has one idea, one picture to play with, one question, and the minute of the lecture where the professor explains it.
-- **A tutor beside every step.** It sees the picture, the question and the answer that was picked, and it answers anything in plain words.
-- **A short test at the end of each lesson.** Nobody has to take it. The result explains every question and leads back to the step that teaches it.
-- **Practice on real companies.** After two of the lessons in course 1, a learner can pick one of eight real companies, look at its filed figures and make a decision. No lesson waits for it.
-- **Progress** in words: what someone can do now, what they decided in practice, and what is worth another look.
+- **163 lessons.** Each is three steps, and each step has one plain-English idea, one calm interactive **Widget** to play with, an optional earned **Formula Card**, and one question — backed by grounded non-video citations from Prof. Damodaran's lectures, slides, and financial statement exhibits (Zero-YouTube).
+- **A tutor beside every step.** It sees the Widget, any active Breakdown, the question, and the answer picked, answers in plain words, and can build a constrained interactive **Breakdown** widget on demand ("Break this down") or when a learner gets stuck twice.
+- **A short test at the end of each lesson.** Nobody has to take it. Across the 13-lesson v4 pilot, at least 60% of questions use audited real-company scenarios. The result explains every question, leads back to the step that teaches it, and never demotes earned `solid` mastery.
+- **Practice on real companies.** After two lessons in course 1, a learner can pick one of eight real companies, look at its filed figures, and make a decision. No lesson waits for it.
+- **Notebook** (`/notebook`): one quiet, single-column workspace with **Saved Widgets** (recomputed deterministically server-side), **Formula Vault** (zero-typing active spaced recall), and **Worth Another Look** (inline active recall plus finished goals and practice decisions).
 - **Value a business yourself** at `/value`: a clinic, or your own business, in four plain steps. `/value/full` is the advanced version, which follows the professor's ten-year spreadsheet.
 
 | # | Course | Lessons |
@@ -24,7 +24,7 @@ Finance for people who have never studied it, built on Prof. Aswath Damodaran's 
 
 ## Run it on your own machine
 
-You need Python 3.12 or later with [uv](https://docs.astral.sh/uv/), and Node.js 20.9 or later with pnpm 12. No keys and no network: a stand-in tutor answers, and search runs on a local index.
+You need Python 3.12 or later with [uv](https://docs.astral.sh/uv/), and Node.js 20.9 or later with pnpm 12. No keys and no network: a stand-in tutor answers (including Breakdown widgets), Formula Vault and Saved Widgets run locally, and search runs on a local index.
 
 ```bash
 # Once: build the local search index
@@ -51,6 +51,7 @@ Unset `RAGBOT_OFFLINE`, put the settings below in `.env`, and the website's in i
 | `VERCEL_AI_GATEWAY_API_KEY` or `AI_GATEWAY_API_KEY`, `MOONSHOTAI_API_KEY`, `OPENAI_API_KEY` | Another provider | Its key |
 | `TUTOR_MODEL`, `TUTOR_DEEP_MODEL` | No | Another model for quick or careful answers, as `provider:model`. Each also has `_REASONING_EFFORT`, `_MAX_TOKENS` and `_TIMEOUT_S`. |
 | `FALLBACK_MODEL` | No | The last model to try, as `provider:model` |
+| `DIVERSIFIED_ENABLE_BREAKDOWNS` | No | Defaults to `1`. Set `0` to route all breakdown turns to prose immediately without a deploy. |
 | `DATABASE_URL` | Saving anything | Neon Postgres. Without it, a file on your machine. |
 | `DIVERSIFIED_PREVIEW_DATABASE_URL` | Previews | A Neon branch for preview deployments. Without it a preview uses a temporary file. It never opens `DATABASE_URL`. |
 | `PINECONE_API_KEY`, `PINECONE_INDEX_NAME`, `PINECONE_INDEX_HOST` | Hosted search | Pinecone. The host saves one call on the first search. |
@@ -76,16 +77,16 @@ pnpm --dir web exec playwright install chromium   # once
 ./scripts/verify.sh                               # everything below, offline, for nothing
 ```
 
-That runs the guardrails and the lesson checks, lint and types for both sides, the search questions, every test, a full build, the backend over HTTP (`scripts/smoke_backend.py`), and the site in a real browser (`web/e2e/`). `SKIP_E2E=1` leaves the browser out.
+That runs the guardrails (including Guardrail 10 Zero-YouTube) and lesson/lab checks, lint and types for both sides, search eval (`eval` and `eval-beginner`), every unit test (including 432 WCAG + 90 CVD live-CSS contrast checks), a full Next.js build, the 489-Widget picture sweep (`pnpm --dir web test:pictures`), backend HTTP smoke (`scripts/smoke_backend.py`), and Playwright E2E (`web/e2e/`). `SKIP_E2E=1` skips Stage 5 E2E.
 
 ### The tutor's exam, before each release
 
-Sixty conversations, typed the way learners type, go through the real lesson code to the live tutor. Rules check every reply, a model from another family marks it, and one page says whether the tutor passed.
+Sixty-seven conversations (17 in `--quick`), typed the way learners type, go through the real lesson code to the live tutor (including Breakdown widgets, distress handling, and multilingual turns). Rules check every reply, a model from another family marks it, and one page says whether the tutor passed.
 
 ```bash
 uv run python -m eval.tutor_exam --rehearse   # tests the exam itself, for nothing
-uv run python -m eval.tutor_exam --quick      # 12 of the 60, for a few cents
-uv run python -m eval.tutor_exam              # all 60, for about $2. It stops at $3.
+uv run python -m eval.tutor_exam --quick      # 17 of the 67, for a few cents
+uv run python -m eval.tutor_exam              # all 67, for about $2. It stops at $3.
 ```
 
 It needs `LITHOSAI_API_KEY`, in the environment or in `.env`. How it works, and how to add a question: [eval/tutor_exam/ARCHITECTURE.md](eval/tutor_exam/ARCHITECTURE.md).
@@ -95,19 +96,20 @@ It needs `LITHOSAI_API_KEY`, in the environment or in `.env`. How it works, and 
 | Folder | What is in it |
 | --- | --- |
 | `content/lessons/` | The lessons, one file each. [docs/writing-lessons.md](docs/writing-lessons.md) says how to change one. |
-| `content/` | The course outline, the ideas and how they connect, the word list, and the datasets |
-| `core/` | What the course is, in which order it is learned, and the sums |
-| `classroom/` | A lesson's backend: progress, answers, finishing, and the tutor |
-| `assessment/` | The short test |
-| `mastery/` | Which ideas are due for another look |
+| `content/formulas/` | Server-only Formula Vault recall decks (`content/formulas/class_1_pilot.json`) |
+| `content/` | The course outline, concepts and DAG edges, word list (`content/lesson_words.json`), and datasets |
+| `core/` | What the course is, in which order it is learned, formulas, company snapshots, Widget engine/validators/snapshots, and finance sums |
+| `classroom/` | A lesson's backend: progress, answers, finishing, non-video citations, routine tutor, and `breakdown_tutor` |
+| `assessment/` | The short test (zero AI) |
+| `mastery/` | Unified spaced-recall scheduler, Formula Vault active recall, and Worth Another Look (zero AI) |
 | `labs/`, `content/labs/` | The practice labs, and their words |
-| `agent/` | Talking to AI models |
-| `retrieval/` | Search over the lectures and slides |
-| `persistence/`, `migrations/` | The database |
-| `api/` | The backend's addresses |
-| `eval/` | The questions search is judged on, and the exam the tutor takes |
-| `web/` | The website |
-| `scripts/` | Publishing lessons and labs, generating types, and the checks |
+| `agent/` | Talking to AI models, LithosAI strict-schema profiles, and fallbacks |
+| `retrieval/` | Hybrid search over lectures, slides, and `sheet` exhibits |
+| `persistence/`, `migrations/` | The database and additive migrations (through `migrations/014_v4_ecosystem.sql`) |
+| `api/` | The backend's addresses (including `/api/vault/formulas`, `/api/saved-widgets`, and `/dev/traces`) |
+| `eval/` | Search benchmarks and the tutor's exam |
+| `web/` | The website (Lesson Room, Notebook, Formula Vault, Value, Practice Labs) |
+| `scripts/` | Publishing lessons and labs, generating types, guardrails, and verification |
 | `transcripts/`, `prepared/` | The professor's lectures and slides as text |
 
 Each of the packages has an `ARCHITECTURE.md` that says what it does and which file to edit.

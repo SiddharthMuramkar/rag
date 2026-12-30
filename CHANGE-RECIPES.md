@@ -8,7 +8,7 @@ Step by step, the changes people make most often. Every command here runs on you
 
 ## 1. Change a lesson
 
-A lesson's words, pictures, questions, clips and short test live in one file. [docs/writing-lessons.md](docs/writing-lessons.md) says what belongs in it, with a complete example, and how to review one.
+A lesson's words, widgets, earned formulas, questions and short test live in one file. [docs/writing-lessons.md](docs/writing-lessons.md) says what belongs in it, with a complete example, and how to review one.
 
 1. **`content/lessons/<name>.json`**: the lesson.
 2. **`content/lesson_words.json`**: only when a finance word is new or its meaning changes. It holds the one line a learner sees when they tap the word.
@@ -42,7 +42,7 @@ RAGBOT_OFFLINE=1 uv run pytest tests/test_dag.py tests/test_course_outline.py te
 
 [classroom/ARCHITECTURE.md](classroom/ARCHITECTURE.md) follows one question from the page to the reply, and says which file does what.
 
-1. **`classroom/prompts/tutor_v4.md`**: its voice, and what it refuses.
+1. **`classroom/prompts/tutor_v4.md`** (and **`classroom/prompts/breakdown_v1.md`** for Breakdown widgets): its voice, and what it refuses.
 2. **`classroom/context.py`**: only if it needs to know something more about the page. Whatever is the same for every question in a lesson stays first, so the provider can keep it ready.
 3. **`classroom/routing.py`**: when the tutor that thinks first takes over, and how long a reply may be.
 4. **`classroom/wording.py`** and **`classroom/repair.py`**: what is fixed in a reply before the learner sees it.

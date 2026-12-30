@@ -1,8 +1,8 @@
 # Diversified v4 — Locked Product & Architecture Specification
 
-- **Version:** `4.0` (Locked Implementation Specification — GitHub Issue `#120`, Parent Roadmap `#111`)
-- **Status:** `LOCKED — IMPLEMENTATION-READY` (Zero open design questions; all 5 Pillar Technical Design Records `#115`–`#119`, all 82 Wave 1–3 critic findings, all 8 Chief Architect cross-TDR reconciliations, and all 40 Wave 4 Red-Team audit findings across 11 independent critics — 122 blocking issues total — resolved and verified against the live v3.2 codebase)
-- **Authoritative Spec Cutover Policy:** [`SPEC.md`](../SPEC.md) remains the authoritative **v3.2** specification of the currently shipped system until the final Documentation Cutover Slice (**Slice 7**) lands after v4 passes full `./scripts/verify.sh`, `pnpm --dir web test:pictures`, Playwright E2E, and live `eval/tutor_exam` gates. Likewise, `GLOSSARY.md`, `docs/adr/0001..0004`, and all code/test files remain untouched until implementation slices execute so v3.2 CI stays 100% green today. All ready-to-apply amendments live verbatim in Sections 3–4 below.
+- **Version:** `4.0` (Implementation Specification — GitHub Issue `#120`, Parent Roadmap `#111`)
+- **Status:** `MERGED INTO SPEC.md v4.0` (Archived implementation specification: Slices 0–7 are implemented and [`SPEC.md`](../SPEC.md) v4.0, [`GLOSSARY.md`](../GLOSSARY.md), and `docs/adr/0001..0004` are now the authoritative specifications of the built system. Unlocks post-pilot Batch 2A–2F scaling across Classes 2–7.)
+- **Authoritative Spec Cutover:** Completed in **Slice 7** after Slices 0–6 passed `./scripts/verify.sh`, `pnpm --dir web test:pictures`, Playwright E2E, and `eval/tutor_exam` gates. Consult [`SPEC.md`](../SPEC.md) v4.0 for the live authoritative product specification.
 - **Pilot-First Rollout Strategy:** Prove every v4 pillar end-to-end on the **13-Lesson Pilot Proof Slice** — **Class 1 Accounting (12 Lessons: `1_00_preview` through `1_06a_financial_ratios_illustrations`) + Lesson `4_13_hurdle_rates_weights_and_wacc`** — before scaling deterministically across Classes 2–7 (all **163 Lessons** / **489 Widgets**; see Section 11).
 
 ---
@@ -665,7 +665,7 @@ Locked in `tests/test_scene.py` and `web/src/lib/scene/parity.test.ts`:
 | **4** | `irr([])` / `irr([0])` returns `10.0` | `core/scene/functions.py:42-54`, `web/src/lib/scene/functions.ts:23-34` | Return `0.0` if `len(flows) < 2` or missing both positive and negative cash flows. |
 | **5** | `min([])`/`max([])` Py vs TS divergence | `core/scene/functions.py:148-149`, `web/src/lib/scene/functions.ts` | Raise `FormulaError("min/max requires at least one number")` identically in Py & TS. |
 | **6** | Deeply nested parens raise `RecursionError` | `core/scene/expr.py`, `web/src/lib/scene/expr.ts` | Enforce `MAX_PARSE_DEPTH = 32` raising `FormulaError` in Py & TS. |
-| **7** | Nested `each()` `O(400²)` DoS | `core/scene/expr.py:224-229`, `web/src/lib/scene/expr.ts:118-123` | Shared mutable budget `MAX_EACH_TOTAL_OPS = 2000` raising `FormulaError` (`each` also banned in breakdowns). |
+| **7** | Nested `each()` `O(400²)` DoS | `core/scene/expr.py:224-229`, `web/src/lib/scene/expr.ts:118-123` | Shared mutable budget `MAX_EACH_TOTAL_OPS = 8000` (updated from 2000 during Slice 3A to accommodate real lesson `6_09` S1's 4,186 iterations) raising `FormulaError` (`each` also banned in breakdowns). |
 | **8** | Unconstrained `fmt` (`"$101"`) throws JS `toFixed` `RangeError` | `core/scene/text.py:23,50-68`, `web/src/lib/scene/text.ts:12,41-66` | Validate decimal precision `0 <= d <= 6` raising `FormulaError` in Py & TS. |
 | **9** | `ReceiptPic` double-sign (`−+$50`) | `core/domain/scene_breakdown.py`, `web/src/components/scene/views/cards.tsx:66,73` | Restrict `BreakdownReceiptView.fmt` to `BreakdownUnsignedFmt` AND strip leading `+` in `cards.tsx:66,73` when `l.role === "minus"`. |
 | **10** | Timeline discounting `x / (1 + rate)**k` at `rate <= -1` | `core/scene/state.py:101`, `web/src/components/scene/views/blocks.tsx:103` | Guard `1 + rate <= 0` → `0.0` and wrap result in `finite(...)` in Py & TS. |
@@ -1157,7 +1157,7 @@ Every core-path `.py` file under `app.py`, `core/`, `persistence/`, `retrieval/`
 | `core/domain/scene.py` | **KEEP** | `277` | `277` | **Untouched**; adds sibling `core/domain/scene_breakdown.py` `[NEW]` (`<= 245` LOC, incl. `BreakdownTutorOutput`) and `core/domain/scene_breakdown_compile.py` `[NEW]` (`<= 75` LOC). |
 | `persistence/misconception_repo.py` | **EDIT** | `261` | `<= 269` | Extends existing keyword-only `resolve_for_concept(self, *, user_id, concept_id, resolved_at=None, source_prefix=None, connection=None)` (`+~8` LOC net, preserving all existing callers and tests). |
 | `persistence/classroom.py` | **EDIT** | `259` | `<= 278` | Maps `kind == "breakdown"` to SQL `"ask"` + stores/rehydrates `answer_json["ask_kind"]` & `answer_json["answer"]["breakdown"]`. |
-| `core/scene/expr.py` | **EDIT** | `239` | `<= 275` | Adds `MAX_PARSE_DEPTH = 32`, `MAX_EACH_TOTAL_OPS = 2000`, complex/zero-div/overflow guards (`+~36` LOC net). |
+| `core/scene/expr.py` | **EDIT** | `239` | `<= 275` | Adds `MAX_PARSE_DEPTH = 32`, `MAX_EACH_TOTAL_OPS = 8000` (accommodating real lesson `6_09` S1's 4,186 iterations), complex/zero-div/overflow guards (`+~36` LOC net). |
 | `classroom/wording.py` | **EDIT** | `229` | `<= 255` | Removes `rule_id != "widget"` exemption (Slice 1) and adds `_REMOVED_YOUTUBE_OR_EXTRA_RE` runtime strip (Slice 2). |
 | `persistence/turn_claims.py` | **EDIT** | `224` | `<= 255` | Adds `is_breakdown` / `reused_breakdown` propagation on claim acquire, stale takeover, and `release_turn_claim` refund. |
 | `core/lesson_checks/lesson.py` | **EDIT** | `224` | `<= 255` | Calls new `core/lesson_checks/formulas.py` `[NEW]` (`<= 195` LOC) & `core/lesson_checks/real_scenarios.py` `[NEW]` (`<= 135` LOC); removes clip checks. |
