@@ -41,9 +41,9 @@ export const CHECK = {
 } as const;
 
 export const PICTURE = {
-  regionLabel: "Picture",
-  empty: "When a picture helps, it appears here.",
-  error: "This picture couldn't load. Try again.",
+  regionLabel: "Widget",
+  empty: "When a widget helps, it appears here.",
+  error: "This widget couldn't load. Try again.",
   saveError: "We couldn't save that change. Try again.",
 } as const;
 
@@ -67,7 +67,7 @@ export const LADDER = {
 } as const;
 
 export const SPLITTER = {
-  label: "Resize the conversation and picture",
+  label: "Resize the conversation and widget",
 } as const;
 
 export const STEPS = {

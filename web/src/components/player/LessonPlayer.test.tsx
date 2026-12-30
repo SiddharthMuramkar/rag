@@ -317,6 +317,7 @@ describe("LessonPlayer", () => {
                 source_kind: "lecture",
                 title: "Accounting Session 1",
                 locator: "04:12",
+                excerpt: null,
               },
             ],
             clip: null,

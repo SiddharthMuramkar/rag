@@ -16,6 +16,7 @@ export interface SourceRef {
   source_kind: "lecture" | "slide" | "sheet" | "post" | "lab_guide";
   locator: string;
   title: string;
+  excerpt: string | null;
 }
 
 /** An indexed teaching excerpt with concept tags and difficulty metadata, written by the ingestion pipeline. */

@@ -31,13 +31,13 @@ def _push(facts: TurnFacts) -> list[PictureMove]:
 
 
 def scripted_answer(facts: TurnFacts) -> TutorAnswer:
-    """The same question on the same page always gets the same reply. "Go deeper" also moves the picture."""
+    """The same question on the same page always gets the same reply. "Go deeper" also moves the widget."""
     step = facts.step
     caption = scene_takeaway(step.scene, scene_scope(step.scene, facts.settings))
     goal = step.goal.removeprefix("You can ").rstrip(".")
     body = {
         "ask": step.opening[-1],
-        "simpler": f"Forget the words and look at the picture. {caption}",
+        "simpler": f"Forget the words and look at the widget. {caption}",
         "example": step.simpler,
         "deeper": caption,
     }[facts.kind]

@@ -198,11 +198,16 @@ def test_a_short_test_makes_an_idea_solid_and_a_miss_takes_it_back(app: FastAPI)
     assert (again.level, again.decay_due_at) == ("solid", t1 + timedelta(days=45))
     t2 = t1 + timedelta(days=10)
     missed = tested(False, t2)
-    assert (missed.level, missed.review_stage, missed.decay_due_at) == ("introduced", 0, t2 + timedelta(days=3))
+    assert (missed.level, missed.confidence, missed.review_stage, missed.decay_due_at) == (
+        "solid",
+        0.35,
+        0,
+        t2 + timedelta(days=3),
+    )
 
     story = repo.list_evidence(user_id="learner", concept_id=BALANCE)
     assert [(e.from_level, e.to_level) for e in story] == [
-        ("solid", "introduced"),
+        ("solid", "solid"),
         ("solid", "solid"),
         ("unseen", "solid"),
     ]

@@ -17,6 +17,7 @@ function makeRef(over: Partial<SourceRef> = {}): SourceRef {
     source_kind: "lecture",
     title: "Session 1: Accounting Foundations",
     locator: "12:10",
+    excerpt: null,
     ...over,
   };
 }

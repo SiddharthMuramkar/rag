@@ -195,6 +195,8 @@ const FALLBACK_PLAIN_STEP: LessonStep = {
   notes: "",
   clip: null,
   sources: [],
+  formula: null,
+  formula_refs: [],
 };
 
 const FALLBACK_MODEL_STEP: LessonStep = {
@@ -295,6 +297,8 @@ const FALLBACK_MODEL_STEP: LessonStep = {
   notes: "",
   clip: null,
   sources: [],
+  formula: null,
+  formula_refs: [],
 };
 
 const FALLBACK_PRACTICE_STEP: LessonStep = {
@@ -406,6 +410,8 @@ const FALLBACK_PRACTICE_STEP: LessonStep = {
   notes: "",
   clip: null,
   sources: [],
+  formula: null,
+  formula_refs: [],
 };
 
 interface LessonMeta {

@@ -24,7 +24,7 @@ import { loadLesson } from "@/lib/lessons";
 
 const PAGE_TITLE = `How It Works — Learn Finance by Doing | ${BRAND.name}`;
 const PAGE_DESCRIPTION =
-  "Follow one clinic from an unpaid invoice to a business valuation. Try real interactive lesson pictures and see how the guided tutor helps when you get stuck.";
+  "Follow one clinic from an unpaid invoice to a business valuation. Try real interactive lesson widgets and see how the guided tutor helps when you get stuck.";
 
 const CLINIC_LESSON_ID = "1_01_financial_statements_overview";
 const VALUATION_CLINIC_LESSON_ID = "5_03_risk_free_rate";
@@ -74,7 +74,7 @@ export default async function HowItWorksPage() {
       badge: "Neighborhood Clinic · Same Month",
       description: [
         "No single page tells the whole story of your clinic's month, so accountants write three: an income statement, a balance sheet, and a cash flow statement.",
-        "Switch between the three pages in the picture to see how the exact same month looks from each angle.",
+        "Switch between the three pages in the widget to see how the exact same month looks from each angle.",
       ],
       scene: statementsStep.scene,
       lessonHref: lessonHref(clinicLesson.session_id, statementsStep.step),
@@ -134,7 +134,7 @@ export default async function HowItWorksPage() {
                 </h2>
                 <p className="text-[14.5px] leading-relaxed text-[var(--ink-2)]">
                   Ask your question or tap &ldquo;I don&apos;t understand.&rdquo; The guided tutor
-                  can walk through the numbers with an interactive picture, offer a simpler
+                  can walk through the numbers with an interactive widget, offer a simpler
                   explanation of a term, or take you back to an earlier idea. Then you try a quick
                   check before the 5-question short test.
                 </p>
@@ -193,7 +193,7 @@ export default async function HowItWorksPage() {
                 </p>
 
                 <p className="max-w-prose text-[14.5px] leading-relaxed text-[var(--ink-2)]">
-                  Move the safe rate slider in this live valuation picture to watch how a clinic
+                  Move the safe rate slider in this live valuation widget to watch how a clinic
                   earning $90,000 a year changes fair value even when nothing inside the clinic
                   changes.
                 </p>
@@ -236,7 +236,7 @@ export default async function HowItWorksPage() {
               <p>
                 Start with Course 1: Accounting and work your way through {COURSE_STATS.lessons}{" "}
                 guided lessons of {COURSE_STATS.stepsPerLesson} steps, {COURSE_STATS.pictures}{" "}
-                interactive pictures across {COURSE_STATS.pictureKinds} kinds, and{" "}
+                interactive widgets across {COURSE_STATS.pictureKinds} kinds, and{" "}
                 {COURSE_STATS.tests} five-question short tests ({COURSE_STATS.questions} questions,{" "}
                 {COURSE_STATS.professorQuestions} of them Prof. Damodaran&apos;s own) across{" "}
                 {COURSE_STATS.courses} connected courses.

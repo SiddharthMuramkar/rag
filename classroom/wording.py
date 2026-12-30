@@ -20,7 +20,12 @@ _INSIDE_WORDS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"</?[a-z_]+>"), ""),
     (re.compile(r"\[([^\]]*)\]\([^)]*\)"), r"\1"),
     (re.compile(r"https?://\S+"), ""),
-    (re.compile(r"\b(?:chunk|session|lesson|concept|beat|track|module|goal|obj|cturn)\.[a-z0-9][\w.-]*\w"), ""),
+    (
+        re.compile(
+            r"\b(?:chunk|session|lesson|concept|beat|track|module|goal|obj|cturn|formula|fra|sw)\.[a-z0-9][\w.-]*\w"
+        ),
+        "",
+    ),
     (re.compile(r"\blook_up\b"), "the lecture notes"),
     (re.compile(r"\bwork_out\b"), "the maths"),
     (re.compile(r"\b(?:system prompt|cited_chunk_ids|next_questions)\b", re.I), "how I work"),
@@ -32,8 +37,6 @@ _INSIDE_WORDS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\b(the|this|that|lecture|given|provided) (?:passage|excerpt)\b(?! of time)", re.I), r"\1 lecture"),
     (re.compile(r"\(\s*[,;]?\s*\)|\[\s*[,;]?\s*\]"), ""),
 )
-# Factories in textbooks make widgets, and the tutor's instructions never use the word, so it can stay.
-_PLAIN_TERMS = tuple(term for term in INTERNAL_TERMS if term.rule_id != "widget")
 _ONLY = re.compile(r"\bjust (?=\$?\d|(?:one|two|three|four|five|a few|a couple)\b)", re.I)
 _FILLER = re.compile(
     r"\b(?:simply|obviously|basically|of course)\b,? ?"
@@ -84,7 +87,7 @@ def _without_filler(text: str) -> str:
 
 def tidy(text: str) -> str:
     """Plain punctuation and plain words: no exclamation marks, emoji, dashes as commas, links, filler or inside terms."""
-    for term in _PLAIN_TERMS:
+    for term in INTERNAL_TERMS:
         text = term.regex.sub(term.substitute, text)
     for pattern, plain in _INSIDE_WORDS:
         text = pattern.sub(plain, text)

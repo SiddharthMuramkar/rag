@@ -123,7 +123,7 @@ export const WORKBOOK = {
   saveText: "It opens in any spreadsheet.",
 } as const;
 
-/** Titles, labels and sentences of the pictures. `**` marks the part that matters. */
+/** Titles, labels and sentences of the widgets. `**` marks the part that matters. */
 export const WORKBOOK_PICTURES = {
   range: (currency: string | null) => `What one share might be worth${currency ? `, in ${currency}` : ""}`,
   low: "Low end",

@@ -67,8 +67,9 @@ describe("findJargon — system tier", () => {
     ["Calling look_up now", "tool-names"],
     ["work_out failed", "tool-names"],
     ["Reranking results", "rerank"],
-    ["Open the live widget", "live-widgets"],
-    ["This widget shows WACC", "widget"],
+    ["This scene shows WACC", "scene"],
+    ["Open the sub-widget", "sub-widget"],
+    ["Two subwidgets appear", "sub-widget"],
     ["The WACC engine says", "wacc-engine"],
     ["Confusion breaker armed", "confusion-breaker"],
     ["Start uvicorn first", "uvicorn"],
@@ -85,6 +86,9 @@ describe("findJargon — system tier", () => {
     ["track.1_accounting is done", "raw-content-id"],
     ["Attempt asmt.0123456789abcdef", "raw-content-id"],
     ["Concept concept.wacc", "raw-content-id"],
+    ["Formula formula.wacc is unlocked", "raw-content-id"],
+    ["Attempt fra.0123456789abcdef failed", "raw-content-id"],
+    ["Saved widget sw.0123456789abcdef", "raw-content-id"],
   ];
 
   it.each(banned)("flags %j as %s", (text, id) => {
@@ -100,16 +104,17 @@ describe("findJargon — system tier", () => {
 
   it("is case-insensitive for ordinary terms", () => {
     expect(ids("PYDANTIC", COURSE_CONTENT_TIERS)).toEqual(["pydantic"]);
-    expect(ids("WIDGETS", COURSE_CONTENT_TIERS)).toEqual(["widget"]);
+    expect(ids("SCENES", COURSE_CONTENT_TIERS)).toEqual(["scene"]);
+    expect(ids("SUB-WIDGET", COURSE_CONTENT_TIERS)).toEqual(["sub-widget"]);
   });
 
   it("respects word boundaries", () => {
     expect(ids("average, drag, storage, ragged", COURSE_CONTENT_TIERS)).toEqual([]);
     expect(ids("corporate bonds and corporations", COURSE_CONTENT_TIERS)).toEqual([]);
-    expect(ids("gadgetry, widgetry", COURSE_CONTENT_TIERS)).toEqual([]);
+    expect(ids("scenario, scenery", COURSE_CONTENT_TIERS)).toEqual([]);
   });
 
-  it("does not flag normal finance prose", () => {
+  it("does not flag normal finance prose or canonical widget copy", () => {
     const prose = [
       "The project beat the hurdle rate by 2%.",
       "Free cash flow to the firm is $2.529 million this year.",
@@ -117,6 +122,7 @@ describe("findJargon — system tier", () => {
       "Each session of class ends with a short review.",
       "The tax rate is 25.5% and the price is $12.50.",
       "Use the income statement and the balance sheet.",
+      "Move the slider in this widget or try live widgets.",
     ];
     for (const text of prose) {
       expect(findJargon(text, COURSE_CONTENT_TIERS), text).toEqual([]);
@@ -171,6 +177,9 @@ describe("findJargon — chrome tier", () => {
       "Ends with a short test",
       "You passed",
       "Not yet",
+      "Widget",
+      "Saved widgets",
+      "Move the numbers in this live widget.",
     ];
     for (const text of copy) {
       expect(findJargon(text, CHROME_TIERS), text).toEqual([]);
@@ -180,10 +189,10 @@ describe("findJargon — chrome tier", () => {
 
 describe("hits", () => {
   it("returns every match with its tier, exact text and a one-line snippet", () => {
-    const text = `${"x".repeat(50)}\n  the WIDGET and   two sessions  ${"y".repeat(50)}`;
+    const text = `${"x".repeat(50)}\n  the SCENE and   two sessions  ${"y".repeat(50)}`;
     const hits = findJargon(text, CHROME_TIERS);
     expect(hits.map((hit) => [hit.tier, hit.id, hit.match])).toEqual([
-      ["system", "widget", "WIDGET"],
+      ["system", "scene", "SCENE"],
       ["chrome", "session", "sessions"],
     ]);
     expect(hits[0].text.startsWith("…")).toBe(true);
@@ -193,14 +202,15 @@ describe("hits", () => {
 
   it("returns nothing for empty text or no tiers", () => {
     expect(findJargon("", CHROME_TIERS)).toEqual([]);
-    expect(findJargon("widget", [])).toEqual([]);
-    expect(hasJargon("widget", COURSE_CONTENT_TIERS)).toBe(true);
+    expect(findJargon("scene", [])).toEqual([]);
+    expect(hasJargon("scene", COURSE_CONTENT_TIERS)).toBe(true);
+    expect(hasJargon("widget", CHROME_TIERS)).toBe(false);
     expect(hasJargon("cash flow", CHROME_TIERS)).toBe(false);
   });
 
   it("is stable across calls (global regex state is not leaked)", () => {
-    expect(ids("widget widget")).toEqual(["widget", "widget"]);
-    expect(ids("widget widget")).toEqual(["widget", "widget"]);
+    expect(ids("scene scene")).toEqual(["scene", "scene"]);
+    expect(ids("scene scene")).toEqual(["scene", "scene"]);
   });
 
   it("formats a hit for error messages", () => {
@@ -347,7 +357,7 @@ describe("copy/glass/ zero-jargon audit", () => {
 
     expect(glassLanding.HERO.fullScope).toContain("7 courses");
     expect(glassLanding.HERO.fullScope).toContain("163 lessons of 3 steps");
-    expect(glassLanding.HERO.fullScope).toContain("489 pictures of 16 kinds");
+    expect(glassLanding.HERO.fullScope).toContain("489 widgets of 16 kinds");
     expect(glassLanding.HERO.fullScope).toContain("163 short tests");
     expect(glassLanding.HERO.fullScope).toContain("815 questions");
     expect(glassLanding.HERO.fullScope).toContain("271");

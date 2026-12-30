@@ -15,6 +15,7 @@ const SAMPLE_SOURCES: SourceRef[] = [
     source_kind: "lecture",
     title: "Session 1: Cash vs. Accrual Profit",
     locator: "04:15",
+    excerpt: null,
   },
   {
     chunk_id: "chunk.lec_01",
@@ -22,6 +23,7 @@ const SAMPLE_SOURCES: SourceRef[] = [
     source_kind: "lecture",
     title: "Session 1: Cash vs. Accrual Profit",
     locator: "04:15",
+    excerpt: null,
   },
   {
     chunk_id: "chunk.sld_02",
@@ -29,6 +31,7 @@ const SAMPLE_SOURCES: SourceRef[] = [
     source_kind: "slide",
     title: "Income Statement Deck",
     locator: "Slide 11",
+    excerpt: null,
   },
 ];
 
@@ -130,6 +133,7 @@ describe("VisualPane", () => {
             source_kind: "lecture",
             title: "  ",
             locator: "",
+            excerpt: null,
           },
         ]}
       >

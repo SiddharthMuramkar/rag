@@ -51,7 +51,7 @@ export const ANSWER_COPY = {
   save: "Save answer",
   saving: "Saving…",
   saved: "Saved",
-  pictureUnavailable: "This picture couldn't load. You can move on to the next question.",
+  pictureUnavailable: "This widget couldn't load. You can move on to the next question.",
 } as const;
 
 export const RESULT_COPY = {

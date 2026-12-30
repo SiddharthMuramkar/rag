@@ -22,6 +22,7 @@ class SourceRef(BaseModel):
     source_kind: SourceKind
     locator: str = Field(min_length=1)
     title: str = Field(min_length=1)
+    excerpt: str | None = Field(default=None, max_length=460)
 
 
 class Chunk(BaseModel):

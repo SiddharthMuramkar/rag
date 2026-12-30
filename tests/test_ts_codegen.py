@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -21,6 +22,7 @@ def test_it_writes_these_files_and_no_others() -> None:
         "web/src/generated/lesson-steps.ts",
         "web/src/generated/classroom.ts",
         "web/src/generated/labs.ts",
+        "web/src/generated/saved-widgets.ts",
     }
 
 
@@ -53,3 +55,30 @@ def test_generate_ts_types_check_mode_matches_disk() -> None:
         check=False,
     )
     assert res.returncode == 0, f"Generated TS files out of sync:\n{res.stdout}\n{res.stderr}"
+
+
+def test_generated_ts_has_zero_empty_interfaces_and_includes_v4_contracts() -> None:
+    targets = render_targets()
+    empty_iface = re.compile(r"export interface \w+\s*\{\s*\}")
+    for path, content in targets.items():
+        assert empty_iface.search(content) is None, f"Empty TS interface found in {path.name}"
+
+    by_name = {path.name: content for path, content in targets.items()}
+    assert "excerpt: string | null;" in by_name["domain.ts"]
+    assert "export type FormulaDisplayFmt =" in by_name["lesson-steps.ts"]
+    assert "export interface StepFormula {" in by_name["lesson-steps.ts"]
+    assert "export interface RealScenarioRef {" in by_name["lesson-steps.ts"]
+    assert "export interface StepClip {" in by_name["lesson-steps.ts"]
+    assert 'import type { Scene, StepFormula } from "./lesson-steps";' in by_name["api.ts"]
+    assert "export type FormulaRecallStage =" in by_name["api.ts"]
+    assert "export interface RecallChoice {" in by_name["api.ts"]
+    assert "export interface TrapSegment {" in by_name["api.ts"]
+    assert "export interface FormulaVaultResponse {" in by_name["api.ts"]
+    assert "export interface FormulaRecallPrompt {" in by_name["api.ts"]
+    assert "export interface FormulaRecallSubmitRequest {" in by_name["api.ts"]
+    assert 'import type { Scene, StepNumber } from "./lesson-steps";' in by_name["saved-widgets.ts"]
+    assert "export type SavedWidgetSourceKind =" in by_name["saved-widgets.ts"]
+    assert "export type ControlPositionValue = boolean | number | string;" in by_name["saved-widgets.ts"]
+    assert "export interface SavedWidget {" in by_name["saved-widgets.ts"]
+    assert "export interface SaveWidgetRequest {" in by_name["saved-widgets.ts"]
+    assert "export interface UpdateSavedWidgetRequest {" in by_name["saved-widgets.ts"]

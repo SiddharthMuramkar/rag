@@ -272,7 +272,7 @@ describe("HomePage (restored Liquid Glass storefront)", () => {
     expect(screen.getByText("YouTube + Notes")).toBeInTheDocument();
     expect(screen.getByText(/7 structured courses in clear sequence/)).toBeInTheDocument();
     expect(
-      screen.getByText(/489 interactive pictures of 16 kinds \+ one-tap simpler view/),
+      screen.getByText(/489 interactive widgets of 16 kinds \+ one-tap simpler view/),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
