@@ -29,6 +29,8 @@ export function addMoves() {
   window.look.paint = async (mode) => {
     document.documentElement.classList.toggle("dark", mode === "dark");
     document.documentElement.dataset.theme = mode;
+    // Flush style recalculation before awaiting two compositor frames.
+    void document.documentElement.offsetHeight;
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   };
 

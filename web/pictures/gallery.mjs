@@ -33,8 +33,33 @@ export const faults = (page) => page.evaluate(() => window.look.faults());
 /** Which words or graphical marks (bars, lines) are too faint in light or dark mode. */
 export async function faintWords(page, mode) {
   await page.evaluate((next) => window.look.paint(next), mode);
-  const screenshot = await page.screenshot({ type: "png", fullPage: true });
-  return page.evaluate((image) => window.look.faint(image), screenshot.toString("base64"));
+  const captureAndCheck = async () => {
+    const screenshot = await page.screenshot({ type: "png", fullPage: true });
+    return page.evaluate((image) => window.look.faint(image), screenshot.toString("base64"));
+  };
+  const first = await captureAndCheck();
+  if (!first.length) return first;
+  // Headless Chromium's fullPage captureBeyondViewport can rarely leave an offscreen
+  // backdrop-filter card unrasterized under parallel worker load. Confirm each flagged step
+  // while scrolled into the active viewport so real contrast faults still fail deterministically.
+  const steps = [...new Set(first.map((finding) => finding.step))];
+  const confirmed = [];
+  try {
+    for (const stepNum of steps) {
+      await page.evaluate(async (targetStep) => {
+        const el = [...document.querySelectorAll("[data-step]")].find(
+          (node) => Number(node.dataset.step?.split(":").pop()) === targetStep,
+        );
+        el?.scrollIntoView({ block: "center", behavior: "instant" });
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      }, stepNum);
+      const again = await captureAndCheck();
+      confirmed.push(...again.filter((finding) => finding.step === stepNum));
+    }
+  } finally {
+    await page.evaluate(() => window.scrollTo(0, 0));
+  }
+  return confirmed;
 }
 
 /** Everything that is wrong with one lesson on one screen. */
