@@ -4,19 +4,17 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import { useStart } from "@/components/shorttest/useStart";
 import { WRAP_UP } from "@/copy/glass/lesson";
 import { PLAYER } from "@/copy/player";
-import type { PictureRef, StepAnswer } from "@/generated/classroom";
+import type { PictureRef } from "@/generated/classroom";
 import type { StepLesson } from "@/generated/lesson-steps";
 import { bffPut } from "@/lib/bff";
 import { classroomPath } from "@/lib/finishLesson";
 import { lessonHref, notebookHref, practiceHref, testHref } from "@/lib/links";
 import { useOffline } from "@/lib/useOffline";
-import { Question } from "./Question";
 import type { Classroom } from "./useClassroom";
-import { useOtherStep } from "./useOtherStep";
 
 export interface NextLesson { id: string; title: string }
 /** A practice on a real company that belongs after this lesson. */
@@ -43,20 +41,21 @@ function ArrowRightIcon() {
 }
 
 function OneFromEarlier({ pick, onSay }: { pick: PictureRef; onSay: (words: string) => void }) {
-  const other = useOtherStep(pick);
-  const [answer, setAnswer] = useState<StepAnswer | undefined>();
-  if (!other) return null;
-  const { question } = other.step;
-  const onAnswer = (choice: number) => {
-    setAnswer((a) => ({ choice, correct: question.choices[choice].correct ?? false, tries: (a?.tries ?? 0) + 1 }));
-    void bffPut(`${classroomPath(pick.session_id)}/progress`, { answers: { [String(pick.step)]: choice } }).catch(() => undefined);
-  };
-  return (
-    <div className="mt-6 space-y-2">
-      <p className="text-[12.5px] font-medium text-[var(--muted)]">{PLAYER.warmup}</p>
-      <Question question={question} answer={answer} onAnswer={onAnswer} onSay={onSay} />
-    </div>
-  );
+  const [Loaded, setLoaded] = useState<
+    ComponentType<{ pick: PictureRef; onSay: (words: string) => void }> | null
+  >(null);
+  useEffect(() => {
+    let alive = true;
+    void import("./OneFromEarlier")
+      .then((mod) => {
+        if (alive) setLoaded(() => mod.OneFromEarlier);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return Loaded ? <Loaded pick={pick} onSay={onSay} /> : null;
 }
 
 export interface WrapUpProps {

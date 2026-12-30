@@ -1,6 +1,6 @@
 /**
- * The lesson list (/learn) and the progress page (/progress) in a real browser: for someone new, for someone partway
- * through, for someone who wants a certain lesson, and while the backend is away.
+ * The lesson list (/learn) and the notebook review tab (/notebook?tab=review) in a real browser: for someone new, for
+ * someone partway through, for someone who wants a certain lesson, and while the backend is away.
  */
 import { LESSONS } from "../src/copy/lessons";
 import { stepOf } from "../src/copy/glass/strings";
@@ -106,19 +106,28 @@ test.describe("the lesson list", () => {
   });
 });
 
-test.describe("the progress page", () => {
-  test("takes in anyone who still has the address of the old map, signed in or not", async ({ signedInPage: page }) => {
-    for (const old of ["/map", "/map/track-2", "/map?concept=concept.income_statement"]) {
+test.describe("the notebook review tab and legacy redirects", () => {
+  test("takes in anyone who still has the address of /map or /progress in a single 308 hop, signed in or not", async ({ signedInPage: page }) => {
+    const cases = [
+      { old: "/map", expectedPath: "/notebook", expectedTab: null },
+      { old: "/map/track-2", expectedPath: "/notebook", expectedTab: null },
+      { old: "/map?concept=concept.income_statement", expectedPath: "/notebook", expectedTab: null },
+      { old: "/progress", expectedPath: "/notebook", expectedTab: "review" },
+      { old: "/progress/review", expectedPath: "/notebook", expectedTab: "review" },
+    ] as const;
+    for (const { old, expectedPath, expectedTab } of cases) {
       for (const mock of ["1", OFFLINE_MOCK_SIGNED_OUT_VALUE]) {
         const res = await page.request.get(`${URLS.signedIn}${old}`, { maxRedirects: 0, headers: { cookie: `${OFFLINE_MOCK_COOKIE_NAME}=${mock}` } });
         expect(res.status(), old).toBe(308);
-        expect(new URL(res.headers()["location"] ?? "", URLS.signedIn).pathname, old).toBe("/progress");
+        const location = new URL(res.headers()["location"] ?? "", URLS.signedIn);
+        expect(location.pathname, old).toBe(expectedPath);
+        expect(location.searchParams.get("tab"), old).toBe(expectedTab);
       }
     }
   });
 
   test("shows a newcomer the lines lesson 1 will add", async ({ signedInPage: page }) => {
-    await page.goto("/progress");
+    await page.goto("/notebook?tab=review");
     await expect(page.getByText(PROGRESS.firstText)).toBeVisible();
     await expect(known(page).getByRole("listitem")).toHaveCount(3);
     await page.getByRole("link", { name: "Start the first lesson" }).click();
@@ -127,10 +136,9 @@ test.describe("the progress page", () => {
 
   test("lists what finished lessons taught, and each line goes back to its step", async ({ signedInPage: page }) => {
     await reach(page, FIRST, 3, true);
-    await page.goto("/progress");
+    await page.goto("/notebook?tab=review");
     const lines = known(page).getByRole("listitem");
     await expect(lines).toHaveCount(3);
-    await expect(known(page)).toContainText(PROGRESS.lessonsDone(1));
     await lines.nth(1).getByRole("link").click();
     // The step leaves the address once the lesson has opened there.
     await expect(page).toHaveURL(new RegExp(`${lessonPath(FIRST)}$`));
@@ -144,7 +152,11 @@ for (const [name, size] of Object.entries(VIEWPORTS)) {
       await page.setViewportSize(size);
       await page.emulateMedia({ colorScheme });
       await reach(page, FIRST, 3, true);
-      for (const [path, ready] of [["/learn", "[data-testid=journey-hero]"], ["/progress", "[data-testid=progress-know]"]] as const) {
+      for (const [path, ready] of [
+        ["/learn", "[data-testid=journey-hero]"],
+        ["/notebook", "[data-testid=saved-widgets-empty]"],
+        ["/notebook?tab=review", "[data-testid=progress-know]"],
+      ] as const) {
         await page.goto(path);
         await expect(page.locator(ready).first()).toBeVisible();
         await assertNoHorizontalOverflow(page, path);

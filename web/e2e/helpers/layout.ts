@@ -185,7 +185,7 @@ export async function assertLessonLayout(page: Page, label: string): Promise<voi
     if (!box) throw new Error(`${label}: no ${name} on screen`);
     return { top: box.y, bottom: box.y + box.height, left: box.x, right: box.x + box.width };
   };
-  const picture = await place("picture", page.getByRole("region", { name: "Picture", exact: true }));
+  const picture = await place("widget", page.getByRole("region", { name: PLAYER.picture, exact: true }));
   const title = await place("title", page.locator("h2.pl-title"));
   const question = await place("question", page.getByRole("region", { name: "Question", exact: true }));
   const ask = await place("question box", page.getByRole("textbox", { name: PLAYER.ask }));

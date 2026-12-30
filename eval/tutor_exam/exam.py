@@ -70,23 +70,42 @@ class Exam:
         settings = legal_settings(scene, one.controls)
         if not self._journal.has_reply(f"{one.id}.1"):
             await self._room.sit_down(one)
+        active_breakdown_turn_id: str | None = None
         for number in range(1, len(one.turns) + 1):
             if self.stopped:
                 return
             key = f"{one.id}.{number}"
             if not self._journal.has_reply(key):
-                self._journal.write("reply", await self._ask(one, number, settings))
+                self._journal.write(
+                    "reply",
+                    await self._ask(one, number, settings, active_breakdown_turn_id=active_breakdown_turn_id),
+                )
             reply = self._journal.replies[key]
             settings = reply.after
+            if reply.breakdown is not None and reply.turn_id:
+                active_breakdown_turn_id = reply.turn_id
             if reply.moves:
                 await self._room.leave_controls_at(one, settings)
 
-    async def _ask(self, one: Conversation, number: int, settings: Settings) -> Reply:
+    async def _ask(
+        self,
+        one: Conversation,
+        number: int,
+        settings: Settings,
+        *,
+        active_breakdown_turn_id: str | None = None,
+    ) -> Reply:
         key, tries = f"{one.id}.{number}", 0
         while True:
             tries += 1
             async with self._purse.room_for(self._tariff.most(one.speeds[number - 1])):
-                heard = await self._room.ask(one, number, one.turns[number - 1], settings)
+                heard = await self._room.ask(
+                    one,
+                    number,
+                    one.turns[number - 1],
+                    settings,
+                    active_breakdown_turn_id=active_breakdown_turn_id,
+                )
             if heard.turn is not None or tries == TRIES or self._nobody_is_there():
                 break
         self._answered = self._answered or heard.turn is not None
@@ -123,11 +142,13 @@ class Exam:
         return Reply.model_validate(
             {
                 **about,
+                "turn_id": heard.turn.turn_id,
                 "say": answer.say,
                 "before": settings,
                 "after": after,
                 "moves": moves_made(scene, settings, after, heard.turn),
                 "brought": brought,
+                "breakdown": answer.breakdown,
                 "next_questions": answer.next_questions,
                 "sources": [source.title for source in heard.turn.sources],
             }

@@ -23,6 +23,11 @@ import { PLAYER } from "@/copy/player";
 import { normalizeSourceRefs, type SourceEntry } from "@/lib/citations";
 import { notebookHref } from "@/lib/links";
 import {
+  BookIcon,
+  BookmarkIcon,
+  CheckIcon,
+  MaximizeIcon,
+  MinimizeIcon,
   VisualStageBar,
   VisualStageFooter,
   type StageLayer,
@@ -32,58 +37,6 @@ const SOURCES_DRAWER_ID = "evidence-drawer";
 
 function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(" ");
-}
-
-function BookIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-3.5 w-3.5 shrink-0 text-[var(--blue)]"
-    >
-      <path d="M12 7v14" />
-      <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
-    </svg>
-  );
-}
-
-function BookmarkIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-3.5 w-3.5 shrink-0"
-    >
-      <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
-    </svg>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-3.5 w-3.5 shrink-0 text-[var(--fin-cash-ink)]"
-    >
-      <path d="M20 6 9 17l-5-5" />
-    </svg>
-  );
 }
 
 function CloseIcon() {
@@ -100,46 +53,6 @@ function CloseIcon() {
     >
       <path d="M18 6 6 18" />
       <path d="m6 6 12 12" />
-    </svg>
-  );
-}
-
-function MaximizeIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-4 w-4"
-    >
-      <polyline points="15 3 21 3 21 9" />
-      <polyline points="9 21 3 21 3 15" />
-      <line x1="21" y1="3" x2="14" y2="10" />
-      <line x1="3" y1="21" x2="10" y2="14" />
-    </svg>
-  );
-}
-
-function MinimizeIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-4 w-4"
-    >
-      <polyline points="4 14 10 14 10 20" />
-      <polyline points="20 10 14 10 14 4" />
-      <line x1="14" y1="10" x2="21" y2="3" />
-      <line x1="3" y1="21" x2="10" y2="14" />
     </svg>
   );
 }
@@ -396,7 +309,7 @@ export function VisualPane({
                   aria-label={maximized ? "Restore split view" : "Expand visual stage"}
                   aria-pressed={maximized}
                   onClick={onToggleMaximize}
-                  className="lg-btn-icon relative hidden h-8 w-8 shrink-0 after:absolute after:-inset-y-1.5 after:-inset-x-0.5 after:content-[''] forced-colors:border forced-colors:border-[ButtonText] min-[900px]:inline-flex"
+                  className="lg-btn-icon relative hidden h-8 w-8 shrink-0 after:absolute after:-inset-[7px] after:content-[''] forced-colors:border forced-colors:border-[ButtonText] min-[900px]:inline-flex"
                 >
                   {maximized ? <MinimizeIcon /> : <MaximizeIcon />}
                 </button>
@@ -431,7 +344,7 @@ export function VisualPane({
               aria-label={maximized ? "Restore split view" : "Expand visual stage"}
               aria-pressed={maximized}
               onClick={onToggleMaximize}
-              className="lg-btn-icon relative hidden h-8 w-8 shrink-0 after:absolute after:-inset-y-1.5 after:-inset-x-0.5 after:content-[''] forced-colors:border forced-colors:border-[ButtonText] min-[900px]:inline-flex"
+              className="lg-btn-icon relative hidden h-8 w-8 shrink-0 after:absolute after:-inset-[7px] after:content-[''] forced-colors:border forced-colors:border-[ButtonText] min-[900px]:inline-flex"
             >
               {maximized ? <MinimizeIcon /> : <MaximizeIcon />}
             </button>

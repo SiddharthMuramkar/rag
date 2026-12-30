@@ -28,6 +28,7 @@ function phoneHeight({ view }: Scene, states: readonly SceneReader[]): number {
   if (view.kind === "curve") return 236 + (view.lines.length > 2 ? 22 : 0) + (view.dots?.length ? 6 + Math.round(clamp(Math.max(...states.flatMap((s) => dotHeights(view, s))) - 0.6, 0, 0.2) * 90) : 0);
   if (view.kind === "sort") return sortHeight(view);
   if (view.kind === "people") return view.groups.length > 2 ? 308 : 270;
+  if (view.kind === "scatter" && view.cloud) return 276;
   if (view.kind === "timeline") return view.total_label ? 258 : 236;
   return TALL[view.kind] ?? 236;
 }

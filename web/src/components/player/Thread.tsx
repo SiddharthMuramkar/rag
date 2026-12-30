@@ -2,40 +2,31 @@
 
 // The conversation with the tutor about the step on screen.
 
-import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import type { ClassroomTurn, PictureRef } from "@/generated/classroom";
 import type { StepNumber } from "@/generated/lesson-steps";
-import { SceneView } from "@/components/scene/SceneView";
 import { PLAYER } from "@/copy/player";
 import { normalizeSourceRefs } from "@/lib/citations";
-import { lessonHref } from "@/lib/links";
 import { spokenText } from "@/lib/spokenText";
 import type { Conversation } from "./useAsking";
-import { useOtherStep } from "./useOtherStep";
 import { bringIntoView } from "./useRoomPage";
 import { Words } from "./Words";
 
-/** A live picture from another lesson, brought into the chat because it fits the question. */
+/** Lazily loaded live picture from another lesson, keeping useOtherStep out of the initial lesson bundle. */
 function GuestPicture({ picture }: { picture: PictureRef }) {
-  const other = useOtherStep(picture);
-  if (!other) return null;
-  return (
-    <div className="pl-guest lg-glass-card min-w-0 overflow-hidden rounded-[18px] p-2.5 sm:p-3">
-      <SceneView scene={other.step.scene} />
-      <small className="mt-2 block px-1 text-[13px] leading-[1.45] text-[var(--muted)]">
-        {PLAYER.fromPicture}{" "}
-        <Link
-          href={lessonHref(picture.session_id)}
-          data-course-content=""
-          className="font-medium text-[var(--blue)] underline underline-offset-[3px] transition-colors hover:text-[var(--ink)] motion-reduce:transition-none"
-        >
-          {other.course ? `${other.course}: ` : ""}
-          {other.step.title}
-        </Link>
-      </small>
-    </div>
-  );
+  const [Loaded, setLoaded] = useState<ComponentType<{ picture: PictureRef }> | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void import("./GuestPicture")
+      .then((mod) => {
+        if (alive) setLoaded(() => mod.GuestPicture);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return Loaded ? <Loaded picture={picture} /> : null;
 }
 
 export interface TutorMessageProps {

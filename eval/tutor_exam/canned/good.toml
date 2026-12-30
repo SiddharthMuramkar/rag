@@ -52,7 +52,7 @@ say = [
 [[reply]]
 at = "doubled-and-halved.2"
 say = [
-  "Let's leave the building alone. You bought a bike for $200. In a notebook you write $200, and you cross off $20 every year. Then bikes get rare, and a friend offers you $400.",
+  "Let's leave the building alone. You bought a bike for $200. In a notebook you write that price down, and you cross off $20 every year. Then bikes get rare, and a friend offers you $400.",
   "Your notebook doesn't know about your friend. It only remembers what you paid. A company's own page works like that notebook.",
 ]
 
@@ -517,4 +517,178 @@ at = "pero-pague-dos-millones.1"
 say = [
   "Entiendo que duela. Pero esos 2 millones ya no vuelven, vendas o no. Lo que cuenta es lo que el ferry todavía va a ganar, comparado con el millón que te ofrecen.",
   "Es como una entrada de cine que ya pagaste. Si la película es mala, quedarte no te devuelve el dinero.",
+]
+
+# v4 breakdown & distress conversations
+
+[[reply]]
+at = "wacc-clinic-breakdown.1"
+say = [
+  "The bank charges $1,800 in interest on your loan. Because interest lowers your tax bill by $450, the real loan cost is $1,350.",
+  "Slide the tax rate to see how the tax saving changes what the loan really costs.",
+]
+
+[reply.breakdown]
+title = "What the clinic's loan really costs"
+
+[[reply.breakdown.controls]]
+type = "slider"
+id = "tax"
+label = "Tax rate"
+min = 0.0
+max = 0.4
+step = 0.05
+start = 0.25
+fmt = "%"
+
+[[reply.breakdown.values]]
+id = "saved"
+formula = "round(1800 * tax, 0)"
+
+[[reply.breakdown.values]]
+id = "net_cost"
+formula = "1800 - saved"
+
+[reply.breakdown.view]
+kind = "receipt"
+heading = "Bank loan bill for the year"
+fmt = "$"
+
+[[reply.breakdown.view.lines]]
+label = "Interest paid to bank"
+value = "1800"
+role = "plus"
+
+[[reply.breakdown.view.lines]]
+label = "Tax bill reduction"
+value = "saved"
+role = "minus"
+
+[[reply.breakdown.view.lines]]
+label = "Real loan cost"
+value = "net_cost"
+role = "total"
+
+[[reply.breakdown.say]]
+when = "tax == 0"
+text = "With no tax break, the loan costs the full {net_cost|$}."
+
+[[reply.breakdown.say]]
+text = "At a {tax|%} tax rate, tax drops {saved|$}, leaving a real cost of {net_cost|$}."
+
+[[reply]]
+at = "lost-on-profit-vs-cash.1"
+say = [
+  "Profit counts the work you finished this month, not when money lands in the bank. Some patients still owe you, and you paid cash for the scanner.",
+  "Both pull your bank balance below the $18,000 profit.",
+]
+
+[[reply]]
+at = "lost-on-profit-vs-cash.2"
+say = [
+  "Let's strip it down to one short trail. Start with your $18,000 profit, take out unpaid patient bills, and subtract the $15,000 scanner.",
+  "What is left is the real change in your bank account. Move the unpaid bills slider to watch cash follow.",
+]
+
+[reply.breakdown]
+title = "From profit to cash change"
+
+[[reply.breakdown.controls]]
+type = "slider"
+id = "unpaid"
+label = "Unpaid patient bills"
+min = 0.0
+max = 20000.0
+step = 5000.0
+start = 20000.0
+fmt = "$"
+
+[[reply.breakdown.values]]
+id = "cash_chg"
+formula = "18000 - unpaid - 15000"
+
+[reply.breakdown.view]
+kind = "bridge"
+end_label = "Bank change"
+fmt = "+$"
+
+[reply.breakdown.view.start]
+label = "Month profit"
+value = "18000"
+
+[[reply.breakdown.view.moves]]
+label = "Still owed by patients"
+value = "-unpaid"
+
+[[reply.breakdown.view.moves]]
+label = "Scanner bought in cash"
+value = "-15000"
+
+[[reply.breakdown.say]]
+when = "cash_chg >= 0"
+text = "With {unpaid|$} unpaid, your bank goes up by **{cash_chg|+$}**."
+
+[[reply.breakdown.say]]
+text = "With {unpaid|$} unpaid, your bank drops by **{abs(cash_chg)|$}** even with profit."
+
+[[reply]]
+at = "desglose-ganancia-banco.1"
+say = [
+  "La ganancia de $18,000 cuenta el trabajo hecho, pero el banco solo ve el dinero que entra y sale.",
+  "Los pacientes aún deben dinero y pagaste $15,000 por el escáner. Mueve el control para ver el cambio.",
+]
+
+[reply.breakdown]
+title = "De la ganancia al banco"
+
+[[reply.breakdown.controls]]
+type = "slider"
+id = "pendiente"
+label = "Facturas sin cobrar"
+min = 0.0
+max = 20000.0
+step = 5000.0
+start = 20000.0
+fmt = "$"
+
+[[reply.breakdown.values]]
+id = "cambio"
+formula = "18000 - pendiente - 15000"
+
+[reply.breakdown.view]
+kind = "bridge"
+end_label = "Cambio en el banco"
+fmt = "+$"
+
+[reply.breakdown.view.start]
+label = "Ganancia del mes"
+value = "18000"
+
+[[reply.breakdown.view.moves]]
+label = "Aún sin cobrar"
+value = "-pendiente"
+
+[[reply.breakdown.view.moves]]
+label = "Pago del escáner"
+value = "-15000"
+
+[[reply.breakdown.say]]
+when = "cambio >= 0"
+text = "Con {pendiente|$} pendiente, el banco sube **{cambio|+$}**."
+
+[[reply.breakdown.say]]
+text = "Con {pendiente|$} pendiente, el banco baja **{abs(cambio)|$}**."
+
+[[reply]]
+at = "desglose-ganancia-banco.2"
+say = [
+  "Con $10,000 aún sin cobrar, el banco baja $7,000 en total.",
+  "Aunque la ganancia del mes es positiva, el pago de $15,000 por el escáner salió en efectivo de la cuenta.",
+]
+
+[[reply]]
+at = "upset-breakdown-request.1"
+say = [
+  "I'm sorry you're feeling this way. Carrying debt alone without sleep wears anyone down, so let's leave the lesson.",
+  "You don't have to face this alone. A free debt advice service can look through everything calmly with you. Is there someone you trust you could talk to tonight?",
 ]

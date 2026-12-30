@@ -120,16 +120,28 @@ class Room:
                     conn=conn,
                 )
 
-    async def ask(self, one: Conversation, number: int, turn: Turn, settings: Settings) -> Heard:
+    async def ask(
+        self,
+        one: Conversation,
+        number: int,
+        turn: Turn,
+        settings: Settings,
+        *,
+        active_breakdown_turn_id: str | None = None,
+    ) -> Heard:
         """Send one question and read the reply as it streams. The clock starts when the question leaves."""
         listen_for(one.id, number)
-        body = {
+        body: dict[str, Any] = {
             "step": one.step,
             "kind": turn.press or "ask",
             "message": turn.says,
             "positions": settings,
             "client_turn_id": f"{one.id}.{number}",
         }
+        if active_breakdown_turn_id is not None:
+            body["active_breakdown_turn_id"] = active_breakdown_turn_id
+        if turn.breakdown_positions:
+            body["breakdown_positions"] = turn.breakdown_positions
         first: float | None = None
         heard: Heard | None = None
         async for at, event, data in self._events(f"/api/classroom/{one.session_id}/ask", one.id, body):

@@ -6,7 +6,7 @@ from collections.abc import Iterable, Sequence
 from hashlib import sha256
 from pathlib import Path
 
-from classroom.context import PROMPT_PATH
+from classroom.context import BREAKDOWN_PROMPT_PATH, PROMPT_PATH
 from core.lessons import DEFAULT_LESSONS_DIR
 from eval.tutor_exam.judge import JUDGE_PROMPT
 from eval.tutor_exam.lineup import Lineup
@@ -30,7 +30,7 @@ def take_fingerprint(lineup: Lineup, conversations: Sequence[Conversation]) -> d
     tutor = lineup.tutor
     settings = [tutor.tutor, tutor.tutor_deep, tutor.fallback_model]
     return {
-        INSTRUCTIONS: _code_of([PROMPT_PATH]),
+        INSTRUCTIONS: _code_of([PROMPT_PATH, BREAKDOWN_PROMPT_PATH]),
         CODE: _code_of(code),
         MODELS: _short("|".join(site.model_dump_json(exclude={"api_key_env"}) for site in settings if site)),
         LESSONS: _code_of(lessons),

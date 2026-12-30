@@ -12,7 +12,7 @@ function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(" ");
 }
 
-function BookIcon() {
+export function BookIcon() {
   return (
     <svg
       aria-hidden="true"
@@ -30,7 +30,7 @@ function BookIcon() {
   );
 }
 
-function BookmarkIcon({ filled }: { filled?: boolean }) {
+export function BookmarkIcon({ filled }: { filled?: boolean }) {
   return (
     <svg
       aria-hidden="true"
@@ -47,7 +47,7 @@ function BookmarkIcon({ filled }: { filled?: boolean }) {
   );
 }
 
-function CheckIcon() {
+export function CheckIcon() {
   return (
     <svg
       aria-hidden="true"
@@ -81,7 +81,7 @@ function ChevronIcon({ dir }: { dir: "left" | "right" }) {
   );
 }
 
-function MaximizeIcon() {
+export function MaximizeIcon() {
   return (
     <svg
       aria-hidden="true"
@@ -101,7 +101,7 @@ function MaximizeIcon() {
   );
 }
 
-function MinimizeIcon() {
+export function MinimizeIcon() {
   return (
     <svg
       aria-hidden="true"
@@ -300,7 +300,7 @@ export function VisualStageBar({
         ) : null}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2 min-[900px]:gap-3">
         {showSave ? (
           <button
             type="button"
@@ -342,7 +342,7 @@ export function VisualStageBar({
             aria-label={maximized ? "Restore split view" : "Expand visual stage"}
             aria-pressed={maximized}
             onClick={onToggleMaximize}
-            className="lg-btn-icon relative hidden h-8 w-8 shrink-0 after:absolute after:-inset-y-1.5 after:-inset-x-0.5 after:content-[''] forced-colors:border forced-colors:border-[ButtonText] min-[900px]:inline-flex"
+            className="lg-btn-icon relative hidden h-8 w-8 shrink-0 after:absolute after:-inset-[7px] after:content-[''] forced-colors:border forced-colors:border-[ButtonText] min-[900px]:inline-flex"
           >
             {maximized ? <MinimizeIcon /> : <MaximizeIcon />}
           </button>

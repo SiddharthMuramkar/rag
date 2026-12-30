@@ -1,12 +1,12 @@
 /**
- * What someone decided in the practice labs, on /progress, and the labs between the lessons on /learn. The rest of
- * those two pages is in lessons-and-progress.spec.ts.
+ * What someone decided in the practice labs, in Notebook (/notebook?tab=review), and the labs between the lessons on
+ * /learn. The rest of those two pages is in lessons-and-progress.spec.ts.
  */
 import { DatabaseSync } from "node:sqlite";
 
 import { OFFLINE_MOCK_USER } from "../src/lib/auth/config";
 import { JOURNEY_COPY } from "../src/copy/glass/lessons";
-import { PROGRESS_COPY } from "../src/copy/glass/progress";
+import { NOTEBOOK } from "../src/copy/notebook";
 import { LAB_TITLES, LESSONS } from "../src/copy/lessons";
 import { expect, resetLearner, test, URLS } from "./fixtures";
 import { expectNoJargon, expectQuietHeader } from "./helpers/chrome";
@@ -33,7 +33,7 @@ function withE2eDb(run: (db: DatabaseSync) => void): void {
 }
 
 test.describe("the practice labs outside their own pages", () => {
-  test("/progress shows what someone decided in practice, newest first, in plain words", async ({
+  test("/notebook?tab=review shows what someone decided in practice, newest first, in plain words", async ({
     signedInPage,
   }) => {
     resetLearner();
@@ -108,9 +108,11 @@ test.describe("the practice labs outside their own pages", () => {
     });
 
     await signedInPage.goto("/progress");
+    await expect(signedInPage).toHaveURL(/\/notebook\?tab=review$/);
+    const disclosure = signedInPage.getByTestId("disclosure-practice-calls");
+    await expect(disclosure.locator("summary")).toContainText(NOTEBOOK.review.practiceCallsHeading);
     const briefs = signedInPage.getByTestId("progress-decision-briefs");
     const decided = briefs.getByTestId("decision-brief-card");
-    await expect(briefs.getByRole("heading", { name: PROGRESS_COPY.briefsHeading })).toBeVisible();
     await expect(decided).toHaveCount(2);
     await expect(decided.nth(0)).toContainText(/You looked at Costco.* and decided it's safe to lend to, and you'd keep an eye on it\./);
     await expect(decided.nth(0)).toContainText("Operating margin falling below 2.5% for two straight quarters.");
@@ -119,8 +121,8 @@ test.describe("the practice labs outside their own pages", () => {
     // No evidence figures, dates or codes come with them.
     expect(await briefs.innerText()).not.toMatch(/28\.4x|\$11\.3B|202[56]|COST|NVDA/);
 
-    await expectQuietHeader(signedInPage, { signedIn: true, label: "populated /progress" });
-    await expectNoJargon(signedInPage, "populated /progress");
+    await expectQuietHeader(signedInPage, { signedIn: true, label: "populated /notebook?tab=review" });
+    await expectNoJargon(signedInPage, "populated /notebook?tab=review");
     const mainText = (await signedInPage.locator("#main-content").textContent()) ?? "";
     expect(mainText).not.toMatch(GAMIFICATION_RE);
     expect(mainText).not.toMatch(RAW_ID_RE);

@@ -6,6 +6,7 @@ import { JOURNEY_COPY } from "../src/copy/glass/lessons";
 import { PROGRESS_COPY } from "../src/copy/glass/progress";
 import { HISTORY } from "../src/copy/history";
 import { LESSONS } from "../src/copy/lessons";
+import { NOTEBOOK } from "../src/copy/notebook";
 import { PROGRESS } from "../src/copy/progress";
 import { PLAYER } from "../src/copy/player";
 import { VALUE } from "../src/copy/value";
@@ -73,8 +74,20 @@ const SIGNED_IN_PAGES: readonly AppPage[] = [
   { path: "/value?own=1", heading: VALUE.title, settled: (page) => page.locator(".ask"), content: (page) => page.locator(".ask") },
   { path: "/value/full", heading: WORKBOOK.title, settled: firstHeading, content: firstHeading },
   {
-    path: "/progress",
-    heading: PROGRESS_COPY.title,
+    path: "/notebook",
+    heading: NOTEBOOK.title,
+    settled: (page) => page.getByTestId("saved-widgets-empty"),
+    content: (page) => page.getByTestId("saved-widgets-empty"),
+  },
+  {
+    path: "/notebook?tab=formulas",
+    heading: NOTEBOOK.title,
+    settled: (page) => page.getByTestId("formula-vault-empty"),
+    content: (page) => page.getByTestId("formula-vault-empty"),
+  },
+  {
+    path: "/notebook?tab=review",
+    heading: NOTEBOOK.title,
     settled: (page) => page.getByRole("region", { name: PROGRESS_COPY.whatYouKnow }),
     content: (page) => page.getByRole("region", { name: PROGRESS_COPY.whatYouKnow }).getByRole("listitem").first(),
   },
@@ -104,6 +117,8 @@ async function expectSettled(page: Page): Promise<void> {
     LESSONS.finding,
     PROGRESS.loading,
     HISTORY.loading,
+    NOTEBOOK.widgets.loading,
+    NOTEBOOK.vault.loading,
   ]) {
     await expect(page.getByRole("status").filter({ hasText: loading })).toHaveCount(0);
   }

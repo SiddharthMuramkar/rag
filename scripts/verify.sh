@@ -60,6 +60,9 @@ pnpm --dir web lint
 pnpm --dir web test:coverage --maxWorkers=2
 pnpm --dir web build
 
+echo "==> [3b/5] Picture Sweep (all 489 Lesson Widgets, Light + Dark text & graphics)"
+pnpm --dir web test:pictures
+
 echo "==> [4/5] Backend HTTP Smoke"
 uv run python scripts/smoke_backend.py --log-file /tmp/diversified-verify-server.log
 

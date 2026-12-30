@@ -4,7 +4,7 @@
 
 import "@/components/look/look.css";
 import "./player.css";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import type { StageLayer } from "@/components/lesson/VisualStageBar";
 import { SceneView } from "@/components/scene/SceneView";
 import { loadView } from "@/components/scene/views";
@@ -18,7 +18,7 @@ import { readScene, taskDone, type Positions } from "@/lib/scene/state";
 import { useUnhurried } from "@/lib/useUnhurried";
 import { AskBar } from "./AskBar";
 import { FormulaCard } from "./FormulaCard";
-import { NotOpenYet } from "./NotOpenYet";
+import type { NotOpenYetProps } from "./NotOpenYet";
 import { Question } from "./Question";
 import { Room } from "./Room";
 import { RoomHeader } from "./RoomHeader";
@@ -115,6 +115,9 @@ export function LessonPlayer({
     () => new Set(),
   );
   const [interactedSteps, setInteractedSteps] = useState<Partial<Record<Key, boolean>>>({});
+  const [LoadedNotOpenYet, setLoadedNotOpenYet] = useState<ComponentType<NotOpenYetProps> | null>(
+    null,
+  );
 
   const breakdownAskRef = useRef<() => { turnId: string; positions: Positions } | null>(
     () => null,
@@ -336,6 +339,20 @@ export function LessonPlayer({
     setStageLayer("lesson");
   }, []);
 
+  // Load NotOpenYet only if this lesson is actually locked (403 from classroom API).
+  useEffect(() => {
+    if (!room.locked || LoadedNotOpenYet) return;
+    let alive = true;
+    void import("./NotOpenYet")
+      .then((mod) => {
+        if (alive) setLoadedNotOpenYet(() => mod.NotOpenYet);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [room.locked, LoadedNotOpenYet]);
+
   // Preload the step drawings so they appear immediately and still work offline.
   useEffect(
     () => lesson.steps.forEach((s) => void loadView(s.scene.view.kind).catch(() => undefined)),
@@ -371,7 +388,9 @@ export function LessonPlayer({
       <div className="pl pl-room flex min-h-dvh flex-col bg-[var(--paper)]!">
         {header}
         <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
-          <NotOpenYet why={room.locked} onOpened={room.unlockRetry} />
+          {LoadedNotOpenYet ? (
+            <LoadedNotOpenYet why={room.locked} onOpened={room.unlockRetry} />
+          ) : null}
         </main>
       </div>
     );

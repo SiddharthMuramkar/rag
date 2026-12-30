@@ -161,7 +161,8 @@ export function addColorCheck() {
 
   /** Turns a screenshot into a function that gives the color at a point of the page. */
   window.look.pixelsOf = async (screenshot) => {
-    const image = await createImageBitmap(new Blob([Uint8Array.from(atob(screenshot), (letter) => letter.charCodeAt(0))]));
+    const blob = await fetch(`data:image/png;base64,${screenshot}`).then((res) => res.blob());
+    const image = await createImageBitmap(blob);
     const pen = (window.look.sheet ??= new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true }));
     [pen.canvas.width, pen.canvas.height] = [image.width, image.height];
     pen.drawImage(image, 0, 0);

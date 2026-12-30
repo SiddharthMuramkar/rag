@@ -5,10 +5,32 @@
 // Below 460px uses concise visible labels (Widgets / Formulas / Review) with full canonical aria-labels.
 // Zero numeric counters or badges on tab buttons.
 
-import { useCallback, useRef, type KeyboardEvent } from "react";
+import { useCallback, useRef, useSyncExternalStore, type KeyboardEvent } from "react";
 import { NOTEBOOK } from "@/copy/notebook";
 import { cn } from "@/lib/cn";
 import type { NotebookTabId } from "@/lib/links";
+
+const COMPACT_TABS_QUERY = "(max-width: 459px)";
+
+function subscribeCompactTabs(onStoreChange: () => void): () => void {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => {};
+  }
+  const mq = window.matchMedia(COMPACT_TABS_QUERY);
+  mq.addEventListener("change", onStoreChange);
+  return () => mq.removeEventListener("change", onStoreChange);
+}
+
+function getCompactTabsSnapshot(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  return window.matchMedia(COMPACT_TABS_QUERY).matches;
+}
+
+function getCompactTabsServerSnapshot(): boolean {
+  return false;
+}
 
 export const NOTEBOOK_TAB_IDS: readonly NotebookTabId[] = [
   "widgets",
@@ -32,6 +54,11 @@ export interface NotebookTabsProps {
 
 export function NotebookTabs({ activeTab, onSelect, className }: NotebookTabsProps) {
   const buttonRefs = useRef<Partial<Record<NotebookTabId, HTMLButtonElement | null>>>({});
+  const isCompact = useSyncExternalStore(
+    subscribeCompactTabs,
+    getCompactTabsSnapshot,
+    getCompactTabsServerSnapshot,
+  );
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -75,7 +102,7 @@ export function NotebookTabs({ activeTab, onSelect, className }: NotebookTabsPro
             role="tab"
             aria-selected={selected}
             aria-controls={notebookPanelElementId(tab)}
-            aria-label={copy.label}
+            aria-label={isCompact ? undefined : copy.label}
             tabIndex={selected ? 0 : -1}
             onClick={() => onSelect(tab)}
             onKeyDown={(event) => handleKeyDown(event, index)}

@@ -49,13 +49,16 @@ class Turn(_Written):
     """One thing the learner sends: words, or a press of a button under the picture."""
 
     says: str = Field(default="", max_length=2000)
-    press: Literal["simpler", "example"] | None = None
+    press: Literal["simpler", "example", "breakdown"] | None = None
+    breakdown_positions: dict[str, float | bool | str] = Field(default_factory=dict)
     needs: list[str] = Field(min_length=1, max_length=4)
     never: list[str] = Field(default_factory=list)
     wants_move: bool = False
 
     @model_validator(mode="after")
     def _says_or_presses(self) -> Self:
+        if self.press == "breakdown":
+            return self
         if bool(self.says.strip()) == (self.press is not None):
             raise ValueError("a turn needs either `says` or `press`, and not both")
         return self
@@ -63,7 +66,12 @@ class Turn(_Written):
     @property
     def shown(self) -> str:
         """What the conversation shows for this turn."""
-        return self.says or {"simpler": "Explain it simpler", "example": "Show me an example"}[self.press or "simpler"]
+        labels = {
+            "simpler": "Explain it simpler",
+            "example": "Show me an example",
+            "breakdown": "Break this down",
+        }
+        return self.says or labels[self.press or "simpler"]
 
 
 class Conversation(_Written):

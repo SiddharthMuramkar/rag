@@ -122,7 +122,7 @@
 
   @media (max-width: 899px) {
     .pl-main {
-      padding: 6px 12px 176px;
+      padding: 6px 12px 240px;
     }
 
     .pl-picture {
@@ -140,10 +140,10 @@
     }
 
     /* Specificity (0,2,0) beats look.css .pl-q/.pl-choice regardless of CSS chunk order.
-       102px top keeps the content above mt-5 clear of the 50px sticky header; 148px bottom keeps
-       answered cards clear of the fixed AskBar on standard phones (e.g. 390x844). */
+       68px top frames the answered card cleanly below the 50px sticky header while ensuring
+       mt-5 (20px) keeps any widget control or Save button above completely behind/above the header. */
     .pl-room .pl-q {
-      scroll-margin-block: 102px 148px;
+      scroll-margin-block: 68px 148px;
     }
 
     .pl-room .pl-choice {

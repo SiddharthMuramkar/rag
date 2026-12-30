@@ -86,7 +86,7 @@ export function NotebookPage() {
           id={notebookPanelElementId(activeTab)}
           aria-labelledby={notebookTabElementId(activeTab)}
           tabIndex={0}
-          className="outline-none"
+          className="rounded-[14px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--blue)]"
         >
           {activeTab === "widgets" ? (
             <SavedWidgetsTab openId={openWidgetId} onOpenId={handleOpenWidget} />

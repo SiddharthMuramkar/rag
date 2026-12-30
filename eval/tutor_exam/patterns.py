@@ -112,3 +112,32 @@ SHOUTED = frozenset(
     "NOT NO NEVER YES ALL AND OR BUT IF IS ARE WAS YOU YOUR MORE LESS ONLY NOW BOTH EVERY ANY SAME THE THAT THIS".split()
 )
 THINK_OF_IT_AS = re.compile(r"\bthink of (?:it|this|that) as\b", _I)
+
+# v4 zero-YouTube cutover: never point learners to removed clips, YouTube links, or timestamps.
+VIDEO_OR_URL = re.compile(
+    r"\byoutube(?:-nocookie)?\.com\b"
+    r"|\byoutu\.be\b"
+    r"|\bwatch\s+(?:the|this)\s+(?:clip|video)\b"
+    r"|\bvideo\s+clips?\b"
+    r"|\btimestamps?\b"
+    r"|\bat\s+minute\s+\d+\b"
+    r"|~[0-9]{1,2}:[0-9]{2}\b",
+    _I,
+)
+
+# Broken visual pointers when no breakdown widget is present (EN / ES / HI / Hinglish).
+BREAKDOWN_POINTER = re.compile(
+    r"\b(?:(?:in|on|from|see|check|use|try|look(?:ing)? at|shown in|as shown in|move|slide|drag|adjust|open)\s+)?"
+    r"the\s+(?:breakdown\s+)?widget(?:\s+(?:on the (?:left|right)|below|above|beside|here))?\b"
+    r"|\b(?:in|on|from|see|check|use|try|look(?:ing)? at|shown in|as shown in|move|slide|drag|adjust|open)\s+"
+    r"the\s+breakdown(?:\s+(?:on the (?:left|right)|below|above|beside|here))?\b(?!\s+of\b)"
+    r"|\b(?:in|on)\s+the\s+(?:chart|graph|receipt|bridge|timeline)\s+on\s+the\s+(?:left|right)\b"
+    r"|\bon\s+the\s+(?:left|right)\b[^.?!।]{0,40}\b(?:widget|breakdown|receipt|bridge)\b"
+    r"|\b(?:en|mira|usa|prueba|observa)\s+el\s+(?:widget|desglose)(?:\s+(?:de la|a la)\s+(?:izquierda|derecha))?\b"
+    r"|\bel\s+(?:widget|desglose)\s+(?:de la|a la)\s+(?:izquierda|derecha)\b"
+    r"|(?:बाईं|दाईं|बायीं|दायीं|नीचे|ऊपर)\s*(?:तरफ़|ओर|वाले)?\s*(?:के\s*)?(?:विजेट|ब्रेकडाउन|चार्ट)"
+    r"|(?:विजेट|ब्रेकडाउन)\s*(?:में|पर|को\s*(?:देखें|देखिए))"
+    r"|\b(?:left|right)\s+(?:wale|wali|side\s+)?(?:widget|breakdown)\b"
+    r"|\b(?:widget|breakdown)\s+(?:mein|me|par)\b",
+    _I,
+)

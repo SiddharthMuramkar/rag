@@ -7,7 +7,7 @@ const PICTURE = ".pl-picture";
 
 test.beforeEach(() => void resetLearner());
 
-test("the title and the story come before the picture, even without scripts", async ({ browser }) => {
+test("the title and the story come before the widget, even without scripts", async ({ browser }) => {
   const context = await browser.newContext({ baseURL: URLS.signedIn, viewport: VIEWPORTS.mobile, javaScriptEnabled: false });
   try {
     const page = await context.newPage();

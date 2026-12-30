@@ -62,6 +62,7 @@ export function useGlide(target: readonly number[]): readonly number[] {
   const [shown, setShown] = useState<readonly number[]>(target);
   const now = useRef<readonly number[]>(target);
   const key = target.join("|");
+  const reduced = typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
   useEffect(() => {
     const goal = key === "" ? [] : key.split("|").map(Number);
     const from = now.current;
@@ -73,6 +74,7 @@ export function useGlide(target: readonly number[]): readonly number[] {
       setShown(next);
     };
     if (still) {
+      now.current = goal;
       frame = requestAnimationFrame(() => put(goal));
       return () => cancelAnimationFrame(frame);
     }
@@ -86,7 +88,7 @@ export function useGlide(target: readonly number[]): readonly number[] {
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [key, live]);
-  return live || shown.length !== target.length ? target : shown;
+  return live || reduced || shown.length !== target.length ? target : shown;
 }
 
 export const toneClass = (tone: ToneRule | null | undefined, value = 0): string =>

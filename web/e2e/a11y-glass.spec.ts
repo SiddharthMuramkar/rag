@@ -31,7 +31,9 @@ const SIGNED_OUT_ROUTES = [
 
 const SIGNED_IN_ROUTES = [
   "/learn",
-  "/progress",
+  "/notebook",
+  "/notebook?tab=formulas",
+  "/notebook?tab=review",
   "/history",
   "/value",
   "/value/full",

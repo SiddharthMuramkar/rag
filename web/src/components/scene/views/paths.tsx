@@ -76,8 +76,8 @@ export function TreePic({ view, r, w, h }: ViewProps<TreeView>) {
   return (
     <>
       <svg className="sc-svg" aria-hidden="true">
-        {view.branches.map((b, bi) => <path key={bi} className={`sc-line ${toneClass(b.tone)}`} d={link(ox, oy, midX, branchY[bi])} strokeWidth={b.chance ? 2 + r.num(b.chance) * 9 : 3} strokeOpacity=".5" />)}
-        {rows.map((x, i) => x.twig ? <path key={i} className={`sc-line ${toneClass(x.tone)}`} d={link(midX + 86, branchY[x.bi], w - 92, y(i))} strokeWidth={2 + v[2 * i] * 8} strokeOpacity=".5" /> : null)}
+        {view.branches.map((b, bi) => <path key={bi} className={`sc-line ${toneClass(b.tone)}`} d={link(ox, oy, midX, branchY[bi])} strokeWidth={b.chance ? 2 + r.num(b.chance) * 9 : 3} />)}
+        {rows.map((x, i) => x.twig ? <path key={i} className={`sc-line ${toneClass(x.tone)}`} d={link(midX + 86, branchY[x.bi], w - 92, y(i))} strokeWidth={2 + v[2 * i] * 8} /> : null)}
       </svg>
       <div className="t-blue">{leaf(r.text(view.root), root === null ? null : r.write(root, fmt), 0, oy, rootW, 21)}</div>
       {view.branches.map((b, bi) => (
