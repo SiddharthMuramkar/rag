@@ -267,11 +267,82 @@ def test_mastery_package_has_no_agent_retrieval_or_web_imports() -> None:
 def test_what_the_tutor_works_from_never_touches_the_database_or_the_web() -> None:
     """The tutor, its prompt, its sums and the check on its replies take plain values, so they can be tried alone."""
     banned_tops = {"persistence", "sqlite3", "psycopg", "fastapi", "starlette", "httpx", "urllib"}
-    tutor = ("tutor", "context", "deps", "maths", "repair", "wording", "citations", "library", "models")
+    tutor = (
+        "tutor",
+        "breakdown_tutor",
+        "breakdown_repair",
+        "context",
+        "context_blocks",
+        "stream_runner",
+        "deps",
+        "maths",
+        "repair",
+        "wording",
+        "citations",
+        "library",
+        "models",
+    )
     paths = [REPO_ROOT / "agent" / "ports.py", *(REPO_ROOT / "classroom" / f"{name}.py" for name in tutor)]
     violations = [
         f"{path.relative_to(REPO_ROOT)} imports {module!r}"
         for path in paths
+        for module in _imported_modules(path)
+        if module.split(".")[0] in banned_tops
+    ]
+    runner_path = REPO_ROOT / "classroom" / "stream_runner.py"
+    for module in _imported_modules(runner_path):
+        if module == "classroom.stream" or module.startswith("classroom.stream."):
+            violations.append(f"classroom/stream_runner.py must never import {module!r}")
+    assert not violations, "\n".join(violations)
+
+
+def test_core_company_data_and_formulas_stay_pure_and_out_of_pinecone() -> None:
+    """Core company/formula/scene validators stay pure and Core-8 filings stay strictly out of retrieval/Pinecone."""
+    pure_paths = (
+        REPO_ROOT / "core" / "company_data.py",
+        REPO_ROOT / "core" / "formulas.py",
+        REPO_ROOT / "core" / "scene" / "snapshot.py",
+        REPO_ROOT / "core" / "scene" / "validate.py",
+        REPO_ROOT / "core" / "scene" / "validate_math.py",
+    )
+    banned_tops = {"labs", "agent", "retrieval", "persistence", "fastapi", "pinecone"}
+    violations: list[str] = []
+    for path in pure_paths:
+        assert path.is_file(), f"Missing pure core module: {path}"
+        for module in _imported_modules(path):
+            top = module.split(".")[0]
+            if top in banned_tops or module == "core.lesson_checks" or module.startswith("core.lesson_checks."):
+                violations.append(f"{path.relative_to(REPO_ROOT)} imports forbidden module {module!r}")
+
+    for path in _iter_py_files("retrieval"):
+        for module in _imported_modules(path):
+            if module == "core.company_data" or module.startswith("core.company_data."):
+                violations.append(f"{path.relative_to(REPO_ROOT)} imports {module!r}")
+        text = path.read_text(encoding="utf-8")
+        for forbidden in ("real_world_lab_library.json", "content/labs/companies.json", "load_core8_snapshots"):
+            if forbidden in text:
+                violations.append(f"{path.relative_to(REPO_ROOT)} references {forbidden!r}")
+
+    from retrieval.pipeline.sources import CORE_SOURCES
+
+    for source in CORE_SOURCES:
+        rel = f"{source.rel_dir}/{source.pattern}".lower()
+        if "real_world_lab_library" in rel or "companies.json" in rel or "content/labs" in rel:
+            violations.append(f"retrieval CORE_SOURCES includes lab filing source {rel!r}")
+    assert not violations, "\n".join(violations)
+
+
+def test_saved_widgets_and_formula_vault_apis_never_import_ai_or_retrieval() -> None:
+    """Saved Widgets, Formula Vault APIs, and mastery/ never touch AI agents, retrieval, or labs (Law 7)."""
+    banned_tops = {"agent", "retrieval", "labs"}
+    targets = [
+        REPO_ROOT / "api" / "saved_widgets.py",
+        REPO_ROOT / "api" / "formula_vault.py",
+        *_iter_py_files("mastery"),
+    ]
+    violations = [
+        f"{path.relative_to(REPO_ROOT)} imports forbidden module {module!r}"
+        for path in targets
         for module in _imported_modules(path)
         if module.split(".")[0] in banned_tops
     ]

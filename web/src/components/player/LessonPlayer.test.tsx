@@ -354,6 +354,7 @@ describe("LessonPlayer", () => {
               picture: null,
               next_questions: [],
               cited_chunk_ids: ["chunk.1"],
+              breakdown: null,
             },
             sources: [
               {

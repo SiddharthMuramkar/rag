@@ -155,7 +155,7 @@ export function useAsking(page: AskingPage) {
     // The first "simpler" is already written, so it appears with no wait at all.
     if (kind === "simpler" && !turnsNow.current.some((t) => t.turn_id === local || (t.step === step && t.kind === "simpler"))) {
       setTrouble(null);
-      setTurns((old) => [...old, { turn_id: local, client_turn_id: local, step, kind, question: PLAYER.simpler, answer: { say: [here.current.simpler(step)], moves: [], picture: null, next_questions: [], cited_chunk_ids: [] }, sources: [], created_at: new Date().toISOString() }]);
+      setTurns((old) => [...old, { turn_id: local, client_turn_id: local, step, kind, question: PLAYER.simpler, answer: { say: [here.current.simpler(step)], moves: [], picture: null, next_questions: [], cited_chunk_ids: [], breakdown: null }, sources: [], created_at: new Date().toISOString() }]);
       setLatest(local);
       return true;
     }

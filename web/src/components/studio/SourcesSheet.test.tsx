@@ -35,6 +35,7 @@ function makeTurn(over: Partial<ClassroomTurn> = {}): ClassroomTurn {
       picture: null,
       next_questions: [],
       cited_chunk_ids: [],
+      breakdown: null,
     },
     sources: [],
     created_at: "2026-12-22T00:00:00Z",

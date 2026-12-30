@@ -45,6 +45,7 @@ from api.dev import (  # noqa: E402
     DevRetrievalSessionOption,
 )
 from api.dev_traces import (  # noqa: E402
+    BreakdownTelemetry,
     CallSiteTelemetry,
     DevCallsResponse,
     DevSessionTraceResponse,
@@ -209,6 +210,7 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     DevRetrievalLogsResponse,
     CallSiteTelemetry,
     TelemetryGateCheck,
+    BreakdownTelemetry,
     DevTracesSummary,
     DevCallsResponse,
     SessionTraceEvent,
@@ -629,7 +631,7 @@ def render_classroom_ts() -> str:
     frames = "\n".join(f"  {event}: {model.__name__};" for event, model in CLASSROOM_FRAMES)
     blocks = [
         HEADER.rstrip(),
-        'import type { SourceRef } from "./domain";\nimport type { StepNumber } from "./lesson-steps";',
+        'import type { SourceRef } from "./domain";\nimport type { Scene, StepNumber } from "./lesson-steps";',
         *(f"export type {alias} = {expr};" for alias, expr in CLASSROOM_UNIONS),
         *interfaces,
         f"/** What each server-sent event of `POST .../ask` carries, by event name. */\n"

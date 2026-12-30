@@ -6,6 +6,18 @@ import type { Scene, StepFormula } from "./lesson-steps";
 
 export type FormulaRecallStage = "cloze" | "parsons" | "trap" | "transfer" | "discriminate";
 
+/** Answer-stripped choice shown inline on Worth Another Look (omits `correct`). */
+export interface RefreshChoice {
+  text: string;
+  reply: string;
+}
+
+/** Answer-stripped lesson step check embedded on a non-formula Worth Another Look item. */
+export interface RefreshStepQuestion {
+  prompt: string;
+  choices: RefreshChoice[];
+}
+
 /** One tap-only choice chip presented during Formula Vault active recall. */
 export interface RecallChoice {
   id: string;
@@ -253,6 +265,18 @@ export interface TelemetryGateCheck {
   detail: string;
 }
 
+/** Isolated telemetry metrics and SLA gates for breakdown_tutor model calls. */
+export interface BreakdownTelemetry {
+  sample_count: number;
+  first_attempt_valid_rate: number | null;
+  retry_rate: number | null;
+  fallback_rate: number | null;
+  p50_ttft_ms: number | null;
+  p90_latency_ms: number | null;
+  cost_per_breakdown_usd: number | null;
+  gates: TelemetryGateCheck[];
+}
+
 /** Aggregate TTFT, prompt-cache hit rate, fallback health, and operational gate telemetry. */
 export interface DevTracesSummary {
   total_calls: number;
@@ -278,6 +302,7 @@ export interface DevTracesSummary {
   gates_status: "pass" | "fail" | "pending";
   gates_passed: boolean;
   gate_checks: TelemetryGateCheck[];
+  breakdown: BreakdownTelemetry | null;
 }
 
 /** Combined recent model_calls and retrieval_calls logs for /dev/traces inspection. */
@@ -302,14 +327,23 @@ export interface DevSessionTraceResponse {
   timeline: SessionTraceEvent[];
 }
 
-/** One idea that's due for another look, and the lesson that first taught it. */
+/** One due idea or formula for Worth Another Look, ranked by the unified scheduler. */
 export interface IdeaToRefresh {
   concept_id: string;
   name: string;
   introduced_in_session_id: string | null;
+  action_kind: "formula_recall" | "step_check";
+  formula_id: string | null;
+  formula_symbol: string | null;
+  due_stage: FormulaRecallStage | null;
+  step: 1 | 2 | 3 | null;
+  step_question: RefreshStepQuestion | null;
+  has_active_misconception: boolean;
+  misconception_summary: string | null;
+  last_seen_at: string | null;
 }
 
-/** What `/api/mastery` answers: the ideas due for another look, most faded first. */
+/** What `/api/mastery` answers: ideas due for another look, ordered by unified priority. */
 export interface MasteryOverviewResponse {
   evaluated_at: string;
   due_for_refresh: IdeaToRefresh[];

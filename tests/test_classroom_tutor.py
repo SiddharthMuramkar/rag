@@ -65,7 +65,7 @@ def test_a_page_repeating_old_answers_does_not_settle_a_shaky_step() -> None:
     room.put(SECOND, step=2, answers={"2": 0}, positions={})
     room.walk_through(SECOND)
     room.put(THIRD, step=1, positions={})
-    room.clock.forward(days=1)
+    room.clock.forward(hours=12)
     room.put(SECOND, step=2, answers={"2": 2}, positions={"2": {"rule": "done"}})  # they came back and moved a control
     assert _warmup(room, THIRD) == {"session_id": SECOND, "step": 2}
 

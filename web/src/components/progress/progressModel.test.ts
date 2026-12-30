@@ -126,14 +126,32 @@ describe("progressModel", () => {
       tests: { [lessonAt(2)]: false },
     });
     const progress = readProgress(curriculum);
+    const idea = (
+      concept_id: string,
+      name: string,
+      introduced_in_session_id: string | null,
+    ) => ({
+      concept_id,
+      name,
+      introduced_in_session_id,
+      action_kind: "step_check" as const,
+      formula_id: null,
+      formula_symbol: null,
+      due_stage: null,
+      step: null,
+      step_question: null,
+      has_active_misconception: false,
+      misconception_summary: null,
+      last_seen_at: null,
+    });
     const mastery: MasteryOverviewResponse = {
       evaluated_at: "2026-03-10T12:00:00Z",
       due_for_refresh: [
-        { concept_id: "c.0", name: "Idea 0", introduced_in_session_id: lessonAt(0) },
-        { concept_id: "c.9", name: "Unreached", introduced_in_session_id: lessonAt(9) },
-        { concept_id: "c.2", name: "Duplicate shaky", introduced_in_session_id: lessonAt(2) },
-        { concept_id: "c.1", name: "Idea 1", introduced_in_session_id: lessonAt(1) },
-        { concept_id: "c.3", name: "Over cap", introduced_in_session_id: lessonAt(3) },
+        idea("c.0", "Idea 0", lessonAt(0)),
+        idea("c.9", "Unreached", lessonAt(9)),
+        idea("c.2", "Duplicate shaky", lessonAt(2)),
+        idea("c.1", "Idea 1", lessonAt(1)),
+        idea("c.3", "Over cap", lessonAt(3)),
       ],
     };
 
@@ -152,8 +170,34 @@ describe("progressModel", () => {
     const curriculum = answerFor({ finished: firstLessons(2), justNow: true });
     const progress = readProgress(curriculum);
     const due = [
-      { concept_id: "c.1", name: "Fresh", introduced_in_session_id: lessonAt(1) },
-      { concept_id: "c.0", name: "Older", introduced_in_session_id: lessonAt(0) },
+      {
+        concept_id: "c.1",
+        name: "Fresh",
+        introduced_in_session_id: lessonAt(1),
+        action_kind: "step_check" as const,
+        formula_id: null,
+        formula_symbol: null,
+        due_stage: null,
+        step: null,
+        step_question: null,
+        has_active_misconception: false,
+        misconception_summary: null,
+        last_seen_at: null,
+      },
+      {
+        concept_id: "c.0",
+        name: "Older",
+        introduced_in_session_id: lessonAt(0),
+        action_kind: "step_check" as const,
+        formula_id: null,
+        formula_symbol: null,
+        due_stage: null,
+        step: null,
+        step_question: null,
+        has_active_misconception: false,
+        misconception_summary: null,
+        last_seen_at: null,
+      },
     ];
 
     expect(refreshRows(due, { progress, outline: FULL_OUTLINE }).map((r) => r.lessonId)).toEqual([
@@ -169,11 +213,29 @@ describe("progressModel", () => {
           concept_id: "concept.income",
           name: "The income statement",
           introduced_in_session_id: lessonAt(1),
+          action_kind: "step_check",
+          formula_id: null,
+          formula_symbol: null,
+          due_stage: null,
+          step: null,
+          step_question: null,
+          has_active_misconception: false,
+          misconception_summary: null,
+          last_seen_at: null,
         },
         {
           concept_id: "",
           name: "",
           introduced_in_session_id: lessonAt(60),
+          action_kind: "step_check",
+          formula_id: null,
+          formula_symbol: null,
+          due_stage: null,
+          step: null,
+          step_question: null,
+          has_active_misconception: false,
+          misconception_summary: null,
+          last_seen_at: null,
         },
       ],
     };
@@ -322,7 +384,20 @@ describe("progressModel", () => {
     const mastery: MasteryOverviewResponse = {
       evaluated_at: "2026-03-10T00:00:00Z",
       due_for_refresh: [
-        { concept_id: "c.0", name: "Basics", introduced_in_session_id: lessonAt(0) },
+        {
+          concept_id: "c.0",
+          name: "Basics",
+          introduced_in_session_id: lessonAt(0),
+          action_kind: "step_check",
+          formula_id: null,
+          formula_symbol: null,
+          due_stage: null,
+          step: null,
+          step_question: null,
+          has_active_misconception: false,
+          misconception_summary: null,
+          last_seen_at: null,
+        },
       ],
     };
     const briefs = [makeBrief()];

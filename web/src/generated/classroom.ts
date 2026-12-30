@@ -2,9 +2,9 @@
 // Do not edit by hand — run `uv run python scripts/generate_ts_types.py` instead.
 
 import type { SourceRef } from "./domain";
-import type { StepNumber } from "./lesson-steps";
+import type { Scene, StepNumber } from "./lesson-steps";
 
-export type AskKind = "ask" | "simpler" | "example" | "deeper";
+export type AskKind = "ask" | "simpler" | "example" | "deeper" | "breakdown";
 
 export type StepKey = "1" | "2" | "3";
 
@@ -27,6 +27,7 @@ export interface TutorAnswer {
   picture: PictureRef | null;
   next_questions: string[];
   cited_chunk_ids: string[];
+  breakdown: Scene | null;
 }
 
 /** One question and its reply, as saved in the lesson's conversation. */
@@ -76,6 +77,8 @@ export interface AskRequest {
   kind?: AskKind;
   message?: string;
   positions?: Record<string, number | boolean | string>;
+  active_breakdown_turn_id?: string | null;
+  breakdown_positions?: Record<string, number | boolean | string>;
   client_turn_id: string;
 }
 

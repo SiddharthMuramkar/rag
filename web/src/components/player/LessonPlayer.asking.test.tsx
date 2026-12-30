@@ -20,7 +20,7 @@ type Sent = { client_turn_id: string; step: 1 | 2 | 3; message: string };
 type Options = { onEvent: (event: string, data: unknown) => void };
 const lesson = JSON.parse(readFileSync("src/generated/lessons/1_01_financial_statements_overview.json", "utf8")) as StepLesson;
 const saved = (over: Partial<ClassroomView> = {}): ClassroomView => ({ session_id: lesson.session_id, learner: "me", step: 1, answers: {}, positions: {}, turns: [], finished: false, has_test: true, next_session_id: null, next_session_title: null, warmup: null, ...over });
-const turn = (sent: Sent, say: string): ClassroomTurn => ({ turn_id: `cturn.${sent.client_turn_id}`, client_turn_id: sent.client_turn_id, step: sent.step, kind: "ask", question: sent.message, answer: { say: [say], moves: [], picture: null, next_questions: [], cited_chunk_ids: [] }, sources: [], created_at: "2026-12-22T00:00:00Z" });
+const turn = (sent: Sent, say: string): ClassroomTurn => ({ turn_id: `cturn.${sent.client_turn_id}`, client_turn_id: sent.client_turn_id, step: sent.step, kind: "ask", question: sent.message, answer: { say: [say], moves: [], picture: null, next_questions: [], cited_chunk_ids: [], breakdown: null }, sources: [], created_at: "2026-12-22T00:00:00Z" });
 const reply = (say: string) => async (_path: string, sent: Sent, { onEvent }: Options) => onEvent("final", { turn: turn(sent, say) });
 const silence = () => new Promise<void>(() => {});
 const lost = () => Promise.reject(new BffError("unreachable", 0, null));

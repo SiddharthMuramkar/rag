@@ -28,6 +28,7 @@ const MOCK_SUMMARY = {
   gates_status: "fail" as const,
   gates_passed: false,
   gate_checks: [],
+  breakdown: null,
 };
 
 const MOCK_CALLS: DevCallsResponse = {
