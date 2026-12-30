@@ -64,4 +64,30 @@ describe("what a device remembers about lessons", () => {
   it("sends the backend the choice picked at each step", () => {
     expect(progressBody({ place: 3, furthest: 3, answers: { "1": { choice: 2, correct: true, tries: 1 } }, positions: { "1": { price: 5 } } })).toEqual({ step: 3, answers: { "1": 2 }, positions: { "1": { price: 5 } } });
   });
+
+  it("keeps in-flight breakdown questions and sanitizes local breakdown positions without sending them in progressBody", () => {
+    const asked = { id: "bd-1", step: 2 as const, kind: "breakdown" as const, message: "" };
+    keep("bd", {
+      ...EMPTY,
+      place: 2,
+      furthest: 2,
+      asked,
+      breakdownPositions: {
+        "cturn.1": { months: 6, paid: true, bad: null, long: "x".repeat(41) },
+        "bad id": { months: 2 },
+        "cturn.empty": { bad: { nested: 1 } },
+      },
+    });
+    const stored = readStored("bd");
+    expect(stored).toEqual({
+      learner: undefined,
+      place: 2,
+      furthest: 2,
+      answers: {},
+      positions: {},
+      asked,
+      breakdownPositions: { "cturn.1": { months: 6, paid: true } },
+    });
+    expect(progressBody(stored!)).toEqual({ step: 2, answers: {}, positions: {} });
+  });
 });

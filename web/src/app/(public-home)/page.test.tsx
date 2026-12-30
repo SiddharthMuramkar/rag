@@ -14,7 +14,7 @@ import {
   FIRST_LESSON_HREF,
   HOW_IT_WORKS_HREF,
   JOURNEY_HREF,
-  PROGRESS_HREF,
+  NOTEBOOK_HREF,
   courseJourneyHref,
 } from "@/lib/curriculum/courseCatalog";
 import { loadLesson } from "@/lib/lessons";
@@ -88,9 +88,9 @@ describe("HomePage (restored Liquid Glass storefront)", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
 
     const primaryNav = screen.getByRole("navigation", { name: "Primary" });
-    expect(within(primaryNav).getByRole("link", { name: "Progress" })).toHaveAttribute(
+    expect(within(primaryNav).getByRole("link", { name: "Notebook" })).toHaveAttribute(
       "href",
-      PROGRESS_HREF,
+      NOTEBOOK_HREF,
     );
     expect(within(primaryNav).queryByRole("link", { name: "History" })).toBeNull();
     expect(screen.getByRole("button", { name: "Account menu" })).toBeInTheDocument();
@@ -478,6 +478,7 @@ describe("HomePage (restored Liquid Glass storefront)", () => {
     expect(rule?.disallow).toEqual(
       expect.arrayContaining([
         "/learn",
+        "/notebook",
         "/progress",
         "/history",
         "/value",

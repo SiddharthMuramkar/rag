@@ -7,6 +7,7 @@ export default function robots(): MetadataRoute.Robots {
       allow: ["/", "/curriculum", "/how-it-works", "/privacy", "/terms"],
       disallow: [
         "/learn",
+        "/notebook",
         "/progress",
         "/history",
         "/value",

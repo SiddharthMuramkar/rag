@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { Activity } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ClassroomView } from "@/generated/classroom";
-import type { StepLesson } from "@/generated/lesson-steps";
+import type { Scene, StepLesson } from "@/generated/lesson-steps";
 import { PLAYER } from "@/copy/player";
 import { BffError } from "@/lib/bff";
 import { readStored } from "@/lib/lessonMemory";
@@ -12,12 +12,31 @@ import { flipped, saidAt } from "@/test/pictureWords";
 import { takeTime } from "@/test/takeTime";
 import { LessonPlayer } from "./LessonPlayer";
 
-const net = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn(), stream: vi.fn() }));
-vi.mock("@/lib/bff", async (original) => ({ ...(await original<typeof import("@/lib/bff")>()), bffGet: net.get, bffPut: net.put, bffPost: net.post, bffPostStream: net.stream }));
+const net = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn(), patch: vi.fn(), stream: vi.fn() }));
+vi.mock("@/lib/bff", async (original) => ({ ...(await original<typeof import("@/lib/bff")>()), bffGet: net.get, bffPut: net.put, bffPost: net.post, bffPatch: net.patch, bffPostStream: net.stream }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }) }));
 vi.mock("@/components/auth/AuthOrThemeSlot", () => ({ AuthOrThemeSlot: () => null }));
 
 const lesson = JSON.parse(readFileSync("src/generated/lessons/1_01_financial_statements_overview.json", "utf8")) as StepLesson;
+const incomeLesson = JSON.parse(readFileSync("src/generated/lessons/1_02_income_statements.json", "utf8")) as StepLesson;
+const cashflowLesson = JSON.parse(readFileSync("src/generated/lessons/1_04_cashflow_statements.json", "utf8")) as StepLesson;
+const SAMPLE_BREAKDOWN: Scene = {
+  title: "Paid vs billed cash",
+  controls: [{ type: "slider", id: "months", label: "Months", min: 1, max: 6, step: 1, start: 2, fmt: "n", stops: null }],
+  values: [],
+  view: {
+    kind: "bars",
+    items: [
+      { label: "Cash in", value: "months * 1000", tone: "green", note: null },
+      { label: "Billed", value: "6000", tone: "blue", note: null },
+    ],
+    fmt: "$",
+    line: null,
+    groups: [],
+  },
+  say: [{ when: null, text: "Cash collected so far is {months * 1000|$}." }],
+  task: null,
+};
 const saved = (over: Partial<ClassroomView> = {}): ClassroomView => ({ session_id: lesson.session_id, learner: "me", step: 1, answers: {}, positions: {}, turns: [], finished: false, has_test: true, next_session_id: null, next_session_title: null, warmup: null, ...over });
 const show = () => render(<LessonPlayer lesson={lesson} title="Financial statements" next={{ id: "session.1_02_income_statements", title: "Income statements" }} />);
 const heading = (name: string) => screen.getByRole("heading", { level: 2, name });
@@ -375,5 +394,204 @@ describe("LessonPlayer", () => {
     show();
     const sourcesPill = await screen.findByTestId("sources-trigger");
     expect(sourcesPill).toHaveTextContent("Sources (1)");
+  });
+
+  it("keeps Step 1 FormulaCard collapsed until answered, then auto-expands with expandable variable drawer", () => {
+    net.get.mockResolvedValue(saved({ session_id: cashflowLesson.session_id }));
+    const { container } = render(
+      <LessonPlayer lesson={cashflowLesson} title="Cash flow statements" next={null} />,
+    );
+
+    // Step 1 formula has reveal_mode="collapsed_until_answered".
+    const revealBtn = screen.getByTestId("formula-reveal-button");
+    expect(revealBtn).toHaveTextContent(PLAYER.seeFormula);
+    expect(revealBtn.className).toContain("min-h-[44px]");
+    expect(screen.queryByTestId("formula-card")).not.toBeInTheDocument();
+
+    // Answering Step 1 auto-expands the FormulaCard cleanly.
+    fireEvent.click(screen.getByRole("button", { name: right(cashflowLesson.steps[0]).text }));
+    const card = screen.getByTestId("formula-card");
+    expect(card).toHaveTextContent("Cash flow identity");
+    expect(card).toHaveTextContent("Change in Cash = CFO + CFI + CFF");
+    expect(screen.getByTestId("formula-vault-status")).toHaveTextContent(PLAYER.addedToVault);
+    expect(card.textContent?.toLowerCase()).not.toContain("unlock");
+
+    const toggle = screen.getByTestId("formula-details-toggle");
+    expect(toggle.className).toContain("min-h-[44px]");
+    fireEvent.click(toggle);
+    const drawer = screen.getByTestId("formula-details-drawer");
+    expect(drawer).toHaveTextContent("CFO");
+    expect(drawer).toHaveTextContent(cashflowLesson.steps[0].formula!.when_to_use);
+    expect(drawer).toHaveTextContent(cashflowLesson.steps[0].formula!.common_trap);
+    assertNoJargon(container);
+  });
+
+  it("renders Step 2 inline FormulaCard with live sync pill that switches to muted Lesson widget label on Breakdown", async () => {
+    net.get.mockResolvedValue(
+      saved({
+        session_id: incomeLesson.session_id,
+        step: 2,
+        turns: [
+          {
+            turn_id: "cturn.bd2",
+            client_turn_id: "c-bd2",
+            step: 2,
+            kind: "breakdown",
+            question: PLAYER.breakDown,
+            answer: {
+              say: ["Each year carries an equal share."],
+              moves: [],
+              picture: null,
+              next_questions: [],
+              cited_chunk_ids: [],
+              breakdown: SAMPLE_BREAKDOWN,
+            },
+            sources: [],
+            created_at: "2026-12-30T00:00:00Z",
+          },
+        ],
+      }),
+    );
+
+    const { container } = render(
+      <LessonPlayer lesson={incomeLesson} title="Income statements" next={null} />,
+    );
+
+    await waitFor(() => expect(heading(incomeLesson.steps[1].title)).toBeInTheDocument());
+    const livePill = screen.getByTestId("formula-live-sync");
+    expect(livePill).toHaveTextContent("Right now: $3,000");
+    expect(livePill).toHaveAttribute("data-muted", "false");
+
+    // Moving the Lesson Widget slider updates the live sync pill immediately.
+    const slider = screen.getByRole("slider");
+    fireEvent.change(slider, { target: { value: "10" } });
+    expect(screen.getByTestId("formula-live-sync")).toHaveTextContent("Right now: $1,500");
+
+    // Switching to Breakdown keeps the Lesson Widget's figure and switches to muted "Lesson widget: $1,500".
+    fireEvent.click(screen.getByTestId("stage-tab-breakdown"));
+    expect(screen.getByTestId("formula-live-sync")).toHaveTextContent("Lesson widget: $1,500");
+    expect(screen.getByTestId("formula-live-sync")).toHaveAttribute("data-muted", "true");
+    assertNoJargon(container);
+  });
+
+  it("enforces progressive Save visibility across untouched lesson, moved control, 0-control hover, Step 4 lesson, and Step 4 breakdown", async () => {
+    net.post.mockResolvedValue({
+      widget: {
+        saved_widget_id: "sw.s4",
+        learner_id: "me",
+        source_kind: "breakdown_widget",
+        lesson_id: lesson.session_id,
+        step_index: 3,
+        turn_id: "cturn.s3bd",
+        title: SAMPLE_BREAKDOWN.title,
+        view_kind: "bars",
+        widget_spec: SAMPLE_BREAKDOWN,
+        control_positions: { months: 2 },
+        computed_outputs: { takeaway: "Cash collected so far is $2,000.", metrics: [] },
+        note: null,
+        created_at: "2026-12-30T00:00:00Z",
+        updated_at: "2026-12-30T00:00:00Z",
+      },
+      deduped: false,
+    });
+    net.get.mockResolvedValue(
+      saved({
+        turns: [
+          {
+            turn_id: "cturn.s3bd",
+            client_turn_id: "c-s3bd",
+            step: 3,
+            kind: "breakdown",
+            question: PLAYER.breakDown,
+            answer: {
+              say: ["Here is the cash view."],
+              moves: [],
+              picture: null,
+              next_questions: [],
+              cited_chunk_ids: [],
+              breakdown: SAMPLE_BREAKDOWN,
+            },
+            sources: [],
+            created_at: "2026-12-30T00:00:00Z",
+          },
+        ],
+      }),
+    );
+
+    const { container, unmount } = show();
+    await waitFor(() => expect(net.get).toHaveBeenCalled());
+
+    // 1. Untouched Step 1 Lesson Widget hides Save and mobile footer.
+    expect(screen.queryByTestId("save-widget-button")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("visual-stage-footer")).not.toBeInTheDocument();
+
+    // 2. Moving a control reveals Save.
+    fireEvent.click(screen.getByRole("switch"));
+    expect(screen.getByTestId("save-widget-button")).toBeInTheDocument();
+
+    // 3. Navigate to Step 4 (WrapUp): Save is omitted on lesson layer and room has no data-breakdown.
+    fireEvent.click(screen.getByRole("button", { name: PLAYER.next }));
+    fireEvent.click(screen.getByRole("button", { name: PLAYER.next }));
+    fireEvent.click(screen.getByRole("button", { name: PLAYER.next }));
+    expect(heading(PLAYER.wrapTitle)).toBeInTheDocument();
+    const roomEl = container.querySelector(".pl-room")!;
+    expect(roomEl).toHaveAttribute("data-step", "4");
+    expect(roomEl).not.toHaveAttribute("data-breakdown");
+    expect(screen.queryByTestId("save-widget-button")).not.toBeInTheDocument();
+
+    // 4. Thread turn with breakdown renders "Open breakdown" (zero dual live widgets inside thread).
+    const threadRegion = talk();
+    expect(threadRegion.queryAllByRole("figure")).toHaveLength(0);
+    fireEvent.click(threadRegion.getByTestId("open-breakdown-button"));
+
+    // Step 4 breakdown reveals .pl-picture via data-breakdown="true", exposes Save, and saves with step_index: 3.
+    expect(roomEl).toHaveAttribute("data-breakdown", "true");
+    const step4Save = screen.getByTestId("save-widget-button");
+    fireEvent.click(step4Save);
+    await waitFor(() =>
+      expect(net.post).toHaveBeenCalledWith(
+        "/api/saved-widgets",
+        expect.objectContaining({
+          source_kind: "breakdown_widget",
+          lesson_id: lesson.session_id,
+          step_index: 3,
+          turn_id: "cturn.s3bd",
+        }),
+      ),
+    );
+    expect(await screen.findByTestId("save-widget-confirmation")).toBeInTheDocument();
+    assertNoJargon(container);
+    unmount();
+
+    // 5. 0-control lesson widget reveals Save on hover/focus.
+    window.localStorage.clear();
+    const zeroControlScene: Scene = {
+      title: "Static clinic balance",
+      controls: [],
+      values: [],
+      view: {
+        kind: "bars",
+        items: [
+          { label: "Cash", value: "60", tone: "green", note: null },
+          { label: "Debt", value: "40", tone: "amber", note: null },
+        ],
+        fmt: "$",
+        line: null,
+        groups: [],
+      },
+      say: [{ when: null, text: "Cash covers debt cleanly." }],
+      task: null,
+    };
+    const zeroControlLesson: StepLesson = {
+      ...lesson,
+      steps: lesson.steps.map((s, idx) =>
+        idx === 0 ? { ...s, scene: zeroControlScene } : s,
+      ),
+    };
+    net.get.mockResolvedValue(saved());
+    render(<LessonPlayer lesson={zeroControlLesson} title="Financial statements" next={null} />);
+    expect(screen.queryByTestId("save-widget-button")).not.toBeInTheDocument();
+    fireEvent.mouseEnter(screen.getByRole("figure", { name: zeroControlScene.title }));
+    expect(screen.getByTestId("save-widget-button")).toBeInTheDocument();
   });
 });

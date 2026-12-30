@@ -127,7 +127,7 @@ describe("HistoryView", () => {
     );
   });
 
-  it("uses plain words, Liquid Glass cards, points to /progress, and never links to /map", async () => {
+  it("uses plain words, Liquid Glass cards, points to /notebook?tab=review&section=done, and never links to /map", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValueOnce(
@@ -151,7 +151,10 @@ describe("HistoryView", () => {
     const { container } = render(view("learner_a"));
     await screen.findAllByText("Reading a balance sheet");
     expect(screen.getByText(HISTORY.intro)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: HISTORY.now })).toHaveAttribute("href", "/progress");
+    expect(screen.getByRole("link", { name: HISTORY.now })).toHaveAttribute(
+      "href",
+      "/notebook?tab=review&section=done",
+    );
     expect(container.querySelector('a[href="/map"]')).toBeNull();
     expect(container.querySelectorAll(".lg-glass-card").length).toBeGreaterThanOrEqual(3);
     expect(container.textContent).not.toMatch(
@@ -174,7 +177,7 @@ describe("HistoryView", () => {
     assertNoJargon(container);
   });
 
-  it("shows the empty state with a link to /progress when nothing was opened", async () => {
+  it("shows the empty state with a link to /notebook?tab=review&section=done when nothing was opened", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValueOnce(
@@ -188,7 +191,10 @@ describe("HistoryView", () => {
 
     const { container } = render(view("learner_a"));
     expect(await screen.findByText(HISTORY.empty)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: HISTORY.now })).toHaveAttribute("href", "/progress");
+    expect(screen.getByRole("link", { name: HISTORY.now })).toHaveAttribute(
+      "href",
+      "/notebook?tab=review&section=done",
+    );
     expect(screen.queryByRole("region")).toBeNull();
     assertNoJargon(container);
   });

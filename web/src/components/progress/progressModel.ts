@@ -1,4 +1,4 @@
-// Pure shaping for /progress: course progress bars, learned abilities preview,
+// Pure shaping for Notebook's Worth Another Look tab: learned abilities preview,
 // ideas worth a quick refresh, and practice lab decision briefs.
 // Only plain fields leave this module; raw timestamps, confidence scores, and
 // internal identifiers never surface in learner-facing strings.
@@ -416,8 +416,8 @@ const EMPTY_PROGRESS: Progress = {
 
 /**
  * Combines `/api/curriculum` (or `useProgress()`'s `Progress`), `/api/mastery`,
- * `/api/labs/briefs`, and the lesson step `outline` into the complete view model
- * for `ProgressDashboard` and the four Liquid Glass progress cards.
+ * `/api/labs/briefs`, and the lesson step `outline` into a shaped view model
+ * for Notebook review and learned-ability sections.
  */
 export function buildProgressDashboardModel(
   input: ProgressDashboardInput,

@@ -1,4 +1,4 @@
-// Learner-visible copy for /progress. Every string must pass assertNoJargon (see bannedJargon.json).
+// Learner-visible copy for Notebook review & abilities. Every string must pass assertNoJargon (see bannedJargon.json).
 
 /** Each choice in a practice, as the end of a sentence about the company. */
 const CALLS: Readonly<Record<string, string>> = {

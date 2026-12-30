@@ -12,7 +12,7 @@ export const NAV = {
   lessons: "Lessons",
   curriculum: "Curriculum",
   howItWorks: "How it works",
-  progress: "Progress",
+  notebook: "Notebook",
   value: "Value a business",
   signIn: "Sign in",
   continueLearning: "Continue learning",

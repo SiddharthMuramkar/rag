@@ -3,7 +3,7 @@
 // "What you know": learned abilities grouped by course (newest first), each linking
 // back to the exact lesson step (`?step=1..3`), with "Show more" folding after 4 lessons
 // and an empty-state preview of the first lesson's three lines.
-// Rendered inside a `.lg-glass-card` panel by ProgressDashboard.
+// Rendered inside Notebook's Worth Another Look tab disclosure.
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -29,6 +29,8 @@ export interface WhatYouKnowProps {
   lessonTitles?: ReadonlyMap<string, string>;
   /** Number of lessons shown per course before folding (default 4). */
   initialVisibleLessons?: number;
+  /** Suppress the section <h2> when embedded inside a <details> disclosure with its own <summary>. */
+  hideHeading?: boolean;
   className?: string;
 }
 
@@ -79,9 +81,6 @@ function LearnedCourseCard({
           <span aria-hidden="true">·</span>
           <span data-course-content="">{group.course.title}</span>
         </h3>
-        <span className="text-[13px] tabular-nums text-[var(--ink-2)]">
-          {PROGRESS.lessonsDone(group.lessons.length)}
-        </span>
       </div>
 
       <div className="lg-glass-divider divide-y divide-[var(--glass-divider-color)] border-t px-4">
@@ -128,7 +127,7 @@ function LearnedCourseCard({
         <div className="lg-glass-divider border-t px-4 py-2.5">
           <button
             type="button"
-            className="lg-btn-glass h-9 px-4 text-[14px] font-medium text-[var(--ink)]"
+            className="lg-btn-glass inline-flex min-h-[44px] items-center px-4 text-[14px] font-medium text-[var(--ink)]"
             onClick={() => setExpanded(true)}
           >
             {PROGRESS.more(remaining)}
@@ -202,6 +201,7 @@ export function WhatYouKnow({
   firstLesson,
   lessonTitles = LESSON_TITLE_MAP,
   initialVisibleLessons = DEFAULT_SHOWN_LESSONS,
+  hideHeading = false,
   className,
 }: WhatYouKnowProps) {
   const hasPreview = Boolean(firstLesson && firstLesson.goals.length > 0);
@@ -216,17 +216,20 @@ export function WhatYouKnow({
 
   return (
     <section
-      aria-labelledby="progress-know"
+      aria-labelledby={hideHeading ? undefined : "progress-know"}
+      aria-label={hideHeading ? PROGRESS_COPY.whatYouKnow : undefined}
       data-testid="progress-know"
       className={cn("space-y-3", className)}
     >
       <div className="space-y-1">
-        <h2
-          id="progress-know"
-          className="font-display text-[17px] font-semibold text-[var(--ink)]"
-        >
-          {PROGRESS_COPY.whatYouKnow}
-        </h2>
+        {!hideHeading ? (
+          <h2
+            id="progress-know"
+            className="font-display text-[17px] font-semibold text-[var(--ink)]"
+          >
+            {PROGRESS_COPY.whatYouKnow}
+          </h2>
+        ) : null}
         <p className="text-[14px] text-[var(--ink-2)]">{introText}</p>
       </div>
 

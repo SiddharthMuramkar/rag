@@ -41,6 +41,7 @@ export function TutorMessage({
   onAsk,
   onOpenSources,
   onLook,
+  onOpenBreakdown,
   stepMeta = null,
   concepts,
   onOpenConcept,
@@ -75,6 +76,7 @@ export function TutorMessage({
         onAsk={onAsk}
         onOpenSources={onOpenSources}
         onLook={onLook}
+        onOpenBreakdown={onOpenBreakdown}
       />
 
       {uniqueConcepts.length > 0 && onOpenConcept ? (

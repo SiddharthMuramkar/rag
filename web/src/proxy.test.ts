@@ -48,6 +48,7 @@ describe("Next.js 16 AuthKit proxy", () => {
     expect(config.matcher).toContain("/learn/:path*");
     expect(config.matcher).toContain("/test/:path*");
     expect(config.matcher).toContain("/value/:path*");
+    expect(config.matcher).toContain("/notebook/:path*");
     expect(config.matcher).toContain("/progress/:path*");
     expect(config.matcher).toContain("/history/:path*");
     expect(config.matcher).toContain("/dev/:path*");
@@ -318,14 +319,26 @@ describe("learner routing", () => {
     expect(offline.headers.get("location")).toBe("http://localhost:3000/login?returnTo=%2Fvalue");
   });
 
-  it("protects /progress and /progress/* like other learner pages", async () => {
+  it("protects /notebook, /notebook/*, /progress, and /progress/* like other learner pages", async () => {
     configureWorkosEnv();
     authkitMock.mockResolvedValue({ session: { user: null }, headers: new Headers() });
+    const notebookRes = await proxy(new NextRequest("http://localhost:3000/notebook?tab=review"));
+    expect(notebookRes.headers.get("location")).toBe(
+      "http://localhost:3000/login?returnTo=%2Fnotebook%3Ftab%3Dreview",
+    );
+    const notebookSub = await proxy(new NextRequest("http://localhost:3000/notebook/extra"));
+    expect(notebookSub.headers.get("location")).toBe(
+      "http://localhost:3000/login?returnTo=%2Fnotebook%2Fextra",
+    );
     const res = await proxy(new NextRequest("http://localhost:3000/progress"));
     expect(res.headers.get("location")).toBe("http://localhost:3000/login?returnTo=%2Fprogress");
     const sub = await proxy(new NextRequest("http://localhost:3000/progress/track"));
     expect(sub.headers.get("location")).toBe("http://localhost:3000/login?returnTo=%2Fprogress%2Ftrack");
     vi.stubEnv("WORKOS_CLIENT_ID", "");
+    const unconfiguredNotebook = await proxy(new NextRequest("http://localhost:3000/notebook"));
+    expect(unconfiguredNotebook.headers.get("location")).toBe(
+      "http://localhost:3000/login?error=auth_unconfigured",
+    );
     const unconfigured = await proxy(new NextRequest("http://localhost:3000/progress"));
     expect(unconfigured.headers.get("location")).toBe("http://localhost:3000/login?error=auth_unconfigured");
   });

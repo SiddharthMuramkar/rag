@@ -81,6 +81,7 @@ export const PRIVACY: LegalText = {
         ["Your progress, so pages open quickly", "Saved as diversified:progress"],
         ["Where you were in a lesson or a practice, and a question the tutor hasn't answered yet", "Saved as diversified:lesson and diversified:practice"],
         ["What you're typing to the tutor, until you close the tab", "Saved as diversified:typing"],
+        ["An unsaved note on a saved widget, until you close the tab", "Saved as diversified:saved-widget-draft"],
         ["Answers in a test you haven't finished", "Saved as diversified:test"],
         ["What you typed into Value a business yourself", "Saved as diversified:guided-valuation and diversified:fcff-valuator"],
       ],

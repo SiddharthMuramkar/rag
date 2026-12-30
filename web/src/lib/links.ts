@@ -1,12 +1,35 @@
 // The address of every page, and the title a link to a lesson shows. Nothing here knows which lessons there are, so
 // a page can link to another without carrying the whole course list, and the short test can use it too.
 
+export type NotebookTabId = "widgets" | "formulas" | "review";
+
 export const LESSONS_HREF = "/learn";
 export const CURRICULUM_HREF = "/curriculum";
-export const PROGRESS_HREF = "/progress";
+export const NOTEBOOK_HREF = "/notebook";
+export const NOTEBOOK_REVIEW_HREF = "/notebook?tab=review";
+export const NOTEBOOK_DONE_HREF = "/notebook?tab=review&section=done";
 export const HISTORY_HREF = "/history";
 export const VALUE_HREF = "/value";
 export const WORKBOOK_HREF = "/value/full";
+
+export function notebookHref(options?: {
+  tab?: NotebookTabId;
+  open?: string;
+  section?: "done";
+}): string {
+  const params = new URLSearchParams();
+  if (options?.tab && options.tab !== "widgets") {
+    params.set("tab", options.tab);
+  }
+  if (options?.open) {
+    params.set("open", options.open);
+  }
+  if (options?.section) {
+    params.set("section", options.section);
+  }
+  const query = params.toString();
+  return query ? `${NOTEBOOK_HREF}?${query}` : NOTEBOOK_HREF;
+}
 
 export const lessonSlug = (sessionId: string): string => sessionId.replace(/^session\./, "");
 export const lessonHref = (sessionId: string): string => `/learn/${encodeURIComponent(sessionId)}`;

@@ -12,7 +12,7 @@ import type { PictureRef, StepAnswer } from "@/generated/classroom";
 import type { StepLesson } from "@/generated/lesson-steps";
 import { bffPut } from "@/lib/bff";
 import { classroomPath } from "@/lib/finishLesson";
-import { lessonHref, practiceHref, testHref } from "@/lib/links";
+import { lessonHref, notebookHref, practiceHref, testHref } from "@/lib/links";
 import { useOffline } from "@/lib/useOffline";
 import { Question } from "./Question";
 import type { Classroom } from "./useClassroom";
@@ -76,6 +76,7 @@ export function WrapUp({ lesson, room, next, practice, onSay }: WrapUpProps) {
   // Every lesson ends with a test. Only the server can say this one doesn't.
   const hasTest = room.view?.has_test ?? true;
   const heading = hasTest ? WRAP_UP.readyTitle : WRAP_UP.finished;
+  const earnedFormulaCount = lesson.steps.filter((s) => s.formula != null).length;
   useEffect(() => { router.prefetch(testHref("next")); }, [router]); // every test shares one empty page, so it can be ready before the tap
   return (
     <>
@@ -145,6 +146,23 @@ export function WrapUp({ lesson, room, next, practice, onSay }: WrapUpProps) {
             </p>
           ) : null}
         </div>
+
+        {earnedFormulaCount > 0 ? (
+          <div
+            data-testid="wrap-up-formulas"
+            className="lg-glass-divider flex flex-wrap items-center justify-between gap-2 border-t pt-3.5 text-[14px] leading-[1.5] text-[var(--ink-2)]"
+          >
+            <p>{PLAYER.wrapFormulasNote(earnedFormulaCount)}</p>
+            <Link
+              href={notebookHref({ tab: "formulas" })}
+              data-testid="wrap-up-formulas-link"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 font-medium text-[var(--blue-deep)] underline-offset-[3px] hover:underline"
+            >
+              <span>{PLAYER.viewFormulasInNotebook}</span>
+              <ArrowRightIcon />
+            </Link>
+          </div>
+        ) : null}
       </section>
 
       {practice ? (

@@ -8,11 +8,17 @@
 
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { ResizableSplitPane, type PaneMaximize } from "@/components/lesson/ResizableSplitPane";
-import { VisualPane } from "@/components/lesson/VisualPane";
+import { VisualPane, type VisualPaneProps } from "@/components/lesson/VisualPane";
+import type { StageLayer } from "@/components/lesson/VisualStageBar";
 import type { SourcesSheetProps } from "@/components/studio/SourcesSheet";
 import { PLAYER } from "@/copy/player";
 import type { SourceEntry } from "@/lib/citations";
 import type { RoomPage } from "./useRoomPage";
+
+export type RoomVisualStage = Omit<
+  VisualPaneProps,
+  "children" | "sources" | "sourcesOpen" | "onOpenSources" | "maximized" | "onToggleMaximize" | "className"
+>;
 
 export interface RoomProps {
   /** Which page this is, for the styles. */
@@ -34,6 +40,10 @@ export interface RoomProps {
   actions?: ReactNode;
   /** Optional cited lecture/course sources shown in VisualPane's top bar when non-empty. */
   sources?: readonly SourceEntry[] | null;
+  /** Active stage layer ("lesson" or "breakdown"); emits data-breakdown="true" on .pl-room for Step 4 mobile reveal. */
+  stageLayer?: StageLayer;
+  /** Optional VisualPane stage configuration (breakdown switcher, error boundary, progressive Save). */
+  visualStage?: RoomVisualStage;
 }
 
 export function Room({
@@ -60,6 +70,8 @@ export function Room({
   children,
   actions,
   sources,
+  stageLayer = "lesson",
+  visualStage,
 }: RoomProps) {
   const [maximize, setMaximize] = useState<PaneMaximize>("split");
   const [LoadedSourcesSheet, setLoadedSourcesSheet] =
@@ -105,6 +117,7 @@ export function Room({
     <div
       className="pl pl-room flex min-h-dvh flex-col bg-[var(--paper)]! min-[900px]:h-dvh min-[900px]:overflow-hidden"
       data-step={name}
+      data-breakdown={stageLayer === "breakdown" ? "true" : undefined}
     >
       {header}
       <main
@@ -141,6 +154,8 @@ export function Room({
           }
           left={
             <VisualPane
+              stageLayer={stageLayer}
+              {...visualStage}
               sources={sources}
               sourcesOpen={sourcesOpen}
               onOpenSources={() => openSources()}

@@ -167,4 +167,21 @@ describe("the end of a lesson a practice follows", () => {
     expect(screen.queryByTestId("practice-offer")).not.toBeInTheDocument();
     expect(container.querySelector('[href^="/learn/lab/"]')).toBeNull();
   });
+
+  it("renders a calm Formula Vault link to /notebook?tab=formulas when the lesson has formulas and omits it otherwise", () => {
+    const { container, unmount } = show();
+    const formulaLink = screen.getByTestId("wrap-up-formulas-link");
+    expect(formulaLink).toHaveAttribute("href", "/notebook?tab=formulas");
+    expect(formulaLink).toHaveTextContent(PLAYER.viewFormulasInNotebook);
+    expect(container.querySelector('a[href^="/progress"]')).toBeNull();
+    assertNoJargon(container);
+    unmount();
+
+    const noFormulaLesson: StepLesson = {
+      ...lesson,
+      steps: lesson.steps.map((s) => ({ ...s, formula: null })),
+    };
+    show({ lessonOverride: noFormulaLesson });
+    expect(screen.queryByTestId("wrap-up-formulas")).not.toBeInTheDocument();
+  });
 });

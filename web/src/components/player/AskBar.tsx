@@ -21,6 +21,8 @@ export interface AskBarProps {
   ready: boolean;
   /** Null when there's nowhere to go on to. It gets this row, to see what is still below it. */
   onNext: ((actions: Element) => void) | null;
+  /** True on lesson steps (omitted on Real-World Labs). Renders the "Break this down" pill. */
+  allowBreakdown?: boolean;
 }
 
 function ArrowUpIcon() {
@@ -61,7 +63,7 @@ function ArrowRightIcon() {
   );
 }
 
-export function AskBar({ room, step, ready, onNext }: AskBarProps) {
+export function AskBar({ room, step, ready, onNext, allowBreakdown = false }: AskBarProps) {
   const [text, setText] = useDraft();
   const row = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -93,22 +95,38 @@ export function AskBar({ room, step, ready, onNext }: AskBarProps) {
     send(e);
   };
 
-  const quick = (kind: "simpler" | "example", long: string, short: string) => (
+  const quick = (
+    kind: "simpler" | "example" | "breakdown",
+    long: string,
+    short: string,
+    displayClass = "inline-flex",
+    testId?: string,
+  ) => (
     <button
       type="button"
+      data-testid={testId}
       aria-disabled={busy}
       aria-label={long}
       onClick={() => {
         if (!busy) room.ask(kind);
       }}
-      className="lg-btn-ghost relative inline-flex min-h-[30px] max-w-full shrink-0 items-center justify-center rounded-full px-2.5 text-[13px] font-medium whitespace-nowrap text-[var(--muted)] aria-[disabled=false]:hover:text-[var(--ink)] after:absolute after:-inset-y-[9px] after:inset-x-0 after:content-[''] motion-reduce:transition-none"
+      className={[
+        "lg-btn-ghost relative min-h-[30px] max-w-full shrink-0 items-center justify-center rounded-full px-2.5 text-[13px] font-medium whitespace-nowrap text-[var(--muted)] aria-[disabled=false]:hover:text-[var(--ink)] max-[340px]:px-2 max-[340px]:text-[12px] after:absolute after:-inset-y-[9px] after:inset-x-0 after:content-[''] motion-reduce:transition-none",
+        displayClass,
+      ].join(" ")}
     >
-      <span className="hidden sm:inline" aria-hidden="true">
-        {long}
-      </span>
-      <span className="sm:hidden" aria-hidden="true">
-        {short}
-      </span>
+      {long === short ? (
+        <span>{long}</span>
+      ) : (
+        <>
+          <span className="hidden sm:inline" aria-hidden="true">
+            {long}
+          </span>
+          <span className="sm:hidden" aria-hidden="true">
+            {short}
+          </span>
+        </>
+      )}
     </button>
   );
 
@@ -119,9 +137,12 @@ export function AskBar({ room, step, ready, onNext }: AskBarProps) {
       className="pl-bar grid grid-cols-1 gap-2"
     >
       {onNext ? (
-        <div className="pl-row relative z-[1] flex flex-wrap items-center justify-end gap-x-1.5 gap-y-4 px-0.5">
+        <div className="pl-row relative z-[1] flex flex-wrap items-center justify-end gap-x-1.5 gap-y-4 px-0.5 max-[340px]:gap-x-1">
           {quick("simpler", PLAYER.simpler, PLAYER.simplerShort)}
-          {quick("example", PLAYER.example, PLAYER.exampleShort)}
+          {allowBreakdown
+            ? quick("breakdown", PLAYER.breakDown, PLAYER.breakDown, "inline-flex", "breakdown-action-button")
+            : null}
+          {quick("example", PLAYER.example, PLAYER.exampleShort, "hidden sm:inline-flex")}
           <button
             type="button"
             data-testid="continue-button"
@@ -129,7 +150,7 @@ export function AskBar({ room, step, ready, onNext }: AskBarProps) {
             onClick={() => onNext(row.current!)}
             className={[
               ready ? "lg-btn-primary" : "lg-btn-glass text-[var(--blue-deep)]",
-              "relative inline-flex min-h-[30px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold whitespace-nowrap after:absolute after:-inset-y-[9px] after:inset-x-0 after:content-[''] motion-reduce:transition-none",
+              "relative inline-flex min-h-[30px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold whitespace-nowrap max-[340px]:px-2.5 max-[340px]:text-[12px] after:absolute after:-inset-y-[9px] after:inset-x-0 after:content-[''] motion-reduce:transition-none",
             ].join(" ")}
           >
             <span>{PLAYER.next}</span>

@@ -1,8 +1,7 @@
-// Liquid Glass timeline of saved practice lab decisions on /progress.
+// Liquid Glass timeline of saved practice lab decisions in Notebook.
 // Shows a calm empty state before the first lab call; renders saved Decision Briefs
 // using plain company names, LAB_TITLES, labHref, PROGRESS.decision, and falsifier notes
 // without raw timestamps, raw identifiers, or gamification.
-// Rendered inside a `.lg-glass-card` panel by ProgressDashboard.
 
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -26,6 +25,8 @@ export interface DecisionBriefTimelineProps {
   briefs?: readonly DecisionBrief[];
   /** Optional highlighted company ticker shown in the top-right glass pill. */
   anchorTicker?: string | null;
+  /** Suppress the section <h2> when rendered inside a <details> disclosure with its own <summary>. */
+  hideHeading?: boolean;
   className?: string;
 }
 
@@ -44,6 +45,7 @@ export function DecisionBriefTimeline({
   rows,
   briefs,
   anchorTicker,
+  hideHeading = false,
   className,
 }: DecisionBriefTimelineProps) {
   const items: readonly DecisionBriefRow[] = rows
@@ -53,17 +55,20 @@ export function DecisionBriefTimeline({
 
   return (
     <section
-      aria-labelledby="progress-briefs-heading"
+      aria-labelledby={hideHeading ? undefined : "progress-briefs-heading"}
+      aria-label={hideHeading ? PROGRESS_COPY.briefsHeading : undefined}
       data-testid="progress-decision-briefs"
       className={cn("space-y-3", className)}
     >
       <div className="space-y-1">
-        <h2
-          id="progress-briefs-heading"
-          className="font-display text-[17px] font-semibold text-[var(--ink)]"
-        >
-          {PROGRESS_COPY.briefsHeading}
-        </h2>
+        {!hideHeading ? (
+          <h2
+            id="progress-briefs-heading"
+            className="font-display text-[17px] font-semibold text-[var(--ink)]"
+          >
+            {PROGRESS_COPY.briefsHeading}
+          </h2>
+        ) : null}
         <p className="text-[14px] text-[var(--ink-2)]">
           {items.length > 0 ? PROGRESS_COPY.briefsIntro : PROGRESS_COPY.briefsEmpty}
           {resolvedAnchor ? (

@@ -50,7 +50,13 @@ export interface AskingPage {
 
 const SLOW_MS = 6000;
 const newId = (): string => globalThis.crypto?.randomUUID?.() ?? `t-${Date.now()}-${Math.round(performance.now())}`;
-const inWords = ({ kind, message }: Pick<Asked, "kind" | "message">): string => message || (kind === "simpler" ? PLAYER.simpler : PLAYER.example);
+const inWords = ({ kind, message }: Pick<Asked, "kind" | "message">): string =>
+  message ||
+  (kind === "simpler"
+    ? PLAYER.simpler
+    : kind === "breakdown"
+      ? PLAYER.breakDown
+      : PLAYER.example);
 
 export const isAbort = (e: unknown): boolean => e instanceof Error && e.name === "AbortError";
 
@@ -96,6 +102,7 @@ export function useAsking(page: AskingPage) {
     const update = (part: Partial<Asking>) => setAsking((a) => (a?.id === id ? { ...a, ...part } : a));
     const slow = setTimeout(() => update({ status: PLAYER.slow }), SLOW_MS);
     let settled = false;
+    let sawWords = false;
     const settle = () => {
       settled = true;
       clearTimeout(slow);
@@ -108,10 +115,22 @@ export function useAsking(page: AskingPage) {
       setTrouble({ id, step, question, message: (tooMany ? e.message : away ?? e?.message) ?? PLAYER.trouble, simpler: away ? simpler : (e?.simpler ?? simpler), again: tooMany ? undefined : asked });
     };
     const onEvent = (event: string, data: unknown) => {
-      if (event === "status") update({ status: (data as ClassroomFrames["status"]).message });
-      else if (event === "delta") {
-        clearTimeout(slow);
-        update({ say: (data as ClassroomFrames["delta"]).say });
+      if (event === "status") {
+        update({ status: (data as ClassroomFrames["status"]).message });
+      } else if (event === "delta") {
+        const say = (data as ClassroomFrames["delta"]).say;
+        if (say.length > 0) {
+          clearTimeout(slow);
+          if (!sawWords) {
+            sawWords = true;
+            update({ say, status: "" });
+          } else {
+            update({ say });
+          }
+        } else {
+          sawWords = false;
+          update({ say: [] });
+        }
       } else if (event === "error") fail(data as ClassroomFrames["error"]);
       else if (event === "final") {
         const { turn } = data as ClassroomFrames["final"];

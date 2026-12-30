@@ -10,7 +10,7 @@ import {
   HISTORY_HREF,
   HOW_IT_WORKS_HREF,
   JOURNEY_HREF,
-  PROGRESS_HREF,
+  NOTEBOOK_HREF,
 } from "@/lib/curriculum/courseCatalog";
 import { assertNoJargon } from "@/test/assertNoJargon";
 import { SiteHeader, type SiteHeaderProps } from "./SiteHeader";
@@ -133,6 +133,7 @@ describe("SiteHeader desktop navigation", () => {
     expect(curriculumLink).toHaveClass("lg-glass-segment-active");
     expect(howItWorksLink).toHaveAttribute("href", HOW_IT_WORKS_HREF);
     expect(howItWorksLink).not.toHaveAttribute("aria-current");
+    expect(within(primaryNav).queryByRole("link", { name: "Notebook" })).toBeNull();
     expect(within(primaryNav).queryByRole("link", { name: "Progress" })).toBeNull();
     expect(within(primaryNav).queryByRole("link", { name: "History" })).toBeNull();
     expect(screen.queryByRole("link", { name: /map/i })).toBeNull();
@@ -202,15 +203,15 @@ describe("SiteHeader desktop navigation", () => {
     expect(screen.getByRole("button", { name: "Dark mode" })).toBeInTheDocument();
   });
 
-  it("shows Progress nav link and compact account popover (without standalone theme button) when signed in", () => {
-    mockPathname = "/progress";
+  it("shows Notebook nav link and compact account popover (without standalone theme button) when signed in", () => {
+    mockPathname = "/notebook";
     const { container } = renderHeader(SIGNED_IN);
     assertNoJargon(container);
 
     const primaryNav = screen.getByRole("navigation", { name: "Primary" });
-    const progressLink = within(primaryNav).getByRole("link", { name: "Progress" });
-    expect(progressLink).toHaveAttribute("href", PROGRESS_HREF);
-    expect(progressLink).toHaveAttribute("aria-current", "page");
+    const notebookLink = within(primaryNav).getByRole("link", { name: "Notebook" });
+    expect(notebookLink).toHaveAttribute("href", NOTEBOOK_HREF);
+    expect(notebookLink).toHaveAttribute("aria-current", "page");
 
     expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Dark mode" })).toBeNull();
@@ -225,9 +226,9 @@ describe("SiteHeader desktop navigation", () => {
       "href",
       JOURNEY_HREF,
     );
-    expect(within(menu).getByRole("menuitem", { name: "Progress" })).toHaveAttribute(
+    expect(within(menu).getByRole("menuitem", { name: "Notebook" })).toHaveAttribute(
       "href",
-      PROGRESS_HREF,
+      NOTEBOOK_HREF,
     );
     expect(within(menu).getByRole("menuitem", { name: "History" })).toHaveAttribute(
       "href",
@@ -326,9 +327,9 @@ describe("SiteHeader mobile navigation sheet", () => {
     const dialog = screen.getByRole("dialog", { name: "Mobile navigation" });
     const mobileNav = within(dialog).getByRole("navigation", { name: "Mobile sections" });
 
-    expect(within(mobileNav).getByRole("link", { name: "Progress" })).toHaveAttribute(
+    expect(within(mobileNav).getByRole("link", { name: "Notebook" })).toHaveAttribute(
       "href",
-      PROGRESS_HREF,
+      NOTEBOOK_HREF,
     );
     expect(within(mobileNav).queryByRole("link", { name: "History" })).toBeNull();
     expect(within(dialog).getByText("Alex Learner")).toBeInTheDocument();

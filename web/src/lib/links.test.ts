@@ -1,6 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { COURSE_CATALOG } from "./curriculum/courseCatalog";
-import { FIRST_LESSON_HREF, FIRST_LESSON_ID, lessonHref, lessonSlug, plainTitle, practiceHref, signInHref, START_HREF, stepHref, testHref } from "./links";
+import {
+  FIRST_LESSON_HREF,
+  FIRST_LESSON_ID,
+  lessonHref,
+  lessonSlug,
+  NOTEBOOK_DONE_HREF,
+  NOTEBOOK_HREF,
+  NOTEBOOK_REVIEW_HREF,
+  notebookHref,
+  plainTitle,
+  practiceHref,
+  signInHref,
+  START_HREF,
+  stepHref,
+  testHref,
+} from "./links";
 
 describe("links", () => {
   it("lead to a lesson, a step of it, a short test and a practice", () => {
@@ -21,6 +36,20 @@ describe("links", () => {
   it("start a visitor at the first lesson of the course", () => {
     expect(FIRST_LESSON_ID).toBe(COURSE_CATALOG[0].lessons[0].id);
     expect(new URL(START_HREF, "http://x").searchParams.get("returnTo")).toBe(FIRST_LESSON_HREF);
+  });
+
+  it("builds Notebook tab, open widget, and done-section links cleanly", () => {
+    expect(NOTEBOOK_HREF).toBe("/notebook");
+    expect(NOTEBOOK_REVIEW_HREF).toBe("/notebook?tab=review");
+    expect(NOTEBOOK_DONE_HREF).toBe("/notebook?tab=review&section=done");
+    expect(notebookHref()).toBe("/notebook");
+    expect(notebookHref({ tab: "widgets" })).toBe("/notebook");
+    expect(notebookHref({ tab: "widgets", open: "sw.abc" })).toBe("/notebook?open=sw.abc");
+    expect(notebookHref({ tab: "formulas" })).toBe("/notebook?tab=formulas");
+    expect(notebookHref({ tab: "review" })).toBe("/notebook?tab=review");
+    expect(notebookHref({ tab: "review", section: "done" })).toBe(
+      "/notebook?tab=review&section=done",
+    );
   });
 
   it("show a lesson's title without the lecture's own numbering", () => {

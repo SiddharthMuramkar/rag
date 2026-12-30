@@ -110,7 +110,7 @@
       padding-bottom: 48px;
     }
 
-    .pl-look {
+    .pl-look:not([data-action="breakdown"]) {
       display: none;
     }
 
@@ -130,7 +130,7 @@
       margin: 18px auto 20px;
     }
 
-    .pl-room[data-step="4"] .pl-picture {
+    .pl-room[data-step="4"]:not([data-breakdown="true"]) .pl-picture {
       /* Important: this sheet sits in a lower cascade layer than the Tailwind flex on the pane. */
       display: none !important;
     }
@@ -249,6 +249,11 @@
     border-top: 1.5px solid CanvasText;
     box-shadow: none;
   }
+
+  .vp-fresh-dot {
+    background: Highlight;
+    border: 1px solid Highlight;
+  }
 }
 
 /* Desktop lesson stage. The left VisualPane is the one glass card (top-aligned with the right pane, natural height); the
@@ -276,6 +281,16 @@
   /* Room for the floating Expand control in the card corner. */
   .pl-room [data-testid="visual-pane"] .scene-head {
     padding: 4px 40px 0 4px;
+  }
+
+  /* Room for floating [ Save ] + [ Expand ] when no header bar is rendered. */
+  .pl-room [data-testid="visual-pane"][data-floating-save="true"] .scene-head {
+    padding: 4px 128px 0 4px;
+  }
+
+  /* When a top stage bar is shown, Expand and Save sit in the bar instead of floating over the title. */
+  .pl-room [data-testid="visual-pane"][data-has-bar="true"] .scene-head {
+    padding: 4px 4px 0 4px;
   }
 
   .pl-room [data-testid="visual-pane"] .scene-say {
