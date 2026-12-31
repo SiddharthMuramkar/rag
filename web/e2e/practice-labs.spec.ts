@@ -68,7 +68,15 @@ test("the first practice, on a phone: choose, look, decide, say why, and on to t
   await choice(page, call.text).click();
   await expect(page.getByText(call.reply.slice(0, 40)).first()).toBeVisible();
   const [idea] = practice.decision.ideas;
+  const savedIdea = page.waitForResponse(
+    (res) =>
+      res.url().includes("/decision") &&
+      res.request().method() === "PUT" &&
+      res.ok() &&
+      (res.request().postData() ?? "").includes(idea.text),
+  );
   await choice(page, idea.text).click();
+  await savedIdea;
   await expect(page.getByText(practice.can_do)).toBeVisible();
   await expectNoJargon(page, "deciding");
   await assertNoHorizontalOverflow(page, "deciding");
@@ -108,11 +116,20 @@ test("the second practice asks two things, and the next course is open without i
   await choice(page, own.calls[2].text).click();
 
   // Their own words get an answer. With no tutor to ask, that's the one written in advance.
-  await page.getByRole("textbox", { name: LABS.ownWordsLabel }).fill("If fuel got much cheaper for good.");
+  const ownNote = "If fuel got much cheaper for good.";
+  const savedNote = page.waitForResponse(
+    (res) =>
+      res.url().includes("/decision") &&
+      res.request().method() === "PUT" &&
+      res.ok() &&
+      (res.request().postData() ?? "").includes(ownNote),
+  );
+  await page.getByRole("textbox", { name: LABS.ownWordsLabel }).fill(ownNote);
   await page.getByRole("button", { name: LABS.send }).click();
   await expect(page.locator(".own-words .pl-tutor").first()).not.toBeEmpty();
+  await savedNote;
   await page.goto("/notebook?tab=review");
-  await expect(page.getByTestId("decision-brief-card")).toContainText("If fuel got much cheaper for good.");
+  await expect(page.getByTestId("decision-brief-card")).toContainText(ownNote);
 });
 
 test("a practice that isn't open yet says which lesson comes first, and can be opened anyway", async ({ signedInPage: page, signedInDiagnostics }) => {
