@@ -9,9 +9,11 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 
 from core.domain.ids import SessionId
 from core.domain.retrieval import SourceRef
-from core.domain.steps import StepClip, StepNumber
+from core.domain.scene_breakdown import BreakdownTutorOutput as BreakdownTutorOutput
+from core.domain.scene_cards import Scene
+from core.domain.steps import StepNumber
 
-AskKind = Literal["ask", "simpler", "example", "deeper"]
+AskKind = Literal["ask", "simpler", "example", "deeper", "breakdown"]
 StepKey = Literal["1", "2", "3"]
 ChoiceIndex = Annotated[int, Field(ge=0, le=3, strict=True)]
 ControlName = Annotated[str, StringConstraints(max_length=40)]
@@ -42,8 +44,8 @@ class PictureMove(_Model):
     value: str = Field(description='The new setting as text: a number like "20", "on" or "off", or an option name.')
 
 
-class TutorAnswer(_Model):
-    """One reply from the tutor. `moves` comes first, so a claim about the picture can be checked while it is written."""
+class RoutineTutorOutput(_Model):
+    """Five routine reply fields emitted by `classroom_tutor` (keeps strict schema minimal and fast)."""
 
     moves: list[PictureMove] = Field(
         default_factory=list, description="Settings to change in the learner's own picture. Usually empty."
@@ -60,6 +62,14 @@ class TutorAnswer(_Model):
     )
 
 
+class TutorAnswer(RoutineTutorOutput):
+    """One reply from the tutor. `moves` comes first, so a claim about the picture can be checked while it is written."""
+
+    breakdown: Scene | None = Field(
+        default=None, description="Optional compiled interactive breakdown widget for this reply, or null."
+    )
+
+
 class ClassroomTurn(_Model):
     """One question and its reply, as saved in the lesson's conversation."""
 
@@ -70,7 +80,6 @@ class ClassroomTurn(_Model):
     question: str
     answer: TutorAnswer
     sources: list[SourceRef] = Field(default_factory=list)
-    clip: StepClip | None = Field(default=None, description="Where in the lecture the professor says this himself.")
     created_at: datetime
 
 
@@ -127,6 +136,8 @@ class AskRequest(_Model):
     kind: AskKind = "ask"
     message: str = Field(default="", max_length=2000)
     positions: Positions = Field(default_factory=dict)
+    active_breakdown_turn_id: str | None = Field(default=None, max_length=80)
+    breakdown_positions: Positions = Field(default_factory=dict)
     client_turn_id: str = Field(pattern=r"^[A-Za-z0-9._:-]{1,80}$")
 
     @field_validator("message")

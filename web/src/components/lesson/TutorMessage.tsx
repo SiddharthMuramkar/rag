@@ -4,7 +4,6 @@
 // Liquid Glass learner bubble, frosted tutor card, and optional concept pills.
 
 import type { ClassroomTurn } from "@/generated/classroom";
-import type { StepClip } from "@/generated/lesson-steps";
 import { stepOf } from "@/copy/glass/strings";
 import {
   LearnerBubble,
@@ -22,7 +21,6 @@ export interface StepHeaderMeta {
 
 export interface TutorMessageProps extends ThreadTurnProps {
   turn: ClassroomTurn;
-  own?: StepClip | null;
   /** Optional editorial header shown on the first turn of each lesson step. */
   stepMeta?: StepHeaderMeta | null;
   /** Optional concept ids shown as clickable Liquid Glass pills below the reply. */
@@ -40,10 +38,10 @@ export { LearnerBubble };
 export function TutorMessage({
   turn,
   last = false,
-  own,
   onAsk,
-  onClip,
+  onOpenSources,
   onLook,
+  onOpenBreakdown,
   stepMeta = null,
   concepts,
   onOpenConcept,
@@ -75,10 +73,10 @@ export function TutorMessage({
       <ThreadTurn
         turn={turn}
         last={last}
-        own={own}
         onAsk={onAsk}
-        onClip={onClip}
+        onOpenSources={onOpenSources}
         onLook={onLook}
+        onOpenBreakdown={onOpenBreakdown}
       />
 
       {uniqueConcepts.length > 0 && onOpenConcept ? (

@@ -121,7 +121,7 @@ export function LandingPage({ tried, showcaseLessons }: LandingPageProps = {}) {
                 ) : null}
               </VisionPill>
 
-              <div className="mt-3 grid grid-cols-1 gap-y-6 min-[1101px]:grid-cols-12 min-[1101px]:items-start min-[1101px]:gap-x-10">
+              <div className="mt-4 grid grid-cols-1 gap-y-6 min-[1101px]:grid-cols-12 min-[1101px]:items-start min-[1101px]:gap-x-10">
                 <div className="min-w-0 min-[1101px]:col-span-6">
                   <h1
                     className="rex-stagger-in font-display text-[clamp(2rem,3.8vw,3.5rem)] font-semibold leading-[1.04] tracking-[-0.035em] text-[var(--ink)] [text-wrap:balance]"

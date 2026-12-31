@@ -112,13 +112,16 @@ describe("carrying on", () => {
     expect(screen.queryByTestId("journey-practice-offer")).toBeNull();
   });
 
-  it("celebrates once every lesson is complete and links to Progress and review", async () => {
+  it("celebrates once every lesson is complete and links to Notebook review", async () => {
     fakeBackend({ finished: [...LESSON_ORDER], openAll: true });
     renderSignedIn(<LessonsPage />);
 
     const complete = await screen.findByTestId("journey-complete");
     expect(complete).toHaveTextContent(`All ${COURSE_STATS.courses} courses complete`);
-    expect(screen.getByTestId("journey-complete-action")).toHaveAttribute("href", "/progress");
+    expect(screen.getByTestId("journey-complete-action")).toHaveAttribute(
+      "href",
+      "/notebook?tab=review",
+    );
     expect(within(complete).getByRole("link", { name: "Review from Course 1" })).toHaveAttribute(
       "href",
       lessonHref(lessonAt(0)),

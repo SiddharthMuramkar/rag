@@ -23,17 +23,15 @@ interface ShowOptions {
   next?: NextLesson | null;
   practice?: PracticeOffer | null;
   lessonOverride?: StepLesson;
-  onClip?: (clip: NonNullable<StepLesson["more"][number]["clip"]>) => void;
 }
 
-const show = ({ room = {}, next = null, practice = null, lessonOverride = lesson, onClip = () => {} }: ShowOptions = {}) =>
+const show = ({ room = {}, next = null, practice = null, lessonOverride = lesson }: ShowOptions = {}) =>
   render(
     <WrapUp
       lesson={lessonOverride}
       room={{ view: null, finished: true, ...room } as Classroom}
       next={next}
       practice={practice}
-      onClip={onClip}
       onSay={() => {}}
     />,
   );
@@ -83,18 +81,11 @@ describe("the Liquid Glass wrap-up card", () => {
     assertNoJargon(container);
   });
 
-  it("renders Also in this lecture items in a Liquid Glass accordion and opens clips", () => {
-    const onClip = vi.fn();
-    const clip = { video_id: "abcdefghijk", start: 10, end: 42, title: "Accrual vs cash" };
-    const withMore: StepLesson = {
-      ...lesson,
-      more: [{ title: "Why accounting splits cash and profit", text: "Timing differs from value.", clip }],
-    };
-    const { container } = show({ lessonOverride: withMore, onClip });
-    expect(screen.getByRole("heading", { level: 3, name: PLAYER.more })).toBeInTheDocument();
-    expect(screen.getByText("Why accounting splits cash and profit")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Prof\. Damodaran/ }));
-    expect(onClip).toHaveBeenCalledWith(clip);
+  it("renders zero video clip buttons or legacy extras accordions on the wrap-up page", () => {
+    const { container } = show();
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(container.querySelector("details")).toBeNull();
+    expect(screen.queryByText(/Also in this lecture/i)).not.toBeInTheDocument();
     assertNoJargon(container);
   });
 });
@@ -129,7 +120,7 @@ describe("the button that opens the short test", () => {
   it("never pulls back someone who left before the test opened", async () => {
     let arrive: (test: object) => void = () => {};
     net.post.mockReturnValue(new Promise((r) => { arrive = r; }));
-    const page = (mode: "visible" | "hidden") => <Activity mode={mode}><WrapUp lesson={lesson} room={{ view: null, finished: true } as Classroom} next={null} onClip={() => {}} onSay={() => {}} /></Activity>;
+    const page = (mode: "visible" | "hidden") => <Activity mode={mode}><WrapUp lesson={lesson} room={{ view: null, finished: true } as Classroom} next={null} onSay={() => {}} /></Activity>;
     const { rerender } = render(page("visible"));
     fireEvent.click(take());
     rerender(page("hidden"));
@@ -175,5 +166,22 @@ describe("the end of a lesson a practice follows", () => {
     const { container } = show();
     expect(screen.queryByTestId("practice-offer")).not.toBeInTheDocument();
     expect(container.querySelector('[href^="/learn/lab/"]')).toBeNull();
+  });
+
+  it("renders a calm Formula Vault link to /notebook?tab=formulas when the lesson has formulas and omits it otherwise", () => {
+    const { container, unmount } = show();
+    const formulaLink = screen.getByTestId("wrap-up-formulas-link");
+    expect(formulaLink).toHaveAttribute("href", "/notebook?tab=formulas");
+    expect(formulaLink).toHaveTextContent(PLAYER.viewFormulasInNotebook);
+    expect(container.querySelector('a[href^="/progress"]')).toBeNull();
+    assertNoJargon(container);
+    unmount();
+
+    const noFormulaLesson: StepLesson = {
+      ...lesson,
+      steps: lesson.steps.map((s) => ({ ...s, formula: null })),
+    };
+    show({ lessonOverride: noFormulaLesson });
+    expect(screen.queryByTestId("wrap-up-formulas")).not.toBeInTheDocument();
   });
 });

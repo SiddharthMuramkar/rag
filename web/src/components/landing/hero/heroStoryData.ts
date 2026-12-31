@@ -193,8 +193,9 @@ const FALLBACK_PLAIN_STEP: LessonStep = {
   },
   goal: "You can explain how a business makes a profit and still ends up with less cash.",
   notes: "",
-  clip: null,
   sources: [],
+  formula: null,
+  formula_refs: [],
 };
 
 const FALLBACK_MODEL_STEP: LessonStep = {
@@ -293,8 +294,9 @@ const FALLBACK_MODEL_STEP: LessonStep = {
   },
   goal: "You can explain why cash spread across future years is worth less than its headline total.",
   notes: "",
-  clip: null,
   sources: [],
+  formula: null,
+  formula_refs: [],
 };
 
 const FALLBACK_PRACTICE_STEP: LessonStep = {
@@ -404,8 +406,9 @@ const FALLBACK_PRACTICE_STEP: LessonStep = {
   },
   goal: "You can pick the right page for the question you're asking.",
   notes: "",
-  clip: null,
   sources: [],
+  formula: null,
+  formula_refs: [],
 };
 
 interface LessonMeta {

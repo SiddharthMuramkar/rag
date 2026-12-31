@@ -83,6 +83,7 @@ const PASSING_SUMMARY: DevTracesSummary = {
       detail: "0 unlogged fallback(s) vs configured primary models.",
     },
   ],
+  breakdown: null,
 };
 
 const FAILING_SUMMARY: DevTracesSummary = {

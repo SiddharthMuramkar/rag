@@ -20,7 +20,7 @@ from core.progression import compute_curriculum_progression, ordered_catalog_ses
 REPO_ROOT = Path(__file__).resolve().parents[1]
 # Tests may read the shared word list; the backend itself never reads files under web/.
 BANNED = json.loads((REPO_ROOT / "web" / "src" / "copy" / "bannedJargon.json").read_text(encoding="utf-8"))
-GUARDED_IDS = {"corpus", "chunk-id", "tool-names", "widget", "relevance-floor"}
+GUARDED_IDS = {"corpus", "chunk-id", "tool-names", "scene", "sub-widget", "relevance-floor"}
 LEARNER_MODULES = (
     "agent/adapters/event_stream.py classroom/offline.py classroom/errors.py core/progression.py"
     " core/lab_milestones.py assessment/lesson_result.py"
@@ -62,14 +62,44 @@ def test_the_professors_own_words_are_left_alone() -> None:
     his = "In this session we finish the first beat, then take the post-class test on chunky returns."
     assert find_internal_terms(his) == []
     assert tidy(his) == his
+    widget_copy = "Move the slider in this widget or compare live widgets."
+    assert find_internal_terms(widget_copy) == []
+    assert tidy(widget_copy) == widget_copy
+    _assert_plain(widget_copy, "canonical_widget")
 
 
 def test_inside_words_become_plain_ones() -> None:
-    leaky = "Corpora have no chunk_id, so look_up found nothing above the relevance floor."
-    assert find_internal_terms(leaky) == ["Corpora", "chunk_id", "look_up", "relevance floor"]
+    leaky = "Corpora have no chunk_id, so look_up found nothing above the relevance floor for this scene or sub-widget."
+    assert find_internal_terms(leaky) == [
+        "Corpora",
+        "chunk_id",
+        "look_up",
+        "scene",
+        "sub-widget",
+        "relevance floor",
+    ]
     fixed = tidy(leaky)
-    assert fixed == "Course have no source, so look up found nothing above the course coverage."
+    assert (
+        fixed == "Course have no source, so look up found nothing above the course coverage"
+        " for this widget or breakdown."
+    )
     assert find_internal_terms(fixed) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "expected_rule"),
+    [
+        ("Rendered with A2UI.", "a2ui"),
+        ("Open the scene.", "scene"),
+        ("Show a sub-widget here.", "sub-widget"),
+        ("Check formula.wacc first.", "raw-content-id"),
+        ("Attempt fra.0123456789abcdef failed.", "raw-content-id"),
+        ("Saved item sw.0123456789abcdef.", "raw-content-id"),
+    ],
+)
+def test_v4_internal_terms_and_raw_ids_are_blocked(text: str, expected_rule: str) -> None:
+    hits = [rule_id for rule_id, pattern in SYSTEM if pattern.search(text)]
+    assert expected_rule in hits
 
 
 # --- Fixed sentences the backend writes ----------------------------------------------------------------------------
@@ -103,7 +133,8 @@ def test_why_a_lesson_is_closed_is_said_plainly() -> None:
         _assert_plain(QUOTED_TITLE.sub("“title”", reason), "locked_reason")
 
 
-def test_what_someone_with_a_stale_page_or_a_closed_lesson_reads_is_plain() -> None:
+def test_what_someone_with_a_stale_page_or_a_closed_lesson_reads_is_plain(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("RAGBOT_OFFLINE", "1")
     _assert_plain(PAGE_UPDATED, "page_updated")
     app = create_app(":memory:")
     try:

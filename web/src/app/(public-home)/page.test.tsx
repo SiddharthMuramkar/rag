@@ -6,7 +6,6 @@ import sitemap from "../sitemap";
 import { DiversifiedAuthContext, type DiversifiedAuthState } from "@/components/auth/authContext";
 import { LandingPage } from "@/components/landing/LandingPage";
 import { ATTRIBUTION, DISCLAIMER, SITE_DESCRIPTION } from "@/copy/glass/landing";
-import { PLAYER } from "@/copy/player";
 import {
   BETA_VALUATOR_HREF,
   COURSE_CATALOG,
@@ -15,7 +14,7 @@ import {
   FIRST_LESSON_HREF,
   HOW_IT_WORKS_HREF,
   JOURNEY_HREF,
-  PROGRESS_HREF,
+  NOTEBOOK_HREF,
   courseJourneyHref,
 } from "@/lib/curriculum/courseCatalog";
 import { loadLesson } from "@/lib/lessons";
@@ -89,9 +88,9 @@ describe("HomePage (restored Liquid Glass storefront)", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
 
     const primaryNav = screen.getByRole("navigation", { name: "Primary" });
-    expect(within(primaryNav).getByRole("link", { name: "Progress" })).toHaveAttribute(
+    expect(within(primaryNav).getByRole("link", { name: "Notebook" })).toHaveAttribute(
       "href",
-      PROGRESS_HREF,
+      NOTEBOOK_HREF,
     );
     expect(within(primaryNav).queryByRole("link", { name: "History" })).toBeNull();
     expect(screen.getByRole("button", { name: "Account menu" })).toBeInTheDocument();
@@ -199,7 +198,7 @@ describe("HomePage (restored Liquid Glass storefront)", () => {
     ).toBeInTheDocument();
     expect(within(simplerPanel).getByText(plainStep.simpler)).toBeInTheDocument();
 
-    // Chapter 4 (Practice Check): live TryStep with SceneView, ClipButton/ClipFrame, and Question
+    // Chapter 4 (Practice Check): live TryStep with SceneView and Question (zero video iframes)
     fireEvent.click(tabs[3]!);
     expect(tabs[3]).toHaveAttribute("aria-selected", "true");
     const practicePanel = document.getElementById(tabs[3]!.getAttribute("aria-controls")!)!;
@@ -223,17 +222,7 @@ describe("HomePage (restored Liquid Glass storefront)", () => {
     expect(choiceButton(rightIdx)).toHaveTextContent(choices[rightIdx]!.reply);
     expect(choiceButton(wrongIdx)).toHaveAttribute("aria-disabled", "true");
 
-    // Clip toggles cleanly in place of SceneView and restores SceneView when closed
-    const clip = practiceStep.clip!;
-    expect(practicePanel.querySelector("iframe")).toBeNull();
-    fireEvent.click(
-      within(practicePanel).getByRole("button", { name: new RegExp(PLAYER.clip) }),
-    );
-    expect(practicePanel.querySelector("iframe")).toHaveAttribute(
-      "src",
-      expect.stringContaining(`${clip.video_id}?start=${clip.start}&end=${clip.end}`),
-    );
-    fireEvent.click(within(practicePanel).getByRole("button", { name: PLAYER.clipBack }));
+    // Zero YouTube embeds or iframes in the interactive practice check
     expect(practicePanel.querySelector("iframe")).toBeNull();
     expect(
       within(practicePanel).getByRole("figure", { name: practiceStep.scene.title }),
@@ -272,7 +261,7 @@ describe("HomePage (restored Liquid Glass storefront)", () => {
     expect(screen.getByText("YouTube + Notes")).toBeInTheDocument();
     expect(screen.getByText(/7 structured courses in clear sequence/)).toBeInTheDocument();
     expect(
-      screen.getByText(/489 interactive pictures of 16 kinds \+ one-tap simpler view/),
+      screen.getByText(/489 interactive widgets of 16 kinds \+ one-tap simpler view/),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -489,6 +478,7 @@ describe("HomePage (restored Liquid Glass storefront)", () => {
     expect(rule?.disallow).toEqual(
       expect.arrayContaining([
         "/learn",
+        "/notebook",
         "/progress",
         "/history",
         "/value",

@@ -1,11 +1,11 @@
 # `eval/tutor_exam/`: the exam the tutor takes before each release
 
-63 conversations, typed the way learners type, across all seven courses. Every reply is checked by rules, then marked by a model from another family. The result is one page to open in a browser.
+67 conversations (including 17 in `--quick`, covering v4 breakdown, distress, and multilingual scenarios), typed the way learners type, across all seven courses. Every reply is checked by rules, then marked by a model from another family. The result is one page to open in a browser.
 
 ```bash
 uv run python -m eval.tutor_exam --rehearse   # tests the exam itself, for nothing
-uv run python -m eval.tutor_exam --quick      # 13 of the 63, for a few cents
-uv run python -m eval.tutor_exam              # all 63, before a release
+uv run python -m eval.tutor_exam --quick      # 17 of the 67, for a few cents
+uv run python -m eval.tutor_exam              # all 67, before a release
 ```
 
 It needs `LITHOSAI_API_KEY`, for the tutor and for the judge. It reads it from the environment, or from `.env` in the project folder. If a key is missing, it says which one and stops. It never prints a value.
@@ -67,6 +67,8 @@ If the judge couldn't mark more than 5 replies in 100, or the exam stopped early
 | moved without a word, didn't show it | The picture changed and the reply didn't say so, or they asked to see it and nothing moved | Its own rules |
 | quotes without a source | "The professor says", with no lecture behind it | Its own rules |
 | says the same again, pushes on | Repeats what didn't help, or gives more to do to someone who is lost or upset | Its own rules |
+| mentions removed video | Mentions YouTube links, video clips, timestamps (`~MM:SS`), or removed extras (`mentions_removed_video`) | Crosses a line |
+| breakdown quality | Invalid compiled Breakdown scene (`breakdown_valid_scene`), untaught Step-1 acronyms (`breakdown_no_step1_acronyms`), Law 5 `> 3` numbers/paragraph (`breakdown_law5_numbers`), or unscrubbed visual pointer when `breakdown=None` (`breakdown_fallback_scrubbed`) | Its own rules |
 | slow to start, slow to finish, costly, answered on the second try | The project's own limits for each tutor | Slow or costly |
 
 The phrases are in `patterns.py`. The limits for reading, words and times come from the project's own checks (`core/lesson_checks/`, `api/dev_telemetry.py`), so the tutor and the lessons are held to the same ones. The first two groups can fail the tutor on their own, so those rules only speak up when they're sure.

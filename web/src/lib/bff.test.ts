@@ -2,8 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ERRORS } from "@/copy/strings";
 import {
   BffError,
+  bffDelete,
   bffErrorMessage,
   bffGet,
+  bffPatch,
   bffPost,
   bffPostStream,
   bffPut,
@@ -99,6 +101,47 @@ describe("successful requests", () => {
     expect(init.method).toBe("POST");
     expect(init.body).toBeUndefined();
     expect(headers.has("content-type")).toBe(false);
+  });
+
+  it("PATCHes a JSON body and accepts either an AbortSignal or BffInit", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { title: "Updated" }));
+    const controller = new AbortController();
+    await expect(
+      bffPatch<{ title: string }>("/api/saved-widgets/sw.1", { title: "Updated" }, controller.signal),
+    ).resolves.toEqual({ title: "Updated" });
+    const { url, init, headers } = lastCall();
+    expect(url).toBe("/api/bff/api/saved-widgets/sw.1");
+    expect(init.method).toBe("PATCH");
+    expect(init.body).toBe('{"title":"Updated"}');
+    expect(headers.get("content-type")).toBe("application/json");
+
+    fetchMock.mockImplementationOnce(neverAnswers);
+    const abortCtrl = new AbortController();
+    const pending = bffPatch("/api/saved-widgets/sw.1", { note: "hi" }, abortCtrl.signal);
+    expect(lastCall().init.signal?.aborted).toBe(false);
+    abortCtrl.abort();
+    expect(lastCall().init.signal?.aborted).toBe(true);
+    await expect(pending).rejects.toHaveProperty("name", "AbortError");
+  });
+
+  it("DELETEs without a body and accepts either an AbortSignal or BffInit", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { deleted: true }));
+    await expect(bffDelete<{ deleted: boolean }>("/api/saved-widgets/sw.1")).resolves.toEqual({
+      deleted: true,
+    });
+    const { url, init, headers } = lastCall();
+    expect(url).toBe("/api/bff/api/saved-widgets/sw.1");
+    expect(init.method).toBe("DELETE");
+    expect(init.body).toBeUndefined();
+    expect(headers.has("content-type")).toBe(false);
+
+    fetchMock.mockImplementationOnce(neverAnswers);
+    const abortCtrl = new AbortController();
+    const pending = bffDelete("/api/saved-widgets/sw.1", abortCtrl.signal);
+    expect(lastCall().init.signal?.aborted).toBe(false);
+    abortCtrl.abort();
+    expect(lastCall().init.signal?.aborted).toBe(true);
+    await expect(pending).rejects.toHaveProperty("name", "AbortError");
   });
 
   it("passes the abort signal and caller headers through", async () => {
@@ -292,6 +335,27 @@ describe("a connection that goes quiet", () => {
     const answer = bffGet("/api/a");
     await vi.advanceTimersByTimeAsync(PATIENCE_MS);
     await expect(answer).resolves.toEqual({ ok: 1 });
+  });
+
+  it("retries PATCH once when the first try gets lost", async () => {
+    fetchMock.mockImplementationOnce(neverAnswers).mockResolvedValueOnce(jsonResponse(200, { title: "Saved" }));
+    const answer = bffPatch<{ title: string }>("/api/saved-widgets/sw.1", { title: "Saved" });
+    await vi.advanceTimersByTimeAsync(PATIENCE_MS);
+    await expect(answer).resolves.toEqual({ title: "Saved" });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(lastCall().init.method).toBe("PATCH");
+  });
+
+  it("never retries DELETE when a connection goes quiet", async () => {
+    fetchMock.mockImplementation(neverAnswers);
+    const error = caught(bffDelete("/api/saved-widgets/sw.1"));
+    await vi.advanceTimersByTimeAsync(PATIENCE_MS - 1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    const err = await error;
+    expect(err.code).toBe("unreachable");
+    expect(err.status).toBe(0);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("waits for a reply as long as the tutor may think, and no longer", async () => {

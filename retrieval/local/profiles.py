@@ -35,7 +35,7 @@ def _add_lesson(profile: Counter[str], lesson: StepLesson) -> None:
     for step in lesson.steps:
         _add(profile, f"{step.title} {step.question.prompt}", 3)
         _add(profile, " ".join([*step.opening, step.simpler, step.goal]), 1)
-    _add(profile, " ".join([*(extra.title for extra in lesson.more), *(q.prompt for q in lesson.test)]), 1)
+    _add(profile, " ".join(q.prompt for q in lesson.test), 1)
 
 
 def load_catalog(content_root: Path) -> CurriculumCatalog | None:

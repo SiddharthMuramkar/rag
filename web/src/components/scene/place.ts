@@ -4,8 +4,8 @@ import { textWidth } from "./measure";
 
 export interface Box { x: number; y: number; w: number; h: number }
 export type Point = readonly [number, number];
-/** What a label has to stay clear of. `lines` are drawn lines as points a few pixels apart, see `trace`. `faint` are soft guide lines preferred clear when room allows. `words` are transparent text boxes (e.g. zone names) that a leader line must not cross. */
-export interface Around { area: Box; lines?: ReadonlyArray<readonly Point[]>; faint?: ReadonlyArray<readonly Point[]>; taken?: readonly Box[]; words?: readonly Box[] }
+/** What a label has to stay clear of. `lines` are drawn lines as points a few pixels apart, see `trace`. `faint` are soft guide lines preferred clear when room allows. `words` are transparent text boxes (e.g. zone names) that a leader line must not cross. `dots` are small scatter-point centers counted per covered dot. */
+export interface Around { area: Box; lines?: ReadonlyArray<readonly Point[]>; faint?: ReadonlyArray<readonly Point[]>; taken?: readonly Box[]; words?: readonly Box[]; dots?: readonly Point[] }
 /** What a label names. `elsewhere` are the parts of the picture that its dot isn't in: standing there, the label would say something wrong. */
 export interface Named { label: string; at: Point; now: Point; elsewhere?: readonly Box[] }
 
@@ -49,9 +49,10 @@ const covered = (b: Box, line: readonly Point[]): number =>
   }, 0);
 
 /** How bad a spot is: leaving the picture counts most, then hiding words and dots, then hiding lines, then faint guides. */
-export const hides = (b: Box, { area, lines = [], faint = [], taken = [] }: Around): number =>
+export const hides = (b: Box, { area, lines = [], faint = [], taken = [], dots = [] }: Around): number =>
   (Math.max(0, area.x - b.x) + Math.max(0, b.x + b.w - area.x - area.w) + Math.max(0, area.y - b.y) + Math.max(0, b.y + b.h - area.y - area.h)) * 3 +
   taken.reduce((sum, t) => sum + overlap(b, t), 0) * 0.1 +
+  dots.reduce((sum, [x, y]) => sum + (x > b.x - 2 && x < b.x + b.w + 2 && y > b.y - 2 && y < b.y + b.h + 2 ? 12 : 0), 0) +
   lines.reduce((sum, l) => sum + covered(b, l), 0) * 0.5 +
   faint.reduce((sum, l) => sum + covered(b, l), 0) * 0.03;
 

@@ -5,30 +5,76 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 
-from core.scene.expr import Value
+from core.scene.expr import FormulaError, Value
+
+
+def _nums(xs: Value) -> list[float]:
+    if not isinstance(xs, list):
+        raise FormulaError("Expected a list of numbers")
+    return xs
+
+
+def _flatten_nums(xs: tuple[Value, ...]) -> list[float]:
+    out: list[float] = []
+    for item in xs:
+        if isinstance(item, list):
+            for v in item:
+                if not isinstance(v, (int, float)) or isinstance(v, bool):
+                    raise FormulaError("min/max requires numbers")
+                out.append(float(v))
+        elif isinstance(item, (int, float)) and not isinstance(item, bool):
+            out.append(float(item))
+        else:
+            raise FormulaError("min/max requires numbers")
+    if not out:
+        raise FormulaError("min/max requires at least one number")
+    return out
 
 
 def round_half_up(x: float, digits: float = 0) -> float:
     """Round the way people expect (0.5 goes up), identically in Python and the browser."""
-    p = 10.0 ** int(digits)
-    return math.copysign(math.floor(abs(x) * p + 0.5 + 1e-9) / p, x) if x else 0.0
+    if not math.isfinite(x) or not math.isfinite(digits):
+        return 0.0
+    d = min(max(int(digits), -6), 6)
+    p = 10.0**d
+    scaled = abs(x) * p
+    if not math.isfinite(scaled):
+        return 0.0
+    r = math.floor(scaled + 0.5 + 1e-9) / p
+    return math.copysign(r, x) if r else 0.0
 
 
 def pv(amount: float, rate: float, years: float) -> float:
     """What a single future amount is worth today."""
+    if 1 + rate <= 0:
+        return 0.0
     return amount / (1 + rate) ** years
+
+
+def fv(amount: float, rate: float, years: float) -> float:
+    """What an amount today grows to in the future."""
+    if 1 + rate <= 0:
+        return 0.0
+    return amount * (1 + rate) ** years
 
 
 def annuity(amount: float, rate: float, years: float) -> float:
     """What the same amount every year for some years is worth today."""
+    if 1 + rate <= 0:
+        return 0.0
     return amount * years if rate == 0 else amount * (1 - (1 + rate) ** -years) / rate
 
 
 def growing(amount: float, growth: float, rate: float, years: float) -> float:
     """What a yearly amount that grows is worth today; `amount` is the first payment, one year away."""
+    if 1 + rate <= 0:
+        return 0.0
     if abs(rate - growth) < 1e-9:
         return amount * years / (1 + rate)
-    return amount * (1 - ((1 + growth) / (1 + rate)) ** years) / (rate - growth)
+    ratio = (1 + growth) / (1 + rate)
+    if ratio <= 0:
+        return 0.0
+    return amount * (1 - ratio**years) / (rate - growth)
 
 
 def perp(amount: float, rate: float, growth: float = 0.0) -> float:
@@ -38,18 +84,24 @@ def perp(amount: float, rate: float, growth: float = 0.0) -> float:
 
 def npv(rate: float, flows: list[float]) -> float:
     """Value today of a list of cash flows, the first one happening now."""
-    return sum(cf / (1 + rate) ** t for t, cf in enumerate(flows))
+    items = _nums(flows)
+    if 1 + rate <= 0:
+        return 0.0
+    return sum(cf / (1 + rate) ** t for t, cf in enumerate(items))
 
 
 def irr(flows: list[float]) -> float:
     """The yearly return that makes a list of cash flows worth exactly zero today."""
-    lo, hi = -0.99, 10.0
-    if npv(lo, flows) * npv(hi, flows) > 0:
+    items = _nums(flows)
+    if len(items) < 2 or not (any(cf > 0 for cf in items) and any(cf < 0 for cf in items)):
         return 0.0
-    rising = npv(lo, flows) < 0
+    lo, hi = -0.99, 10.0
+    if npv(lo, items) * npv(hi, items) > 0:
+        return 0.0
+    rising = npv(lo, items) < 0
     for _ in range(100):
         mid = (lo + hi) / 2
-        if (npv(mid, flows) < 0) == rising:
+        if (npv(mid, items) < 0) == rising:
             lo = mid
         else:
             hi = mid
@@ -123,30 +175,34 @@ def put_value(s: float, k: float, t: float, r: float, v: float) -> float:
 
 def avg(xs: list[float]) -> float:
     """Simple average."""
-    return sum(xs) / len(xs) if xs else 0.0
+    items = _nums(xs)
+    return sum(items) / len(items) if items else 0.0
 
 
 def sd(xs: list[float]) -> float:
     """Sample standard deviation: the typical distance from the average."""
-    m = avg(xs)
-    return math.sqrt(sum((x - m) ** 2 for x in xs) / (len(xs) - 1)) if len(xs) > 1 else 0.0
+    items = _nums(xs)
+    m = avg(items)
+    return math.sqrt(sum((x - m) ** 2 for x in items) / (len(items) - 1)) if len(items) > 1 else 0.0
 
 
 def median(xs: list[float]) -> float:
     """The middle value once sorted."""
-    s, n = sorted(xs), len(xs)
+    items = _nums(xs)
+    s, n = sorted(items), len(items)
     return 0.0 if n == 0 else (s[n // 2] if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2)
 
 
 def at(xs: list[float], i: float) -> float:
     """Item i of a list, counting from 0 and never running off the end."""
-    return xs[min(max(int(i), 0), len(xs) - 1)] if xs else 0.0
+    items = _nums(xs)
+    return items[min(max(int(i), 0), len(items) - 1)] if items else 0.0
 
 
 FUNCTIONS: dict[str, Callable[..., Value]] = {
     "abs": lambda x: abs(x),
-    "min": lambda *xs: min(xs[0]) if isinstance(xs[0], list) else min(xs),
-    "max": lambda *xs: max(xs[0]) if isinstance(xs[0], list) else max(xs),
+    "min": lambda *xs: min(_flatten_nums(xs)),
+    "max": lambda *xs: max(_flatten_nums(xs)),
     "round": round_half_up,
     "floor": lambda x: float(math.floor(x)),
     "ceil": lambda x: float(math.ceil(x)),
@@ -155,7 +211,7 @@ FUNCTIONS: dict[str, Callable[..., Value]] = {
     "ln": lambda x: math.log(x) if x > 0 else 0.0,
     "clamp": lambda x, lo, hi: min(max(x, lo), hi),
     "pv": pv,
-    "fv": lambda amount, rate, years: amount * (1 + rate) ** years,
+    "fv": fv,
     "annuity": annuity,
     "growing": growing,
     "perp": perp,
@@ -168,10 +224,10 @@ FUNCTIONS: dict[str, Callable[..., Value]] = {
     "gauss": lambda i: nq(rand(i)),
     "call": call_value,
     "put": put_value,
-    "sum": lambda xs: float(sum(xs)),
+    "sum": lambda xs: float(sum(_nums(xs))),
     "avg": avg,
     "sd": sd,
     "median": median,
     "at": at,
-    "len": lambda xs: float(len(xs)),
+    "len": lambda xs: float(len(_nums(xs))),
 }

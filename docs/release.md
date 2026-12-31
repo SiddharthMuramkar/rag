@@ -13,8 +13,8 @@ Free, no keys, about half an hour. It has to end with `ALL 5 VERIFICATION STAGES
 ## 2. Give the tutor its exam
 
 ```bash
-uv run python -m eval.tutor_exam --quick   # 13 conversations, a few cents
-uv run python -m eval.tutor_exam           # all 63, about $2, stops at $3
+uv run python -m eval.tutor_exam --quick   # 17 conversations (incl. v4 breakdown checks), a few cents
+uv run python -m eval.tutor_exam           # all 67, about $2, stops at $3
 ```
 
 It needs `LITHOSAI_API_KEY` in `.env`. It opens no live database: if `DATABASE_URL` is set in your shell, it refuses and tells you how to start it safely.
@@ -37,10 +37,10 @@ To give previews a database, make a branch in Neon and put its address in `DIVER
 
 Then do this on your own phone:
 
-1. Open the home page signed out. Move the picture.
+1. Open the home page signed out. Move the widget.
 2. Sign up with a new email. You should land in lesson 1.
-3. Answer one question wrong on purpose. Tap "Explain it simpler". Ask something in your own words.
-4. Play one clip.
+3. Answer one question wrong on purpose. Tap "Explain it simpler", then "Break this down", and save a widget to Notebook.
+4. Open `/notebook` to verify Saved Widgets, Formula Vault recall, and Worth Another Look (and confirm `/progress` redirects cleanly).
 5. Finish the lesson, then take the short test.
 6. Close the tab in the middle of lesson 2 and come back.
 7. Open a lesson from course 4 or 6, and turn your phone to dark mode.
@@ -49,7 +49,7 @@ Then do this on your own phone:
 
 Merge to `main`. The first start does two things on its own:
 
-- it adds three tables, `classroom_progress`, `classroom_turns` and `tutor_usage`. Nothing that exists is changed or removed;
+- it applies additive `migrations/014_v4_ecosystem.sql` (breakdown usage/claim columns plus `formula_recall_state`, `formula_recall_attempts`, and `saved_widgets`). Nothing that exists is changed or removed;
 - it writes the course outline again, because its files changed. That takes a few seconds and happens once.
 
 The log then says `DATABASE_UPDATED`. If it says `DATABASE_UPDATE_FAILED`, the site still runs, but new progress won't be saved. Go back (below), then find out why.

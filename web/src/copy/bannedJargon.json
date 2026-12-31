@@ -14,8 +14,8 @@
       { "id": "sdk", "pattern": "\\bSDKs?\\b", "case_sensitive": true, "why": "Developer jargon." },
       { "id": "tool-names", "pattern": "\\b(look_up|work_out)\\b", "case_sensitive": false, "why": "The names of the tutor's tools." },
       { "id": "rerank", "pattern": "\\brerank(s|ed|ing|er|ers)?\\b", "case_sensitive": false, "why": "Search-index jargon." },
-      { "id": "live-widgets", "pattern": "\\blive widgets?\\b", "case_sensitive": false, "why": "Old product framing." },
-      { "id": "widget", "pattern": "\\bwidgets?\\b", "case_sensitive": false, "why": "Implementation word; learners see 'the picture' or the tool's own name." },
+      { "id": "scene", "pattern": "\\bscenes?\\b", "case_sensitive": false, "why": "Internal schema word; learners see 'widget'." },
+      { "id": "sub-widget", "pattern": "\\bsub[- ]?widgets?\\b", "case_sensitive": false, "why": "Internal framing; learners see 'breakdown' or 'widget'." },
       { "id": "wacc-engine", "pattern": "\\bWACC engine\\b", "case_sensitive": false, "why": "Old UI phrase." },
       { "id": "confusion-breaker", "pattern": "\\bconfusion breakers?\\b", "case_sensitive": false, "why": "Old UI phrase." },
       { "id": "uvicorn", "pattern": "\\buvicorn\\b", "case_sensitive": false, "why": "Server plumbing / startup hints." },
@@ -27,7 +27,7 @@
       { "id": "enter-to-send", "pattern": "\\benter to send\\b", "case_sensitive": false, "why": "Keyboard hint clutter; the Send button is enough." },
       { "id": "split-percent", "pattern": "\\bsplit [0-9]+ ?%", "case_sensitive": false, "why": "Split-pane ratio readouts like 'Split 55%'." },
       { "id": "cost-telemetry", "pattern": "\\$(0\\.[0-9]{3,}|[0-9]+\\.[0-9]{4,})", "case_sensitive": false, "why": "Model cost telemetry like $0.0012 or $0.012. Course prices such as $2.529 million are not matched." },
-      { "id": "raw-content-id", "pattern": "\\b(track|module|session|lesson|obj|beat|concept|item|asmt)\\.[a-z0-9][a-z0-9_]+\\b", "case_sensitive": true, "why": "Raw curriculum ids like track.1_accounting or session.1_02_income_statements." }
+      { "id": "raw-content-id", "pattern": "\\b(track|module|session|lesson|obj|beat|concept|item|asmt|formula|fra|sw)\\.[a-z0-9][a-z0-9_]+\\b", "case_sensitive": true, "why": "Raw curriculum and learner ids like track.1_accounting, session.1_02_income_statements, formula.wacc, fra.0123456789abcdef, or sw.0123456789abcdef." }
     ],
     "chrome": [
       { "id": "studio", "pattern": "\\bstudios?\\b", "case_sensitive": false, "why": "Old product framing." },

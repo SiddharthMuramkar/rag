@@ -14,7 +14,7 @@ import { HISTORY_COPY } from "@/copy/glass/progress";
 import { HISTORY } from "@/copy/history";
 import type { LegacyHistory } from "@/generated/api";
 import { bffGet, isBffError } from "@/lib/bff";
-import { HISTORY_HREF, PROGRESS_HREF } from "@/lib/curriculum/courseCatalog";
+import { HISTORY_HREF, NOTEBOOK_DONE_HREF } from "@/lib/curriculum/courseCatalog";
 import { parseLegacyHistory } from "@/lib/glassAdapters";
 import { signInHref } from "@/lib/links";
 import { HistoryAttempts, HistoryLessons } from "./HistoryLists";
@@ -84,7 +84,7 @@ function EmptyHistory() {
         {HISTORY.empty}
       </p>
       <Link
-        href={PROGRESS_HREF}
+        href={NOTEBOOK_DONE_HREF}
         className="lg-btn-glass inline-flex h-11 items-center gap-2 px-4 text-[14px] font-medium"
       >
         <span>{HISTORY.now}</span>
@@ -215,7 +215,7 @@ function Earlier() {
           {HISTORY.intro}
         </p>
         <Link
-          href={PROGRESS_HREF}
+          href={NOTEBOOK_DONE_HREF}
           className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 text-[14px] font-medium text-[var(--blue)] underline underline-offset-4 hover:text-[var(--blue-deep)]"
         >
           <span>{HISTORY.now}</span>

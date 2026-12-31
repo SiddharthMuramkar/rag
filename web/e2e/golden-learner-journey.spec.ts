@@ -8,10 +8,9 @@
 
 import { LESSON_STATUS_LABELS } from "../src/copy/glass/labels";
 import { JOURNEY_COPY } from "../src/copy/glass/lessons";
-import { PROGRESS_COPY } from "../src/copy/glass/progress";
 import { HISTORY } from "../src/copy/history";
+import { NOTEBOOK } from "../src/copy/notebook";
 import { PLAYER } from "../src/copy/player";
-import { PROGRESS } from "../src/copy/progress";
 import { SHORT_TEST } from "../src/copy/shortTest";
 import {
   assertCleanDiagnostics,
@@ -162,26 +161,39 @@ test.describe("golden learner journey", () => {
     }
   });
 
-  test("the progress page says what they can do now", async () => {
+  test("the notebook review tab says what they can do now and keeps the 3-item top nav", async () => {
     await page.goto("/progress");
-    await expect(page.getByRole("heading", { name: PROGRESS_COPY.title, level: 1 })).toBeVisible();
+    await expect(page).toHaveURL(/\/notebook\?tab=review$/);
+    await expect(page.getByRole("heading", { name: NOTEBOOK.title, level: 1 })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText([
+      "Lessons",
+      "Notebook",
+      "Value",
+    ]);
     const know = page.getByTestId("progress-know");
     await expect(know).toContainText("You can");
-    await expect(know).toContainText(PROGRESS.lessonsDone(2));
-    await expect(page.getByTestId("progress-hero")).toContainText("2 of");
+    await expect(page.getByTestId("progress-hero")).toHaveCount(0);
     const text = await page.getByRole("main").innerText();
-    expect(text, "no internal ids on the progress page").not.toMatch(RAW_ID_RE);
+    expect(text, "no internal ids on the notebook page").not.toMatch(RAW_ID_RE);
   });
 
   test("the earlier course isn't mentioned to someone new, and its address says there's nothing there", async () => {
     await expect(page.getByTestId("progress-know")).toBeVisible();
     await expect(page.getByRole("link", { name: HISTORY.title })).toHaveCount(0);
     await page.goto("/history");
+    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText([
+      "Lessons",
+      "Notebook",
+      "Value",
+    ]);
     const main = page.getByRole("main");
     await expect(main.getByRole("heading", { name: HISTORY.title, level: 1 })).toBeVisible();
     await expect(main.getByText(HISTORY.empty)).toBeVisible();
     await expect(main.getByText(HISTORY.signedOut)).toHaveCount(0);
-    await expect(main.getByRole("link", { name: HISTORY.now })).toHaveAttribute("href", "/progress");
+    await expect(main.getByRole("link", { name: HISTORY.now })).toHaveAttribute(
+      "href",
+      "/notebook?tab=review&section=done",
+    );
   });
 
   test("the logo leads home, and a lesson leads back to the list", async () => {

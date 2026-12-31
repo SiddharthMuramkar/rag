@@ -7,7 +7,7 @@ export function addWordChecks() {
   window.look.unreadable = ({ words, card, canvas, kind }) => {
     const { quote, SMALLEST } = window.look;
     const [edge, area] = [card.getBoundingClientRect(), canvas.getBoundingClientRect()];
-    const crowd = kind === "people" ? Math.min(...[...canvas.querySelectorAll("svg g")].map((g) => g.getBoundingClientRect().top)) : Infinity;
+    const crowd = kind === "people" ? Math.min(...[...canvas.querySelectorAll("svg.sc-svg g")].map((g) => g.getBoundingClientRect().top)) : Infinity;
     const inPicture = words.flatMap((word) => {
       const { box, size, text } = word;
       return [

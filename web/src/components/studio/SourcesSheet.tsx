@@ -1,24 +1,30 @@
 "use client";
 
-import { BookOpen, FileSpreadsheet, FileText, Presentation, Video, X } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
-import type { ClassroomTurn } from "@/generated/classroom";
-import type { SourceKind, SourceRef } from "@/generated/domain";
+import { BookOpen, FileSpreadsheet, FileText, Presentation, Quote, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { SourceKind } from "@/generated/domain";
+import {
+  collectCitedSources,
+  normalizeSourceRefs,
+  sanitizeClientText,
+  type CitedSourceItem,
+  type SourceEntry,
+} from "@/lib/citations";
 import { cn } from "@/lib/cn";
+
+export {
+  collectCitedSources,
+  normalizeSourceRefs,
+  sanitizeClientText,
+  type CitedSourceItem,
+  type SourceEntry,
+};
 
 export const EVIDENCE_DRAWER_ID = "evidence-drawer";
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-export interface CitedSourceItem {
-  key: string;
-  sourceKind: SourceKind;
-  title: string;
-  locator: string;
-}
-
-export type SourceEntry = CitedSourceItem | SourceRef;
+const MAX_PREVIEW_EXCERPT_CHARS = 240;
 
 const SOURCE_KIND_META: Record<
   SourceKind,
@@ -28,7 +34,7 @@ const SOURCE_KIND_META: Record<
     label: "Lecture",
     badgeClass:
       "border-[var(--blue)]/30 bg-[var(--blue-wash)] text-[var(--blue-deep)]",
-    Icon: Video,
+    Icon: Quote,
   },
   slide: {
     label: "Slide",
@@ -56,72 +62,148 @@ const SOURCE_KIND_META: Record<
   },
 };
 
-function isRawSourceRef(entry: SourceEntry): entry is SourceRef {
-  return "source_kind" in entry;
+function previewExcerpt(text: string): string {
+  if (text.length <= MAX_PREVIEW_EXCERPT_CHARS) return text;
+  const slice = text.slice(0, MAX_PREVIEW_EXCERPT_CHARS - 1);
+  const lastSpace = slice.lastIndexOf(" ");
+  const cut = lastSpace >= 120 ? slice.slice(0, lastSpace) : slice;
+  return `${cut.replace(/[,;:\-\s]+$/, "")}…`;
 }
 
-/**
- * Deduplicates and normalizes raw or pre-normalized source entries, stripping
- * internal identifiers before anything reaches the DOM.
- */
-export function normalizeSourceRefs(entries: readonly SourceEntry[]): CitedSourceItem[] {
-  const seen = new Set<string>();
-  const items: CitedSourceItem[] = [];
+function SourcesList({
+  items,
+  focusedSourceKey,
+}: {
+  items: readonly CitedSourceItem[];
+  focusedSourceKey: string | null;
+}) {
+  const [showAll, setShowAll] = useState(false);
+  const [expandedExcerpts, setExpandedExcerpts] = useState<Record<string, boolean>>({});
 
-  for (const entry of entries) {
-    if (!entry) continue;
-    const sourceKind = isRawSourceRef(entry) ? entry.source_kind : entry.sourceKind;
-    const title = entry.title?.trim() ?? "";
-    const locator = entry.locator?.trim() ?? "";
-    if (!title && !locator) continue;
+  const focusedItem = useMemo(
+    () => (focusedSourceKey ? items.find((item) => item.key === focusedSourceKey) ?? null : null),
+    [focusedSourceKey, items],
+  );
+  const isScoped = focusedItem !== null && !showAll;
+  const visibleItems = isScoped ? [focusedItem] : items;
 
-    const rawKey = isRawSourceRef(entry) ? entry.chunk_id?.trim() : "";
-    const dedupeKey = rawKey || `${sourceKind}::${title}::${locator}`;
-    if (seen.has(dedupeKey)) continue;
-    seen.add(dedupeKey);
-
-    items.push({
-      key: `${sourceKind}-${items.length}-${title}-${locator}`,
-      sourceKind,
-      title: title || "Course note",
-      locator,
-    });
+  if (visibleItems.length === 0) {
+    return (
+      <div className="lg-glass-tile rounded-[14px] p-4 forced-colors:border-[CanvasText]">
+        <p className="text-[14px] leading-relaxed text-[var(--muted)]">
+          No sources for this lesson yet. Course notes and lecture slides backing each explanation
+          appear here automatically.
+        </p>
+      </div>
+    );
   }
 
-  return items;
-}
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      <ul className="flex min-w-0 flex-col gap-2.5">
+        {visibleItems.map((source) => {
+          const meta = SOURCE_KIND_META[source.sourceKind] ?? SOURCE_KIND_META.lecture;
+          const KindIcon = meta.Icon;
+          const excerpt = source.excerpt;
+          const canExpand = excerpt !== null && excerpt.length > MAX_PREVIEW_EXCERPT_CHARS;
+          const isExpanded = Boolean(expandedExcerpts[source.key]);
+          const shownExcerpt =
+            excerpt !== null
+              ? isExpanded || !canExpand
+                ? excerpt
+                : previewExcerpt(excerpt)
+              : null;
 
-/**
- * Collects and deduplicates cited course sources across lesson turns,
- * newest turn first, stripping internal identifiers before rendering.
- */
-export function collectCitedSources(
-  turns: readonly Pick<ClassroomTurn, "sources">[],
-): CitedSourceItem[] {
-  const ordered: SourceRef[] = [];
+          return (
+            <li
+              key={source.key}
+              className="lg-glass-tile flex min-w-0 flex-col gap-2 rounded-[14px] p-3.5 forced-colors:border-[CanvasText]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold forced-colors:border-[CanvasText]",
+                    meta.badgeClass,
+                  )}
+                >
+                  <KindIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span>{meta.label}</span>
+                </span>
+              </div>
+              <p
+                data-course-content=""
+                className="break-words text-[14px] font-semibold leading-snug text-[var(--ink)]"
+              >
+                {source.title}
+              </p>
+              {source.locator ? (
+                <p
+                  data-course-content=""
+                  className="break-words text-[12.5px] leading-relaxed text-[var(--muted)]"
+                >
+                  {source.locator}
+                </p>
+              ) : null}
+              {shownExcerpt ? (
+                <div className="mt-0.5 flex flex-col gap-1.5">
+                  <blockquote
+                    data-course-content=""
+                    className="border-l-2 border-[var(--line-strong)] pl-3 text-[13px] leading-[1.55] text-[var(--ink-2)]"
+                  >
+                    {shownExcerpt}
+                  </blockquote>
+                  {canExpand ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedExcerpts((prev) => ({
+                          ...prev,
+                          [source.key]: !prev[source.key],
+                        }))
+                      }
+                      className="inline-flex min-h-[44px] w-fit cursor-pointer items-center text-[12.5px] font-medium text-[var(--blue-deep)] underline-offset-4 hover:underline forced-colors:text-[LinkText]"
+                    >
+                      {isExpanded ? "Show less" : "Show full quote"}
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
 
-  for (let i = turns.length - 1; i >= 0; i -= 1) {
-    const turn = turns[i];
-    if (!turn?.sources) continue;
-    for (const ref of turn.sources) {
-      ordered.push(ref);
-    }
-  }
-
-  return normalizeSourceRefs(ordered);
+      {isScoped && items.length > 1 ? (
+        <button
+          type="button"
+          onClick={() => setShowAll(true)}
+          className="lg-btn-glass inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-full px-4 py-2 text-[13.5px] font-medium text-[var(--ink)] forced-colors:border forced-colors:border-[ButtonText] motion-reduce:transition-none"
+        >
+          Show all lesson sources ({items.length})
+        </button>
+      ) : null}
+    </div>
+  );
 }
 
 export interface SourcesSheetProps {
   open: boolean;
   sources: readonly SourceEntry[];
+  /** Optional deterministic source key to scope the sheet to a single clicked turn source. */
+  focusedSourceKey?: string | null;
   onClose: () => void;
 }
 
 /**
- * Right-side floating Liquid Glass sheet listing Prof. Damodaran's course notes,
- * lecture slides, spreadsheets, and posts cited in the current lesson.
+ * Floating Liquid Glass sheet (right drawer on desktop, bottom sheet below 640px) listing
+ * Prof. Damodaran's lectures, slides, exhibits, and guides cited in the current lesson.
  */
-export function SourcesSheet({ open, sources, onClose }: SourcesSheetProps) {
+export function SourcesSheet({
+  open,
+  sources,
+  focusedSourceKey = null,
+  onClose,
+}: SourcesSheetProps) {
   const sheetRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -135,6 +217,9 @@ export function SourcesSheet({ open, sources, onClose }: SourcesSheetProps) {
 
   useEffect(() => {
     if (!open) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
 
     previousFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -166,6 +251,7 @@ export function SourcesSheet({ open, sources, onClose }: SourcesSheetProps) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => {
+      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
       const previous = previousFocusRef.current;
       previousFocusRef.current = null;
@@ -182,7 +268,7 @@ export function SourcesSheet({ open, sources, onClose }: SourcesSheetProps) {
           aria-hidden="true"
           data-testid="sources-backdrop"
           onClick={onClose}
-          className="fixed inset-0 z-40 bg-black/22 backdrop-blur-[4px] transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none dark:bg-black/38"
+          className="fixed inset-0 z-40 overscroll-contain bg-black/22 backdrop-blur-[4px] transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none dark:bg-black/38"
         />
       ) : null}
 
@@ -195,12 +281,17 @@ export function SourcesSheet({ open, sources, onClose }: SourcesSheetProps) {
         aria-label="Lesson sources"
         className={cn(
           open
-            ? "lg-glass-sheet fixed inset-y-2 right-2 z-50 flex w-[min(440px,calc(100vw-16px))] max-w-full flex-col overflow-hidden rounded-[20px] text-[var(--ink)] forced-colors:border forced-colors:border-[CanvasText] starting:translate-x-4 starting:opacity-0"
+            ? "lg-glass-sheet fixed inset-y-2 right-2 z-50 flex w-[min(440px,calc(100vw-16px))] max-w-full flex-col overflow-hidden rounded-[20px] text-[var(--ink)] forced-colors:border forced-colors:border-[CanvasText] motion-reduce:transition-none starting:translate-x-4 starting:opacity-0 max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-auto max-sm:w-full max-sm:max-h-[75dvh] max-sm:rounded-b-none max-sm:rounded-t-[20px] max-sm:starting:translate-x-0 max-sm:starting:translate-y-4"
             : "hidden",
         )}
       >
         {open ? (
           <>
+            <div
+              aria-hidden="true"
+              data-testid="sources-grab-bar"
+              className="mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-[var(--line-strong)] sm:hidden"
+            />
             <div className="lg-glass-divider flex shrink-0 items-start justify-between gap-3 border-b px-5 py-4 forced-colors:border-[CanvasText]">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
@@ -225,54 +316,12 @@ export function SourcesSheet({ open, sources, onClose }: SourcesSheetProps) {
               </button>
             </div>
 
-            <div className="studio-scroll min-h-0 flex-1 overflow-y-auto px-5 py-4">
-              {items.length === 0 ? (
-                <div className="lg-glass-tile rounded-[14px] p-4 forced-colors:border-[CanvasText]">
-                  <p className="text-[14px] leading-relaxed text-[var(--muted)]">
-                    No sources for this lesson yet. Course notes and lecture slides backing each
-                    explanation appear here automatically.
-                  </p>
-                </div>
-              ) : (
-                <ul className="flex min-w-0 flex-col gap-2.5">
-                  {items.map((source) => {
-                    const meta = SOURCE_KIND_META[source.sourceKind] ?? SOURCE_KIND_META.lecture;
-                    const KindIcon = meta.Icon;
-                    return (
-                      <li
-                        key={source.key}
-                        className="lg-glass-tile flex min-w-0 flex-col gap-2 rounded-[14px] p-3.5 forced-colors:border-[CanvasText]"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span
-                            className={cn(
-                              "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold forced-colors:border-[CanvasText]",
-                              meta.badgeClass,
-                            )}
-                          >
-                            <KindIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
-                            <span>{meta.label}</span>
-                          </span>
-                        </div>
-                        <p
-                          data-course-content=""
-                          className="break-words text-[14px] font-semibold leading-snug text-[var(--ink)]"
-                        >
-                          {source.title}
-                        </p>
-                        {source.locator ? (
-                          <p
-                            data-course-content=""
-                            className="break-words text-[12.5px] leading-relaxed text-[var(--muted)]"
-                          >
-                            {source.locator}
-                          </p>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
+            <div className="studio-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+              <SourcesList
+                key={focusedSourceKey ?? "__all__"}
+                items={items}
+                focusedSourceKey={focusedSourceKey}
+              />
             </div>
           </>
         ) : null}

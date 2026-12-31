@@ -13,7 +13,9 @@ import {
   HISTORY_HREF,
   HOW_IT_WORKS_HREF,
   JOURNEY_HREF,
-  PROGRESS_HREF,
+  NOTEBOOK_DONE_HREF,
+  NOTEBOOK_HREF,
+  NOTEBOOK_REVIEW_HREF,
   VALUE_HREF,
   courseBySlug,
   courseByTrackId,
@@ -107,18 +109,21 @@ describe("COURSE_CATALOG and COURSE_STATS", () => {
     ]);
   });
 
-  it("exposes stable route constants without MAP_HREF and points valuator links at /value", () => {
+  it("exposes stable route constants without MAP_HREF or PROGRESS_HREF and points valuator links at /value", () => {
     expect(JOURNEY_HREF).toBe("/learn");
     expect(CURRICULUM_HREF).toBe("/curriculum");
     expect(HOW_IT_WORKS_HREF).toBe("/how-it-works");
     expect(VALUE_HREF).toBe("/value");
     expect(BETA_VALUATOR_HREF).toBe("/value");
-    expect(PROGRESS_HREF).toBe("/progress");
+    expect(NOTEBOOK_HREF).toBe("/notebook");
+    expect(NOTEBOOK_REVIEW_HREF).toBe("/notebook?tab=review");
+    expect(NOTEBOOK_DONE_HREF).toBe("/notebook?tab=review&section=done");
     expect(HISTORY_HREF).toBe("/history");
     expect(FIRST_LESSON_ID).toBe("session.1_00_preview");
     expect(FIRST_LESSON_HREF).toBe("/learn/session.1_00_preview");
     expect(ACCOUNTING_OVERVIEW_HREF).toBe("/learn/session.1_01_financial_statements_overview");
     expect("MAP_HREF" in catalogModule).toBe(false);
+    expect("PROGRESS_HREF" in catalogModule).toBe(false);
   });
 
   it("keeps catalog presentation copy free of banned jargon, Concept Map, and capitalized Studio", () => {

@@ -7,14 +7,14 @@ from pydantic_ai import Agent, ModelRetry, NativeOutput, RunContext
 from classroom.context import list_passages
 from classroom.deps import ClassroomDeps
 from classroom.maths import CALCULATOR_HELP, work_out_sum
-from classroom.models import TutorAnswer
+from classroom.models import RoutineTutorOutput, TutorAnswer
 from classroom.repair import repair_answer
 
-classroom_tutor: Agent[ClassroomDeps, TutorAnswer] = Agent(
+classroom_tutor: Agent[ClassroomDeps, RoutineTutorOutput] = Agent(
     model=None,
     name="classroom_tutor",
     deps_type=ClassroomDeps,
-    output_type=NativeOutput(TutorAnswer, strict=True),
+    output_type=NativeOutput(RoutineTutorOutput, strict=True),
     retries=1,
 )
 
@@ -41,12 +41,18 @@ def work_out(sum: str) -> str:
 
 
 @classroom_tutor.output_validator
-def _repair(ctx: RunContext[ClassroomDeps], answer: TutorAnswer) -> TutorAnswer:
+def _repair(ctx: RunContext[ClassroomDeps], answer: RoutineTutorOutput) -> RoutineTutorOutput:
     if ctx.partial_output:
         return answer
     facts = ctx.deps.facts
     repaired = repair_answer(
-        answer,
+        TutorAnswer(
+            moves=answer.moves,
+            say=answer.say,
+            picture=answer.picture,
+            next_questions=answer.next_questions,
+            cited_chunk_ids=answer.cited_chunk_ids,
+        ),
         scene=facts.step.scene,
         limit=facts.route.word_limit,
         asked=facts.message,
@@ -55,4 +61,10 @@ def _repair(ctx: RunContext[ClassroomDeps], answer: TutorAnswer) -> TutorAnswer:
     )
     if not repaired.say:
         raise ModelRetry("`say` had no words in it. Answer the learner in 2 to 4 short sentences.")
-    return repaired
+    return RoutineTutorOutput(
+        moves=repaired.moves,
+        say=repaired.say,
+        picture=repaired.picture,
+        next_questions=repaired.next_questions,
+        cited_chunk_ids=repaired.cited_chunk_ids,
+    )

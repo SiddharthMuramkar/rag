@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -62,12 +63,18 @@ class Route:
     """Which tutor answers, how long the reply may be, and how the learner is doing.
 
     `lost`: the last explanation has to be thrown away. `upset`: this isn't about the lesson at all.
+    `breakdown`: route through `breakdown_tutor` to emit a constrained interactive breakdown widget.
     """
 
     call_site: CallSite
     word_limit: int
     lost: bool
     upset: bool = False
+    breakdown: bool = False
+
+
+def _breakdowns_enabled() -> bool:
+    return os.environ.get("DIVERSIFIED_ENABLE_BREAKDOWNS", "1").strip().lower() not in ("0", "false")
 
 
 def _signals(kind: str, message: str) -> int:
@@ -87,21 +94,29 @@ def _needs_care(message: str) -> bool:
     )
 
 
-def choose_route(kind: AskKind, message: str, earlier: Sequence[SavedTurn]) -> Route:
+def choose_route(kind: AskKind, message: str, earlier: Sequence[SavedTurn], *, allow_breakdown: bool = True) -> Route:
     """Pick the tutor for a question, given the questions already asked on the same step.
 
-    Deep: "go deeper", lost twice on one step, a third "why" in a row, or anything that needs careful working.
-    Someone in trouble always gets the quick one: they shouldn't be the ones who wait longest.
+    Follows the 8-row precedence table in SPEC-v4 §6.2: kill switch, distress, lab restriction, explicit
+    breakdown (Flash vs Kimi when already lost twice), automatic lost-twice breakdown, deep, and routine.
     """
     if _UPSET.search(message.replace("’", "'")) or _UPSET_ELSEWHERE.search(message):
-        return Route(call_site="tutor", word_limit=LONG_WORDS, lost=False, upset=True)
+        return Route(call_site="tutor", word_limit=LONG_WORDS, lost=False, upset=True, breakdown=False)
+    prior = sum(_signals(turn.kind, turn.question) for turn in earlier)
     now = _signals(kind, message)
-    lost_twice = now > 0 and now + sum(_signals(turn.kind, turn.question) for turn in earlier) >= 2
+    lost_twice = (now > 0 and now + prior >= 2) or (kind == "breakdown" and prior >= 2)
+    can_breakdown = _breakdowns_enabled() and allow_breakdown
+    if kind == "breakdown":
+        if lost_twice:
+            return Route(call_site="tutor_deep", word_limit=LONG_WORDS, lost=True, breakdown=can_breakdown)
+        return Route(call_site="tutor", word_limit=QUICK_WORDS, lost=False, breakdown=can_breakdown)
     recent = [*(turn.question for turn in earlier[-(WHYS_IN_A_ROW - 1) :]), message]
     digging = len(recent) == WHYS_IN_A_ROW and all(_WHY.search(text) for text in recent)
+    auto_breakdown = can_breakdown and lost_twice and kind in ("ask", "simpler")
     deep = kind == "deeper" or lost_twice or digging or _needs_care(message)
     return Route(
         call_site="tutor_deep" if deep else "tutor",
         word_limit=LONG_WORDS if deep or kind == "simpler" else QUICK_WORDS,
         lost=lost_twice,
+        breakdown=auto_breakdown,
     )

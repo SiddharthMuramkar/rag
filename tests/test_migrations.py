@@ -59,6 +59,7 @@ def test_migrations_create_all_20_normative_tables_and_are_idempotent(tmp_path: 
         "011_tutor_usage.sql",
         "012_tutor_usage_extra.sql",
         "013_tutor_turn_claims.sql",
+        "014_v4_ecosystem.sql",
     ]
     assert first == expected_migrations
     assert second == []
@@ -80,6 +81,9 @@ def test_migrations_create_all_20_normative_tables_and_are_idempotent(tmp_path: 
     assert "lab_sessions" in table_names
     assert "decision_briefs" in table_names
     assert "lab_completions" in table_names
+    assert "formula_recall_state" in table_names
+    assert "formula_recall_attempts" in table_names
+    assert "saved_widgets" in table_names
     assert "schema_migrations" in table_names
 
 
@@ -283,6 +287,7 @@ def test_v2_additive_migrations_preserve_existing_learner_data_and_enforce_const
         "011_tutor_usage.sql",
         "012_tutor_usage_extra.sql",
         "013_tutor_turn_claims.sql",
+        "014_v4_ecosystem.sql",
     ]
     assert apply_migrations(db) == []
 
@@ -365,11 +370,12 @@ def test_v2_additive_migrations_preserve_existing_learner_data_and_enforce_const
                 ),
             )
 
-    # SQLite + Postgres DDL portability audit on 007, 008, and 009: one ADD COLUMN per ALTER TABLE, no AUTOINCREMENT.
+    # SQLite + Postgres DDL portability audit on 007..009 and 014: one ADD COLUMN per ALTER TABLE, no AUTOINCREMENT.
     for fname in (
         "007_v2_memory_and_telemetry.sql",
         "008_v2_labs_and_briefs.sql",
         "009_v2_retrieval_preview_only.sql",
+        "014_v4_ecosystem.sql",
     ):
         sql_text = (DEFAULT_MIGRATIONS_DIR / fname).read_text(encoding="utf-8")
         assert "AUTOINCREMENT" not in sql_text.upper()
@@ -521,5 +527,129 @@ def test_seed_baseline_rows_reconciles_obsolete_concept_edges_and_updated_tracks
             "concept.country_risk_premium": "track.4_corporate_finance",
             "concept.synthetic_rating_cost_of_debt": "track.4_corporate_finance",
         }
+    finally:
+        db.close()
+
+
+def test_migration_014_v4_ecosystem_tables_columns_indexes_and_constraints(tmp_path: Path) -> None:
+    """Migration 014 adds breakdown counters, formula vault tables, saved widgets, indexes, and user-only cascades."""
+    db = Database(f"sqlite:///{tmp_path / 'v4.db'}")
+    try:
+        apply_migrations(db)
+        now = "2026-12-30T12:00:00+00:00"
+        with db.transaction() as conn:
+            conn.execute(
+                "INSERT INTO users (user_id, email, created_at, updated_at) VALUES (?, ?, ?, ?)",
+                ("user.v4", "v4@example.com", now, now),
+            )
+            conn.execute(
+                "INSERT INTO tutor_usage (user_id, hour, asked, careful) VALUES (?, ?, ?, ?)",
+                ("user.v4", "2026-12-30T12", 1, 0),
+            )
+            usage = conn.fetch_one(
+                "SELECT breakdowns, careful_breakdowns FROM tutor_usage WHERE user_id = ? AND hour = ?",
+                ("user.v4", "2026-12-30T12"),
+            )
+            assert usage is not None and usage["breakdowns"] == 0 and usage["careful_breakdowns"] == 0
+
+            conn.execute(
+                "INSERT INTO tutor_turn_claims (user_id, stream_scope, client_turn_id, owner_token, status, "
+                "claimed_at, expires_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                ("user.v4", "lesson:session.1_00", "turn-1", "tok-1", "inflight", now, now, now),
+            )
+            claim = conn.fetch_one(
+                "SELECT is_breakdown FROM tutor_turn_claims WHERE user_id = ? AND client_turn_id = ?",
+                ("user.v4", "turn-1"),
+            )
+            assert claim is not None and claim["is_breakdown"] == 0
+
+            idx_names = {r["name"] for r in conn.fetch_all("SELECT name FROM sqlite_master WHERE type = 'index'")}
+            expected_indexes = {
+                "idx_formula_recall_state_due",
+                "idx_formula_recall_state_concept",
+                "idx_formula_recall_attempts_user_formula",
+                "idx_saved_widgets_user_updated",
+                "idx_saved_widgets_user_lesson",
+                "idx_saved_widgets_user_fingerprint",
+            }
+            assert expected_indexes.issubset(idx_names)
+
+            # Insert valid rows referencing unseeded content IDs (user-only FK policy).
+            conn.execute(
+                "INSERT INTO formula_recall_state (user_id, formula_id, concept_id, session_id, unlocked_at, "
+                "next_due_at) VALUES (?, ?, ?, ?, ?, ?)",
+                ("user.v4", "formula.wacc", "concept.wacc", "session.4_13", now, now),
+            )
+            conn.execute(
+                "INSERT INTO formula_recall_attempts (attempt_id, client_attempt_id, user_id, formula_id, "
+                "recall_cycle, stage, prompt_id, passed, submitted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                ("fra.001", "client-a1", "user.v4", "formula.wacc", 0, "cloze", "p1", 1, now),
+            )
+            conn.execute(
+                "INSERT INTO saved_widgets (saved_widget_id, user_id, client_save_id, source_kind, lesson_id, "
+                "step_index, title, view_kind, widget_spec_json, control_positions_json, computed_outputs_json, "
+                "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    "sw.001",
+                    "user.v4",
+                    "save-1",
+                    "lesson_widget",
+                    "session.1_00",
+                    1,
+                    "Clinic",
+                    "bars",
+                    "{}",
+                    "{}",
+                    "{}",
+                    now,
+                    now,
+                ),
+            )
+
+        # next_due_at NOT NULL constraint
+        with pytest.raises(sqlite3.IntegrityError):
+            with db.transaction() as conn:
+                conn.execute(
+                    "INSERT INTO formula_recall_state (user_id, formula_id, concept_id, session_id, unlocked_at, "
+                    "next_due_at) VALUES (?, ?, ?, ?, ?, NULL)",
+                    ("user.v4", "formula.roic", "concept.roe_and_roic", "session.1_06", now),
+                )
+
+        # CHECK constraints on stage and source_kind
+        with pytest.raises(sqlite3.IntegrityError):
+            with db.transaction() as conn:
+                conn.execute(
+                    "INSERT INTO formula_recall_attempts (attempt_id, client_attempt_id, user_id, formula_id, "
+                    "recall_cycle, stage, prompt_id, passed, submitted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    ("fra.bad", "client-bad", "user.v4", "formula.wacc", 0, "essay", "p1", 1, now),
+                )
+        with pytest.raises(sqlite3.IntegrityError):
+            with db.transaction() as conn:
+                conn.execute(
+                    "INSERT INTO saved_widgets (saved_widget_id, user_id, client_save_id, source_kind, lesson_id, "
+                    "step_index, title, view_kind, widget_spec_json, control_positions_json, computed_outputs_json, "
+                    "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        "sw.bad",
+                        "user.v4",
+                        "save-bad",
+                        "other",
+                        "session.1_00",
+                        1,
+                        "T",
+                        "bars",
+                        "{}",
+                        "{}",
+                        "{}",
+                        now,
+                        now,
+                    ),
+                )
+
+        # Deleting user cascades all three new tables.
+        with db.transaction() as conn:
+            conn.execute("DELETE FROM users WHERE user_id = ?", ("user.v4",))
+            for table in ("formula_recall_state", "formula_recall_attempts", "saved_widgets"):
+                assert conn.fetch_all(f"SELECT 1 FROM {table} WHERE user_id = ?", ("user.v4",)) == []
     finally:
         db.close()

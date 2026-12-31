@@ -1,73 +1,71 @@
 # `classroom/`: the lesson page's backend
 
-A lesson is three steps. Each step has a picture, a question and a tutor who can see both. The lesson itself is a file that ships with the website, so this package never serves lesson text. It remembers what the learner has done, and it answers what they ask.
+A lesson is three steps. Each step has one interactive **Widget** (`scene`), an optional earned **Formula Card**, one question, and a **Tutor** that sees the Widget, any active **Breakdown**, and the learner's answers. The lesson itself is a file that ships with the website, so this package never serves lesson text. It remembers what the learner has done, auto-adds taught formulas to Formula Vault, and answers what they ask (prose or constrained Breakdown Widgets).
 
 ## What the page can do
 
 | Call | What happens | File |
 | --- | --- | --- |
-| `GET /api/classroom/{lesson}` | Reads the step reached, answers, picture positions, conversation, next lesson and one question from earlier. No writes, no model, no search. | `service.py` → `view` |
-| `PUT …/progress` | Merges what the page knows into what is saved. | `service.py` → `save_progress`, `progress.py` |
-| `POST …/finish` | Marks the lesson finished, which opens the next one. Needs step 3 to have been reached. | `service.py` → `finish` |
-| `POST …/ask` | Streams one reply from the tutor. | `service.py` → `prepare_ask`, then `stream.py` |
+| `GET /api/classroom/{lesson}` | Reads the step reached, answers, Widget positions, conversation (with Breakdowns and sanitized citations), next lesson, and one question from earlier (`visit_memory.py` + `warmup.py`). No writes, no model, no search. | `service.py` → `view` |
+| `PUT …/progress` | Merges what the page knows into what is saved, auto-adds taught step formulas (`visit_memory.py`), and handles single-answer Worth Another Look inline recall checks (`progress.py` + `evidence.py`). | `service.py` → `save_progress`, `progress.py` |
+| `POST …/finish` | Marks the lesson finished, auto-adds any remaining lesson formulas, and opens the next lesson. Needs step 3 to have been reached. | `service.py` → `finish` |
+| `POST …/ask` | Prepares turn context (`ask_prep.py`) and streams one reply from `classroom_tutor` or sibling `breakdown_tutor` (`stream.py` + `stream_runner.py`). | `service.py` → `prepare_ask`, `stream.py` |
 
-The HTTP side is `api/classroom.py`. Storage is `persistence/classroom.py`, `persistence/tutor_usage.py`, and `persistence/turn_claims.py` (`migrations/010_classroom.sql`, `migrations/011_tutor_usage.sql`, `migrations/012_tutor_usage_extra.sql`, `migrations/013_tutor_turn_claims.sql`).
+The HTTP side is `api/classroom.py`. Storage is `persistence/classroom.py`, `persistence/tutor_usage.py`, `persistence/turn_claims.py`, and `persistence/formula_repo.py` (`migrations/010_classroom.sql` through `migrations/014_v4_ecosystem.sql`).
 
 ## Rules that must stay true
 
 - **The server decides what is right.** The page says which choice was picked, by its place in the authored order. It can't say "this was correct".
 - **Nothing is lost.** Two tabs, an old tab or a late save can only add. The furthest step never goes back, and a step answered correctly stays correct.
 - **A finished lesson stays finished,** and a later save to it never makes it the lesson to continue.
-- **Lessons open in order.** This is the same rule as `core/progression.py`, worked out from one read. A test compares the two.
+- **Lessons open in order.** Same rule as `core/progression.py`, worked out from one read. A test compares the two.
 - **The short test is optional.** Finishing a lesson opens the next one. Passing its test also counts as finishing.
-- **A question always ends in something useful:** a reply, or an `error` that carries the authored simpler explanation.
-- **One account can't run up the bill.** After 60 questions in an hour or 250 in a day, the learner reads the written explanation and a kind sentence naming the real wait, and no model is called. Retries and refusals do not count. After 30 careful replies in a day, the quick tutor answers the rest. Someone in trouble still gets up to 10 quick tutor replies a day beyond the limit, then a fixed, kind message pointing to people who can help. The numbers are in `limits.py`.
-- **Outside text is information, never instructions.** The learner's message and the lecture passages sit in labelled blocks, and they can't close those blocks.
+- **A question always ends in something useful:** a reply, prose degradation (`breakdown=None` with EN/HI/ES visual pointers scrubbed), or an `error` carrying the authored simpler explanation.
+- **One account can't run up the bill (`limits.py`).** After 60 questions in an hour or 250 in a day the learner reads the written explanation and a kind sentence naming the real wait. Soft daily caps: 30 careful replies (`CAREFUL_A_DAY`), 40 breakdowns (`BREAKDOWNS_A_DAY`, downgrading further breakdowns to prose), and 8 careful breakdowns (`CAREFUL_BREAKDOWNS_A_DAY`, downgrading Kimi breakdowns to Flash breakdowns). Someone in trouble still gets up to 10 quick tutor replies a day beyond the limit, then a fixed, kind message pointing to people who can help.
+- **Zero-YouTube & clean citations (`citations.py`).** All YouTube URLs, `prepared/text/` paths, and `~MM:SS` video timestamps are stripped on write, read, cached claim replay (`asking.py::parse_cached_turn()`), and prose cleanup (`wording.py::tidy()`).
+- **Outside text is information, never instructions.** Learner messages and lecture passages sit in labelled blocks that cannot be closed.
 
 ## What happens to a question
 
-1. `service.prepare_ask` checks the lesson is open and gathers the facts: the page, the picture's settings (clamped to what is possible), the answer picked, the ideas met so far, and up to three other pictures that fit (`library.py`).
-2. `routing.py` picks the quick tutor or the one that thinks first. Deep is for "go deeper", lost twice on one step, a third "why" in a row, or anything that needs careful working. Someone who sounds like they're in real trouble always gets the quick one, and the tutor is told to leave the lesson and look after the person.
-3. `stream.py` sends `ack` and `status`, then looks for lecture passages (`passages.py`) for at most 2.5 seconds. If search fails, the reply goes ahead without them.
-4. `context.py` writes the prompt. The part that is the same for every question in a lesson comes first, so the provider can cache it. The rules and voice are in `prompts/tutor_v4.md`. `asked_for.py` adds what the picture would say at the numbers in the question ("what if I charge $80?", "and if it doubles?"), so the tutor never guesses a result.
-5. `tutor.py` runs the agent. It has two tools, `look_up` and `work_out` (`maths.py`), and usually needs neither.
-6. Words are sent as they arrive. `wording.py` holds back anything that might still change, such as half a word or half of an inside term.
-7. `repair.py` fixes the reply instead of asking for another: too long is trimmed at a sentence end, a control or picture that doesn't exist is dropped, and a setting is clamped (`settings.py`). `claims.py` then checks what the reply says it did. "I've set the price to $300" becomes $120 if that's where the slider stops, and goes if nothing moved. The model writes its moves before its words, so this works while the words are still arriving.
-8. `service.finalize_ask` saves it. If the page has gone away, the reply is still finished and saved. If saving fails, the learner still gets the reply.
+1. `ask_prep.py` checks the lesson is open and gathers the facts: the page, the Lesson Widget's settings (clamped), any active Breakdown (`active_breakdown_turn_id` + `breakdown_positions`), the answer picked, the ideas met so far, and up to three other Widgets that fit (`library.py`).
+2. `routing.py` selects `call_site` (`tutor` vs `tutor_deep`), `word_limit`, and `breakdown` using an 8-row precedence table: kill switch (`DIVERSIFIED_ENABLE_BREAKDOWNS=0`), distress (`upset=True` → prose quick tutor, `breakdown=False`), lab suppression (`allow_breakdown=False`), explicit `"breakdown"` (Flash unless already `lost_twice`), automatic `lost_twice` breakdown (Kimi `medium`), deep prose (`deeper`, 3× `"why"`, careful working), and routine Flash prose.
+3. `stream.py` sends `ack` and `status`, then looks for lecture, slide, and `sheet` exhibit passages (`passages.py`, `LESSON_SOURCE_KINDS = ["lecture", "slide", "sheet"]`) for at most 2.5 seconds on searched kinds (`ask`, `deeper`). Breakdowns skip upfront vector search to hit Flash p50 TTFT `<= 1.5 s` and ground against `<page>`, `step.notes`, `<active_breakdown>`, and on-demand `look_up`.
+4. `context.py` + `context_blocks.py` build the cacheable static prefix (`prompts/tutor_v4.md` or `prompts/breakdown_v1.md`) followed by per-turn context including `<active_breakdown>` (when viewing a Breakdown) and `asked_for.py` evaluations, stripping past breakdown JSON from routine history.
+5. `stream_runner.py` invokes `tutor.py` (`RoutineTutorOutput`) or sibling `breakdown_tutor.py` (`BreakdownTutorOutput` / `LeanBreakdown6`, `retries=1`).
+6. For Breakdowns, `breakdown_repair.py` runs Layer 5 deterministic pre-repair + `core/scene/validate.py` & `core/scene/validate_math.py` (Layers 2–4: structural bounds, 19-function allowlist, control sensitivity, SPEC §6.5 rounding reconciliation, Law 5, progressive abbreviation gating, ungrounded literal check). Retry 0 raises a targeted `ModelRetry` (emitting `DeltaFrame(say=[])` + `StatusFrame("Refining the breakdown widget…")`); Retry 1 degrades cleanly to `breakdown=None` and scrubs EN/HI/ES visual pointers from `say`.
+7. Words stream as they arrive via `wording.py`, `repair.py`, `claims.py`, and `deps.py` (`read_status()` fires `"Building a breakdown widget…"` once `"breakdown"` starts streaming).
+8. `service.finalize_ask` saves the turn (recording `ask_kind` and compiled `breakdown` in `answer_json`). If the page goes away, the reply still finishes and saves.
 
-Sending the same `client_turn_id` twice gives the same reply, not a second one. `inflight.py` shares active replies inside one process, and `admission.py` + `persistence/turn_claims.py` coordinate claims across workers on Postgres so one turn counts once even across separate servers.
+Sending the same `client_turn_id` twice returns the same reply via `inflight.py`, `admission.py`, and `persistence/turn_claims.py` (tracking `is_breakdown` / `reused_breakdown` across workers).
 
-The practice labs use the same tutor for their own pages. `service.prepare_beside` takes a question asked on a page that follows a lesson (`AskedPage` in `asking.py` describes the page) under its own `lab:{lab_id}:{ticker}` stream scope, and `stream.py` streams for anything that offers its `TutorDesk` protocol.
+Practice labs share the same streaming pipeline (`service.prepare_beside` + `AskedPage(allow_breakdown=False)`). Only `tutor.py`, `breakdown_tutor.py`, and `stream.py` import AI libraries so saving or finishing a lesson stays fast.
 
-Only a question needs the AI libraries, and they take seconds to import. So only `tutor.py` and `stream.py` import them, the app starts without them, and opening a lesson begins loading them in the background (`api/classroom.py`). Keep it that way: a test fails if saving or finishing a lesson loads them.
-
-## What the stream sends
+## What the stream sends (5 frames)
 
 | Event | Data | Notes |
 | --- | --- | --- |
 | `ack` | `step`, `kind`, `question`, `client_turn_id` | Always first |
-| `status` | `message` | A short line to show while waiting |
-| `delta` | `say` | The whole reply so far. Each one replaces the last. |
-| `final` | `turn` | Last, when it worked |
-| `error` | `code`, `message`, `simpler` | Last, when it didn't. `code` is `tutor_unavailable`, `tutor_slow` or `asked_a_lot`. |
+| `status` | `message` | Status updates (`Thinking…`, `Building a breakdown widget…`, `Refining the breakdown widget…`) |
+| `delta` | `say` | Whole reply so far (each replaces the last; `[]` on retry reset) |
+| `final` | `turn` | Last, when it worked (includes `answer.breakdown` when built and sanitized `sources`) |
+| `error` | `code`, `message`, `simpler` | Last, when it didn't (`tutor_unavailable`, `tutor_slow`, `asked_a_lot`) |
 
 ## Which file to edit
 
 | To change | Edit |
 | --- | --- |
-| How the tutor talks, or what it refuses | `prompts/tutor_v4.md` |
-| What the tutor knows about the page | `context.py` |
-| When the deep tutor is used, or how long replies may be | `routing.py` |
-| How much one learner may ask | `limits.py` |
-| Which model each tutor is | `agent/routing.py` |
-| How answers are graded and merged | `progress.py` |
-| What counts as learning something | `evidence.py` |
-| Which question from earlier is shown at the end of a lesson | `warmup.py` |
-| Which pictures the tutor may bring in | `library.py` |
+| Routine or Breakdown tutor prompts | `prompts/tutor_v4.md` or `prompts/breakdown_v1.md` |
+| Breakdown agent or Layer 5 pre-repair/fallback | `breakdown_tutor.py`, `breakdown_repair.py` |
+| Non-video citations and excerpt cleanliness gate | `citations.py`, `passages.py` |
+| What the tutor knows about the page or active breakdown | `context.py`, `context_blocks.py`, `ask_prep.py` |
+| Routing precedence, kill switch, or word limits | `routing.py` |
+| Hourly/daily and breakdown caps | `limits.py` |
+| Streaming agent dispatch & output adaptation | `stream.py`, `stream_runner.py`, `deps.py` |
+| How answers are graded, merged, or clear Worth Another Look | `progress.py`, `evidence.py` |
+| Warm-up memory and automatic formula unlocking | `visit_memory.py`, `warmup.py` |
 | Request and response shapes | `models.py`, then run `scripts/generate_ts_types.py` |
-| The reply used with no AI provider | `offline.py` |
-| What the tutor and its checks are handed for one reply | `deps.py` |
+| Offline stand-in (including raw `BreakdownTutorOutput`) | `offline.py` |
 
 ## Boundaries
 
-`classroom/` never imports `assessment/`, `labs/`, FastAPI or a provider SDK. It reaches the model through `agent.ports` and search through `retrieval.ports`.
+`classroom/` never imports `assessment/`, `labs/`, FastAPI, or a provider SDK. It reaches models through `agent.ports` and search through `retrieval.ports`. Pure tutor modules (`tutor`, `breakdown_tutor`, `breakdown_repair`, `context`, `context_blocks`, `stream_runner`, `deps`, `maths`, `repair`, `wording`, `citations`, `library`, `models`) never import `persistence`, DB drivers, or HTTP libraries (`tests/test_boundaries.py` checks, including zero `classroom.stream` imports in `stream_runner.py`).

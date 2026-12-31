@@ -228,3 +228,40 @@ def test_the_tutor_says_what_it_is_and_what_to_do_in_the_gaps() -> None:
     for promise in ("You're an AI", "short test", "someone they love is ill"):
         assert promise in rules
     assert fit(["Yes. I'm an AI tutor."], 70) == ["Yes. I'm an AI tutor."]
+
+
+def test_read_words_streams_breakdown_prose_with_known_moves() -> None:
+    raw = json.dumps({"say": ["Profit counts work done. Cash is money in the bank."], "breakdown": None})
+    # Without known_moves, waiting for "moves" still yields plain non-claim sentences; with known_moves=True,
+    # even move-like phrasing streams immediately because BreakdownTutorOutput has no "moves" field.
+    seen = [read_words(raw[:end], scene=SCENE, limit=70, known_moves=True) for end in range(1, len(raw) + 1)]
+    non_empty = [" ".join(s) for s in seen if s]
+    assert non_empty and non_empty[-1] == "Profit counts work done. Cash is money in the bank."
+    assert all(b.startswith(a) for a, b in zip(non_empty[:-1], non_empty[1:], strict=True))
+
+
+def test_classroom_deps_read_status_fires_when_breakdown_object_starts() -> None:
+    from agent.ports import StatusReader
+    from classroom.context import Ideas, TurnFacts
+    from classroom.deps import BUILDING_BREAKDOWN_STATUS, ClassroomDeps
+    from tests._classroom_helpers import FIRST, make_lesson
+
+    step = make_lesson(FIRST).steps[0]
+    facts = TurnFacts(
+        step=step,
+        kind="breakdown",
+        message="Break this down",
+        settings=legal_settings(step.scene, {}),
+        picks=[],
+        route=choose_route("breakdown", "", []),
+        ideas=Ideas(met=[], ahead=[], asked_early=[]),
+        pictures=[],
+    )
+    deps = ClassroomDeps(instructions="sys", facts=facts, search=lambda _q: [])
+    assert isinstance(deps, StatusReader)
+    # Mentioning "breakdown" inside say text or having breakdown: null must NOT fire the widget status.
+    assert deps.read_status('{"say": ["Here is a breakdown of profit."]') is None
+    assert deps.read_status('{"say": ["Done."], "breakdown": null}') is None
+    assert deps.read_status('{"say": ["Done."], "breakdown": ') is None
+    # Once the top-level breakdown JSON object opens, the status fires.
+    assert deps.read_status('{"say": ["Done."], "breakdown": {"title": "Split"') == BUILDING_BREAKDOWN_STATUS

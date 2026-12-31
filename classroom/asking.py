@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
@@ -11,11 +12,13 @@ from uuid import uuid4
 
 from pydantic import ValidationError
 
-from classroom.clips import clip_for
+from classroom.citations import sanitize_source_ref
 from classroom.context import TurnFacts
 from classroom.models import AskRequest, ClassroomTurn, TutorAnswer
 from classroom.passages import Passage, SearchScope
+from classroom.progress import Settings, legal_settings
 from core.domain import ConceptId, SessionId, UserId
+from core.domain.scene_cards import Scene
 from core.domain.steps import LessonStep
 from core.lessons import LessonLibrary
 from core.loader import CurriculumCatalog
@@ -25,7 +28,12 @@ if TYPE_CHECKING:
     from pydantic_ai.messages import ModelMessage
 
 _LOGGER = logging.getLogger(__name__)
-_BUTTON_QUESTIONS = {"simpler": "Explain it simpler", "example": "Show me an example", "deeper": "Go deeper"}
+_BUTTON_QUESTIONS = {
+    "simpler": "Explain it simpler",
+    "example": "Show me an example",
+    "deeper": "Go deeper",
+    "breakdown": "Break this down",
+}
 _SEARCHED_KINDS = frozenset({"ask", "deeper"})
 
 
@@ -45,6 +53,8 @@ class AskedPage:
     reached: int = LAST_STEP
     ahead: Collection[ConceptId] = ()
     pictures: bool = True
+    allow_breakdown: bool = True
+    breakdown_instructions: str | None = None
 
 
 @dataclass(frozen=True)
@@ -67,6 +77,7 @@ class PreparedAsk:
     joined_inflight: bool = False
     refusal: str | None = None
     fixed_reply: tuple[str, ...] | None = None
+    breakdown_instructions: str | None = None
 
     @property
     def wants_passages(self) -> bool:
@@ -125,9 +136,23 @@ def new_turn(
     )
 
 
+def _validate_turn_data(data: Mapping[str, object], *, ref: str) -> ClassroomTurn:
+    """Validate a stored or cached turn, isolating corrupt breakdown JSON cleanly to breakdown=None (Layer 7)."""
+    try:
+        turn = ClassroomTurn.model_validate(data)
+    except ValidationError:
+        answer = data.get("answer")
+        if isinstance(answer, Mapping) and answer.get("breakdown") is not None:
+            _LOGGER.warning("CLASSROOM_BREAKDOWN_UNREADABLE: degraded breakdown to None for %s", ref)
+            turn = ClassroomTurn.model_validate({**data, "answer": {**answer, "breakdown": None}})
+        else:
+            raise
+    return turn.model_copy(update={"sources": [sanitize_source_ref(s) for s in turn.sources]})
+
+
 def as_turn(saved: SavedTurn) -> ClassroomTurn:
-    """The stored reply in the shape the page shows it in."""
-    turn = ClassroomTurn.model_validate(
+    """The stored reply in the shape the page shows it in, with sanitized non-video citations."""
+    return _validate_turn_data(
         {
             "turn_id": saved.turn_id,
             "client_turn_id": saved.client_turn_id,
@@ -137,9 +162,33 @@ def as_turn(saved: SavedTurn) -> ClassroomTurn:
             "answer": saved.answer.get("answer"),
             "sources": saved.answer.get("sources", []),
             "created_at": saved.created_at,
-        }
+        },
+        ref=saved.turn_id,
     )
-    return turn.model_copy(update={"clip": clip_for(turn.sources)})
+
+
+def parse_cached_turn(raw_json: str) -> ClassroomTurn:
+    """Parse a turn cached in tutor_turn_claims, dropping legacy 'clip' keys and sanitizing citations."""
+    data = json.loads(raw_json)
+    if isinstance(data, dict):
+        data.pop("clip", None)
+        return _validate_turn_data(data, ref=str(data.get("turn_id", "cached")))
+    turn = ClassroomTurn.model_validate(data)
+    return turn.model_copy(update={"sources": [sanitize_source_ref(s) for s in turn.sources]})
+
+
+def resolve_active_breakdown(
+    turns: Sequence[SavedTurn], turn_id: str | None, positions: Mapping[str, object]
+) -> tuple[Scene | None, Settings | None]:
+    """Resolve a learner's active breakdown widget from their saved lesson turns."""
+    saved = next((t for t in turns if t.turn_id == turn_id), None) if turn_id else None
+    if saved is None:
+        return None, None
+    try:
+        scene = as_turn(saved).answer.breakdown
+    except ValidationError:
+        return None, None
+    return (scene, legal_settings(scene, positions)) if scene is not None else (None, None)
 
 
 def readable_turns(saved: Sequence[SavedTurn]) -> list[ClassroomTurn]:

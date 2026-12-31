@@ -36,7 +36,18 @@ export function CardsPic({ view, r, w, h }: ViewProps<CardsView>) {
           <div key={i} className={`sc-card ${toneClass(c.tone)}`} data-wins={wins} data-dull={dull}>
             {c.icon ? <span className="sc-icon"><SceneIcon name={c.icon} size={size * (lying ? 1.33 : 1.73)} /></span> : null}
             <div>
-              <b>{r.text(c.title)}</b>
+              <span className="sc-card-title">
+                <b>{r.text(c.title)}</b>
+                {wins ? (
+                  <>
+                    <svg className="sc-win-mark" aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none">
+                      <circle cx="7" cy="7" r="6" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="1.4" />
+                      <path d="M4.3 7.2 6.2 9.1 9.8 5.2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    <span className="sr-only">Meets the mark</span>
+                  </>
+                ) : null}
+              </span>
               {!lying && c.big ? <div className="sc-value" style={{ fontSize: big }}>{r.text(c.big)}</div> : null}
               {(c.lines ?? []).map((l, k) => <p key={k}><Rich text={r.text(l)} /></p>)}
             </div>
@@ -61,7 +72,8 @@ export function ReceiptPic({ view, r, w, h }: ViewProps<ReceiptView>) {
       <div className="sc-paper-head">{r.text(view.heading)}</div>
       {view.lines.map((l, i) => {
         const sum = l.role === "total";
-        const amount = r.write(l.role === "minus" ? Math.abs(v[i]) : v[i], fmt);
+        const rawAmount = r.write(l.role === "minus" ? Math.abs(v[i]) : v[i], fmt);
+        const amount = l.role === "minus" ? rawAmount.replace(/^\+/, "") : rawAmount;
         // Nothing taken off is just nothing: no minus sign, and no red.
         const off = amount !== nothing && (l.role === "minus" || v[i] < 0);
         return (

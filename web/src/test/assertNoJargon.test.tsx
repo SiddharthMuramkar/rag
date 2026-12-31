@@ -39,12 +39,12 @@ describe("assertNoJargon", () => {
       <article data-course-content>
         <div>
           <p>Each session has a beat.</p>
-          <p>Open the widget.</p>
+          <p>Open the scene.</p>
         </div>
       </article>,
     );
     const found = findJargonInDom(container);
-    expect(found.map(({ hit }) => hit.id)).toEqual(["widget"]);
+    expect(found.map(({ hit }) => hit.id)).toEqual(["scene"]);
   });
 
   it("checks the text-bearing attributes with the right tier", () => {
@@ -52,7 +52,7 @@ describe("assertNoJargon", () => {
       <div>
         <button type="button" aria-label="Open session list" />
         {/* eslint-disable-next-line @next/next/no-img-element -- plain DOM fixture */}
-        <img alt="widget preview" src="data:," />
+        <img alt="scene preview" src="data:," />
         <input placeholder="Enter to send" />
         <div aria-description="JSON field" />
         <div role="slider" aria-valuetext="Split 40%" aria-valuenow={40} title="Turn 3" />
@@ -62,7 +62,7 @@ describe("assertNoJargon", () => {
     const found = findJargonInDom(container).map(({ hit, where }) => `${hit.id}@${where}`);
     expect(found).toEqual([
       "session@aria-label of <button>",
-      "widget@alt of <img>",
+      "scene@alt of <img>",
       "enter-to-send@placeholder of <input>",
       "json@aria-description of <div>",
       "turn-n@title of <div role=\"slider\">",

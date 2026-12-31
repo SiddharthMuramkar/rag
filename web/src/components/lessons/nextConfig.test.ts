@@ -30,7 +30,7 @@ describe("next.config redirects", () => {
 
   it("redirects legacy addresses to their current destinations", async () => {
     const list = await redirects();
-    expect(list).toHaveLength(6);
+    expect(list).toHaveLength(8);
     const byPath = new Map(list.map((r) => [r.source, r]));
     expect(byPath.get("/lessons")).toMatchObject({
       destination: "/curriculum",
@@ -40,12 +40,20 @@ describe("next.config redirects", () => {
       destination: "/how-it-works",
       permanent: true,
     });
+    expect(byPath.get("/progress")).toMatchObject({
+      destination: "/notebook?tab=review",
+      permanent: true,
+    });
+    expect(byPath.get("/progress/:path*")).toMatchObject({
+      destination: "/notebook?tab=review",
+      permanent: true,
+    });
     expect(byPath.get("/map")).toMatchObject({
-      destination: "/progress",
+      destination: "/notebook",
       permanent: true,
     });
     expect(byPath.get("/map/:path*")).toMatchObject({
-      destination: "/progress",
+      destination: "/notebook",
       permanent: true,
     });
     expect(byPath.get("/learn/beta")).toMatchObject({
@@ -78,13 +86,16 @@ describe("next.config redirects", () => {
 
   it.each([
     ["/widgets", "/how-it-works"],
-    ["/map", "/progress"],
-    ["/map/track-2", "/progress"],
+    ["/progress", "/notebook?tab=review"],
+    ["/progress/track", "/notebook?tab=review"],
+    ["/map", "/notebook"],
+    ["/map/track-2", "/notebook"],
     ["/learn/beta", "/value"],
-  ])("sends %s to %s for good", async (old, now) => {
+  ])("sends %s to %s for good in a single 308 hop", async (old, now) => {
     const res = await responseFrom({ url: `https://shipped-it.dev${old}`, nextConfig });
     expect(res.status).toBe(308);
-    expect(new URL(getRedirectUrl(res)!).pathname).toBe(now);
+    const target = new URL(getRedirectUrl(res)!);
+    expect(`${target.pathname}${target.search}`).toBe(now);
   });
 });
 

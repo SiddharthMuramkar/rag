@@ -6,6 +6,7 @@ from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from core.domain.scene_cards import Scene
 from eval.tutor_exam.questions import Speed
 from eval.tutor_exam.record import Call
 
@@ -46,6 +47,7 @@ class Reply(_Kept):
 
     conversation: str
     turn: int
+    turn_id: str | None = None
     lesson_title: str
     step_title: str
     asked: str
@@ -55,6 +57,7 @@ class Reply(_Kept):
     after: Settings = Field(default_factory=dict)
     moves: list[Move] = Field(default_factory=list)
     brought: str | None = Field(default=None, description="The title of a picture it brought into the chat.")
+    breakdown: Scene | None = Field(default=None, description="A compiled breakdown widget returned on this turn.")
     next_questions: list[str] = Field(default_factory=list)
     sources: list[str] = Field(default_factory=list, description="The lectures named under the reply.")
     trouble: str | None = Field(default=None, description="Why there is no reply.")

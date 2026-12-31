@@ -34,6 +34,9 @@ class Call(BaseModel):
     turn: int
     speed: Speed
     lost: bool
+    is_breakdown: bool = False
+    breakdown_dropped_code: str | None = None
+    breakdown_dropped_reason: str | None = None
     word_limit: int
     model: str
     backup_used: bool = False
@@ -46,6 +49,7 @@ class Call(BaseModel):
     extracts: list[Extract] = Field(default_factory=list)
     sums: list[str] = Field(default_factory=list, description="What the maths tool answered.")
     wrote: list[str] = Field(default_factory=list, description="The words as the model wrote them, before the tidying.")
+    wrote_next: list[str] = Field(default_factory=list, description="Follow-up questions before Layer 5 repair.")
 
 
 _NOW: ContextVar[tuple[str, int]] = ContextVar("exam_turn")
@@ -117,18 +121,23 @@ class RecordingPort:
             if record
             else {"model": "", "error": GAVE_UP}
         )
+        wrote, wrote_next = _last_answer_in(new)
         self._note(
             Call(
                 conversation=conversation,
                 turn=turn,
                 speed=speed,
                 lost=route.lost,
+                is_breakdown=route.breakdown,
+                breakdown_dropped_code=deps.breakdown_dropped_code,
+                breakdown_dropped_reason=deps.breakdown_dropped_reason,
                 word_limit=route.word_limit,
                 usd=self._tariff.charge(speed, record),
                 shown="\n\n".join([*_words_of(history), str(call["user_prompt"])]),
                 extracts=[Extract(title=p.source.title, text=p.text) for p in deps.passages.values()],
                 sums=_sums_in(new),
-                wrote=_said_in(new),
+                wrote=wrote,
+                wrote_next=wrote_next,
                 **used,
             )
         )
@@ -143,14 +152,20 @@ def _sums_in(messages: Sequence[ModelMessage]) -> list[str]:
     return [str(p.content) for p in parts if isinstance(p, ToolReturnPart) and p.tool_name == "work_out"]
 
 
-def _said_in(messages: Sequence[ModelMessage]) -> list[str]:
-    """The last reply the model wrote, word for word. Empty when it never got that far."""
+def _last_answer_in(messages: Sequence[ModelMessage]) -> tuple[list[str], list[str]]:
+    """The last reply the model wrote, word for word, plus its raw follow-up prompts."""
     for message in reversed(messages):
         if isinstance(message, ModelResponse):
             text = "".join(part.content for part in message.parts if isinstance(part, TextPart))
             try:
-                say = json.loads(text).get("say", [])
-            except (ValueError, AttributeError):
+                parsed = json.loads(text)
+            except ValueError:
                 continue
-            return [line for line in say if isinstance(line, str)] if isinstance(say, list) else []
-    return []
+            if not isinstance(parsed, dict):
+                continue
+            say = parsed.get("say", [])
+            nxt = parsed.get("next_questions", [])
+            wrote = [line for line in say if isinstance(line, str)] if isinstance(say, list) else []
+            wrote_next = [item for item in nxt if isinstance(item, str)] if isinstance(nxt, list) else []
+            return wrote, wrote_next
+    return [], []

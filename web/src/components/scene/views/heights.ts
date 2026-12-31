@@ -8,11 +8,17 @@ import { linesOf, longestWord, textWidth } from "../measure";
 export const plain = (text: string) => text.replaceAll("**", "");
 export const GAP = 12;
 
-export interface Said { icon: number; title: string; big: string; lines: string[] }
+export interface Said { icon: number; title: string; big: string; lines: string[]; hasWin: boolean }
 
 /** What every card says at one position of the controls. */
 export const said = (view: CardsView, s: SceneReader): Said[] =>
-  view.cards.map((c) => ({ icon: c.icon ? 1 : 0, title: s.text(c.title), big: c.big ? s.text(c.big) : "", lines: (c.lines ?? []).map((l) => plain(s.text(l))) }));
+  view.cards.map((c) => ({
+    icon: c.icon ? 1 : 0,
+    title: s.text(c.title),
+    big: c.big ? s.text(c.big) : "",
+    lines: (c.lines ?? []).map((l) => plain(s.text(l))),
+    hasWin: c.win != null,
+  }));
 
 /** Height the tallest of these cards needs at one type size. A lying card is a row: icon, words, number. */
 export function needOf(cards: readonly Said[], wide: number, lying: boolean, size: number): { need: number; big: number } {
@@ -21,8 +27,9 @@ export function needOf(cards: readonly Said[], wide: number, lying: boolean, siz
   const big = lying ? size * 1.5 : Math.min(size * 2.05, inner / (digits || 1));
   const needs = cards.map((c) => {
     const room = lying ? inner - c.icon * size * 3.2 - (c.big ? textWidth(c.big, big, 660) + size * 0.8 : 0) : inner;
-    if (longestWord(c.title, size, 640) > room || c.lines.some((l) => longestWord(l, size * 0.9, 500) > room)) return Infinity;
-    const words = linesOf(c.title, room, size, 640) * size * 1.2 + total(c.lines.map((l) => linesOf(l, room, size * 0.9, 480) * size * 1.17 + size * 0.2));
+    const titleRoom = room - (c.hasWin ? 19 : 0);
+    if (longestWord(c.title, size, 640) > titleRoom || c.lines.some((l) => longestWord(l, size * 0.9, 500) > room)) return Infinity;
+    const words = linesOf(c.title, titleRoom, size, 640) * size * 1.2 + total(c.lines.map((l) => linesOf(l, room, size * 0.9, 480) * size * 1.17 + size * 0.2));
     return lying ? Math.max(c.icon * size * 2.4, words) + size * 1.1 : words + c.icon * size * 3.65 + (c.big ? big * 1.1 + size * 0.55 : 0) + size * 1.9;
   });
   return { need: Math.max(...needs), big };

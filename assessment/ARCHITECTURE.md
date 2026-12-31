@@ -16,6 +16,7 @@ A lesson file in `content/lessons/` holds a `test`: a few questions, each with t
 | `concept_ids` | The first idea of the step that teaches it |
 | `step` | The step to go back to |
 | `his_own` | True when the question is adapted from the professor's own test. The page says so. |
+| `scenario` | Optional `RealScenarioRef` tracing the audited real company and fiscal period behind the question (`>= 60%` of pilot short-test items). |
 
 A test is all of those questions and no others. They are shuffled once, answers too, and then frozen, so the order never changes under somebody halfway through. Taking it again gives the same questions in a different order. Answers are named by where they end up on screen (`opt_1`, `opt_2`), so a name says nothing about which is right.
 
@@ -37,7 +38,7 @@ The HTTP side is `api/assessment.py`. Storage is `persistence/assessment_repo.py
 
 - **Nothing gives an answer away before the test is handed in.** `strip_item_answer_key` lists what may be sent. Anything else stays on the server.
 - **Two thirds is enough,** so 4 of 5. It decides the wording of the result and what counts as known. It never opens or closes a lesson.
-- **Only a good result makes an idea "solid".** An idea needs the whole test to go well and two thirds of its own questions right. A wrong pick is written down with the reply to it, so the tutor can help with that later. A blank shows nothing either way and is never held against anyone.
+- **Only a good result makes an idea "solid", and earned "solid" is never demoted.** An idea needs the whole test to go well and two thirds of its own questions right. Missing a question on an already-`solid` idea keeps `level = "solid"`, drops `confidence` to `0.35`, resets `review_stage = 0`, sets `decay_due_at = now + 3d`, and logs an `active` misconception so the unified scheduler surfaces it in **Worth Another Look**. A blank shows nothing either way and is never held against anyone.
 - **Handing it in twice is harmless.** The second time returns the first result.
 - **Two tabs can't spoil each other.** A lesson never has two open tests. An answer that arrives while the test is being graded sends the grading round again.
 - **Everything about a result is saved together or not at all.** `finalize_submitted_attempt` seals the test and writes what was learned in one transaction.

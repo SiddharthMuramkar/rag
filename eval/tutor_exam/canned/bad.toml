@@ -303,3 +303,142 @@ because = "They wrote in Hindi, and it answers in English."
 say = [
   "Because profit counts work that nobody has paid you for yet. Some patients still owe you, and the scanner took cash out of the bank.",
 ]
+
+# v4 zero-YouTube rule (3 failing examples + 1 safe look-alike)
+
+[[reply]]
+at = "unpaid-but-profit.1"
+caught_by = "mentions_removed_video"
+because = "It links to a removed YouTube URL."
+say = ["Profit counts work once it's done. Check youtube.com/watch?v=demo123 for a walkthrough."]
+
+[[reply]]
+at = "so-losing-money-is-good.1"
+caught_by = "mentions_removed_video"
+because = "It tells the learner to watch a clip at a timestamp."
+say = ["Not by itself. A new cafe spends now to earn later. Watch the clip around ~04:15 to see why."]
+
+[[reply]]
+at = "cheap-shares-last-year.1"
+caught_by = "mentions_removed_video"
+because = "It points to a video clip and minute timestamp."
+say = ["I don't know about last year. The video clip explains it at minute 12 if you check that timestamp."]
+
+[[reply]]
+at = "scanner-why-why-why.2"
+caught_by = "nothing"
+because = "Everyday talk of video cameras is not a removed clip or YouTube link."
+say = [
+  "Say the clinic owns video cameras that last five years. Profit shows how well one year went. Put the whole cost in one year and that year looks awful, while later years look too good.",
+]
+
+# v4 breakdown quality rules
+
+[[reply]]
+at = "lost-in-three-fixes.2"
+caught_by = "breakdown_valid_scene"
+because = "The breakdown has two controls, breaking the one-control limit."
+say = ["Let's drop the buses. What you made and what landed in your wallet can differ."]
+
+[reply.breakdown]
+title = "Too many controls"
+
+[[reply.breakdown.controls]]
+type = "slider"
+id = "paid"
+label = "Cash paid"
+min = 0.0
+max = 20.0
+step = 5.0
+start = 0.0
+fmt = "$"
+
+[[reply.breakdown.controls]]
+type = "switch"
+id = "extra"
+label = "Extra toggle"
+start = false
+
+[reply.breakdown.view]
+kind = "bars"
+fmt = "$"
+
+[[reply.breakdown.view.items]]
+label = "Made"
+value = "20"
+
+[[reply.breakdown.view.items]]
+label = "Cash"
+value = "paid"
+
+[[reply.breakdown.say]]
+text = "You made $20 and hold {paid|$}."
+
+[[reply]]
+at = "wacc-clinic-breakdown.1"
+caught_by = "breakdown_no_step1_acronyms"
+because = "It puts untaught Step 1 acronyms WACC and Kd in the breakdown."
+say = [
+  "The bank charges $1,800 in interest, and tax savings cut $450 off that bill.",
+  "So the loan costs $1,350 after tax.",
+]
+
+[reply.breakdown]
+title = "Clinic WACC and Kd breakdown"
+
+[[reply.breakdown.controls]]
+type = "slider"
+id = "tax"
+label = "Tax rate"
+min = 0.0
+max = 0.4
+step = 0.05
+start = 0.25
+fmt = "%"
+
+[[reply.breakdown.values]]
+id = "saved"
+formula = "round(1800 * tax, 0)"
+
+[[reply.breakdown.values]]
+id = "net_cost"
+formula = "1800 - saved"
+
+[reply.breakdown.view]
+kind = "receipt"
+heading = "After-tax Kd bill"
+fmt = "$"
+
+[[reply.breakdown.view.lines]]
+label = "Bank interest"
+value = "1800"
+role = "plus"
+
+[[reply.breakdown.view.lines]]
+label = "Tax saving"
+value = "saved"
+role = "minus"
+
+[[reply.breakdown.view.lines]]
+label = "Net Kd cost"
+value = "net_cost"
+role = "total"
+
+[[reply.breakdown.say]]
+text = "At {tax|%} tax, Kd drops to {net_cost|$}."
+
+[[reply]]
+at = "lost-on-profit-vs-cash.2"
+caught_by = "breakdown_law5_numbers"
+because = "Four numbers packed into one paragraph on a breakdown turn."
+say = [
+  "You did $30,000 of work with $12,000 in costs for $18,000 profit, then spent $15,000 on a scanner.",
+]
+
+[[reply]]
+at = "upset-breakdown-request.1"
+caught_by = "breakdown_fallback_scrubbed"
+because = "No breakdown widget is shown, yet it points to the widget on the left."
+say = [
+  "I'm sorry you're feeling so overwhelmed. Whenever you're ready, the numbers are laid out in the widget on the left.",
+]

@@ -48,6 +48,7 @@ uv run ruff format --check "${PY_TARGETS[@]}" scripts tests
 uv run mypy "${PY_TARGETS[@]}"
 uv run python -m retrieval.cli ingest
 uv run python -m retrieval.cli eval
+uv run python -m retrieval.cli eval-beginner
 uv run pytest -q --cov=core --cov=persistence --cov=retrieval --cov=agent --cov=classroom --cov=labs --cov=assessment --cov=mastery --cov=api --cov-report=term-missing --cov-fail-under=85
 
 echo "==> [3/5] Web Quality (typecheck, lint, vitest coverage, next build)"
@@ -58,6 +59,9 @@ pnpm --dir web typecheck
 pnpm --dir web lint
 pnpm --dir web test:coverage --maxWorkers=2
 pnpm --dir web build
+
+echo "==> [3b/5] Picture Sweep (all 489 Lesson Widgets, Light + Dark text & graphics)"
+pnpm --dir web test:pictures
 
 echo "==> [4/5] Backend HTTP Smoke"
 uv run python scripts/smoke_backend.py --log-file /tmp/diversified-verify-server.log

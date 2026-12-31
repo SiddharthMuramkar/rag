@@ -90,8 +90,12 @@ def compute_active_recall_transition(
     prev_conf: float,
     prev_stage: int,
     now: datetime,
+    passed: bool = True,
 ) -> MasteryTransition:
-    """Advance expanding review_stage after active recall (Lab defense or verified check); never grants solid."""
+    """Advance or reset review_stage after active recall; never grants or demotes solid."""
+    if not passed:
+        next_level: MasteryLevel = "solid" if from_level == "solid" else "introduced"
+        return next_level, 0.35, 0, now, now + timedelta(days=decay_window_days("introduced", 0))
     if from_level in ("working", "solid"):
         stage = min(prev_stage + 1, max_review_stage(from_level))
         return (
@@ -113,7 +117,7 @@ def compute_active_recall_transition(
 def compute_assessment_transition(
     *, passed: bool, from_level: MasteryLevel, prev_conf: float, prev_stage: int, now: datetime
 ) -> MasteryTransition:
-    """Work out what a short test changes. Only a good one makes an idea solid, and again later makes it last longer."""
+    """Work out what a short test changes. Only a pass makes an idea solid, and a miss never demotes earned solid."""
     if passed:
         stage = min(prev_stage + 1, max_review_stage("solid")) if from_level == "solid" else 0
         return (
@@ -123,7 +127,8 @@ def compute_assessment_transition(
             now,
             now + timedelta(days=decay_window_days("solid", stage)),
         )
-    return "introduced", 0.35, 0, now, now + timedelta(days=decay_window_days("introduced", 0))
+    next_level: MasteryLevel = "solid" if from_level == "solid" else "introduced"
+    return next_level, 0.35, 0, now, now + timedelta(days=decay_window_days("introduced", 0))
 
 
 class MasteryEvidence(BaseModel):

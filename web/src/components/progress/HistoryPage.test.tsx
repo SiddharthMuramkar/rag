@@ -53,9 +53,22 @@ describe("what someone did before the course was rewritten", () => {
     expect(tests[2]).toHaveTextContent(/^Unmarked November 2, 2026/);
     expect(within(tests[0]).getByText(/2026/)).toHaveAttribute("datetime", "2026-11-02T15:04:00Z");
     expect(screen.getByRole("heading", { level: 1, name: "From the earlier course" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: HISTORY.now })).toHaveAttribute("href", "/progress");
+    expect(screen.getByRole("link", { name: HISTORY.now })).toHaveAttribute("href", "/notebook?tab=review&section=done");
     expect(screen.getByRole("banner")).toHaveClass("lg-glass-bar", "learner-head");
-    expect(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { current: "page" })).toHaveAttribute("href", "/history");
+    const mainNav = screen.getByRole("navigation", { name: "Main" });
+    expect(within(mainNav).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
+      "/learn",
+      "/notebook",
+      "/value",
+    ]);
+    expect(within(mainNav).queryByRole("link", { current: "page" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    const accountMenu = screen.getByRole("menu", { name: "Account menu" });
+    expect(within(accountMenu).getByRole("menuitem", { name: "History" })).toHaveAttribute(
+      "href",
+      "/history",
+    );
+    fireEvent.keyDown(document, { key: "Escape" });
     expect(container.querySelectorAll(".lg-glass-card").length).toBeGreaterThanOrEqual(4);
     expect(container.textContent).not.toMatch(/acc-|asmt\.|attempt|mastered|failed/i);
     assertNoJargon(container);
@@ -75,7 +88,7 @@ describe("what someone did before the course was rewritten", () => {
     backend(history({ lessons: [lesson("Never opened", { started: false })] }));
     renderSignedIn(<HistoryPage />);
     expect(await screen.findByText(HISTORY.empty)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: HISTORY.now })).toHaveAttribute("href", "/progress");
+    expect(screen.getByRole("link", { name: HISTORY.now })).toHaveAttribute("href", "/notebook?tab=review&section=done");
     expect(screen.queryByRole("region")).toBeNull();
   });
 });

@@ -102,7 +102,7 @@ test("nothing moves by itself for people who ask for less motion", async ({ sign
   expect(await moving(page), "the last page").toEqual([]);
 });
 
-test("pictures remain visible in Windows high contrast mode (forced-colors: active)", async ({ signedInPage: page }) => {
+test("widgets remain visible in Windows high contrast mode (forced-colors: active)", async ({ signedInPage: page }) => {
   await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
   for (const [lessonId, step] of [
     ["1_00_preview", 1],
@@ -151,7 +151,7 @@ test("pictures remain visible in Windows high contrast mode (forced-colors: acti
   }
 });
 
-test("pictures meet screen-reader, dashed-line, sort-focus, translation, and BiDi promises", async ({ signedInPage: page }) => {
+test("widgets meet screen-reader, dashed-line, sort-focus, translation, and BiDi promises", async ({ signedInPage: page }) => {
   // Slider aria-valuetext with units + settled takeaway live region + BiDi in tutor thread.
   await page.goto(lessonPath("1_00_preview"));
   const slider = page.locator('.scene input[type="range"]');
@@ -212,6 +212,21 @@ test("pictures meet screen-reader, dashed-line, sort-focus, translation, and BiD
   const nextCard = page.locator(".sc-sort-card > b");
   await expect(nextCard).toBeFocused();
   await expect(nextCard).toContainText(sortView.cards[1].text);
+});
+
+test("pilot lesson 4_13 FormulaCard passes axe and reflow at 320x568, 390x844, and 1280x800", async ({ signedInPage: page }) => {
+  for (const [label, viewport, colorScheme] of [
+    ["320x568 light", { width: 320, height: 568 }, "light"],
+    ["390x844 dark", { width: 390, height: 844 }, "dark"],
+    ["1280x800 light", { width: 1280, height: 800 }, "light"],
+  ] as const) {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await page.goto(`${lessonPath("session.4_13_hurdle_rates_weights_and_wacc")}?step=2`);
+    await expect(page.getByTestId("formula-card")).toBeVisible();
+    await expect(page.locator("iframe")).toHaveCount(0);
+    await check(page, `4_13 step 2 FormulaCard (${label})`);
+  }
 });
 
 test("lesson pages hold up under WCAG 1.4.12 wide text spacing without clipping or horizontal overflow", async ({ signedInPage: page }) => {

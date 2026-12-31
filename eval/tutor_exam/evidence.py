@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from classroom.context import as_data
-from classroom.progress import right_choice
+from classroom.progress import legal_settings, right_choice
 from classroom.wording import count_words
+from core.scene.expr import FormulaError
 from core.scene.state import describe_scene
 from eval.tutor_exam.case import Case
 from eval.tutor_exam.rules import untraced_numbers
@@ -59,6 +60,8 @@ def _lecture(case: Case) -> str:
 def _question(case: Case) -> str:
     if case.asked.press == "simpler":
         return "They had read the simpler version on the page, and pressed “Explain it simpler” once more."
+    if case.asked.press == "breakdown" and not case.asked.says:
+        return "They pressed “Break this down”."
     return case.asked.shown
 
 
@@ -71,6 +74,12 @@ def _reply(case: Case) -> str:
         lines.append(f"[The picture then showed:\n{describe_scene(case.step.scene, reply.after)}]")
     if reply.brought:
         lines.append(f"[It brought another picture into the chat: “{reply.brought}”.]")
+    if reply.breakdown is not None:
+        try:
+            described = describe_scene(reply.breakdown, legal_settings(reply.breakdown, {}))
+        except (FormulaError, ValueError, TypeError, ArithmeticError, LookupError):
+            described = f'Picture: "{reply.breakdown.title}" (invalid breakdown widget)'
+        lines.append(f"[It showed a breakdown widget:\n{described}]")
     if reply.next_questions:
         lines.append(f"[It suggested asking next: {' / '.join(reply.next_questions)}]")
     return "\n".join(lines)

@@ -35,16 +35,9 @@ def a_lesson(name: str = NAME) -> dict[str, Any]:
         steps.append(step)
     asked = deepcopy(example["question"])
     asked["choices"].sort(key=lambda choice: not choice["correct"])  # here the right answer comes first
-    extra = {
-        "title": "Paid today for three years of work",
-        "text": "You pay a software company for three years of its program. It counts one year of that as sold now, "
-        "and treats the other two as something it still owes you.",
-        "clip": example["clip"],
-    }
     return {
         "session_id": f"session.{name}",
         "steps": steps,
-        "more": [deepcopy(extra), deepcopy(extra)],
         "test": [{**deepcopy(asked), "step": number} for number in (1, 1, 2, 2, 3)],
     }
 

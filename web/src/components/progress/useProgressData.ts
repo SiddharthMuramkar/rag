@@ -1,9 +1,9 @@
 "use client";
 
-// Loads /progress data through NEW's offline-resilient progress hook (/api/curriculum +
+// Loads Notebook review data through the offline-resilient progress hook (/api/curriculum +
 // localStorage cache), the lesson step outline, and secondary read-only BFF views
 // (/api/mastery, /api/labs/briefs, /api/course/history?limit=1). Secondary failures
-// degrade quietly so the learner's progress always stays reachable.
+// degrade quietly so the learner's Notebook always stays reachable.
 
 import { useCallback, useEffect, useState } from "react";
 import { useDiversifiedAuth } from "@/components/auth/authContext";

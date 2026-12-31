@@ -13,14 +13,18 @@ import pytest
 
 from classroom.asking import PreparedAsk
 from classroom.limits import (
+    BREAKDOWNS_A_DAY,
     CAREFUL_A_DAY,
+    CAREFUL_BREAKDOWNS_A_DAY,
     IN_TROUBLE_EXTRA_A_DAY,
     IN_TROUBLE_HELP,
     QUESTIONS_A_DAY,
     QUESTIONS_AN_HOUR,
     wait_message,
+    within_reason,
 )
 from classroom.models import AskRequest, ClassroomTurn, TutorAnswer
+from classroom.routing import Route
 from classroom.stream import stream_reply
 from persistence.db import Connection, Database
 from persistence.migrator import apply_migrations
@@ -278,13 +282,20 @@ def test_postgres_read_usage_acquires_advisory_lock_before_reading() -> None:
     executed: list[tuple[str, tuple[Any, ...]]] = []
 
     class _FakeCursor:
-        description = (("this_hour",), ("today",), ("careful_today",), ("extra_today",))
+        description = (
+            ("this_hour",),
+            ("today",),
+            ("careful_today",),
+            ("extra_today",),
+            ("breakdowns_today",),
+            ("careful_breakdowns_today",),
+        )
 
         def execute(self, sql: str, params: tuple[Any, ...]) -> None:
             executed.append((sql, params))
 
-        def fetchone(self) -> tuple[int, int, int, int]:
-            return (5, 12, 2, 1)
+        def fetchone(self) -> tuple[int, int, int, int, int, int]:
+            return (5, 12, 2, 1, 4, 2)
 
     class _FakeRaw:
         def cursor(self) -> _FakeCursor:
@@ -292,7 +303,9 @@ def test_postgres_read_usage_acquires_advisory_lock_before_reading() -> None:
 
     conn = Connection(_FakeRaw(), "postgres")
     asked = read_usage(conn, "user.pg", NOW)
-    assert asked == AskedLately(this_hour=5, today=12, careful_today=2, extra_today=1)
+    assert asked == AskedLately(
+        this_hour=5, today=12, careful_today=2, extra_today=1, breakdowns_today=4, careful_breakdowns_today=2
+    )
     assert any("pg_advisory_xact_lock" in sql and params == ("usage:user.pg",) for sql, params in executed)
     lock_idx = next(i for i, (sql, _) in enumerate(executed) if "pg_advisory_xact_lock" in sql)
     select_idx = next(i for i, (sql, _) in enumerate(executed) if "FROM tutor_usage" in sql)
@@ -456,3 +469,101 @@ def test_joined_inflight_polls_until_other_worker_completes_or_releases(
     assert failed_frames[-1][0] == "error" and failed_frames[-1][1]["code"] == "tutor_unavailable"
     assert _usage(room) == AskedLately(this_hour=1, today=1, careful_today=0)
     assert usage_hour(room.clock()) == "2026-12-01T09"
+
+
+def test_breakdown_daily_caps_and_collision_precedence() -> None:
+    flash_bd = Route(call_site="tutor", word_limit=70, lost=False, breakdown=True)
+    kimi_bd = Route(call_site="tutor_deep", word_limit=130, lost=True, breakdown=True)
+
+    # Under caps: unchanged.
+    ok = within_reason(
+        kimi_bd,
+        AskedLately(this_hour=1, today=5, careful_today=5, breakdowns_today=10, careful_breakdowns_today=7),
+    )
+    assert ok == kimi_bd
+
+    # breakdowns_today >= 40 on Flash breakdown -> downgrades to Flash prose.
+    bd_cap_flash = within_reason(flash_bd, AskedLately(1, 40, 0, breakdowns_today=BREAKDOWNS_A_DAY))
+    assert (bd_cap_flash.call_site, bd_cap_flash.breakdown) == ("tutor", False)
+
+    # breakdowns_today >= 40 on Kimi breakdown with careful_today < 30 -> Kimi prose.
+    bd_cap_kimi = within_reason(kimi_bd, AskedLately(1, 40, 5, breakdowns_today=BREAKDOWNS_A_DAY))
+    assert (bd_cap_kimi.call_site, bd_cap_kimi.word_limit, bd_cap_kimi.breakdown) == ("tutor_deep", 130, False)
+
+    # breakdowns_today >= 40 AND careful_today >= 30 -> Flash prose.
+    both_cap = within_reason(kimi_bd, AskedLately(1, 40, CAREFUL_A_DAY, breakdowns_today=BREAKDOWNS_A_DAY))
+    assert (both_cap.call_site, both_cap.breakdown) == ("tutor", False)
+
+    # breakdowns_today < 40 AND careful_breakdowns_today >= 8 -> downgrades Kimi breakdown to Flash breakdown.
+    cb_cap = within_reason(
+        kimi_bd,
+        AskedLately(1, 10, 8, breakdowns_today=10, careful_breakdowns_today=CAREFUL_BREAKDOWNS_A_DAY),
+    )
+    assert (cb_cap.call_site, cb_cap.breakdown) == ("tutor", True)
+
+    # breakdowns_today < 40 AND careful_today >= 30 -> downgrades Kimi breakdown to Flash breakdown.
+    c_cap = within_reason(
+        kimi_bd,
+        AskedLately(1, 35, CAREFUL_A_DAY, breakdowns_today=10, careful_breakdowns_today=2),
+    )
+    assert (c_cap.call_site, c_cap.breakdown) == ("tutor", True)
+
+
+def test_breakdown_usage_record_refund_and_stale_takeover_slot_8(room: Room) -> None:
+    from classroom.admission import admit_ask
+
+    scope = f"lesson:{FIRST}"
+    # Seed 7 careful breakdowns so slot #8 is the final careful breakdown allowed today.
+    with room.app.state.db.transaction() as conn:
+        for _ in range(CAREFUL_BREAKDOWNS_A_DAY - 1):
+            record_question(conn, room.learner, room.clock(), careful=True, breakdown=True)
+    assert _usage(room).careful_breakdowns_today == 7
+
+    # Worker A claims slot #8 (is_careful=True, is_breakdown=True) and dies before finishing.
+    first = acquire_turn_claim(
+        room.app.state.db,
+        user_id=room.learner,
+        stream_scope=scope,
+        client_turn_id="bd-slot-8",
+        now=room.clock(),
+        ttl_seconds=60.0,
+        plan_for=lambda _asked: AdmissionPlan(admit=True, careful=True, breakdown=True),
+    )
+    assert first.kind == "claimed" and first.owner_token is not None
+    assert _usage(room).breakdowns_today == 8 and _usage(room).careful_breakdowns_today == 8
+
+    # Worker B takes over after TTL via admit_ask; reclaimed slot #8 must NOT falsely downgrade to Flash!
+    from classroom.ask_prep import prepare_lesson_ask
+
+    room.clock.forward(seconds=65)
+    req = AskRequest.model_validate(
+        {"step": 1, "kind": "ask", "message": "I still don't get it", "client_turn_id": "bd-slot-8"}
+    )
+    course = room.service._courses[room.service._sessions[FIRST].track_id]
+    with room.app.state.db.transaction() as conn:
+        ask = prepare_lesson_ask(
+            conn,
+            room.service._lessons,
+            course,
+            FIRST,
+            room.learner,
+            req,
+            now=room.clock(),
+            catalog=room.service._catalog,
+        )
+    admitted = admit_ask(room.app.state.db, ask, now=room.clock())
+    assert isinstance(admitted, PreparedAsk)
+    assert admitted.facts.route.call_site == "tutor_deep"
+    assert admitted.facts.route.breakdown is True
+    assert _usage(room).breakdowns_today == 8 and _usage(room).careful_breakdowns_today == 8
+
+    # If Worker B fails and releases the claim, both breakdown counters are cleanly refunded back to 7.
+    assert release_turn_claim(
+        room.app.state.db,
+        user_id=room.learner,
+        stream_scope=scope,
+        client_turn_id="bd-slot-8",
+        owner_token=admitted.claim_owner or "",
+        now=room.clock(),
+    )
+    assert _usage(room).breakdowns_today == 7 and _usage(room).careful_breakdowns_today == 7

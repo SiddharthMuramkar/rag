@@ -11,7 +11,7 @@ import re
 from collections.abc import Callable
 
 from core.finance import compute_cost_of_equity, compute_wacc, price_bond
-from core.scene.expr import Node, Value, evaluate, parse_formula
+from core.scene.expr import FormulaError, Node, Value, evaluate, parse_formula
 from core.scene.functions import FUNCTIONS
 from core.scene.text import format_value
 
@@ -27,6 +27,23 @@ _CANNOT_READ = "That sum could not be read. Use numbers, + - * / ^ and the liste
 _NO_ANSWER = "That sum has no sensible answer. Leave the number out."
 _DOLLARS = re.compile(r"\$\s*(\d{1,3}(?:,\d{3})+)")
 _THOUSANDS = re.compile(r"(?<=\d),(?=\d{3}\b)")
+
+
+class _ImpossibleAnswer(FormulaError):
+    """Raised by calculator finance wrappers when the exact answer overflows or is non-finite."""
+
+
+def _guard(fn: Callable[..., float]) -> Callable[..., float]:
+    def _wrapped(*args: float) -> float:
+        try:
+            out = fn(*args)
+        except ArithmeticError as exc:
+            raise _ImpossibleAnswer(str(exc)) from exc
+        if not math.isfinite(out):
+            raise _ImpossibleAnswer("non-finite")
+        return out
+
+    return _wrapped
 
 
 def _bond(face: float, coupon: float, years: float, market_rate: float) -> float:
@@ -59,9 +76,9 @@ def _cost_of_capital(cost_of_equity: float, loan_rate: float, tax_rate: float, d
 
 _CALCULATOR: dict[str, Callable[..., Value]] = {
     **FUNCTIONS,
-    "bond": _bond,
-    "cost_of_equity": _cost_of_equity,
-    "cost_of_capital": _cost_of_capital,
+    "bond": _guard(_bond),
+    "cost_of_equity": _guard(_cost_of_equity),
+    "cost_of_capital": _guard(_cost_of_capital),
 }
 
 
@@ -105,7 +122,7 @@ def work_out_sum(text: str) -> str:
             return _NO_ANSWER
         result = evaluate(sum_, {}, _CALCULATOR)
         answer = ", ".join(map(_written, result)) if isinstance(result, list) else _written(float(result))
-    except ArithmeticError:
+    except (_ImpossibleAnswer, ArithmeticError):
         return _NO_ANSWER
     except (LookupError, RecursionError, TypeError, ValueError):
         return _CANNOT_READ

@@ -1,7 +1,15 @@
 // Number formats and sentence templates for lesson pictures. Mirrors core/scene/text.py.
 
-import { FormulaError, type Value } from "./expr";
+import { finite, FormulaError, type Value } from "./expr";
 import { roundHalfUp } from "./functions";
+
+function parseDigits(suffix: string, fallback: number, fmt: string): number {
+  if (!suffix) return fallback;
+  if (!/^\d+$/.test(suffix)) throw new FormulaError(`Unknown number format "${fmt}"`);
+  const d = Number(suffix);
+  if (d > 6) throw new FormulaError(`Format precision must be between 0 and 6, got "${fmt}"`);
+  return d;
+}
 
 type Units = ReadonlyArray<readonly [number, string]>;
 const WORDS: Units = [[1e12, " trillion"], [1e9, " billion"], [1e6, " million"]];
@@ -32,16 +40,16 @@ export function formatValue(value: Value, fmt = "n"): string {
   if (Array.isArray(value)) throw new FormulaError("Cannot print a list of numbers");
   const plus = fmt.startsWith("+");
   const f = plus ? fmt.slice(1) : fmt;
-  const x = value;
+  const x = finite(value);
   let body: string;
   let shown: number;
   if (f === "s") return group(x, 0);
   if (f === "yr") {
+    shown = roundHalfUp(x, 0);
     const years = group(x, 0);
-    return years === "1" ? `${years} year` : `${years} years`;
-  }
-  if (f.startsWith("%")) {
-    const d = Number(f.slice(1) || 0);
+    body = years === "1" ? `${years} year` : `${years} years`;
+  } else if (f.startsWith("%")) {
+    const d = parseDigits(f.slice(1), 0, fmt);
     body = `${group(x * 100, d)}%`;
     shown = roundHalfUp(x * 100, d);
   } else if (f === "$big" || f === "$bigs") {
@@ -53,15 +61,15 @@ export function formatValue(value: Value, fmt = "n"): string {
     shown = roundHalfUp(x / scale, d);
     body = shown ? `$${group(x / scale, d)}${unit}` : "$0";
   } else if (f.startsWith("$")) {
-    const d = Number(f.slice(1) || 0);
+    const d = parseDigits(f.slice(1), 0, fmt);
     body = `$${group(x, d)}`;
     shown = roundHalfUp(x, d);
   } else if (f.startsWith("x")) {
-    const d = Number(f.slice(1) || 1);
+    const d = parseDigits(f.slice(1), 1, fmt);
     body = `${group(x, d)}×`;
     shown = roundHalfUp(x, d);
   } else if (f.startsWith("n")) {
-    const d = Number(f.slice(1) || 0);
+    const d = parseDigits(f.slice(1), 0, fmt);
     body = group(x, d);
     shown = roundHalfUp(x, d);
   } else {

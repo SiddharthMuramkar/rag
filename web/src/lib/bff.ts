@@ -5,7 +5,7 @@
 // (e.g. missing_prerequisites) and must never be shown to learners.
 // An aborted request rejects with the original AbortError, untouched.
 //
-// Every call here can safely be made twice, so one that gets lost is quietly made again before anyone hears about it.
+// Every call except DELETE can safely be made twice, so one that gets lost is quietly made again before anyone hears about it.
 
 import { ERRORS } from "@/copy/strings";
 import { patience, type Patience } from "./patience";
@@ -170,13 +170,29 @@ async function readJson<T>(response: Response): Promise<T> {
   return parsed.value as T;
 }
 
-async function bffRequest<T>(method: "GET" | "POST" | "PUT", path: string, body: unknown, init: BffInit = {}): Promise<T> {
+type BffMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+function toInit(initOrSignal?: BffInit | AbortSignal): BffInit {
+  if (!initOrSignal) return {};
+  return initOrSignal instanceof AbortSignal ? { signal: initOrSignal } : initOrSignal;
+}
+
+async function bffRequest<T>(
+  method: BffMethod,
+  path: string,
+  body: unknown,
+  init: BffInit = {},
+  retryOnLost = true,
+): Promise<T> {
   const url = bffUrl(path);
-  const once = () => inTime(init.signal, async ({ signal }) => readJson<T>(await send(method, url, body, "application/json", { ...init, signal })));
+  const once = () =>
+    inTime(init.signal, async ({ signal }) =>
+      readJson<T>(await send(method, url, body, "application/json", { ...init, signal })),
+    );
   try {
     return await once();
   } catch (error) {
-    if (!isLost(error)) throw error;
+    if (!retryOnLost || !isLost(error)) throw error;
     return once();
   }
 }
@@ -192,6 +208,15 @@ export function bffPost<T>(path: string, body?: unknown, init?: BffInit): Promis
 
 export function bffPut<T>(path: string, body?: unknown, init?: BffInit): Promise<T> {
   return bffRequest<T>("PUT", path, body, init);
+}
+
+export function bffPatch<T>(path: string, body?: unknown, initOrSignal?: BffInit | AbortSignal): Promise<T> {
+  return bffRequest<T>("PATCH", path, body, toInit(initOrSignal));
+}
+
+/** DELETE; never retries a lost request so a timeout after server commit cannot cause a false 404. */
+export function bffDelete<T>(path: string, initOrSignal?: BffInit | AbortSignal): Promise<T> {
+  return bffRequest<T>("DELETE", path, undefined, toInit(initOrSignal), false);
 }
 
 export interface BffStreamOptions {

@@ -5,9 +5,10 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PLAYER } from "@/copy/player";
 import type { ClassroomTurn, ClassroomView } from "@/generated/classroom";
-import type { StepLesson } from "@/generated/lesson-steps";
+import type { Scene, StepLesson } from "@/generated/lesson-steps";
 import { BffError } from "@/lib/bff";
 import { readSignIn, signedIn } from "@/lib/signIn";
+import { assertNoJargon } from "@/test/assertNoJargon";
 import { takeTime } from "@/test/takeTime";
 import { LessonPlayer } from "./LessonPlayer";
 
@@ -16,11 +17,35 @@ vi.mock("@/lib/bff", async (original) => ({ ...(await original<typeof import("@/
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }) }));
 vi.mock("@/components/auth/AuthOrThemeSlot", () => ({ AuthOrThemeSlot: () => null }));
 
-type Sent = { client_turn_id: string; step: 1 | 2 | 3; message: string };
+type Sent = {
+  client_turn_id: string;
+  step: 1 | 2 | 3;
+  kind?: string;
+  message: string;
+  active_breakdown_turn_id?: string;
+  breakdown_positions?: Record<string, unknown>;
+};
 type Options = { onEvent: (event: string, data: unknown) => void };
+const BREAKDOWN_SCENE: Scene = {
+  title: "Cash vs profit bridge",
+  controls: [{ type: "slider", id: "months", label: "Months waited", min: 1, max: 6, step: 1, start: 2, fmt: "n", stops: null }],
+  values: [],
+  view: {
+    kind: "bars",
+    items: [
+      { label: "Cash", value: "months * 100", tone: "green", note: null },
+      { label: "Profit", value: "600", tone: "blue", note: null },
+    ],
+    fmt: "$",
+    line: null,
+    groups: [],
+  },
+  say: [{ when: null, text: "Cash arrives after {months|n} months." }],
+  task: null,
+};
 const lesson = JSON.parse(readFileSync("src/generated/lessons/1_01_financial_statements_overview.json", "utf8")) as StepLesson;
 const saved = (over: Partial<ClassroomView> = {}): ClassroomView => ({ session_id: lesson.session_id, learner: "me", step: 1, answers: {}, positions: {}, turns: [], finished: false, has_test: true, next_session_id: null, next_session_title: null, warmup: null, ...over });
-const turn = (sent: Sent, say: string): ClassroomTurn => ({ turn_id: `cturn.${sent.client_turn_id}`, client_turn_id: sent.client_turn_id, step: sent.step, kind: "ask", question: sent.message, answer: { say: [say], moves: [], picture: null, next_questions: [], cited_chunk_ids: [] }, sources: [], clip: null, created_at: "2026-12-22T00:00:00Z" });
+const turn = (sent: Sent, say: string): ClassroomTurn => ({ turn_id: `cturn.${sent.client_turn_id}`, client_turn_id: sent.client_turn_id, step: sent.step, kind: "ask", question: sent.message, answer: { say: [say], moves: [], picture: null, next_questions: [], cited_chunk_ids: [], breakdown: null }, sources: [], created_at: "2026-12-22T00:00:00Z" });
 const reply = (say: string) => async (_path: string, sent: Sent, { onEvent }: Options) => onEvent("final", { turn: turn(sent, say) });
 const silence = () => new Promise<void>(() => {});
 const lost = () => Promise.reject(new BffError("unreachable", 0, null));
@@ -176,5 +201,166 @@ describe("a sign-in that has run out", () => {
     expect(await within(await talk()).findByText("No, it's owed back.")).toBeInTheDocument();
     expect(new Set(sentIds()).size).toBe(1);
     expect(box()).toHaveValue("And another?");
+  });
+});
+
+describe("breakdown streaming and active breakdown context", () => {
+  it("streams the 5-frame breakdown lifecycle, shows secondary pulse, auto-switches to Breakdown, announces readiness, and sends active breakdown context on follow-up", async () => {
+    let emit: (event: string, data: unknown) => void = () => {};
+    let finishStream: () => void = () => {};
+    let sentBody: Sent | null = null;
+    net.stream.mockImplementation((_p: string, sent: Sent, { onEvent }: Options) => {
+      sentBody = sent;
+      emit = onEvent;
+      return new Promise<void>((resolve) => {
+        finishStream = resolve;
+      });
+    });
+
+    const { container } = show();
+
+    // Example pill is hidden on <640px while Break this down is shown on all viewports.
+    const exampleBtn = screen.getByRole("button", { name: PLAYER.example });
+    expect(exampleBtn.className).toContain("hidden");
+    expect(exampleBtn.className).toContain("sm:inline-flex");
+
+    // Change Lesson Widget switch first so we can prove Escape preserves it.
+    fireEvent.click(screen.getByRole("switch"));
+    expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+
+    // Click "Break this down".
+    fireEvent.click(screen.getByTestId("breakdown-action-button"));
+    expect(sentBody).toMatchObject({ kind: "breakdown", message: "" });
+    expect(within(await talk()).getByTestId("learner-message")).toHaveTextContent(PLAYER.breakDown);
+    expect(screen.getByTestId("tutor-thinking")).toHaveTextContent(PLAYER.thinking);
+
+    // Delta clears initial status and renders live prose.
+    act(() => emit("delta", { say: ["Cash waits until patients pay."] }));
+    expect(screen.getByTestId("streaming-tutor-message")).toHaveTextContent("Cash waits until patients pay.");
+    expect(screen.queryByTestId("tutor-secondary-status")).not.toBeInTheDocument();
+
+    // Post-delta status shows quiet secondary pulse row below streaming prose.
+    act(() => emit("status", { message: "Building a breakdown widget…" }));
+    expect(screen.getByTestId("tutor-secondary-status")).toHaveTextContent("Building a breakdown widget…");
+
+    // Retry empty delta resets streaming prose and shows refining status.
+    act(() => {
+      emit("delta", { say: [] });
+      emit("status", { message: "Refining the breakdown widget…" });
+    });
+    expect(screen.getByTestId("tutor-thinking")).toHaveTextContent("Refining the breakdown widget…");
+
+    // Final breakdown turn auto-switches VisualPane to Breakdown and announces readiness.
+    const finalTurn: ClassroomTurn = {
+      turn_id: "cturn.bd-live",
+      client_turn_id: sentBody!.client_turn_id,
+      step: 1,
+      kind: "breakdown",
+      question: PLAYER.breakDown,
+      answer: {
+        say: ["Watch how waiting months delays cash."],
+        moves: [],
+        picture: null,
+        next_questions: [],
+        cited_chunk_ids: [],
+        breakdown: BREAKDOWN_SCENE,
+      },
+      sources: [],
+      created_at: "2026-12-30T00:00:00Z",
+    };
+    await act(async () => {
+      emit("final", { turn: finalTurn });
+      finishStream();
+    });
+
+    expect(screen.getByTestId("stage-tab-breakdown")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("figure", { name: BREAKDOWN_SCENE.title })).toBeInTheDocument();
+    expect(screen.getAllByRole("status").at(-1)).toHaveTextContent(PLAYER.breakdownReady);
+
+    // Adjust the breakdown slider, then ask a follow-up while on Breakdown -> forwards active_breakdown_turn_id & breakdown_positions.
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "5" } });
+    net.stream.mockImplementation(reply("Waiting five months leaves less cash today."));
+    ask("What if they pay in 5 months?");
+    await waitFor(() => expect(net.stream).toHaveBeenCalledTimes(2));
+    expect(net.stream.mock.calls[1][1]).toMatchObject({
+      active_breakdown_turn_id: "cturn.bd-live",
+      breakdown_positions: { months: 5 },
+    });
+
+    // Escape returns to Lesson Widget and preserves the earlier switch position.
+    fireEvent.keyDown(screen.getByRole("tablist"), { key: "Escape" });
+    expect(screen.getByTestId("stage-tab-lesson")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+
+    // Asking on Lesson Widget omits active_breakdown_turn_id.
+    ask("Back on the main chart?");
+    await waitFor(() => expect(net.stream).toHaveBeenCalledTimes(3));
+    expect((net.stream.mock.calls[2][1] as Sent).active_breakdown_turn_id).toBeUndefined();
+    assertNoJargon(container);
+  });
+
+  it("marks a breakdown finished on another step as unseen with .vp-fresh-dot until opened, and resumes cut-off breakdowns after reload", async () => {
+    let emit: (event: string, data: unknown) => void = () => {};
+    let finishStream: () => void = () => {};
+    let sentBody: Sent | null = null;
+    net.stream.mockImplementation((_p: string, sent: Sent, { onEvent }: Options) => {
+      sentBody = sent;
+      emit = onEvent;
+      return new Promise<void>((resolve) => {
+        finishStream = resolve;
+      });
+    });
+
+    const { unmount } = show();
+    fireEvent.click(screen.getByTestId("breakdown-action-button"));
+    const firstId = sentBody!.client_turn_id;
+
+    // Move to Step 2 while Step 1 breakdown finishes.
+    press(PLAYER.next);
+    await act(async () => {
+      emit("final", {
+        turn: {
+          turn_id: "cturn.bd-step1",
+          client_turn_id: firstId,
+          step: 1,
+          kind: "breakdown",
+          question: PLAYER.breakDown,
+          answer: {
+            say: ["Here is the step 1 breakdown."],
+            moves: [],
+            picture: null,
+            next_questions: [],
+            cited_chunk_ids: [],
+            breakdown: BREAKDOWN_SCENE,
+          },
+          sources: [],
+          created_at: "2026-12-30T00:00:00Z",
+        },
+      });
+      finishStream();
+    });
+
+    // Return to Step 1 -> unseen breakdown indicator (.vp-fresh-dot) appears until clicked.
+    fireEvent.click(screen.getByTestId("step-pill"));
+    fireEvent.click(
+      await waitFor(() => {
+        const row = document.querySelector<HTMLButtonElement>('[data-step-place="1"]');
+        if (!row) throw new Error("step list closed");
+        return row;
+      }),
+    );
+    expect(screen.getByTestId("breakdown-unseen-dot")).toHaveClass("vp-fresh-dot");
+    fireEvent.click(screen.getByTestId("stage-tab-breakdown"));
+    expect(screen.queryByTestId("breakdown-unseen-dot")).not.toBeInTheDocument();
+
+    // Cut-off breakdown request resumes cleanly across reload with kind: "breakdown".
+    net.stream.mockImplementation(silence);
+    fireEvent.click(screen.getByTestId("breakdown-action-button"));
+    unmount();
+
+    net.stream.mockImplementation(reply("Breakdown resumed."));
+    show();
+    expect(await within(await talk()).findByText("Breakdown resumed.")).toBeInTheDocument();
+    expect((net.stream.mock.calls.at(-1)?.[1] as Sent).kind).toBe("breakdown");
   });
 });

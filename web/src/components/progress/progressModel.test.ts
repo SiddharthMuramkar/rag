@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { PROGRESS_COPY } from "@/copy/glass/progress";
 import { LAB_TITLES, LESSONS } from "@/copy/lessons";
+import { NOTEBOOK } from "@/copy/notebook";
 import { PROGRESS } from "@/copy/progress";
 import type {
   CurriculumOverviewResponse,
@@ -16,7 +17,6 @@ import { lessonHref, lessonSlug, stepHref } from "@/lib/links";
 import { LESSON_ORDER, readProgress } from "@/lib/progress";
 import { assertNoJargon } from "@/test/assertNoJargon";
 import { answerFor, firstLessons, lessonAt } from "@/test/learner";
-import { ClassProgress } from "./ClassProgress";
 import { DecisionBriefTimeline } from "./DecisionBriefTimeline";
 import {
   buildProgressDashboardModel,
@@ -126,14 +126,32 @@ describe("progressModel", () => {
       tests: { [lessonAt(2)]: false },
     });
     const progress = readProgress(curriculum);
+    const idea = (
+      concept_id: string,
+      name: string,
+      introduced_in_session_id: string | null,
+    ) => ({
+      concept_id,
+      name,
+      introduced_in_session_id,
+      action_kind: "step_check" as const,
+      formula_id: null,
+      formula_symbol: null,
+      due_stage: null,
+      step: null,
+      step_question: null,
+      has_active_misconception: false,
+      misconception_summary: null,
+      last_seen_at: null,
+    });
     const mastery: MasteryOverviewResponse = {
       evaluated_at: "2026-03-10T12:00:00Z",
       due_for_refresh: [
-        { concept_id: "c.0", name: "Idea 0", introduced_in_session_id: lessonAt(0) },
-        { concept_id: "c.9", name: "Unreached", introduced_in_session_id: lessonAt(9) },
-        { concept_id: "c.2", name: "Duplicate shaky", introduced_in_session_id: lessonAt(2) },
-        { concept_id: "c.1", name: "Idea 1", introduced_in_session_id: lessonAt(1) },
-        { concept_id: "c.3", name: "Over cap", introduced_in_session_id: lessonAt(3) },
+        idea("c.0", "Idea 0", lessonAt(0)),
+        idea("c.9", "Unreached", lessonAt(9)),
+        idea("c.2", "Duplicate shaky", lessonAt(2)),
+        idea("c.1", "Idea 1", lessonAt(1)),
+        idea("c.3", "Over cap", lessonAt(3)),
       ],
     };
 
@@ -152,8 +170,34 @@ describe("progressModel", () => {
     const curriculum = answerFor({ finished: firstLessons(2), justNow: true });
     const progress = readProgress(curriculum);
     const due = [
-      { concept_id: "c.1", name: "Fresh", introduced_in_session_id: lessonAt(1) },
-      { concept_id: "c.0", name: "Older", introduced_in_session_id: lessonAt(0) },
+      {
+        concept_id: "c.1",
+        name: "Fresh",
+        introduced_in_session_id: lessonAt(1),
+        action_kind: "step_check" as const,
+        formula_id: null,
+        formula_symbol: null,
+        due_stage: null,
+        step: null,
+        step_question: null,
+        has_active_misconception: false,
+        misconception_summary: null,
+        last_seen_at: null,
+      },
+      {
+        concept_id: "c.0",
+        name: "Older",
+        introduced_in_session_id: lessonAt(0),
+        action_kind: "step_check" as const,
+        formula_id: null,
+        formula_symbol: null,
+        due_stage: null,
+        step: null,
+        step_question: null,
+        has_active_misconception: false,
+        misconception_summary: null,
+        last_seen_at: null,
+      },
     ];
 
     expect(refreshRows(due, { progress, outline: FULL_OUTLINE }).map((r) => r.lessonId)).toEqual([
@@ -169,11 +213,29 @@ describe("progressModel", () => {
           concept_id: "concept.income",
           name: "The income statement",
           introduced_in_session_id: lessonAt(1),
+          action_kind: "step_check",
+          formula_id: null,
+          formula_symbol: null,
+          due_stage: null,
+          step: null,
+          step_question: null,
+          has_active_misconception: false,
+          misconception_summary: null,
+          last_seen_at: null,
         },
         {
           concept_id: "",
           name: "",
           introduced_in_session_id: lessonAt(60),
+          action_kind: "step_check",
+          formula_id: null,
+          formula_symbol: null,
+          due_stage: null,
+          step: null,
+          step_question: null,
+          has_active_misconception: false,
+          misconception_summary: null,
+          last_seen_at: null,
         },
       ],
     };
@@ -322,7 +384,20 @@ describe("progressModel", () => {
     const mastery: MasteryOverviewResponse = {
       evaluated_at: "2026-03-10T00:00:00Z",
       due_for_refresh: [
-        { concept_id: "c.0", name: "Basics", introduced_in_session_id: lessonAt(0) },
+        {
+          concept_id: "c.0",
+          name: "Basics",
+          introduced_in_session_id: lessonAt(0),
+          action_kind: "step_check",
+          formula_id: null,
+          formula_symbol: null,
+          due_stage: null,
+          step: null,
+          step_question: null,
+          has_active_misconception: false,
+          misconception_summary: null,
+          last_seen_at: null,
+        },
       ],
     };
     const briefs = [makeBrief()];
@@ -357,28 +432,21 @@ describe("progressModel", () => {
 });
 
 describe("Liquid Glass progress cards", () => {
-  it("renders ClassProgress with per-course progress bars and /learn?course=<slug> links", () => {
-    const bars = classBars(answerFor({ finished: firstLessons(3) }));
-    const { container } = render(createElement(ClassProgress, { bars }));
-
-    const section = screen.getByTestId("progress-classes");
-    expect(within(section).getByRole("heading", { name: PROGRESS_COPY.classesHeading })).toBeInTheDocument();
-    const firstLink = within(section).getByRole("link", { name: /Course 1.*Accounting/ });
-    expect(firstLink).toHaveAttribute("href", "/learn?course=accounting");
-    expect(within(section).getAllByRole("progressbar")).toHaveLength(7);
-    expect(section).toHaveTextContent(`3 of ${COURSE_CATALOG[0]!.lessons.length} lessons done`);
-    assertNoJargon(container);
-  });
-
-  it("renders WhatYouKnow with step links, Show more expansion, and empty-state 3-line preview", () => {
+  it("renders WhatYouKnow without per-course counts, with 44px Show more button, hideHeading support, and empty-state 3-line preview", () => {
     const progress = readProgress(answerFor({ finished: firstLessons(6) }));
     const vm = buildProgressDashboardModel({ progress, outline: FULL_OUTLINE });
 
     const { container, unmount } = render(
-      createElement(WhatYouKnow, { courses: vm.learnedCourses, firstLesson: vm.firstLesson }),
+      createElement(WhatYouKnow, {
+        courses: vm.learnedCourses,
+        firstLesson: vm.firstLesson,
+        hideHeading: true,
+      }),
     );
     const know = screen.getByTestId("progress-know");
+    expect(within(know).queryByRole("heading", { level: 2 })).toBeNull();
     const accounting = within(know).getByRole("region", { name: COURSE_CATALOG[0]!.title });
+    expect(accounting.textContent).not.toMatch(/\d+\s+lessons?/i);
 
     // Shows first 4 lessons (12 ability links), then expands to 6 lessons (18 links) with focus management
     expect(within(accounting).getAllByRole("link")).toHaveLength(12);
@@ -386,7 +454,9 @@ describe("Liquid Glass progress cards", () => {
       "href",
       stepHref(lessonAt(5), 2),
     );
-    fireEvent.click(within(accounting).getByRole("button", { name: PROGRESS.more(2) }));
+    const moreBtn = within(accounting).getByRole("button", { name: PROGRESS.more(2) });
+    expect(moreBtn).toHaveClass("min-h-[44px]");
+    fireEvent.click(moreBtn);
     expect(within(accounting).getAllByRole("link")).toHaveLength(18);
     expect(within(accounting).getByRole("link", { name: goalText(lessonAt(1), 1) })).toHaveFocus();
     assertNoJargon(container);
@@ -407,13 +477,15 @@ describe("Liquid Glass progress cards", () => {
     assertNoJargon(emptyRender.container);
   });
 
-  it("renders RefreshList linking to ?step=1 with no dates or countdowns, and a calm empty state", () => {
+  it("renders single-column RefreshList linking to ?step=1 with no dates or countdowns, and a calm empty state", () => {
     const curriculum = answerFor({ finished: firstLessons(2), tests: { [lessonAt(0)]: false } });
     const progress = readProgress(curriculum);
     const rows = refreshRows(null, { progress, curriculum, outline: FULL_OUTLINE });
 
     const { container, rerender } = render(createElement(RefreshList, { rows }));
     const section = screen.getByTestId("progress-refresh");
+    const list = within(section).getByRole("list");
+    expect(list.className).not.toContain("sm:grid-cols-2");
     expect(within(section).getByRole("link", { name: PROGRESS_COPY.revisit })).toHaveAttribute(
       "href",
       stepHref(lessonAt(0), 1),
@@ -422,7 +494,7 @@ describe("Liquid Glass progress cards", () => {
     assertNoJargon(container);
 
     rerender(createElement(RefreshList, { rows: [] }));
-    expect(screen.getByText(PROGRESS_COPY.refreshEmpty)).toBeInTheDocument();
+    expect(screen.getByText(NOTEBOOK.review.empty)).toBeInTheDocument();
     assertNoJargon(container);
   });
 
@@ -468,6 +540,9 @@ describe("Liquid Glass progress cards", () => {
     expect(timeline.textContent).not.toMatch(/2026|brief\.|lab\.1_/);
     expect(timeline.querySelector("time")).toBeNull();
     assertNoJargon(container);
+
+    rerender(createElement(DecisionBriefTimeline, { briefs, hideHeading: true }));
+    expect(within(screen.getByTestId("progress-decision-briefs")).queryByRole("heading", { level: 2 })).toBeNull();
 
     rerender(createElement(DecisionBriefTimeline, { briefs: [] }));
     expect(screen.getByText(PROGRESS_COPY.briefsEmpty)).toBeInTheDocument();

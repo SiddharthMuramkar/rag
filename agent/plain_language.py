@@ -37,7 +37,21 @@ INTERNAL_TERMS: tuple[InternalTerm, ...] = (
     InternalTerm("corpus", r"\bcorp(us|ora)\b", False, {"corpus": "course", "corpora": "course"}, "course"),
     InternalTerm("chunk-id", r"\bchunk_ids?\b", False, {"chunk_id": "source", "chunk_ids": "sources"}, "source"),
     InternalTerm("tool-names", r"\b(look_up|work_out)\b", False, {"look_up": "look up", "work_out": "work out"}),
-    InternalTerm("widget", r"\bwidgets?\b", False, {"widget": "picture", "widgets": "pictures"}, "picture"),
+    InternalTerm("scene", r"\bscenes?\b", False, {"scene": "widget", "scenes": "widgets"}, "widget"),
+    InternalTerm(
+        "sub-widget",
+        r"\bsub[- ]?widgets?\b",
+        False,
+        {
+            "sub-widget": "breakdown",
+            "sub-widgets": "breakdowns",
+            "subwidget": "breakdown",
+            "subwidgets": "breakdowns",
+            "sub widget": "breakdown",
+            "sub widgets": "breakdowns",
+        },
+        "breakdown",
+    ),
     InternalTerm("relevance-floor", r"\brelevance floor\b", False, {"relevance floor": "course coverage"}, "course"),
 )
 

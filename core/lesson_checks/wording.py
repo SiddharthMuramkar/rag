@@ -30,12 +30,18 @@ BANNED = _any_word(
 )
 # "CEO" is missing on purpose: it's an ordinary word now.
 ABBREVIATIONS = _any_word(
-    *("EBITDA?", "WACC", "FCFF", "FCFE", "FCF", "OCF", "CF", "CAPEX", "CapEx", "D&A", "TV", "YoY", "COGS", "SG&A"),
+    *(r"EBIT(?:DA)?", "WACC", "FCFF", "FCFE", "FCF", "OCF", "CF", "CAPEX", "CapEx", "D&A", "TV", "YoY", "COGS", "SG&A"),
     *("PP&E", "R&D", "ROIC", "ROE", "ROCE", "EPS", "P/E", "PE", "PEG", "PBV", "EV", "NPV", "IRR", "APV", "EVA"),
-    *("ERP", "CAPM", "DCF", "GARP", "IPO", "ETF", "M&A", "CFO", "SEC", "GAAP", "IFRS", "bps?", r"FY\d*", "10-K"),
-    *("IS", "BS", "KO", "NFLX"),
+    *("ERP", "CAPM", "DCF", "GARP", "IPO", "ETF", "M&A", "CFO", "CFI", "CFF", "NCWC", "ICR", "SBC", "NOPAT"),
+    *("DTL", "DTA", "AR", "AP", "Ke", "Kd", "SEC", "GAAP", "IFRS", "bps?", r"FY\d*", "10-K", "IS", "BS"),
+    *("KO", "NFLX", "COST", "CMG", "PG", "MSFT", "LLY", "NVDA", "XOM", "DAL"),
     ignore_case=False,
 )
+PERMANENTLY_BANNED_ABBREVIATIONS: frozenset[str] = frozenset(
+    {"YoY", "bp", "bps", "PP&E", "10-K", "IS", "BS", "KO", "NFLX"}
+    | {"COST", "CMG", "PG", "MSFT", "LLY", "NVDA", "XOM", "DAL"}
+)
+_FY_RE = re.compile(r"^FY\d*$")
 BRITISH = _any_word(
     *("centres?", "colours?", "favourites?", "flavours?", r"neighbours?\w*", "labour", r"honour\w*", "behaviours?"),
     r"(?:organ|real|recogn|apolog|special|priorit)is(?:e|es|ed|ing|ations?)",
@@ -100,14 +106,21 @@ def check_sentences(name: str, text: str, notes: Notes, *, most: int) -> None:
         notes.error(f"{name} has a {length}-word sentence (max {most}): “{sentence[:90]}…”")
 
 
-def check_wording(texts: Iterable[str], notes: Notes) -> None:
-    """Find banned words, abbreviations, British spelling, over-exact percentages and marks we don't use."""
+def is_permanently_banned_abbreviation(symbol: str) -> bool:
+    """Return True when an abbreviation or bare ticker may never appear in learner prose."""
+    return symbol in PERMANENTLY_BANNED_ABBREVIATIONS or bool(_FY_RE.match(symbol))
+
+
+def check_wording(texts: Iterable[str], notes: Notes, *, allowed_abbreviations: frozenset[str] = frozenset()) -> None:
+    """Find banned words, untaught abbreviations, British spelling, over-exact percentages and marks we don't use."""
     everything = "\n".join(texts)
     written = _HOLE.sub(_words_in_hole, everything)
+    allowed = frozenset(sym for sym in allowed_abbreviations if not is_permanently_banned_abbreviation(sym))
     for found in _each(BANNED, written):
         notes.error(f"banned word “{found}”")
     for found in _each(ABBREVIATIONS, written):
-        notes.error(f"abbreviation “{found}”: say it in plain words")
+        if found not in allowed:
+            notes.error(f"abbreviation “{found}”: say it in plain words")
     for found in _each(BRITISH, written):
         notes.error(f"British word “{found}” (we use American spelling)")
     for found in _each(_TOO_EXACT, written):

@@ -2,53 +2,60 @@
 
 // The conversation with the tutor about the step on screen.
 
-import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import type { ClassroomTurn, PictureRef } from "@/generated/classroom";
-import type { StepClip, StepNumber } from "@/generated/lesson-steps";
-import { SceneView } from "@/components/scene/SceneView";
+import type { StepNumber } from "@/generated/lesson-steps";
 import { PLAYER } from "@/copy/player";
-import { lessonHref } from "@/lib/links";
+import { normalizeSourceRefs } from "@/lib/citations";
 import { spokenText } from "@/lib/spokenText";
-import { ClipButton } from "./Clip";
 import type { Conversation } from "./useAsking";
-import { useOtherStep } from "./useOtherStep";
 import { bringIntoView } from "./useRoomPage";
 import { Words } from "./Words";
 
-/** A live picture from another lesson, brought into the chat because it fits the question. */
+/** Lazily loaded live picture from another lesson, keeping useOtherStep out of the initial lesson bundle. */
 function GuestPicture({ picture }: { picture: PictureRef }) {
-  const other = useOtherStep(picture);
-  if (!other) return null;
-  return (
-    <div className="pl-guest lg-glass-card min-w-0 overflow-hidden rounded-[18px] p-2.5 sm:p-3">
-      <SceneView scene={other.step.scene} />
-      <small className="mt-2 block px-1 text-[13px] leading-[1.45] text-[var(--muted)]">
-        {PLAYER.fromPicture}{" "}
-        <Link
-          href={lessonHref(picture.session_id)}
-          data-course-content=""
-          className="font-medium text-[var(--blue)] underline underline-offset-[3px] transition-colors hover:text-[var(--ink)] motion-reduce:transition-none"
-        >
-          {other.course ? `${other.course}: ` : ""}
-          {other.step.title}
-        </Link>
-      </small>
-    </div>
-  );
+  const [Loaded, setLoaded] = useState<ComponentType<{ picture: PictureRef }> | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void import("./GuestPicture")
+      .then((mod) => {
+        if (alive) setLoaded(() => mod.GuestPicture);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return Loaded ? <Loaded picture={picture} /> : null;
 }
-
-/** The step already offers its own clip; the same minute twice would only be clutter. */
-const inside = (clip: StepClip, own: StepClip | null | undefined): boolean =>
-  own != null && clip.video_id === own.video_id && clip.start >= own.start - 5 && clip.end <= own.end + 5;
 
 export interface TutorMessageProps {
   turn: ClassroomTurn;
   last?: boolean;
-  own?: StepClip | null;
   onAsk?: (q: string) => void;
-  onClip?: (clip: StepClip) => void;
+  onOpenSources?: (focusedKey?: string) => void;
   onLook?: () => void;
+  onOpenBreakdown?: (turnId: string) => void;
+}
+
+function BreakdownIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />
+      <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />
+    </svg>
+  );
 }
 
 /** What they asked, with who's speaking said aloud, because only its place on the page shows that. */
@@ -64,10 +71,10 @@ export function LearnerBubble({ children }: { children: string }) {
   );
 }
 
-function Reply({ turn, last = false, own, onAsk, onClip, onLook }: TutorMessageProps) {
+function Reply({ turn, last = false, onAsk, onOpenSources, onLook, onOpenBreakdown }: TutorMessageProps) {
   const { answer, sources } = turn;
-  const clip = turn.clip && !inside(turn.clip, own) ? turn.clip : null;
-  const lecture = sources.find((s) => s.source_kind === "lecture") ?? sources[0];
+  const turnSources = normalizeSourceRefs(sources);
+  const primary = turnSources[0];
   return (
     <article
       data-testid="tutor-message"
@@ -77,6 +84,18 @@ function Reply({ turn, last = false, own, onAsk, onClip, onLook }: TutorMessageP
       <div data-course-content="" className="grid min-w-0 gap-2.5">
         <Words paragraphs={answer.say} />
       </div>
+      {answer.breakdown && onOpenBreakdown ? (
+        <button
+          type="button"
+          data-testid="open-breakdown-button"
+          data-action="breakdown"
+          onClick={() => onOpenBreakdown(turn.turn_id)}
+          className="pl-look lg-glass-pill lg-pill lg-glass-tint inline-flex min-h-[44px] min-w-[44px] max-w-full cursor-pointer items-center gap-2 justify-self-start px-4 py-2 text-left text-[14px] font-medium leading-[1.35] text-[var(--blue-deep)] transition-[background,color,box-shadow,transform] duration-150 hover:text-[var(--ink)] active:scale-[0.985] forced-colors:border-[1.5px] forced-colors:border-[ButtonText] motion-reduce:transition-none motion-reduce:active:scale-100"
+        >
+          <BreakdownIcon />
+          <span>{PLAYER.openBreakdown}</span>
+        </button>
+      ) : null}
       {last && onLook && answer.moves.length ? (
         <button
           type="button"
@@ -101,14 +120,31 @@ function Reply({ turn, last = false, own, onAsk, onClip, onLook }: TutorMessageP
         </button>
       ) : null}
       {answer.picture ? <GuestPicture picture={answer.picture} /> : null}
-      {clip && onClip ? (
-        <div className="max-w-full justify-self-start">
-          <ClipButton clip={clip} onOpen={() => onClip(clip)} />
-        </div>
-      ) : lecture ? (
-        <small className="text-[13px] leading-[1.45] text-[var(--muted)]">
-          {PLAYER.fromLecture}: <span data-course-content="">{lecture.title}</span>
-        </small>
+      {primary ? (
+        onOpenSources ? (
+          <button
+            type="button"
+            data-testid="turn-source-trigger"
+            onClick={() => onOpenSources(primary.key)}
+            className="lg-glass-pill inline-flex min-h-[44px] min-w-[44px] max-w-full cursor-pointer items-center gap-1.5 justify-self-start px-3.5 py-2 text-left text-[13px] font-medium leading-[1.35] text-[var(--muted)] transition-[background,color,box-shadow] duration-150 hover:[background:var(--glass-bg-hover)] hover:text-[var(--ink)] forced-colors:border forced-colors:border-[ButtonText] motion-reduce:transition-none"
+          >
+            <span className="shrink-0 font-semibold text-[var(--blue-deep)]">
+              {turnSources.length > 1 ? PLAYER.sourcesLabel(turnSources.length) : PLAYER.sourceLabel}
+            </span>
+            <span aria-hidden="true" className="shrink-0 text-[var(--line-strong)]">
+              ·
+            </span>
+            <span data-course-content="" className="truncate">
+              {primary.title}
+            </span>
+          </button>
+        ) : (
+          <small className="text-[13px] leading-[1.45] text-[var(--muted)]">
+            {turnSources.length > 1 ? PLAYER.sourcesLabel(turnSources.length) : PLAYER.sourceLabel}
+            {" · "}
+            <span data-course-content="">{primary.title}</span>
+          </small>
+        )
       ) : null}
       {last && onAsk && answer.next_questions.length ? (
         <div className="flex flex-wrap gap-2 pt-1">
@@ -130,11 +166,18 @@ function Reply({ turn, last = false, own, onAsk, onClip, onLook }: TutorMessageP
 }
 
 /** One completed learner-tutor exchange styled in Liquid Glass. */
-export function TutorMessage({ turn, last = false, own, onAsk, onClip, onLook }: TutorMessageProps) {
+export function TutorMessage({ turn, last = false, onAsk, onOpenSources, onLook, onOpenBreakdown }: TutorMessageProps) {
   return (
     <div className="grid min-w-0 gap-3">
       {turn.question.trim() ? <LearnerBubble>{turn.question}</LearnerBubble> : null}
-      <Reply turn={turn} last={last} own={own} onAsk={onAsk} onClip={onClip} onLook={onLook} />
+      <Reply
+        turn={turn}
+        last={last}
+        onAsk={onAsk}
+        onOpenSources={onOpenSources}
+        onLook={onLook}
+        onOpenBreakdown={onOpenBreakdown}
+      />
     </div>
   );
 }
@@ -142,14 +185,15 @@ export function TutorMessage({ turn, last = false, own, onAsk, onClip, onLook }:
 export interface ThreadProps {
   room: Conversation;
   step: StepNumber;
-  own: StepClip | null | undefined;
-  onClip: (clip: StepClip) => void;
-  /** Goes back up to the picture, for when the tutor has moved it. */
+  onOpenSources?: (focusedKey?: string) => void;
+  /** Goes back up to the widget, for when the tutor has moved it. */
   onLook?: () => void;
+  /** Opens a specific breakdown turn inside VisualPane and scrolls it into view on phones. */
+  onOpenBreakdown?: (turnId: string) => void;
   onSay: (words: string) => void;
 }
 
-export function Thread({ room, step, own, onClip, onLook, onSay }: ThreadProps) {
+export function Thread({ room, step, onOpenSources, onLook, onOpenBreakdown, onSay }: ThreadProps) {
   const turns = room.turns.filter((t) => t.step === step);
   const asking = room.asking?.step === step ? room.asking : null;
   const trouble = room.trouble?.step === step ? room.trouble : null;
@@ -168,7 +212,10 @@ export function Thread({ room, step, own, onClip, onLook, onSay }: ThreadProps) 
     bringIntoView(end.current, "center");
     // A reply grows word by word. Someone who listens gets it once, when it's whole.
     if (trouble) onSay(spokenText(trouble.simpler));
-    else if (!asking && newest) onSay(spokenText(newest.answer.say.join(" ")));
+    else if (!asking && newest) {
+      const prose = spokenText(newest.answer.say.join(" "));
+      onSay(newest.answer.breakdown ? `${PLAYER.breakdownReady} ${prose}`.trim() : prose);
+    }
   }, [asking, isTheirs, last, newest, onSay, trouble]);
   const status = asking?.status;
   useEffect(() => { if (status) onSay(status); }, [onSay, status]);
@@ -180,10 +227,10 @@ export function Thread({ room, step, own, onClip, onLook, onSay }: ThreadProps) 
           key={t.turn_id}
           turn={t}
           last={i === count - 1 && !asking}
-          own={own}
           onAsk={(q) => room.ask("ask", q)}
-          onClip={onClip}
+          onOpenSources={onOpenSources}
           onLook={onLook}
+          onOpenBreakdown={onOpenBreakdown}
         />
       ))}
       {asking ? (
@@ -194,8 +241,19 @@ export function Thread({ room, step, own, onClip, onLook, onSay }: ThreadProps) 
             className="pl-tutor min-w-0 rounded-[14px] border border-[var(--rule)] bg-[var(--fill-soft)] p-3.5 forced-colors:border-[CanvasText] sm:px-4 sm:py-3.5"
           >
             {asking.say.length ? (
-              <div data-course-content="" className="grid min-w-0 gap-2.5">
-                <Words paragraphs={asking.say} />
+              <div className="grid min-w-0 gap-2.5">
+                <div data-course-content="" className="grid min-w-0 gap-2.5">
+                  <Words paragraphs={asking.say} />
+                </div>
+                {asking.status ? (
+                  <span
+                    data-testid="tutor-secondary-status"
+                    className="pl-wait text-[13px] leading-[1.45] text-[var(--muted)]"
+                  >
+                    <i aria-hidden="true" className="shrink-0 motion-reduce:animate-none" />
+                    {asking.status}
+                  </span>
+                ) : null}
               </div>
             ) : (
               <span data-testid="tutor-thinking" className="pl-wait text-[14.5px] leading-[1.45] text-[var(--muted)]">

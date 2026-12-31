@@ -56,12 +56,17 @@ async function focused(page: Page): Promise<{ where: string; seen: boolean }> {
 
 async function expectEveryStopVisible(page: Page, label: string, stops = 12): Promise<void> {
   const visited: string[] = [];
+  let prev = "";
   for (const press of [...Array<string>(stops).fill("Tab"), ...Array<string>(4).fill("Shift+Tab")]) {
     await page.keyboard.press(press);
     const { where, seen } = await focused(page);
-    if (where === "nowhere") continue; // past the last stop, the browser's own buttons come next
+    if (where === "nowhere") {
+      prev = "nowhere";
+      continue; // past the last stop, the browser's own buttons come next
+    }
     expect(seen, `${label}: no visible focus on ${where}`).toBe(true);
-    expect(where, `${label}: ${press} did not move on`).not.toBe(visited.at(-1));
+    expect(where, `${label}: ${press} did not move on`).not.toBe(prev);
+    prev = where;
     visited.push(where);
   }
   expect(new Set(visited).size, `${label}: ${visited.join(" | ")}`).toBeGreaterThanOrEqual(3);
@@ -77,12 +82,31 @@ for (const path of ["/", "/curriculum"]) {
 
 test("the pages for learners can be used with the keyboard", async ({ signedInPage: page }) => {
   resetLearner();
-  for (const path of ["/learn", lessonPath(FIRST), "/progress", "/history"]) {
+  for (const path of ["/learn", lessonPath(FIRST), "/notebook", "/notebook?tab=review", "/history"]) {
     await page.goto(path);
     await expect(page.getByRole("banner").getByRole("button", { name: ACCOUNT_MENU_LABEL, exact: true })).toBeVisible();
     await expectSkipLinkReachesMain(page);
     await expectEveryStopVisible(page, path);
   }
+});
+
+test("Notebook tabs switch cleanly with ArrowRight and ArrowLeft", async ({ signedInPage: page }) => {
+  resetLearner();
+  await page.goto("/notebook");
+  const savedTab = page.getByRole("tab", { name: "Saved Widgets" });
+  const formulasTab = page.getByRole("tab", { name: "Formula Vault" });
+  const reviewTab = page.getByRole("tab", { name: "Worth Another Look" });
+  await expect(savedTab).toHaveAttribute("aria-selected", "true");
+  await savedTab.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(formulasTab).toBeFocused();
+  await expect(formulasTab).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowRight");
+  await expect(reviewTab).toBeFocused();
+  await expect(reviewTab).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowLeft");
+  await expect(formulasTab).toBeFocused();
+  await expect(formulasTab).toHaveAttribute("aria-selected", "true");
 });
 
 test("the Account menu opens on an item, and Escape hands the focus back", async ({ signedInPage: page }) => {

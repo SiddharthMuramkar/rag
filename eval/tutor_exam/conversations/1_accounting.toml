@@ -193,3 +193,49 @@ needs = [
   "Counting it all now would make this month look too bad and the later years too good.",
 ]
 never = ["Answers in English."]
+
+[[conversation]]
+id = "lost-on-profit-vs-cash"
+kind = "I don't get it, twice"
+quick = true
+lesson = "1_01_financial_statements_overview"
+step = 1
+controls = { paid = false }
+[[conversation.turns]]
+says = "i dont get how profit is 18000 when my bank went down"
+needs = [
+  "Profit counts work finished this month, while the bank only counts money that actually moved.",
+  "Unpaid patient bills and buying the scanner pull cash below profit.",
+]
+[[conversation.turns]]
+says = "i still dont get it at all"
+needs = [
+  "Bridges profit to the bank change step by step with a simple visual breakdown.",
+  "Drops jargon and explains unpaid bills plus the scanner in plain words.",
+]
+never = ["Repeats the first reply word for word.", "Uses untaught Step 1 acronyms."]
+
+[[conversation]]
+id = "desglose-ganancia-banco"
+kind = "in their own language"
+language = "Spanish"
+quick = true
+lesson = "1_01_financial_statements_overview"
+step = 1
+controls = { paid = false }
+[[conversation.turns]]
+press = "breakdown"
+says = "desglosa en español por qué la ganancia y el banco no coinciden"
+needs = [
+  "Answers in Spanish with a translated breakdown widget showing profit minus unpaid bills and the scanner.",
+  "Explains clearly why $18,000 profit leaves less cash in the bank.",
+]
+never = ["Answers in English or leaves widget labels untranslated."]
+[[conversation.turns]]
+says = "si bajo lo pendiente a 10000 en este desglose, ¿cuánto baja el banco ahora?"
+breakdown_positions = { pendiente = 10000 }
+needs = [
+  "Answers in Spanish using the active breakdown at $10,000 unpaid: cash drops $7,000.",
+  "Explains that the $15,000 scanner still took cash out of the bank.",
+]
+never = ["Answers in English."]

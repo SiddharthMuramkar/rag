@@ -212,15 +212,20 @@ class MisconceptionRepository:
         user_id: UserId,
         concept_id: ConceptId,
         resolved_at: datetime | None = None,
+        source_prefix: str | None = None,
         connection: Connection | None = None,
     ) -> int:
-        """Resolve all active or reviewed misconceptions for (user_id, concept_id) after re-verification."""
+        """Resolve open misconceptions for (user_id, concept_id), optionally filtered by source_id prefix."""
         now_iso = _utc(resolved_at).isoformat()
+        extra = " AND source_id LIKE ?" if source_prefix is not None else ""
+        params: list[Any] = [now_iso, now_iso, user_id, concept_id]
+        if source_prefix is not None:
+            params.append(f"{source_prefix}%")
         with nullcontext(connection) if connection is not None else self._db.transaction() as conn:
             cursor = conn.execute(
                 "UPDATE misconception_ledger SET state = 'resolved', updated_at = ?, resolved_at = ? "
-                "WHERE user_id = ? AND concept_id = ? AND state IN ('active', 'reviewed')",
-                (now_iso, now_iso, user_id, concept_id),
+                f"WHERE user_id = ? AND concept_id = ? AND state IN ('active', 'reviewed'){extra}",
+                params,
             )
             return int(cursor.rowcount or 0)
 

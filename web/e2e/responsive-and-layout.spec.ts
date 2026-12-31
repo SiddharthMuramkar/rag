@@ -1,16 +1,18 @@
 /**
- * Responsive layout matrix for the signed-in pages: desktop, tablet and mobile, each in light and
- * dark. public-pages.spec.ts covers the public ones.
+ * Responsive layout matrix for the signed-in pages: desktop, laptop (1280x800), tablet, mobile (390x844), and
+ * compact phone (320x568), each in light and dark. public-pages.spec.ts covers the public ones.
  *
- * - No page scrolls sideways: /learn, a lesson, /value, /value/full, /progress, /test/{id}, /history.
+ * - No page scrolls sideways: /learn, a lesson, /value, /value/full, /notebook (all 3 tabs), /test/{id}, /history.
  * - The header is one row, 48-58px tall, flush with the top; #main-content starts right under it;
  *   nothing is drawn over it, before or after scrolling.
- * - A lesson's picture sits beside its words, or above them on a phone, and the question box is always on screen.
+ * - A lesson's widget sits beside its words, or above them on a phone, and the question box is always on screen.
  *
  * The theme is picked in the Account menu on /learn while the device asks for the opposite, so the
  * saved choice wins everywhere.
  */
 import { HISTORY } from "../src/copy/history";
+import { NOTEBOOK } from "../src/copy/notebook";
+import { PLAYER } from "../src/copy/player";
 import { VALUE } from "../src/copy/value";
 import { WORKBOOK } from "../src/copy/workbook";
 import {
@@ -35,7 +37,13 @@ import {
 } from "./helpers/layout";
 
 type Page = E2EFixtures["signedInPage"];
-type ViewportName = keyof typeof VIEWPORTS;
+const MATRIX_VIEWPORTS = {
+  desktop: VIEWPORTS.desktop,
+  laptop: { width: 1280, height: 800 },
+  tablet: VIEWPORTS.tablet,
+  mobile: VIEWPORTS.mobile,
+} as const;
+type ViewportName = keyof typeof MATRIX_VIEWPORTS;
 
 interface Route {
   path: string;
@@ -46,7 +54,7 @@ interface Route {
   lesson?: boolean;
 }
 
-const VIEWPORT_NAMES = Object.keys(VIEWPORTS) as ViewportName[];
+const VIEWPORT_NAMES = Object.keys(MATRIX_VIEWPORTS) as ViewportName[];
 const THEMES: readonly Theme[] = ["light", "dark"];
 
 async function valueIsReady(page: Page): Promise<void> {
@@ -75,14 +83,29 @@ function signedInRoutes(lessonId: string, assessmentId: string): Route[] {
       lesson: true,
       ready: async (page) => {
         await expectStep(page, lessonId, 1);
-        await expect(page.getByRole("region", { name: "Picture", exact: true })).toBeVisible();
+        await expect(page.getByRole("region", { name: PLAYER.picture, exact: true })).toBeVisible();
       },
     },
     { path: "/value", ready: valueIsReady },
     { path: "/value/full", ready: async (page) => expect(page.getByRole("heading", { level: 1, name: WORKBOOK.title })).toBeVisible() },
     {
-      path: "/progress",
+      path: "/notebook",
       ready: async (page) => {
+        await expect(page.getByRole("heading", { level: 1, name: NOTEBOOK.title })).toBeVisible();
+        await expect(page.getByTestId("saved-widgets-empty")).toBeVisible();
+      },
+    },
+    {
+      path: "/notebook?tab=formulas",
+      ready: async (page) => {
+        await expect(page.getByRole("heading", { level: 1, name: NOTEBOOK.title })).toBeVisible();
+        await expect(page.getByTestId("formula-vault-empty")).toBeVisible();
+      },
+    },
+    {
+      path: "/notebook?tab=review",
+      ready: async (page) => {
+        await expect(page.getByRole("heading", { level: 1, name: NOTEBOOK.title })).toBeVisible();
         await expect(page.getByRole("region", { name: "What you know" })).toBeVisible();
       },
     },
@@ -142,7 +165,7 @@ function opposite(theme: Theme): Theme {
 
 test.describe("responsive layout matrix", () => {
   for (const viewportName of VIEWPORT_NAMES) {
-    const viewport = VIEWPORTS[viewportName];
+    const viewport = MATRIX_VIEWPORTS[viewportName];
     const size = `${viewport.width}x${viewport.height}`;
 
     for (const theme of THEMES) {
@@ -166,14 +189,23 @@ test.describe("responsive layout matrix", () => {
   }
 
   for (const theme of THEMES) {
-    test(`valuing a business fits a 320x568 phone in ${theme}`, async ({ signedInPage }) => {
+    test(`core learner routes fit a 320x568 phone in ${theme}`, async ({ signedInPage }) => {
+      const lessonId = firstLessonWithTest();
+      const assessmentId = await openShortTest(signedInPage, lessonId);
       await signedInPage.setViewportSize({ width: 320, height: 568 });
       await signedInPage.emulateMedia({ colorScheme: opposite(theme) });
       await signedInPage.goto("/learn");
       await expect(signedInPage.getByTestId("journey-primary-cta")).toBeVisible();
       await chooseThemeFromAccountMenu(signedInPage, theme);
-      for (const path of ["/value", "/value?step=4", "/value?own=1"]) {
-        await checkRoute(signedInPage, { path, ready: valueIsReady }, theme, `${path} (320x568 ${theme})`);
+      const compactRoutes: Route[] = [
+        ...signedInRoutes(lessonId, assessmentId).filter((r) =>
+          ["/learn", lessonPath(lessonId), "/notebook", "/notebook?tab=formulas", "/notebook?tab=review", "/value"].includes(r.path),
+        ),
+        { path: "/value?step=4", ready: valueIsReady },
+        { path: "/value?own=1", ready: valueIsReady },
+      ];
+      for (const route of compactRoutes) {
+        await checkRoute(signedInPage, route, theme, `${route.path} (320x568 ${theme})`);
       }
     });
   }

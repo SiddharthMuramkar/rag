@@ -42,7 +42,18 @@ function mergeAnswers(a: Answers, b: Answers): Answers {
   return out;
 }
 
-export function useClassroom(lesson: StepLesson, startAt: StepNumber | null) {
+export interface ClassroomOptions {
+  /** Active breakdown turn id and live control positions when stageLayer === "breakdown". */
+  activeBreakdown?: () => { turnId: string; positions: Positions } | null;
+  /** Called whenever a completed tutor reply arrives during this visit. */
+  onTutorReply?: (turn: ClassroomTurn) => void;
+}
+
+export function useClassroom(
+  lesson: StepLesson,
+  startAt: StepNumber | null,
+  options?: ClassroomOptions,
+) {
   const id = lesson.session_id;
   const [work, setWork] = useState<Work>(EMPTY);
   const [view, setView] = useState<ClassroomView | null>(null);
@@ -54,6 +65,10 @@ export function useClassroom(lesson: StepLesson, startAt: StepNumber | null) {
   const [reload, setReload] = useState(0);
 
   const now = useRef(work);
+  const optionsRef = useRef(options);
+  useEffect(() => {
+    optionsRef.current = options;
+  });
   const touched = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saving = useRef(false);
@@ -122,13 +137,27 @@ export function useClassroom(lesson: StepLesson, startAt: StepNumber | null) {
     path: `${classroomPath(id)}/ask`,
     step: () => Math.min(now.current.place, 3) as StepNumber,
     simpler: (step) => lesson.steps[step - 1].simpler,
-    about: (step) => ({ positions: now.current.positions[key(step)] ?? {} }),
+    about: (step) => {
+      const active = optionsRef.current?.activeBreakdown?.();
+      return {
+        positions: now.current.positions[key(step)] ?? {},
+        ...(active
+          ? {
+              active_breakdown_turn_id: active.turnId,
+              breakdown_positions: active.positions,
+            }
+          : {}),
+      };
+    },
     keep: (asked) => put({ ...now.current, asked }),
-    onReply: ({ step, answer: { moves } }: ClassroomTurn) => {
+    onReply: (turn: ClassroomTurn) => {
+      const { step, answer: { moves } } = turn;
       const { place, positions } = now.current;
-      if (!moves.length || key(place) !== key(step)) return;
-      change({ positions: { ...positions, [key(step)]: applyMoves(lesson.steps[step - 1].scene, moves, positions[key(step)] ?? {}) } });
-      setMoved(step);
+      if (moves.length && key(place) === key(step)) {
+        change({ positions: { ...positions, [key(step)]: applyMoves(lesson.steps[step - 1].scene, moves, positions[key(step)] ?? {}) } });
+        setMoved(step);
+      }
+      optionsRef.current?.onTutorReply?.(turn);
     },
   });
 
@@ -223,6 +252,16 @@ export function useClassroom(lesson: StepLesson, startAt: StepNumber | null) {
     change({ positions: { ...now.current.positions, [key(now.current.place)]: positions } }, 1200);
   }, [change]);
 
+  const setBreakdownPositions = useCallback((turnId: string, positions: Positions) => {
+    put({
+      ...now.current,
+      breakdownPositions: {
+        ...(now.current.breakdownPositions ?? {}),
+        [turnId]: positions,
+      },
+    });
+  }, [put]);
+
   const ask = useCallback((kind: AskKind, message?: string) => {
     touched.current = true;
     return send(kind, message);
@@ -236,10 +275,26 @@ export function useClassroom(lesson: StepLesson, startAt: StepNumber | null) {
 
   const { turns, asking, trouble, latest, retryAsk } = talk;
   return useMemo(() => ({
-    ...work, view, warmup, turns, asking, trouble, latest, locked, unsaved, finished: view?.finished ?? false, moved,
-    go, answer, setPositions, ask, retryAsk,
+    ...work,
+    breakdownPositions: work.breakdownPositions ?? {},
+    view,
+    warmup,
+    turns,
+    asking,
+    trouble,
+    latest,
+    locked,
+    unsaved,
+    finished: view?.finished ?? false,
+    moved,
+    go,
+    answer,
+    setPositions,
+    setBreakdownPositions,
+    ask,
+    retryAsk,
     unlockRetry: () => setReload((n) => n + 1),
-  }), [work, view, warmup, turns, asking, trouble, latest, locked, unsaved, moved, go, answer, setPositions, ask, retryAsk]);
+  }), [work, view, warmup, turns, asking, trouble, latest, locked, unsaved, moved, go, answer, setPositions, setBreakdownPositions, ask, retryAsk]);
 }
 
 export type Classroom = ReturnType<typeof useClassroom>;

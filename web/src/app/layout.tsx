@@ -50,6 +50,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       suppressHydrationWarning
     >
       <head>
+        <meta name="color-scheme" content="light dark" />
         <meta name="theme-color" content={THEME_COLOR_LIGHT} />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>

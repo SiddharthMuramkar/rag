@@ -92,7 +92,7 @@ export function FlowPic({ view, r, w, h }: ViewProps<FlowView>) {
       <svg className="sc-svg" aria-hidden="true">
         {arrows.map(({ a, d, tip }, i) => (
           <g key={i} className={toneClass(a.tone)}>
-            <path className="sc-line" d={d} strokeOpacity=".5" strokeWidth="3" />
+            <path className="sc-line" d={d} strokeWidth="3" />
             <path d="M-9 -6L2 0L-9 6Z" fill="var(--t)" stroke="var(--t)" strokeWidth="2" strokeLinejoin="round" transform={tip} />
             {[0, 1].map((k) => <circle key={k} r="4.5" fill="var(--t)" style={{ offsetPath: `path("${d}")`, animation: `sc-travel 2.4s linear ${k * 1.2 + i * 0.3}s 2 both` }} />)}
           </g>

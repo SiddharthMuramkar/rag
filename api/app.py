@@ -15,12 +15,14 @@ from api.curriculum import router as curriculum_router
 from api.dev import router as dev_router
 from api.dev_traces import router as dev_traces_router
 from api.entitlements import router as entitlements_router
+from api.formula_vault import router as formula_vault_router
 from api.history import router as history_router
 from api.identity import require_maintainer, resolve_user_id
 from api.labs import router as labs_router
 from api.lazy_state import LazyState
 from api.mastery import router as mastery_router
 from api.retired import router as retired_router
+from api.saved_widgets import router as saved_widgets_router
 from api.services import choose_model_port, choose_retrieval
 from api.telemetry import configure_telemetry
 from core.lessons import load_lesson_library
@@ -29,9 +31,11 @@ from labs.service import LabService
 from persistence.assessment_repo import AssessmentRepository
 from persistence.db import Database
 from persistence.entitlement_repo import EntitlementRepository
+from persistence.formula_repo import FormulaRepository
 from persistence.lab_repo import LabRepository
 from persistence.mastery_repo import MasteryRepository
 from persistence.misconception_repo import MisconceptionRepository
+from persistence.saved_widgets_repo import SavedWidgetRepository
 from persistence.startup import prepare_database
 from persistence.target import choose_database
 from retrieval.adapters.factory import build_adapters
@@ -106,9 +110,11 @@ def create_app(
     app.state.concept_graph = catalog.concept_graph
     app.state.retrieval = retrieval_service
     app.state.mastery_repo = MasteryRepository(db)
+    app.state.formula_repo = FormulaRepository(db)
     app.state.entitlement_repo = EntitlementRepository(db)
     app.state.misconception_repo = MisconceptionRepository(db)
     app.state.lab_repo = LabRepository(db)
+    app.state.saved_widgets_repo = SavedWidgetRepository(db)
     app.state.entitlement_offers = {}
     app.state.assessment_repo = AssessmentRepository(db)
     app.state.model_port = active_model_port
@@ -119,6 +125,8 @@ def create_app(
         labs_router,
         assessment_router,
         mastery_router,
+        formula_vault_router,
+        saved_widgets_router,
         history_router,
         entitlements_router,
         retired_router,

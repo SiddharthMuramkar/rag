@@ -3,7 +3,8 @@ import type { NextConfig } from "next";
 // Legacy redirects & compatibility rewrites:
 // - "/lessons" redirects to the public list of every lesson.
 // - "/widgets" redirects to the dedicated "/how-it-works" page.
-// - "/map" and "/map/:path*" redirect to "/progress".
+// - "/progress" and "/progress/:path*" permanently redirect (308) to "/notebook?tab=review".
+// - "/map" and "/map/:path*" permanently redirect (308) to "/notebook" (single hop).
 // - "/learn/beta" was the first address of "/value".
 // - Legacy "/learn/:course" slugs redirect to "/learn?course=:course" so the
 //   lesson list opens and scrolls to that course.
@@ -16,8 +17,10 @@ const nextConfig: NextConfig = {
   redirects: () => [
     { source: "/lessons", destination: "/curriculum", permanent: false },
     { source: "/widgets", destination: "/how-it-works", permanent: true },
-    { source: "/map", destination: "/progress", permanent: true },
-    { source: "/map/:path*", destination: "/progress", permanent: true },
+    { source: "/progress", destination: "/notebook?tab=review", permanent: true },
+    { source: "/progress/:path*", destination: "/notebook?tab=review", permanent: true },
+    { source: "/map", destination: "/notebook", permanent: true },
+    { source: "/map/:path*", destination: "/notebook", permanent: true },
     { source: "/learn/beta", destination: "/value", permanent: true },
     {
       source: `/learn/:course(${LEGACY_COURSE_SLUGS})`,

@@ -10,7 +10,7 @@ import { LearnerHeader } from "@/components/chrome/LearnerHeader";
 import {
   HISTORY_HREF,
   JOURNEY_HREF,
-  PROGRESS_HREF,
+  NOTEBOOK_HREF,
   VALUE_HREF,
 } from "@/lib/curriculum/courseCatalog";
 import { assertNoJargon } from "@/test/assertNoJargon";
@@ -20,7 +20,7 @@ const GUEST: DiversifiedAuthState = { enabled: true, loading: false, user: null 
 const nav = () => screen.getByRole("navigation", { name: "Main" });
 
 describe("LearnerHeader", () => {
-  it("renders a Liquid Glass bar with brand, Lessons, Progress, Value, account avatar, and no Map link or jargon", () => {
+  it("renders a Liquid Glass bar with brand, Lessons, Notebook, Value, account avatar, and no Map link or jargon", () => {
     const { container } = renderSignedIn(<LearnerHeader current="lessons" returnTo="/learn" />);
 
     const header = screen.getByRole("banner");
@@ -29,7 +29,7 @@ describe("LearnerHeader", () => {
     expect(screen.getByRole("link", { name: "Diversified home" })).toHaveAttribute("href", "/");
     expect(within(nav()).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
       JOURNEY_HREF,
-      PROGRESS_HREF,
+      NOTEBOOK_HREF,
       VALUE_HREF,
     ]);
     expect(within(nav()).getByRole("link", { name: "Lessons" })).toHaveAttribute(
@@ -40,7 +40,7 @@ describe("LearnerHeader", () => {
       "lg-glass-pill",
       "lg-glass-tint",
     );
-    expect(within(nav()).getByRole("link", { name: "Progress" })).toHaveClass("lg-btn-ghost");
+    expect(within(nav()).getByRole("link", { name: "Notebook" })).toHaveClass("lg-btn-ghost");
     expect(within(nav()).getByRole("link", { name: "Value" })).toHaveClass("lg-btn-ghost");
 
     // No Map link anywhere in the signed-in chrome.
@@ -59,18 +59,35 @@ describe("LearnerHeader", () => {
     assertNoJargon(container);
   });
 
-  it("marks Progress, Value, and History sections accurately via `current`", () => {
-    const progressView = renderSignedIn(<LearnerHeader current="progress" returnTo="/progress" />);
-    expect(within(nav()).getByRole("link", { current: "page" })).toHaveTextContent("Progress");
-    progressView.unmount();
+  it("marks Notebook and Value accurately and keeps strictly 3 top nav links when current is null", () => {
+    const notebookView = renderSignedIn(<LearnerHeader current="notebook" returnTo="/notebook" />);
+    expect(within(nav()).getAllByRole("link")).toHaveLength(3);
+    expect(within(nav()).getByRole("link", { current: "page" })).toHaveTextContent("Notebook");
+    notebookView.unmount();
 
     const valueView = renderSignedIn(<LearnerHeader current="value" returnTo="/value" />);
+    expect(within(nav()).getAllByRole("link")).toHaveLength(3);
     expect(within(nav()).getByRole("link", { current: "page" })).toHaveTextContent("Value");
     valueView.unmount();
 
-    const historyView = renderSignedIn(<LearnerHeader current="history" returnTo="/history" />);
-    expect(within(nav()).getByRole("link", { current: "page" })).toHaveTextContent("History");
-    expect(within(nav()).getByRole("link", { name: "History" })).toHaveAttribute(
+    const historyView = renderSignedIn(
+      <LearnerHeader
+        current={null}
+        returnTo="/history"
+        extraMenuItems={[
+          { id: "history", label: "History", href: HISTORY_HREF, active: true },
+        ]}
+      />,
+    );
+    expect(within(nav()).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
+      JOURNEY_HREF,
+      NOTEBOOK_HREF,
+      VALUE_HREF,
+    ]);
+    expect(within(nav()).queryByRole("link", { current: "page" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    const menu = screen.getByRole("menu", { name: "Account menu" });
+    expect(within(menu).getByRole("menuitem", { name: "History" })).toHaveAttribute(
       "href",
       HISTORY_HREF,
     );
@@ -103,9 +120,9 @@ describe("LearnerHeader", () => {
 
 describe("AppHeader compatibility wrapper", () => {
   it("adapts both `active` and `current` props onto LearnerHeader", () => {
-    const first = renderSignedIn(<AppHeader active="progress" />);
+    const first = renderSignedIn(<AppHeader active="notebook" />);
     expect(screen.getByRole("banner")).toHaveClass("lg-glass-bar");
-    expect(within(nav()).getByRole("link", { current: "page" })).toHaveTextContent("Progress");
+    expect(within(nav()).getByRole("link", { current: "page" })).toHaveTextContent("Notebook");
     expect(within(nav()).getByRole("link", { name: "Value" })).toHaveAttribute("href", VALUE_HREF);
     expect(screen.queryByRole("link", { name: /map/i })).toBeNull();
     first.unmount();

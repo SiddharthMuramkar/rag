@@ -40,7 +40,7 @@ export const PRIVACY: LegalText = {
       title: "What we keep while you learn",
       text: ["We keep this under your account number, so you can stop anywhere and carry on later:"],
       list: [
-        ["Your lessons", "The step you reached, the answers you picked, how you left each picture, and what you finished"],
+        ["Your lessons", "The step you reached, the answers you picked, how you left each widget, and what you finished"],
         ["Your short tests", "Your answers and your results"],
         ["The tutor", "What you asked, what it said, and how many questions you ask"],
         ["What you know", "Our best guess at what you can do by now, and what you've mixed up"],
@@ -52,14 +52,10 @@ export const PRIVACY: LegalText = {
     {
       title: "When you ask the tutor",
       text: [
-        "Your question goes to a company that runs an AI model, and the model writes the reply. So that it makes sense, we send some of your lesson with it: the step you're on, how you left the picture, the answer you picked, the last few things you two said, and the ideas you've met so far. We never add your name or your email address.",
+        "Your question goes to a company that runs an AI model, and the model writes the reply. So that it makes sense, we send some of your lesson with it: the step you're on, how you left the widget, the answer you picked, the last few things you two said, and the ideas you've met so far. We never add your name or your email address.",
         "The words of your question also go to a search service, to find the part of a class that answers it. We keep a list of those searches, without who asked. So please leave anything private out of your questions.",
         "What you write in a practice goes to an AI model too. Your answers in lessons and short tests are checked without one.",
       ],
-    },
-    {
-      title: "Video clips",
-      text: ["The professor's clips are on YouTube. Nothing loads from there until you tap play. From then on YouTube can see that you're watching."],
     },
     {
       title: "When something breaks",
@@ -75,7 +71,6 @@ export const PRIVACY: LegalText = {
         ["AI model companies", "Writing the tutor's replies"],
         ["Pinecone", "Searching the classes"],
         ["Logfire", "Keeping the record of errors and slow pages"],
-        ["YouTube", "Playing clips, once you tap play"],
       ],
     },
     {
@@ -86,6 +81,7 @@ export const PRIVACY: LegalText = {
         ["Your progress, so pages open quickly", "Saved as diversified:progress"],
         ["Where you were in a lesson or a practice, and a question the tutor hasn't answered yet", "Saved as diversified:lesson and diversified:practice"],
         ["What you're typing to the tutor, until you close the tab", "Saved as diversified:typing"],
+        ["An unsaved note on a saved widget, until you close the tab", "Saved as diversified:saved-widget-draft"],
         ["Answers in a test you haven't finished", "Saved as diversified:test"],
         ["What you typed into Value a business yourself", "Saved as diversified:guided-valuation and diversified:fcff-valuator"],
       ],

@@ -54,24 +54,24 @@ describe("/learn page (CourseJourneyView)", () => {
 
     await screen.findByRole("heading", { level: 1, name: "Your course journey" });
 
-    // Header navigation links: Lessons, Progress, Value (never /map or /learn/beta)
+    // Header navigation links: Lessons, Notebook, Value (never /map or /learn/beta)
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(within(nav).getByRole("link", { name: "Lessons" })).toHaveAttribute("href", "/learn");
     expect(within(nav).getByRole("link", { name: "Lessons" })).toHaveAttribute("aria-current", "page");
-    expect(within(nav).getByRole("link", { name: "Progress" })).toHaveAttribute("href", "/progress");
+    expect(within(nav).getByRole("link", { name: "Notebook" })).toHaveAttribute("href", "/notebook");
     expect(within(nav).getByRole("link", { name: "Value" })).toHaveAttribute("href", "/value");
     expect(within(nav).queryByRole("link", { name: /map/i })).toBeNull();
 
-    // Signed-in account popover holds Curriculum, Progress, History, Valuation Workbench (/value), Unlock all
+    // Signed-in account popover holds Curriculum, Notebook, History, Valuation Workbench (/value), Unlock all
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
     const accountMenu = await screen.findByRole("menu", { name: "Account menu" });
     expect(within(accountMenu).getByRole("menuitem", { name: /Browse Curriculum/i })).toHaveAttribute(
       "href",
       "/curriculum",
     );
-    expect(within(accountMenu).getByRole("menuitem", { name: /^Progress/i })).toHaveAttribute(
+    expect(within(accountMenu).getByRole("menuitem", { name: /^Notebook/i })).toHaveAttribute(
       "href",
-      "/progress",
+      "/notebook",
     );
     expect(within(accountMenu).getByRole("menuitem", { name: /History/i })).toHaveAttribute(
       "href",

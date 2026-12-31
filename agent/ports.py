@@ -51,6 +51,7 @@ __all__ = [
     "ReaderT",
     "ReasoningEffort",
     "ScriptedReply",
+    "StatusReader",
     "StreamChunk",
     "StreamEventKind",
     "StreamingModelPort",
@@ -99,6 +100,13 @@ class PartialReader(Protocol):
     """Agent deps that read their own half-written replies. Whatever they return is streamed as it is."""
 
     def read_partial(self, raw_json: str) -> BaseModel | None: ...
+
+
+@runtime_checkable
+class StatusReader(Protocol):
+    """Optional agent deps hook emitting status phase lines (e.g. breakdown build progress) from partial JSON."""
+
+    def read_status(self, raw_json: str) -> str | None: ...
 
 
 ReaderT = TypeVar("ReaderT", bound=PartialReader)

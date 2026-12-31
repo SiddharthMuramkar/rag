@@ -91,6 +91,8 @@ export interface LabAskRequest {
   kind?: AskKind;
   message?: string;
   positions?: Record<string, number | boolean | string>;
+  active_breakdown_turn_id?: string | null;
+  breakdown_positions?: Record<string, number | boolean | string>;
   client_turn_id: string;
   ticker: string;
   picks?: number[];

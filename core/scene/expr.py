@@ -12,6 +12,8 @@ Value = float | str | list[float]
 Node = tuple[Any, ...]
 
 MAX_EACH_ITEMS = 400
+MAX_PARSE_DEPTH = 32
+MAX_EACH_TOTAL_OPS = 8000
 _TOKEN = re.compile(
     r"\s*(?:(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+)(%)?|([A-Za-z_]\w*)|\"([^\"]*)\"|(<=|>=|==|!=|[-+*/^()<>,\[\]]))"
 )
@@ -45,7 +47,21 @@ def _tokens(src: str) -> list[tuple[str, Any]]:
 
 class _Parser:
     def __init__(self, src: str) -> None:
-        self.src, self.toks, self.i = src, _tokens(src), 0
+        self.src, self.toks, self.i, self.depth = src, _tokens(src), 0, 0
+
+    def _nested(self, fn: Callable[[], Node]) -> Node:
+        self.depth += 1
+        if self.depth > MAX_PARSE_DEPTH:
+            raise FormulaError(f"Formula nesting exceeds {MAX_PARSE_DEPTH} levels")
+        try:
+            return fn()
+        finally:
+            self.depth -= 1
+
+    def _group(self) -> Node:
+        node = self.either()
+        self.expect(")")
+        return node
 
     def peek(self) -> tuple[str, Any]:
         return self.toks[self.i] if self.i < len(self.toks) else ("end", None)
@@ -79,7 +95,7 @@ class _Parser:
         return node
 
     def negated(self) -> Node:
-        return ("not", self.negated()) if self.take("not") else self.compare()
+        return self._nested(lambda: ("not", self.negated())) if self.take("not") else self.compare()
 
     def compare(self) -> Node:
         left = self.add()
@@ -109,11 +125,11 @@ class _Parser:
                 return node
 
     def unary(self) -> Node:
-        return ("neg", self.unary()) if self.take("-") else self.power()
+        return self._nested(lambda: ("neg", self.unary())) if self.take("-") else self.power()
 
     def power(self) -> Node:
         base = self.atom()
-        return ("^", base, self.unary()) if self.take("^") else base
+        return self._nested(lambda: ("^", base, self.unary())) if self.take("^") else base
 
     def args(self, closer: str) -> list[Node]:
         items: list[Node] = []
@@ -131,13 +147,11 @@ class _Parser:
         if kind in ("num", "str"):
             return (kind, val)
         if kind == "name":
-            return ("call", val, self.args(")")) if self.take("(") else ("name", val)
+            return self._nested(lambda: ("call", val, self.args(")"))) if self.take("(") else ("name", val)
         if (kind, val) == ("op", "("):
-            node = self.either()
-            self.expect(")")
-            return node
+            return self._nested(self._group)
         if (kind, val) == ("op", "["):
-            return ("list", self.args("]"))
+            return self._nested(lambda: ("list", self.args("]")))
         raise FormulaError(f"Unexpected {val!r} in formula {self.src!r}")
 
 
@@ -174,6 +188,15 @@ def _pow(a: float, b: float) -> float:
 
 def evaluate(node: Node, scope: Mapping[str, Value], functions: Mapping[str, Callable[..., Value]]) -> Value:
     """Evaluate a parsed formula against named values. True is 1 and false is 0."""
+    return _eval(node, scope, functions, [0])
+
+
+def _eval(
+    node: Node,
+    scope: Mapping[str, Value],
+    functions: Mapping[str, Callable[..., Value]],
+    budget: list[int],
+) -> Value:
     op = node[0]
     if op in ("num", "str"):
         return node[1]
@@ -182,25 +205,25 @@ def evaluate(node: Node, scope: Mapping[str, Value], functions: Mapping[str, Cal
             raise FormulaError(f"Unknown name {node[1]!r}")
         return scope[node[1]]
     if op == "list":
-        return [_num(evaluate(n, scope, functions)) for n in node[1]]
+        return [_num(_eval(n, scope, functions, budget)) for n in node[1]]
     if op == "call":
-        return _call(node[1], node[2], scope, functions)
+        return _call(node[1], node[2], scope, functions, budget)
     if op == "neg":
-        return -_num(evaluate(node[1], scope, functions))
+        return -_num(_eval(node[1], scope, functions, budget))
     if op == "not":
-        return 0.0 if _num(evaluate(node[1], scope, functions)) else 1.0
+        return 0.0 if _num(_eval(node[1], scope, functions, budget)) else 1.0
     if op == "and":
-        return 1.0 if all(_num(evaluate(n, scope, functions)) for n in node[1:]) else 0.0
+        return 1.0 if all(_num(_eval(n, scope, functions, budget)) for n in node[1:]) else 0.0
     if op == "or":
-        return 1.0 if any(_num(evaluate(n, scope, functions)) for n in node[1:]) else 0.0
+        return 1.0 if any(_num(_eval(n, scope, functions, budget)) for n in node[1:]) else 0.0
     if op == "cmp":
-        a, b = evaluate(node[2], scope, functions), evaluate(node[3], scope, functions)
+        a, b = _eval(node[2], scope, functions, budget), _eval(node[3], scope, functions, budget)
         if isinstance(a, str) or isinstance(b, str):
             return float((a == b) if node[1] == "==" else (a != b))
         x, y = _num(a), _num(b)
         table = {"<": x < y, ">": x > y, "<=": x <= y, ">=": x >= y, "==": x == y, "!=": x != y}
         return float(table[node[1]])
-    a_, b_ = _num(evaluate(node[1], scope, functions)), _num(evaluate(node[2], scope, functions))
+    a_, b_ = _num(_eval(node[1], scope, functions, budget)), _num(_eval(node[2], scope, functions, budget))
     if op == "+":
         return finite(a_ + b_)
     if op == "-":
@@ -212,28 +235,53 @@ def evaluate(node: Node, scope: Mapping[str, Value], functions: Mapping[str, Cal
     return _pow(a_, b_)
 
 
-def _call(name: str, args: list[Node], scope: Mapping[str, Value], fns: Mapping[str, Callable[..., Value]]) -> Value:
+def _call(
+    name: str,
+    args: list[Node],
+    scope: Mapping[str, Value],
+    fns: Mapping[str, Callable[..., Value]],
+    budget: list[int],
+) -> Value:
     if name == "if":
         if len(args) != 3:
             raise FormulaError("if() needs a condition and two results")
-        return evaluate(args[1] if _num(evaluate(args[0], scope, fns)) else args[2], scope, fns)
+        return _eval(args[1] if _num(_eval(args[0], scope, fns, budget)) else args[2], scope, fns, budget)
     if name == "pick":
-        key = evaluate(args[0], scope, fns)
+        if not args:
+            raise FormulaError("pick() needs a key and at least one case")
+        key = _eval(args[0], scope, fns, budget)
         for k in range(1, len(args) - 1, 2):
-            if evaluate(args[k], scope, fns) == key:
-                return evaluate(args[k + 1], scope, fns)
+            if _eval(args[k], scope, fns, budget) == key:
+                return _eval(args[k + 1], scope, fns, budget)
         if len(args) % 2 == 0:
-            return evaluate(args[-1], scope, fns)
+            return _eval(args[-1], scope, fns, budget)
         raise FormulaError(f"pick() has no case for {key!r}")
     if name == "each":
         if len(args) != 4 or args[0][0] != "name":
             raise FormulaError("each(i, from, to, formula) needs a name, two bounds and a formula")
-        lo, hi = int(_num(evaluate(args[1], scope, fns))), int(_num(evaluate(args[2], scope, fns)))
+        lo, hi = int(_num(_eval(args[1], scope, fns, budget))), int(_num(_eval(args[2], scope, fns, budget)))
         if hi - lo >= MAX_EACH_ITEMS:
             raise FormulaError(f"each() is limited to {MAX_EACH_ITEMS} items")
-        return [_num(evaluate(args[3], {**scope, args[0][1]: float(i)}, fns)) for i in range(lo, hi + 1)]
+        out: list[float] = []
+        for i in range(lo, hi + 1):
+            budget[0] += 1
+            if budget[0] > MAX_EACH_TOTAL_OPS:
+                raise FormulaError(f"each() exceeded {MAX_EACH_TOTAL_OPS} total iterations")
+            out.append(_num(_eval(args[3], {**scope, args[0][1]: float(i)}, fns, budget)))
+        return out
     fn = fns.get(name)
     if fn is None:
         raise FormulaError(f"Unknown function {name!r}")
-    out = fn(*[evaluate(a, scope, fns) for a in args])
-    return finite(out) if isinstance(out, float) else out
+    try:
+        result = fn(*[_eval(a, scope, fns, budget) for a in args])
+    except FormulaError:
+        raise
+    except (ZeroDivisionError, OverflowError):
+        return 0.0
+    except (TypeError, ValueError, IndexError) as exc:
+        raise FormulaError(f"Bad arguments for {name}()") from exc
+    if isinstance(result, complex):
+        return 0.0
+    if isinstance(result, (int, float)) and not isinstance(result, bool):
+        return finite(float(result))
+    return result

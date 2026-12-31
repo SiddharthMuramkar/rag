@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, BarChart3, BookOpen, History, Moon, Sun, X } from "lucide-react";
+import { ArrowUpRight, Bookmark, BookOpen, History, Moon, Sun, X } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -30,7 +30,7 @@ import {
   HISTORY_HREF,
   HOW_IT_WORKS_HREF,
   JOURNEY_HREF,
-  PROGRESS_HREF,
+  NOTEBOOK_HREF,
 } from "@/lib/curriculum/courseCatalog";
 
 export type SiteHeaderNav =
@@ -39,7 +39,7 @@ export type SiteHeaderNav =
   | "curriculum"
   | "how-it-works"
   | "login"
-  | "progress";
+  | "notebook";
 
 export interface SiteHeaderProps {
   /** Active section (NEW caller prop, e.g. at="courses" or at="login"). */
@@ -69,7 +69,7 @@ const MOBILE_NAV_LINKS = [
   { href: JOURNEY_HREF, label: "All Lessons" },
 ] as const;
 
-const PROGRESS_LINK = { href: PROGRESS_HREF, label: NAV.progress } as const;
+const NOTEBOOK_LINK = { href: NOTEBOOK_HREF, label: NAV.notebook } as const;
 
 function isRouteActive(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/";
@@ -88,8 +88,8 @@ function isNavLinkActive(
     if (explicitLocation === "how-it-works") {
       return href === HOW_IT_WORKS_HREF;
     }
-    if (explicitLocation === "progress") {
-      return href === PROGRESS_HREF;
+    if (explicitLocation === "notebook") {
+      return href === NOTEBOOK_HREF;
     }
     return false;
   }
@@ -155,10 +155,10 @@ export function SiteHeader({ at, activeNav }: SiteHeaderProps = {}) {
         icon: <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />,
       },
       {
-        id: "progress",
-        label: NAV.progress,
-        href: PROGRESS_HREF,
-        icon: <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />,
+        id: "notebook",
+        label: NAV.notebook,
+        href: NOTEBOOK_HREF,
+        icon: <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />,
       },
       {
         id: "history",
@@ -333,8 +333,8 @@ export function SiteHeader({ at, activeNav }: SiteHeaderProps = {}) {
     };
   }, [menuOpen]);
 
-  const desktopLinks = auth.user ? [...NAV_LINKS, PROGRESS_LINK] : NAV_LINKS;
-  const mobileLinks = auth.user ? [...MOBILE_NAV_LINKS, PROGRESS_LINK] : MOBILE_NAV_LINKS;
+  const desktopLinks = auth.user ? [...NAV_LINKS, NOTEBOOK_LINK] : NAV_LINKS;
+  const mobileLinks = auth.user ? [...MOBILE_NAV_LINKS, NOTEBOOK_LINK] : MOBILE_NAV_LINKS;
 
   return (
     <>

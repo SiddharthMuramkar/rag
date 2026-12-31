@@ -2,6 +2,33 @@
 // Do not edit by hand — run `uv run python scripts/generate_ts_types.py` instead.
 
 import type { ChoiceOption, DecisionBrief, Hit, ModelCallRecord, Module, Query, RetrievalCallRecord, Session, Track } from "./domain";
+import type { Scene, StepFormula } from "./lesson-steps";
+
+export type FormulaRecallStage = "cloze" | "parsons" | "trap" | "transfer" | "discriminate";
+
+/** Answer-stripped choice shown inline on Worth Another Look (omits `correct`). */
+export interface RefreshChoice {
+  text: string;
+  reply: string;
+}
+
+/** Answer-stripped lesson step check embedded on a non-formula Worth Another Look item. */
+export interface RefreshStepQuestion {
+  prompt: string;
+  choices: RefreshChoice[];
+}
+
+/** One tap-only choice chip presented during Formula Vault active recall. */
+export interface RecallChoice {
+  id: string;
+  label: string;
+}
+
+/** One tappable formula segment in a single-flaw Broken-Formula Trap recall prompt. */
+export interface TrapSegment {
+  id: string;
+  text: string;
+}
 
 /** One lesson in the list: whether it is open or done, and the step the learner is on. */
 export interface SessionOverview {
@@ -238,6 +265,18 @@ export interface TelemetryGateCheck {
   detail: string;
 }
 
+/** Isolated telemetry metrics and SLA gates for breakdown_tutor model calls. */
+export interface BreakdownTelemetry {
+  sample_count: number;
+  first_attempt_valid_rate: number | null;
+  retry_rate: number | null;
+  fallback_rate: number | null;
+  p50_ttft_ms: number | null;
+  p90_latency_ms: number | null;
+  cost_per_breakdown_usd: number | null;
+  gates: TelemetryGateCheck[];
+}
+
 /** Aggregate TTFT, prompt-cache hit rate, fallback health, and operational gate telemetry. */
 export interface DevTracesSummary {
   total_calls: number;
@@ -263,6 +302,7 @@ export interface DevTracesSummary {
   gates_status: "pass" | "fail" | "pending";
   gates_passed: boolean;
   gate_checks: TelemetryGateCheck[];
+  breakdown: BreakdownTelemetry | null;
 }
 
 /** Combined recent model_calls and retrieval_calls logs for /dev/traces inspection. */
@@ -287,14 +327,23 @@ export interface DevSessionTraceResponse {
   timeline: SessionTraceEvent[];
 }
 
-/** One idea that's due for another look, and the lesson that first taught it. */
+/** One due idea or formula for Worth Another Look, ranked by the unified scheduler. */
 export interface IdeaToRefresh {
   concept_id: string;
   name: string;
   introduced_in_session_id: string | null;
+  action_kind: "formula_recall" | "step_check";
+  formula_id: string | null;
+  formula_symbol: string | null;
+  due_stage: FormulaRecallStage | null;
+  step: 1 | 2 | 3 | null;
+  step_question: RefreshStepQuestion | null;
+  has_active_misconception: boolean;
+  misconception_summary: string | null;
+  last_seen_at: string | null;
 }
 
-/** What `/api/mastery` answers: the ideas due for another look, most faded first. */
+/** What `/api/mastery` answers: ideas due for another look, ordered by unified priority. */
 export interface MasteryOverviewResponse {
   evaluated_at: string;
   due_for_refresh: IdeaToRefresh[];
@@ -328,4 +377,104 @@ export interface LegacyHistory {
   lessons: LegacyLesson[];
   attempts: LegacyAttempt[];
   next_offset: number | null;
+}
+
+/** Persisted spaced-recall schedule and pin state for one learner's unlocked formula. */
+export interface FormulaRecallState {
+  user_id: string;
+  formula_id: string;
+  concept_id: string;
+  session_id: string;
+  unlocked_at: string;
+  pinned: boolean;
+  review_stage: number;
+  recall_cycle: number;
+  last_recalled_at: string | null;
+  next_due_at: string;
+  recall_count: number;
+  miss_count: number;
+}
+
+/** Immutable audit record of one tap-only Formula Vault recall attempt. */
+export interface FormulaRecallAttempt {
+  attempt_id: string;
+  client_attempt_id: string;
+  user_id: string;
+  formula_id: string;
+  recall_cycle: number;
+  stage: FormulaRecallStage;
+  prompt_id: string;
+  passed: boolean;
+  revealed_first: boolean;
+  misconception_tag: string | null;
+  ticker: string | null;
+  submitted_at: string;
+}
+
+/** One unlocked formula combined with its recall schedule for the Formula Vault list. */
+export interface FormulaVaultItem {
+  formula: StepFormula;
+  state: FormulaRecallState;
+  is_due: boolean;
+  has_active_misconception: boolean;
+  session_title: string;
+  track_id: string;
+}
+
+/** Response payload returned by GET /api/vault/formulas. */
+export interface FormulaVaultResponse {
+  evaluated_at: string;
+  due_count: number;
+  unlocked_count: number;
+  items: FormulaVaultItem[];
+}
+
+/** Request body toggling whether one unlocked formula is pinned in the Formula Vault. */
+export interface FormulaPinRequest {
+  pinned: boolean;
+}
+
+/** Answer-stripped active recall prompt returned by GET /api/vault/formulas/{formula_id}/recall. */
+export interface FormulaRecallPrompt {
+  formula_id: string;
+  recall_cycle: number;
+  stage: FormulaRecallStage;
+  prompt_id: string;
+  prompt_text: string;
+  formula_frame: string | null;
+  choices: RecallChoice[];
+  tiles: string[];
+  slot_count: number;
+  segments: TrapSegment[];
+  fix_choices: RecallChoice[];
+  transfer_scene: Scene | null;
+  ticker: string | null;
+  fiscal_period: string | null;
+}
+
+/** Typed stage submission payload for POST /api/vault/formulas/{formula_id}/recall/submit. */
+export interface FormulaRecallSubmitRequest {
+  client_attempt_id: string;
+  recall_cycle: number;
+  stage: FormulaRecallStage;
+  prompt_id: string;
+  choice_id?: string | null;
+  slot_tiles?: string[] | null;
+  flawed_segment_id?: string | null;
+  fix_id?: string | null;
+  discriminate_formula_id?: string | null;
+  reveal?: boolean;
+  ticker?: string | null;
+}
+
+/** Deterministic grading outcome and next spaced-recall schedule after one recall submission. */
+export interface FormulaRecallResult {
+  passed: boolean;
+  revealed_first: boolean;
+  feedback: string;
+  misconception_tag: string | null;
+  resolved_misconception: boolean;
+  next_review_stage: number;
+  next_due_at: string;
+  recall_cycle: number;
 }

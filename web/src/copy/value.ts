@@ -181,7 +181,7 @@ export const VALUE = {
   lesson: "The lesson behind this step:",
 
   numbers: { clinic: "The numbers behind it", mine: "Your numbers" },
-  numbersText: "Change any of them and watch the picture.",
+  numbersText: "Change any of them and watch the widget.",
   finer: ["Was there anything unusual this year?", "Equipment and tied-up money in years 2 and 3", "The safe rate, and what's added to it", "How wide the range is"],
   finerOwn: "Which money it uses, and anything unusual this year",
   choose: "Choose a country",
@@ -209,7 +209,7 @@ export const VALUE = {
   done: "Done",
   onward: "Continue",
   back: "Back",
-  empty: "Your picture appears here as you answer.",
+  empty: "Your widget appears here as you answer.",
 
   keptHere: "What you type stays on this device.",
   clear: "Clear these numbers",
@@ -234,7 +234,7 @@ export const VALUE = {
   } satisfies Readonly<Record<ValuationProblem, string>>,
 } as const;
 
-/** Titles, labels and the sentence under each picture. `**` marks the part that matters. */
+/** Titles, labels and the sentence under each widget. `**` marks the part that matters. */
 export const PICTURES = {
   cash: "Where a year of sales goes",
   sales: "Sales",

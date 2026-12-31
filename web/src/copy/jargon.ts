@@ -20,7 +20,7 @@ export interface JargonRule {
 }
 
 export interface JargonHit {
-  /** Rule id from bannedJargon.json, e.g. "widget" or "session". */
+  /** Rule id from bannedJargon.json, e.g. "scene" or "session". */
   id: string;
   tier: JargonTier;
   /** The exact matched text. */

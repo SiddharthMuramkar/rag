@@ -40,6 +40,7 @@ class Canned(BaseModel):
     at: str
     say: list[str] = Field(default_factory=list)
     moves: dict[str, str] = Field(default_factory=dict)
+    breakdown: dict[str, Any] | None = None
     next: list[str] = Field(default_factory=list)
     cite: bool = False
     sum: str = ""
@@ -57,8 +58,16 @@ class Canned(BaseModel):
         default_factory=list
     )
 
-    def as_answer(self, passages: list[str]) -> str:
+    def as_answer(self, passages: list[str], *, is_breakdown: bool = False) -> str:
         """The reply in the shape the tutor's model writes it in."""
+        if is_breakdown:
+            answer: dict[str, Any] = {
+                "say": self.say,
+                "breakdown": self.breakdown,
+                "next_questions": self.next,
+                "cited_chunk_ids": passages[:1] if self.cite else [],
+            }
+            return json.dumps(answer, ensure_ascii=False)
         answer = {
             "say": self.say,
             "moves": [{"control": name, "value": value} for name, value in self.moves.items()],
@@ -87,10 +96,18 @@ class ScriptedTutor(PydanticAIModelAdapter):
         self._failures: dict[str, int] = {}
 
     def _build_model(self, meta: Any, *, deps: Any) -> FunctionModel:
-        return FunctionModel(stream_function=self._stream, model_name=meta.site.model_id)
+        is_breakdown = str(getattr(meta, "prompt_version", "")).startswith("breakdown_")
+
+        async def _run(
+            messages: list[ModelMessage], info: AgentInfo
+        ) -> AsyncIterator[str | DeltaToolCalls | DeltaThinkingCalls]:
+            async for item in self._stream(messages, info, is_breakdown=is_breakdown):
+                yield item
+
+        return FunctionModel(stream_function=_run, model_name=meta.site.model_id)
 
     async def _stream(
-        self, messages: list[ModelMessage], _info: AgentInfo
+        self, messages: list[ModelMessage], _info: AgentInfo, *, is_breakdown: bool = False
     ) -> AsyncIterator[str | DeltaToolCalls | DeltaThinkingCalls]:
         canned = self._script[whose_turn()]
         parts = [part for message in messages for part in message.parts]
@@ -104,7 +121,7 @@ class ScriptedTutor(PydanticAIModelAdapter):
         if canned.thinks:
             yield {0: DeltaThinkingPart(content="hm " * canned.thinks)}
         prompt = next(str(part.content) for part in reversed(parts) if isinstance(part, UserPromptPart))
-        text = canned.as_answer(_PASSAGE_ID.findall(prompt))
+        text = canned.as_answer(_PASSAGE_ID.findall(prompt), is_breakdown=is_breakdown)
         for start in range(0, len(text), _PIECE):
             yield text[start : start + _PIECE]
             if start == _PIECE * 3:

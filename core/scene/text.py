@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 
-from core.scene.expr import FormulaError, Value
+from core.scene.expr import FormulaError, Value, finite
 from core.scene.functions import round_half_up
 
 _HOLE = re.compile(r"\{([^{}|]+)(?:\|([^{}]+))?\}")
@@ -18,6 +18,17 @@ _FIXED = {
     "$b": (1e9, 1, " billion"),
     "$bs": (1e9, 1, "B"),
 }
+
+
+def _digits(suffix: str, default: int, fmt: str) -> int:
+    if not suffix:
+        return default
+    if not suffix.isascii() or not suffix.isdigit():
+        raise FormulaError(f"Unknown number format {fmt!r}")
+    d = int(suffix)
+    if d > 6:
+        raise FormulaError(f"Format precision must be between 0 and 6, got {fmt!r}")
+    return d
 
 
 def _group(x: float, digits: int) -> str:
@@ -41,14 +52,15 @@ def format_value(value: Value, fmt: str = "n") -> str:
         raise FormulaError("Cannot print a list of numbers")
     plus = fmt.startswith("+")
     f = fmt[1:] if plus else fmt
-    x = float(value)
+    x = finite(float(value))
     if f == "s":
         return _group(x, 0)
     if f == "yr":
+        shown = round_half_up(x, 0)
         years = _group(x, 0)
-        return f"{years} year" if years == "1" else f"{years} years"
-    if f.startswith("%"):
-        digits = int(f[1:] or 0)
+        body = f"{years} year" if years == "1" else f"{years} years"
+    elif f.startswith("%"):
+        digits = _digits(f[1:], 0, fmt)
         body, shown = _group(x * 100, digits) + "%", round_half_up(x * 100, digits)
     elif f in ("$big", "$bigs"):  # "$9 billion" where people read, "$9B" where a picture is tight
         body, shown = "$" + _scaled(x, _WORDS if f == "$big" else _LETTERS), round_half_up(x, 0)
@@ -57,13 +69,13 @@ def format_value(value: Value, fmt: str = "n") -> str:
         shown = round_half_up(x / scale, digits)
         body = "$" + _group(x / scale, digits) + unit if shown else "$0"
     elif f.startswith("$"):
-        digits = int(f[1:] or 0)
+        digits = _digits(f[1:], 0, fmt)
         body, shown = "$" + _group(x, digits), round_half_up(x, digits)
     elif f.startswith("x"):
-        digits = int(f[1:] or 1)
+        digits = _digits(f[1:], 1, fmt)
         body, shown = _group(x, digits) + "×", round_half_up(x, digits)
     elif f.startswith("n"):
-        digits = int(f[1:] or 0)
+        digits = _digits(f[1:], 0, fmt)
         body, shown = _group(x, digits), round_half_up(x, digits)
     else:
         raise FormulaError(f"Unknown number format {fmt!r}")

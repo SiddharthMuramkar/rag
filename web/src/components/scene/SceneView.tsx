@@ -6,7 +6,6 @@ import "./scene.css";
 import "./views/views.css";
 import { Suspense, useCallback, useContext, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Scene, SceneKind } from "@/generated/lesson-steps";
-import { Check } from "lucide-react";
 import { readScene, takeaway, taskDone, type Positions, type SceneReader } from "@/lib/scene/state";
 import { Controls } from "./Controls";
 import { SamplesContext, sampleScene } from "./domain";
@@ -29,6 +28,7 @@ function phoneHeight({ view }: Scene, states: readonly SceneReader[]): number {
   if (view.kind === "curve") return 236 + (view.lines.length > 2 ? 22 : 0) + (view.dots?.length ? 6 + Math.round(clamp(Math.max(...states.flatMap((s) => dotHeights(view, s))) - 0.6, 0, 0.2) * 90) : 0);
   if (view.kind === "sort") return sortHeight(view);
   if (view.kind === "people") return view.groups.length > 2 ? 308 : 270;
+  if (view.kind === "scatter" && view.cloud) return 276;
   if (view.kind === "timeline") return view.total_label ? 258 : 236;
   return TALL[view.kind] ?? 236;
 }
@@ -112,7 +112,13 @@ export function SceneView({ scene, positions, onPositions, movedNote = null, bar
       <div className="scene-foot">
         {scene.task && !bare ? (
           <p className="scene-task" data-done={tried}>
-            <i aria-hidden="true">{tried ? <Check size={13} strokeWidth={3.2} /> : null}</i>
+            <i aria-hidden="true">
+              {tried ? (
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
+              ) : null}
+            </i>
             <span><b>Try it:</b> {scene.task.text}</span>
             {tried ? <span className="sr-only">Done</span> : null}
           </p>

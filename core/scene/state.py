@@ -6,7 +6,7 @@ from collections.abc import Callable, Mapping
 
 from core.domain.scene import TimelineView
 from core.domain.scene_cards import Scene
-from core.scene.expr import Value, evaluate, parse_formula
+from core.scene.expr import Value, evaluate, finite, parse_formula
 from core.scene.functions import FUNCTIONS, round_half_up
 from core.scene.text import fill_template, format_value
 
@@ -94,11 +94,19 @@ def _timeline_facts(view: TimelineView, read: Callable[..., Value]) -> list[str]
             ", ".join(shown) if len(shown) <= 6 else f"{', '.join(shown[:3])} and so on, down the line to {shown[-1]}"
         )
 
+    def discount(x: float, r: float, k: int) -> float:
+        if 1 + r <= 0:
+            return 0.0
+        try:
+            return finite(x / (1 + r) ** k)
+        except (ZeroDivisionError, OverflowError):
+            return 0.0
+
     last = int(min(max(round_half_up(number(view.count)), view.first), 60))
     periods = range(view.first, last + 1)
     full = [number(view.value, i=float(k)) for k in periods]
     rate = number(view.rate) if view.rate else None
-    today = full if rate is None else [x / (1 + rate) ** k for x, k in zip(full, periods, strict=True)]
+    today = full if rate is None else [discount(x, rate, k) for x, k in zip(full, periods, strict=True)]
     facts = [f"{len(full)} bars, one per {view.unit.lower()}: {listed(full)}"]
     if rate is not None:
         facts.append(f"worth today: {listed(today)}")

@@ -21,7 +21,7 @@ import {
 } from "react";
 import {
   ArrowRight,
-  BarChart3,
+  Bookmark,
   BookOpen,
   Calculator,
   FileCheck2,
@@ -55,7 +55,8 @@ import {
   FIRST_LESSON_ID,
   HISTORY_HREF,
   JOURNEY_HREF,
-  PROGRESS_HREF,
+  NOTEBOOK_HREF,
+  NOTEBOOK_REVIEW_HREF,
   VALUE_HREF,
   testHref,
 } from "@/lib/curriculum/courseCatalog";
@@ -316,11 +317,11 @@ export function CourseJourneyView() {
         icon: <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />,
       },
       {
-        id: "progress",
-        label: "Progress",
-        description: "Courses, ideas, and quick refresh",
-        href: PROGRESS_HREF,
-        icon: <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />,
+        id: "notebook",
+        label: "Notebook",
+        description: "Saved widgets, formulas, and review",
+        href: NOTEBOOK_HREF,
+        icon: <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />,
       },
       {
         id: "history",
@@ -503,11 +504,11 @@ export function CourseJourneyView() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Link
-                  href={PROGRESS_HREF}
+                  href={NOTEBOOK_REVIEW_HREF}
                   data-testid="journey-complete-action"
                   className="lg-btn-primary inline-flex min-h-[44px] items-center gap-2 px-4 text-[14px] font-medium"
                 >
-                  <span>See your progress</span>
+                  <span>Open your Notebook</span>
                   <ArrowRight aria-hidden="true" className="size-4" />
                 </Link>
                 <LessonLink
@@ -552,7 +553,7 @@ export function CourseJourneyView() {
                 ) : null}
               </p>
 
-              <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
                 {halfTest ? (
                   <Link
                     href={testHref(halfTest.test)}

@@ -48,11 +48,11 @@ export function TowersPic({ view, r, w, h }: ViewProps<TowersView>) {
   const fmt = fitFormat(ever, view.fmt, tw - 10, 18, r.write);
   const totalSize = Math.min(19, slot / Math.max(...ever.map((x) => textWidth(r.write(x, fmt), 1, 660))));
   /** Whatever can't be read inside its block goes in the key under its tower. */
-  const outside = (s: SceneReader, t: number, plot: number) => view.towers[t].parts.flatMap((p) => {
+  const outside = (s: SceneReader, t: number, plot: number) => view.towers[t].parts.flatMap((p, i) => {
     const [value, name] = [Math.max(0, s.num(p.value)), s.text(p.label)];
     const amount = r.write(value, fmt);
     const fit = fitWords(name, amount, tw, (value / hi) * plot);
-    return value > 0 && !fit.name ? [{ name, amount: fit.amount ? "" : amount, tone: p.tone }] : [];
+    return value > 0 && !fit.name ? [{ name, amount: fit.amount ? "" : amount, tone: p.tone, pattern: i % 4 }] : [];
   });
   const names = 18 + 17 * Math.max(...view.towers.map((t) => linesOf(r.text(t.label), slot - 6, 14, 620)));
   /** Room the key needs at one position when it has at least `key`. With less room for the towers more of them needs the key, so ask a few times. */
@@ -81,19 +81,19 @@ export function TowersPic({ view, r, w, h }: ViewProps<TowersView>) {
               // A sliver stays visible by using up the gap around it. Nothing else moves for it.
               const thick = Math.max(3, px[i] - 3);
               return (
-                <div key={i} className={`sc-block sc-part ${toneClass(p.tone)}`} data-row={fit.row} style={{ ...box(cx(t) - tw / 2, y + total(px.slice(0, i)) + (px[i] - thick) / 2, tw, thick), borderRadius: Math.min(11, thick / 2.4) }}>
+                <div key={i} className={`sc-block sc-part ${toneClass(p.tone)}`} data-row={fit.row} data-pattern={i % 4} style={{ ...box(cx(t) - tw / 2, y + total(px.slice(0, i)) + (px[i] - thick) / 2, tw, thick), borderRadius: Math.min(11, thick / 2.4) }}>
                   {fit.name ? <span style={{ fontSize: fit.name }}>{name}</span> : null}
                   {fit.amount ? <b style={{ fontSize: fit.amount }}>{amount}</b> : null}
                 </div>
               );
             })}
             <div className="sc-key" style={{ left: cx(t) - slot / 2 + 3, width: slot - 6, top: h - key }}>
-              {outside(r, t, plot).map((x) => <div key={x.name} className={toneClass(x.tone)}><span><i />{x.name}</span> <b>{x.amount}</b></div>)}
+              {outside(r, t, plot).map((x, idx) => <div key={`${x.name}-${idx}`} className={toneClass(x.tone)}><span><i data-pattern={x.pattern} />{x.name}</span> <b>{x.amount}</b></div>)}
             </div>
           </div>
         );
       })}
-      {view.balance && Math.abs(totals[0] - totals[1]) < totals[0] * 0.001 ? <div className="sc-equals" style={{ left: w / 2, top: h - foot - ((totals[0] / hi) * plot) / 2 }}>=</div> : null}
+      {view.balance && Math.abs(totals[0] - totals[1]) <= Math.max(1e-9, totals[0] * 0.001) ? <div className="sc-equals" style={{ left: w / 2, top: h - foot - ((totals[0] / hi) * plot) / 2 }}>=</div> : null}
     </>
   );
 }

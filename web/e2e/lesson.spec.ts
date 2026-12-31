@@ -1,5 +1,5 @@
 /**
- * One lesson in a real browser: three steps with a picture, a question and a tutor each, a place that is kept, and an
+ * One lesson in a real browser: three steps with a widget, a question and a tutor each, a place that is kept, and an
  * honest page when something is in the way.
  */
 import { PLAYER } from "../src/copy/player";
@@ -29,6 +29,8 @@ test.beforeEach(() => {
 
 test("a wrong answer explains itself, a right one settles it, and the end lists what they can do", async ({ signedInPage: page }) => {
   await openLesson(page, FIRST);
+  await expect(page.getByRole("region", { name: PLAYER.picture, exact: true })).toBeVisible();
+  await expect(page.locator("iframe")).toHaveCount(0);
   await answerStep(page, FIRST, 1, "wrong");
   await answerStep(page, FIRST, 1);
   await expect(lessonWords(page).getByRole("region", { name: "Question" }).getByRole("button").first()).toHaveAttribute("aria-disabled", "true");

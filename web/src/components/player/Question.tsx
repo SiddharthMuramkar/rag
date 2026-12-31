@@ -75,8 +75,11 @@ export function Question({ question, answer, onAnswer, onSay }: QuestionProps) {
   const box = useRef<HTMLElement>(null);
   const count = useRef(tried.length);
   useEffect(() => {
-    // A reply that opens below the fold is a reply nobody reads.
-    if (tried.length > count.current) bringIntoView(box.current, "nearest");
+    // A reply that opens below the fold is a reply nobody reads. On phones (< 900px), align the
+    // card cleanly beneath the sticky header so widget controls/Save above never straddle it.
+    if (tried.length > count.current) {
+      bringIntoView(box.current, window.innerWidth < 900 ? "start" : "nearest");
+    }
     count.current = tried.length;
   }, [tried]);
   const pick = (i: number) => {

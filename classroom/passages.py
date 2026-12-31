@@ -3,24 +3,20 @@
 from __future__ import annotations
 
 import logging
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from classroom.citations import build_source_ref, readable_money
 from classroom.library import content_words
-from core.domain import Chunk, Hit, Query, SessionId, SourceKind, SourceRef, TrackId
+from core.domain import Hit, Query, SessionId, SourceKind, SourceRef, TrackId
 from retrieval.ports import RetrievalPort
 from retrieval.service import RetrievalService, SessionScopedRetrieval
 
 _LOGGER = logging.getLogger(__name__)
-SPOKEN_OR_SHOWN: list[SourceKind] = ["lecture", "slide"]  # raw tables of company figures only confuse a beginner
+LESSON_SOURCE_KINDS: list[SourceKind] = ["lecture", "slide", "sheet"]
 MAX_PASSAGES = 3
 MAX_PASSAGE_CHARS = 420
 _SHORT_QUESTION = 3  # words; "why?" alone finds nothing, so the step's title is searched with it
-_LECTURE_NUMBER = re.compile(r"^(?:Chapter/)?Session\s+\w+(?:\s*\(of \d+\))?\s*:\s*")
-_SLIDES = re.compile(r"\bslides?\s+\d+(?:-\d+)?", re.I)
-_THOUSANDS = re.compile(r"(-?)\$\s*(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(?:\(in\s+)?thousands?\)?", re.I)
-_SIZES = ((1e12, "T", 2), (1e9, "B", 2), (1e6, "M", 1))
 
 
 @dataclass(frozen=True)
@@ -47,39 +43,9 @@ def _shorten(text: str) -> str:
     return flat[:MAX_PASSAGE_CHARS].rsplit(" ", 1)[0] + "…"
 
 
-def _money(match: re.Match[str]) -> str:
-    dollars = float(match[2].replace(",", "")) * 1000
-    for size, letter, digits in _SIZES:
-        if dollars >= size:
-            return f"{match[1]}${dollars / size:.{digits}f}{letter}"
-    return f"{match[1]}${dollars:,.0f}"
-
-
-def readable_money(text: str) -> str:
-    """Company reports count in thousands. "$924,745 thousand" becomes "$924.7M", so the tutor can't misread it."""
-    return _THOUSANDS.sub(_money, text)
-
-
-def _readable_title(chunk: Chunk) -> str:
-    """A source's name as a person would say it. The stored one is made of file paths, timestamps and links."""
-    if chunk.source_kind == "lecture":
-        return _LECTURE_NUMBER.sub("", chunk.locator.split(" · ")[0]).strip() or "The professor's lecture"
-    if chunk.source_kind == "slide":
-        slides = _SLIDES.search(chunk.locator)
-        return f"The professor's slides, {slides.group().lower()}" if slides else "The professor's slides"
-    return "The professor's notes"
-
-
 def _as_passage(hit: Hit) -> Passage:
     chunk = hit.chunk
-    source = SourceRef(
-        chunk_id=chunk.chunk_id,
-        source_id=chunk.source_id,
-        source_kind=chunk.source_kind,
-        locator=chunk.locator,
-        title=_readable_title(chunk),
-    )
-    return Passage(source=source, text=_shorten(readable_money(chunk.text)))
+    return Passage(source=build_source_ref(chunk), text=_shorten(readable_money(chunk.text)))
 
 
 def _search(retrieval: RetrievalPort, query: Query, *, then: list[TrackId]) -> list[Hit]:
@@ -103,10 +69,10 @@ def find_passages(retrieval: RetrievalPort, question: str, scope: SearchScope, *
         retrieval = SessionScopedRetrieval(retrieval, scope.session_id)  # the search log then names the lesson
     earlier = list(scope.earlier_track_ids)
     try:
-        here = Query(text=query, session_ids=[scope.session_id], source_kinds=SPOKEN_OR_SHOWN, k=MAX_PASSAGES)
+        here = Query(text=query, session_ids=[scope.session_id], source_kinds=LESSON_SOURCE_KINDS, k=MAX_PASSAGES)
         hits = _search(retrieval, here, then=[scope.track_id])
         if not hits and earlier:
-            before = Query(text=query, tracks=earlier, source_kinds=SPOKEN_OR_SHOWN, k=MAX_PASSAGES)
+            before = Query(text=query, tracks=earlier, source_kinds=LESSON_SOURCE_KINDS, k=MAX_PASSAGES)
             hits = _search(retrieval, before, then=[])
     except Exception:
         _LOGGER.exception("CLASSROOM_SEARCH_FAILED: answering without passages for session=%s", scope.session_id)

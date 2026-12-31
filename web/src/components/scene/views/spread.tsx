@@ -62,7 +62,7 @@ export function HillPic({ view, r, w, h }: ViewProps<HillView>) {
 export function DotsPic({ view, r, w, h }: ViewProps<DotsView>) {
   const xr = range(view.axis, r);
   // The two names on top take the lines they need, and the dots stay below them.
-  const names = 17.4 * Math.max(...useReach(r, (s) => [view.low_label, view.high_label].map((t) => linesOf(s.text(t), w * 0.48, 14.5, 640)), w));
+  const names = 17.4 * Math.max(...useReach(r, (s) => [view.low_label, view.high_label].map((t) => linesOf(s.text(t), w * 0.48 - 16, 14.5, 640)), w));
   const f = frame(w, h, xr, [0, 1], 10, names + 16, footOf(view.axis, w - 24));
   const split = r.num(view.split);
   const values = r.along(view.value, "i", Array.from({ length: view.count }, (_, i) => i + 1));
@@ -70,7 +70,7 @@ export function DotsPic({ view, r, w, h }: ViewProps<DotsView>) {
   const cut = f.px(clamp(split, f.xlo, f.xhi));
   let size = Math.min(30, Math.sqrt(((f.x1 - f.x0) * room * 0.6) / view.count));
   let place: Point[] = [];
-  for (let tries = 0; tries < 14; tries += 1) {
+  for (let tries = 0; tries < 30; tries += 1) {
     const stacks = new Map<number, number>();
     const order = values.map((x, i) => [x, i] as const).sort((p, q) => p[0] - q[0]);
     place = [];
@@ -81,7 +81,7 @@ export function DotsPic({ view, r, w, h }: ViewProps<DotsView>) {
       stacks.set(col, level + 1);
       place[i] = [cut + (col + 0.5) * size, f.y0 - size * (level + 0.5) - 2];
     }
-    if (Math.max(...stacks.values()) * size <= room) break;
+    if (Math.max(...stacks.values()) * size + 2 <= room) break;
     size *= 0.9;
   }
   const v = useGlide([...place.flat(), cut]);
@@ -90,11 +90,39 @@ export function DotsPic({ view, r, w, h }: ViewProps<DotsView>) {
       <Axes f={f} r={r} x={view.axis} w={w} h={h} />
       <svg className="sc-svg" aria-hidden="true">
         <line className="sc-mark" x1={v[v.length - 1]} x2={v[v.length - 1]} y1={f.y1 - 6} y2={f.y0} />
-        {values.map((x, i) => <circle key={i} className={toneClass(x < split ? view.low_tone : view.high_tone)} cx={v[2 * i]} cy={v[2 * i + 1]} r={size * 0.43} fill="var(--t)" style={{ transition: "fill .25s" }} />)}
+        {values.map((x, i) => {
+          const low = x < split;
+          const strokeW = low ? Math.min(2.2, size * 0.36) : 0;
+          const rDot = low ? Math.max(1.2, size * 0.43 - strokeW / 2) : size * 0.43;
+          return (
+            <circle
+              key={i}
+              className={toneClass(low ? view.low_tone : view.high_tone)}
+              data-side={low ? "low" : "high"}
+              cx={v[2 * i]}
+              cy={v[2 * i + 1]}
+              r={rDot}
+              fill={low ? "color-mix(in oklab, var(--t) 22%, transparent)" : "var(--t)"}
+              stroke={low ? "var(--t)" : "none"}
+              strokeWidth={strokeW}
+              style={{ transition: "fill .25s, stroke .25s" }}
+            />
+          );
+        })}
       </svg>
       <div className="sc-ends">
-        <span className={toneClass(view.low_tone)}>{r.text(view.low_label)}</span>
-        <span className={toneClass(view.high_tone)}>{r.text(view.high_label)}</span>
+        <span className={toneClass(view.low_tone)}>
+          <svg className="sc-end-swatch" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+            <circle cx="5" cy="5" r="3.6" data-side="low" fill="color-mix(in oklab, var(--t) 22%, transparent)" stroke="var(--t)" strokeWidth="2.2" />
+          </svg>
+          <span>{r.text(view.low_label)}</span>
+        </span>
+        <span className={toneClass(view.high_tone)}>
+          <svg className="sc-end-swatch" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+            <circle cx="5" cy="5" r="4.5" data-side="high" fill="var(--t)" />
+          </svg>
+          <span>{r.text(view.high_label)}</span>
+        </span>
       </div>
     </>
   );

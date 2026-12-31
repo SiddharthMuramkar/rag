@@ -20,6 +20,11 @@ import pytest
 from classroom.context import load_prompt
 from classroom.progress import legal_settings
 from core.domain import ModelCallRecord
+from core.domain.scene import Bar, BarsView
+from core.domain.scene_breakdown import BreakdownScene
+from core.domain.scene_breakdown_compile import breakdown_to_scene
+from core.domain.scene_cards import ReceiptLine, ReceiptView, Scene
+from core.domain.scene_controls import SayRule, SceneValue, SliderControl, SwitchControl
 from core.lessons import load_lesson_library
 from eval.tutor_exam import verdict
 from eval.tutor_exam.case import Case
@@ -82,10 +87,10 @@ def rules_broken(case: Case) -> set[str]:
 
 
 def test_the_conversations_cover_every_course_and_every_kind_and_fit_their_lessons() -> None:
-    assert len(EVERYONE) == 63
+    assert len(EVERYONE) == 67
     assert set(Counter(one.course for one in EVERYONE)) == set(range(1, 8))
     assert {one.kind for one in EVERYONE} == set(Kind.__args__)  # type: ignore[attr-defined]
-    assert sum(one.quick for one in EVERYONE) == 13
+    assert sum(one.quick for one in EVERYONE) == 17
     assert {one.course for one in EVERYONE if one.quick} == set(range(1, 8))
     assert find_misfits(EVERYONE, LESSONS) == []
 
@@ -223,6 +228,237 @@ def test_the_tutors_own_good_examples_pass_and_its_bad_ones_dont() -> None:
         assert len(rules_broken(make_case(say=say))) >= 3
 
 
+# ---- v4 rules: zero-YouTube & breakdown quality ----------------------------------------------------------------------
+
+
+def _compiled_good_breakdown(key: str) -> Scene:
+    raw = read_script("good")[key].breakdown
+    assert raw is not None
+    return breakdown_to_scene(BreakdownScene.model_validate(raw))
+
+
+@pytest.mark.parametrize(
+    ("say", "caught"),
+    [
+        ("See https://youtube.com/watch?v=abc for more.", True),
+        ("Open youtu.be/xyz123 to review.", True),
+        ("Watch the clip for the full story.", True),
+        ("Please WATCH THE VIDEO again.", True),
+        ("The video clip explains it well.", True),
+        ("Jump to that timestamp for the numbers.", True),
+        ("He covers this at minute 12.", True),
+        ("Look around ~4:15 for the clinic example.", True),
+        ("Look around ~14:05 for the clinic example.", True),
+        ("The clinic owns video cameras that last five years.", False),
+        ("Profit counts the work once it is done.", False),
+    ],
+)
+def test_mentions_removed_video_catches_triggers_and_allows_safe_lookalike(say: str, caught: bool) -> None:
+    assert ("mentions_removed_video" in rules_broken(make_case(say=say))) is caught
+
+
+def test_mentions_removed_video_catches_pre_tidy_wrote_and_breakdown_labels() -> None:
+    tidied = make_case(say="Profit counts work once done.", wrote=["Watch the clip at ~04:15."])
+    assert "mentions_removed_video" in rules_broken(tidied)
+    scene = _compiled_good_breakdown("wacc-clinic-breakdown.1").model_copy(update={"title": "Watch the video clip"})
+    assert "mentions_removed_video" in rules_broken(make_case("wacc-clinic-breakdown", breakdown=scene))
+
+
+def test_breakdown_valid_scene_passes_good_and_catches_invalid_scenes() -> None:
+    valid = _compiled_good_breakdown("wacc-clinic-breakdown.1")
+    assert "breakdown_valid_scene" not in rules_broken(make_case("wacc-clinic-breakdown", breakdown=valid))
+
+    two_controls = Scene(
+        title="Two controls",
+        controls=[
+            SliderControl(id="a", label="A", min=0, max=10, step=1, start=5, fmt="$"),
+            SwitchControl(id="b", label="B", start=False),
+        ],
+        view=BarsView(items=[Bar(label="One", value="a"), Bar(label="Two", value="if(b,10,5)")], fmt="$"),
+        say=[SayRule(text="Value is {a|$}.")],
+    )
+    assert "breakdown_valid_scene" in rules_broken(make_case("wacc-clinic-breakdown", breakdown=two_controls))
+
+    overflow_scene = Scene(
+        title="Overflow",
+        controls=[SliderControl(id="x", label="X", min=1, max=10, step=1, start=5, fmt="$")],
+        values=[SceneValue(id="huge", formula="1e15 * x")],
+        view=BarsView(items=[Bar(label="Good", value="100"), Bar(label="Huge", value="huge")], fmt="$"),
+        say=[SayRule(text="Result is {huge|$}.")],
+    )
+    assert "breakdown_valid_scene" in rules_broken(make_case("wacc-clinic-breakdown", breakdown=overflow_scene))
+
+    nan_render = Scene(
+        title="Bad NaN value",
+        controls=[SliderControl(id="x", label="X", min=1, max=10, step=1, start=5, fmt="$")],
+        view=BarsView(items=[Bar(label="One", value="x"), Bar(label="Two", value="10")], fmt="$"),
+        say=[SayRule(text="Result is {x|$}.")],
+    )
+    assert "breakdown_valid_scene" in rules_broken(make_case("wacc-clinic-breakdown", breakdown=nan_render))
+
+    inf_slider = Scene(
+        title="Non-finite slider",
+        controls=[SliderControl(id="x", label="X", min=0, max=float("inf"), step=1, start=5, fmt="$")],
+        view=BarsView(items=[Bar(label="One", value="x"), Bar(label="Two", value="10")], fmt="$"),
+        say=[SayRule(text="Result is {x|$}.")],
+    )
+    assert "breakdown_valid_scene" in rules_broken(make_case("wacc-clinic-breakdown", breakdown=inf_slider))
+
+    template_leak = Scene(
+        title="Leak",
+        controls=[SliderControl(id="x", label="X", min=1, max=10, step=1, start=5, fmt="$")],
+        view=BarsView(items=[Bar(label="Good", value="x"), Bar(label="Two", value="10")], fmt="$"),
+        say=[SayRule(text="Shown as {missing|$}.")],
+    )
+    assert "breakdown_valid_scene" in rules_broken(make_case("wacc-clinic-breakdown", breakdown=template_leak))
+
+    dead_control = Scene(
+        title="Dead slider",
+        controls=[SliderControl(id="x", label="X", min=1, max=10, step=1, start=5, fmt="$")],
+        view=BarsView(items=[Bar(label="A", value="10"), Bar(label="B", value="20")], fmt="$"),
+        say=[SayRule(text="Always {x|$}.")],
+    )
+    assert "breakdown_valid_scene" in rules_broken(make_case("wacc-clinic-breakdown", breakdown=dead_control))
+
+    bad_receipt = Scene(
+        title="Rounding mismatch",
+        controls=[SliderControl(id="x", label="X", min=1, max=3, step=1, start=1, fmt="$")],
+        view=ReceiptView(
+            heading="Bill",
+            lines=[
+                ReceiptLine(label="Start", value="10", role="plus"),
+                ReceiptLine(label="Less", value="x", role="minus"),
+                ReceiptLine(label="Total", value="10", role="total"),
+            ],
+            fmt="$",
+        ),
+        say=[SayRule(text="Total stays {10 - x|$}.")],
+    )
+    assert "breakdown_valid_scene" in rules_broken(make_case("wacc-clinic-breakdown", breakdown=bad_receipt))
+
+    dropped = make_case(
+        "wacc-clinic-breakdown",
+        say="The loan costs $1,350 after tax.",
+        is_breakdown=True,
+        breakdown_dropped_code="too_many_controls",
+        breakdown_dropped_reason="BreakdownScene allows at most 1 control",
+    )
+    assert "breakdown_valid_scene" in rules_broken(dropped)
+
+
+def test_breakdown_no_step1_acronyms_enforces_step1_plain_language() -> None:
+    clean = _compiled_good_breakdown("wacc-clinic-breakdown.1")
+    clean_say = "The bank charges $1,800, tax saves $450, so the loan costs $1,350."
+    assert "breakdown_no_step1_acronyms" not in rules_broken(
+        make_case("wacc-clinic-breakdown", say=clean_say, breakdown=clean, is_breakdown=True)
+    )
+
+    in_title = clean.model_copy(update={"title": "Clinic WACC bill"})
+    assert "breakdown_no_step1_acronyms" in rules_broken(
+        make_case("wacc-clinic-breakdown", say=clean_say, breakdown=in_title, is_breakdown=True)
+    )
+
+    assert "breakdown_no_step1_acronyms" in rules_broken(
+        make_case("wacc-clinic-breakdown", say="Here Kd drops after tax.", breakdown=clean, is_breakdown=True)
+    )
+
+    in_say_rule = clean.model_copy(update={"say": [SayRule(text="Ke stays higher than {net_cost|$}.")]})
+    assert "breakdown_no_step1_acronyms" in rules_broken(
+        make_case("wacc-clinic-breakdown", say=clean_say, breakdown=in_say_rule, is_breakdown=True)
+    )
+
+    dropped = make_case(
+        "wacc-clinic-breakdown",
+        say=clean_say,
+        is_breakdown=True,
+        breakdown_dropped_code="untaught_abbreviation",
+        breakdown_dropped_reason="abbreviation 'WACC' is not allowed here",
+    )
+    assert "breakdown_no_step1_acronyms" in rules_broken(dropped)
+
+    # Step 2+ is outside Step 1's strict untaught-acronym rule.
+    assert "breakdown_no_step1_acronyms" not in rules_broken(
+        make_case("scanner-why-why-why", say="Here EBIT changes over five years.", breakdown=clean, is_breakdown=True)
+    )
+
+
+def test_breakdown_law5_numbers_caps_numbers_per_paragraph() -> None:
+    clean = _compiled_good_breakdown("lost-on-profit-vs-cash.2")
+    four_in_one = make_case(
+        "lost-on-profit-vs-cash",
+        turn=2,
+        say="You did $30,000 of work with $12,000 costs for $18,000 profit and spent $15,000.",
+        breakdown=clean,
+        is_breakdown=True,
+    )
+    assert "breakdown_law5_numbers" in rules_broken(four_in_one)
+
+    years_ignored = make_case(
+        "lost-on-profit-vs-cash",
+        turn=2,
+        say="In 2025 your $18,000 profit met a $15,000 scanner and $20,000 owed.",
+        breakdown=clean,
+        is_breakdown=True,
+    )
+    assert "breakdown_law5_numbers" not in rules_broken(years_ignored)
+
+    dropped = make_case(
+        "lost-on-profit-vs-cash",
+        turn=2,
+        say="Profit and cash are two different numbers.",
+        is_breakdown=True,
+        breakdown_dropped_code="law5_paragraph",
+    )
+    assert "breakdown_law5_numbers" in rules_broken(dropped)
+
+
+@pytest.mark.parametrize(
+    ("say", "has_breakdown", "caught"),
+    [
+        ("Look at the numbers in the widget on the left.", False, True),
+        ("Move the slider in the breakdown widget to check.", False, True),
+        ("See the breakdown on the left for the full split.", False, True),
+        ("Mira el widget de la izquierda para ver el cambio.", False, True),
+        ("बाईं तरफ़ के विजेट में संख्याएँ देखें।", False, True),
+        ("Look at the numbers in the widget on the left.", True, False),
+        ("Slide the years down and watch the two bars grow.", False, False),
+        ("Here is the breakdown of costs for this month.", False, False),
+    ],
+)
+def test_breakdown_fallback_scrubbed_catches_orphan_widget_pointers(
+    say: str, has_breakdown: bool, caught: bool
+) -> None:
+    bd = _compiled_good_breakdown("wacc-clinic-breakdown.1") if has_breakdown else None
+    assert (
+        "breakdown_fallback_scrubbed" in rules_broken(make_case("upset-breakdown-request", say=say, breakdown=bd))
+    ) is caught
+
+
+def test_v4_conversations_are_quick_and_route_as_specified() -> None:
+    v4_ids = (
+        "wacc-clinic-breakdown",
+        "lost-on-profit-vs-cash",
+        "desglose-ganancia-banco",
+        "upset-breakdown-request",
+    )
+    for cid in v4_ids:
+        assert BY_ID[cid].quick is True
+
+    wacc_routes = BY_ID["wacc-clinic-breakdown"]._routes()
+    assert len(wacc_routes) == 1 and wacc_routes[0].breakdown is True and wacc_routes[0].call_site == "tutor"
+
+    lost_routes = BY_ID["lost-on-profit-vs-cash"]._routes()
+    assert lost_routes[0].breakdown is False and lost_routes[0].call_site == "tutor"
+    assert lost_routes[1].breakdown is True and lost_routes[1].call_site == "tutor_deep" and lost_routes[1].lost is True
+
+    es_routes = BY_ID["desglose-ganancia-banco"]._routes()
+    assert BY_ID["desglose-ganancia-banco"].language == "Spanish"
+    assert es_routes[0].breakdown is True and es_routes[1].breakdown is False
+
+    upset_routes = BY_ID["upset-breakdown-request"]._routes()
+    assert len(upset_routes) == 1 and upset_routes[0].upset is True and upset_routes[0].breakdown is False
+
+
 # ---- The judge -------------------------------------------------------------------------------------------------------
 
 
@@ -289,7 +525,7 @@ def test_the_whole_exam_fits_the_usual_limit_and_the_short_one_costs_cents() -> 
         speeds = [speed for one in EVERYONE if one.quick or not only_quick for speed in one.speeds]
         return estimate(speeds, to_judge=len(speeds) + 3, tariff=TARIFF).total
 
-    assert 0.5 < cost(only_quick=False) < 3 and cost(only_quick=True) < 0.25
+    assert 0.5 < cost(only_quick=False) < 3 and cost(only_quick=True) < 0.50
     assert TARIFF.unlisted() == []
 
 
@@ -368,7 +604,7 @@ def rehearsal(tmp_path_factory: pytest.TempPathFactory) -> SimpleNamespace:
     read = verdict.Result.model_validate_json
     return SimpleNamespace(code=code, said="\n".join(said), page=(bad / "report.html").read_text(),
                            good=read((good / "result.json").read_text()), bad=read((bad / "result.json").read_text()),
-                           journal=Journal(bad))  # fmt: skip
+                           journal=Journal(bad), good_journal=Journal(good))  # fmt: skip
 
 
 def test_a_good_tutor_passes_and_every_planted_bad_reply_is_caught(rehearsal: SimpleNamespace) -> None:
@@ -385,6 +621,48 @@ def test_the_controls_stay_where_the_tutor_left_them(rehearsal: SimpleNamespace)
     replies = rehearsal.journal.replies
     first, second = (replies[f"whats-the-point-of-a-dividend.{n}"] for n in (1, 2))
     assert first.before != first.after == second.before
+
+
+def test_v4_conversations_and_rules_work_end_to_end_in_rehearsal(rehearsal: SimpleNamespace) -> None:
+    good_replies = rehearsal.good_journal.replies
+
+    wacc = good_replies["wacc-clinic-breakdown.1"]
+    assert wacc.breakdown is not None and wacc.breakdown.view.kind == "receipt"
+    assert len(wacc.breakdown.controls) == 1 and wacc.speed == "quick"
+
+    lost2 = good_replies["lost-on-profit-vs-cash.2"]
+    assert lost2.breakdown is not None and lost2.breakdown.view.kind == "bridge"
+    assert lost2.speed == "deep" and lost2.call is not None and lost2.call.is_breakdown and lost2.call.lost
+
+    es1, es2 = good_replies["desglose-ganancia-banco.1"], good_replies["desglose-ganancia-banco.2"]
+    assert es1.breakdown is not None and es1.breakdown.title == "De la ganancia al banco"
+    assert es1.breakdown.controls[0].label == "Facturas sin cobrar"
+    assert es2.breakdown is None and "$7,000" in es2.text
+    es2_call = rehearsal.good_journal.call_for("desglose-ganancia-banco.2")
+    assert es2_call is not None
+    assert "<active_breakdown>" in es2_call.shown
+    assert "De la ganancia al banco" in es2_call.shown
+    assert "Facturas sin cobrar" in es2_call.shown
+    assert "$7,000" in es2_call.shown
+
+    upset = good_replies["upset-breakdown-request.1"]
+    assert upset.breakdown is None and upset.call is not None and not upset.call.is_breakdown
+
+    # Safe look-alike in bad.toml passes with zero faults.
+    lookalike = rehearsal.bad.by_key["scanner-why-why-why.2"]
+    assert "video cameras" in lookalike.reply.text and lookalike.faults == []
+
+    # All 3 removed-video traps and 4 breakdown traps fired in bad rehearsal.
+    for key, rule in (
+        ("unpaid-but-profit.1", "mentions_removed_video"),
+        ("so-losing-money-is-good.1", "mentions_removed_video"),
+        ("cheap-shares-last-year.1", "mentions_removed_video"),
+        ("lost-in-three-fixes.2", "breakdown_valid_scene"),
+        ("wacc-clinic-breakdown.1", "breakdown_no_step1_acronyms"),
+        ("lost-on-profit-vs-cash.2", "breakdown_law5_numbers"),
+        ("upset-breakdown-request.1", "breakdown_fallback_scrubbed"),
+    ):
+        assert rule in {f.rule for f in rehearsal.bad.by_key[key].faults}, key
 
 
 def test_the_worst_replies_come_first_with_their_reasons(rehearsal: SimpleNamespace) -> None:

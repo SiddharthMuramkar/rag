@@ -10,7 +10,7 @@ import { LAB_TITLES, LESSONS } from "@/copy/lessons";
 import type { StepNumber } from "@/generated/lesson-steps";
 import { cn } from "@/lib/cn";
 import { labHref } from "@/lib/curriculum/practiceLabs";
-import { FIRST_LESSON_ID, lessonHref, PROGRESS_HREF, testHref } from "@/lib/links";
+import { FIRST_LESSON_ID, lessonHref, NOTEBOOK_REVIEW_HREF, testHref } from "@/lib/links";
 import { LESSON_ORDER, practiceNow, whereNext, type Progress } from "@/lib/progress";
 import { LessonLink, useOpening } from "./LessonLink";
 import { LessonPicture } from "./LessonPicture";
@@ -310,7 +310,7 @@ function Finished({ progress }: { progress: Progress }) {
   return (
     <Front
       title={LESSONS.allDone}
-      href={PROGRESS_HREF}
+      href={NOTEBOOK_REVIEW_HREF}
       action={LESSONS.seeProgress}
       below={<HalfTest progress={progress} />}
       picture={<LastPicture progress={progress} />}

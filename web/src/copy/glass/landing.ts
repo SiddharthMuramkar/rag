@@ -11,7 +11,7 @@ export const ATTRIBUTION =
   "Based on Prof. Aswath Damodaran's publicly available NYU Stern classes. Not affiliated with or endorsed by Prof. Damodaran or NYU.";
 
 export const SITE_DESCRIPTION =
-  "Learn finance from zero, step by step: 7 interactive courses, 163 lessons of 3 steps, 489 interactive pictures across 16 kinds, and 163 short tests (815 questions, 271 of them Prof. Damodaran's own) based on Prof. Aswath Damodaran's public finance curriculum.";
+  "Learn finance from zero, step by step: 7 interactive courses, 163 lessons of 3 steps, 489 interactive widgets across 16 kinds, and 163 short tests (815 questions, 271 of them Prof. Damodaran's own) based on Prof. Aswath Damodaran's public finance curriculum.";
 
 export const HERO = {
   eyebrow: "Prof. Damodaran's Curriculum · Made Interactive",
@@ -31,7 +31,7 @@ export const HERO = {
   scope: (totals: { tracks: number; lessons: number; tests: number }) =>
     `${totals.tracks} courses · ${totals.lessons} lessons · ${totals.tests} short tests`,
   fullScope:
-    "7 courses · 163 lessons of 3 steps · 489 pictures of 16 kinds · 163 short tests (815 questions, 271 of them Prof. Damodaran's own)",
+    "7 courses · 163 lessons of 3 steps · 489 widgets of 16 kinds · 163 short tests (815 questions, 271 of them Prof. Damodaran's own)",
 } as const;
 
 export const TRY_LESSON = {
@@ -50,7 +50,7 @@ export const HOW_IT_WORKS = {
     },
     {
       title: "Move the numbers",
-      body: "Every step includes an interactive picture (489 pictures across 16 kinds) so you can change inputs and see how cash flows, risk, or value respond.",
+      body: "Every step includes an interactive widget (489 widgets across 16 kinds) so you can change inputs and see how cash flows, risk, or value respond.",
     },
     {
       title: "Ask in plain English",
@@ -134,7 +134,7 @@ export function faqItems(totals: { tracks: number; lessons: number; tests: numbe
     {
       question: "What does a real lesson feel like?",
       answer:
-        "Each lesson has 3 short, plain-English steps with an interactive picture so you can make a prediction and see what changes when you move the numbers. You can ask the tutor questions or tap “I don't understand” for a simpler explanation.",
+        "Each lesson has 3 short, plain-English steps with an interactive widget so you can make a prediction and see what changes when you move the numbers. You can ask the tutor questions or tap “I don't understand” for a simpler explanation.",
     },
     {
       question: "How do I get access right now?",

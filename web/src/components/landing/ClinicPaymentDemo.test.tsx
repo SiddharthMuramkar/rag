@@ -220,7 +220,7 @@ describe("HowItWorksPage (/how-it-works)", () => {
     });
     expect(closing).toHaveClass("rex-pane", "scoped-obsidian");
     expect(closing).toHaveTextContent(`${COURSE_STATS.lessons} guided lessons of ${COURSE_STATS.stepsPerLesson} steps`);
-    expect(closing).toHaveTextContent(`${COURSE_STATS.pictures} interactive pictures across ${COURSE_STATS.pictureKinds} kinds`);
+    expect(closing).toHaveTextContent(`${COURSE_STATS.pictures} interactive widgets across ${COURSE_STATS.pictureKinds} kinds`);
     expect(closing).toHaveTextContent(`${COURSE_STATS.tests} five-question short tests`);
     expect(closing).toHaveTextContent(`${COURSE_STATS.questions} questions`);
     expect(closing).toHaveTextContent(`${COURSE_STATS.professorQuestions}`);

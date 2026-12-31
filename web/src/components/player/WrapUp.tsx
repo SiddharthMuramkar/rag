@@ -4,21 +4,17 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Rich } from "@/components/scene/kit";
+import { useEffect, useState, type ComponentType } from "react";
 import { useStart } from "@/components/shorttest/useStart";
 import { WRAP_UP } from "@/copy/glass/lesson";
 import { PLAYER } from "@/copy/player";
-import type { PictureRef, StepAnswer } from "@/generated/classroom";
-import type { LessonExtra, StepClip, StepLesson } from "@/generated/lesson-steps";
+import type { PictureRef } from "@/generated/classroom";
+import type { StepLesson } from "@/generated/lesson-steps";
 import { bffPut } from "@/lib/bff";
 import { classroomPath } from "@/lib/finishLesson";
-import { lessonHref, practiceHref, testHref } from "@/lib/links";
+import { lessonHref, notebookHref, practiceHref, testHref } from "@/lib/links";
 import { useOffline } from "@/lib/useOffline";
-import { ClipButton } from "./Clip";
-import { Question } from "./Question";
 import type { Classroom } from "./useClassroom";
-import { useOtherStep } from "./useOtherStep";
 
 export interface NextLesson { id: string; title: string }
 /** A practice on a real company that belongs after this lesson. */
@@ -44,55 +40,22 @@ function ArrowRightIcon() {
   );
 }
 
-function PlusIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-[var(--muted)] transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none" aria-hidden="true">
-      <path d="M5 12h14" />
-      <path d="M12 5v14" />
-    </svg>
-  );
-}
-
 function OneFromEarlier({ pick, onSay }: { pick: PictureRef; onSay: (words: string) => void }) {
-  const other = useOtherStep(pick);
-  const [answer, setAnswer] = useState<StepAnswer | undefined>();
-  if (!other) return null;
-  const { question } = other.step;
-  const onAnswer = (choice: number) => {
-    setAnswer((a) => ({ choice, correct: question.choices[choice].correct ?? false, tries: (a?.tries ?? 0) + 1 }));
-    void bffPut(`${classroomPath(pick.session_id)}/progress`, { answers: { [String(pick.step)]: choice } }).catch(() => undefined);
-  };
-  return (
-    <div className="mt-6 space-y-2">
-      <p className="text-[12.5px] font-medium text-[var(--muted)]">{PLAYER.warmup}</p>
-      <Question question={question} answer={answer} onAnswer={onAnswer} onSay={onSay} />
-    </div>
-  );
-}
-
-/** The rest of the lecture, folded away: there for the curious, out of the way for everyone else. */
-function AlsoInThisLecture({ items, onClip }: { items: readonly LessonExtra[]; onClip: (clip: StepClip) => void }) {
-  if (!items.length) return null;
-  return (
-    <section aria-label={PLAYER.more} className="lg-glass-card mt-6 rounded-[20px] p-5 sm:p-6">
-      <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-[var(--ink)]">{PLAYER.more}</h3>
-      <p className="mt-1 text-[13.5px] leading-[1.5] text-[var(--muted)]">{PLAYER.moreNote}</p>
-      <div className="mt-3 divide-y divide-[var(--glass-divider-color)]" data-course-content="">
-        {items.map((x) => (
-          <details key={x.title} name="also" className="group">
-            <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 py-3 text-[15.5px] font-medium leading-[1.35] text-[var(--ink)] [&::-webkit-details-marker]:hidden">
-              <span>{x.title}</span>
-              <PlusIcon />
-            </summary>
-            <div className="space-y-3 pb-4">
-              <p className="text-[15px] leading-[1.6] text-[var(--ink-2)]"><Rich text={x.text} /></p>
-              {x.clip ? <ClipButton clip={x.clip} onOpen={() => onClip(x.clip!)} /> : null}
-            </div>
-          </details>
-        ))}
-      </div>
-    </section>
-  );
+  const [Loaded, setLoaded] = useState<
+    ComponentType<{ pick: PictureRef; onSay: (words: string) => void }> | null
+  >(null);
+  useEffect(() => {
+    let alive = true;
+    void import("./OneFromEarlier")
+      .then((mod) => {
+        if (alive) setLoaded(() => mod.OneFromEarlier);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return Loaded ? <Loaded pick={pick} onSay={onSay} /> : null;
 }
 
 export interface WrapUpProps {
@@ -100,11 +63,10 @@ export interface WrapUpProps {
   room: Classroom;
   next: NextLesson | null;
   practice?: PracticeOffer | null;
-  onClip: (clip: StepClip) => void;
   onSay: (words: string) => void;
 }
 
-export function WrapUp({ lesson, room, next, practice, onClip, onSay }: WrapUpProps) {
+export function WrapUp({ lesson, room, next, practice, onSay }: WrapUpProps) {
   const router = useRouter();
   const { offline, onNavigate } = useOffline();
   // The test opens once step 3 is saved. A quick tap can get here before that save does.
@@ -113,6 +75,7 @@ export function WrapUp({ lesson, room, next, practice, onClip, onSay }: WrapUpPr
   // Every lesson ends with a test. Only the server can say this one doesn't.
   const hasTest = room.view?.has_test ?? true;
   const heading = hasTest ? WRAP_UP.readyTitle : WRAP_UP.finished;
+  const earnedFormulaCount = lesson.steps.filter((s) => s.formula != null).length;
   useEffect(() => { router.prefetch(testHref("next")); }, [router]); // every test shares one empty page, so it can be ready before the tap
   return (
     <>
@@ -182,6 +145,23 @@ export function WrapUp({ lesson, room, next, practice, onClip, onSay }: WrapUpPr
             </p>
           ) : null}
         </div>
+
+        {earnedFormulaCount > 0 ? (
+          <div
+            data-testid="wrap-up-formulas"
+            className="lg-glass-divider flex flex-wrap items-center justify-between gap-2 border-t pt-3.5 text-[14px] leading-[1.5] text-[var(--ink-2)]"
+          >
+            <p>{PLAYER.wrapFormulasNote(earnedFormulaCount)}</p>
+            <Link
+              href={notebookHref({ tab: "formulas" })}
+              data-testid="wrap-up-formulas-link"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 font-medium text-[var(--blue-deep)] underline-offset-[3px] hover:underline"
+            >
+              <span>{PLAYER.viewFormulasInNotebook}</span>
+              <ArrowRightIcon />
+            </Link>
+          </div>
+        ) : null}
       </section>
 
       {practice ? (
@@ -205,7 +185,6 @@ export function WrapUp({ lesson, room, next, practice, onClip, onSay }: WrapUpPr
       ) : null}
 
       {room.warmup ? <OneFromEarlier pick={room.warmup} onSay={onSay} /> : null}
-      <AlsoInThisLecture items={lesson.more} onClip={onClip} />
     </>
   );
 }

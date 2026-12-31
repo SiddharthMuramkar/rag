@@ -23,7 +23,7 @@ A figure in the words is always a hole, such as `{cash_in|$big}`. `figures.py` f
 | `GET /api/labs/{lab}` | Reads what they decided about each company, and the talk they had. No writes. | `service.py` → `view` |
 | `PUT …/decision` | Saves a decision, which finishes the lab. Safe to repeat. A new one about the same company replaces the old one. | `service.py` → `decide` |
 | `POST …/ask` | Streams one reply from the tutor, about a step or about the decision. | `service.py` → `prepare_ask`, then `classroom/stream.py` |
-| `GET /api/labs/briefs` | Every decision this learner saved, for the progress page. | `persistence/lab_repo.py` |
+| `GET /api/labs/briefs` | Every decision this learner saved, for **Notebook** (**Worth Another Look** disclosures). | `persistence/lab_repo.py` |
 
 The HTTP side is `api/labs.py`. Steps, answers and picture positions stay on the learner's device.
 
@@ -39,7 +39,7 @@ The HTTP side is `api/labs.py`. Steps, answers and picture positions stay on the
 
 ## The tutor
 
-It is the lessons' tutor. `LabService` gives `classroom/stream.py` the same things a lesson does: `prepare_ask`, `search`, `tutor_deps` and `finalize_ask`. What differs is the page it is told about, which `talk.py` writes: the company, the three steps, and on the last page what the learner found and decided. The talk is kept with the lab, in a corner of `lab_sessions`, and doesn't mix with the lesson's.
+It is the lessons' tutor. `LabService` gives `classroom/stream.py` the same things a lesson does: `prepare_ask`, `search`, `tutor_deps` and `finalize_ask`. What differs is the page it is told about, which `talk.py` writes: the company, the three steps, and on the last page what the learner found and decided, with `allow_breakdown=False` (Tutor Breakdown widgets are disabled across all Real-World Lab steps). The talk is kept with the lab, in a corner of `lab_sessions`, and doesn't mix with the lesson's.
 
 ## Which file to edit
 
@@ -54,7 +54,7 @@ It is the lessons' tutor. `LabService` gives `classroom/stream.py` the same thin
 | What is saved, or who may open a lab | `service.py`, `persistence/lab_repo.py` |
 | What the tutor knows about a lab | `talk.py` |
 | Request and response shapes | `models.py`, then run `scripts/generate_ts_types.py` |
-| Loading and checking the figures | `library.py`, `library_models.py`, `filing_models.py` |
+| Loading and checking the figures | `library.py`, `library_models.py`, and pure models in `core/domain/filings.py` (re-exported by `filing_models.py`) |
 
 ## Boundaries
 

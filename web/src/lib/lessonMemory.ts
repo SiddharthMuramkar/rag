@@ -29,6 +29,8 @@ export interface Work {
   unsent?: boolean;
   /** A question that hasn't been answered yet. */
   asked?: Asked;
+  /** Local control positions for breakdown widgets, keyed by turn_id. */
+  breakdownPositions?: Record<string, Positions>;
 }
 
 export const EMPTY: Work = { place: 1, furthest: 1, answers: {}, positions: {} };
@@ -52,7 +54,8 @@ type Found = Record<string, unknown>;
 const isFound = (x: unknown): x is Found => typeof x === "object" && x !== null && !Array.isArray(x);
 const isWhole = (x: unknown, from: number, to: number): x is number => Number.isInteger(x) && (x as number) >= from && (x as number) <= to;
 const isSetting = (x: unknown): boolean => typeof x === "boolean" || Number.isFinite(x) || (typeof x === "string" && x.length <= 40);
-const KINDS: readonly unknown[] = ["ask", "simpler", "example", "deeper"];
+const KINDS: readonly unknown[] = ["ask", "simpler", "example", "deeper", "breakdown"];
+const SAFE_ID = /^[\w.:-]{1,80}$/;
 
 const perStep = <T>(found: unknown, mend: (part: Found) => T | null): Partial<Record<Key, T>> =>
   Object.fromEntries(KEYS.flatMap((k) => {
@@ -62,8 +65,19 @@ const perStep = <T>(found: unknown, mend: (part: Found) => T | null): Partial<Re
 const mendAnswer = ({ choice, correct, tries }: Found): StepAnswer | null =>
   isWhole(choice, 0, 3) ? { choice, correct: correct === true, tries: isWhole(tries, 1, 99) ? tries : 1 } : null;
 const mendPositions = (found: Found): Positions => Object.fromEntries(Object.entries(found).filter(([name, value]) => name.length <= 40 && isSetting(value)).slice(0, 8)) as Positions;
+const mendBreakdownPositions = (found: unknown): Record<string, Positions> => {
+  if (!isFound(found)) return {};
+  const entries: Array<[string, Positions]> = [];
+  for (const [turnId, raw] of Object.entries(found)) {
+    if (entries.length >= 20) break;
+    if (!SAFE_ID.test(turnId) || !isFound(raw)) continue;
+    const mended = mendPositions(raw);
+    if (Object.keys(mended).length > 0) entries.push([turnId, mended]);
+  }
+  return Object.fromEntries(entries);
+};
 const isAsked = (a: unknown): a is Asked =>
-  isFound(a) && typeof a.id === "string" && /^[\w.:-]{1,80}$/.test(a.id) && isWhole(a.step, 1, 3) && KINDS.includes(a.kind) && typeof a.message === "string" && a.message.length <= 2000;
+  isFound(a) && typeof a.id === "string" && SAFE_ID.test(a.id) && isWhole(a.step, 1, 3) && KINDS.includes(a.kind) && typeof a.message === "string" && a.message.length <= 2000;
 
 export function readWork(text: string | null): Work | null {
   try {
@@ -71,6 +85,7 @@ export function readWork(text: string | null): Work | null {
     if (!isFound(w) || typeof w.place !== "number") return null;
     const place = isWhole(w.place, 1, 4) ? w.place : 1;
     const furthest = Math.max(isWhole(w.furthest, 1, 3) ? w.furthest : 1, Math.min(place, 3));
+    const breakdownPositions = mendBreakdownPositions(w.breakdownPositions);
     return {
       learner: typeof w.learner === "string" ? w.learner : undefined,
       place: place as Place,
@@ -79,6 +94,7 @@ export function readWork(text: string | null): Work | null {
       positions: perStep(w.positions, mendPositions),
       ...(w.unsent === true ? { unsent: true } : {}),
       ...(isAsked(w.asked) ? { asked: w.asked } : {}),
+      ...(Object.keys(breakdownPositions).length > 0 ? { breakdownPositions } : {}),
     };
   } catch {
     return null;

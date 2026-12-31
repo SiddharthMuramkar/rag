@@ -6,7 +6,7 @@ export const ATTRIBUTION =
   "Based on Prof. Aswath Damodaran's publicly available NYU Stern classes. Not affiliated with or endorsed by Prof. Damodaran or NYU.";
 
 export const SITE_DESCRIPTION =
-  "Learn finance from zero. 7 courses and 163 short lessons, each with pictures you can play with, based on Prof. Aswath Damodaran's public NYU Stern classes.";
+  "Learn finance from zero. 7 courses and 163 short lessons, each with widgets you can play with, based on Prof. Aswath Damodaran's public NYU Stern classes.";
 
 /** In the browser's tab, on the home page and wherever a page has no title of its own. */
 export const SITE_TITLE = "Diversified · Learn finance from zero";
@@ -23,12 +23,12 @@ export const SITE = {
 export const HOME = {
   /** One phrase to a line, so it never breaks in the middle of one. */
   title: ["Never read a", "balance sheet?", "Start here."],
-  lead: "Learn how money and businesses work, from zero. Each idea comes with a picture you can play with and a question about it. Nobody will tell you what to buy.",
+  lead: "Learn how money and businesses work, from zero. Each idea comes with a widget you can play with and a question about it. Nobody will tell you what to buy.",
   tryFirst: "You won't need a card. Or try part of a lesson first, right here, without signing in.",
   stage: "Say you've opened a small clinic, and bought it a scanner.",
 
   insideTitle: ["That's one step.", "A lesson has three."],
-  insideLast: "By the third step it's Coca-Cola's money you're following, and you already know how to read the picture.",
+  insideLast: "By the third step it's Coca-Cola's money you're following, and you already know how to read the widget.",
   insideTest: "After that there's a short test, if you want one.",
   stuckTitle: "Stuck? Say so.",
   stuckNote: "You get the same idea in different words. You can also ask the tutor anything. It's an AI, so now and then it's wrong.",
@@ -38,7 +38,7 @@ export const HOME = {
 
   sourceTitle: "Where it comes from",
   source:
-    "The lessons are based on the finance classes that Prof. Aswath Damodaran teaches at New York University (NYU) and shares online for anyone to watch. We keep his order and his reasoning, and swap the long lecture for small steps.",
+    "The lessons are based on the finance classes that Prof. Aswath Damodaran teaches at New York University (NYU) and shares freely online. We keep his order and his reasoning, and swap the long lecture for small steps.",
   sourceLinkBefore: "He isn't part of Diversified, and neither is NYU. You'll find the originals on ",
   sourceLink: "his own site",
   limitsTitle: "What it won't do",
@@ -53,7 +53,7 @@ export const HOME = {
     },
     {
       question: "Do I need to be good with numbers?",
-      answer: "No. The pictures do the sums for you. You move something and watch what changes.",
+      answer: "No. The widgets do the sums for you. You move something and watch what changes.",
     },
     {
       question: "What if I get an answer wrong?",

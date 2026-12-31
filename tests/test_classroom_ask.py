@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import subprocess
 import sys
 import time
@@ -15,11 +16,22 @@ from pydantic_ai.models.function import DeltaToolCall, FunctionModel
 
 import classroom.stream
 from agent.adapters import pydantic_ai_adapter
-from classroom import clips
-from classroom.asking import PreparedAsk
-from classroom.models import AskRequest
+from classroom.ask_prep import prepare_lesson_ask
+from classroom.asking import PreparedAsk, as_turn, parse_cached_turn
+from classroom.context import build_turn_prompt, load_breakdown_prompt
+from classroom.models import AskRequest, BreakdownTutorOutput
 from classroom.stream import stream_reply
-from persistence.classroom import ClassroomVisit
+from core.domain.scene_breakdown import (
+    BreakdownFmt,
+    BreakdownReceiptLine,
+    BreakdownReceiptView,
+    BreakdownSayRule,
+    BreakdownScene,
+    BreakdownSlider,
+    BreakdownUnsignedFmt,
+    BreakdownValue,
+)
+from persistence.classroom import ClassroomVisit, SavedTurn
 from tests._classroom_helpers import (
     FIRST,
     SECOND,
@@ -39,7 +51,6 @@ from tests._classroom_helpers import (
 REPO_ROOT = Path(__file__).resolve().parents[1]
 GOOD = reply_json("You can spend it, but it isn't yours. You promised to give it back.", "Slide the loan up and look.")
 UNAVAILABLE = "I can't reach the tutor right now. Your lesson still works."
-_real_passage_times = clips.passage_times
 
 
 @pytest.fixture
@@ -379,27 +390,32 @@ def test_a_bond_price_in_a_reply_comes_from_the_calculator(room: Room, monkeypat
     assert frames[-1][1]["turn"]["answer"]["say"] == ["Today it is worth $926.40."]
 
 
-def test_a_reply_offers_the_moment_the_professor_says_it(
-    room: Room, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    times = tmp_path / "times.json"
-    times.write_text('{"chunk.t1_lec_00": ["7rW7lpQZpqY", 62, 71]}', encoding="utf-8")
-    monkeypatch.setattr(clips, "passage_times", lambda: _real_passage_times(times))
-    room.search.texts = ["Banks are paid before owners."]
+def test_a_reply_emits_clean_non_video_citations_without_clip(room: Room, monkeypatch: pytest.MonkeyPatch) -> None:
+    room.search.texts = ["Banks are paid before owners whenever a business winds down or restructures."]
     fake_model(monkeypatch, reply_json("The bank goes first.", cited_chunk_ids=["chunk.t1_lec_00"]))
-    clip = room.ask(message="Who is paid first?")[-1][1]["turn"]["clip"]
-    assert (clip["video_id"], clip["start"], clip["end"]) == ("7rW7lpQZpqY", 62, 87)  # never a nine-second video
-    assert room.get().json()["turns"][-1]["clip"] == clip
+    turn = room.ask(message="Who is paid first?")[-1][1]["turn"]
+    assert "clip" not in turn
+    assert len(turn["sources"]) == 1
+    src = turn["sources"][0]
+    assert src["title"] == "The Income Statement"
+    assert src["locator"] == "Accounting 101 · Session 2"
+    assert "youtu.be" not in src["locator"] and "~01:00" not in src["locator"]
+    assert src["excerpt"] == "Banks are paid before owners whenever a business winds down or restructures."
+    assert room.get().json()["turns"][-1]["sources"] == turn["sources"]
 
-    fake_model(monkeypatch, reply_json("Because it lent you the money."))
-    assert room.ask(message="Why the bank?", client_turn_id="t-2")[-1][1]["turn"]["clip"] is None
-
-
-def test_every_spoken_passage_has_its_place_in_a_lecture() -> None:
-    times = _real_passage_times()
-    assert len(times) > 4000
-    assert all(len(video) == 11 and 0 <= start <= end for video, start, end in times.values())
-    assert _real_passage_times(Path("nowhere.json")) == {}
+    # Legacy cached turns containing "clip" and dirty locators still parse cleanly without video fields.
+    legacy_payload = {
+        **turn,
+        "clip": {"video_id": "Q8wKr1QDSwg", "start": 60, "end": 120, "title": "Session 2: The Income Statement"},
+        "sources": [
+            {
+                **src,
+                "locator": "Session 2: The Income Statement · ~01:00-01:40 · https://youtu.be/Q8wKr1QDSwg?t=60",
+            }
+        ],
+    }
+    parsed = parse_cached_turn(__import__("json").dumps(legacy_payload))
+    assert parsed.sources[0].locator == "Accounting 101 · Session 2"
 
 
 # --- What the tutor is told ---------------------------------------------------------------------------------------
@@ -461,8 +477,55 @@ def test_simpler_means_they_have_already_read_the_simpler_version(room: Room, mo
     assert room.search.queries == [], "a simpler version needs no search"
 
 
+def _breakdown_json(
+    *say: str,
+    title: str = "A simple $100 split",
+    total_formula: str = "left",
+    value_formula: str = "100 - share",
+    start_amount: str = "100",
+    share_max: float = 100.0,
+    share_step: float = 10.0,
+    share_start: float = 20.0,
+) -> str:
+    """A valid (or intentionally broken) raw BreakdownTutorOutput JSON payload."""
+    out = BreakdownTutorOutput(
+        say=list(say) or ["Start with a round $100 and see what stays behind."],
+        breakdown=BreakdownScene(
+            title=title,
+            controls=[
+                BreakdownSlider(
+                    id="share",
+                    label="Taken out",
+                    min=0.0,
+                    max=share_max,
+                    step=share_step,
+                    start=share_start,
+                    fmt=BreakdownFmt.USD,
+                )
+            ],
+            values=[BreakdownValue(id="left", formula=value_formula)],
+            view=BreakdownReceiptView(
+                heading="Simple split",
+                fmt=BreakdownUnsignedFmt.USD,
+                lines=[
+                    BreakdownReceiptLine(label="Start", value=start_amount, role="plus"),
+                    BreakdownReceiptLine(label="Taken", value="share", role="minus"),
+                    BreakdownReceiptLine(label="Left", value=total_formula, role="total"),
+                ],
+            ),
+            say=[
+                BreakdownSayRule(when="share == 0", text="All **{left|$}** stays."),
+                BreakdownSayRule(when=None, text="With {share|$} out, **{left|$}** stays."),
+            ],
+        ),
+        next_questions=[],
+        cited_chunk_ids=[],
+    )
+    return out.model_dump_json()
+
+
 def test_lost_twice_or_go_deeper_gets_the_tutor_that_thinks_first(room: Room, monkeypatch: pytest.MonkeyPatch) -> None:
-    fake_model(monkeypatch, GOOD)
+    fake_model(monkeypatch, GOOD, _breakdown_json("Let's break this down with $100."), GOOD)
     quick = room.ask(kind="simpler", client_turn_id="a")
     room.clock.forward(minutes=1)
     lost = room.ask(message="I still don't get it", client_turn_id="b")
@@ -476,7 +539,7 @@ def test_lost_twice_or_go_deeper_gets_the_tutor_that_thinks_first(room: Room, mo
     turns = sorted(room.rows("classroom_turns"), key=lambda turn: turn["client_turn_id"])
     assert [calls[turn["model_call_id"]] for turn in turns] == [
         ("tutor", "tutor_v4", FIRST),
-        ("tutor_deep", "tutor_v4", FIRST),
+        ("tutor_deep", "breakdown_v1", FIRST),
         ("tutor_deep", "tutor_v4", FIRST),
     ]
     assert [frames[1][1]["message"] for frames in (quick, lost, deeper)] == [
@@ -484,6 +547,174 @@ def test_lost_twice_or_go_deeper_gets_the_tutor_that_thinks_first(room: Room, mo
         "Thinking this through…",
         "Thinking this through…",
     ]
+    assert lost[-1][1]["turn"]["answer"]["breakdown"]["title"] == "A simple $100 split"
+
+
+def test_explicit_breakdown_streams_status_compiles_scene_and_persists_roundtrip(
+    room: Room, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_model(monkeypatch, _breakdown_json("You keep what stays after the bank."), pieces=15)
+    frames = room.ask(kind="breakdown", client_turn_id="bd-1")
+
+    assert frames[0][0] == "ack"
+    assert frames[0][1]["kind"] == "breakdown"
+    assert frames[0][1]["question"] == "Break this down"
+    statuses = [data["message"] for name, data in frames if name == "status"]
+    assert statuses[0] == "Thinking…"
+    assert statuses.count("Building a breakdown widget…") == 1
+    assert len(_says(frames)) >= 1
+    assert room.search.queries == [], "breakdown skips upfront vector search"
+
+    final_turn = frames[-1][1]["turn"]
+    assert final_turn["kind"] == "breakdown"
+    assert final_turn["answer"]["breakdown"]["view"]["kind"] == "receipt"
+    assert final_turn["answer"]["breakdown"]["title"] == "A simple $100 split"
+
+    # SQL CHECK constraint stays intact ("ask"), while GET /api/classroom rehydrates kind="breakdown" + breakdown Scene.
+    raw_row = room.rows("classroom_turns", "kind, answer_json")[0]
+    assert raw_row["kind"] == "ask"
+    assert json.loads(raw_row["answer_json"])["ask_kind"] == "breakdown"
+    loaded_turn = room.get().json()["turns"][0]
+    assert loaded_turn == final_turn
+
+
+def test_breakdown_retry_emits_reset_delta_and_refining_status_then_succeeds(
+    room: Room, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bad = _breakdown_json("Start with $100.", total_formula="100")  # receipt total disagrees with 100 - share
+    good = _breakdown_json("Start with $100 and move the slider.")
+    fake_model(monkeypatch, bad, good, pieces=20)
+
+    frames = room.ask(kind="breakdown", client_turn_id="bd-retry")
+    assert any(name == "delta" and data["say"] == [] for name, data in frames)
+    assert any(name == "status" and data["message"] == "Refining the breakdown widget…" for name, data in frames)
+    assert frames[-1][0] == "final"
+    assert frames[-1][1]["turn"]["answer"]["breakdown"] is not None
+
+
+def test_breakdown_double_failure_degrades_to_scrubbed_prose_never_error(
+    room: Room, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bad = _breakdown_json(
+        "Look at the breakdown widget on the left. You owe the bank $30,000, as shown in the widget below.",
+        total_formula="100",
+    )
+    fake_model(monkeypatch, bad, bad, pieces=20)
+
+    frames = room.ask(kind="breakdown", client_turn_id="bd-fallback")
+    assert frames[-1][0] == "final"
+    ans = frames[-1][1]["turn"]["answer"]
+    assert ans["breakdown"] is None
+    joined = " ".join(ans["say"])
+    assert "widget" not in joined.lower()
+    assert "$30,000" in joined
+
+
+def test_offline_mode_compiles_raw_breakdown_for_explicit_and_lost_twice(room: Room) -> None:
+    explicit = room.ask(kind="breakdown", client_turn_id="off-bd")
+    assert explicit[-1][0] == "final"
+    assert explicit[-1][1]["turn"]["answer"]["breakdown"]["title"] == "A simple $100 split"
+    assert explicit[-1][1]["turn"]["answer"]["breakdown"]["view"]["kind"] == "receipt"
+
+    room.clock.forward(minutes=1)
+    room.ask(kind="simpler", client_turn_id="off-s1")
+    room.clock.forward(minutes=1)
+    lost = room.ask(message="I still don't get it", client_turn_id="off-s2")
+    assert lost[-1][0] == "final"
+    assert lost[-1][1]["turn"]["answer"]["breakdown"]["title"] == "A simple $100 split"
+
+
+def test_prepare_lesson_ask_builds_breakdown_instructions_and_active_breakdown(room: Room) -> None:
+    first = room.ask(kind="breakdown", client_turn_id="prep-bd-1")
+    turn_id = first[-1][1]["turn"]["turn_id"]
+    course = room.service._courses[room.service._sessions[FIRST].track_id]
+    req = AskRequest.model_validate(
+        {
+            "step": 1,
+            "kind": "ask",
+            "message": "What if I take out $40?",
+            "client_turn_id": "prep-follow-1",
+            "active_breakdown_turn_id": turn_id,
+            "breakdown_positions": {"share": 40},
+        }
+    )
+    with room.app.state.db.transaction() as conn:
+        prepared = prepare_lesson_ask(
+            conn,
+            room.service._lessons,
+            course,
+            FIRST,
+            room.learner,
+            req,
+            now=room.clock(),
+            catalog=room.service._catalog,
+        )
+    assert prepared.breakdown_instructions is not None
+    assert prepared.breakdown_instructions.startswith(load_breakdown_prompt())
+    assert prepared.facts.active_breakdown is not None
+    assert prepared.facts.active_breakdown.title == "A simple $100 split"
+    assert prepared.facts.breakdown_positions == {"share": 40.0}
+    prompt = build_turn_prompt(prepared.facts)
+    assert "<active_breakdown>" in prompt and "Taking out $40 leaves **$60** behind." in prompt
+
+
+def test_layer7_corrupt_breakdown_json_degrades_cleanly_on_read(room: Room) -> None:
+    bad_saved = SavedTurn(
+        turn_id="cturn.corrupt",
+        session_id=FIRST,
+        step=1,
+        kind="breakdown",
+        question="Break this down",
+        answer={"answer": {"say": ["Profit differs from cash."], "breakdown": {"future_kind": 99}}, "sources": []},
+        client_turn_id="corrupt-1",
+        created_at=room.clock(),
+    )
+    recovered = as_turn(bad_saved)
+    assert recovered.kind == "breakdown"
+    assert recovered.answer.say == ["Profit differs from cash."]
+    assert recovered.answer.breakdown is None
+
+    cached_raw = json.dumps(
+        {
+            "turn_id": "cturn.cached_corrupt",
+            "client_turn_id": "corrupt-2",
+            "step": 1,
+            "kind": "breakdown",
+            "question": "Break this down",
+            "answer": {"say": ["Still readable."], "breakdown": {"unknown": True}},
+            "sources": [],
+            "created_at": room.clock().isoformat(),
+        }
+    )
+    cached = parse_cached_turn(cached_raw)
+    assert cached.answer.say == ["Still readable."] and cached.answer.breakdown is None
+
+
+def test_breakdown_work_out_tool_grounds_computed_numbers(room: Room, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = 0
+
+    async def _stream(_messages: Any, _info: Any) -> AsyncIterator[str | dict[int, DeltaToolCall]]:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            yield {0: DeltaToolCall(name="work_out", json_args='{"sum": "30000 * 6%"}', tool_call_id="tc-1")}
+            return
+        yield _breakdown_json(
+            "One year of interest on the $30,000 loan is $1,800.",
+            title="Loan interest check",
+            start_amount="1800",
+            value_formula="1800 - share",
+            share_max=800.0,
+            share_step=100.0,
+            share_start=200.0,
+        )
+
+    model = FunctionModel(stream_function=_stream)
+    monkeypatch.setattr(pydantic_ai_adapter, "_construct_provider_model", lambda _site, *, call_site, deps: model)
+    frames = room.ask(kind="breakdown", client_turn_id="bd-calc")
+    assert frames[-1][0] == "final"
+    assert frames[-1][1]["turn"]["answer"]["breakdown"] is not None
+    assert frames[-1][1]["turn"]["answer"]["breakdown"]["title"] == "Loan interest check"
 
 
 @pytest.mark.parametrize(

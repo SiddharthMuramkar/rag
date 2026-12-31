@@ -24,7 +24,7 @@ function isProtectedApiPath(pathname: string): boolean {
 }
 
 /** Pages that need someone signed in, with everything under them. */
-const LEARNER_PAGES = ["/learn", "/test", "/progress", "/value", "/history"] as const;
+const LEARNER_PAGES = ["/learn", "/test", "/notebook", "/progress", "/value", "/history"] as const;
 
 const isUnder = (pathname: string, page: string): boolean => pathname === page || pathname.startsWith(`${page}/`);
 
@@ -200,6 +200,7 @@ export const config = {
     "/api/bff/(.*)",
     "/learn/:path*",
     "/test/:path*",
+    "/notebook/:path*",
     "/progress/:path*",
     "/value/:path*",
     "/history/:path*",

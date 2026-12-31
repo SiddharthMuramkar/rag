@@ -45,6 +45,7 @@ from api.dev import (  # noqa: E402
     DevRetrievalSessionOption,
 )
 from api.dev_traces import (  # noqa: E402
+    BreakdownTelemetry,
     CallSiteTelemetry,
     DevCallsResponse,
     DevSessionTraceResponse,
@@ -99,7 +100,32 @@ from core.domain import (  # noqa: E402
     TrapOutcome,
     TrapOutcomeStatus,
 )
+from core.domain.formulas import (  # noqa: E402
+    FormulaDisplayFmt,
+    FormulaPinRequest,
+    FormulaRecallAttempt,
+    FormulaRecallPrompt,
+    FormulaRecallResult,
+    FormulaRecallStage,
+    FormulaRecallState,
+    FormulaRecallSubmitRequest,
+    FormulaVaultItem,
+    FormulaVaultResponse,
+)
 from core.domain.labs import ClassNumber  # noqa: E402
+from core.domain.saved_widgets import (  # noqa: E402
+    CopySavedWidgetRequest,
+    DeleteSavedWidgetResponse,
+    SavedWidget,
+    SavedWidgetListResponse,
+    SavedWidgetMetric,
+    SavedWidgetOutputs,
+    SavedWidgetSourceKind,
+    SavedWidgetSummary,
+    SaveWidgetRequest,
+    SaveWidgetResponse,
+    UpdateSavedWidgetRequest,
+)
 from core.domain.scene_cards import SceneView  # noqa: E402
 from core.domain.scene_controls import SceneControl, Tone, ToneRule  # noqa: E402
 from core.domain.steps import StepLesson, StepNumber  # noqa: E402
@@ -184,6 +210,7 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     DevRetrievalLogsResponse,
     CallSiteTelemetry,
     TelemetryGateCheck,
+    BreakdownTelemetry,
     DevTracesSummary,
     DevCallsResponse,
     SessionTraceEvent,
@@ -193,6 +220,40 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     LegacyLesson,
     LegacyAttempt,
     LegacyHistory,
+    FormulaRecallState,
+    FormulaRecallAttempt,
+    FormulaVaultItem,
+    FormulaVaultResponse,
+    FormulaPinRequest,
+    FormulaRecallPrompt,
+    FormulaRecallSubmitRequest,
+    FormulaRecallResult,
+)
+
+API_UNIONS: tuple[tuple[str, str], ...] = (("FormulaRecallStage", _literal_union(FormulaRecallStage)),)
+
+SAVED_WIDGETS_MODELS: tuple[type[BaseModel], ...] = (
+    SavedWidgetMetric,
+    SavedWidgetOutputs,
+    SavedWidget,
+    SavedWidgetSummary,
+    SaveWidgetRequest,
+    UpdateSavedWidgetRequest,
+    CopySavedWidgetRequest,
+    SaveWidgetResponse,
+    SavedWidgetListResponse,
+    DeleteSavedWidgetResponse,
+)
+
+SAVED_WIDGETS_REQUESTS: tuple[type[BaseModel], ...] = (
+    SaveWidgetRequest,
+    UpdateSavedWidgetRequest,
+    CopySavedWidgetRequest,
+)
+
+SAVED_WIDGETS_UNIONS: tuple[tuple[str, str], ...] = (
+    ("SavedWidgetSourceKind", _literal_union(SavedWidgetSourceKind)),
+    ("ControlPositionValue", "boolean | number | string"),
 )
 
 
@@ -207,6 +268,7 @@ LESSON_STEP_UNIONS: tuple[tuple[str, str], ...] = (
     ("StepNumber", _literal_union(StepNumber)),
     ("ToneRule", _literal_union(ToneRule)),
     ("Tone", _literal_union(Tone)),
+    ("FormulaDisplayFmt", _literal_union(FormulaDisplayFmt)),
     ("SceneControl", _member_names(SceneControl)),
     ("SceneView", _member_names(SceneView)),
 )
@@ -409,18 +471,104 @@ def render_domain_ts() -> str:
     return "\n\n".join(blocks) + "\n"
 
 
+def _emit_schema_def(
+    name: str,
+    schema: dict[str, Any],
+    defs: dict[str, Any],
+    *,
+    optional_unrequired: bool = False,
+    doc: str | None = None,
+    refs_seen: set[str] | None = None,
+) -> str:
+    if "enum" in schema and "properties" not in schema:
+        expr = " | ".join(_ts_literal(v) for v in schema["enum"])
+        lines: list[str] = []
+        if doc:
+            lines.append(f"/** {' '.join(doc.strip().split())} */")
+        lines.append(f"export type {name} = {expr};")
+        return "\n".join(lines)
+    return _emit_object_interface(
+        name,
+        schema,
+        defs,
+        optional_unrequired=optional_unrequired,
+        doc=doc,
+        refs_seen=refs_seen,
+    )
+
+
+def _lesson_step_symbol_names() -> frozenset[str]:
+    step_defs = StepLesson.model_json_schema(mode="serialization").get("$defs", {})
+    names = (set(step_defs) - set(DOMAIN_SYMBOL_NAMES)) | {StepLesson.__name__, "SceneKind"}
+    names.update(alias for alias, _ in LESSON_STEP_UNIONS)
+    return frozenset(names)
+
+
 def render_api_ts() -> str:
-    refs_seen: set[str] = set()
-    interfaces: list[str] = []
+    lesson_step_symbols = _lesson_step_symbol_names()
+    api_model_names = frozenset(m.__name__ for m in API_MODELS)
+    external_symbols = DOMAIN_SYMBOL_NAMES | lesson_step_symbols
+
+    schemas: list[tuple[type[BaseModel], str, dict[str, Any]]] = []
+    available_defs: dict[str, dict[str, Any]] = {}
     for model in API_MODELS:
         mode = "validation" if model.__name__.endswith("Request") else "serialization"
-        interfaces.append(_emit_interface(model, mode=mode, refs_seen=refs_seen))
+        schema = model.model_json_schema(mode=mode)  # type: ignore[arg-type]
+        for def_name, def_schema in schema.get("$defs", {}).items():
+            available_defs.setdefault(def_name, def_schema)
+        schemas.append((model, mode, schema))
+
+    # Collect nested $defs reachable from API_MODELS, stopping at symbols already exported by domain/lesson-steps.
+    nested_defs: dict[str, dict[str, Any]] = {}
+    queue: list[str] = []
+    for _, _, schema in schemas:
+        _collect_refs({k: v for k, v in schema.items() if k != "$defs"}, queue)
+    while queue:
+        name = queue.pop(0)
+        if name in external_symbols or name in api_model_names or name in nested_defs:
+            continue
+        if name not in available_defs:
+            continue
+        nested_defs[name] = available_defs[name]
+        _collect_refs(available_defs[name], queue)
+
+    refs_seen: set[str] = set()
+    emitted_defs: list[str] = []
+    for def_name in _toposort_defs(nested_defs):
+        def_schema = nested_defs[def_name]
+        emitted = _emit_schema_def(
+            def_name,
+            def_schema,
+            available_defs,
+            doc=def_schema.get("description"),
+            refs_seen=refs_seen,
+        )
+        emitted_defs.append(_use_union_names(emitted, API_UNIONS))
+
+    interfaces: list[str] = []
+    for model, mode, schema in schemas:
+        emitted = _emit_object_interface(
+            model.__name__,
+            schema,
+            schema.get("$defs", {}),
+            optional_unrequired=(mode == "validation"),
+            doc=model.__doc__,
+            refs_seen=refs_seen,
+        )
+        interfaces.append(_use_union_names(emitted, API_UNIONS))
 
     domain_imports = sorted(refs_seen.intersection(DOMAIN_SYMBOL_NAMES))
+    lesson_step_imports = sorted(refs_seen.intersection(lesson_step_symbols))
     blocks = [HEADER.rstrip()]
+    import_lines: list[str] = []
     if domain_imports:
-        joined = ", ".join(domain_imports)
-        blocks.append(f'import type {{ {joined} }} from "./domain";')
+        import_lines.append(f'import type {{ {", ".join(domain_imports)} }} from "./domain";')
+    if lesson_step_imports:
+        import_lines.append(f'import type {{ {", ".join(lesson_step_imports)} }} from "./lesson-steps";')
+    if import_lines:
+        blocks.append("\n".join(import_lines))
+    blocks.extend(f"export type {alias} = {expr};" for alias, expr in API_UNIONS)
+    blocks.extend(emitted_defs)
     blocks.extend(interfaces)
     return "\n\n".join(blocks) + "\n"
 
@@ -447,8 +595,27 @@ def render_lesson_steps_ts() -> str:
     ]
     for name in _toposort_defs(defs):
         if name not in shared:
-            interface = _emit_object_interface(name, defs[name], defs, doc=defs[name].get("description"))
+            interface = _emit_schema_def(name, defs[name], defs, doc=defs[name].get("description"))
             blocks.append(_use_union_names(interface, LESSON_STEP_UNIONS))
+    return "\n\n".join(blocks) + "\n"
+
+
+def render_saved_widgets_ts() -> str:
+    """Learner-saved Widget snapshots, notes, and Saved Widgets API contracts."""
+    unions = (*SAVED_WIDGETS_UNIONS, ("StepNumber", _literal_union(StepNumber)))
+    interfaces = [
+        _use_union_names(
+            _emit_interface(model, mode="validation" if model in SAVED_WIDGETS_REQUESTS else "serialization"),
+            unions,
+        )
+        for model in SAVED_WIDGETS_MODELS
+    ]
+    blocks = [
+        HEADER.rstrip(),
+        'import type { Scene, StepNumber } from "./lesson-steps";',
+        *(f"export type {alias} = {expr};" for alias, expr in SAVED_WIDGETS_UNIONS),
+        *interfaces,
+    ]
     return "\n\n".join(blocks) + "\n"
 
 
@@ -464,7 +631,7 @@ def render_classroom_ts() -> str:
     frames = "\n".join(f"  {event}: {model.__name__};" for event, model in CLASSROOM_FRAMES)
     blocks = [
         HEADER.rstrip(),
-        'import type { SourceRef } from "./domain";\nimport type { StepClip, StepNumber } from "./lesson-steps";',
+        'import type { SourceRef } from "./domain";\nimport type { Scene, StepNumber } from "./lesson-steps";',
         *(f"export type {alias} = {expr};" for alias, expr in CLASSROOM_UNIONS),
         *interfaces,
         f"/** What each server-sent event of `POST .../ask` carries, by event name. */\n"
@@ -509,6 +676,7 @@ def render_targets() -> dict[Path, str]:
         out_dir / "lesson-steps.ts": render_lesson_steps_ts(),
         out_dir / "classroom.ts": render_classroom_ts(),
         out_dir / "labs.ts": render_labs_ts(),
+        out_dir / "saved-widgets.ts": render_saved_widgets_ts(),
     }
 
 

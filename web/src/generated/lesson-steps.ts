@@ -12,6 +12,8 @@ export type ToneRule = "blue" | "green" | "red" | "amber" | "violet" | "slate" |
 
 export type Tone = "blue" | "green" | "red" | "amber" | "violet" | "slate";
 
+export type FormulaDisplayFmt = "$" | "$1" | "$2" | "+$" | "+$1" | "$big" | "$m" | "$b" | "%" | "%1" | "+%" | "+%1" | "n" | "n1" | "n2" | "x1" | "x2" | "yr";
+
 export type SceneControl = SliderControl | SwitchControl | PickControl;
 
 export type SceneView = BarsView | BridgeView | TowersView | CurveView | TimelineView | ScatterView | HillView | DotsView | PeopleView | FlowView | SortView | CardsView | TreeView | GaugeView | ReceiptView | MapView;
@@ -194,6 +196,29 @@ export interface FlowView {
   arrows: FlowArrow[];
 }
 
+/** Live expression binding a StepFormula card pill to the current Lesson Widget state. */
+export interface StepSceneSync {
+  expr: string;
+  fmt: FormulaDisplayFmt;
+  label: string;
+}
+
+/** Deterministic Python finance function and optional live-widget sync for one formula. */
+export interface FormulaCalcBinding {
+  finance_module: string;
+  finance_fn: string;
+  canonical_expr: string;
+  display_fmt: FormulaDisplayFmt;
+  step_sync: StepSceneSync | null;
+}
+
+/** One named variable explained inside an earned StepFormula card. */
+export interface FormulaVariable {
+  symbol: string;
+  meaning: string;
+  unit_hint: string | null;
+}
+
 /** A labelled tick on a gauge. */
 export interface GaugeMark {
   value: string;
@@ -227,21 +252,6 @@ export interface HillView {
   hills: Hill[];
   shade: Zone | null;
   marks: RefLine[];
-}
-
-/** The stretch of the original lecture where Prof. Damodaran explains this idea. */
-export interface StepClip {
-  video_id: string;
-  start: number;
-  end: number;
-  title: string;
-}
-
-/** Something else from the same lecture, for anyone who wants more. Never needed for the test. */
-export interface LessonExtra {
-  title: string;
-  text: string;
-  clip: StepClip | null;
 }
 
 /** A slider the learner drags to change one number in the picture, in even steps or through a few chosen stops. */
@@ -459,6 +469,25 @@ export interface StepQuestion {
   choices: StepChoice[];
 }
 
+/** One earned formula card attached to a Lesson Step and gathered into the learner's Formula Vault. */
+export interface StepFormula {
+  id: string;
+  symbol: string;
+  plain_name: string;
+  expression_display: string;
+  secondary_display: string | null;
+  variables: FormulaVariable[];
+  plain_intuition: string;
+  when_to_use: string;
+  common_trap: string;
+  introduced_abbreviations: string[];
+  confusable_with: string[];
+  concept_id: string;
+  calc_binding: FormulaCalcBinding;
+  default_ticker: string | null;
+  reveal_mode: "inline" | "collapsed_until_answered";
+}
+
 /** One idea, one picture and one question. */
 export interface LessonStep {
   step: StepNumber;
@@ -470,8 +499,17 @@ export interface LessonStep {
   question: StepQuestion;
   goal: string;
   notes: string;
-  clip: StepClip | null;
   sources: SourceRef[];
+  formula: StepFormula | null;
+  formula_refs: string[];
+}
+
+/** Identifies the audited real-company filing or exhibit behind a short-test scenario. */
+export interface RealScenarioRef {
+  company_name: string;
+  ticker: string | null;
+  dataset: "core8_10k" | "damodaran_statements" | "damodaran_slides" | "damodaran_market";
+  fiscal_period: string;
 }
 
 /** One short-test question about a step's idea, in a situation the lesson did not use. */
@@ -480,12 +518,12 @@ export interface TestQuestion {
   choices: StepChoice[];
   step: StepNumber;
   his_own: boolean;
+  scenario: RealScenarioRef | null;
 }
 
-/** The complete authored lesson for one session: three steps, optional extras and a short test. */
+/** The complete authored lesson for one session: three steps and a short test. */
 export interface StepLesson {
   session_id: string;
   steps: LessonStep[];
-  more: LessonExtra[];
   test: TestQuestion[];
 }

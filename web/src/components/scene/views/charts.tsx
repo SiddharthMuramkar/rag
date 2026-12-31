@@ -140,7 +140,7 @@ export function CurvePic({ view, r, w, h, onSet }: ViewProps<CurveView>) {
               {pieces(y, f.y0, x, zoneNames, true).map(([a, b]) => <line key={a} x1={x} x2={x} y1={a} y2={b} stroke="var(--t)" strokeOpacity=".45" strokeWidth="1.5" strokeDasharray="3 5" />)}
               <Leader {...tag} />
               <circle cx={x} cy={y} r="15" fill="var(--t)" fillOpacity=".2" />
-              <circle cx={x} cy={y} r="8.5" fill="var(--t)" stroke="#fff" strokeWidth="3" />
+              <circle cx={x} cy={y} r="8.5" fill="var(--t)" stroke="var(--sc-card)" strokeWidth="3" />
             </g>
           );
         })}
@@ -177,9 +177,10 @@ export function ScatterPic({ view, r, w, h }: ViewProps<ScatterView>) {
   };
   const [aim, line] = view.fit ? [trace(along(goal)), along(v)] : [[], []];
   const taken: Box[] = all.map((p, i) => around(...pointAt(goal, i), p.label ? 20 : small * 2, p.label ? 20 : small * 2));
+  const smallDots = all.flatMap((p, i) => (p.label ? [] : [pointAt(goal, i)]));
   // An axis without numbers leaves room for a label right under a low dot.
   const misses = view.fit?.misses ? all.map((_, i) => { const [x, y] = pointAt(goal, i); return trace([[x, y], [x, f.py(goal[goal.length - 1] + goal[goal.length - 2] * goal[2 * i])]]); }) : [];
-  const near = { area: { x: f.x0 - 5, y: f.y1 - 14, w: w - f.x0 + 3, h: f.y0 - f.y1 + (acrossTicks(f, view.x, w, r).length ? 12 : 42) }, lines: [aim, ...misses], taken };
+  const near = { area: { x: f.x0 - 5, y: f.y1 - 14, w: w - f.x0 + 3, h: f.y0 - f.y1 + (acrossTicks(f, view.x, w, r).length ? 12 : 42) }, lines: [aim, ...misses], taken, dots: smallDots };
   const clear = { ...near, faint: upTicks(f.ylo, f.yhi, view.y, h).map((t) => trace([[f.x0, f.py(t)], [f.x1, f.py(t)]])) };
   const tags = placeLabels(all.flatMap((p, i) => (p.label && inside(i) ? [{ label: p.label, tone: p.tone, at: pointAt(goal, i), now: pointAt(v, i) }] : [])), clear);
   const onFit = (x: number) => f.py(v[v.length - 1] + v[v.length - 2] * x);

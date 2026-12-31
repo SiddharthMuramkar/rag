@@ -40,7 +40,7 @@ const COMPARISON_ROWS: readonly ComparisonRow[] = [
     dimension: "Hands-on visuals",
     aiChat: "Long walls of static text",
     youtube: "Passive watching, easy to forget",
-    diversified: `${COURSE_STATS.pictures} interactive pictures of ${COURSE_STATS.pictureKinds} kinds + one-tap simpler view`,
+    diversified: `${COURSE_STATS.pictures} interactive widgets of ${COURSE_STATS.pictureKinds} kinds + one-tap simpler view`,
   },
   {
     dimension: "Practice checks",

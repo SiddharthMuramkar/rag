@@ -36,14 +36,17 @@ from core.domain import (
     MultipleChoiceItem,
     TrapOutcome,
 )
-from core.loader import load_curriculum
+from core.loader import load_curriculum, load_lesson_library
+from core.scene.snapshot import compute_state_fingerprint, compute_widget_snapshot
 from persistence.assessment_repo import AssessmentRepository
 from persistence.classroom import ClassroomRepository, SavedProgress, SavedTurn, StepRecord
 from persistence.db import Database
+from persistence.formula_repo import FormulaRepository
 from persistence.lab_repo import LabRepository
 from persistence.mastery_repo import MasteryRepository
 from persistence.migrator import DEFAULT_MIGRATIONS_DIR, applied_versions, apply_migrations
 from persistence.progression import record_session_completion
+from persistence.saved_widgets_repo import SavedWidgetRepository
 from persistence.seed import seed_baseline_rows
 from persistence.turn_claims import (
     AdmissionPlan,
@@ -294,11 +297,11 @@ def pg_db() -> Iterator[Database]:
         db.close()
 
 
-def test_pg_fresh_migrations_001_to_013_and_crud(pg_db: Database) -> None:
+def test_pg_fresh_migrations_001_to_014_and_crud(pg_db: Database) -> None:
     applied = apply_migrations(pg_db)
-    assert len(applied) == 13
+    assert len(applied) == 14
     assert applied[0] == "001_initial_schema.sql"
-    assert applied[-1] == "013_tutor_turn_claims.sql"
+    assert applied[-1] == "014_v4_ecosystem.sql"
     assert apply_migrations(pg_db) == []
     assert applied_versions(pg_db) == applied
 
@@ -435,7 +438,100 @@ def test_pg_fresh_migrations_001_to_013_and_crud(pg_db: Database) -> None:
         now=NOW,
     )
     with pg_db.transaction() as conn:
-        assert usage_for(conn, user_id, NOW) == AskedLately(this_hour=0, today=0, careful_today=0, extra_today=0)
+        assert usage_for(conn, user_id, NOW) == AskedLately(
+            this_hour=0, today=0, careful_today=0, extra_today=0, breakdowns_today=0, careful_breakdowns_today=0
+        )
+
+    # FormulaRepository round-trip on Postgres (unlock, pin, atomic CAS recall attempt + replay)
+    formula_repo = FormulaRepository(pg_db)
+    assert (
+        formula_repo.unlock_formula(
+            user_id=user_id,
+            formula_id="formula.accounting_equation",
+            concept_id="concept.accounting_identity",
+            session_id=FIRST,
+            unlocked_at=NOW,
+            next_due_at=NOW,
+        )
+        is True
+    )
+    pinned_state = formula_repo.set_pinned(user_id=user_id, formula_id="formula.accounting_equation", pinned=True)
+    assert pinned_state is not None and pinned_state.pinned is True
+    with pg_db.transaction() as conn:
+        updated_f, attempt_f, replayed = formula_repo.record_attempt_in_tx(
+            conn,
+            user_id=user_id,
+            formula_id="formula.accounting_equation",
+            expected_cycle=0,
+            client_attempt_id="pg-formula-att-1",
+            stage="cloze",
+            prompt_id="prompt.pg.1",
+            passed=True,
+            revealed_first=False,
+            misconception_tag=None,
+            ticker="COST",
+            next_review_stage=1,
+            next_due_at=NOW + timedelta(days=3),
+            submitted_at=NOW,
+        )
+        assert replayed is False and updated_f.recall_cycle == 1 and attempt_f.passed is True
+        _, _, replayed_again = formula_repo.record_attempt_in_tx(
+            conn,
+            user_id=user_id,
+            formula_id="formula.accounting_equation",
+            expected_cycle=0,
+            client_attempt_id="pg-formula-att-1",
+            stage="cloze",
+            prompt_id="prompt.pg.1",
+            passed=True,
+            revealed_first=False,
+            misconception_tag=None,
+            ticker="COST",
+            next_review_stage=1,
+            next_due_at=NOW + timedelta(days=3),
+            submitted_at=NOW,
+        )
+        assert replayed_again is True
+
+    # SavedWidgetRepository round-trip on Postgres (create/dedupe, list, update, copy, delete)
+    lesson_step = load_lesson_library().get(FIRST).steps[0]
+    norm_pos, outputs = compute_widget_snapshot(lesson_step.scene, {})
+    fp = compute_state_fingerprint("lesson_widget", FIRST, 1, None, norm_pos)
+    saved_repo = SavedWidgetRepository(pg_db)
+    saved_w, deduped = saved_repo.create_or_dedupe(
+        user_id=user_id,
+        client_save_id="pg-save-1",
+        source_kind="lesson_widget",
+        lesson_id=FIRST,
+        step_index=1,
+        turn_id=None,
+        scene=lesson_step.scene,
+        control_positions=norm_pos,
+        computed_outputs=outputs,
+        state_fingerprint=fp,
+        note="Pg smoke note",
+        now=NOW,
+    )
+    assert deduped is False
+    listed = saved_repo.list_for_user(user_id, track_id="track.1_accounting")
+    assert listed.total == 1 and listed.items[0].saved_widget_id == saved_w.saved_widget_id
+    updated_w = saved_repo.update_for_user(user_id, saved_w.saved_widget_id, title="Renamed on PG", now=NOW)
+    assert updated_w is not None and updated_w.title == "Renamed on PG"
+    copied = saved_repo.copy_for_user(user_id, saved_w.saved_widget_id, client_save_id="pg-save-copy-1", now=NOW)
+    assert copied is not None and copied[1] is False and copied[0].title == "Renamed on PG (copy)"
+    assert saved_repo.delete_for_user(user_id, copied[0].saved_widget_id) is True
+
+    with pytest.raises(psycopg.errors.CheckViolation):
+        with pg_db.transaction() as conn:
+            conn.execute(
+                "INSERT INTO saved_widgets "
+                "(saved_widget_id, user_id, client_save_id, source_kind, lesson_id, step_index, turn_id, "
+                "title, view_kind, widget_spec_json, control_positions_json, computed_outputs_json, "
+                "created_at, updated_at) "
+                "VALUES ('sw.bad', ?, 'cid.bad', 'breakdown_widget', ?, 1, NULL, "
+                "'Bad', 'bars', '{}', '{}', '{}', ?, ?)",
+                (user_id, FIRST, NOW.isoformat(), NOW.isoformat()),
+            )
 
     with pytest.raises(psycopg.errors.CheckViolation):
         with pg_db.transaction() as conn:
@@ -447,7 +543,7 @@ def test_pg_fresh_migrations_001_to_013_and_crud(pg_db: Database) -> None:
             )
 
 
-def test_pg_upgrade_009_to_013_preserves_pre_rebuild_tables(pg_db: Database, tmp_path: Path) -> None:
+def test_pg_upgrade_009_to_014_preserves_pre_rebuild_tables(pg_db: Database, tmp_path: Path) -> None:
     dir_009 = _copy_migrations_up_to(tmp_path / "m009", "009")
     initial = apply_migrations(pg_db, migrations_dir=dir_009)
     assert len(initial) == 9 and initial[-1] == "009_v2_retrieval_preview_only.sql"
@@ -539,6 +635,7 @@ def test_pg_upgrade_009_to_013_preserves_pre_rebuild_tables(pg_db: Database, tmp
         "011_tutor_usage.sql",
         "012_tutor_usage_extra.sql",
         "013_tutor_turn_claims.sql",
+        "014_v4_ecosystem.sql",
     ]
     assert apply_migrations(pg_db) == []
 
@@ -569,7 +666,7 @@ def test_pg_upgrade_009_to_013_preserves_pre_rebuild_tables(pg_db: Database, tmp
         assert lab_rec.session.visual_state == {"phase1_inputs": {"step": 4}}
 
 
-def test_pg_upgrade_011_with_seeded_tutor_usage_to_013(pg_db: Database, tmp_path: Path) -> None:
+def test_pg_upgrade_011_with_seeded_tutor_usage_to_014(pg_db: Database, tmp_path: Path) -> None:
     dir_011 = _copy_migrations_up_to(tmp_path / "m011", "011")
     initial = apply_migrations(pg_db, migrations_dir=dir_011)
     assert len(initial) == 11 and initial[-1] == "011_tutor_usage.sql"
@@ -587,14 +684,22 @@ def test_pg_upgrade_011_with_seeded_tutor_usage_to_013(pg_db: Database, tmp_path
         )
 
     upgraded = apply_migrations(pg_db)
-    assert upgraded == ["012_tutor_usage_extra.sql", "013_tutor_turn_claims.sql"]
+    assert upgraded == ["012_tutor_usage_extra.sql", "013_tutor_turn_claims.sql", "014_v4_ecosystem.sql"]
     assert apply_migrations(pg_db) == []
 
     with pg_db.transaction() as conn:
         before = usage_for(conn, "user.usage", NOW)
-        assert before == AskedLately(this_hour=12, today=12, careful_today=3, extra_today=0)
+        assert before == AskedLately(
+            this_hour=12, today=12, careful_today=3, extra_today=0, breakdowns_today=0, careful_breakdowns_today=0
+        )
         after = record_question(conn, "user.usage", NOW, extra=True)
-        assert after == AskedLately(this_hour=12, today=12, careful_today=3, extra_today=1)
+        assert after == AskedLately(
+            this_hour=12, today=12, careful_today=3, extra_today=1, breakdowns_today=0, careful_breakdowns_today=0
+        )
+        after_brk = record_question(conn, "user.usage", NOW, careful=True, breakdown=True)
+        assert after_brk == AskedLately(
+            this_hour=13, today=13, careful_today=4, extra_today=1, breakdowns_today=1, careful_breakdowns_today=1
+        )
 
 
 def test_pg_two_independent_workers_concurrent_identical_turn_id(pg_db: Database, tmp_path: Path) -> None:
